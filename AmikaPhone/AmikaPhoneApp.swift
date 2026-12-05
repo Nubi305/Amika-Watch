@@ -11,6 +11,7 @@ struct AmikaPhoneApp: App {
         PhoneConnectivityManager.shared.activate()
         let model = PhoneModel()
         SystemVoice.warmUp()  // the system voice is looked up off main before she first reads aloud (Shared/SystemVoice)
+        PhoneCrisisScreen.warmUp()  // the crisis screen's model read off main; without it the phrases screen alone
         // v1.5 alerts: the notification delegate and every category, in one place, before anything else posts.
         AmikaNotifications.shared.attach(model)
         AlertsFetcher.shared.attach(model)
@@ -52,6 +53,13 @@ struct AmikaPhoneApp: App {
         .backgroundTask(.appRefresh(HourlyClipRenderer.refreshIdentifier)) {
             await HourlyClipRenderer.shared.backgroundRefresh()
             await AlertsFetcher.shared.fetch()  // v1.5 alerts: the hourly wake fetches queued alerts too
+        }
+        // Her mind's download finished or stopped while the app was not running (ModelDownloads.swift).
+        .backgroundTask(.urlSession(BackgroundModelTransport.wifiSessionID)) {
+            await BackgroundModelTransport.shared.handleEvents(BackgroundModelTransport.wifiSessionID)
+        }
+        .backgroundTask(.urlSession(BackgroundModelTransport.cellularSessionID)) {
+            await BackgroundModelTransport.shared.handleEvents(BackgroundModelTransport.cellularSessionID)
         }
     }
 }

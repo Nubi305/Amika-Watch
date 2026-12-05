@@ -186,12 +186,42 @@ final class CrisisUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-AmikaUITest"]
         app.launch()
-        app.tabBars.buttons["Settings"].tap()
+        SettingsNav.open(.privacy, in: app)
         let toggle = app.switches["crisisCardToggle"]
         for _ in 0..<8 where !toggle.exists { app.swipeUp() }
         XCTAssertTrue(toggle.exists, "Settings must have the crisis card switch")
         XCTAssertEqual(toggle.value as? String, "1", "the card is on by default")
         XCTAssertTrue(app.buttons["crisisCountryPicker"].exists || app.otherElements["crisisCountryPicker"].exists
                       || app.staticTexts["Helpline country"].exists, "Settings must let the user choose the country")
+    }
+
+    /// The country is chosen on its own screen (a menu's value label was clipped, probe run 47531554516): choosing
+    /// Germany names it on the row, and the default row puts it back.
+    func testHelplineCountryIsChosenOnItsOwnScreen() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest"]
+        app.launch()
+        SettingsNav.open(.privacy, in: app)
+        let row = app.buttons["crisisCountryPicker"]
+        for _ in 0..<8 where !(row.exists && row.isHittable) { app.swipeUp() }
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "Settings must let the user choose the country")
+        row.tap()
+        XCTAssertTrue(app.navigationBars["Helpline country"].waitForExistence(timeout: 5))
+        let germany = app.buttons["helplineCountry.DE"]
+        for _ in 0..<6 where !(germany.exists && germany.isHittable) { app.swipeUp() }
+        germany.tap()
+        let value = app.staticTexts["crisisCountryValue"]
+        XCTAssertTrue(value.waitForExistence(timeout: 5))
+        XCTAssertEqual(value.label, "Germany")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "crisis-country-germany"
+        shot.lifetime = .keepAlways
+        add(shot)
+        row.tap()
+        let standard = app.buttons["helplineCountry.default"]
+        for _ in 0..<6 where !(standard.exists && standard.isHittable) { app.swipeDown() }
+        standard.tap()
+        XCTAssertTrue(value.waitForExistence(timeout: 5))
+        XCTAssertEqual(value.label, "United States (default)")
     }
 }

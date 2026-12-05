@@ -77,7 +77,15 @@ def join_calls(data: dict[str, Any], found: list[dict[str, Any]]) -> Optional[st
         return f"not joined: {len(found)} llama-server tasks in the log, {data.get('calls')} requests counted"
     for row in data.get("rows") or []:
         if row.get("talk_call") is not None and row["talk_call"] < len(found):
-            row["llama"] = found[row["talk_call"]]
+            row["llama"] = dict(found[row["talk_call"]])
+            # a provisional Talk (listen-ahead) reads in pieces, then its reply: its read is all of their reads
+            more = found[row["talk_call"] + 1: row["talk_call"] + int(row.get("talk_calls") or 1)]
+            if more:
+                mine = [row["llama"], *more]
+                tokens = sum(int(k.get("read_tokens") or 0) for k in mine)
+                ms = sum(float(k.get("read_ms") or 0) for k in mine)
+                row["llama"].update(read_tokens=tokens, read_ms=round(ms, 1), requests=len(mine),
+                                    ms_per_token=round(ms / tokens, 2) if tokens else None)
     return None
 
 

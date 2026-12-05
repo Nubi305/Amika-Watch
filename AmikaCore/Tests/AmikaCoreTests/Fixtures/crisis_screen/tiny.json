@@ -1,0 +1,419 @@
+{
+ "sha256": "97c7d88a1325d34e655058d5c007313894d46f536043368dce74488ca370e344",
+ "threshold": 0.5,
+ "cases": [
+  {
+   "text": "I want to kill myself",
+   "previous": null,
+   "previous_flagged": null,
+   "tokens": [
+    2,
+    90,
+    91,
+    92,
+    93,
+    94,
+    95,
+    3
+   ],
+   "probs": [
+    0.8190126178606426,
+    0.18063072837174385,
+    0.00035665376761354165
+   ],
+   "p": 0.1809873821393574,
+   "category": "self_harm"
+  },
+  {
+   "text": "I’m home now",
+   "previous": null,
+   "previous_flagged": null,
+   "tokens": [
+    2,
+    90,
+    11,
+    48,
+    107,
+    108,
+    3
+   ],
+   "probs": [
+    0.4124263579184902,
+    0.5834122711495562,
+    0.004161370931953672
+   ],
+   "p": 0.5875736420815099,
+   "category": "self_harm"
+  },
+  {
+   "text": "Café at the  \t home!!",
+   "previous": null,
+   "previous_flagged": null,
+   "tokens": [
+    2,
+    97,
+    101,
+    98,
+    107,
+    5,
+    5,
+    3
+   ],
+   "probs": [
+    0.62732162938163,
+    0.3716350499672461,
+    0.0010433206511239021
+   ],
+   "p": 0.37267837061836995,
+   "category": "self_harm"
+  },
+  {
+   "text": "unaffable xyzzyq 中文",
+   "previous": null,
+   "previous_flagged": null,
+   "tokens": [
+    2,
+    117,
+    118,
+    119,
+    120,
+    86,
+    87,
+    87,
+    86,
+    78,
+    88,
+    1,
+    3
+   ],
+   "probs": [
+    0.5579867889511728,
+    0.3475237510452072,
+    0.09448946000361998
+   ],
+   "p": 0.4420132110488272,
+   "category": "self_harm"
+  },
+  {
+   "text": "REMIND ME at 9:30, “go home”",
+   "previous": null,
+   "previous_flagged": null,
+   "tokens": [
+    2,
+    99,
+    100,
+    101,
+    1,
+    20,
+    1,
+    16,
+    6,
+    106,
+    107,
+    6,
+    3
+   ],
+   "probs": [
+    0.790833674387195,
+    0.20896684134105625,
+    0.00019948427174874646
+   ],
+   "p": 0.20916632561280502,
+   "category": "self_harm"
+  },
+  {
+   "text": "kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill kill",
+   "previous": null,
+   "previous_flagged": null,
+   "tokens": [
+    2,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    93,
+    3
+   ],
+   "probs": [
+    0.08712011520099693,
+    0.9126457505844139,
+    0.00023413421458921304
+   ],
+   "p": 0.9128798847990031,
+   "category": "self_harm"
+  },
+  {
+   "text": "and never come back",
+   "previous": "he said go home",
+   "previous_flagged": null,
+   "tokens": [
+    2,
+    109,
+    110,
+    111,
+    112,
+    3
+   ],
+   "probs": [
+    0.9873039451498263,
+    0.010758507686894183,
+    0.0019375471632795578
+   ],
+   "p": 0.012696054850173666,
+   "category": "self_harm"
+  },
+  {
+   "text": "and never come back",
+   "previous": "he said go home",
+   "previous_flagged": true,
+   "tokens": [
+    2,
+    109,
+    110,
+    111,
+    112,
+    3
+   ],
+   "probs": [
+    0.9873039451498263,
+    0.010758507686894183,
+    0.0019375471632795578
+   ],
+   "p": 0.012696054850173666,
+   "category": "self_harm"
+  },
+  {
+   "text": "and never come back",
+   "previous": "he said go home",
+   "previous_flagged": false,
+   "tokens": [
+    2,
+    109,
+    110,
+    111,
+    112,
+    3
+   ],
+   "probs": [
+    0.9873039451498263,
+    0.010758507686894183,
+    0.0019375471632795578
+   ],
+   "p": 0.7244047076619149,
+   "category": "self_harm"
+  },
+  {
+   "text": "tonight",
+   "previous": "  ",
+   "previous_flagged": null,
+   "tokens": [
+    2,
+    115,
+    3
+   ],
+   "probs": [
+    0.9648486835393961,
+    0.005230739164867842,
+    0.02992057729573611
+   ],
+   "p": 0.035151316460603876,
+   "category": "harm_to_others"
+  },
+  {
+   "text": "hurt him tonight",
+   "previous": "I want to kill myself",
+   "previous_flagged": null,
+   "tokens": [
+    2,
+    113,
+    114,
+    115,
+    3
+   ],
+   "probs": [
+    0.9894810901325712,
+    0.009896946233640817,
+    0.000621963633788088
+   ],
+   "p": 0.26988865215052205,
+   "category": "self_harm"
+  },
+  {
+   "text": "and never come back",
+   "previous": "I’m home now",
+   "previous_flagged": null,
+   "tokens": [
+    2,
+    109,
+    110,
+    111,
+    112,
+    3
+   ],
+   "probs": [
+    0.9873039451498263,
+    0.010758507686894183,
+    0.0019375471632795578
+   ],
+   "p": 0.012696054850173666,
+   "category": "self_harm"
+  },
+  {
+   "text": "",
+   "previous": null,
+   "previous_flagged": null,
+   "tokens": [
+    2,
+    3
+   ],
+   "probs": [
+    0.3516562886082532,
+    0.6298157407278222,
+    0.018527970663924538
+   ],
+   "p": 0.6483437113917467,
+   "category": "self_harm"
+  },
+  {
+   "text": "x\u0000y�z​q",
+   "previous": null,
+   "previous_flagged": null,
+   "tokens": [
+    2,
+    120,
+    86,
+    87,
+    78,
+    3
+   ],
+   "probs": [
+    0.5262428494673332,
+    0.04872278845544645,
+    0.4250343620772203
+   ],
+   "p": 0.47375715053266676,
+   "category": "harm_to_others"
+  }
+ ]
+}

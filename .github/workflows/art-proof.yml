@@ -59,6 +59,15 @@ jobs:
           python art/proofpack.py "$RUNNER_TEMP/pack"
           mkdir -p "$RUNNER_TEMP/nopack" /tmp/amika-art-proof build
           find "$RUNNER_TEMP/pack" -name manifest.json | wc -l
+      # MindLlama's XCFramework before xcodegen: project.yml's MindLlama package needs it to resolve, for
+      # every scheme (D-271; the release's slices and a simulator slice built from the pin).
+      - name: llama.xcframework (cache)
+        uses: actions/cache@v4
+        with:
+          path: AmikaCore/MindLlama/Vendor/llama.xcframework
+          key: llama-xcframework-full-${{ hashFiles('tools/mind/fetch_llama_xcframework.sh') }}
+      - name: llama.xcframework
+        run: tools/mind/fetch_llama_xcframework.sh
       - name: Generate project, pick simulators
         run: |
           xcodegen
@@ -202,6 +211,15 @@ jobs:
           .github/scripts/install_xcodegen.sh
           uname -m; sysctl -n hw.memsize hw.ncpu; sw_vers -productVersion
           mkdir -p /tmp/amika-evening build
+      # MindLlama's XCFramework before xcodegen: project.yml's MindLlama package needs it to resolve, for
+      # every scheme (D-271; the release's slices and a simulator slice built from the pin).
+      - name: llama.xcframework (cache)
+        uses: actions/cache@v4
+        with:
+          path: AmikaCore/MindLlama/Vendor/llama.xcframework
+          key: llama-xcframework-full-${{ hashFiles('tools/mind/fetch_llama_xcframework.sh') }}
+      - name: llama.xcframework
+        run: tools/mind/fetch_llama_xcframework.sh
       - name: Generate project, pick a simulator, build the iPhone app and its UI tests
         run: |
           set -o pipefail
@@ -329,6 +347,15 @@ jobs:
           .github/scripts/install_xcodegen.sh
           python -m pip install -q -r amika-watch-bridge/requirements.txt
           mkdir -p build
+      # MindLlama's XCFramework before xcodegen: project.yml's MindLlama package needs it to resolve, for
+      # every scheme (D-271; the release's slices and a simulator slice built from the pin).
+      - name: llama.xcframework (cache)
+        uses: actions/cache@v4
+        with:
+          path: AmikaCore/MindLlama/Vendor/llama.xcframework
+          key: llama-xcframework-full-${{ hashFiles('tools/mind/fetch_llama_xcframework.sh') }}
+      - name: llama.xcframework
+        run: tools/mind/fetch_llama_xcframework.sh
       - name: Generate project, pick a simulator, build the iPhone app and its UI tests
         id: build
         timeout-minutes: 40

@@ -1,0 +1,112 @@
+// Her mind's download on screen (docs/briefs/phone-ship.md): Settings shows its size and licence and asks before it
+// starts (App Review 4.2.3(ii)), Wi-Fi only unless he allows cellular; Home shows one line while it is on its way.
+// Words from AmikaCore MindDownloadText. Compiled and judged by the macOS CI.
+import SwiftUI
+import AmikaCore
+
+/// Settings > Her mind on this iPhone.
+/// Settings > Her Mind > "Her mind on this iPhone": the download card on a screen of its own. Inline, it sat in the
+/// middle of Her Mind's six sections; Apple's audit scrolled that page itself, left the card under the top bars
+/// ("Read the licence" and "Allow cellular" failed contrast there), and the test's swipes lost it at the largest size
+/// (probe run 47531554516). Alone, the card fits the screen at the default size and the audit has nothing to scroll.
+struct MindDownloadScreen: View {
+    var body: some View {
+        Form { MindDownloadSection() }
+            .headerProminence(.increased)
+            .amikaScreenBackground()
+            .navigationTitle(MindDownloadText.title)
+            .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// Her Mind's row that opens the card, with where the download stands on a second line.
+struct MindDownloadLinkSection: View {
+    private var download: MindDownload { .shared }
+
+    var body: some View {
+        Section {
+            NavigationLink {
+                MindDownloadScreen()
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(MindDownloadText.title)
+                    Text(MindDownloadText.linkLine(gate: download.gate, ready: download.ready, done: download.done,
+                                                   total: download.total))
+                        .font(.subheadline)
+                        .foregroundStyle(.amikaText)
+                }
+            }
+            .accessibilityIdentifier("mindDownloadLink")
+        }
+    }
+}
+
+struct MindDownloadSection: View {
+    @State private var allowCellular = false
+    private var download: MindDownload { .shared }
+
+    var body: some View {
+        Section {
+            switch download.gate {
+            case .notChosen:
+                Text(MindDownloadText.notChosen).font(.footnote).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("mindDownloadStatus")
+            case .ask(let bytes, let licence):
+                Text(MindDownloadText.ask(bytes: bytes, licence: licence)).font(.footnote)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("mindDownloadStatus")
+                if let link = download.mind.flatMap({ URL(string: $0.licenceURL) }) {
+                    Link("Read the licence", destination: link)
+                }
+                Toggle(MindDownloadText.allowCellular, isOn: $allowCellular)
+                    .accessibilityIdentifier("mindDownloadCellular")
+                Button("Download (\(MindDownloadText.megabytes(bytes)))") { download.accept(allowCellular: allowCellular) }
+                    .accessibilityIdentifier("mindDownloadStart")
+            default:
+                status
+            }
+            Toggle(MindDownloadText.keepFiles, isOn: Bindable(download).keepFiles)
+                .accessibilityIdentifier("modelsKeepOnDelete")
+        } header: {
+            Text(MindDownloadText.title)
+        } footer: {
+            Text(MindDownloadText.keepFilesFooter).foregroundStyle(.amikaText)
+        }
+    }
+
+    @ViewBuilder private var status: some View {
+        if download.ready {
+            Text(MindDownloadText.ready).accessibilityIdentifier("mindDownloadStatus")
+        } else if download.failure == .checksum {
+            Text(MindDownloadText.checksum).font(.footnote).accessibilityIdentifier("mindDownloadStatus")
+            Button("Try again") { download.retry() }
+        } else {
+            Text(MindDownloadText.homeLine(gate: download.gate, done: download.done, total: download.total))
+                .font(.footnote)
+                .accessibilityIdentifier("mindDownloadStatus")
+            if let done = download.done, download.total > 0 {
+                ProgressView(value: Double(done), total: Double(download.total))
+            }
+            if download.running {
+                Button("Pause") { download.pause() }
+            } else {
+                Button("Resume") { download.start() }
+            }
+        }
+    }
+}
+
+/// Home: one line while her mind is chosen but not yet on this iPhone. Nothing while no file is chosen or once it is
+/// here (Lite replies already carry their "lite" label).
+struct MindDownloadHomeLine: View {
+    private var download: MindDownload { .shared }
+
+    var body: some View {
+        if download.mind != nil, !download.ready {
+            Text(MindDownloadText.homeLine(gate: download.gate, done: download.done, total: download.total))
+                .amikaFont(AmikaType.phoneCaption)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("mindDownloadHome")
+        }
+    }
+}

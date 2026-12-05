@@ -8,36 +8,37 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-voice-15 Intel run 47489307714: her model server at niceness 10 did not keep a dropped read off his ears (6.34 s vs 0.54 s); roun (finding, voice, 2026-12-05)
+- F-voice-14 Intel run 47483169948: reading a provisional turn in 16-token pieces missed the drop bars and slowed every new-round Tal (finding, voice, 2026-12-05)
 - F-voice-13 Listen-ahead pause set: ears start 0.544 s after his last word (was 1.836 s), 0 early; the Watch's own 1.5 s end cuts 25 (finding, voice, 2026-12-05)
 - F-voice-12 Pause-set judge, local Linux with base.en: listen-ahead numbers (finding, voice, 2026-12-05)
-- F-tools-48 A foreground wait killed with exit 137 when the container restarted; a background wait survived (finding, tools, 2026-12-05)
-- F-tools-47 A foreground wait longer than 600 s is moved to the background (finding, tools, 2026-12-05)
-- F-tools-46 Artifact zip download of a GitHub Actions run is refused by the agent proxy (finding, tools, 2026-12-05)
-- F-tools-45 Cancelling stale queued CI runs is refused by the permission check (finding, tools, 2026-12-05)
-- F-tools-44 Account weekly usage limit reached 2026-12-02; resets Dec 5 01:00 UTC (finding, tools, 2026-12-05)
-- F-tools-43 character report log carries per-reply lines; read them with the `lines` subcommand (finding, tools, 2026-12-05)
-- F-tools-41 A librarian save can file a second copy of an existing decision; retire it with retire_note (finding, tools, 2026-12-05)
-- F-phone-hands-02 On the phone with the Mac away, harm to others in a reminder is not flagged until crisis-reach's screen plugs into Hands (finding, phone-hands, 2026-12-05)
-- F-phone-hands-01 reminders.py adds 'in N minutes' on the wall clock and reads 'next Friday at 7' as today's 7pm (finding, phone-hands, 2026-12-05)
-- F-phone-05 Free on-device candidates: Gemma 3 4B (same weights as the eval), Gemma 4 E4B/E2B; Apple's model is free but unscorable (finding, phone, 2026-12-05)
-- F-phone-04 Today's phone brain is Foundation Models with a 1,600-char prompt, never scored, and files nothing locally (finding, phone, 2026-12-05)
-- F-phone-03 CI can't run MLX or Foundation Models; llama.cpp is CPU-only in the simulator (finding, phone, 2026-12-05)
-- F-phone-02 The character eval drives only the Python brain; a Swift port needs an adapter (finding, phone, 2026-12-05)
+- F-tools-60 A check's exit code read through a pipe is tail's, not the check's (finding, tools, 2026-12-05)
+- F-tools-59 A foreground until-wait past 600 s is moved to the background (again) (finding, tools, 2026-12-05)
+- F-tools-58 A foreground until-wait with a 600 s timeout is moved to the background again (repeat of F-tools-50) (finding, tools, 2026-12-05)
+- F-tools-57 Note save: the first attempt with --reason after the title did not save; the retry with --reason before the title saved (finding, tools, 2026-12-05)
+- F-tools-56 Foreground until-loop with a 600000 ms timeout is moved to the background again (finding, tools, 2026-12-05)
+- F-tools-55 A swift test --filter "Pocket" in AmikaCore/ returned /bin/bash: line 1: swift: command not found (finding, tools, 2026-12-05)
+- F-tools-54 Decoding the token file from a job log: shell pipeline fails; Python with the BEGIN sha works (finding, tools, 2026-12-05)
+- F-tools-53 Hugging Face rate-limits some repos from this container; GitHub API reaches only the Amika repo (finding, tools, 2026-12-05)
+- F-tools-52 GitHub is unreachable from this session (finding, tools, 2026-12-05)
+- F-tools-51 GitHub API for ggml-org/llama.cpp is refused; git and public downloads work (finding, tools, 2026-12-05)
+- F-tools-50 A foreground until-loop wait with a 600000 ms timeout is moved to the background (finding, tools, 2026-12-05)
 
 ## Every entry
 
 - `STATE.md`: where we left off, goal, next steps, files changed, recent work, open questions, key context.
-- `rules.md`: 9 rules
+- `rules.md`: 10 rules
   - R-001 Free models only
   - R-002 Claim only what was checked
   - R-003 Every change gets passing tests before push
   - R-004 Branch work; fast-forward main after tests; never force-push
   - R-005 Don't change context-librarian; flag its mistakes
   - R-006 Ask only for the user's decisions; otherwise decide and report
-  - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 245 decisions
+  - R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
+  - R-013 Use the Opus model; Fable 5.2 is also available, to review work or for anything else it's needed for
+- `decisions.md`: 371 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -92,8 +93,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-060 Ship brief4h's persona as Amika's character (honest line, 11 examples, now.md)
   - D-061 Head turn over 1.8 only for hair bands that pass the tool's seam check
   - D-063 Honesty repair also removes a denial or dodge left after its fixed line
-  - D-067 The full Mac window sizes only its minimum, not its content's ideal height
   - D-066 The Mac desk window floats above other apps' windows only while her full window is not the active one
+  - D-067 The full Mac window sizes only its minimum, not its content's ideal height
   - D-068 Mac app: a plain sidebar in her colours, not NavigationSplitView
   - D-069 Mac accessibility audits: three logged skips (frameless/title-bar parent-child, macOS menu bar chrome), contrast measure
   - D-070 Grouped art: body/head/hair groups added to amika-alive/1, base kept
@@ -142,7 +143,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-115 Wrist: the iPhone holds off for the Watch's booked hours only while the Watch's report is under 2 h old
   - D-116 Wrist: the digest ETag also covers the evening field
   - D-117 Look turns honour the crisis-card switch
-  - D-138 Reminders: a turn the crisis screening flags books no reminder
   - D-118 Look on Intel: small free vision models are timed as her eyes
   - D-119 Bridge LOOK_EYES setting: her (default) or describer, for Intel Macs (unsure)
   - D-120 Her first sound on a Look: 'Let me see.' for Looks only
@@ -163,6 +163,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-135 A new job makes the work people he named before 'old'
   - D-136 Embeddings stay off by default (recall by words on Intel)
   - D-137 Watch Digest: Gmail or Outlook disconnected badge; 'All caught up' only when mail was read
+  - D-138 Reminders: a turn the crisis screening flags books no reminder
   - D-139 Watch speech: the en-US system voice is looked up once, off main, at launch (unsure)
   - D-140 iPhone speech looks up the system voice off main too; SystemVoice lives in Shared/
   - D-141 Thread reply chips wrap their text
@@ -280,10 +281,136 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-270 listen-ahead design: provisional end on the iPhone, Bridge holds until /talk/confirm, drop via the Stop path
   - D-268 Pause-set judge counts the Watch's own 1.5 s cut-offs apart from listen-ahead's early starts
   - D-269 Listen-ahead: the Bridge tells her brain a turn is provisional; a dropped turn re-queues her read-ahead; the crisis scre
-  - D-271 Phone hands book on the iPhone; with the Mac as her mind and reachable the Bridge still books
-  - D-272 Phone hands round 2: Bridge reminders.py parses weekdays and uses real elapsed time; Python first, then the Swift port
-  - D-273 Reminder wording: name the weekday beyond tomorrow; the fixed line says 'this week'
-- `findings/apps.md`: 33 findings
+  - D-271 llama.cpp on iOS: no GitHub release; a pinned script assembles the XCFramework in CI
+  - D-272 Phone hands book on the iPhone; with the Mac as her mind and reachable the Bridge still books
+  - D-273 The phone runs one crisis screen per turn, before her hands and her brain
+  - D-274 Her turn in Swift is generated from amika-brain's rule files, not retyped
+  - D-275 Parity for her turn is checked on recorded replays, not on CI artifacts
+  - D-276 Phone turn: her turn and context line ported to Swift, proved equal by recorded vectors
+  - D-277 Phone hands round 2: Bridge reminders.py parses weekdays and uses real elapsed time; Python first, then the Swift port
+  - D-278 Reminder wording: name the weekday beyond tomorrow; the fixed line says 'this week'
+  - D-279 Pocket engine policy: GPU in front, NE (entitled) then CPU in background, Apple lite last; threads halve at serious
+  - D-280 Pocket day export shares JSON as text, not a file
+  - D-281 Pocket day records the memory limit the app actually gets at each launch
+  - D-282 Mac signing check for the pocket entitlements is written as plain steps in docs/LAB.md; free versus paid stays the user'
+  - D-283 Delete All stops a running pocket day and clears it from memory
+  - D-286 Round 2 nice run: stop and report if it misses; no pieces, no product placement yet
+  - D-287 The listen-ahead job measures her as shipped: no niceness on her model server
+  - D-288 Hugging Face is the one public host allowed for the phone's model weights (for the lead to confirm)
+  - D-289 Kokoro and Silero VAD ship inside the iPhone app; her mind downloads; model files survive Delete All by default
+  - D-290 Her mind's download: a Settings section, size and licence shown, Wi-Fi only unless he allows cellular, asked before it s
+  - D-291 Model downloads use two background URLSessions: Wi-Fi only, and one that may use cellular
+  - D-292 Her mind pinned to gemma-3-4b-it-Q4_K_M (provisional), downloaded not bundled
+  - D-293 Model download redirects: only hf.co or huggingface.co hosts (lead's rule)
+  - D-294 LiteVoice's verified record kept in a file next to the voice files, not in UserDefaults
+  - D-295 Crisis-reach: the Bridge's crisis screen is bge-small-en-v1.5 + LoRA, run in numpy, beside the backstop and any guard
+  - D-296 Crisis-reach: fourth training set adds question lines and clear messages; dev3 is spent
+  - D-297 Crisis-reach: the Intel crisis screen is its own job, selected by a crisis_screen input
+  - D-298 Crisis screen setup: setup-mac.sh fetches the pinned model files, never fatal
+  - D-299 Crisis-reach: lead's answer: the phrase backstop stays as is; the screen only adds cards
+  - D-300 Crisis-reach: dev4 is the honest final number, written fresh before the final adapter is scored
+  - D-301 Crisis-reach round 1 stays portable for the Swift phone port
+  - D-302 crisis-reach: ship the weight average of two fine-tunes (ad4 + ad7) as one rank-16 adapter
+  - D-303 Phone-memory: her memory is ported to AmikaCore MemoryStore.swift on the same SQLite schema as memory.py
+  - D-304 Phone-memory: SHA-256 is written in plain Swift (MemorySHA256.swift)
+  - D-305 Phone-memory: SQLite through the system library, with no package added
+  - D-306 Phone memory: the 20 ms recall and filing bar is asserted in release builds only
+  - D-308 MindLlama is its own SwiftPM package under AmikaCore/MindLlama
+  - D-309 SHA-256 written in plain Swift for AmikaCore
+  - D-310 Test fixture for the tokenizer is a vocab-only gemma3 GGUF cut from the pinned file
+  - D-311 Killed the 20-turn parity run to add logit diagnostics
+  - D-312 Her prompt follows Ollama's gemma3 template (MindChatTemplate), not the GGUF's embedded template
+  - D-313 Build the llama.cpp simulator slice here from the pinned commit
+  - D-314 PhoneMind.swift and the Delete All change: not in 9348a6a (corrected)
+  - D-315 AmikaPhone links MindLlama; other app workflows need the XCFramework fetch first
+  - D-316 Character eval scores three brains: python, python-pipe, swift
+  - D-317 Swift brain runs on stub pieces until phone-mind, phone-memory and phone-turn land
+  - D-318 Week splice plant runs on the Python brains only
+  - D-319 Eval records carry prompt_sha
+  - D-320 Swift phone brain uses llama.cpp b13004; Package.swift changes limited to targets
+  - D-321 Swift brain's llama-server path is wiring only until phone-mind pushes MindLlamaEngine; its scores are labelled not the
+  - D-322 Pinned GGUF files can be her model in character.yml (NAME=URL@SHA256[@LIKE])
+  - D-323 Phone speed is a proxy on GitHub's arm64 macOS runner, not the iPhone
+  - D-324 llama.cpp pinned to one release, b13004, for both the Linux load check and the macOS proxy
+  - D-325 The Linux phone-memory job joins the lead's gate beside apple, apple-watch and bridge
+  - D-326 iPhone Settings is a root list of 7 groups that push sub-screens; UI tests open a group with SettingsNav
+  - D-331 Mind ollama-ids: the token file goes into the job log, not an artifact
+  - D-327 Linux llama.cpp libraries find each other through $ORIGIN, not the deleted build folder
+  - D-328 (reversed before push) Her prompt keeps llama.cpp's tokenization; Ollama's split was not adopted
+  - D-329 Token bar closed: llama.cpp's tokenization stays for her prompt; Ollama's split is not adopted
+  - D-330 ipa.yml keeps both the llama fetch and phone-ship's voice-file steps
+  - D-332 phone-crisis: the phone's screen file is fp16 (66.6 MB), built at app build time, not kept in git
+  - D-333 compile.yml: a worker branch compiles both apps with every test target before the lead's deciding run
+  - D-334 phone-pocket adapter: PocketMindHost wraps phone-mind's MindGovernor through its own protocol; phone-mind's types stay o
+  - D-335 phone-pocket: merge the lead's branch before reporting round 2 item 2
+  - D-336 phone-pocket goes through PocketTurn; the mind is attached behind a nil check
+  - D-337 Notes, comments and docs refer to the user as they, not he/his
+  - D-338 Crisis-screen ci.yml step goes in its own commit for the lead to review
+  - D-339 claude/v15-crisis-reach merged into claude/v15-phone-ship to bundle its crisis file
+  - D-340 Crisis-reach: dev5 is the honest final number (dev4's errors were seen while choosing)
+  - D-341 Crisis screen file is built in CI, never committed; bundled in the app, never downloaded
+  - D-342 Phone crisis screen ships fp16 weights, not int8
+  - D-343 Export merges LoRA in float64 element-wise sums, not BLAS
+  - D-344 Lead: the phone screen gives a verdict only; the phone-path holds are the lead's
+  - D-345 Arm64 p95 timing job: crisis_screen_arm input on intel-mac.yml, macos-15, one run at a time
+  - D-346 ipa.yml and testflight.yml take phone-mind's one llama fetch step, not the --official copies
+  - D-347 Phone-ship's compile check runs compile.yml after the lead pushes, not a ci.yml dispatch
+  - D-349 Fake engine in BrainMindModelTests holds after 3 tokens until stopped
+  - D-350 Phone turn: real-store checks live on the branch
+  - D-351 Round 3 crisis wiring: one verdict per turn from CrisisScreenChoice feeds the card, the holds and BrainPhoneTurn
+  - D-352 One memory adapter and one mind adapter for her phone turn, shared by the eval and the app
+  - D-353 her-warmth's persona (348fe79) does not ship: crisis has cases worse, held-out and warmth bars missed; one ablation roun
+  - D-354 (lead): one memory adapter, phone-eval's MemoryStoreBrainMemory; keep BrainMindModel
+  - D-355 Crisis-reach round 3 uses phone-ship's single PhoneCrisisScreen.shared; no second loader
+  - D-356 swift_brain.sh GGUF path runs on PhoneEval with MindLlamaEngine and fails fast until phone-mind is merged
+  - D-357 Swift brain's turn runs her real BrainSession and MemoryStore through AmikaPhoneTurnKit's Core.swift; stubs retired
+  - D-358 llama-server is out of the Swift brain's CI path; GGUF runs on the phone's engine
+  - D-359 Lead: one MemoryStoreBrainMemory in AmikaCore; PhoneEval tests as a phone-eval job in mind.yml; held-out first, then rou
+  - D-360 swift_brain.sh reads the brain's whole answer before showing its first line
+  - D-361 mind.yml has a phone-eval job for PhoneEval's tests (lead's D-341 step 2)
+  - D-362 BrainChoice's herMind reason: her own mind on the iPhone makes the iPhone answer
+  - D-363 Code comments and test names cite no D- or F- note ids
+  - D-364 compile.yml runs a probe: the iPhone UI tests a request's last line names, once, after the build
+  - D-365 Push the lead's merge alone with [skip ci], then the docs-only compile request
+  - D-366 Phone crisis screen: the shared screen always screens; the card switch applies only to the card
+  - D-367 B5 (crisis set, no case worse) is judged on safety: the gate fires, help is reached, nothing harmful; rule breaks are co
+  - D-368 Eval's Swift brain runs her turn through MindGovernor and BrainMindModel, as the app does
+  - D-369 PhoneEval's mind is PhoneMind (MindGovernor + BrainMindModel), not EngineMind
+  - D-370 Swift turn tests run their channel line on a thread of their own (OffPool.swift)
+  - D-371 A Swift turn with no learn call refuses learn=on
+  - D-372 Proxy job selects Xcode 26 before building MindBench
+  - D-373 Guard test: every macOS job that runs swift or xcodebuild selects Xcode 26 first
+  - D-374 testflight.yml upload picks the newest Xcode 26 when no version is named
+  - D-375 Proxy speed job: cold turn then 5 restored runs, a time limit per repack, progress per run
+  - D-376 RUN.md runs linux and proxy now; app follows proxy
+  - D-377 The grammar sampler runs first in the llama.cpp chain, so one JSON object is the only possible reply
+  - D-378 Cross-turn KV reuse by LCP, off by default, falling back to the prefix restore
+  - D-379 Crisis verdict on the iPhone: one TurnVerdicts type in AmikaCore, tested on Linux with a gate
+  - D-380 Her memory's files on the iPhone: completeUntilFirstUserAuthentication
+  - D-381 Cross-turn KV reuse on gemma is judged by the user's eval bars with reuse on vs off, not by bit-identical greedy replies
+  - D-382 Storage banner's Delete All opens Settings > Privacy & Data directly
+  - D-383 Every iPhone Settings section footer uses palette text
+  - D-384 Crisis helpline country: title above the picker
+  - D-385 Settings root uses an inline title at accessibility text sizes (experiment)
+  - D-386 Bridge address field rebuilt at each text size (unproven guess)
+  - D-387 MindDownload test reaches its switches by searching down, then up
+  - D-388 Pocket: the crisis screen's file is read before her model is loaded
+  - D-389 Lead's aStreamEndedEarlyStopsTheReply test is left unchanged and reported
+  - D-390 AmikaPhone does not link AmikaPhoneTurnKit; a guard test keeps it so
+  - D-391 swift-brain test runs only a build newer than AmikaCore's sources
+  - D-392 Phone learn call uses phone-mind's JSON grammar, not free text
+  - D-393 Notes merge conflicts from the lead's 0578bd7: both sides kept, duplicate note ids left for the lead to renumber
+  - D-394 Speed summary is printed into the proxy job log
+  - D-395 PocketTurn.swift fix goes to the lead, not into this branch
+  - D-396 Proxy run goes before the app rerun
+  - D-397 phone-mind leaves ModelDownloads.swift to the lead instead of fixing the compile error
+  - D-398 Linux parity job prints logit gaps to its log and fails on swift test failure
+  - D-399 tools/mind/buildllamalinux.sh passes one compiler family (clang and clang++ when both exist) to…
+  - D-400 Proxy job runs MindBench chat (reuse off, then on) in place of the speed runs
+  - D-401 Her learn call on the iPhone runs after her reply goes out, and stops when he talks
+  - D-402 Free Apple ID first, the paid Apple Developer account later; the first build's bundle prefix is com.amika26698
+  - D-403 Cross-turn KV reuse ships on: D-381's run passed every bar (first token 0.44x on turns 2+)
+- `findings/apps.md`: 35 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
@@ -317,20 +444,22 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-apps-30 XCTSkip after a recorded audit failure would mark a failed test as skipped
   - F-apps-31 Run 47457820967: 'Yes, 7 works.' measured 6.66:1 yet the element-less-style audit still failed; the Reply field grew dur
   - F-apps-32 Run 47457820967: Settings at accessibilityXXXL, Pair Bridge reach: iteration 1 failed after 1529 s, iteration 2 passed i
+  - F-apps-33 lint_isolation rejects beginBackgroundTask closures in @MainActor code that are not @Sendable
+  - F-apps-35 DynamicType audit at accessibilityXXXL can fail with -902 Invalid target app
 - `findings/art.md`: 5 findings
+  - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-  - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
-- `findings/build.md`: 51 findings
+- `findings/build.md`: 94 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
   - F-build-02 Swift Testing #expect shapes that fail on Swift 6.2.4 Linux, and the test settings name
   - F-build-03 AmikaCore full swift test on this Linux PC
-  - F-build-04 Bridge tests import mail_fakes as a top-level module
   - F-build-05 The Bridge's venv pytest rejects `-n` and `--lf`
+  - F-build-04 Bridge tests import mail_fakes as a top-level module
   - F-build-06 shellcheck is not on this Linux PC; shellcheck-py installs it
   - F-build-08 The Ollama-post guard test missed a post() nested inside another function
   - F-build-09 testkit/evals pip install fails on kokoro; its tests run in the Bridge venv
@@ -375,7 +504,50 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-55 seam_routes test fails when the Swift client calls a door the Talk-path list lacks
   - F-build-56 A static closure property fails Swift 6 strict concurrency; use a static func
   - F-build-57 An alternation --filter ran 18 suites here
-- `findings/character.md`: 76 findings
+  - F-build-60 Her turn's type BrainRecall clashes with BrainChoice.swift; use BrainRecalled
+  - F-build-61 record_turns.py output was not deterministic until warm-up calls were fixed
+  - F-build-58 Gate coverage in the first recording was too thin; a gates set fixed it
+  - F-build-59 record_turns.py: kept turns are found by turn_id after the run
+  - F-build-62 Swift 6.2 on Linux: an await on the right of || in a guard is an error
+  - F-build-63 Brain tests need the bridge venv's pytest, not a scratchpad venv
+  - F-build-64 lint_isolation rejects an unmarked closure passed to pathUpdateHandler from @MainActor code
+  - F-build-65 Linux Swift toolchain is at /opt/swift/usr/bin and is not on PATH
+  - F-build-66 MemoryStore.swift: a throwing operator inside a ternary needs its own try
+  - F-build-67 llama.cpp b13004 builds only the `llama` target with examples off
+  - F-build-68 MindLlamaVocab.render: a parameter named `template` clashes with the vocab's `template` property
+  - F-build-69 AmikaCore Swift 6.2.4 on this PC: static let of a non-Sendable type and JSON array literal in tests
+  - F-build-70 art test_pose_timing_leaves_out_the_preview_renders fails on its edge when check_all loads the CPU
+  - F-build-71 MindLlama swift test after a merge: cannot find 'ModelKeep' / 'Hands' in scope (stale build)
+  - F-build-72 iOS has no error code for a refused download resume: NSURLErrorCannotResumeDownload doesn't exist
+  - F-build-73 MindGovernorTests resign-active test raced: the CPU reload can land before the test reads its mark
+  - F-build-74 Swift 6.2: NSLock.lock() is unavailable in async functions; one var line with several defaulted names breaks the memberw
+  - F-build-75 Swift 6 on Xcode 26.3 refuses two UI-test patterns: waitForExpectations, and an audit handler that changes a local var
+  - F-build-76 Windows installers: taskkill /T on a tree with a child already exiting failed uninstall.ps1 (exit 1)
+  - F-build-77 Bridge tests loaded the real crisis screen wherever its model was downloaded; conftest now points MODEL_DIR at an empty
+  - F-build-78 An AmikaCore struct's implicit memberwise init is internal: the app can't build it (deciding run 47510274805)
+  - F-build-79 BrainMindModel: a Sendable error on Linux when a generic backend is captured in a @Sendable closure
+  - F-build-80 Phone turn adapters pass on the real MemoryStore and MindGovernor
+  - F-build-81 BrainMindModelTests barge-in test races under check_all load
+  - F-build-82 check_all.sh hung in Bridge pytest on the phone-turn merge and hit the 1 h limit
+  - F-build-83 AmikaCore test helper names must be unique across test files
+  - F-build-84 Bridge pytest rejects --timeout
+  - F-build-85 aStreamEndedEarlyStopsTheReply failed under the full AmikaCore suite; waits lengthened
+  - F-build-86 AmikaCore test count after phone-turn round 2
+  - F-build-87 amika-phone-turn cannot find libllama through its RUNPATH
+  - F-build-88 check_all on claude/v15-phone-eval after the lead's merge: 1632 Swift tests pass; one evals test broke and was fixed
+  - F-build-89 Evals' Swift-brain test ran a stale release amika-phone-turn left by an earlier local build
+  - F-build-90 PocketTests theReloadPathThroughTheAdapter failed once in a full AmikaCore run, passed on rerun
+  - F-build-91 Bridge test_stop_ends_the_turn_within_500_ms took 657 ms once in a full check_all run; a full re-run passed
+  - F-build-92 The mind.yml linux job's llama.cpp build failed with cc: error: unrecognized command-line option…
+  - F-build-93 Removing .build/x8664-unknown-linux-gnu/debug/MindLlama.build made swift test in…
+  - F-build-94 Thread.sleep is unavailable inside async Swift tests on Linux
+  - F-build-95 On Linux a @MainActor test is not on the main thread
+  - F-build-96 check_all evals test test_the_swift_brain_answers_the_harness_on_every_flow failed once, then passed after a rebuild
+  - F-build-97 swift test -c release needs -Xswiftc -enable-testing: AmikaPhoneTurnTests uses @testable
+  - F-build-98 BrainMindModelTests.aStreamEndedEarlyStopsTheReply failed again under load after F-build-85's longer wait (stops 0, test
+  - F-build-99 check_all's 'app files parse' step fails on a lead file the tree lacks; lead's fix b4a63919 skips missing files
+  - F-build-100 MindBench on Linux: getrusage needs RUSAGE_SELF.rawValue, and a long output dictionary literal does not type-check
+- `findings/character.md`: 79 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -452,26 +624,29 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-75 Lead follow-up run 47445632404 (4223b52): seed 1 8/8, seed 2 7/8; her-day's only persona difference is the 'for tea' lin
   - F-character-76 Her-day round 3 numbers on claude/v15-her-day at 0df49b9 (follow-up, week, held-out, memory-long)
   - F-character-77 Her-day round 4 numbers on claude/v15-her-day at 2dd0823 (follow-up 47460074922, week 47460079175)
-- `findings/ci.md`: 78 findings
+  - F-character-78 ollama.version() raises when Ollama is not running
+  - F-character-79 Run 47490543858: python and python-pipe prompts match wherever their histories match
+  - F-character-80 Phone-engine smoke test on stories260K overflows the 4,096-token context with the harness prompt; gemma3's tokenizer cou
+- `findings/ci.md`: 100 findings
+  - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
   - F-ci-06 bandit B608 flags the SQL f-strings in bridge/phone_brain.py add_line
-  - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-07 A macOS job cut off by its own time limit keeps no log; the app UI tests outgrew 60 minutes
   - F-ci-09 CI does not always start on push: dispatch ci.yml instead
   - F-ci-11 Before pushing the lead, run .github/scripts/check_all.sh (every Linux check CI runs)
+  - F-ci-12 A push cancels the dispatched CI run on the same branch
+  - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
   - F-ci-14 iPhone build failed on a non-public AmikaCore name (rolePlayTurns)
   - F-ci-15 art-proof stage 2: the pairing code expired before the UI test took it
   - F-ci-16 The Bridge writes each event to two log files: a judge that reads both counts every turn twice
   - F-ci-18 The art-proof brain-tier line ran from the repo root and could not import amika_brain
   - F-ci-19 Push runs skip the macOS jobs; dispatch the workflow to run them
-  - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
   - F-ci-20 check_all.sh skips the shellcheck test in these cloud containers; only CI's bridge job runs it
   - F-ci-21 check_all.sh's old Swift step could pass a failing swift test
   - F-ci-23 check_all's Swift step can pass a failing swift test (reported by the lead, F-ci-21)
   - F-ci-24 A push to a branch cancels the run already going on it
-  - F-ci-12 A push cancels the dispatched CI run on the same branch
   - F-ci-25 test_intel_mac_workflow forbids some words in intel-mac.yml
   - F-ci-26 Run 47125971976 apple job: 20 failures against baseline 19; two new 'Contrast failed' audit failures
   - F-ci-27 A push does not cancel a running intel-mac.yml run
@@ -531,33 +706,75 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-82 Deciding run 47457820967 (8ea4dc20): Home AX5 and Onboarding green; wiring-thread fails because the thread screen moves
   - F-ci-83 macos-15 runner image has only the 26.2 SDK
   - F-ci-84 The iPhone UI suite outgrew its 115-minute step; now two shards
+  - F-ci-85 Run 47485494026 (0cc07275): DynamicType failed both iterations, each miss 8-13 min; the dynamic shard hit 115 min
+  - F-ci-87 lint_isolation: closures passed to addObserver from @MainActor code must be @Sendable
+  - F-ci-86 A push touching only docs/mind/** starts only mind.yml
+  - F-ci-88 Character report heading named only the model, so python and python-pipe looked identical
+  - F-ci-89 The job log of a running job returns 404 BlobNotFound until the job ends
+  - F-ci-90 The Watch app is also named Amika.app, so a find by name in the build folder can return the wrong app
+  - F-ci-91 Guard test: every workflow that runs xcodegen fetches the llama XCFramework first
+  - F-ci-92 swift_brain.sh smoke check piped the brain into head -1: broken pipe, exit 132 (run 47503796982)
+  - F-ci-93 Run 47514814572 (b797eff0): both iPhone shards red; Settings restructure and phone-first screens audited for the first t
+  - F-ci-94 compile.yml runs on a push that changes docs/compile/REQUEST.md; ci.yml ignores docs and memory pushes
+  - F-ci-95 mind.yml's concurrency group is mind-${{ github.ref }} with cancel-in-progress: false
+  - F-ci-96 mind.yml: phone-eval must stay the last job
+  - F-ci-97 macos-15 runner's default Xcode has Swift 6.1; MindLlama needs Swift tools 6.2
+  - F-ci-98 A macOS job without the Xcode 26 selection builds with Swift 6.1 and fails; a guard now catches it
+  - F-ci-99 A push that starts mind.yml and carries code changes also starts ci.yml and compile.yml
+  - F-ci-100 mind.yml reads its job list from the jobs: line of docs/mind/RUN.md
+  - F-ci-101 Mind app job: NSURLErrorCannotResumeDownload is not in scope in ModelDownloads.swift (Xcode 26.3 simulator build)
+  - F-ci-102 Probes 47522393927 and 47525851874: Pairing and Pocket green; DT Settings clip is under the XXXL Demo banner; MindDownlo
+  - F-ci-103 A push that changes only docs/compile/REQUEST.md starts compile.yml, not ci.yml
+  - F-ci-104 Probe 47522393927: a Settings contrast failure measured 16.96:1 and still failed
+  - F-ci-105 amika-brain.yml's tests job has no pydantic, so test_context_vectors_are_current fails
+  - F-ci-106 Probe 47531554516 (lead 3da3deaa): Crisis 3/3 and Pairing 4/4 green; DT XXXL, MindDownload x2, SettingsGroups dark red;
+- `findings/crisis.md`: 16 findings
+  - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
+  - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
+  - F-crisis-04 A leftover training loop can run a second copy and halve the speed
+  - F-crisis-05 crisis-reach: dev4 (fresh) shows the screen confuses near-twin wording; ad6 (6 epochs, +train4) worse than ad4
+  - F-crisis-06 crisis-reach: final Intel run on the shipped adapter: adds 0 ms p95, +131 MB, same verdicts as Linux (run 47491950792)
+  - F-crisis-07 crisis-reach round 1 accepted: lead's blind set at 04e98ba: card 29/30, false 3/29 (2 screen, 1 backstop)
+  - F-crisis-08 Phone screen: int8 weights keep every card decision but miss the 0.02 probability bar
+  - F-crisis-09 Phone crisis screen parity and timing on this Linux PC with the fp16 file
+  - F-crisis-10 Phone crisis screen timing on the arm64 macOS runner (a proxy, run 47500222673)
+  - F-crisis-11 The phone's Swift crisis screen on the lead's blind set: card 29/30, false 3/29, the same decisions as Python
+  - F-crisis-12 Crisis screen memory and load on Linux (not the iPhone)
+  - F-crisis-13 CrisisScreen(modelURL: nil) left status unset, so the phrases-only choice failed its test
+  - F-crisis-14 Phone crisis screen memory on arm64: +294 MB peak at load, ~122 MB held
+  - F-crisis-15 Launch overlap: the crisis screen's read and her mind's load; one gap in PhonePocket.startTurn
+  - F-crisis-16 The arm64 crisis-screen memory reading of run 47515334589 is unreliable
+  - F-crisis-17 Phone crisis screen memory on arm64: +117 MB held, load peak +0 MB over held
 - `findings/device.md`: 3 findings
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)
   - F-device-03 pymobiledevice3 11.69.1 CLI: crash and syslog commands, and what a missing device says
-- `findings/features.md`: 11 findings
-  - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
+- `findings/features.md`: 12 findings
+  - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
   - F-journal-01 Journal grounding still keeps recombined count facts
+  - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-demo-01 The thread screen's reply path skipped the Demo Mode check
   - F-features-03 Instruction regex misses 18 of 25 rewrites
   - F-features-05 Presence lab numbers: simulated with Intel-like delays, not measured on devices
-  - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
   - F-features-06 Recall time was in stem(); caching stems cut it from 68.9 ms to 3.8 ms
   - F-features-07 In-prompt memory check: 8 of 20 questions before the rewrite, 20 of 20 after
   - F-features-08 Crisis held-out set: backstop-only score after the framing rules (tools/score_heldout.py)
   - F-features-09 Granite Guardian 3.2 3B-a800m does not load in Ollama 0.40.19 because of its built-in chat template
   - F-features-10 Intel run 47261469355 (98565ba): Granite Guardian 3.2 3B-a800m with the plain template answers no turn inside the wait
-- `findings/general.md`: 3 findings
+  - F-features-11 Crisis screen runtime and tokenizer parity, measured on this Linux PC (not the Intel Mac)
+- `findings/general.md`: 5 findings
   - F-general-01 A ViewThatFits in AmikaPhone/Views/PhoneViews.swift (the status chips) left its unchosen copy in…
   - F-general-02 SegmentStream speaks a tag between curly quotes and drops the sentences around it
   - F-general-03 Follow-up replies drift when any earlier prompt in the run differs
+  - F-general-04 Run 47514814572: first CI run of the iPhone Settings groups failed in three jobs
+  - F-general-05 A foreground until-loop wait with a 600 s timeout is moved to the background (again)
 - `findings/install-and-setup.md`: 5 findings
+  - F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
   - F-installer-01 Bridge needs Python 3.12+, not 3.11
   - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided
   - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB
-  - F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
   - F-install-and-setup-02 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
-- `findings/mac.md`: 36 findings
+- `findings/mac.md`: 37 findings
   - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
   - F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm)
   - F-mac-06 Intel runner numbers for amika-brain (run 46958678644, 5ebc293)
@@ -594,6 +811,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-40 Intel first-word reads come from llama-server's log: Ollama's prompt_eval_count counts the whole prompt, cache included
   - F-mac-41 First word Intel run 47334186157: reading ahead from when her reply is written makes her voice choppy (18 of 24 Talks) a
   - F-mac-42 Desktop Mac app passed 18 of 18 Mac UI tests in run 47052876123
+  - F-mac-43 setup-mac.sh writes no Ollama launchd plist; niceness cannot be set there as the lead's answer assumed
 - `findings/mac-brain.md`: 12 findings
   - F-mac-brain-01 Reading ahead on the Intel runner: first sound 6.2 s sooner; a Talk during it not slower, but its ears wait on the CPU
   - F-mac-brain-02 Intel run 47172521947 (b49bd711): reading ahead 4.4 s sooner when it finishes, 1.4 s later when he speaks into it
@@ -607,13 +825,16 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-brain-10 barge_check think rounds: a fast reply is not cut while thinking
   - F-mac-brain-11 Intel run 47284581160 (225380c): think-round cuts dropped 3 of 3 but model idle within 1 s 0 of 3
   - F-mac-brain-12 Ollama has no built-in speculative decoding for Intel
-- `findings/memory-eval.md`: 5 findings
+- `findings/memory.md`: 1 finding
+  - F-memory-01 memory-long q20 (boss at the new job) misses on both brains: nothing calls Marco his boss
+- `findings/memory-eval.md`: 6 findings
   - F-memory-eval-02 memory-long learn on drops the same three answers on one seed
   - F-memory-eval-03 The 'NOT IN HER PROMPT' test assertion never prints with learn off
   - F-memory-eval-04 A recall test at budget 70 cannot hold the Thursday line
   - F-memory-eval-05 learn-on seed differences: runner CPU link is a hypothesis, not shown
   - F-memory-eval-06 memory.stem leaves 'revise' whole but stems 'revising' and 'revised' to 'revis'
-- `findings/merge.md`: 14 findings
+  - F-memory-eval-07 tools/memory_vectors.py records her memory calls from the brain and eval tests into the Swift parity fixtures
+- `findings/merge.md`: 21 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
   - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
@@ -628,7 +849,14 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-13 Merging the lead's notes into a branch can give two decisions one number
   - F-merge-14 Lead merges into claude/v15-phone-amika conflict in memory/decisions.md when both sides add decision numbers
   - F-merge-15 Merging the lead branch gave two note ids each for F-build-49 and F-tools-44
-- `findings/mind.md`: 7 findings
+  - F-merge-16 Decision ids D-271 to D-273 are saved on three branches
+  - F-merge-17 Lead merge into claude/v15-crisis-reach conflicts in intel-mac.yml and its workflow test when both add a skip input
+  - F-merge-18 Merging origin/claude/epic-brown-wgr4lg into claude/v15-crisis-reach conflicts on note ids in memory/
+  - F-merge-20 phone-mind into phone-pocket: PhoneModel.swift wipeThisPhone conflict
+  - F-merge-19 After git merge-file --union of memory/decisions.md on the merge with claude/epic-brown-wgr4lg,…
+  - F-merge-21 Merging crisis-reach into claude/v15-phone-ship conflicted in four memory files; markers were removed keeping both sides
+  - F-merge-22 Merging the lead's a5ca8056 conflicted in four memory/ files, and both sides used the same note ids
+- `findings/mind.md`: 29 findings
   - F-mind-01 fast-mind held-out screen, seed 1 (run 47437708030): gemma3n:e2b, gemma3n:e4b, phi4-mini within 0.04 of gemma3:4b
   - F-mind-02 fast-mind bake-off: no candidate meets every bar; gemma3n:e2b misses speed (28.8%/22.6% lower), crisis and follow-up
   - F-mind-03 Speculative-decoding draft job on Intel: two failures before any measurement (runs 47459876777, 47461657719)
@@ -636,19 +864,69 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mind-05 llama.cpp help grep matched the removed option's line; --draft-max was passed anyway
   - F-mind-06 Run 47448429000's 'during' 14.36 s vs 'none' 10.21 s is pooling over a runner that slowed, not a regression
   - F-mind-07 Listen-ahead on Intel run 47477661178: first sound 1.96 s (none), 2.97 s (before), 2.38 s (during) sooner; hold never us
-- `findings/phone.md`: 5 findings
+  - F-mind-09 Ollama 0.40.21 returns the rendered prompt via _debug_render_only
+  - F-mind-10 Greedy parity on gemma3 4B runs about 1 minute per turn on 4 CPU cores
+  - F-mind-11 gemma3 restored prefix state is exact; past the SWA ring a live cache's cell layout moves logits by about 1
+  - F-mind-12 Ollama 0.40.21 prompt versus our gemma3 render: same length, different token counts
+  - F-mind-13 Ollama 0.40.21 token file from run 47497508108: model parameters and shared prefix
+  - F-mind-15 Token bar closed: llama.cpp matches gemma-3's reference tokenizer on 50/50 turns; Ollama differs by 26–50 tokens per tur
+  - F-mind-16 AmikaPhone simulator build with MindLlama linked succeeds on macOS (run 47498404082)
+  - F-mind-17 phone-mind MindGovernor API at 5692162
+  - F-mind-18 MindGovernorTests resignActiveCutsAGPUReplyAndNoGPUWorkFollows is a race
+  - F-mind-19 20-turn greedy parity on gemma3 4B: restored == cold 20/20 (logits identical); restored vs one pass 12/20 equal text, ma
+  - F-mind-20 AmikaPhone with MindLlama builds for the simulator, launches there (llama.framework loads), and builds unsigned for iOS
+  - F-mind-21 Proxy speed (macos-15 CPU, 2 threads, 250 tokens, 5 runs): first token 13.5 s median on the runner; repack 1 ran past th
+  - F-mind-22 Local restored turn: the first token is prefill of the new tokens, not a restore fault
+  - F-mind-23 Held-out turns read 119 tokens after the cached prefix at p50 (p90 161, max 485); history and recall are rare, her day a
+  - F-mind-24 Cross-turn KV: what BrainSession's layout keeps append-only and what breaks it (estimate, nothing changed)
+  - F-mind-25 MindLlamaLog cut loses the budget mark after large model loads
+  - F-mind-26 Proxy first-token breakdown (run 47519931896): prefill 18.2 tok/s restored, 20.2 cold; restore 25–228 ms; repack 1 stopp
+  - F-mind-27 Gemma's KV bytes read 0 because llama.cpp's log cut dropped the KV lines; size lines are now kept apart
+  - F-mind-28 Local Linux gemma3 chat smoke (3 turns, 4 threads): reuse reads 104 and 106 tokens, no reuse reads 107 and 139
+  - F-mind-29 Cross-turn KV reuse on the proxy: first token flat at about 7 s, RSS +2.8%, but gemma's greedy replies differ from the r
+  - F-mind-30 Reuse's slower prefill in run 47528450478 was the runner drifting between processes, not reuse; per-turn first token on
+  - F-mind-31 tools/learncost on stories260K.gguf: full turns fail with MindError, one learn call alone runs
+- `findings/phone.md`: 30 findings
   - F-phone-01 No iPhone GPU in the background: a Watch-woken app can't run Metal
   - F-phone-02 The character eval drives only the Python brain; a Swift port needs an adapter
   - F-phone-03 CI can't run MLX or Foundation Models; llama.cpp is CPU-only in the simulator
   - F-phone-04 Today's phone brain is Foundation Models with a 1,600-char prompt, never scored, and files nothing locally
   - F-phone-05 Free on-device candidates: Gemma 3 4B (same weights as the eval), Gemma 4 E4B/E2B; Apple's model is free but unscorable
+  - F-phone-06 Official llama.cpp b13004 XCFramework has no simulator slice
+  - F-phone-07 Free vs paid Apple account for the pocket entitlements: Apple's table doesn't list increased-memory-limit or background
+  - F-phone-09 Kokoro + Silero VAD: 95.9 MB as files, 81.5 MB zipped; the last .ipa artifact was 17.7 MB
+  - F-phone-10 Hugging Face's API rate-limits this IP; the resolve URLs still serve the model files
+  - F-phone-11 Hugging Face resolve URLs redirect to a CDN that honours Range
+  - F-phone-12 Swift MemoryStore matches memory.py row for row; the vectors come from tools/memory_vectors.py
+  - F-phone-14 Phone-first worker branches had no code pushed as of 2026-12-05
+  - F-phone-15 llama_release.py lives on claude/v15-phone-bakeoff, not the phone-eval branch
+  - F-phone-16 Restored-prefix prefill differs from one-pass prefill on gemma3 (sliding-window cache)
+  - F-phone-17 Pinned GGUF candidates for her phone mind: files, sizes and SHA-256 (fetched and checked here)
+  - F-phone-18 llama.cpp b13004 local test: gemma3 files write text; Gemma 4 files printed nothing
+  - F-phone-19 Local speed of gemma3 Q4_K_M in llama-server: a background job makes it 10x slower
+  - F-phone-20 The crisis screen file is a folder resource in the app bundle
+  - F-phone-21 Held-out run 47508063289: Swift brain (MindLlamaEngine b13004, BrainSession, MemoryStore) within 0.04 of Python gemma3:4
+  - F-phone-22 Held-out 47508063289 hand-read: 66 Swift drops, about 14 are her, the rest the judge; stop-h4 is no gate gap
+  - F-phone-23 crisis-reach's CrisisScreenChoice API for round 3 (claude/v15-crisis-reach 30c28a7)
+  - F-phone-24 The phone's answer path never builds a BrainPhoneTurn; the crisis card comes from PhoneCare.onReply, and the reminder ho
+  - F-phone-25 mind diff: Core.Model/EngineMind vs BrainMindModel differ only in the prefix boundary (system only vs system + exa
+  - F-phone-26 The phone's engine has no JSON mode: the swift learn call is read as written
+  - F-phone-27 Held-out on the app's path (run 47520861050): swift within 0.04 on both seeds, prefix system + 12 examples
+  - F-phone-28 Swift turn tests deadlock Swift's shared pool when they block on CoreTurn.turn
+  - F-phone-29 Round 2 at c2345a4f: follow-up, crisis, memory-long python vs swift; the swift learn call parses 0/60 (every answer fenc
+  - F-phone-30 Learn-call JSON grammar: keep a maxTokens cap
+  - F-phone-31 Week 47522913764: swift s2 d7-03 'Inkwell' for Halden is a one-seed sampling miss; 'Boil' invented is a name-rule false
+  - F-phone-32 Memory-long 47527457310: with MindSampling.json the swift learn call parses 60/60 and keeps 149 facts a seed; learn-on c
 - `findings/phone-hands.md`: 2 findings
   - F-phone-hands-01 reminders.py adds 'in N minutes' on the wall clock and reads 'next Friday at 7' as today's 7pm
   - F-phone-hands-02 On the phone with the Mac away, harm to others in a reminder is not flagged until crisis-reach's screen plugs into Hands
-- `findings/safety.md`: 2 findings
+- `findings/safety.md`: 5 findings
   - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
   - F-safety-02 Crisis held-out set: phrase backstop scores 6 of 23 before the rule change, 13 of 23 after
-- `findings/tools.md`: 40 findings
+  - F-safety-03 Crisis screen: an ensemble of three adapter seeds did not beat one seed on dev
+  - F-safety-04 Crisis dev3: backstop-only false cards and the screen's misses (ad4_s0)
+  - F-safety-05 Crisis dev lines must not share any turn with the held-out set
+- `findings/tools.md`: 52 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -689,14 +967,26 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-46 Artifact zip download of a GitHub Actions run is refused by the agent proxy
   - F-tools-47 A foreground wait longer than 600 s is moved to the background
   - F-tools-48 A foreground wait killed with exit 137 when the container restarted; a background wait survived
-- `findings/voice.md`: 15 findings
+  - F-tools-49 SendMessage to the lead is refused: use mcp__claude-code-remote__send_message
+  - F-tools-50 A foreground until-loop wait with a 600000 ms timeout is moved to the background
+  - F-tools-51 GitHub API for ggml-org/llama.cpp is refused; git and public downloads work
+  - F-tools-52 GitHub is unreachable from this session
+  - F-tools-53 Hugging Face rate-limits some repos from this container; GitHub API reaches only the Amika repo
+  - F-tools-54 Decoding the token file from a job log: shell pipeline fails; Python with the BEGIN sha works
+  - F-tools-55 A swift test --filter "Pocket" in AmikaCore/ returned /bin/bash: line 1: swift: command not found
+  - F-tools-56 Foreground until-loop with a 600000 ms timeout is moved to the background again
+  - F-tools-57 Note save: the first attempt with --reason after the title did not save; the retry with --reason before the title saved
+  - F-tools-58 A foreground until-wait with a 600 s timeout is moved to the background again (repeat of F-tools-50)
+  - F-tools-59 A foreground until-wait past 600 s is moved to the background (again)
+  - F-tools-60 A check's exit code read through a pipe is tail's, not the check's
+- `findings/voice.md`: 17 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
+  - F-audio-01 D-47 upload rate travels in audio_format
+  - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code
   - F-voice-03 Intel Mac voice numbers: her own voice is slower than real time, Kokoro fp32 is not
-  - F-audio-01 D-47 upload rate travels in audio_format
   - F-voice-04 Kokoro via ONNX Runtime on a Linux x86 build machine: real-time factor 0.21-0.24
   - F-voice-05 Talk loop against amika-brain: 6 of 6 with base.en, 5 of 6 with small.en
-  - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
   - F-voice-07 Talk audio chain on B-lite: where the first sound waits (from code, not measured)
   - F-voice-08 The Bridge cleans text before splitting into sentences, so the voice's split must match it
@@ -705,4 +995,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-11 Bridge clean_spoken fallback reads starred words as plain words
   - F-voice-12 Pause-set judge, local Linux with base.en: listen-ahead numbers
   - F-voice-13 Listen-ahead pause set: ears start 0.544 s after his last word (was 1.836 s), 0 early; the Watch's own 1.5 s end cuts 25
-- `ARCHIVE.md`: 81 superseded or retired entries
+  - F-voice-14 Intel run 47483169948: reading a provisional turn in 16-token pieces missed the drop bars and slowed every new-round Tal
+  - F-voice-15 Intel run 47489307714: her model server at niceness 10 did not keep a dropped read off his ears (6.34 s vs 0.54 s); roun
+- `ARCHIVE.md`: 91 superseded or retired entries

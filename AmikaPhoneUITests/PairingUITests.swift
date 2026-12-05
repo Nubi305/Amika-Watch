@@ -42,9 +42,13 @@ final class PairingUITests: XCTestCase {
 
     func testSettingsPairBridgeOpensTheScanner() throws {
         let app = launch()
-        app.tabBars.buttons["Settings"].tap()
+        SettingsNav.open(.bridge, in: app)
         let pair = app.buttons["pairBridgeButton"]
-        XCTAssertTrue(pair.waitForExistence(timeout: 5))
+        // The Form builds rows lazily: a row below the fold is not in the tree until scrolled to (lead run 47514814572,
+        // when Pair Bridge was the section's last row). It is first now; the swipes keep the test honest if it moves.
+        _ = pair.waitForExistence(timeout: 5)
+        for _ in 0..<6 where !(pair.exists && pair.isHittable) { app.swipeUp() }
+        XCTAssertTrue(pair.exists && pair.isHittable, "no Pair Bridge in Settings > Bridge & Pairing")
         pair.tap()
         dismissSystemAlertIfAny(app)
         XCTAssertTrue(app.navigationBars["Pair Bridge"].waitForExistence(timeout: 5))
@@ -107,7 +111,7 @@ final class PairingUITests: XCTestCase {
 
     func testFaceIDLockToggleIsInSettings() {
         let app = launch()
-        app.tabBars.buttons["Settings"].tap()
+        SettingsNav.open(.privacy, in: app)
         let toggle = app.switches["faceIDLockToggle"]
         var swipes = 0
         while !toggle.exists && swipes < 8 {

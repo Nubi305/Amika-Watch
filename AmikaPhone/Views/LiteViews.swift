@@ -22,6 +22,8 @@ struct LiteBadge: View {
 struct LiteSettingsSection: View {
     let model: PhoneModel
     @State private var confirmDelete = false
+    /// -AmikaVoiceCheck (UI test, phone-ship): what a made-up test line gave from the voice in the app, no Bridge.
+    @State private var voiceCheck: String?
     private var voice: LiteVoice { .shared }
 
     var body: some View {
@@ -30,7 +32,7 @@ struct LiteSettingsSection: View {
             LabeledContent("Persona", value: model.persona.source == "openamika" ? "OpenAmika" : "Neutral")
             LabeledContent("Now", value: model.showsLite ? "Lite" : "Full")
             LabeledContent("Lite turns queued", value: "\(model.liteHistory.pending.count)")
-            // The Kokoro voice and the barge-in VAD (LiteVoice): ~96 MB from your PC, once. A stock voice, not hers:
+            // The Kokoro voice and the barge-in VAD (LiteVoice): ~96 MB, in the app (phone-ship). A stock voice, not hers:
             // it is never called her voice (docs/briefs/own-voice.md).
             LabeledContent(LiteText.voiceRow, value: voice.status)
                 .accessibilityIdentifier("liteVoiceStatus")
@@ -41,11 +43,26 @@ struct LiteSettingsSection: View {
             if voice.guardState.disabled {
                 Button("Use the Kokoro voice again") { voice.reenable() }
             } else if !voice.voiceReady || !voice.vadReady {
-                Button(voice.downloading ? "Downloading..." : "Download the Kokoro voice from your Mac") {
-                    Task { if let client = try? model.client() { await voice.download(from: client) } }
+                // Only a build without the bundled voice gets here (phone-ship): the pinned files, no Mac needed.
+                Button(voice.downloading ? "Downloading..." : "Download the Kokoro voice") {
+                    Task { await voice.download(bridge: try? model.client()) }
                 }
                 .disabled(voice.downloading)
                 .accessibilityIdentifier("liteVoiceDownload")
+            }
+            if ProcessInfo.processInfo.arguments.contains("-AmikaVoiceCheck") {
+                Button("Say a test line") {
+                    voiceCheck = "Speaking..."
+                    Task {
+                        let spoken = await voice.speak("Hello. This is a test of the voice in the app.")
+                        voiceCheck = spoken.map { String(format: "Spoke %.1f s", Double($0.audio.count) / Double(AudioFormat.replyBytesPerSecond)) }
+                            ?? "No sound"
+                    }
+                }
+                .accessibilityIdentifier("liteVoiceCheck")
+                if let voiceCheck {
+                    Text(voiceCheck).accessibilityIdentifier("liteVoiceCheckResult")
+                }
             }
             Toggle("Stop her when I talk", isOn: Bindable(voice).bargeIn)
                 .accessibilityIdentifier("liteBargeIn")
@@ -57,7 +74,7 @@ struct LiteSettingsSection: View {
         } header: {
             Text("Lite Amika")
         } footer: {
-            Text("When your Mac is asleep, a short on-device Amika answers on this iPhone. No memory, no tools. What you said goes to your Mac's chat history when it is back. Every lite reply is labelled \"lite\". \(LiteText.voiceFooter) While she speaks, this iPhone's mic listens only for when you start talking.")
+            Text("When your Mac is asleep, a short on-device Amika answers on this iPhone. No memory, no tools. What you said goes to your Mac's chat history when it is back. Every lite reply is labelled \"lite\". \(LiteText.voiceFooter) While she speaks, this iPhone's mic listens only for when you start talking.").foregroundStyle(.amikaText)
         }
     }
 }

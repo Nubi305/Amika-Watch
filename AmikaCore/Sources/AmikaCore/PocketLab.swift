@@ -1,0 +1,231 @@
+import Foundation
+
+// phone-pocket: the Lab's "pocket day" (docs/LAB.md, "Pocket day"). On the user's iPhone, through a normal day, each Watch
+// Talk adds one record of numbers: how long until her voice, whether the phone was locked, which engine answered,
+// whether iOS had relaunched the app, whether the Talk was answered at all, tokens per second, heat, battery and peak
+// memory. The day gives docs/PHONE_FIRST.md's B7-B10. The export is numbers and fixed codes only: never the user's words,
+// her replies, a turn id or anything else of theirs (PocketLabTests checks every string in it).
+
+public struct PocketTalkRecord: Codable, Sendable, Equatable {
+    /// Seconds since the pocket day started (not a wall-clock time).
+    public var t: Double
+    /// From the user's last word (the iPhone heard the end of their speech, or the turn's last chunk) to her first voice chunk
+    /// leaving the iPhone. The Watch's own playback start is not in it. nil: she never spoke.
+    public var firstVoiceMs: Double?
+    /// The phone was locked (protected data unavailable) when the Talk arrived.
+    public var locked: Bool
+    /// The app was not in front when the Talk arrived.
+    public var background: Bool
+    /// iOS had launched the app for this Talk (it was not running: evicted or never opened since the boot).
+    public var relaunched: Bool
+    public var engine: PocketEngine
+    /// The planned engine failed or was too slow to load, and `engine` answered instead.
+    public var fellBack: Bool
+    public var loadMs: Double?
+    /// Her reply's last chunk was sent to the Watch.
+    public var answered: Bool
+    /// How the background task ended for this Talk (nil: none was held, e.g. in front with the task not needed).
+    public var taskEnd: PocketWake.EndReason?
+    public var tokensPerSecond: Double?
+    public var thermal: PocketThermal
+    public var battery: Double?
+    public var charging: Bool
+    /// The app's peak memory footprint so far (task_vm_info phys_footprint), MB.
+    public var peakFootprintMB: Double?
+
+    public init(t: Double, firstVoiceMs: Double?, locked: Bool, background: Bool, relaunched: Bool, engine: PocketEngine,
+                fellBack: Bool = false, loadMs: Double? = nil, answered: Bool, taskEnd: PocketWake.EndReason? = nil,
+                tokensPerSecond: Double? = nil, thermal: PocketThermal = .nominal, battery: Double? = nil,
+                charging: Bool = false, peakFootprintMB: Double? = nil) {
+        self.t = t
+        self.firstVoiceMs = firstVoiceMs
+        self.locked = locked
+        self.background = background
+        self.relaunched = relaunched
+        self.engine = engine
+        self.fellBack = fellBack
+        self.loadMs = loadMs
+        self.answered = answered
+        self.taskEnd = taskEnd
+        self.tokensPerSecond = tokensPerSecond
+        self.thermal = thermal
+        self.battery = battery
+        self.charging = charging
+        self.peakFootprintMB = peakFootprintMB
+    }
+}
+
+/// The app's memory limit at one launch.
+public struct PocketLimit: Codable, Sendable, Equatable {
+    public var t: Double
+    public var limitMB: Double
+}
+
+/// A battery and heat reading, taken every 10 minutes while the pocket day runs.
+public struct PocketSample: Codable, Sendable, Equatable {
+    public var t: Double
+    public var battery: Double?
+    public var charging: Bool
+    public var thermal: PocketThermal
+
+    public init(t: Double, battery: Double?, charging: Bool, thermal: PocketThermal) {
+        self.t = t
+        self.battery = battery
+        self.charging = charging
+        self.thermal = thermal
+    }
+}
+
+/// B7-B10 from one day. Each value is nil when the day holds nothing to measure it from: "not measured".
+public struct PocketSummary: Codable, Sendable, Equatable {
+    public var talks: Int
+    /// B7: median first voice, ms, unlocked and locked.
+    public var firstVoiceMedianUnlockedMs: Double?
+    public var firstVoiceMedianLockedMs: Double?
+    /// B8: Talks answered with the app not in front, of how many; and of those, after a relaunch.
+    public var backgroundAnswered: Int
+    public var backgroundTalks: Int
+    public var relaunchAnswered: Int
+    public var relaunchTalks: Int
+    /// B9: battery used while unplugged, in percentage points, and that rate scaled to 60 Talks.
+    public var batteryUsedPoints: Double?
+    public var batteryPer60TalksPoints: Double?
+    /// B9: Talks or samples at `.serious` or worse, and the hottest state seen.
+    public var seriousOrWorse: Int
+    public var hottest: PocketThermal?
+    /// B10: the peak memory footprint of the day, MB.
+    public var peakFootprintMB: Double?
+    public var tokensPerSecondMedian: Double?
+    /// The memory limit the app got at its launches (os_proc_available_memory + the footprint then), MB: the lowest
+    /// and highest seen. Above the default, increased-memory-limit took effect on their phone.
+    public var memoryLimitLowMB: Double?
+    public var memoryLimitHighMB: Double?
+    /// Talks per engine (raw value -> count).
+    public var engines: [String: Int]
+}
+
+public struct PocketDay: Codable, Sendable, Equatable {
+    public static let storageKey = "amika.lab.pocketDay"
+    public static let sampleEvery: TimeInterval = 600
+    public static let maxRecords = 400
+
+    /// Wall-clock start, kept on the phone only: the export holds `t` offsets from it, never the time itself.
+    public var startedAt: TimeInterval
+    public private(set) var talks: [PocketTalkRecord] = []
+    public private(set) var samples: [PocketSample] = []
+    /// The memory limit at each app launch while the day runs (and at its start), MB.
+    public private(set) var limits: [PocketLimit] = []
+
+    public init(startedAt: TimeInterval) { self.startedAt = startedAt }
+
+    public mutating func add(_ record: PocketTalkRecord) {
+        talks.append(record)
+        if talks.count > Self.maxRecords { talks.removeFirst(talks.count - Self.maxRecords) }
+    }
+
+    public func sampleDue(now: TimeInterval) -> Bool {
+        guard let last = samples.last else { return true }
+        return now - startedAt - last.t >= Self.sampleEvery
+    }
+
+    public mutating func sample(_ sample: PocketSample) {
+        samples.append(sample)
+        if samples.count > Self.maxRecords { samples.removeFirst(samples.count - Self.maxRecords) }
+    }
+
+    /// os_proc_available_memory() plus the footprint at that moment: the app's limit, in MB. Readings that are not
+    /// there (0 on a simulator) are not recorded.
+    public mutating func launched(t: Double, availableBytes: UInt64?, footprintMB: Double?) {
+        guard let availableBytes, availableBytes > 0, let footprintMB else { return }
+        limits.append(PocketLimit(t: t, limitMB: Double(availableBytes) / 1_048_576 + footprintMB))
+        if limits.count > Self.maxRecords { limits.removeFirst(limits.count - Self.maxRecords) }
+    }
+
+    public func summary() -> PocketSummary {
+        let unlocked = talks.filter { !$0.locked }.compactMap(\.firstVoiceMs)
+        let locked = talks.filter(\.locked).compactMap(\.firstVoiceMs)
+        let background = talks.filter(\.background)
+        let relaunch = talks.filter(\.relaunched)
+        let thermals = talks.map(\.thermal) + samples.map(\.thermal)
+        let used = batteryUsed()
+        var engines: [String: Int] = [:]
+        for talk in talks { engines[talk.engine.rawValue, default: 0] += 1 }
+        return PocketSummary(
+            talks: talks.count,
+            firstVoiceMedianUnlockedMs: LabStats.percentile(unlocked, 50),
+            firstVoiceMedianLockedMs: LabStats.percentile(locked, 50),
+            backgroundAnswered: background.filter(\.answered).count, backgroundTalks: background.count,
+            relaunchAnswered: relaunch.filter(\.answered).count, relaunchTalks: relaunch.count,
+            batteryUsedPoints: used,
+            batteryPer60TalksPoints: used.flatMap { talks.isEmpty ? nil : $0 * 60 / Double(talks.count) },
+            seriousOrWorse: thermals.filter { $0 >= .serious }.count,
+            hottest: thermals.max(),
+            peakFootprintMB: talks.compactMap(\.peakFootprintMB).max(),
+            tokensPerSecondMedian: LabStats.percentile(talks.compactMap(\.tokensPerSecond), 50),
+            memoryLimitLowMB: limits.map(\.limitMB).min(), memoryLimitHighMB: limits.map(\.limitMB).max(),
+            engines: engines)
+    }
+
+    /// Percentage points the battery fell while unplugged: the sum of the falls between consecutive unplugged
+    /// readings (talks and samples, in time order), so a charge in the middle of the day is not counted against it.
+    func batteryUsed() -> Double? {
+        let readings = (talks.map { ($0.t, $0.battery, $0.charging) } + samples.map { ($0.t, $0.battery, $0.charging) })
+            .sorted { $0.0 < $1.0 }
+            .compactMap { reading in reading.1.map { (level: $0, charging: reading.2) } }
+        guard readings.count >= 2 else { return nil }
+        var used = 0.0
+        for (a, b) in zip(readings, readings.dropFirst()) where !a.charging && !b.charging && b.level < a.level {
+            used += (a.level - b.level) * 100
+        }
+        return used
+    }
+
+    /// What the Lab exports: numbers and fixed codes only.
+    public struct Export: Codable, Sendable, Equatable {
+        public var kind = "amika_pocket_day"
+        public var version = 1
+        public var durationS: Double
+        public var summary: PocketSummary
+        public var talks: [PocketTalkRecord]
+        public var samples: [PocketSample]
+        public var limits: [PocketLimit]
+    }
+
+    public func export(now: TimeInterval) -> Export {
+        Export(durationS: max(0, now - startedAt), summary: summary(), talks: talks, samples: samples, limits: limits)
+    }
+
+    public func exportJSON(now: TimeInterval) throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys, .prettyPrinted]
+        return try encoder.encode(export(now: now))
+    }
+
+    /// Every string value the export may hold (its kind, and the codes of engines, task ends and heat). The tests
+    /// hold the export to it, so a field that carried text of theirs would fail them.
+    public static var allowedStrings: Set<String> {
+        Set(["amika_pocket_day"] + PocketEngine.allCases.map(\.rawValue) + PocketThermal.allCases.map(\.name)
+            + ["finished", "idle", "out_of_time", "expired"])
+    }
+}
+
+/// The Lab's lines for the pocket day, for the screen.
+public enum PocketDayText {
+    public static func lines(_ s: PocketSummary) -> [(id: String, text: String)] {
+        func ms(_ v: Double?) -> String { v.map { "\(Int($0.rounded())) ms" } ?? "not measured" }
+        func of(_ a: Int, _ b: Int) -> String { b == 0 ? "not measured" : "\(a) of \(b)" }
+        func points(_ v: Double?) -> String { v.map { String(format: "%.1f%%", $0) } ?? "not measured" }
+        return [
+            ("pocket.talks", "Talks: \(s.talks)"),
+            ("pocket.b7.unlocked", "First voice, unlocked (median): \(ms(s.firstVoiceMedianUnlockedMs))"),
+            ("pocket.b7.locked", "First voice, locked (median): \(ms(s.firstVoiceMedianLockedMs))"),
+            ("pocket.b8.background", "Answered, app not in front: \(of(s.backgroundAnswered, s.backgroundTalks))"),
+            ("pocket.b8.relaunch", "Answered after a relaunch: \(of(s.relaunchAnswered, s.relaunchTalks))"),
+            ("pocket.b9.battery", "Battery used unplugged: \(points(s.batteryUsedPoints)); per 60 Talks: \(points(s.batteryPer60TalksPoints))"),
+            ("pocket.b9.thermal", "Serious or worse: \(s.talks == 0 ? "not measured" : "\(s.seriousOrWorse)"); hottest: \(s.hottest?.name ?? "not measured")"),
+            ("pocket.b10.peak", "Peak memory: \(s.peakFootprintMB.map { "\(Int($0.rounded())) MB" } ?? "not measured")"),
+            ("pocket.limit", "Memory limit at launch: \(s.memoryLimitLowMB.map { low in "\(Int(low.rounded()))-\(Int((s.memoryLimitHighMB ?? low).rounded())) MB" } ?? "not measured")"),
+            ("pocket.tps", "Tokens per second (median): \(s.tokensPerSecondMedian.map { String(format: "%.1f", $0) } ?? "not measured")"),
+        ]
+    }
+}

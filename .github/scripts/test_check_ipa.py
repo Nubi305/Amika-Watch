@@ -1,4 +1,5 @@
 """check_ipa on fake .ipa files (zips built here), and ipa.yml's shape. No Xcode: the real archive runs in ipa.yml."""
+import hashlib
 import plistlib
 import re
 import zipfile
@@ -179,3 +180,84 @@ def test_ipa_workflow_is_valid_yaml_with_the_expected_jobs():
     assert "workflow_dispatch" in on and "push" in on
     for step in data["jobs"]["ipa"]["steps"]:
         assert isinstance(step.get("run", ""), str)
+
+
+# ---------------------------------------------------------------- size and model files (phone-ship)
+
+MANIFEST = {"models": [
+    {"id": "kokoro_ane", "delivery": "bundled", "files": [{"local": "kokoro-82m-coreml/ANE/a.bin", "size": 4,
+                                                           "sha256": hashlib.sha256(b"abcd").hexdigest()}]},
+    {"id": "mind", "delivery": "downloaded", "pending": True, "files": [{"local": "mind/model.gguf", "size": 0}]},
+]}
+
+
+def test_an_ipa_over_the_limit_fails_and_the_sizes_are_printed(tmp_path, capsys):
+    path = ipa(tmp_path, good())
+    assert check_ipa.main([path, "--limit-mb", "0.000001"]) == 1
+    assert "over the" in capsys.readouterr().err
+    assert check_ipa.main([path]) == 0
+    out = capsys.readouterr().out
+    assert ".ipa size" in out and "limit 200.0 MB" in out
+    assert "without the Watch app:" in out and "compressed" in out and "installed" in out
+    assert check_ipa.LIMIT_BYTES == 200_000_000
+
+
+def test_every_bundled_model_file_must_be_inside_at_its_pinned_size(tmp_path):
+    files = good()
+    assert any("bundled model file missing" in p for p in check_ipa.check_ipa(ipa(tmp_path, files), MANIFEST)[0])
+    files[f"{APP}/PhoneModels/voice/kokoro-82m-coreml/ANE/a.bin"] = b"abc"
+    assert any("pinned 4" in p for p in check_ipa.check_ipa(ipa(tmp_path, files, "b.ipa"), MANIFEST)[0])
+    files[f"{APP}/PhoneModels/voice/kokoro-82m-coreml/ANE/a.bin"] = b"abce"
+    assert any("not the pinned bytes" in p for p in check_ipa.check_ipa(ipa(tmp_path, files, "d.ipa"), MANIFEST)[0])
+    files[f"{APP}/PhoneModels/voice/kokoro-82m-coreml/ANE/a.bin"] = b"abcd"
+    assert check_ipa.check_ipa(ipa(tmp_path, files, "c.ipa"), MANIFEST)[0] == []  # the pending mind is not looked for
+
+
+def test_each_part_of_the_iphone_app_is_sized(tmp_path):
+    files = good()
+    files[f"{APP}/PhoneModels/voice/kokoro-82m-coreml/ANE/a.bin"] = b"v" * 3000
+    files[f"{APP}/PhoneModels/voice/crisis/screen.bin"] = b"s" * 2000
+    files[f"{APP}/Frameworks/llama.framework/llama"] = b"l" * 1000
+    summary = "\n".join(check_ipa.check_ipa(ipa(tmp_path, files))[1])
+    for label in ("her voice and VAD", "crisis screen", "llama.framework", "the rest of the iPhone app"):
+        assert label in summary
+    assert "her voice and VAD (bundled models): " in summary and "0.0 MB compressed, 0.0 MB installed" in summary
+    # nothing counted twice: the screen is not in the voice line, and none is missing
+    bare = "\n".join(check_ipa.check_ipa(ipa(tmp_path, good(), "bare.ipa"))[1])
+    assert bare.count("not in this .ipa") == 3
+
+
+def test_ipa_workflow_bundles_the_voice_and_reports_the_size_and_the_table():
+    fetch = WORKFLOW.index("phone_models.py fetch PhoneModels/voice")
+    assert WORKFLOW.index("phone_models.py check") < fetch < WORKFLOW.index("xcodebuild archive")
+    assert "check_ipa.py Amika-unsigned.ipa --models PhoneModels/phone_models.json" in WORKFLOW
+    assert "phone_models.py table Amika-unsigned.ipa" in WORKFLOW and "GITHUB_STEP_SUMMARY" in WORKFLOW
+
+
+def test_project_bundles_the_phone_models_folder():
+    project = (ROOT / "project.yml").read_text()
+    phone = project[project.index("  AmikaPhone:\n    type: application"):project.index("  AmikaWatch:\n    type: application")]
+    assert "path: PhoneModels" in phone and "type: folder" in phone
+    assert (ROOT / "PhoneModels/.gitignore").read_text().strip().endswith("voice/")
+
+
+SCREEN_KEY = ("crisis-screen-${{ hashFiles('amika-watch-bridge/bridge/crisis_model.py', "
+              "'amika-watch-bridge/bridge/crisis_screen_adapter.npz', 'amika-watch-bridge/tools/export_crisis_screen.py', "
+              "'AmikaCore/Sources/AmikaCore/CrisisScreenModel.swift') }}")
+
+
+def test_ipa_workflow_builds_the_crisis_screen_and_fetches_llama_before_the_archive():
+    archive = WORKFLOW.index("xcodebuild archive")
+    screen = WORKFLOW.index("build_crisis_screen.sh PhoneModels/voice")
+    assert SCREEN_KEY in WORKFLOW and WORKFLOW.index(SCREEN_KEY) < screen
+    # built first, then fetch checks every bundled file (the screen included) before the archive
+    assert screen < WORKFLOW.index("phone_models.py fetch PhoneModels/voice") < archive
+    assert WORKFLOW.index("fetch_llama_xcframework.sh") < archive
+    assert "!PhoneModels/voice/crisis" in WORKFLOW  # the voice cache never holds the screen
+
+
+def test_ci_apple_job_bundles_the_crisis_screen_before_it_builds():
+    ci = (ROOT / ".github/workflows/ci.yml").read_text()
+    apple = ci[ci.index("\n  apple:"):ci.index("\n  apple-watch:")]
+    assert SCREEN_KEY in apple
+    assert apple.index("build_crisis_screen.sh PhoneModels/voice") < apple.index("run: xcodegen")

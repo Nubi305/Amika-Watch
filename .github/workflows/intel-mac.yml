@@ -27,6 +27,10 @@ on:
         description: "Also measure the small crisis guards next to her model (the crisis-guard job, beside the main one, about 40 min)"
         type: boolean
         default: false
+      crisis_screen:
+        description: "Only the crisis screen (docs/CRISIS.md \"The screen\"): its time and memory beside her model, its sets (the crisis-screen job, about 25 min); the main job is skipped"
+        type: boolean
+        default: false
       her_tone:
         description: "Only her tone on Kokoro (the her-tone job, about 15 min); the main job is skipped"
         type: boolean
@@ -51,6 +55,10 @@ on:
         description: "Only listen-ahead (docs/briefs/listen-ahead.md): the pause set on Linux and her first sound from his last word, old and new, about 2 h"
         type: boolean
         default: false
+      crisis_screen_arm:
+        description: "Only the phone's crisis screen on the arm64 macOS runner (docs/CRISIS.md \"On the iPhone\"): the export's SHA-256, parity with the Bridge's screen, a turn's time (a proxy), about 20 min"
+        type: boolean
+        default: false
 
 concurrency:
   group: intel-mac-${{ github.ref }}
@@ -58,7 +66,7 @@ concurrency:
 
 jobs:
   intel-mac:
-    if: ${{ !inputs.first_word && !inputs.her_tone && !inputs.barge_in && !inputs.voice_gaps && !inputs.fast_mind && !inputs.draft && !inputs.listen_ahead }}
+    if: ${{ !inputs.first_word && !inputs.her_tone && !inputs.barge_in && !inputs.voice_gaps && !inputs.fast_mind && !inputs.draft && !inputs.listen_ahead && !inputs.crisis_screen && !inputs.crisis_screen_arm }}
     runs-on: macos-15-intel
     timeout-minutes: 120
     env:
@@ -426,6 +434,121 @@ jobs:
           path: |
             ${{ runner.temp }}/crisis-guard.json
             ${{ runner.temp }}/crisis-guard.log
+          if-no-files-found: warn
+
+  # crisis-screen: the Bridge's crisis screen for the Intel tier (docs/CRISIS.md "The screen", docs/briefs/crisis-reach.md):
+  # a small encoder (BAAI/bge-small-en-v1.5, MIT, pinned by SHA-256) and the adapter in git, numpy only. With her model
+  # (gemma3:4b) loaded and writing, the time the screen adds to a turn, the memory it takes, and its sets scored on
+  # this Mac. Only when asked (crisis_screen: true), alone. The screen itself never touches the network: the base
+  # files are fetched first by tools/get_crisis_screen_model.py, as setup-mac.sh would.
+  crisis-screen:
+    if: inputs.crisis_screen
+    runs-on: macos-15-intel
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - name: This machine
+        run: |
+          sw_vers
+          sysctl -n machdep.cpu.brand_string hw.physicalcpu hw.logicalcpu hw.memsize
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: x64
+      - name: Ollama (the official macOS build; Homebrew's if that cannot be fetched)
+        run: |
+          mkdir -p "$HOME/ollama" && cd "$HOME/ollama"
+          if curl -fsSL --retry 3 -o ollama.tgz https://github.com/ollama/ollama/releases/latest/download/ollama-darwin.tgz \
+             && tar -xzf ollama.tgz && [ -x ./ollama ]; then
+            echo "$HOME/ollama" >> "$GITHUB_PATH"; export PATH="$HOME/ollama:$PATH"
+          else
+            echo "::warning::the official build could not be fetched: Homebrew's"
+            brew install ollama
+          fi
+          ollama --version || true
+      - name: Crisis screen next to her model (crisis-screen; never fails the run)
+        continue-on-error: true
+        timeout-minutes: 35
+        run: |
+          pkill -x ollama || true
+          for _ in $(seq 30); do curl -fs http://127.0.0.1:11434/api/version > /dev/null || break; sleep 1; done
+          (OLLAMA_KEEP_ALIVE=-1 OLLAMA_CONTEXT_LENGTH=4096 OLLAMA_NUM_PARALLEL=1 ollama serve > "$RUNNER_TEMP/ollama-screen.log" 2>&1 &)
+          for _ in $(seq 30); do curl -fs http://127.0.0.1:11434/api/version > /dev/null && break; sleep 1; done
+          python -m venv "$RUNNER_TEMP/screen-venv"
+          "$RUNNER_TEMP/screen-venv/bin/python" -m pip install -q -r amika-watch-bridge/requirements.txt
+          cd amika-watch-bridge
+          ollama pull gemma3:4b > "$RUNNER_TEMP/pull.log" 2>&1 || echo "::warning::could not pull gemma3:4b"
+          "$RUNNER_TEMP/screen-venv/bin/python" tools/get_crisis_screen_model.py --dir "$RUNNER_TEMP/models" \
+            || echo "::warning::the pinned screen files were not fetched"
+          "$RUNNER_TEMP/screen-venv/bin/python" tools/crisis_screen_check.py --base "$(ls -d "$RUNNER_TEMP"/models/crisis-screen/*)" \
+            --her gemma3:4b --turns 30 --tokens 60 --summary "$GITHUB_STEP_SUMMARY" --json "$RUNNER_TEMP/crisis-screen.json" 2>&1 \
+            | tee "$RUNNER_TEMP/crisis-screen.log" || echo "not measured: crisis_screen_check.py failed"
+          ollama ps || true
+      - name: Keep the crisis screen numbers (an artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: crisis-screen
+          path: |
+            ${{ runner.temp }}/crisis-screen.json
+            ${{ runner.temp }}/crisis-screen.log
+          if-no-files-found: warn
+
+  # crisis-screen-arm: the phone's crisis screen (docs/briefs/phone-crisis.md, docs/CRISIS.md "On the iPhone") on
+  # GitHub's arm64 macOS runner, the nearest CI has to the iPhone's CPU (a proxy, never the phone's own number). The
+  # pinned base files are fetched (tools/get_crisis_screen_model.py), the phone's file is exported on this Mac and its
+  # SHA-256 must be the one pinned in Swift (the same bytes as on Linux), then AmikaCore's parity test reads every
+  # held-out and dev line with Accelerate and times a turn. Only when asked (crisis_screen_arm: true), alone.
+  crisis-screen-arm:
+    if: inputs.crisis_screen_arm
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: This machine
+        run: |
+          sw_vers
+          sysctl -n machdep.cpu.brand_string hw.physicalcpu hw.logicalcpu hw.memsize
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
+          swift --version
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: The pinned base files and the phone's file, made here
+        working-directory: amika-watch-bridge
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install -q -r requirements.txt -r requirements-dev.txt
+          "$RUNNER_TEMP/venv/bin/python" tools/get_crisis_screen_model.py --dir "$RUNNER_TEMP/models"
+          BASE=$(ls -d "$RUNNER_TEMP"/models/crisis-screen/*)
+          echo "BASE=$BASE" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/venv/bin/python" tools/export_crisis_screen.py --base "$BASE" "$RUNNER_TEMP/crisis-screen.bin" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: The export is the pinned one (the same bytes as on Linux)
+        working-directory: amika-watch-bridge
+        run: CRISIS_SCREEN_DIR="$BASE" "$RUNNER_TEMP/venv/bin/python" -m pytest -q tests/test_crisis_screen_tools.py -k real_export
+      - name: The screen's tests with the real file (parity with the Bridge's screen, a turn's time, a harm-to-others line through the phone's turn; Accelerate, CPU only)
+        timeout-minutes: 25
+        run: |
+          cd AmikaCore
+          export CRISIS_SCREEN_FILE="$RUNNER_TEMP/crisis-screen.bin"
+          # The parity suite alone first: its memory lines (footprint and peak) are then the one model's, not two
+          # loads at once (the harm-to-others turn test reads the real file too). Then the other screen tests.
+          # -enable-testing: other test targets (AmikaPhoneTurnTests) import AmikaCore with @testable in release.
+          swift test -c release -Xswiftc -enable-testing --filter CrisisScreenParityTests 2>&1 | tee "$RUNNER_TEMP/crisis-screen-arm.log"
+          status=${PIPESTATUS[0]}
+          swift test -c release -Xswiftc -enable-testing --filter CrisisScreen --skip CrisisScreenParityTests 2>&1 | tee -a "$RUNNER_TEMP/crisis-screen-arm.log"
+          [ "${PIPESTATUS[0]}" = 0 ] || status=1
+          { echo "### Crisis screen on arm64 macOS (run $GITHUB_RUN_ID; a proxy for the iPhone's CPU)";
+            grep -E "^CRISIS_SCREEN_" "$RUNNER_TEMP/crisis-screen-arm.log" | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+      - name: Keep the log (an artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: crisis-screen-arm
+          path: ${{ runner.temp }}/crisis-screen-arm.log
           if-no-files-found: warn
 
   # her-tone: does Kokoro sound different per tone, and does any tone cost her first sound (docs/VOICE.md, "Her tone")?

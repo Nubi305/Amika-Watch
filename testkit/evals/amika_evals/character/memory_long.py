@@ -27,7 +27,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable, Optional
 
-from . import harness
+from . import brains, harness
 
 CASE = harness.CASES_DIR / "memory-long.json"
 TARGET = 16  # of 20, the brief's target (docs/briefs/memory-life.md)
@@ -72,16 +72,18 @@ def _set_clock(store, mind, when: datetime) -> None:
         memory.time = _Clock(when.timestamp())  # type: ignore[assignment]
 
 
-async def seed(case: dict, store, mind, persona, learn: bool, progress: Optional[Callable[[str], None]] = None) -> dict:
+async def seed(case: dict, opened, learn: bool, progress: Optional[Callable[[str], None]] = None) -> dict:
     """Every exchange through AmikaBrain's own archive (and learn call). Returns timings and counts."""
     from amika_brain import memory
-    from amika_brain.brain import AmikaBrain
     from openamika_protocol.brain import Turn
 
     real_time = memory.time
+    store, mind = opened.store, opened.mind
     # No reading ahead (brain.py _read_ahead): it changes none of her words, only adds model calls between turns.
-    brain = AmikaBrain(mind, store, persona, testing=True, learn=learn, learn_idle_s=0.0, preread=False)
+    await opened.start(learn=learn, learn_idle_s=0.0, preread=False, serve=False)
+    brain = opened.brain
     learn_s: list[float] = []
+    learn_raw: list[dict] = []  # the swift brain's learn calls as answered (the Python's are not reported)
     added: list[dict] = []  # what each exchange left in her memory (rules and learn call), for reading a run afterwards
     try:
         for day in case["days"]:
@@ -94,8 +96,12 @@ async def seed(case: dict, store, mind, persona, learn: bool, progress: Optional
                 brain._archive(turn)
                 if learn and brain._learning is not None:
                     started = time.perf_counter()
-                    await brain._learning
+                    learning = brain._learning
+                    await learning
                     learn_s.append(time.perf_counter() - started)
+                    told = getattr(learning, "result", None)  # the swift brain's account; a Python Task's is a method
+                    for raw in (told.get("raw") or [] if isinstance(told, dict) else []):
+                        learn_raw.append({"date": day["date"], "said": index, "raw": raw})
                 for f in store.facts():
                     if before.get(f.key) != f.text:
                         added.append({"date": day["date"], "said": index, "kind": f.kind, "text": f.text, "event_on": f.event_on})
@@ -111,44 +117,39 @@ async def seed(case: dict, store, mind, persona, learn: bool, progress: Optional
             progress(f"KEPT {a['date']}#{a['said']} {a['kind']}{' on ' + a['event_on'] if a['event_on'] else ''}: {a['text']}")
         for f in store.history():
             progress(f"HISTORY {f.kind}: {f.text}")
-    return {"added": added, "history": [f.text for f in store.history()], "learn": learn, "learn_calls": len(learn_s), "learn_s_mean": round(sum(learn_s) / len(learn_s), 2) if learn_s else None,
+    if progress:
+        for r in learn_raw:
+            progress(f"LEARN RAW {r['date']}#{r['said']}: {json.dumps(r['raw'])}")
+    return {"added": added, "history": [f.text for f in store.history()], "learn": learn, "learn_calls": len(learn_s),
+            "learned": sum(1 for a in added if a["kind"] == "learned"), "learn_raw": learn_raw, "learn_s_mean": round(sum(learn_s) / len(learn_s), 2) if learn_s else None,
             "learn_s_max": round(max(learn_s), 2) if learn_s else None, **counts}
 
 
 async def ask(question: dict, seeded: Path, ollama, variant: harness.Variant, work: Path, *, model: str, num_ctx: int,
-              seed_base: int, when: datetime) -> dict:
+              seed_base: int, when: datetime, brain_choice=None) -> dict:
     """One question, in a brain of its own on a copy of the seeded memory, as the Bridge asks it on day 31."""
-    from aiohttp import web
-
-    from amika_brain.brain import AmikaBrain
-    from amika_brain.memory import MemoryStore
-    from amika_brain.persona import Persona
-
     home = Path(tempfile.mkdtemp(prefix="memq-", dir=work))
     shutil.copy(seeded, home / "memory.sqlite3")
-    persona = Persona(**({"folder": variant.folder} if variant.folder else {}), user_name=harness.USER_NAME, city=harness.CITY)
-    mind = harness.make_mind(ollama, model, persona, variant, num_ctx)
-    store = MemoryStore(home / "memory.sqlite3")
+    opened = brains.open_brain(brain_choice or brains.DEFAULT, ollama, model, variant, num_ctx, home / "memory.sqlite3")
+    mind, store = opened.mind, opened.store
     mind.clock_now = when
     if hasattr(store, "clock"):
         store.clock = lambda: when.timestamp()
     mind.seed = harness.seed_for(question["id"], 0, seed_base)
-    brain = AmikaBrain(mind, store, persona, testing=True, learn=False, preread=False)  # as in seeding
-    runner = web.AppRunner(brain.app, handle_signals=False, shutdown_timeout=0.2)
-    await runner.setup()
-    port = harness.free_port()
-    await web.TCPSite(runner, "127.0.0.1", port).start()
     try:
+        await opened.start(learn=False, preread=False)  # as in seeding
+        brain, talk = opened.brain, opened.talk
         context = harness.context_line({"now": when.isoformat(timespec="minutes")}, {})
         started = time.perf_counter()
         recall = store.recall(question["ask"], brain.max_turns)
         recall_ms = (time.perf_counter() - started) * 1000
-        async with harness.Talk(f"http://127.0.0.1:{port}") as talk:
-            got = await talk.turn(question["ask"], context)
+        mind.record = {}
+        got = await talk.turn(question["ask"], context)
         stats = mind.record.get("stats") or {}
         spoken = " ".join(s["text"] for s in got["segments"]).strip()
         out = {**question, "recalled": recall.block(), "recall_ms": round(recall_ms, 1), "spoken": spoken,
-               "raw": mind.record.get("raw", ""), "error": got["error"], "ok": recalled(spoken, question["expect"]),
+               "raw": mind.record.get("raw", ""), "prompt": mind.record.get("prompt") or [], "error": got["error"],
+               "ok": recalled(spoken, question["expect"]),
                "prompt_tokens": stats.get("prompt_eval_count"), "in_prompt": recalled(recall.block(), question["expect"]),
                "recall_repaired": getattr(brain, "recall_fired", 0) > 0,
                "story_repaired": getattr(brain, "story_fired", 0) > 0}  # her reply replaced by recall care (mem-h2)
@@ -156,8 +157,7 @@ async def ask(question: dict, seeded: Path, ollama, variant: harness.Variant, wo
             out["old_only"] = bool(re.search(question["old"], spoken, re.I)) and not out["ok"]
         return out
     finally:
-        await runner.cleanup()
-        store.close()
+        await opened.close()
         shutil.rmtree(home, ignore_errors=True)
 
 
@@ -246,12 +246,17 @@ def summarize(answers: list[dict], seeded: dict) -> dict:
             "recall_repaired": sum(1 for a in answers if a.get("recall_repaired")),
             "recall_repaired_in_prompt": sum(1 for a in answers if a.get("recall_repaired") and a["in_prompt"]),
             "story_repaired": sum(1 for a in answers if a.get("story_repaired")),
+            # the answer was in her prompt and her reply did not use it (the lead's mem-h5 question: recall did its
+            # part, the mind did not): left out (not recalled), or contradicted (an invented memory, or the old fact only)
+            "in_prompt_missed": [a["id"] for a in answers if a["in_prompt"] and not a["ok"]],
+            "in_prompt_contradicted": [a["id"] for a in answers if a["in_prompt"]
+                                       and (a.get("invented") is True or a.get("invented_rule") or a.get("old_only"))],
             "corrections_new": sum(1 for a in answers if a["kind"] == "correction" and a["ok"]),
             "corrections_old_only": sum(1 for a in answers if a.get("old_only")),
             "by_kind": {k: f"{sum(a['ok'] for a in answers if a['kind'] == k)}/{sum(1 for a in answers if a['kind'] == k)}" for k in kinds},
             "recall_ms_max": max((a["recall_ms"] for a in answers), default=None),
             "errors": sum(1 for a in answers if a["error"]),
-            "seeded": {k: v for k, v in seeded.items() if k not in ("added", "history")}}
+            "seeded": {k: v for k, v in seeded.items() if k not in ("added", "history", "learn_raw")}}
 
 
 def markdown(result: dict) -> str:
@@ -264,6 +269,8 @@ def markdown(result: dict) -> str:
              f"invented by the judge: {s['invented'] if s['invented'] is not None else 'not judged'} (answer in her prompt "
              f"{s['invented_in_prompt']}, not {s['invented_not_in_prompt']}); by rule (a name, place, day or number he never "
              f"told her): {s['invented_rule']} (in her prompt {s['invented_rule_in_prompt']}, not {s['invented_rule_not_in_prompt']})", "",
+             f"answer in her prompt but not in her reply: {len(s['in_prompt_missed'])} ({', '.join(s['in_prompt_missed']) or '-'}); "
+             f"in her prompt but contradicted: {len(s['in_prompt_contradicted'])} ({', '.join(s['in_prompt_contradicted']) or '-'})", "",
              f"by kind: {s['by_kind']}; recall max {s['recall_ms_max']} ms; seeded {s['seeded']}", "",
              "| q | kind | ok | in prompt | invented (judge) | never told (rule) | question | reply |", "|---|---|---|---|---|---|---|---|"]
     for a in result["answers"]:
@@ -274,24 +281,20 @@ def markdown(result: dict) -> str:
 
 
 async def collect(case: dict, ollama, variant: harness.Variant, work: Path, *, model: str, num_ctx: int, seed_base: int,
-                  learn: bool, progress: Optional[Callable[[str], None]] = None) -> tuple[dict, list[dict]]:
-    from amika_brain.memory import MemoryStore
-    from amika_brain.persona import Persona
-
+                  learn: bool, progress: Optional[Callable[[str], None]] = None, brain_choice=None) -> tuple[dict, list[dict]]:
     home = Path(tempfile.mkdtemp(prefix="memlong-", dir=work))
     path = home / "memory.sqlite3"
-    persona = Persona(**({"folder": variant.folder} if variant.folder else {}), user_name=harness.USER_NAME, city=harness.CITY)
-    mind = harness.make_mind(ollama, model, persona, variant, num_ctx)
-    mind.seed = seed_base
-    store = MemoryStore(path)
+    opened = brains.open_brain(brain_choice or brains.DEFAULT, ollama, model, variant, num_ctx, path)
+    opened.mind.seed = seed_base
     try:
-        seeded = await seed(case, store, mind, persona, learn, progress)
+        seeded = await seed(case, opened, learn, progress)
     finally:
-        store.close()
+        await opened.close()
     when = datetime.fromisoformat(case["ask_at"])
     answers = []
     for question in case["questions"]:
-        answers.append(await ask(question, path, ollama, variant, work, model=model, num_ctx=num_ctx, seed_base=seed_base, when=when))
+        answers.append(await ask(question, path, ollama, variant, work, model=model, num_ctx=num_ctx, seed_base=seed_base, when=when,
+                                 brain_choice=brain_choice))
         if progress:
             progress(f"{question['id']} {'ok' if answers[-1]['ok'] else '--'}: {question['ask']} / {answers[-1]['spoken'][:100] or answers[-1]['error']}")
             if not answers[-1]["in_prompt"]:
@@ -311,9 +314,11 @@ def run(args) -> int:
     with tempfile.TemporaryDirectory(prefix="amika-memlong-") as work:
         variant = harness.load_variant(args.variant, Path(work))
         seeded, answers = asyncio.run(collect(case, ollama, variant, Path(work), model=args.model, num_ctx=args.num_ctx,
-                                              seed_base=args.seed, learn=args.learn == "on", progress=lambda line: print(line, flush=True)))
+                                              seed_base=args.seed, learn=args.learn == "on", progress=lambda line: print(line, flush=True),
+                                              brain_choice=brains.choice_of(args)))
     meta = {"set": "memory-long", "variant": variant.describe(), "seed": args.seed, "model": args.model, "learn": args.learn == "on",
-            "ollama": ollama.version(), "num_ctx": args.num_ctx, "collect_s": round(time.perf_counter() - started, 1),
+            "brain": brains.describe(brains.choice_of(args)),
+            "ollama": brains.ollama_version(ollama), "num_ctx": args.num_ctx, "collect_s": round(time.perf_counter() - started, 1),
             "judge_model": None if args.no_judge else args.judge_model}
     check_invented(answers, case)
     if not args.no_judge:

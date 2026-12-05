@@ -218,6 +218,82 @@ most every 30 minutes): no network, speech or voice in them, so they read faster
 A spoken turn on the iPhone's mind includes hearing you on the iPhone; on the Mac's it includes the Bridge's speech
 to text. No budget: both show what they measured. Until you have talked to her, every row says **not measured yet**.
 
+### 14. Pocket day (iPhone + Watch, a whole day; docs/PHONE_FIRST.md B7-B10)
+
+iPhone Lab > **Pocket day** > **Start the pocket day**. Then live a normal day: talk to her on the Watch with the
+iPhone locked in your pocket, unlocked on the table, and once or twice after hours without opening the app (iOS
+has usually evicted it by then, so iOS has to launch it again). Each Talk adds one record:
+
+| Field | What it is |
+|---|---|
+| First voice | From your last word (the iPhone heard you stop, or the Talk's last chunk) to her first voice chunk leaving the iPhone. Not the Watch's playback start. |
+| Locked / not in front | The phone's state when the Talk arrived (protected data unavailable = locked). |
+| Relaunched | iOS launched the app for this Talk. |
+| Engine | `gpu`, `cpu`, `neural_engine`, `foundation_lite` (Apple's model, "lite") or `none` (no engine on the phone: the Mac answered, or nothing did). Until phone-mind's engines are in the app, only `foundation_lite` and `none` can show. |
+| Answered | Her reply's last chunk went to the Watch without an error. |
+| Task end | How the background task ended: `finished`, `idle`, `out_of_time`, `expired`. |
+| Tokens/s, heat, battery, peak memory | Tokens per second (not measured until phone-mind lands), ProcessInfo thermal state, battery level, the app's peak footprint. |
+
+A battery and heat reading is also taken every 10 minutes, but only while the app runs (iOS gives a suspended
+app no timer). The screen shows:
+
+- **B7**: median first voice, unlocked and locked. Targets: 1.5 s unlocked and 5 s locked.
+- **B8**: Talks answered with the app not in front, and of those, after a relaunch. Target: 19 of 20, with 5 of them after an eviction.
+- **B9**: battery used while unplugged, and that rate scaled to 60 Talks (target 5% or less). Also the Talks or readings at `serious` heat or worse (target: none in 10 minutes of continuous talk).
+- **B10**: peak memory footprint.
+
+**Export the day as JSON** shows the JSON and shares it as text (no file is left on the phone): numbers, true/false and the codes above only. It never holds
+your words, her replies, a turn id or a clock time; times are seconds from the day's start. AmikaCore
+PocketLabTests checks every string in it. **Stop and clear the day** deletes it.
+
+The screen also shows the engine the policy would choose if a Talk came now and why, and whether this build is
+signed with `increased-memory-limit` and the background-inference entitlement. It reads them from the app's own
+provisioning profile.
+
+#### Pocket entitlements: what a free Apple ID can sign (checked 2026-12-05, not decided)
+
+Neither entitlement is in `Config/Entitlements/AmikaPhone.entitlements`. Adding one that the signing team cannot
+use would stop the app from installing, and the account is the user's decision. What Apple's own pages say:
+
+- Apple's [iOS supported capabilities table](https://developer.apple.com/help/account/reference/supported-capabilities-ios)
+  (columns ADP = the paid program, Apple Developer = a free account) has **no row** for Increased Memory Limit,
+  Background GPU Access or background inference. Extended Virtual Addressing and Increased Debugging Memory Limit
+  are paid-only. App Groups, HealthKit, Background modes and Data protection are free.
+- `com.apple.developer.kernel.increased-memory-limit` (iOS 15+): "core features of your app may perform better
+  with a higher memory limit on supported devices". It is only on some device models, and the app must still work
+  without it. `os_proc_available_memory()` tells the app what it got.
+- `com.apple.developer.background-tasks.continued-processing.inference` (iOS 27+): lets a BGContinuedProcessingTask
+  run inference on the Neural Engine. Apple: "The system also requires the entitlement for any Neural Engine
+  access while your app is in the background, regardless of whether it's running a continued background task."
+- `com.apple.developer.background-tasks.continued-processing.gpu` (iOS 26+): GPU in a continued processing task.
+  The page says iOS and iPadOS. An Apple engineer's forum answer says iPad only (F-phone-01).
+
+**The signing check, on your Mac (about 10 minutes).** It changes nothing for good: undo it with git when done.
+
+1. Open the project in Xcode with your iPhone plugged in. Under **Signing & Capabilities** for AmikaPhone, check
+   that the Team is your own Apple ID ("Personal Team").
+2. Open `Config/Entitlements/AmikaPhone.entitlements` and add, inside `<dict>`:
+   `<key>com.apple.developer.kernel.increased-memory-limit</key><true/>`
+3. Build and run on your iPhone (Product > Run).
+   - **Accepted:** the app installs and opens. Lab > Pocket day > This build then says "Increased memory limit:
+     signed". Start the pocket day, close the app, open it again. "Memory limit at launch" then shows the limit
+     iOS gave the app, and the export holds it.
+   - **Refused:** Xcode stops before installing, with a red signing error under Signing & Capabilities or in the
+     build log that names the capability or the entitlement. The exact wording has not been seen here: copy it word
+     for word into a note.
+4. Remove that line and repeat steps 2-3 with
+   `<key>com.apple.developer.background-tasks.continued-processing.inference</key><true/>` (needs iOS 27 on the phone).
+5. Put the file back (`git checkout Config/Entitlements/AmikaPhone.entitlements`) and tell us which were accepted.
+
+Whatever the result, staying on a free Apple ID or moving to the paid program is your decision. This check only
+shows what each allows.
+
+**Not measured:** whether a personal (free) team can sign either entitlement. The table does not answer it. Only a
+signing attempt in Xcode with their Apple ID settles it: add the key, build to their iPhone, and see whether Xcode's
+automatic signing accepts the profile. CI has no Apple ID, so CI cannot try it. The paid program ($99 a year)
+signs every capability in the table. Until a build is signed with them, the policy treats both entitlements as
+absent: no Neural Engine in the background, and the default memory limit.
+
 ## Checked automatically on CI
 
 The `wc-pair` job of `.github/workflows/ci.yml` pairs an iPhone and a Watch simulator, runs both apps, and has

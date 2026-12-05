@@ -7,16 +7,18 @@ import AmikaCore
 struct BrainSettingsSection: View {
     let model: PhoneModel
     private var brain: PhoneBrain { .shared }
+    /// Her own mind is on this iPhone (her GGUF ready): the Mac is the optional bigger brain.
+    private var herMind: Bool { PhoneHerMind.shared.ready }
 
     var body: some View {
         Section {
             Picker("Answers", selection: Binding(get: { brain.setting }, set: { brain.set($0) })) {
-                ForEach(BrainSetting.allCases, id: \.rawValue) { Text($0.title).tag($0) }
+                ForEach(BrainSetting.allCases, id: \.rawValue) { Text($0.title(herMind: herMind)).tag($0) }
             }
             .pickerStyle(.segmented)
             .accessibilityIdentifier("brainSetting")
-            Text(brain.setting.explanation).font(.footnote).fixedSize(horizontal: false, vertical: true)
-            if !model.liteAvailability.isAvailable {
+            Text(brain.setting.explanation(herMind: herMind)).font(.footnote).fixedSize(horizontal: false, vertical: true)
+            if !herMind, !model.liteAvailability.isAvailable {
                 Text(model.liteAvailability.message).font(.footnote).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -24,7 +26,14 @@ struct BrainSettingsSection: View {
         } header: {
             Text("Her mind")
         } footer: {
-            Text("A reply made on this iPhone is labelled \"on iPhone\". She still has her memory here: your Mac sends what she remembers for each message, and this iPhone keeps a few facts about you for when the Mac is away. What you said is filed in her memory on the Mac.")
+            Group {
+                if herMind {
+                    Text("A reply made on this iPhone is labelled \"on iPhone\". Her mind and her memory of you are on this iPhone; what you say to her here is kept here, and also filed in her memory on your Mac when it can be reached. Delete All removes both.")
+                } else {
+                    Text("A reply made on this iPhone is labelled \"on iPhone\". She still has her memory here: your Mac sends what she remembers for each message, and this iPhone keeps a few facts about you for when the Mac is away. What you said is filed in her memory on the Mac.")
+                }
+            }
+            .foregroundStyle(.amikaText)  // palette text, not the system footer grey (run 47514814572: Settings footers 3.33:1)
         }
     }
 }

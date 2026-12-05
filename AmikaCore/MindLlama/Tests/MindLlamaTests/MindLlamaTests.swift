@@ -1,0 +1,465 @@
+import AmikaCore
+import Foundation
+import Testing
+@testable import MindLlama
+
+// MindLlamaEngine on llama.cpp itself (Linux: built from the pinned source by tools/mind/build_llama_linux.sh).
+// The models come from tools/mind/fetch_test_models.sh, each pinned by SHA-256, into AmikaCore/MindLlama/.models:
+// - stories260K.gguf (1.2 MB): a tiny public model, for the engine's mechanics;
+// - gemma3-vocab.gguf (6.5 MB): her GGUF's tokenizer and chat template, no weights, for token parity with Ollama.
+// Without them these tests are skipped, unless AMIKA_MIND_REQUIRE_MODELS=1 (mind.yml), where that fails.
+
+enum TestModels {
+    static let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        .deletingLastPathComponent().appendingPathComponent(".models")
+    static let tiny = folder.appendingPathComponent("stories260K.gguf").path
+    static let tinySHA = "270cba1bd5109f42d03350f60406024560464db173c0e387d91f0426d3bd256d"
+    static let gemmaVocab = folder.appendingPathComponent("gemma3-vocab.gguf").path
+    /// Her GGUF (tools/mind/fetch_test_models.sh full; mind.yml's linux job), for the tests that need her weights.
+    static let her = folder.appendingPathComponent("gemma-3-4b-it-Q4_K_M.gguf").path
+    static let herSHA = "882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863"
+    static var present: Bool { FileManager.default.fileExists(atPath: tiny) && FileManager.default.fileExists(atPath: gemmaVocab) }
+    static var required: Bool { ProcessInfo.processInfo.environment["AMIKA_MIND_REQUIRE_MODELS"] == "1" }
+
+    static func fixture(_ name: String) -> URL? { Bundle.module.url(forResource: "Fixtures/\(name)", withExtension: nil) }
+}
+
+struct EvalTurns: Decodable {
+    struct Turn: Decodable { let call: Int; let tail: [MindMessage] }
+    let prefix: [MindMessage]
+    let turns: [Turn]
+
+    static func load() throws -> EvalTurns {
+        try JSONDecoder().decode(EvalTurns.self, from: Data(contentsOf: #require(TestModels.fixture("eval_turns.json"))))
+    }
+}
+
+/// tools/mind/ollama_tokens.py's output: what Ollama fed gemma3:4b for each recorded turn.
+struct OllamaTokens: Decodable {
+    struct Turn: Decodable {
+        let call: Int
+        let rendered_sha256: String
+        let response: String
+        let prompt_eval_count: Int
+        let ids_after_prefix: [Int32]
+    }
+    let ollama: String?
+    let prefix_ids: [Int32]
+    let turns: [Turn]
+}
+
+/// gemma-3's reference tokenizer (Hugging Face tokenizers, a pinned tokenizer.json) on the same 50 rendered
+/// prompts: each turn's id count and SHA-256 of its ids as little-endian int32.
+struct ReferenceTokens: Decodable {
+    struct Turn: Decodable { let call: Int; let count: Int; let ids_sha256: String }
+    let source: String
+    let turns: [Turn]
+}
+
+@Suite("MindLlama: models are there when CI says they must be")
+struct MindLlamaModelsTests {
+    @Test func modelsArePresentWhenRequired() {
+        if TestModels.required { #expect(TestModels.present, "run tools/mind/fetch_test_models.sh") }
+    }
+}
+
+@Suite("MindLlama: her prompt, token for token", .enabled(if: TestModels.present))
+struct MindLlamaTokenTests {
+    @Test func eachRecordedTurnRendersAsOllamaAndTokenizesAsTheReference() throws {
+        // The lead's bar (R-006 decision): her prompt's text byte for byte as Ollama rendered it, and its ids as
+        // gemma-3's reference tokenizer (Hugging Face) gives them. Ollama's own ids (mind.yml ollama-ids) are not the
+        // reference: it reads each piece between control tokens as if it began with a space (F-mind-14).
+        guard let url = TestModels.fixture("ollama_tokens.json"), let refURL = TestModels.fixture("hf_reference_tokens.json") else {
+            Issue.record("Fixtures/ollama_tokens.json or hf_reference_tokens.json is missing")
+            return
+        }
+        let ollama = try JSONDecoder().decode(OllamaTokens.self, from: Data(contentsOf: url))
+        let reference = try JSONDecoder().decode(ReferenceTokens.self, from: Data(contentsOf: refURL))
+        let turns = try EvalTurns.load()
+        let vocab = try MindLlamaVocab(vocabOnlyFrom: TestModels.gemmaVocab)
+        #expect(ollama.turns.count == 50 && reference.turns.count == 50 && turns.turns.count == 50)
+        var sameText = 0, sameAsReference = 0, sameAsOllama = 0
+        var ollamaLonger: [Int] = []
+        for ((turn, theirs), ref) in zip(zip(turns.turns, ollama.turns), reference.turns) {
+            #expect(turn.call == theirs.call && turn.call == ref.call)
+            let rendered = try vocab.render(turns.prefix + turn.tail, addAssistant: true)
+            if MindHash.sha256Hex(Array(rendered.utf8)) == theirs.rendered_sha256 { sameText += 1 }
+            let ours = vocab.tokenize(rendered)
+            let bytes = ours.flatMap { withUnsafeBytes(of: $0.littleEndian) { Array($0) } }
+            if ours.count == ref.count && MindHash.sha256Hex(bytes) == ref.ids_sha256 { sameAsReference += 1 }
+            // Ollama's `context` is its prompt and its one-token answer without BOS; it read the prompt and BOS.
+            if theirs.prompt_eval_count == ours.count && Array(ours.dropFirst()) == Array((ollama.prefix_ids + theirs.ids_after_prefix).prefix(ours.count - 1)) {
+                sameAsOllama += 1
+            }
+            ollamaLonger.append(theirs.prompt_eval_count - ours.count)
+        }
+        #expect(sameText == 50, "rendered text byte-equal to Ollama's on \(sameText)/50")
+        #expect(sameAsReference == 50, "ids equal to the reference tokenizer's on \(sameAsReference)/50")
+        // Recorded, not a bar: Ollama 0.40.21 reads 26 to 50 more tokens per turn (run 47497508108).
+        #expect(sameAsOllama == 0 && ollamaLonger.min() == 26 && ollamaLonger.max() == 50)
+    }
+
+    @Test func herPrefixIsATokenPrefixOfEveryTurn() throws {
+        // The prefix cache relies on it: the prompt's ids start with the prefix's ids exactly.
+        let turns = try EvalTurns.load()
+        let vocab = try MindLlamaVocab(vocabOnlyFrom: TestModels.gemmaVocab)
+        let prefix = vocab.tokenize(try vocab.render(turns.prefix, addAssistant: false))
+        #expect(prefix.count > 2000)
+        for turn in turns.turns {
+            let prompt = vocab.tokenize(try vocab.render(turns.prefix + turn.tail, addAssistant: true))
+            #expect(MindPrefixCache.plan(prompt: prompt, prefix: prefix).restore, "call \(turn.call)")
+        }
+    }
+
+    @Test func gemmaTemplateShapesHerTurns() throws {
+        let vocab = try MindLlamaVocab(vocabOnlyFrom: TestModels.gemmaVocab)
+        let text = try vocab.render([MindMessage(role: "system", content: "Be brief."), MindMessage(role: "user", content: "Hi"),
+                                     MindMessage(role: "assistant", content: "Hey."), MindMessage(role: "user", content: "Again")],
+                                    addAssistant: true, template: .gguf)
+        #expect(text == "<start_of_turn>user\nBe brief.\n\nHi<end_of_turn>\n<start_of_turn>model\nHey.<end_of_turn>\n<start_of_turn>user\nAgain<end_of_turn>\n<start_of_turn>model\n")
+        let ids = vocab.tokenize(text)
+        #expect(ids.first == 2)  // <bos>, added once
+        #expect(ids.filter { $0 == 2 }.count == 1)
+        #expect(ids[1] == 105)   // <start_of_turn> read as itself
+    }
+
+    @Test func ollamaTemplateIsTheDefaultAndKeepsTheSystemTurn() throws {
+        let vocab = try MindLlamaVocab(vocabOnlyFrom: TestModels.gemmaVocab)
+        let text = try vocab.render([MindMessage(role: "system", content: "Be brief."), MindMessage(role: "user", content: "Hi")],
+                                    addAssistant: true)
+        #expect(text == "<start_of_turn>user\nBe brief.<end_of_turn>\n<start_of_turn>user\nHi<end_of_turn>\n<start_of_turn>model\n")
+        let ids = vocab.tokenize(text)
+        #expect(ids.first == 2 && ids.filter { $0 == 2 }.count == 1 && ids[1] == 105)
+    }
+}
+
+@Suite("MindLlama: the engine on a tiny model", .enabled(if: TestModels.present), .serialized)
+struct MindLlamaEngineTests {
+    let prefix = [MindMessage(role: "system", content: "Once upon a time there was a little cat named Tom. Tom liked to play in the sun with his friends."),
+                  MindMessage(role: "user", content: "Tell me about Tom."),
+                  MindMessage(role: "assistant", content: "Tom was a happy cat who liked the sun.")]
+
+    func request(_ tail: String, max: Int = 24) -> MindRequest {
+        MindRequest(messages: prefix + [MindMessage(role: "user", content: tail)], prefixCount: prefix.count, sampling: .greedy(maxTokens: max))
+    }
+
+    func folder() -> URL { FileManager.default.temporaryDirectory.appendingPathComponent("mindllama-\(UUID().uuidString)") }
+
+    func engine(_ folder: URL?, sha: String = TestModels.tinySHA) throws -> MindLlamaEngine {
+        let e = MindLlamaEngine(config: MindLlamaConfig(modelPath: TestModels.tiny, modelSHA256: sha, stateFolder: folder, contextTokens: 512, batchTokens: 64))
+        try e.load(compute: .cpu, threads: 2)
+        return e
+    }
+
+    func say(_ e: MindLlamaEngine, _ r: MindRequest) throws -> (String, MindCounts, MindStop) {
+        var text = ""
+        let (counts, stop) = try e.reply(r) { text += $0; return true }
+        return (text, counts, stop)
+    }
+
+    /// A made-up 14-turn chat laid out as BrainSession lays it out: her prefix, the history window
+    /// (brainHistoryWindow, 12 turns, then the newest 6), then the message with a made-up now-block before it.
+    /// Returns each turn's reply, counts, prefix use, kept tokens and whether the KV held what the test predicts.
+    struct ChatTurn { var text: String; var counts: MindCounts; var use: MindPrefixUse; var kept: Int; var expectedKept: Int; var window: Int }
+
+    func chat(reuse: Bool, turns: Int = 14, changePrefixAt: Int? = nil) throws -> [ChatTurn] {
+        let dir = folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        var config = MindLlamaConfig(modelPath: TestModels.tiny, modelSHA256: TestModels.tinySHA, stateFolder: dir,
+                                     contextTokens: 2048, batchTokens: 64)
+        config.reuseAcrossTurns = reuse
+        let e = MindLlamaEngine(config: config)
+        try e.load(compute: .cpu, threads: 2)
+        let vocab = try #require(e.tokenizer)
+        let messages = ["Hi, I walked to the park.", "The dog ran after a ball.", "Then it rained a little.",
+                        "We went home for soup.", "Tom the cat was asleep.", "I read a book about boats.",
+                        "My friend Sam came by.", "We played a card game.", "Sam won twice.", "Then we had tea.",
+                        "The sun came out again.", "We saw a rainbow.", "Sam went home.", "Now I am tired."]
+        var kept: [(user: String, reply: String)] = []
+        var first: Int? = nil
+        var held: [Int32] = []  // what the engine's KV should hold after each reply: its prompt and the words it read
+        var out: [ChatTurn] = []
+        for turn in 0..<turns {
+            let window = brainHistoryWindow(kept, first: first, maxTurns: 12)
+            first = window.first
+            var system = prefix
+            if let at = changePrefixAt, turn >= at { system[0].content += " Tom also liked fish." }
+            let history = window.turns.flatMap { [MindMessage(role: "user", content: $0.user), MindMessage(role: "assistant", content: $0.reply)] }
+            let now = "[Now: day \(turn + 1), 10:\(String(format: "%02d", turn * 3)), a walk of \(turn * 400) steps]"
+            let message = MindMessage(role: "user", content: now + "\n\n" + messages[turn % messages.count])
+            let request = MindRequest(messages: system + history + [message], prefixCount: system.count, sampling: .greedy(maxTokens: 16))
+            let prompt = vocab.tokenize(try vocab.render(request.messages, addAssistant: true))
+            var expected = 0
+            let limit = min(held.count, prompt.count - 1)
+            while expected < limit && held[expected] == prompt[expected] { expected += 1 }
+            let prefixCount = vocab.tokenize(try vocab.render(system, addAssistant: false)).count
+            if !reuse || expected < prefixCount { expected = 0 }
+            let (text, counts, stop) = try say(e, request)
+            out.append(ChatTurn(text: text, counts: counts, use: e.lastPrefixUse, kept: e.lastReusedTokens, expectedKept: expected, window: window.turns.count))
+            // Held after the reply: the prompt and each word read back; a reply cut at its length never reads its last.
+            held = prompt + (stop == .length ? Array(e.lastReplyTokens.dropLast()) : e.lastReplyTokens)
+            kept.append((messages[turn % messages.count], text))
+        }
+        return out
+    }
+
+    @Test func reuseAcrossTurnsIsOffByDefault() {
+        #expect(!MindLlamaConfig(modelPath: "m", modelSHA256: "s", stateFolder: nil).reuseAcrossTurns)
+    }
+
+    @Test func crossTurnReuseRepliesTheSameAndReadsOnlyTheSuffix() throws {
+        let off = try chat(reuse: false)
+        let on = try chat(reuse: true)
+        #expect(on.map(\.text) == off.map(\.text))  // greedy, the same words with and without reuse
+        #expect(off.allSatisfy { $0.kept == 0 && $0.use != .reused })
+        #expect(on[0].use == .built && on[0].kept == 0)
+        for (i, t) in on.enumerated().dropFirst() {
+            #expect(t.use == .reused, "turn \(i + 1)")
+            #expect(t.kept == t.expectedKept, "turn \(i + 1): kept \(t.kept), predicted \(t.expectedKept)")
+            #expect(t.counts.cachedTokens == t.kept && t.counts.readTokens == t.counts.promptTokens - t.kept, "turn \(i + 1)")
+        }
+        // The window cut (12 turns, then the newest 6) rereads the history it keeps, once, and still reuses her prefix.
+        let cut = try #require(on.indices.dropFirst().first { on[$0].window < on[$0 - 1].window })
+        print("reuse per turn (window, kept, read): " + on.map { "(\($0.window), \($0.kept), \($0.counts.readTokens))" }.joined(separator: " "))
+        #expect(on[cut].use == .reused && on[cut].counts.readTokens > 2 * on[cut - 1].counts.readTokens)
+        // Reuse reads fewer tokens than restoring her prefix each turn.
+        #expect(on.dropFirst().map(\.counts.readTokens).reduce(0, +) < off.dropFirst().map(\.counts.readTokens).reduce(0, +))
+    }
+
+    @Test func aRewoundReuseReadsTheSameSuffixAgainAndAForgottenOneRestores() throws {
+        // MindBench reusecost's trials: rewind to the common prefix and read the same suffix again; forget and restore.
+        let dir = folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        var config = MindLlamaConfig(modelPath: TestModels.tiny, modelSHA256: TestModels.tinySHA, stateFolder: dir, contextTokens: 512, batchTokens: 64)
+        config.reuseAcrossTurns = true
+        let e = MindLlamaEngine(config: config)
+        try e.load(compute: .cpu, threads: 2)
+        _ = try say(e, request("Who was Tom?"))
+        let (first, counts, _) = try say(e, request("Where was the sun?", max: 1))
+        let kept = e.lastReusedTokens
+        #expect(e.lastPrefixUse == .reused && kept > 0 && e.lastKeepSeconds >= 0)
+        #expect(e.rewind(to: kept) && e.heldTokens == kept)
+        let (again, againCounts, _) = try say(e, request("Where was the sun?", max: 1))
+        #expect(e.lastPrefixUse == .reused && e.lastReusedTokens == kept && againCounts.readTokens == counts.readTokens && again == first)
+        #expect(!e.rewind(to: e.heldTokens + 1))
+        e.forgetHeld()
+        _ = try say(e, request("Where was the sun?", max: 1))
+        #expect(e.lastPrefixUse == .restored && e.lastReusedTokens == 0 && e.lastLlamaPrefillMs > 0)
+    }
+
+    @Test func aChangedSystemPrefixFallsBackToTheRestore() throws {
+        let on = try chat(reuse: true, turns: 5, changePrefixAt: 3)
+        #expect(on[2].use == .reused)
+        #expect(on[3].use == .built && on[3].kept == 0)  // a new prefix: built and saved, not reused
+        #expect(on[4].use == .reused)
+    }
+
+    @Test func restoredPrefixReadsOnlyTheNewTokensAndRepliesTheSame() throws {
+        let dir = folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let e = try engine(dir)
+        let (built, builtCounts, _) = try say(e, request("What did Tom do next?"))
+        #expect(e.lastPrefixUse == .built)
+        #expect(builtCounts.readTokens == builtCounts.promptTokens)  // llama.cpp read every token
+        let (restored, counts, _) = try say(e, request("What did Tom do next?"))
+        #expect(e.lastPrefixUse == .restored)
+        #expect(counts.cachedTokens > 0)
+        #expect(counts.readTokens == counts.promptTokens - counts.cachedTokens)  // llama.cpp's n_p_eval: only the new ones
+        #expect(e.lastRestoreSeconds > 0 && e.lastPrefillSeconds > 0)  // the bench's first-token breakdown
+        #expect(restored == built)
+        // A new engine (the app relaunched after eviction) restores the same file.
+        e.unload()
+        let again = try engine(dir)
+        let (relaunched, relaunchCounts, _) = try say(again, request("What did Tom do next?"))
+        #expect(again.lastPrefixUse == .restored && relaunched == built && relaunchCounts.readTokens == counts.readTokens)
+        // Another question after the same prefix also restores it.
+        _ = try say(again, request("Where was the sun?"))
+        #expect(again.lastPrefixUse == .restored)
+    }
+
+    @Test func greedyRestoredEqualsColdOnSeveralTurns() throws {
+        let dir = folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let warm = try engine(dir)
+        for tail in ["Who was Tom?", "Did Tom have a friend?", "What happened in the rain?", "Tom ran to the park."] {
+            _ = try say(warm, request(tail))  // builds the prefix the first time
+            let (restoredText, restoredCounts, _) = try say(warm, request(tail))
+            let coldDir = folder()
+            defer { try? FileManager.default.removeItem(at: coldDir) }
+            let cold = try engine(coldDir)
+            let (coldText, coldCounts, _) = try say(cold, request(tail))
+            #expect(warm.lastPrefixUse == .restored && cold.lastPrefixUse == .built)
+            #expect(restoredText == coldText, "\(tail)")
+            #expect(restoredCounts.readTokens < coldCounts.readTokens)
+        }
+    }
+
+    @Test func aChangedPrefixOrModelBuildsANewStateAndRemovesTheOld() throws {
+        let dir = folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let e = try engine(dir)
+        _ = try say(e, request("Hi"))
+        let first = try FileManager.default.contentsOfDirectory(atPath: dir.path)
+        #expect(first.count == 1 && first[0].hasSuffix(".llstate"))
+        var changed = request("Hi")
+        changed.messages[0].content += " He had a red ball."
+        _ = try say(e, changed)
+        #expect(e.lastPrefixUse == .built)
+        let second = try FileManager.default.contentsOfDirectory(atPath: dir.path)
+        #expect(second.count == 1 && second != first)
+        // Another model file (another SHA-256): its own state, never this one's.
+        let other = try engine(dir, sha: String(repeating: "0", count: 64))
+        _ = try say(other, changed)
+        #expect(other.lastPrefixUse == .built)
+    }
+
+    @Test func aDamagedStateFileIsReadAgainNotTrusted() throws {
+        let dir = folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let e = try engine(dir)
+        let (built, _, _) = try say(e, request("Hi"))
+        let file = try #require(try FileManager.default.contentsOfDirectory(atPath: dir.path).first)
+        try Data("not a state".utf8).write(to: dir.appendingPathComponent(file))
+        let (again, _, _) = try say(e, request("Hi"))
+        #expect(e.lastPrefixUse == .built && again == built)
+    }
+
+    @Test func maxTokensEndsWithLengthAndStopEndsWithStopped() throws {
+        let e = try engine(nil)
+        let (_, counts, stop) = try say(e, request("Tell me a long story about Tom.", max: 5))
+        #expect(stop == .length && counts.generatedTokens == 5)
+        // onToken returning false (barge-in) ends the reply.
+        var pieces = 0
+        let (_, stopped) = try e.reply(request("Tell me a long story about Tom.", max: 50)) { _ in pieces += 1; return pieces < 2 }
+        #expect(stopped == .stopped && pieces == 2)
+    }
+
+    @Test func cancelFromAnotherThreadStopsTheReply() throws {
+        let e = try engine(nil)
+        let box = Box()
+        let (_, stop) = try e.reply(request("Tell me a long story about Tom.", max: 200)) { _ in
+            box.count += 1
+            if box.count == 3 { DispatchQueue.global().sync { e.cancel() } }
+            return true
+        }
+        #expect(stop == .stopped && box.count < 10)
+        // The flag clears when the reply ends: the next one runs to its end.
+        let (_, _, next) = try say(e, request("Hi", max: 4))
+        #expect(next != .stopped)
+    }
+
+    @Test func aGrammarMakesTheGreedyReplyOneJSONObjectAndEnds() throws {
+        // The tiny model writes stories, not JSON, so a reply that parses is the grammar's doing. Its grammar is
+        // bounded: the tiny model never closes an open-ended JSON string (it runs to max tokens), gemma3 does (below).
+        let e = try engine(nil)
+        let free = MindRequest(messages: prefix + [MindMessage(role: "user", content: "Tom")], prefixCount: 0, sampling: .greedy(maxTokens: 40))
+        let (freeText, _, _) = try say(e, free)
+        #expect((try? JSONSerialization.jsonObject(with: Data(freeText.utf8))) == nil)
+        var r = free
+        r.sampling.grammar = #"root ::= "{" " "? "\"name\"" " "? ":" " "? "\"" [a-zA-Z]{1,8} "\"" " "? "}""#
+        r.sampling.maxTokens = 60
+        let (text, _, stop) = try say(e, r)
+        #expect(stop == .end)  // the grammar ended, so only the end of the turn was left
+        let object = try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any]
+        #expect(object?["name"] is String)
+        // With the open JSON grammar the tiny model's reply so far is still JSON's shape: an object, no fences.
+        r.sampling = .json(maxTokens: 30)
+        let (open, _, _) = try say(e, r)
+        #expect(open.hasPrefix("{") && !open.contains("```"))
+        // A reply without a grammar after these is the same as before them.
+        #expect(try say(e, free).0 == freeText)
+    }
+
+    // Her weights, in this serialized suite: the budget test reads llama.cpp's shared log, so no other load may overlap it.
+    @Test(.enabled(if: FileManager.default.fileExists(atPath: TestModels.her)))
+    func aConstrainedGreedyLearnReplyOnGemma3IsOneJSONObject() throws {
+        let e = MindLlamaEngine(config: MindLlamaConfig(modelPath: TestModels.her, modelSHA256: TestModels.herSHA, stateFolder: nil,
+                                                        contextTokens: 1024, batchTokens: 256))
+        try e.load(compute: .cpu, threads: max(2, ProcessInfo.processInfo.activeProcessorCount))
+        defer { e.unload() }
+        #expect((e.budget?.kvBytes ?? 0) > 0)  // her KV lines are logged before a long stretch the log's cut drops
+        // A made-up exchange in the shape of her memory's learn call: facts out as one JSON object.
+        let messages = [
+            MindMessage(role: "system", content: "Read the conversation and list the lasting facts the user said about themself. "
+                        + "Answer with JSON only: {\"facts\": [\"...\"]}."),
+            MindMessage(role: "user", content: "User: I moved to Lisbon last spring and I teach piano on Saturdays.\nAmika: Lisbon! Do you like it?"),
+        ]
+        var text = ""
+        let (_, stop) = try e.reply(MindRequest(messages: messages, prefixCount: 0, sampling: .json(maxTokens: 160))) { text += $0; return true }
+        #expect(stop == .end)
+        let object = try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any]
+        #expect(object != nil && !text.contains("```"))
+        print("learn JSON on gemma3 4B:", text.replacingOccurrences(of: "\n", with: " "))
+    }
+    @Test func aGrammarLlamaCppCannotParseIsAnError() throws {
+        let e = try engine(nil)
+        var r = request("Tom", max: 4)
+        r.sampling.grammar = "root ::= ("
+        #expect(throws: MindError.badGrammar) { try e.reply(r) { _ in true } }
+    }
+
+    @Test func noPrefixReadsEverything() throws {
+        let e = try engine(folder())
+        let r = MindRequest(messages: [MindMessage(role: "user", content: "Tom")], prefixCount: 0, sampling: .greedy(maxTokens: 3))
+        let (_, counts, _) = try say(e, r)
+        #expect(e.lastPrefixUse == .none && counts.cachedTokens == 0 && counts.readTokens == counts.promptTokens)
+        #expect(e.lastRestoreSeconds == 0 && e.lastPrefillSeconds > 0)  // a cold turn restores nothing
+    }
+
+    @Test func budgetComesFromLlamaCpp() throws {
+        let e = try engine(nil)
+        let budget = try #require(e.budget)
+        #expect(budget.weightsBytes > 0 && budget.kvBytes > 0 && budget.computeBytes > 0)
+    }
+
+    @Test func unloadedEngineSaysSo() {
+        let e = MindLlamaEngine(config: MindLlamaConfig(modelPath: "/nonexistent.gguf", modelSHA256: "", stateFolder: nil))
+        #expect(throws: MindError.modelMissing("/nonexistent.gguf")) { try e.load(compute: .cpu, threads: 1) }
+        #expect(e.loaded == nil)
+    }
+
+    @Test func governorDrivesTheRealEngineOnTheCPUInTheBackground() throws {
+        let e = MindLlamaEngine(config: MindLlamaConfig(modelPath: TestModels.tiny, modelSHA256: TestModels.tinySHA, stateFolder: nil, contextTokens: 512, batchTokens: 64))
+        let mind = MindGovernor(engine: e, policy: MindPolicy(threads: 2, gpuAvailable: false), appActive: false)
+        let (_, stop) = try mind.reply(request("Hi", max: 4)) { _ in true }
+        #expect(e.loaded == .cpu && stop != .stopped)
+    }
+}
+
+final class Box: @unchecked Sendable { var count = 0 }
+
+@Suite("MindLlama: UTF-8 pieces")
+struct MindLlamaUTF8Tests {
+    @Test func aLogMarkHoldsWhenTheLogIsCut() {
+        let log = MindLlamaLog()
+        log.append(String(repeating: "x", count: MindLlamaLog.cap - 10))
+        let mark = log.mark()
+        log.append("llama_kv_cache: size = 1.00 MiB\n" + String(repeating: "y", count: 50))  // past the cap: the front is cut
+        #expect(log.since(mark).hasPrefix("llama_kv_cache: size = 1.00 MiB"))
+        #expect(log.since(log.mark()) == "")
+    }
+
+    @Test func bufferSizesOutliveTheLogsCut() {
+        // Gemma's load logs past the cap after its KV lines: the budget read KV 0 (F-mind-27). Size lines stay.
+        let log = MindLlamaLog()
+        let mark = log.mark()
+        log.append("llama_kv_cache:        CPU KV buffer size =    80.00 MiB\n")
+        log.append(String(repeating: "z", count: MindLlamaLog.cap + 10))
+        log.append("sched_reserve:        CPU compute buffer size =   542.53 MiB\n")
+        #expect(!log.since(mark).contains("KV buffer"))
+        let sizes = MindBudget.fromLlamaLog(log.sizeLines(since: mark))
+        #expect(sizes.kv == 80 * 1_048_576 && sizes.compute == Int64(542.53 * 1_048_576))
+        #expect(log.sizeLines(since: log.mark()) == "")
+    }
+
+    @Test func incompleteCharactersWaitForTheirLastByte() {
+        let mi = Array("美".utf8)  // 3 bytes
+        #expect(MindLlamaEngine.completeUTF8(Array(mi.prefix(2))) == ("", Array(mi.prefix(2))))
+        #expect(MindLlamaEngine.completeUTF8(mi) == ("美", []))
+        #expect(MindLlamaEngine.completeUTF8(Array("ab".utf8) + mi.prefix(1)) == ("ab", Array(mi.prefix(1))))
+        #expect(MindLlamaEngine.completeUTF8([]) == ("", []))
+        let emoji = Array("😊".utf8)
+        #expect(MindLlamaEngine.completeUTF8(Array(emoji.prefix(3))).0 == "")
+        #expect(MindLlamaEngine.completeUTF8(emoji).0 == "😊")
+    }
+}

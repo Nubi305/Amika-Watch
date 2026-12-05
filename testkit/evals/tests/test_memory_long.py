@@ -144,3 +144,19 @@ def test_a_run_records_what_each_exchange_left_in_her_memory(fake_ollama, tmp_pa
     assert "added" not in result["summary"]["seeded"]
     out = capsys.readouterr().out
     assert "KEPT 2026-10-24#1 said: I drive an old red Volvo." in out and "NOT IN HER PROMPT" not in out  # all 20 in it here
+
+
+def test_summary_lists_the_answers_in_her_prompt_that_her_reply_left_out_or_contradicted():
+    # the lead's mem-h5 question: recall put the fact in her prompt and the mind did not use it (all made up)
+    def answer(id, ok, in_prompt, **more):
+        return {"id": id, "kind": "fact", "ok": ok, "in_prompt": in_prompt, "error": "", "recall_ms": 1.0, "spoken": "x",
+                "ask": "q", **more}
+    answers = [answer("q1", True, True), answer("q2", False, True), answer("q3", False, False),
+               answer("q4", True, True, invented=True), answer("q5", False, True, invented_rule=True),
+               answer("q6", True, False, invented=True), answer("q7", False, True, old_only=True)]
+    s = memory_long.summarize(answers, {})
+    assert s["in_prompt_missed"] == ["q2", "q5", "q7"]
+    assert s["in_prompt_contradicted"] == ["q4", "q5", "q7"]
+    text = memory_long.markdown({"meta": {"variant": {"name": "shipped"}, "learn": False, "seed": 1}, "summary": s, "answers": answers})
+    assert "answer in her prompt but not in her reply: 3 (q2, q5, q7)" in text
+    assert "in her prompt but contradicted: 3 (q4, q5, q7)" in text

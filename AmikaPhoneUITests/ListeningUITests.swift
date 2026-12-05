@@ -7,7 +7,7 @@ final class ListeningUITests: XCTestCase {
     func testSwitchShowsConsentScreen() {
         let app = XCUIApplication()
         app.launch()
-        app.tabBars.buttons["Settings"].tap()
+        SettingsNav.open(.voice, in: app)
         let toggle = app.switches["alwaysListeningToggle"].firstMatch
         for _ in 0..<10 where !(toggle.exists && toggle.isHittable) {
             app.swipeUp()

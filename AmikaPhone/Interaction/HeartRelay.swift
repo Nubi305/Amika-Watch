@@ -52,7 +52,7 @@ struct MomentsSettingsSection: View {
         } header: {
             Text("Moments")
         } footer: {
-            Text(MomentText.limitFooter)
+            Text(MomentText.limitFooter).foregroundStyle(.amikaText)
         }
     }
 }

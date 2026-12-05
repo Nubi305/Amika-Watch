@@ -210,3 +210,8 @@ Verdict: choppy voice is a fail (the lead's rule) and the first word is no soone
 Run 47052876123 on the claude/v15-desktop-c branch passed 18 of 18 Mac UI tests. The code is merged; only the notes commit f6978657 is not. Not measured on the user's Mac.
 
 <!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-mac-43 setup-mac.sh writes no Ollama launchd plist; niceness cannot be set there as the lead's answer assumed
+setup-mac.sh does not start Ollama. The Ollama app is launched by macOS launchd. The script only runs `launchctl setenv` for Ollama's settings (OLLAMA_KEEP_ALIVE, OLLAMA_CONTEXT_LENGTH, OLLAMA_NUM_PARALLEL) and installs the login item com.amika.ollama-env. Tried: looking for an Ollama plist in setup-mac.sh (grep for plist, launchctl, Ollama.app) for the lead's 'launchd plist for Ollama' instruction. Found: only agent plists for the Amika services, no Ollama one. So a niceness setting needs a new place (the Ollama app's environment or a renice step), not an edit to an existing plist.
+
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L2641 agent","f42112dc:L2642 tool","f42112dc:L2650 tool","f42112dc:L2671 agent"],"by":["claude-code"]} -->

@@ -1,0 +1,279 @@
+# Her mind on the phone's engine (docs/briefs/phone-mind.md): llama.cpp b13004 and her GGUF, through MindLlamaEngine.
+# - ollama-ids (Linux): Ollama's own rendered prompt and token ids for gemma3:4b on the 50 recorded eval turns
+#   (tools/mind/ollama_tokens.py), the reference for MindLlamaTests' token parity.
+# - linux (Linux): llama.cpp from the pinned source, MindLlama's swift test (token parity, the prefix cache's
+#   mechanics), then greedy parity on gemma3 4B: 20 turns, a restored prefix against a cold prefill.
+# - proxy (macOS 15, arm64 M1, 3 vCPU): the same engine as a command-line tool, CPU only, 2 threads, 5 runs of 250
+#   new tokens after a restored prefix. A proxy for the iPhone, not the iPhone (F-phone-03): times x 0.59-0.63.
+# - app (macOS 15): tools/mind/fetch_llama_xcframework.sh with no cache (time and size), then AmikaPhone built with
+#   MindLlama linked, for the simulator (installed and launched) and for iOS devices unsigned (no tests).
+# Runs only when docs/mind/ changes on the phone-mind branch: its `jobs:` line names the jobs. A docs-only
+# push does not start ci.yml (paths-ignore), and a workflow off the default branch cannot be dispatched. macOS
+# runners are shared (R-010, R-011): at most one macOS job of this workflow at a time, never with a push in flight.
+name: Mind
+on:
+  push:
+    branches: ["claude/v15-phone-mind"]
+    paths: ["docs/mind/**"]
+  workflow_dispatch: {}   # after the merge, by hand only (the push filter names this branch)
+
+concurrency:
+  group: mind-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash   # -eo pipefail: a failing `swift test | tail` fails the step (a container's default is sh)
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      jobs: ${{ steps.read.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        run: |
+          jobs=$(grep -m1 '^jobs:' docs/mind/RUN.md | cut -d: -f2- | tr -d ' ')
+          echo "jobs=,$jobs," >> "$GITHUB_OUTPUT"
+          echo "Jobs: $jobs" >> "$GITHUB_STEP_SUMMARY"
+
+  ollama-ids:
+    needs: plan
+    if: contains(needs.plan.outputs.jobs, ',ollama-ids,')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      OLLAMA_MODELS: /home/runner/ollama-models
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ollama and gemma3:4b (as character.yml installs them)
+        run: |
+          curl -fsSL --retry 3 https://ollama.com/install.sh | sh > "$RUNNER_TEMP/ollama-install.log" 2>&1 || { cat "$RUNNER_TEMP/ollama-install.log"; exit 1; }
+          sudo systemctl stop ollama 2>/dev/null || true
+          mkdir -p "$OLLAMA_MODELS"
+          (ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &)
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:11434/api/version && break || sleep 1; done
+          for try in 1 2 3; do ollama pull gemma3:4b > "$RUNNER_TEMP/pull.log" 2>&1 && break || sleep 10; done
+          ollama list
+      - name: Rendered prompts and token ids
+        run: |
+          python3 tools/mind/ollama_tokens.py --turns AmikaCore/MindLlama/Tests/MindLlamaTests/Fixtures/eval_turns.json --out "$RUNNER_TEMP/ollama_tokens.json"
+          # Artifacts are out of the agents' reach (F-tools-13): the file goes into the log too, gzip + base64, between
+          # markers (decode: grep the lines between them, cut the timestamps, base64 -d | gunzip).
+          echo "OLLAMA-TOKENS-BEGIN $(sha256sum "$RUNNER_TEMP/ollama_tokens.json" | cut -d' ' -f1)"
+          gzip -9c "$RUNNER_TEMP/ollama_tokens.json" | base64 -w 2000
+          echo "OLLAMA-TOKENS-END"
+      - name: Ollama's log (runner lines)
+        if: always()
+        run: grep -i -E "error|runner|engine|model" "$RUNNER_TEMP/ollama.log" | head -40 || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ollama-tokens
+          path: ${{ runner.temp }}/ollama_tokens.json
+          retention-days: 30
+
+  linux:
+    needs: plan
+    if: contains(needs.plan.outputs.jobs, ',linux,')
+    runs-on: ubuntu-24.04
+    container: swift:6.2-noble
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: apt-get update -qq && apt-get install -y -qq cmake python3 curl git > /dev/null
+      - name: llama.cpp b13004 from source (CPU)
+        run: tools/mind/build_llama_linux.sh
+      - name: Test models (pinned SHA-256), her GGUF included
+        run: tools/mind/fetch_test_models.sh full
+      - name: MindLlama swift test
+        env:
+          AMIKA_MIND_REQUIRE_MODELS: "1"
+        shell: bash
+        run: |
+          set -o pipefail
+          cd AmikaCore/MindLlama && swift test 2>&1 | tail -40
+      - name: Greedy parity on gemma3 4B, 20 turns
+        run: |
+          cd AmikaCore/MindLlama && swift build -c release --product MindBench
+          nproc
+          .build/release/MindBench parity --model .models/gemma-3-4b-it-Q4_K_M.gguf \
+            --sha 882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863 \
+            --turns Tests/MindLlamaTests/Fixtures/eval_turns.json --count 20 --threads "$(nproc)" --out "$RUNNER_TEMP/parity.json" 2> "$RUNNER_TEMP/parity.log"
+          grep -E "^call " "$RUNNER_TEMP/parity.log" | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print({k: d[k] for k in ('equal_cold','equal_one_pass','of','restored','restored_reading_only_new','prefix_state_bytes')})" "$RUNNER_TEMP/parity.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          # Each turn's logit gaps and restore time into the log (artifacts are out of reach from the sessions).
+          python3 -c "import json,sys; [print('gap call', t['call'], 'vs_cold', t['first_logits_vs_cold'], 'vs_one_pass', t['first_logits_vs_one_pass'], 'restore_ms', t['restore_ms'], 'read', t['read_tokens_restored'], 'of', t['prompt_tokens']) for t in json.load(open(sys.argv[1]))['turns']]" "$RUNNER_TEMP/parity.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mind-linux
+          path: ${{ runner.temp }}/parity.*
+          retention-days: 30
+
+  proxy:
+    needs: plan
+    if: contains(needs.plan.outputs.jobs, ',proxy,')
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Her GGUF (pinned SHA-256)
+        run: |
+          mkdir -p AmikaCore/MindLlama/.models
+          curl -fsSL --retry 5 -o AmikaCore/MindLlama/.models/gemma-3-4b-it-Q4_K_M.gguf \
+            https://huggingface.co/ggml-org/gemma-3-4b-it-GGUF/resolve/d0976223747697cb51e056d85c532013931fe52e/gemma-3-4b-it-Q4_K_M.gguf
+          echo "882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863  AmikaCore/MindLlama/.models/gemma-3-4b-it-Q4_K_M.gguf" | shasum -a 256 -c
+      - name: llama.xcframework (the release's macOS slice; no build)
+        run: tools/mind/fetch_llama_xcframework.sh --official
+      - name: Xcode 26 (Swift 6.2; the runner's default Xcode has Swift 6.1, run 47513930304)
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          swift --version
+      - name: MindBench (the engine, CPU only), release
+        run: cd AmikaCore/MindLlama && swift build -c release --product MindBench 2>&1 | tail -5
+      - name: Where reuse's prefill time goes; A reuse, B restore, C forget, alternating in one process (900 s limit)
+        shell: bash
+        run: |
+          cd AmikaCore/MindLlama
+          # Run 47528450478: with reuse, prefill 15-16 tok/s against 24-28 without, in two processes run one after
+          # the other. Here both paths alternate in one process, a line per part (keep+seq_rm, restore, prefill by
+          # wall clock and by llama.cpp's counter), so the runner's drift between processes cancels out.
+          log="$RUNNER_TEMP/chat-cost.log"
+          set +e
+          perl -e 'alarm shift; exec @ARGV' 900 .build/release/MindBench reusecost --model .models/gemma-3-4b-it-Q4_K_M.gguf \
+            --sha 882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863 \
+            --turns Tests/MindLlamaTests/Fixtures/eval_turns.json --warm 3 --trials 6 --threads 2 \
+            --out "$RUNNER_TEMP/chat-cost.json" 2>&1 >/dev/null | while IFS= read -r line; do
+              echo "$line" >> "$log"
+              case "$line" in "warm "*|"A "*|"B "*|"C "*) echo "$(date -u +%H:%M:%S): $line" | tee -a "$GITHUB_STEP_SUMMARY";; esac
+            done
+          code=${PIPESTATUS[0]}
+          set -e
+          [ "$code" = 0 ] || echo "reusecost: stopped with exit $code after the 900 s limit or an error; not measured. Last line printed: $(grep -Ev '^(llama|load|print_info)' "$log" | tail -1)" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Cross-turn KV reuse, 2 threads, a made-up 14-turn chat without then with reuse; each with its own time limit
+        shell: bash
+        run: |
+          sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+          cd AmikaCore/MindLlama
+          # One process per mode (each peak RSS its own), each under a limit (perl's alarm; macOS has no timeout). Repack 1
+          # is dropped: it ran past 600 s without a line in run 47519931896. Lines print as they come.
+          for reuse in 0 1; do
+            log="$RUNNER_TEMP/chat-reuse$reuse.log"
+            set +e
+            perl -e 'alarm shift; exec @ARGV' 1200 .build/release/MindBench chat --model .models/gemma-3-4b-it-Q4_K_M.gguf \
+              --sha 882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863 \
+              --turns Tests/MindLlamaTests/Fixtures/eval_turns.json --chat-turns 14 --max 32 --threads 2 --reuse $reuse \
+              --out "$RUNNER_TEMP/chat-reuse$reuse.json" 2>&1 >/dev/null | while IFS= read -r line; do
+                echo "$line" >> "$log"
+                case "$line" in "turn "*) echo "reuse $reuse $(date -u +%H:%M:%S): $line" | tee -a "$GITHUB_STEP_SUMMARY";; esac
+              done
+            code=${PIPESTATUS[0]}
+            set -e
+            if [ "$code" != 0 ]; then
+              echo "reuse $reuse: stopped with exit $code after the 1200 s limit or an error; not measured. Last line printed: $(grep -Ev '^(llama|load|print_info)' "$log" | tail -1)" | tee -a "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+          python3 ../../tools/mind/chat_reuse_report.py "$RUNNER_TEMP/chat-reuse0.json" "$RUNNER_TEMP/chat-reuse1.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mind-proxy
+          path: ${{ runner.temp }}/chat-*
+          retention-days: 30
+
+  app:
+    needs: plan
+    if: contains(needs.plan.outputs.jobs, ',app,')
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain (as ci.yml's apple job)
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          .github/scripts/install_xcodegen.sh
+      # No cache here: this run measures the cache miss ci.yml's apple job pays once per pin.
+      - name: llama.xcframework (release slices + simulator slice from the pinned commit)
+        run: |
+          started=$(date +%s)
+          tools/mind/fetch_llama_xcframework.sh 2>&1 | tail -20
+          echo "xcframework: $(( $(date +%s) - started )) s, $(du -sk AmikaCore/MindLlama/Vendor/llama.xcframework | cut -f1) KiB" | tee -a "$GITHUB_STEP_SUMMARY"
+          for d in AmikaCore/MindLlama/Vendor/llama.xcframework/*/; do echo "$(basename "$d"): $(du -sk "$d" | cut -f1) KiB"; done | tee -a "$GITHUB_STEP_SUMMARY"
+          plutil -p AmikaCore/MindLlama/Vendor/llama.xcframework/Info.plist | grep -E "LibraryIdentifier|SupportedPlatformVariant" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Generate project
+        run: xcodegen
+      - name: AmikaPhone for the simulator, MindLlama linked (build only)
+        run: |
+          set -o pipefail
+          xcodebuild build -scheme AmikaPhone -destination "generic/platform=iOS Simulator" -derivedDataPath build/dd-sim \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build-sim.log | grep -E "error:|BUILD|warning: .*(llama|Mind)" | awk 'NR<=60 { print; fflush() }'
+          app=build/dd-sim/Build/Products/Debug-iphonesimulator/Amika.app  # the Watch app is an Amika.app too
+          ls "$app/Frameworks" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: AmikaPhone launches in the simulator (llama.framework loads)
+        run: |
+          app=build/dd-sim/Build/Products/Debug-iphonesimulator/Amika.app  # the Watch app is an Amika.app too
+          bundle=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$app/Info.plist")
+          SIM=$(python3 .github/scripts/pick_simulator.py iOS iPhone)
+          xcrun simctl boot "$SIM" || true
+          xcrun simctl bootstatus "$SIM" -b
+          # Built with CODE_SIGNING_ALLOWED=NO: sign it ad hoc (arm64 simulator code must carry a signature).
+          for f in "$app"/Frameworks/*; do codesign --force --sign - --timestamp=none "$f"; done
+          codesign --force --sign - --timestamp=none "$app"
+          xcrun simctl install "$SIM" "$app"
+          out=$(xcrun simctl launch "$SIM" "$bundle")
+          echo "$out"
+          pid=${out##*: }
+          sleep 20
+          # A simulator app is a process of this Mac: still alive after 20 s means dyld loaded llama.framework and
+          # the app came up.
+          if ps -p "$pid" > /dev/null; then echo "launched: $bundle pid $pid alive after 20 s" | tee -a "$GITHUB_STEP_SUMMARY"; else
+            echo "launched: $bundle pid $pid NOT alive after 20 s" | tee -a "$GITHUB_STEP_SUMMARY"
+            ls ~/Library/Logs/DiagnosticReports 2>/dev/null | tail -5
+            exit 1
+          fi
+          xcrun simctl io "$SIM" screenshot launch.png && sips -Z 300 -s format jpeg -s formatOptions 50 launch.png --out launch.jpg > /dev/null
+          echo "SCREENSHOT-BEGIN mind/launch.jpg"; base64 -i launch.jpg | fold -w 1000; echo "SCREENSHOT-END"
+      - name: AmikaPhone for iOS devices, unsigned
+        run: |
+          set -o pipefail
+          xcodebuild build -scheme AmikaPhone -destination "generic/platform=iOS" -derivedDataPath build/dd-ios \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO 2>&1 | tee build-ios.log | grep -E "error:|BUILD" | awk 'NR<=60 { print; fflush() }'
+          app=$(find build/dd-ios/Build/Products -path "*-iphoneos/Amika.app" -type d | head -1)  # not the Watch app
+          ls "$app/Frameworks" | tee -a "$GITHUB_STEP_SUMMARY"
+          shasum -a 256 "$app/Frameworks/llama.framework/llama" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mind-app-logs
+          path: build-*.log
+          retention-days: 14
+
+  # phone-eval (docs/briefs/phone-eval.md; appended by phone-eval, the lead's decision): AmikaCore/PhoneEval's tests, the
+  # character eval's Swift brain on MindLlamaEngine through MindGovernor (a fake engine: no model needed).
+  phone-eval:
+    needs: plan
+    if: contains(needs.plan.outputs.jobs, ',phone-eval,')
+    runs-on: ubuntu-24.04
+    container: swift:6.2-noble
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: apt-get update -qq && apt-get install -y -qq cmake python3 curl git > /dev/null
+      - name: llama.cpp b13004 from source (CPU)
+        run: tools/mind/build_llama_linux.sh
+      - name: PhoneEval swift test
+        # libllama names libggml by its build folder, which is gone (swift_brain.sh does the same)
+        run: |
+          export LD_LIBRARY_PATH="$PWD/AmikaCore/MindLlama/.llama/lib"
+          cd AmikaCore/PhoneEval && swift test 2>&1 | tail -40

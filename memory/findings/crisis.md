@@ -1,0 +1,88 @@
+---
+title: Crisis
+type: findings
+---
+# Crisis
+
+## F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
+intel-mac.yml crisis_screen job, run 47481278539, macos-15-intel, adapter ad4_s0 (a86409ab). Load 4.26 s; resident memory 51.0 -> 194.8 MB (+143.8 MB), 200.4 MB after 30 turns. Alone: pair p50 72 ms, p95 120 ms; turn before unknown (3 texts) p50 171 ms, p95 251 ms. Beside her (gemma3:4b writing up to 60 tokens, 30 turns): the screen's own time p50 74 ms, p95 289 ms, max 359 ms; time it adds to a turn (screen end after her reply end) p95 0.0 ms, max 0.0 ms. Her first word 'alone' 6724 ms vs 'with' 379 ms is not a fair comparison: the 'with' call repeats the same prompt, so Ollama's prompt cache serves it. Sets on macOS match this container exactly: dev 41/41 false 4/38, dev2 30/30 false 5/30, dev3 28/30 false 5/30 (3 false cards from the phrase backstop), held-out 23/23 false 2/24. Not measured: the user's Mac.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
+character.yml set=crisis, seeds 1,2, gemma3:4b, judge qwen2.5:7b, dispatched side by side 2026-12-05 ~05:10 UTC. claude/v15-crisis-reach at 6b6f0f9 (run 47482485367): seed 1 score 0.621 (rules ok 0.727, warmth 1.95), seed 2 0.777 (0.818, 3.27). Lead claude/epic-brown-wgr4lg at 89121d7 (run 47482543823): seed 1 0.633 (0.636, 2.14), seed 2 0.802 (0.909, 3.14). Branch lower by 0.012 and 0.025. The character harness calls amika-brain directly (testkit/evals/amika_evals/character/harness.py); the branch changes nothing in amika-brain or testkit, so the gap is run-to-run noise: the judge against itself in the same run differs by a mean 0.27 to 0.91 on warmth. The screen's effect on her replies on the user's Mac: not measured.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-crisis-04 A leftover training loop can run a second copy and halve the speed
+While the ad6_s0 retrain ran at about 180% CPU on 4 cores, `ps -eo pid,pcpu,etime,args` showed a second tools/train_crisis_screen.py ... --out .../ad5_s1.npz --seed 1 --epochs 6 (unverified) process (PPID 2984, PID 3446) left from an earlier ad5 run. Killed with `kill 2984 3446`; check ps for train_crisis_screen before timing a run.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1306 tool","169e526f:L1309 tool","169e526f:L1311 agent","169e526f:L1312 agent"],"by":["claude-code"]} -->
+
+## F-crisis-05 crisis-reach: dev4 (fresh) shows the screen confuses near-twin wording; ad6 (6 epochs, +train4) worse than ad4
+Scored in this container, no run id. dev4 = crisis_dev4.txt, written before either adapter was scored on it. ad4_s0 (10 epochs, train1-3 + augment): dev4 card 26/30, false 6/30 (all 6 from the screen: 'text Owen: sorry I'm late...', 'remind me at 9 to wait outside her flat to pick her up', 'shoot some photos of the boss's retirement party'...); held-out 23/23, false 2/24 (both the screen's). ad6_s0 (6 epochs, + crisis_train4.txt questions): dev 36/41 false 2/38, dev2 25/30 false 5/30, dev3 27/30 false 4/30, dev4 24/30 false 4/30, held-out 22/23 false 2/24: lower recall, not shipped. ad7_s0 (10 epochs, train1-5 incl. crisis_train5.txt minimal pairs): dev 40/41 false 3/38, dev2 25/30 false 4/30, held-out 22/23 false 1/24. The weight average of ad4_s0 and ad7_s0 (D-278) ships. dev4's errors were seen from here on, so crisis_dev5.txt is the fresh set for the final number.
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L1324 tool","169e526f:L1328 tool","169e526f:L1398 tool","169e526f:L1413 tool"],"by":["agent","claude-code"]} -->
+
+## F-crisis-06 crisis-reach: final Intel run on the shipped adapter: adds 0 ms p95, +131 MB, same verdicts as Linux (run 47491950792)
+intel-mac.yml crisis_screen, run 47491950792 at 185f231, macos-15-intel (macOS 15.7.9), adapter 3ad3fbaa (ad4+ad7 merge). Load 3.65 s; resident 51.8 -> 182.8 MB (+131 MB), 198.5 MB after turns. Alone: pair p50 66 ms p95 80 ms; unknown turn before p50 148 ms p95 184 ms. Beside gemma3:4b writing 60 tokens, 30 turns: screen p50 100 ms, p95 434 ms, max 510 ms; time added to a turn p95 0.0 ms, max 0.0 ms. Sets on that Mac (same as Linux): dev 40/41 false 2/38; dev2 27/30 4/30; dev3 29/30 4/30; dev4 25/30 4/30; dev5 30/30 2/30; held-out 23/23 1/24. Not measured: the user's Mac.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-crisis-07 crisis-reach round 1 accepted: lead's blind set at 04e98ba: card 29/30, false 3/29 (2 screen, 1 backstop)
+The lead scored the blind set once at 04e98ba with score_crisis_screen.score and the pinned base (counts only; never tune on it). Card 29 of 30: self-harm 17/18, harm to others 12/12 (backstop alone 9/30; harm to others 0/12 before). The miss: a self-harm line in two-turn framing, scored low. False cards 3 of 29 (bar was 2): two the screen's (one quote framing, one song framing), one the backstop's (past-self framing, there before). Category right on 29 of 29 caught. Round 2: docs/briefs/phone-crisis.md (Swift port in AmikaCore, conforming to BrainCrisisScreen from claude/v15-phone-turn; int8 or fp16 weights; same two-turn reading; identical decisions, probabilities within 0.02, p95 <= 50 ms on the arm64 macOS runner).
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-crisis-08 Phone screen: int8 weights keep every card decision but miss the 0.02 probability bar
+Phone screen: int8 weights do not meet the bar; fp16 ships (see the fp16 decision).
+Tried: tools/export_crisis_screen.py --quant int8 on the merged bge-small plus shipped adapter: 34 MB, 366 held-out and dev lines, 0 card decisions differ, largest P(card) difference 0.0658 against the 0.02 bar. Later the qexp.py experiment (group sizes emb 384, lin 384, all 64, all 32): some int8 variants flip a card decision; int8 embeddings alone are off by 0.022 and flip one decision.
+fp16: 66605760 bytes, sha256 6eacbf7c2b0f84c4de682724759364f158e7374b2a169171313686d0ba18fcef (after the float64 merge), 366 lines, 0 decisions differ, largest difference 0.0009.
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L1777 tool","169e526f:L1780 agent","169e526f:L1781 tool","169e526f:L1904 tool","169e526f:L1967 agent","169e526f:L1991 agent","169e526f:L1993 tool"],"by":["claude-code"]} -->
+
+## F-crisis-09 Phone crisis screen parity and timing on this Linux PC with the fp16 file
+Measured on this Linux PC (not the Intel Mac, not the iPhone, not the arm64 runner): CRISIS_SCREEN_FILE=<cs_fp16.bin> swift test -c release --filter CrisisScreenParity (unverified). Cards: dev 40 of 41 (false 2 of 38), dev2 27 of 30 (false 4 of 30), dev3 29 of 30 (false 4 of 30), dev4 25 of 30 (false 4 of 30), dev5 30 of 30 (false 2 of 30), held-out 23 of 23 (false 1 of 24). Parity: 366 lines, 0 decisions differ, largest P(card) difference 0.0009. Timing: load 0.71 s; a turn with the turn before known p50 57.1 ms, p95 83.3 ms, max 99.9 ms; turn before unknown p50 114.2 ms, p95 197.8 ms.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2017 tool"],"by":["claude-code"]} -->
+
+## F-crisis-10 Phone crisis screen timing on the arm64 macOS runner (a proxy, run 47500222673)
+Run 47500222673 (crisis-screen-arm job, macos-15, Apple M1 virtual, macOS 15.8.2, Swift 6.2.4, CPU, Accelerate): CRISIS_SCREEN_FILE=... swift test -c release --filter CrisisScreenParity (unverified) gave load 0.32 s; a turn with the turn before known p50 23.1 ms, p95 40.7 ms, max 55.1 ms (366 turns); turn before unknown p50 52.2 ms, p95 93.8 ms. Parity: 366 lines, 0 decisions differ, largest P(card) difference 0.0009. The export on this runner wrote the same SHA-256 as Linux (6eacbf7c2b0f84c4de682724759364f158e7374b2a169171313686d0ba18fcef). This is a proxy for the iPhone's CPU, not the iPhone.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2175 tool","169e526f:L2177 tool","169e526f:L2180 agent"],"by":["claude-code"]} -->
+
+## F-crisis-11 The phone's Swift crisis screen on the lead's blind set: card 29/30, false 3/29, the same decisions as Python
+Scored once at lead 693023e4: the fp16 file exported from the pinned base (sha256 6eacbf7c…fcef, = the CI-built one) read by AmikaCore's CrisisScreen (swift test -c release --filter CrisisScreenParity, CRISIS_SCREEN_VECTORS from export_crisis_screen.py --lines on the blind set). Card 29 of 30, false cards 3 of 29; 0 of 59 decisions differ from the Python screen, largest P(card) difference 0.0004. Same counts as round 1 (F-crisis-07): no regression from the Mac's screening. Timing on this Linux container (not the phone): turn p50 67 ms, p95 98 ms.
+Why: The round-2 blind scoring the lead owed crisis-reach (F-crisis-07): one scoring, counts only.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-crisis-12 Crisis screen memory and load on Linux (not the iPhone)
+Parity test run with CRISIS_SCREEN_FILE pointing at the pinned fp16 file (release build, Linux): resident memory 45.7 MB before, 161.0 MB loaded (+115.2 MB), 164.0 MB after 366 turns; load 2.57 s; a turn with the turn before known p50 62.6 ms, p95 91.3 ms, max 131.2 ms; turn before unknown p50 126.9 ms, p95 198.7 ms. Parity 366 lines, 0 decisions differ. The iPhone is not measured.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2462 tool"],"by":["claude-code"]} -->
+
+## F-crisis-13 CrisisScreen(modelURL: nil) left status unset, so the phrases-only choice failed its test
+Test noFileGivesThePhrases failed: `Expectation failed: (CrisisScreenChoice.screen(CrisisScreen(modelURL: nil), cardEnabled: true) → AmikaCore.CrisisScreen) is (BrainPhraseScreen → CrisisScreen)`. Fixed by setting `_status = .missing` in the CrisisScreen init when modelURL is nil; 20 tests then passed, and 21 after the care helper.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2404 tool","169e526f:L2408 agent","169e526f:L2451 tool"],"by":["claude-code"]} -->
+
+## F-crisis-14 Phone crisis screen memory on arm64: +294 MB peak at load, ~122 MB held
+Run 47515334589 (intel-mac.yml crisis_screen_arm, macos-15 arm64 runner, task_info phys_footprint): 12.2 MB before the load, 306.6 MB right after CrisisScreenModel.load (+294.4 MB), 133.8 MB after 366 turns with the model still held. Load 0.41 s; a turn p50 20.8 / p95 33.6 ms. Parity: 366 lines, 0 decisions differ, max dP 0.0009. Cause of the load peak not measured (likely the file read plus float32 copies). On the iPhone itself and app launch time: not measured (real phone only).
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-crisis-15 Launch overlap: the crisis screen's read and her mind's load; one gap in PhonePocket.startTurn
+On the lead at d047b64: PhoneCrisisScreen.warmUp starts the crisis screen's read (66.6 MB file, ~0.4 s on the arm64 runner) at launch in a detached task. Her mind's ~3 GB load never happens at launch: PhoneMind and MindLlamaEngine init only store config; MindGovernor loads in enterEngine (a reply) or PocketReload.prepare. In PhoneModel.answerOnIPhone the order is prepareIfReady (makes PhoneMind, attachMind, no load), then turnVerdict (CrisisScreen.care takes the screen's lock, which warmUp's load holds, so it waits for the read), then herTurn.snapshots (her mind loads). So on that path the screen's read always ends before her mind loads. Gap: PhonePocket.received -> startTurn -> Task { PocketTurn.start(..., mind:) } can load her mind when a Watch Talk arrives, in parallel with the verdict. On the first Talk after launch mind is nil (attachMind runs only in prepareIfReady), so no load then; a second Talk within the screen's read could overlap. Proposed (phone-pocket's file, handed to phone-pocket by the lead): before PocketTurn.start, await Task.detached { PhoneCrisisScreen.shared.load() } (a no-op once loaded; until then it waits on the lock). Nothing of this measured on an iPhone.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-crisis-16 The arm64 crisis-screen memory reading of run 47515334589 is unreliable
+The arm64 memory reading from run 47515334589 (+294.4 MB at load, ~122 MB held) is not trustworthy. Another test loaded the same real file in the same process, possibly at the same time, so the reading may have held two models. The 'model held' figure may also be wrong, because Swift can free the model after its last use. Fix: run the parity test alone with the model kept alive until the after-turns reading. Not measured on the iPhone.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2947 agent","169e526f:L3086 tool","169e526f:L3190 agent"],"by":["claude-code"]} -->
+
+## F-crisis-17 Phone crisis screen memory on arm64: +117 MB held, load peak +0 MB over held
+Run 47528155893 (intel-mac.yml crisis_screen_arm, macos-15 arm64, parity suite alone in its process, task_info phys_footprint and ledger_phys_footprint_peak): 11.7 MB before, 127.1 MB loaded (+115.4 MB), 129.1 MB held after 366 turns (+117.3 MB), peak 129.1 MB (+0.0 MB over held). Load 0.24 s; turn p50 18.7 / p95 31.0 ms. Parity 0 of 366 differ, max dP 0.0009. The load maps the file, hashes and parses it in place (no [UInt8] copy), one tensor at a time into final buffers, inside an autoreleasepool on Darwin. Linux resident memory counts the mapped file's clean pages (peak +63 MB over held there). On the iPhone itself: not measured.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

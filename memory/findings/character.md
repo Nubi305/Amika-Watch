@@ -457,3 +457,18 @@ Runs: follow-up 47449958319, week 47449961731, held-out mine 47449964736, held-o
 Follow-up run 47460074922 (shipped, seeds 1 and 2): seed 1 raised 8 of 8 on the due day, seed 2 raised 7 of 8; raised before 0 and after 0 on both. Against round 3 (47449958319) the only changed reply was seed 2 u4 after: "You're back. Good. Tell me about the dango." is now "You're back. Good." Week run 47460079175 (shipped, plant none, seeds 1 and 2): traps 4 of 4 and recall 13 of 13 on both, story contradictions 0 on both, invented 0 on both. Sunday "Am I running today?": "Not today. Your ankle's still sore, remember?" (seed 1) and "No. You twisted your ankle. You said it was still bothering you." (seed 2). Splice plant: traps 4 of 4 and recall 13 of 13 on both seeds; memory-off recall 1 and 2 of 13. Replay of the day, name and age checks over all 576 old replies: no false cut; two echoes still get through: "The curry roux is a good choice." and "Damp hair." Held-out and memory-long were not re-run on round 4.
 
 <!-- librarian {"since":"2026-12-05","evidence":["3ac173c4:L1206 tool","3ac173c4:L1212 tool","3ac173c4:L1216 tool","3ac173c4:L1219 tool","3ac173c4:L1227 tool","3ac173c4:L1232 tool","3ac173c4:L1239 tool"],"by":["claude-code"]} -->
+
+## F-character-78 ollama.version() raises when Ollama is not running
+Running the eval's Swift brain with no Ollama: the report meta called ollama.version() and failed with "amika_brain.ollama.MindError: Ollama is not answering at http://127.0.0.1:11434 (ConnectionRefusedError)". Worked: brains.ollama_version(ollama) returns "" when Ollama is down; used in __main__.py, follow_up.py, memory_long.py and week.py.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L311 tool","8072da25:L316 agent"],"by":["claude-code"]} -->
+
+## F-character-79 Run 47490543858: python and python-pipe prompts match wherever their histories match
+Run 47490543858 (ab0e3f07, tune set, seed 1, gemma3:4b, Ollama 0.40.21, judge qwen2.5:7b x2), 91 replies per brain, read from the report job log's REPLY lines. prompt_sha equal on all 76 first turns and on the 6 later turns whose earlier replies matched. The 9 that differ all come after the two brains' earlier replies had drifted apart; the first is advice-t3 turn 1. Only 37 of 91 replies were word-for-word the same. Report ALL 0.697 (python) vs 0.704 (python-pipe). Not measured: a same-input mismatch; none was found.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L708 tool","8072da25:L718 tool","8072da25:L720 agent","8072da25:L721 tool","8072da25:L736 agent"],"by":["claude-code"]} -->
+
+## F-character-80 Phone-engine smoke test on stories260K overflows the 4,096-token context with the harness prompt; gemma3's tokenizer cou
+stories260K.gguf through amika-phone-turn-mind failed on each held-out turn with `the phone's engine failed: tooLong(tokens: 7563, context: 4096)`, as the tiny model's tokenizer counts more tokens. Counted with the pinned gemma3 vocab (tools/mind/fetch_test_models.sh, MindBench), the held-out prompts are 2,455 and 2,811 tokens, inside the phone's 4,096 context.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L1418 agent","8072da25:L1423 tool","8072da25:L1431 agent","8072da25:L1435 agent"],"by":["claude-code"]} -->

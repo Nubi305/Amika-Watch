@@ -47,7 +47,7 @@ final class ArtProofUITests: XCTestCase {
 
     /// Settings > Save & Test Connection: the real health check, which starts the art download when it succeeds.
     private func connect(_ app: XCUIApplication) {
-        Tabs.open("Settings", in: app)
+        SettingsNav.open(.bridge, in: app)
         let button = app.buttons["Save & Test Connection"]
         XCTAssertTrue(button.waitForExistence(timeout: 15), "no Save & Test Connection in Settings")
         button.tap()
@@ -77,7 +77,7 @@ final class ArtProofUITests: XCTestCase {
 
     /// Settings > Amika > "Amika's art" row (ArtPackRow).
     private func artRow(_ app: XCUIApplication, says text: String) -> Bool {
-        Tabs.open("Settings", in: app)
+        SettingsNav.open(.mind, in: app)
         let row = labelled(app, text)
         for _ in 0..<12 where !row.exists { app.swipeUp() }
         let shot = XCTAttachment(screenshot: app.screenshot())
@@ -272,7 +272,7 @@ final class ArtProofUITests: XCTestCase {
         let app = launch(["-AmikaPetState", "idle"])
         _ = try homeWithPack(app, name: "art-proof-phone-before-delete")
 
-        Tabs.open("Settings", in: app)
+        SettingsNav.open(.privacy, in: app)
         let button = app.buttons["deleteAllButton"]
         for _ in 0..<14 where !(button.exists && button.isHittable) { app.swipeUp() }
         XCTAssertTrue(button.exists && button.isHittable, "Delete All is missing from Settings")

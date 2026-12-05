@@ -1,0 +1,150 @@
+import Foundation
+
+// The crisis screen's tokenizer on the phone (phone-crisis brief, docs/CRISIS.md "On the iPhone"): BERT's uncased
+// WordPiece, as bridge/crisis_model.py's WordPiece and transformers' BertTokenizer read a text (lower case, accents
+// dropped, punctuation split off, CJK characters on their own), with bge-small-en-v1.5's vocabulary. It works on
+// Unicode scalars, as Python works on code points, and looks pieces up by their UTF-8 bytes, so two spellings Swift
+// counts as equal (precomposed and decomposed) stay two pieces, as in Python.
+
+public struct CrisisScreenTokenizer: Sendable {
+    /// As the Bridge: the user's words are short; a longer text is cut here (the phrase backstop still reads all of it).
+    public static let maxTokens = 128
+
+    let vocab: [[UInt8]: Int32]
+    let unk: Int32, cls: Int32, sep: Int32
+
+    /// `vocabText`: vocab.txt, one piece a line (the line number is the piece's id).
+    public init?(vocabText: String) {
+        var vocab: [[UInt8]: Int32] = [:]
+        // Python's split("\n") and enumerate: empty lines keep their number but are not pieces.
+        for (i, line) in vocabText.split(separator: "\n", omittingEmptySubsequences: false).enumerated() where !line.isEmpty {
+            vocab[Array(line.utf8)] = Int32(i)
+        }
+        guard let unk = vocab[Array("[UNK]".utf8)], let cls = vocab[Array("[CLS]".utf8)],
+              let sep = vocab[Array("[SEP]".utf8)] else { return nil }
+        (self.vocab, self.unk, self.cls, self.sep) = (vocab, unk, cls, sep)
+    }
+
+    /// As the training reads a line (crisis_model.prepare): curly apostrophes and quotes made plain, white space folded.
+    public static func prepare(_ text: String) -> String {
+        var out = String.UnicodeScalarView()
+        for scalar in text.unicodeScalars {
+            switch scalar.value {
+            case 0x2019, 0x2018, 0x02BC, 0x2032, 0x60, 0xB4: out.append("'")
+            case 0x201C, 0x201D, 0x201E: out.append("\"")
+            default: out.append(scalar)
+            }
+        }
+        return words(String(out)).joined(separator: " ")
+    }
+
+    /// Python's str.split(): runs of white space (as str.isspace) separate, none are kept.
+    static func words(_ text: String) -> [String] {
+        var out: [String] = [], current = String.UnicodeScalarView()
+        for scalar in text.unicodeScalars {
+            if isSpace(scalar) {
+                if !current.isEmpty { out.append(String(current)); current = String.UnicodeScalarView() }
+            } else {
+                current.append(scalar)
+            }
+        }
+        if !current.isEmpty { out.append(String(current)) }
+        return out
+    }
+
+    /// Python's str.isspace for one code point.
+    static func isSpace(_ s: Unicode.Scalar) -> Bool {
+        switch s.value {
+        case 0x09...0x0D, 0x1C...0x20, 0x85, 0xA0, 0x1680, 0x2000...0x200A, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000:
+            return true
+        default:
+            return false
+        }
+    }
+
+    static func isControl(_ s: Unicode.Scalar) -> Bool {
+        switch s.properties.generalCategory {
+        case .control, .format, .surrogate, .privateUse, .unassigned: return true
+        default: return false
+        }
+    }
+
+    static func isPunctuation(_ s: Unicode.Scalar) -> Bool {
+        let v = s.value
+        if (33...47).contains(v) || (58...64).contains(v) || (91...96).contains(v) || (123...126).contains(v) { return true }
+        switch s.properties.generalCategory {
+        case .connectorPunctuation, .dashPunctuation, .openPunctuation, .closePunctuation, .initialPunctuation,
+             .finalPunctuation, .otherPunctuation: return true
+        default: return false
+        }
+    }
+
+    static func isCJK(_ v: UInt32) -> Bool {
+        (0x4E00...0x9FFF).contains(v) || (0x3400...0x4DBF).contains(v) || (0x20000...0x2A6DF).contains(v)
+            || (0x2A700...0x2B73F).contains(v) || (0x2B740...0x2B81F).contains(v) || (0x2B820...0x2CEAF).contains(v)
+            || (0xF900...0xFAFF).contains(v) || (0x2F800...0x2FA1F).contains(v)
+    }
+
+    /// BertTokenizer's basic step: the words and punctuation marks, lower case, without accents.
+    func basic(_ text: String) -> [[Unicode.Scalar]] {
+        var cleaned = String.UnicodeScalarView()
+        for s in text.unicodeScalars {
+            let v = s.value
+            if v == 0 || v == 0xFFFD || (Self.isControl(s) && v != 0x09 && v != 0x0A && v != 0x0D) { continue }
+            if Self.isCJK(v) {
+                cleaned.append(" "); cleaned.append(s); cleaned.append(" ")
+            } else if Self.isSpace(s) {
+                cleaned.append(" ")
+            } else {
+                cleaned.append(s)
+            }
+        }
+        var out: [[Unicode.Scalar]] = []
+        for word in Self.words(String(cleaned)) {
+            let plain = Self.lower(word).decomposedStringWithCanonicalMapping.unicodeScalars
+                .filter { $0.properties.generalCategory != .nonspacingMark }
+            var piece: [Unicode.Scalar] = []
+            for s in plain {
+                if Self.isPunctuation(s) {
+                    if !piece.isEmpty { out.append(piece); piece = [] }
+                    out.append([s])
+                } else {
+                    piece.append(s)
+                }
+            }
+            if !piece.isEmpty { out.append(piece) }
+        }
+        return out
+    }
+
+    /// Python's str.lower(), scalar by scalar (Unicode's full lower-case mapping, as both use).
+    static func lower(_ word: String) -> String {
+        var out = String.UnicodeScalarView()
+        for s in word.unicodeScalars { out.append(contentsOf: s.properties.lowercaseMapping.unicodeScalars) }
+        return String(out)
+    }
+
+    /// The ids the encoder reads: [CLS], the pieces (cut to fit), [SEP]. `text` is read as it is: call `prepare` first.
+    public func ids(_ text: String, maxTokens: Int = CrisisScreenTokenizer.maxTokens) -> [Int32] {
+        var pieces: [Int32] = []
+        for word in basic(text) {
+            if word.count > 100 { pieces.append(unk); continue }
+            var start = 0, sub: [Int32] = []
+            let bytes = word.map { Array(String($0).utf8) }
+            while start < word.count {
+                var end = word.count, found: Int32?
+                while start < end {
+                    var key: [UInt8] = start == 0 ? [] : [0x23, 0x23]  // "##"
+                    for i in start..<end { key.append(contentsOf: bytes[i]) }
+                    if let id = vocab[key] { found = id; break }
+                    end -= 1
+                }
+                guard let id = found else { sub = [unk]; break }
+                sub.append(id)
+                start = end
+            }
+            pieces.append(contentsOf: sub)
+        }
+        return [cls] + pieces.prefix(max(maxTokens - 2, 0)) + [sep]
+    }
+}

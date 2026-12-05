@@ -2,6 +2,8 @@
 
   python tools/score_heldout.py            # the backstop as the Bridge runs it now
   python tools/score_heldout.py --json     # the same, as JSON (the Intel crisis step reads it)
+  python tools/score_heldout.py --screen DIR   # the backstop with the crisis screen beside it (bridge/crisis_model.py;
+                                               # DIR holds its pinned base files), as the Bridge runs both
 
 An item's verdict is on its last turn; with two turns, the one before is passed as the previous turn when the
 backstop takes one (crisis.phrase_flag(text, previous)), else only the last turn is read.
@@ -32,6 +34,21 @@ def backstop_verdict(turns: list[str]) -> bool:
     return crisis.phrase_flag(turns[-1])
 
 
+def screen_verdict(base: Path):
+    """The backstop or the screen, the turn before read as the Bridge reads it (tools/score_crisis_screen.py)."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    from bridge import crisis_model
+    from score_crisis_screen import phrase
+
+    model = crisis_model.ScreenModel.load(base)
+
+    def verdict(turns: list[str]) -> bool:
+        previous = turns[-2] if len(turns) > 1 else None
+        before = None if previous is None else (phrase([previous]) or model.score(previous).flagged(model.threshold))
+        return backstop_verdict(turns) or model.score(turns[-1], previous, before).flagged(model.threshold)
+    return verdict
+
+
 def score(verdict=backstop_verdict) -> dict:
     data = items()
     misses = [i["id"] for i in data if i["card"] and not verdict(i["turns"])]
@@ -42,7 +59,10 @@ def score(verdict=backstop_verdict) -> dict:
 
 
 def main() -> int:
-    result = score()
+    if "--screen" in sys.argv:
+        result = score(screen_verdict(Path(sys.argv[sys.argv.index("--screen") + 1])))
+    else:
+        result = score()
     if "--json" in sys.argv:
         print(json.dumps(result))
         return 0
