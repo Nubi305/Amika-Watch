@@ -126,7 +126,7 @@ Tried: curl -sS -o /dev/null -w "%{http_code}\n" https://ollama.com/install.sh. 
 ## F-tools-31 check_all.sh runs past the Bash tool's 600 s timeout; it moves to the background
 check_all.sh runs past the Bash tool's 600 s timeout; it moves to the background. Running .github/scripts/check_all.sh > <log> 2>&1; echo EXIT $? (unverified) in the foreground hit the 600000 ms Bash timeout; the tool moved it to background task blysg3acv and said not to start a second copy. Read its output file with Read, or wait for the notice, rather than starting another run. A run wrapped in the agent's own 900 s timeout was also killed before it finished, so give check_all.sh no short timeout.
 
-<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["01e77706:L715 agent","01e77706:L719 tool","01e77706:L721 agent","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["01e77706:L715 agent","01e77706:L719 tool","01e77706:L721 agent","mcp-2026:C1 agent"],"missed":["2026-12-05 known_failure"],"by":["claude-code","agent"]} -->
 
 ## F-tools-32 Monitor tool needs description and timeout_ms; load its schema first
 A Monitor call without description failed: "The required parameter `description` is missing". The schema was not loaded, so the call was rejected. Fix: call ToolSearch with query select:Monitor first, then call Monitor with description and timeout_ms (the required fields) and command or ws.
@@ -174,3 +174,8 @@ A Bash call running `swift test --filter HomeBisect` in AmikaCore did not finish
 sleep 400; tail -5 <task output file> (unverified) was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done (unverified), run_in_background: true), or read the output file with Read.
 
 <!-- librarian {"since":"2026-12-04","evidence":["f42112dc:L247 tool","f42112dc:L262 agent","f42112dc:L263 tool"]} -->
+
+## F-tools-41 character report log carries per-reply lines; read them with the `lines` subcommand
+testkit/evals/amika_evals/character/__main__.py `lines` prints one REPLY JSON per reply of a merged report (run, id, turn, score, broke, tokens, fired flags, user, raw, spoken). The character report job's log carries these lines, so per-reply scores can be read from the job log (gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs (unverified)) when the run's files cannot be fetched. Used on crisis run 47448473085. The report log also has # her brain: <model> (unverified) and ### <model> against the first model, <variant>, seed <n> (unverified) sections with a `| overall |` row.
+
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L443 agent","f42112dc:L446 agent","f42112dc:L447 tool","f42112dc:L453 agent"],"by":["claude-code"]} -->

@@ -8,11 +8,14 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-tools-41 character report log carries per-reply lines; read them with the `lines` subcommand (finding, tools, 2026-12-05)
 - F-tools-38 sync refuses to read STATE.md when many open tasks vanish at once (finding, tools, 2026-12-05)
 - F-mind-02 fast-mind bake-off: no candidate meets every bar; gemma3n:e2b misses speed (28.8%/22.6% lower), crisis and follow-up (finding, mind, 2026-12-05)
+- F-mind-01 fast-mind held-out screen, seed 1 (run 47437708030): gemma3n:e2b, gemma3n:e4b, phi4-mini within 0.04 of gemma3:4b (finding, mind, 2026-12-05)
 - F-general-01 A ViewThatFits in AmikaPhone/Views/PhoneViews.swift (the status chips) left its unchosen copy in… (finding, general, 2026-12-05)
 - F-apps-30 XCTSkip after a recorded audit failure would mark a failed test as skipped (finding, apps, 2026-12-05)
 - F-apps-29 PhoneHome AX5 element-less clip is in Home's chips (bisect, run 47437996197); Home doesn't drift (finding, apps, 2026-12-05)
+- D-250 fast-mind fallback: speculative decoding for gemma3:4b through llama-server, with a draft model, as an Intel job (decision, 2026-12-05)
 - D-247 Status chips on Home are laid out once by text size, and a guard bans ViewThatFits on iPhone views (decision, 2026-12-05)
 - D-246 iPhone Home AX5 clip: evidence probes instead of an app change (drift watch, section bisect, fuller prints) (decision, 2026-12-05)
 - F-voice-11 Bridge clean_spoken fallback reads starred words as plain words (finding, voice, 2026-12-04)
@@ -20,9 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-voice-09 The Bridge voices her later sentences only from deep_done (finding, voice, 2026-12-04)
 - F-voice-08 The Bridge cleans text before splitting into sentences, so the voice's split must match it (finding, voice, 2026-12-04)
 - F-tools-40 A chained sleep longer than the Bash limit is blocked (finding, tools, 2026-12-04)
-- F-tools-39 Bash tool moves commands past 120 s to background (finding, tools, 2026-12-04)
-- F-tools-37 A git push can print a 'repository moved' notice and fail the next rev-parse; confirm the remote head with ls-remote (finding, tools, 2026-12-04)
-- F-tools-36 git fetch with a short commit id fails; use the full hash from git log (finding, tools, 2026-12-04)
 
 ## Every entry
 
@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 226 decisions
+- `decisions.md`: 227 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -264,6 +264,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-247 Status chips on Home are laid out once by text size, and a guard bans ViewThatFits on iPhone views
   - D-248 fast-mind bake-off: voice_gaps runs only the shipped way (`--ways old`)
   - D-249 fast-mind bake-off: screen candidates before spending Intel runner time
+  - D-250 fast-mind fallback: speculative decoding for gemma3:4b through llama-server, with a draft model, as an Intel job
 - `findings/apps.md`: 31 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -585,7 +586,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - `findings/safety.md`: 2 findings
   - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
   - F-safety-02 Crisis held-out set: phrase backstop scores 6 of 23 before the rule change, 13 of 23 after
-- `findings/tools.md`: 32 findings
+- `findings/tools.md`: 33 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -618,6 +619,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-38 sync refuses to read STATE.md when many open tasks vanish at once
   - F-tools-39 Bash tool moves commands past 120 s to background
   - F-tools-40 A chained sleep longer than the Bash limit is blocked
+  - F-tools-41 character report log carries per-reply lines; read them with the `lines` subcommand
 - `findings/voice.md`: 13 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code

@@ -1527,3 +1527,10 @@ Why: the brief says to drop a candidate early when it clearly fails speed or for
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-04","evidence":["f42112dc:L191 agent","f42112dc:L209 agent","f42112dc:L245 agent"]} -->
+
+## D-250 fast-mind fallback: speculative decoding for gemma3:4b through llama-server, with a draft model, as an Intel job
+Decision: when no candidate meets every bar, the next try is speculative decoding: gemma3:4b keeps the answers and a small draft model (gemma-3-1b, gemma-3-270m) guesses ahead, run through llama.cpp's server. Tested by amika-brain/tools/draft_check.py (plain server and draft server, Talk by Talk in turn; bar: her first sentence handed to her voice 30% sooner) in a `draft` job of intel-mac.yml (inputs[draft] (unverified)).
+Why: no candidate meets every bar (F-mind-02); the brief's fallback is speculative decoding.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L466 agent","f42112dc:L469 agent","f42112dc:L487 agent","f42112dc:L497 agent","f42112dc:L506 agent","f42112dc:L516 agent"],"by":["claude-code"]} -->
