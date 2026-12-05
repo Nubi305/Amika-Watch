@@ -1,15 +1,15 @@
 import Foundation
 
-// phone-pocket: the Lab's "pocket day" (docs/LAB.md, "Pocket day"). On his iPhone, through a normal day, each Watch
+// phone-pocket: the Lab's "pocket day" (docs/LAB.md, "Pocket day"). On the user's iPhone, through a normal day, each Watch
 // Talk adds one record of numbers: how long until her voice, whether the phone was locked, which engine answered,
 // whether iOS had relaunched the app, whether the Talk was answered at all, tokens per second, heat, battery and peak
-// memory. The day gives docs/PHONE_FIRST.md's B7-B10. The export is numbers and fixed codes only: never his words,
-// her replies, a turn id or anything else of his (PocketLabTests checks every string in it).
+// memory. The day gives docs/PHONE_FIRST.md's B7-B10. The export is numbers and fixed codes only: never the user's words,
+// her replies, a turn id or anything else of theirs (PocketLabTests checks every string in it).
 
 public struct PocketTalkRecord: Codable, Sendable, Equatable {
     /// Seconds since the pocket day started (not a wall-clock time).
     public var t: Double
-    /// From his last word (the iPhone heard the end of his speech, or the turn's last chunk) to her first voice chunk
+    /// From the user's last word (the iPhone heard the end of their speech, or the turn's last chunk) to her first voice chunk
     /// leaving the iPhone. The Watch's own playback start is not in it. nil: she never spoke.
     public var firstVoiceMs: Double?
     /// The phone was locked (protected data unavailable) when the Talk arrived.
@@ -97,7 +97,7 @@ public struct PocketSummary: Codable, Sendable, Equatable {
     public var peakFootprintMB: Double?
     public var tokensPerSecondMedian: Double?
     /// The memory limit the app got at its launches (os_proc_available_memory + the footprint then), MB: the lowest
-    /// and highest seen. Above the default, increased-memory-limit took effect on his phone.
+    /// and highest seen. Above the default, increased-memory-limit took effect on their phone.
     public var memoryLimitLowMB: Double?
     public var memoryLimitHighMB: Double?
     /// Talks per engine (raw value -> count).
@@ -202,7 +202,7 @@ public struct PocketDay: Codable, Sendable, Equatable {
     }
 
     /// Every string value the export may hold (its kind, and the codes of engines, task ends and heat). The tests
-    /// hold the export to it, so a field that carried text of his would fail them.
+    /// hold the export to it, so a field that carried text of theirs would fail them.
     public static var allowedStrings: Set<String> {
         Set(["amika_pocket_day"] + PocketEngine.allCases.map(\.rawValue) + PocketThermal.allCases.map(\.name)
             + ["finished", "idle", "out_of_time", "expired"])

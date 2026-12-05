@@ -2,6 +2,7 @@
 title: State
 type: state
 through: "2026-12-05T10:11:08.867Z"
+through: "2026-12-05T06:07:05.748Z"
 newest: 2026-12-05
 ---
 # State
@@ -12,6 +13,7 @@ newest: 2026-12-05
 
 ## Where we left off
 - **Last step**: I've answered crisis-reach's path question. The check is on its last step (Swift tests). I'll wait for it.
+- **Last step**: Phone-first goal: report and plan in docs/PHONE_FIRST.md (F-phone-01..05); user said Ok; 8 workers started 06:06 UTC from 48498344. Deciding run 47474147288 timed out on the iPhone UI step; suite sharded (F-ci-84), deciding run 47485494026 running. Next steps: - Watch the 8 phone-first workers (sessions in scratchpad phone_workers.txt: phone-mind GMu3, phone-turn mcdo, phone-memory YjMQ, phone-eval izg3, phone-bakeoff GptxM, phone-pocket miWY, phone-hands jtYi, phone-ship RcmG); crisis-reach round 2 = docs/briefs/phone-crisis.md after round 1; deciding run 47485494026 (check-in 07:02 UTC):…
 
 ## Goal (pinned)
 **Outcome:** Amika on iPhone + Apple Watch first, no Mac needed: her brain, memory, voice and crisis screening run on the iPhone 17 Pro Max (iOS 27.2.1); the Watch talks to the iPhone with no Bridge in between; the Mac path keeps working as an optional bigger brain later.
@@ -36,6 +38,12 @@ _Pinned 2026-12-05 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-173 Report to the lead: commits e5d37cc, the ci.yml crisis-step commit, merge 45cad49, and the check result. Give each part's size (voice 95,873,120 bytes; crisis 66,605,760 bytes; llama.framework; the .ipa total) against the 200 MB bar, and say 'not measured' for anything no run has shown. Also ask whether the earlier ipa.yml dispatch still stands, since the lead's correction only covered…
 - [ ] T-166 Paste the drafted phone section (scratchpad /tmp/claude-0/s/578307323653/scratchpad/crisis_phone.md) into docs/CRISIS.md under 'On the iPhone'; then run check_all.sh to exit 0 before any push.
 - [ ] T-176 Check testflight.yml after the merge: line 108 still runs `tools/mind/fetch_llama_xcframework.sh --official`, and a second `llama.xcframework` step is at line 122. Make it match the plain fetch in ipa.yml, with one fetch step per job.
+- [ ] T-063 [as of 2026-12-03] Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
+- [ ] T-087 [as of 2026-12-03] Lead: say when the macOS runner jam has cleared (lead's message, L6085). Until then ci.yml is dispatched only for a deciding run and the Intel runner only for a measurement needed now.
+- [ ] T-032 [as of 2026-12-03] Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
+- [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
+
+## Next
 - [ ] T-147 Watch the 8 phone-first workers (sessions in scratchpad phone_workers.txt: phone-mind GMu3, phone-turn mcdo, phone-memory YjMQ, phone-eval izg3, phone-bakeoff GptxM, phone-pocket miWY, phone-hands jtYi, phone-ship RcmG); crisis-reach round 2 = docs/briefs/phone-crisis.md after round 1; deciding run 47485494026 (check-in 07:02 UTC): green -> ff main 0cc07275, then push the lead (held commits up to 48498344)
 
 ## Still open, off the lists
@@ -99,8 +107,34 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open.
+- `docs/briefs/listen-ahead.md`: brief for fast-mind's speculative end-of-turn work; sent to fast-mind, report pending (T-140)
+- `docs/DECISIONS.md`: decisions log; D-06 vision route still open
+- `docs/PLAN.md`: milestone plan (M1 Bridge done, M2 code complete, M2b and M3 next)
+- `docs/BUILD_ON_MAC.md`: steps for the user to run swift test, xcodegen and xcodebuild test for both schemes on the Mac (T-004)
+- `docs/briefs/mac-app.md`: brief for the native Mac app the desktop session builds under D-52
+- `docs/briefs/CONTINUATIONS.md`: lists the stopped work restarted as -b branches on Fable
+- `docs/briefs/dayinlife.md`: brief for the end-to-end day with Amika; Fable session dayinlife
+- `docs/OPENAMIKA_ON_MAC.md`: study of OpenAmika on a Mac (done; findings in F-setup-02)
+- `AmikaPhone/Views/HomeStageViews.swift`: Home header grouped in one padded container; composer placeholder its own wrapping Text (local, not pushed)
+- `AmikaPhone/Views/PhoneViews.swift`: HomeStage minHeight so status chips start under the tab bar (local, not pushed)
+- `AmikaPhoneUITests/PhoneHomeUITests.swift`: scrolls to top before look-window audits; HOME-CHIP check (local, not pushed)
+- `docs/PHONE_HOME.md`: Home docs updated for the composer changes (local, not pushed)
+
+## Done (recent)
+- [x] T-051 desktop-c reached 18 of 18 Mac UI tests in run 47052876123 and its code is merged; only its notes commit f6978657 is not.
+- [x] T-072 and T-127: Mac app Touch Bar item closed by the same desktop-c result (no longer blocked).
+- [x] Lead pushed 4835c23c ([skip ci]): her-day rounds 4+5 (D-249..D-256, D-258) and the F-general-02 fix (SegmentStream reads tags first); fast-mind not shipped, gemma3:4b stays (D-263).
+- [x] Deciding run 47457820967 on 8ea4dc20 was red on PhoneWiringUITests.testMarkDoneFromTheThreadScreen only (F-ci-82); main not moved; sent to phone-amika.
+- [x] listen-ahead brief committed (4835c23c) and sent to fast-mind (session_01E2FzvjmoRQ44FwZv6ezC5v).
+- [x] Lead at 419bea4 holds talkloop, alerts, redteam, listening, lab, heart, design, pairing and installer; the lead merged heart (D-49 verified; B5 follow-up), design f248378 with pairing 22904fb, installer c8870e9 and lab 698eb8f during the account limit (E178).
+- [x] Lead merged lite and watch-interaction at 4bf6a56.
+- [x] C1: OpenAmika-on-Mac study finished (docs/OPENAMIKA_ON_MAC.md); D-53 and D-54 recorded.
+
+## Open questions
+- User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open (T-003).
 - User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it.
 - User: buy the paid Apple Developer account ($99/yr) for way 3 (TestFlight)? Without it the Watch app has no free install route found on iOS 27.
+- Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? (T-057)
 
 ## Key context
 - Branch claude/v15-phone-ship: HEAD 45cad49 (merge of lead a5ca805) on top of the ci.yml commit and e5d37cc; not pushed. Push only after check5 exits rc=0.
@@ -109,6 +143,11 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - Lead session: session_01E2Fzvjg9MPV57DYBrUApSA. Crisis-reach session: session_01E2FzvkFbWcPMVeTej6HUA2 (answered on the file path, L1224).
 - Swift toolchain at /opt/swift/usr/bin (Swift 6.2.4), not on PATH. Python: `amika-watch-bridge/.venv/bin/python -m pytest -q -p no:cacheprovider .github/scripts/` (also F-build-03)
 - Account weekly usage limit reset Dec 5 01:00 UTC; Opus runs again only if the notes show it (T-146, F-git-01).
+- Account weekly usage limit reached about 17:40 UTC 2026-12-02; reset Dec 5 01:00 UTC. Opus sessions stopped; D-264 moved stopped work to Fable -b branches (E104, E177).
+- Lead branch claude/epic-brown-wgr4lg at 4835c23c (pushed, [skip ci]); main was last fast-forwarded to 2ed4045e (E153). Other branches: claude/v15-phone-brain at 3d74b75; claude/v15-art-proof at a56191f; claude/v15-mac-brain at 3ababe6; claude/v15-phone-amika head a4ee68a; claude/v15-design at af0b2bb0.
+- macos-15 runner image has only the 26.2 SDK (F-ci-83). The daily ci.yml schedule runs on the lead and can cancel a dispatched run (F-ci-66); don't dispatch a deciding run on the lead between about 06:00 and 07:00 UTC.
+- Stop hook refuses to end a turn with unpushed commits (F-git-01).
+- shellcheck is not on the PATH; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - Account weekly usage limit reached about 17:40 UTC 2026-12-02; reset Dec 5 01:00 UTC. Opus sessions stopped; D-264 moved stopped work to Fable -b branches (E104, E177).
 - [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.

@@ -110,3 +110,13 @@ On the 50 recorded eval turns (fixtures eval_turns.json, ollama_tokens.json from
 Run 47498404082 (mind.yml app job, job 145606773267, head 5692162): `xcodebuild build -scheme AmikaPhone -destination "generic/platform=iOS Simulator"` with CODE_SIGNING_ALLOWED=NO printed `** BUILD SUCCEEDED **` at 08:24:56. The step after the build then failed on the app path, and the launch and device build did not run (not measured). Ad-hoc codesign before simctl install was added and is not yet run.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1710 tool","fa7f166a:L1713 tool"],"by":["claude-code"]} -->
+
+## F-mind-17 phone-mind MindGovernor API at 5692162
+claude/v15-phone-mind at 5692162 (45 files): MindGovernor(engine: MindEngine, policy:, appActive:, clock:) (unverified) wraps a `MindEngine` (load(compute:threads:), unload(), cancel(), reply(_:onToken:), residentBytes). `MindCompute` is {gpu, cpu}. Governor methods: load(_:threads:) returns what it loaded, leaveGPU(), appDidBecomeActive(), setThermal(_:), unloadIfIdle(), memoryWarning() -> Bool, loadedCompute, residentBytes. compute(appActive:thermal:) is GPU only when the app is active, the GPU exists and thermal is below serious. Its tests use RecordingMindEngine and TestClock.
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## F-mind-18 MindGovernorTests resignActiveCutsAGPUReplyAndNoGPUWorkFollows is a race
+The test marks read after resign returns, so the CPU retry can land before the mark. It failed once in check_all (run 1) on phone-pocket round 3 and passed 5/5 when run alone. Fix or rerun; do not treat a single failure as a real regression until it repeats.
+
+<!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->

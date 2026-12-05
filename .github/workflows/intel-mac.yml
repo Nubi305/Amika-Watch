@@ -528,11 +528,11 @@ jobs:
       - name: The export is the pinned one (the same bytes as on Linux)
         working-directory: amika-watch-bridge
         run: CRISIS_SCREEN_DIR="$BASE" "$RUNNER_TEMP/venv/bin/python" -m pytest -q tests/test_crisis_screen_tools.py -k real_export
-      - name: Parity with the Bridge's screen and a turn's time (Accelerate, CPU only)
+      - name: The screen's tests with the real file (parity with the Bridge's screen, a turn's time, a harm-to-others line through the phone's turn; Accelerate, CPU only)
         timeout-minutes: 25
         run: |
           cd AmikaCore
-          CRISIS_SCREEN_FILE="$RUNNER_TEMP/crisis-screen.bin" swift test -c release --filter CrisisScreenParity 2>&1 \
+          CRISIS_SCREEN_FILE="$RUNNER_TEMP/crisis-screen.bin" swift test -c release --filter CrisisScreen 2>&1 \
             | tee "$RUNNER_TEMP/crisis-screen-arm.log"
           status=${PIPESTATUS[0]}
           { echo "### Crisis screen on arm64 macOS (run $GITHUB_RUN_ID; a proxy for the iPhone's CPU)";

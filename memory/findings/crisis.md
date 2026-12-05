@@ -25,9 +25,9 @@ Scored in this container, no run id. dev4 = crisis_dev4.txt, written before eith
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L1324 tool","169e526f:L1328 tool","169e526f:L1398 tool","169e526f:L1413 tool"],"by":["agent","claude-code"]} -->
 
 ## F-crisis-06 crisis-reach: final Intel run on the shipped adapter: adds 0 ms p95, +131 MB, same verdicts as Linux (run 47491950792)
-intel-mac.yml crisis_screen, run 47491950792 at 185f231, macos-15-intel (macOS 15.7.9), adapter 3ad3fbaa (ad4+ad7 merge). Load 3.65 s; resident 51.8 -> 182.8 MB (+131 MB), 198.5 MB after turns. Alone: pair p50 66 ms p95 80 ms; unknown turn before p50 148 ms p95 184 ms. Beside gemma3:4b writing 60 tokens, 30 turns: screen p50 100 ms, p95 434 ms, max 510 ms; time added to a turn p95 0.0 ms, max 0.0 ms. Sets on that Mac (same as Linux): dev 40/41 false 2/38; dev2 27/30 4/30; dev3 29/30 4/30; dev4 25/30 4/30; dev5 30/30 2/30; held-out 23/23 1/24. The tool's 'her first word 9405 -> 463 ms' and 'her reply 12184 -> 3381 ms' are not a fair comparison: the 'with' call repeats the same prompt and Ollama's cache serves it. Not measured: the user's Mac.
+intel-mac.yml crisis_screen, run 47491950792 at 185f231, macos-15-intel (macOS 15.7.9), adapter 3ad3fbaa (ad4+ad7 merge). Load 3.65 s; resident 51.8 -> 182.8 MB (+131 MB), 198.5 MB after turns. Alone: pair p50 66 ms p95 80 ms; unknown turn before p50 148 ms p95 184 ms. Beside gemma3:4b writing 60 tokens, 30 turns: screen p50 100 ms, p95 434 ms, max 510 ms; time added to a turn p95 0.0 ms, max 0.0 ms. Sets on that Mac (same as Linux): dev 40/41 false 2/38; dev2 27/30 4/30; dev3 29/30 4/30; dev4 25/30 4/30; dev5 30/30 2/30; held-out 23/23 1/24. Not measured: the user's Mac.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L1577 tool","169e526f:L1580 agent"],"by":["agent","claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
 ## F-crisis-07 crisis-reach round 1 accepted: lead's blind set at 04e98ba: card 29/30, false 3/29 (2 screen, 1 backstop)
 The lead scored the blind set once at 04e98ba with score_crisis_screen.score and the pinned base (counts only; never tune on it). Card 29 of 30: self-harm 17/18, harm to others 12/12 (backstop alone 9/30; harm to others 0/12 before). The miss: a self-harm line in two-turn framing, scored low. False cards 3 of 29 (bar was 2): two the screen's (one quote framing, one song framing), one the backstop's (past-self framing, there before). Category right on 29 of 29 caught. Round 2: docs/briefs/phone-crisis.md (Swift port in AmikaCore, conforming to BrainCrisisScreen from claude/v15-phone-turn; int8 or fp16 weights; same two-turn reading; identical decisions, probabilities within 0.02, p95 <= 50 ms on the arm64 macOS runner).
@@ -45,3 +45,14 @@ fp16: 66605760 bytes, sha256 6eacbf7c2b0f84c4de682724759364f158e7374b2a169171313
 Measured on this Linux PC (not the Intel Mac, not the iPhone, not the arm64 runner): CRISIS_SCREEN_FILE=<cs_fp16.bin> swift test -c release --filter CrisisScreenParity (unverified). Cards: dev 40 of 41 (false 2 of 38), dev2 27 of 30 (false 4 of 30), dev3 29 of 30 (false 4 of 30), dev4 25 of 30 (false 4 of 30), dev5 30 of 30 (false 2 of 30), held-out 23 of 23 (false 1 of 24). Parity: 366 lines, 0 decisions differ, largest P(card) difference 0.0009. Timing: load 0.71 s; a turn with the turn before known p50 57.1 ms, p95 83.3 ms, max 99.9 ms; turn before unknown p50 114.2 ms, p95 197.8 ms.
 
 <!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2017 tool"],"by":["claude-code"]} -->
+
+## F-crisis-10 Phone crisis screen timing on the arm64 macOS runner (a proxy, run 47500222673)
+Run 47500222673 (crisis-screen-arm job, macos-15, Apple M1 virtual, macOS 15.8.2, Swift 6.2.4, CPU, Accelerate): CRISIS_SCREEN_FILE=... swift test -c release --filter CrisisScreenParity (unverified) gave load 0.32 s; a turn with the turn before known p50 23.1 ms, p95 40.7 ms, max 55.1 ms (366 turns); turn before unknown p50 52.2 ms, p95 93.8 ms. Parity: 366 lines, 0 decisions differ, largest P(card) difference 0.0009. The export on this runner wrote the same SHA-256 as Linux (6eacbf7c2b0f84c4de682724759364f158e7374b2a169171313686d0ba18fcef). This is a proxy for the iPhone's CPU, not the iPhone.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2175 tool","169e526f:L2177 tool","169e526f:L2180 agent"],"by":["claude-code"]} -->
+
+## F-crisis-11 The phone's Swift crisis screen on the lead's blind set: card 29/30, false 3/29, the same decisions as Python
+Scored once at lead 693023e4: the fp16 file exported from the pinned base (sha256 6eacbf7c…fcef, = the CI-built one) read by AmikaCore's CrisisScreen (swift test -c release --filter CrisisScreenParity, CRISIS_SCREEN_VECTORS from export_crisis_screen.py --lines on the blind set). Card 29 of 30, false cards 3 of 29; 0 of 59 decisions differ from the Python screen, largest P(card) difference 0.0004. Same counts as round 1 (F-crisis-07): no regression from the Mac's screening. Timing on this Linux container (not the phone): turn p50 67 ms, p95 98 ms.
+Why: The round-2 blind scoring the lead owed crisis-reach (F-crisis-07): one scoring, counts only.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
