@@ -496,3 +496,8 @@ mind.yml's proxy job ran `swift build` on macos-15 with no Xcode selection, so t
 Limits: the guard reads the workflow steps only, not the scripts they call (setup-mac.sh, resideload.sh).
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-ci-98 A push that starts mind.yml and carries code changes also starts ci.yml and compile.yml
+On 0757177 a single push, which merged the lead's b797eff and changed MindLlama code and RUN.md, started five workflows: Mind 47519931896, CI 47519931862, Compile 47519931833, Swift coverage 47519931873 and amika-brain 47519931852. `[skip ci]` would have stopped Mind too, so it could not be used. CI and Compile are macOS runs, so they went against R-011 and the one-macOS-run rule; both were cancelled within a minute. Next time, push the code with `[skip ci]` first, then push a commit that changes only docs/mind/RUN.md (ci.yml's paths-ignore skips docs).
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
