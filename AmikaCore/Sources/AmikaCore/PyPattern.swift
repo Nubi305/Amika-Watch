@@ -17,15 +17,20 @@ import Foundation
 enum PyPattern {
     static let word = #"\p{L}\p{N}_"#
     static let space = #"\p{White_Space}\x{1C}-\x{1F}"#
-    static let wordClass = "[" + word + "]"
-    static let nonWordClass = "[^" + word + "]"
-    static let boundary = "(?:(?<=" + wordClass + ")(?!" + wordClass + ")|(?<!" + wordClass + ")(?=" + wordClass + "))"
-    static let nonBoundary = "(?:(?<=" + wordClass + ")(?=" + wordClass + ")|(?<!" + wordClass + ")(?!" + wordClass + "))"
+    // `(?-i:` keeps ICU from closing the class over case under IGNORECASE (U+0345 folds to a Greek letter there);
+    // Python's \w ignores the flag.
+    static let wordClass = "(?-i:[" + word + "])"
+    static let nonWordClass = "(?-i:[^" + word + "])"
+    static let boundary = "(?-i:(?<=[" + word + "])(?![" + word + "])|(?<![" + word + "])(?=[" + word + "]))"
+    static let nonBoundary = "(?-i:(?<=[" + word + "])(?=[" + word + "])|(?<![" + word + "])(?![" + word + "]))"
 
     /// The options every Python pattern gets on ICU (Python's line ends are "\n" only).
     static let baseOptions: NSRegularExpression.Options = [.useUnixLineSeparators]
 
-    static func translate(_ pattern: String) -> String {
+    /// `ignoreCase`: the pattern is compiled with Python's IGNORECASE. Python's `re` then also matches "i" with
+    /// dotless "ı" and dotted "İ" (its simple lowercase and its case fixes); ICU's folding does not, so a literal i
+    /// becomes a class holding all four.
+    static func translate(_ pattern: String, ignoreCase: Bool = false) -> String {
         let chars = Array(pattern.unicodeScalars)
         var out = ""
         var i = 0
@@ -67,6 +72,8 @@ enum PyPattern {
                     put("]")
                 } else if c == "[" || c == "&" || c == "]" || c == "~" {
                     put("\\" + String(c))
+                } else if ignoreCase, c == "i" || c == "I" {
+                    put(String(c) + #"\x{131}\x{130}"#)
                 } else {
                     put(String(c))
                 }
@@ -82,6 +89,26 @@ enum PyPattern {
                 classStart = true
                 continue
             }
+            if c == "(", i + 2 < chars.count, chars[i + 1] == "?", chars[i + 2] != "P" {
+                // a group opener copied as it is: (?: (?= (?! (?<= (?<! (?<name> and inline flags (?i: (?-i:
+                var j = i + 2
+                let n = chars[j]
+                if n == ":" || n == "=" || n == "!" {
+                    j += 1
+                } else if n == "<", j + 1 < chars.count, chars[j + 1] == "=" || chars[j + 1] == "!" {
+                    j += 2
+                } else if n == "<" {
+                    while j < chars.count, chars[j] != ">" { j += 1 }
+                    j += 1
+                } else {
+                    while j < chars.count, chars[j] != ":" && chars[j] != ")" { j += 1 }
+                    j += 1
+                }
+                j = Swift.min(j, chars.count)
+                put(String(String.UnicodeScalarView(chars[i..<j])))
+                i = j
+                continue
+            }
             if c == "(", i + 2 < chars.count, chars[i + 1] == "?", chars[i + 2] == "P" {
                 // (?P<name>...) and (?P=name)
                 if i + 3 < chars.count, chars[i + 3] == "<" {
@@ -93,7 +120,11 @@ enum PyPattern {
                     put(#"\k<"# + name + ">"); i = j + 1; continue
                 }
             }
-            put(String(c))
+            if ignoreCase, c == "i" || c == "I" {
+                put(#"[iI\x{131}\x{130}]"#)
+            } else {
+                put(String(c))
+            }
             i += 1
         }
         return out

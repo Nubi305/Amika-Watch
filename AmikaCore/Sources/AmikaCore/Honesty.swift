@@ -69,7 +69,7 @@ public enum Honesty {
     // END GENERATED
 
     private static func compile(_ pattern: String, anyCase: Bool = true) -> NSRegularExpression? {
-        try? NSRegularExpression(pattern: PyPattern.translate(pattern),
+        try? NSRegularExpression(pattern: PyPattern.translate(pattern, ignoreCase: anyCase),
                                  options: PyPattern.baseOptions.union(anyCase ? [.caseInsensitive] : []))
     }
 

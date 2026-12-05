@@ -21,7 +21,7 @@ struct PyRe: @unchecked Sendable {
         if flags.contains(.s) { options.insert(.dotMatchesLineSeparators) }
         if flags.contains(.m) { options.insert(.anchorsMatchLines) }
         self.pattern = pattern
-        if let compiled = try? NSRegularExpression(pattern: PyPattern.translate(pattern), options: options) {
+        if let compiled = try? NSRegularExpression(pattern: PyPattern.translate(pattern, ignoreCase: flags.contains(.i)), options: options) {
             regex = compiled
         } else {
             PyRe.lock.lock()

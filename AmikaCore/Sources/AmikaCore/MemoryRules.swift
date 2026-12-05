@@ -182,7 +182,7 @@ final class PyRegex: @unchecked Sendable {
         if ignoreCase { options.insert(.caseInsensitive) }
         if dotAll { options.insert(.dotMatchesLineSeparators) }
         do {
-            let translated = PyPattern.translate(pattern)
+            let translated = PyPattern.translate(pattern, ignoreCase: ignoreCase)
             regex = try NSRegularExpression(pattern: translated, options: options)
             whole = try NSRegularExpression(pattern: "(?:" + translated + ")\\z", options: options)
         } catch {

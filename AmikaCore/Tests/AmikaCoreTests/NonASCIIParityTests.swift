@@ -121,3 +121,24 @@ struct NonASCIIParityTests {
         #expect(wrong.isEmpty, "\(wrong.count) differ: \(wrong.map { Self.shown($0.text) })")
     }
 }
+
+@Suite("PyPattern: Python re syntax on ICU")
+struct PyPatternTests {
+    @Test func groupOpenersAndFlagsAreKept() {
+        let t = PyPattern.translate(#"(?i:hi)(?:x)(?<=a)(?<!b)(?=c)(?!d)(?<nm>e)(?P<pn>f)(?P=pn)"#, ignoreCase: true)
+        #expect(t.hasPrefix("(?i:h[iI"))
+        #expect(t.contains("(?:x)(?<=a)(?<!b)(?=c)(?!d)(?<nm>e)(?<pn>f)\\k<pn>"))
+    }
+
+    @Test func pythonCaseFixesForI() {
+        #expect(PyRe(#"\bchill\b"#, [.i]).found("ch\u{131}ll"))
+        #expect(PyRe(#"\bchill\b"#, [.i]).found("CH\u{130}LL"))
+        #expect(!PyRe(#"\bchill\b"#).found("ch\u{131}ll"))
+    }
+
+    @Test func wordClassIgnoresCase() {
+        // U+0345 is a mark, not a word character in Python, with or without IGNORECASE
+        #expect(PyRe(#"\bhaha\b"#, [.i]).found("\u{345}Haha"))
+        #expect(BrainCrisisCare.flagged(BrainRules.crisisMark + "\u{301}"))
+    }
+}
