@@ -65,7 +65,7 @@ jobs:
       - name: Probe (the iPhone UI tests the request's last line names, if any)
         id: probe
         if: (success() || failure()) && steps.phone.outcome == 'success'
-        timeout-minutes: 25
+        timeout-minutes: 35
         run: |
           set -o pipefail
           ONLY=$(python3 .github/scripts/compile_probe.py docs/compile/REQUEST.md)

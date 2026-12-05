@@ -46,7 +46,7 @@ def test_it_compiles_both_apps_with_every_test_target_and_runs_no_test_unless_a_
     assert 'if [ -z "$ONLY" ]; then echo "no probe asked"; exit 0; fi' in probe["run"]
     assert "-retry-tests-on-failure" not in probe["run"]  # evidence, run once
     assert "steps.phone.outcome == 'success'" in probe["if"] and step_named(job, "AmikaPhone")["id"] == "phone"
-    assert probe["timeout-minutes"] <= 25 and "set -o pipefail" in probe["run"]
+    assert probe["timeout-minutes"] <= 35 and "set -o pipefail" in probe["run"]
     shots = step_named(job, "Probe screenshots")
     assert "steps.probe.outcome != 'skipped'" in shots["if"] and "SCREENSHOT-BEGIN" in shots["run"]
 
