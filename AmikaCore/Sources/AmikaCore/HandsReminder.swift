@@ -3,9 +3,7 @@ import Foundation
 // docs/briefs/phone-hands.md: she keeps her word with no Mac. "Remind me at 4pm to stretch" read on the iPhone, the
 // same way the Bridge reads it (amika-watch-bridge/bridge/reminders.py, ported line for line). The parity vectors
 // (Fixtures/hands_vectors.json) are the Python's own answers, written by amika-watch-bridge/tools/gen_hands_vectors.py.
-//
-// One known difference, on purpose: "in 20 minutes" is 20 real minutes here. The Python adds them on the wall clock,
-// which is an hour off across the night the clocks change. The vectors leave those nights out.
+// Both read "in 20 minutes" as 20 real minutes (also the night the clocks change) and "on Friday at 7" as Friday.
 
 /// What she says to a reminder request, and the reminder when she could read a time (bridge/reminders.py ReminderAnswer).
 public struct HandsReminderAnswer: Sendable, Equatable {
@@ -102,10 +100,11 @@ public struct HandsClock: Sendable, Equatable {
 }
 
 public enum HandsReminder {
-    public static let cannotSet = "I can't set that one yet. Tell me a time today or tomorrow, like 4pm or in 20 minutes."
+    public static let cannotSet = "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am."
     public static let defaultText = "your reminder"
-    /// Today or tomorrow: a notification booked further out is not what she promises.
-    public static let maxAhead: TimeInterval = 48 * 3600
+    /// This week: "next Friday at 7" said on a Friday is 7 days and some hours ahead. Further out is not what she promises.
+    public static let maxAhead: TimeInterval = 8 * 24 * 3600
+    static let days = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
     public static let maxText = 120
 
     static let numberWords: [String: Double] = [
@@ -126,6 +125,10 @@ public enum HandsReminder {
         // Python's `.` stops only at "\n"; ICU's stops at "\r" and others too.
         #"\b(to|that|about|of)\b\s+([^\n]*)"#,
         #"\s+"#,
+        // "on Friday", "this Friday", "next Friday", or a weekday beside the time (reminders.py _WEEKDAY).
+        #"\b(?:(on|this|next)\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b(?!'s)"#,
+        #"\s+(?:at|by|\d|noon|midday|midnight)"#,
+        #"(?:\d|[ap]\.?m\.?|noon|midday|midnight|o'?clock)\s+$"#,
     ]
     static let intent = HandsPattern(patterns[0])
     static let inPhrase = HandsPattern(patterns[1])
@@ -137,6 +140,9 @@ public enum HandsReminder {
     static let polite = HandsPattern(patterns[7])
     static let joiner = HandsPattern(patterns[8])
     static let spaces = HandsPattern(patterns[9])
+    static let weekday = HandsPattern(patterns[10])
+    static let timeAfter = HandsPattern(patterns[11])
+    static let timeBefore = HandsPattern(patterns[12])
 
     static var allPatternsCompile: Bool { patterns.allSatisfy(HandsPattern.compiles) }
 
@@ -177,9 +183,35 @@ public enum HandsReminder {
         return options.min()
     }
 
+    /// reminders.py `_day_words`: the first weekday that names the day of the reminder (with on/this/next, or beside
+    /// the time), as (its range, its prefix, its day); nil when none does.
+    static func dayWords(_ text: String) -> (range: NSRange, prefix: String, day: String)? {
+        guard let regex = weekday.regex else { return nil }
+        let ns = text as NSString
+        for m in regex.matches(in: text, range: NSRange(location: 0, length: ns.length)) {
+            let prefix = m.range(at: 1).location == NSNotFound ? "" : ns.substring(with: m.range(at: 1))
+            let end = m.range.location + m.range.length
+            let after = timeAfter.regex?.firstMatch(in: text, options: [.anchored], range: NSRange(location: end, length: ns.length - end)) != nil
+            let before = timeBefore.matches(ns.substring(to: m.range.location))
+            if !prefix.isEmpty || after || before { return (m.range, prefix, ns.substring(with: m.range(at: 2))) }
+        }
+        return nil
+    }
+
+    /// reminders.py `_weekday`: days from today to the weekday ("next" on that very day: a week on).
+    static func daysAhead(to day: String, prefix: String, clock: HandsClock) -> Int {
+        let target = days.firstIndex(of: day.lowercased()) ?? 0
+        let today = (clock.calendar.component(.weekday, from: clock.now) + 5) % 7  // Python: Monday is 0
+        let ahead = ((target - today) % 7 + 7) % 7
+        return ahead == 0 && prefix.lowercased() == "next" ? 7 : ahead
+    }
+
     /// reminders.py `_when`: the time asked for and the text with the time words taken out.
     static func when(_ text: String, _ clock: HandsClock) -> (Date?, String) {
-        var dayOffset: Int? = tomorrow.matches(text) ? 1 : nil
+        var text = text
+        let day = tomorrow.matches(text) ? nil : dayWords(text)
+        if let day { text = cut(text, day.range) }
+        var dayOffset: Int? = tomorrow.matches(text) ? 1 : day.map { daysAhead(to: $0.day, prefix: $0.prefix, clock: clock) }
         let evening = tonight.matches(text)
         if dayOffset == nil && evening { dayOffset = 0 }
         let rest = tomorrow.sub(" ", tonight.sub(" ", text))
@@ -243,7 +275,12 @@ public enum HandsReminder {
                                     fireAt: clock.format(moment, "yyyy-MM-dd'T'HH:mm:ssxxxxx"), text: what)
         let (h, m) = clock.hourMinute(moment)
         var when = "at \(spoken(hour: h, minute: m))"
-        if !clock.sameDay(moment, clock.now) { when = "tomorrow \(when)" }
+        let cal = clock.calendar
+        switch cal.dateComponents([.day], from: cal.startOfDay(for: clock.now), to: cal.startOfDay(for: moment)).day ?? 0 {
+        case 1: when = "tomorrow \(when)"
+        case 2...: when = "on \(clock.format(moment, "EEEE")) \(when)"
+        default: break
+        }
         let line = what == defaultText ? "Okay. I'll remind you \(when)." : "Okay. I'll remind you \(when) \(joiner) \(you(what))."
         return HandsReminderAnswer(text: line, reminder: reminder)
     }

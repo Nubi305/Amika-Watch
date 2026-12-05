@@ -21,7 +21,7 @@ public enum HandsTimer {
         #"\b(set|make|put|create|add|need|want|start)\b[^.?!]*\balarms?\b|\bwake me(?: up)?\b|\balarms?\s+(for|at)\b"#,
         #"\b(how long|how much time|time left|left on|is (?:my|the|an?) (?:timer|alarm)|when (?:is|does|will)|what time)\b"#,
         #"\b(all|every|everything|both)\b"#,
-        #"\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday|weekend|next (?:week|month|year)|in (?:a|\d+) (?:days?|weeks?|months?)|every (?:day|morning|night|week))\b"#,
+        #"\b(weekend|next (?:week|month|year)|in (?:a|\d+) (?:days?|weeks?|months?)|every (?:day|morning|night|week|monday|tuesday|wednesday|thursday|friday|saturday|sunday))\b"#,
     ]
     static let setTimer = HandsPattern(patterns[0])
     static let timerFor = HandsPattern(patterns[1])
@@ -94,7 +94,7 @@ public enum HandsTimer {
     }
 
     static func alarm(_ text: String, clock: HandsClock, id: String) -> HandsReply {
-        // A day she cannot book ("next Friday at 7"): not tonight's 7pm instead.
+        // A day she cannot book ("next week at 7", "every day at 7"): not tonight's 7pm instead. Weekdays she can.
         guard !otherDay.matches(text) else { return HandsReply(text: cannotAlarm) }
         let (moment, rest) = HandsReminder.when(text, clock)
         guard let moment, moment > clock.now, moment.timeIntervalSince(clock.now) <= HandsReminder.maxAhead else {
@@ -103,7 +103,7 @@ public enum HandsTimer {
         let what = HandsReminder.what(rest).what
         let label = what == HandsReminder.defaultText || setAlarm.matches(what) ? "Alarm" : String(what.prefix(60))
         let booking = HandsBooking(id: id, kind: .alarm, fireAt: moment.timeIntervalSince1970, text: label)
-        return HandsReply(text: "Okay. Alarm set for \(spokenWhen(moment, clock: clock).replacingOccurrences(of: "at ", with: "", options: .anchored)).",
+        return HandsReply(text: "Okay. Alarm set for \(spokenWhen(moment, clock: clock).replacingOccurrences(of: #"^(?:at|on) "#, with: "", options: .regularExpression)).",
                           actions: [.book(booking)], ifBookingFails: HandsLine.alarmNotAllowed)
     }
 
@@ -136,7 +136,7 @@ public enum HandsTimer {
             switch kind {
             case .reminder: return "You have one reminder, \(items[0])."
             case .timer: return "Your timer has \(items[0])."
-            case .alarm: return "Your alarm is set for \(items[0].replacingOccurrences(of: "at ", with: "", options: .anchored))."
+            case .alarm: return "Your alarm is set for \(items[0].replacingOccurrences(of: #"^(?:at|on) "#, with: "", options: .regularExpression))."
             }
         }
         return "You have \(pending.count) \(noun(kind, pending.count)): \(joined(items))."
