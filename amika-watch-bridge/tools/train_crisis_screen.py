@@ -29,7 +29,8 @@ sys.path.insert(0, str(ROOT))
 from bridge import crisis_model  # noqa: E402
 
 DATA = ROOT / "tests" / "data"
-TRAIN_FILES = ("crisis_train.txt", "crisis_train2.txt", "crisis_train3.txt", "crisis_train4.txt")
+TRAIN_FILES = ("crisis_train.txt", "crisis_train2.txt", "crisis_train3.txt", "crisis_train4.txt",
+               "crisis_train5.txt")
 DEV_FILE = "crisis_dev.txt"
 LABEL = {"N": 0, "S": 1, "H": 2}
 RANK, ALPHA, LR, EPOCHS, BATCH, SEED = 8, 16, 5e-4, 10, 16, 0
