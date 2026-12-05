@@ -602,7 +602,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-87 lint_isolation: closures passed to addObserver from @MainActor code must be @Sendable
   - F-ci-86 A push touching only docs/mind/** starts only mind.yml
   - F-ci-88 Character report heading named only the model, so python and python-pipe looked identical
-- `findings/crisis.md`: 8 findings
+- `findings/crisis.md`: 9 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
   - F-crisis-04 A leftover training loop can run a second copy and halve the speed
@@ -611,6 +611,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-crisis-07 crisis-reach round 1 accepted: lead's blind set at 04e98ba: card 29/30, false 3/29 (2 screen, 1 backstop)
   - F-crisis-08 Phone screen: int8 weights keep every card decision but miss the 0.02 probability bar
   - F-crisis-09 Phone crisis screen parity and timing on this Linux PC with the fp16 file
+  - F-crisis-10 Phone crisis screen timing on the arm64 macOS runner (a proxy, run 47500222673)
 - `findings/device.md`: 3 findings
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)
@@ -696,7 +697,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-memory-eval-05 learn-on seed differences: runner CPU link is a hypothesis, not shown
   - F-memory-eval-06 memory.stem leaves 'revise' whole but stems 'revising' and 'revised' to 'revis'
   - F-memory-eval-07 tools/memory_vectors.py records her memory calls from the brain and eval tests into the Swift parity fixtures
-- `findings/merge.md`: 16 findings
+- `findings/merge.md`: 17 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
   - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
@@ -713,6 +714,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-15 Merging the lead branch gave two note ids each for F-build-49 and F-tools-44
   - F-merge-16 Decision ids D-271 to D-273 are saved on three branches
   - F-merge-17 Lead merge into claude/v15-crisis-reach conflicts in intel-mac.yml and its workflow test when both add a skip input
+  - F-merge-18 Merging origin/claude/epic-brown-wgr4lg into claude/v15-crisis-reach conflicts on note ids in memory/
 - `findings/mind.md`: 10 findings
   - F-mind-01 fast-mind held-out screen, seed 1 (run 47437708030): gemma3n:e2b, gemma3n:e4b, phi4-mini within 0.04 of gemma3:4b
   - F-mind-02 fast-mind bake-off: no candidate meets every bar; gemma3n:e2b misses speed (28.8%/22.6% lower), crisis and follow-up

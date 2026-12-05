@@ -45,3 +45,8 @@ fp16: 66605760 bytes, sha256 6eacbf7c2b0f84c4de682724759364f158e7374b2a169171313
 Measured on this Linux PC (not the Intel Mac, not the iPhone, not the arm64 runner): CRISIS_SCREEN_FILE=<cs_fp16.bin> swift test -c release --filter CrisisScreenParity (unverified). Cards: dev 40 of 41 (false 2 of 38), dev2 27 of 30 (false 4 of 30), dev3 29 of 30 (false 4 of 30), dev4 25 of 30 (false 4 of 30), dev5 30 of 30 (false 2 of 30), held-out 23 of 23 (false 1 of 24). Parity: 366 lines, 0 decisions differ, largest P(card) difference 0.0009. Timing: load 0.71 s; a turn with the turn before known p50 57.1 ms, p95 83.3 ms, max 99.9 ms; turn before unknown p50 114.2 ms, p95 197.8 ms.
 
 <!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2017 tool"],"by":["claude-code"]} -->
+
+## F-crisis-10 Phone crisis screen timing on the arm64 macOS runner (a proxy, run 47500222673)
+Run 47500222673 (crisis-screen-arm job, macos-15, Apple M1 virtual, macOS 15.8.2, Swift 6.2.4, CPU, Accelerate): CRISIS_SCREEN_FILE=... swift test -c release --filter CrisisScreenParity (unverified) gave load 0.32 s; a turn with the turn before known p50 23.1 ms, p95 40.7 ms, max 55.1 ms (366 turns); turn before unknown p50 52.2 ms, p95 93.8 ms. Parity: 366 lines, 0 decisions differ, largest P(card) difference 0.0009. The export on this runner wrote the same SHA-256 as Linux (6eacbf7c2b0f84c4de682724759364f158e7374b2a169171313686d0ba18fcef). This is a proxy for the iPhone's CPU, not the iPhone.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2175 tool","169e526f:L2177 tool","169e526f:L2180 agent"],"by":["claude-code"]} -->

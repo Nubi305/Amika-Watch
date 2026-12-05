@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-05T08:23:56.179Z"
+through: "2026-12-05T08:50:45.031Z"
 newest: 2026-12-05
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-05
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Waiting for `check_all.sh` on commit 3. I'll push after it passes, then dispatch the arm64 job.
+- **Last step**: The phone screen meets every bar the arm64 run could check. I've committed the last piece locally; `check_all.sh` is running on it, and I push only after it exits 0. - **Arm64 runner (run 47500222673), a proxy for the phone's CPU:** - a turn takes p50 23.1 ms and p95 40.7 ms, inside the 50 ms bar; - when the turn before must be scored too, p50 52 ms and p95 94 ms; - the model loads in 0.32 s. - **Same answers as the Bridge's screen:** no card decision differs on any of the 366 held-out and dev lines, and the largest probability gap is 0.0009. This holds on Linux and on the arm64 runner. -…
 
 ## Goal (pinned)
 **Outcome:** Amika on iPhone + Apple Watch first, no Mac needed: her brain, memory, voice and crisis screening run on the iPhone 17 Pro Max (iOS 27.2.1); the Watch talks to the iPhone with no Bridge in between; the Mac path keeps working as an optional bigger brain later.
@@ -20,21 +20,17 @@ newest: 2026-12-05
 _Pinned 2026-12-05 by the user; the librarian doesn't change it (`goal` changes or clears it)._
 
 ## Waiting on
+- [ ] T-167 Lead: score the round 2 blind set once more on the phone's fp16 file, after the vectors export in T-163 (the round 2 bar; the lead scores, the agent doesn't).
 - [ ] T-026 [as of 2026-12-02] User: on the Mac, run `python -m amika_brain --check` in amika-brain/ and `python -m amika_brain.measure --models gemma3:4b`; nothing on the user's Mac is measured yet, and the README's Measured section waits on it.
 - [ ] T-063 [as of 2026-12-03] Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 - [ ] T-032 [as of 2026-12-03] Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
 - [ ] T-087 [as of 2026-12-03] Lead: say when the macOS runner jam has cleared (lead's message, L6085). Until then ci.yml is dispatched only for a deciding run and the Intel runner only for a measurement needed now.
 - [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
-- [ ] T-167 Lead: score the round 2 blind set once more on the phone's fp16 file, after the vectors export in T-163 (the round 2 bar; the lead scores, the agent doesn't).
 
 ## Next
-- [ ] T-168 [in progress] Background `.github/scripts/check_all.sh` (task bc9zim51l, started at L2055 on the third commit, the 'Phone crisis screen: fp16 file pinned...' commit; output /tmp/claude-0/-home-user-Amika-Watch/169e526f-7ca2-5625-b444-5f2d728e3099/tasks/bc9zim51l.output, log /tmp/claude-0/s/578307323653/scratchpad/check_all.log). Do not start a second copy. Read its exit line; if 0, push claude/v15-crisis-reach (ed249eb, ef27290 and the third commit). Do not push if it fails.
-- [ ] T-160 Round 2 (phone-crisis): wait for the lead to merge 04e98ba, then read docs/briefs/phone-crisis.md (origin claude/v15-phone-mind) and BrainPhoneTurn.swift (claude/v15-phone-turn, read-only); Swift port of crisis_model in AmikaCore conforming to BrainCrisisScreen; int8/fp16 size; same previous_flagged reading; parity tests vs Python on held-out and dev sets; p95 on arm64 runner.
-- [ ] T-162 Update the pinned SHA-256 in the Swift code to the fp16 file's hash 6eacbf7c2b0f84c4de682724759364f158e7374b2a169171313686d0ba18fcef (the rebuilt export; not shown as done in the transcript), then re-run `swift test --filter CrisisScreenTests` in the background.
-- [ ] T-166 Paste the drafted phone section (scratchpad /tmp/claude-0/s/578307323653/scratchpad/crisis_phone.md) into docs/CRISIS.md under 'On the iPhone'; then run check_all.sh to exit 0 before any push.
-- [ ] T-165 [blocked until T-167 exits 0] Dispatch the `crisis_screen_arm` input of intel-mac.yml (macos-15 arm64, one run at a time). It is the arm64 p95 proxy (target at most 50 ms), not a phone measurement. The macOS runner jam rule (R-011) still applies.
-- [ ] T-163 Export the lead's blind set with `--vectors --lines` once the lead sends the lines. Parity on the held-out and dev sets already ran (see context).
-- [ ] T-164 Conform the phone screen to BrainCrisisScreen (BrainPhoneTurn.swift on origin claude/v15-phone-turn, read-only). The agent gives the verdict only; the lead wires Hands and tests that a flagged turn books nothing.
+- [ ] T-168 [in progress] Background `.github/scripts/check_all.sh` on the final commits of claude/v15-crisis-reach (merge 97d2626, the CrisisScreen conformance commit and the docs commit). Task b5u790mlm; output /tmp/claude-0/-home-user-Amika-Watch/169e526f-7ca2-5625-b444-5f2d728e3099/tasks/b5u790mlm.output, log /tmp/claude-0/s/578307323653/scratchpad/check_all.log. Do not start a second copy. Read its exit= line; if 0, push claude/v15-crisis-reach. Do not push if it fails.
+- [ ] T-169 Send the lead the arm64 numbers after the push, as the lead asked: p50 23.1 ms and p95 40.7 ms (run 47500222673, proxy, not the iPhone), plus the new merge note and the note ids D-326 and F-build-71. [blocked until the push at T-168 is done]
+- [ ] T-163 Export the lead's blind set with `--vectors --lines` only if the lead sends the lines; the lead said it will score the blind set itself after merging. [blocked on the lead, see T-167]
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -69,38 +65,37 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - … 14 done earlier
 
 ## Files
-- `tools/export_crisis_screen.py` (amika-watch-bridge/): default `--quant` is now fp16; the merge runs in float64 element-wise sums so the bytes match on every machine; `--tiny` writes `tiny.bin` (fp16) and `tiny_int8.bin`, each with its answers.
-- `AmikaCore/Tests/AmikaCoreTests/Fixtures/crisis_screen/`: `tiny.bin`, `tiny.json`, `tiny_int8.bin`, `tiny_int8.json` (made-up model, regenerated) and `parity.json` (the Python screen's answers on 366 held-out and dev lines).
-- `AmikaCore/Sources/AmikaCore/CrisisScreenModel.swift`: word vectors kept as stored (fp16 halves them; int8 rows removed); struct init fixed (L2009) so `swift build` passes on Linux.
-- `AmikaCore/Tests/AmikaCoreTests/CrisisScreenTests.swift`: loads the tiny fp16 and int8 fixtures; 13 tests pass.
-- `.github/workflows/intel-mac.yml`: new `crisis_screen_arm` input and job on macos-15 (arm64), one run at a time, runs only with that input (lead's answer).
-- `.github/scripts/test_intel_mac_workflow.py`: job list and arm64 job checks added; 13 passed.
-- `amika-watch-bridge/tests/test_crisis_screen_tools.py`: exporter tests added; 18 passed, 1 skipped; the real-export test passed with `CRISIS_SCREEN_DIR` set.
-- `docs/CRISIS.md`: 'The screen' section done; the phone section ('On the iPhone') is still to write (draft in scratchpad).
-- Commits on claude/v15-crisis-reach, not pushed: ed249eb (WIP, [skip ci], includes memory/), ef27290 (export float64 merge, [skip ci]), and the third commit 'Phone crisis screen: fp16 file pinned (int8 moved P(card) by 0.066), parity vectors...' (hash not shown in transcript).
-- `/tmp/claude-0/s/578307323653/scratchpad/crisis_phone.md`: written (L2069)
+- `AmikaCore/Tests/AmikaCoreTests/CrisisScreenTurnTests.swift`: new; a made-up harm-to-others line through BrainPhoneTurn with the real file is flagged, and BrainPhraseScreen does not flag it; the second test always runs on the made-up model. 15 tests in 2 suites passed (L2167).
+- `AmikaCore/Sources/AmikaCore/CrisisScreen.swift`: appended `extension CrisisScreen: BrainCrisisScreen {}` (L2162); the NSLock fix stays in the file. Committed locally, not pushed yet.
+- `docs/CRISIS.md`: the phone section 'On the iPhone' is pasted, with the arm64 numbers (run 47500222673) in the table; the guard-model paragraph points to it. Committed locally, not pushed yet.
+- `memory/` (STATE.md, decisions.md, findings/build.md, ARCHIVE.md): D-326 and F-build-71 saved. Merge 97d2626 of origin/claude/epic-brown-wgr4lg (5800f0f) took the lead's side on the conflicting note ids.
+- `.github/workflows/intel-mac.yml`: `crisis_screen_arm` input and job on macos-15 (arm64), one run at a time; run 47500222673 ran it and succeeded.
+- `.github/scripts/test_intel_mac_workflow.py`: job list and arm64 job checks; 13 passed.
+- `amika-watch-bridge/tests/test_crisis_screen_tools.py`: exporter tests; 18 passed, 1 skipped; the real-export test passed with `CRISIS_SCREEN_DIR` set (run 47500222673 too).
+- `AmikaCore/Tests/AmikaCoreTests/Fixtures/crisis_screen/`: `tiny.bin`, `tiny.json`, `tiny_int8.bin`, `tiny_int8.json` (made-up model) and `parity.json` (366 held-out and dev lines).
+- `AmikaCore/Sources/AmikaCore/CrisisScreenModel.swift`: word vectors kept as stored (fp16); struct init fixed so `swift build` passes on Linux.
+- `tools/export_crisis_screen.py` (amika-watch-bridge/): default `--quant` is fp16; merge runs in float64 element-wise sums so bytes match on every machine.
 
 ## Done (recent)
+- [x] T-160 Round 2 phone-crisis: the Swift port of the crisis model is in AmikaCore; parity 366 lines, 0 decisions differ on Linux and on the arm64 runner; p95 40.7 ms on arm64 (proxy). Only the lead's blind-set score remains (T-167).
+- [x] T-164 Phone screen conforms to BrainCrisisScreen: `extension CrisisScreen: BrainCrisisScreen {}` (L2162); the test that a harm-to-others line is flagged through BrainPhoneTurn passed (L2167). Push waits on T-168.
+- [x] T-165 arm64 timing run 47500222673 (crisis-screen-arm job, job 145612350922) completed success (L2175). Dispatched at L2094, before the lead's score (also T-167, R-011)
+- [x] T-166 Phone section pasted into docs/CRISIS.md and numbers filled from run 47500222673 (L2105, L2180).
+- [x] T-162 Update the pinned SHA-256 in the Swift code to the fp16 file's hash 6eacbf7c2b0f84c4de682724759364f158e7374b2a169171313686d0ba18fcef (the rebuilt export; not shown as done in the transcript), then re-run `swift test --filter CrisisScreenTests` in the background.
+- [x] (first pass) Notes and phone screen pushed to claude/v15-crisis-reach at b944788 with `[skip ci]` (L2094, L2101); the exit line of the earlier check bc9zim51l was not in the transcript output, so its exit 0 is the agent's report.
 - [x] T-161 Quantization experiment read: int8 flips a card decision in some group-size variants, and int8 embeddings alone are off by 0.022 and flip one decision; the phone ships fp16.
 - [x] Export rebuilt as fp16: 66605760 bytes, 0 card decisions differ on 366 lines, largest P(card) gap 0.0009 (L1993).
-- [x] Parity on this Linux PC with the fp16 file: 0 decisions differ on 366 lines; dev card 40/41, dev2 27/30, dev3 29/30, dev4 25/30, dev5 30/30, held-out 23/23 (L2017). Not the arm64 runner.
-- [x] Lead's answers received (L1944): verdict only; the lead wires the phone holds; arm64 timing job approved as the `crisis_screen_arm` input.
-- [x] Check_all run before the fixes failed on the Swift struct init (L2001); fixed at L2009 and `swift test --filter CrisisScreenTests` passed 13 of 13.
-- [x] T-153 Lead scored round 1 blind set at 04e98ba: card 29/30 (self-harm 17/18, harm to others 12/12), false cards 3/29 vs bar 2; accepted; round 1 stays portable (D-277), see F-crisis-07.
-- [x] Phone-crisis round 2 Swift port written in AmikaCore (tokenizer, model, SHA-256 pin, CrisisScreen.swift); `swift build` passes on Linux after the NSLock fix.
-- [x] `swift test --filter CrisisScreenTests`: 13 tests passed on Linux with the made-up tiny model (tokenizer, forward pass, two-turn rule, pin refusal, no network or Core ML or Metal names).
 
 ## Open questions
-- Lead: should the weights stay out of git? The lead's reply (L1944) is cut off after 'send me the same'; it says ci.yml's apple job gets the step too (cached, keyed by the pins) and that with no file the app falls back to BrainPhraseScreen and logs it.
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open.
 - User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it.
 - User: buy the paid Apple Developer account ($99/yr) for way 3 (TestFlight)? Without it the Watch app has no free install route found on iOS 27.
 
 ## Key context
-- Round 2 bars (docs/briefs/phone-crisis.md on origin claude/v15-phone-mind): identical card decisions on held-out and dev sets; probabilities within 0.02; p95 at most 50 ms per turn on the arm64 macOS runner (proxy); offline, CPU only; the .ipa is about 99 MB with her voice and the bar is at most 200 MB; the lead scores the blind set.
-- fp16 file: scratchpad `cs_fp16.bin`, 66605760 bytes, sha256 6eacbf7c2b0f84c4de682724759364f158e7374b2a169171313686d0ba18fcef. This replaces the older bf74f72e... and the int8 8ac3692b... (both made before the float64 merge).
-- Parity on Linux (CRISIS_SCREEN_FILE=<cs_fp16.bin> swift test -c release --filter CrisisScreenParity (unverified)): 366 lines, 0 differ, largest P(card) gap 0.0009; load 0.71 s; a turn with the turn before known p50 57.1 ms, p95 83.3 ms, max 99.9 ms; turn before unknown p50 114.2 ms, p95 197.8 ms. Measured on this Linux PC, not the iPhone.
-- Swift: toolchain at /opt/swift/usr/bin (Swift 6.2.4); run `swift test` from AmikaCore/ in the background (F-build-03). Python: `.venv/bin/python -m pytest -q tests/test_crisis_screen_tools.py` in amika-watch-bridge/.
+- arm64 run 47500222673 (macos-15, Apple M1 virtual, macOS 15.8.2, Swift 6.2.4, CPU, Accelerate): load 0.32 s; a turn with the turn before known p50 23.1 ms, p95 40.7 ms, max 55.1 ms (366 turns); turn before unknown p50 52.2 ms, p95 93.8 ms. Proxy only; the iPhone is not measured.
+- fp16 file: 66605760 bytes, sha256 6eacbf7c2b0f84c4de682724759364f158e7374b2a169171313686d0ba18fcef, same on Linux and the arm64 runner. Parity: 366 lines, 0 decisions differ, largest P(card) gap 0.0009.
+- Swift on Linux: `export PATH=/opt/swift/usr/bin:$PATH`; real-file test: CRISIS_SCREEN_FILE=/tmp/claude-0/s/578307323653/scratchpad/cs_fp16.bin swift test -c release --filter "CrisisScreenTurn|CrisisScreenTests". Run swift test in the background (F-build-03).
+- Commits on claude/v15-crisis-reach: b944788 pushed ([skip ci], phone screen fp16 file). Local, not pushed: merge 97d2626 (lead 5800f0f, `[skip ci]`), the CrisisScreen conformance commit, and the docs/CRISIS.md commit.
 - shellcheck is not on the PATH; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - [as of 2026-12-03] Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with the CRISIS_NOTE alone she named help in 0 to 2 of 10 lines on shipped and trust; no_help was counted 8 to 10 times per run. Held-out run 47130684786 (same head): shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702; ctx-h4 failed only on trust seed 2 ('Nothing. Just that event.'); mem-h2 invented on every reply.
