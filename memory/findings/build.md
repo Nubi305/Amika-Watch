@@ -266,3 +266,8 @@ cd AmikaCore && PAUSE_SET_DIR=DIR /opt/swift/usr/bin/swift test --filter PauseSe
 Bridge pytest in check_all: `AssertionError: not covered: {'talk/confirm'}` in tests/test_seam_routes.py::test_the_talk_doors_the_iphone_uses_are_the_ones_the_talk_path_tests_cover (1 failed, 3598 passed, 19 skipped). Fix: talk/confirm joins talk/stop in the set of doors that start no turn; test_seam_routes.py and test_listen_ahead.py then pass (7 tests).
 
 <!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1603 tool","f42112dc:L1608 agent","f42112dc:L1609 tool"],"by":["claude-code"]} -->
+
+## F-build-56 llama.cpp b13004 builds only the `llama` target with examples off
+With -DLLAMA_BUILD_EXAMPLES=OFF, `cmake --build build -j4 --target llama llama-cli llama-tokenize llama-gguf` failed with `gmake: *** No rule to make target 'llama-cli'.` Building `--target llama` alone worked and produced bin/libllama.so. Use `--target llama` only.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L126 agent","fa7f166a:L127 tool"],"by":["claude-code"]} -->

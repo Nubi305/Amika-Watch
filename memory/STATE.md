@@ -1,17 +1,17 @@
 ---
 title: State
 type: state
-through: "2026-12-05T03:18:19.122Z"
+through: "2026-12-05T06:46:03.010Z"
 newest: 2026-12-05
 ---
 # State
 
-> About 4,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 5,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Lead at 4835c23c (pushed, [skip ci]): her-day rounds 4+5 (D-249..D-256, D-258; F-general-02 fixed: SegmentStream reads tags first) and fast-mind (not shipped; gemma3:4b stays, D-263; tools merged) are in. Deciding run 47457820967 on 8ea4dc20 red on wiring-thread only (F-ci-82), main not moved. T-051, T-072 and T-127 are done: desktop-c reached 18 of 18 Mac UI tests in run 47052876123 and its code is merged; only its notes commit f6978657 is not. listen-ahead (speculative end of turn) sent to fast-mind; her-day idle. Next steps: - Review fast-mind's listen-ahead report…
+- **Last step**: It does synchronize before saving. Reading how llama.cpp writes and reads the sliding-window cache state. (then ran Bash)
 
 ## Goal (pinned)
 **Outcome:** Amika on iPhone + Apple Watch first, no Mac needed: her brain, memory, voice and crisis screening run on the iPhone 17 Pro Max (iOS 27.2.1); the Watch talks to the iPhone with no Bridge in between; the Mac path keeps working as an optional bigger brain later.
@@ -20,19 +20,21 @@ newest: 2026-12-05
 _Pinned 2026-12-05 by the user; the librarian doesn't change it (`goal` changes or clears it)._
 
 ## Waiting on
-- [ ] T-026 [as of 2026-12-02] User: on the Mac, run `python -m amika_brain --check` in amika-brain/ and `python -m amika_brain.measure --models gemma3:4b`; nothing on the user's Mac is measured yet, and the README's Measured section waits on it.
+- [ ] T-147 Lead: say whether phone-mind may push a docs/mind/*.md commit without [skip ci] to trigger .github/workflows/mind.yml, and whether we host our own llama.cpp b13004 XCFramework (the official zip has no simulator slice); the phone-mind push and the iOS/simulator build wait on this.
 - [ ] T-063 [as of 2026-12-03] Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
-- [ ] T-087 [as of 2026-12-03] Lead: say when the macOS runner jam has cleared (lead's message, L6085). Until then ci.yml is dispatched only for a deciding run and the Intel runner only for a measurement needed now.
+- [ ] T-026 [as of 2026-12-02] User: on the Mac, run `python -m amika_brain --check` in amika-brain/ and `python -m amika_brain.measure --models gemma3:4b`; nothing on the user's Mac is measured yet, and the README's Measured section waits on it.
 - [ ] T-032 [as of 2026-12-03] Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
 - [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
+- [ ] T-087 [as of 2026-12-03] Lead: say when the macOS runner jam has cleared (lead's message, L6085). Until then ci.yml is dispatched only for a deciding run and the Intel runner only for a measurement needed now.
 
 ## Next
+- [ ] T-148 [in progress] phone-mind: restored-prefix logits differ from cold (gemma3 4B, swa_full off: max_abs_diff 1.5177593231201172). Decide swa_full (one turn matched cold with `--swa-full 1`, L512), then rerun `MindBench parity` with --count 20 in background; the earlier 20-turn run (task bjehvx6rs) was killed at L497 and has no logits.
+- [ ] T-149 phone-mind: make MindLlamaTests' Ollama fixture: run tools/mind/ollama_tokens.py where Ollama and gemma3:4b exist (mind.yml's ollama-ids job). Until then eachRecordedTurnTokenizesAsOllamaFedGemma3 fails (14 of 15 pass on Linux).
+- [ ] T-150 phone-mind: commit and push claude/v15-phone-mind after the Linux tests pass (R-003). Nothing from this session is committed yet. Trigger mind.yml only after the lead answers.
+- [ ] T-151 [blocked] phone-mind: compile AmikaPhone/Services/PhoneMind.swift and the iOS/simulator XCFramework path; blocked on the lead's answer about hosting our own XCFramework (the official zip has no simulator slice). Only `swiftc -parse` has run so far.
+- [ ] T-145 Fifteen Fable sessions (tag fable) are running; review each that finishes and merge those that pass.
 - [ ] T-140 Review fast-mind's listen-ahead report (docs/briefs/listen-ahead.md) and merge on bars met
 - [ ] T-125 Merge phone-amika's wiring-thread fix (F-ci-82), check_all, then dispatch the deciding run on the lead; on fully green fast-forward main, dispatch unwired.yml and ipa.yml, send device-truth the run id
-- [ ] T-142 [in progress] Read the lead's ci.yml run on 419bea4 (first full Apple build of talkloop, alerts, redteam, listening, lab, heart, design, pairing, installer). If fully green, fast-forward main (D-019); main then builds the unsigned .ipa (ipa.yml).
-- [ ] T-145 [in progress] Fifteen Fable sessions (tag fable) are running: perf-b, voice-b, alive-b, alive-art-b, context-b, crisis-b, bridge-ops-b, talkloop-b, heart-b, phone-wiring, onboarding, watch-screens, resilience, streaming, dayinlife. Review workflow wddgmqjmj covers story, lite, watch-interaction, studio; lite and watch-interaction are merged at 4bf6a56. Merge each that passes review.
-- [ ] T-146 [in progress] Check whether Opus runs again; the weekly limit reset at Dec 5 01:00 UTC, which has passed. If Opus runs, revert D-264 to R-007 for new work and re-review the stopped reviews (lite, story) on Opus if they fail on Fable.
-- [ ] T-141 Review the remaining round 3 fixes from alive, artpack, alive-art, watch-interaction, perf, voice, story, context, crisis, studio, bridge-ops, ci-guards and lite (lite's and story's reviewers died in the limit; re-review now that the Opus limit has reset Dec 5 01:00 UTC). Merge those that pass review.
 - [ ] T-143 Heart B5 follow-up and the talkloop name-memory failure, on the lead's next steps. Then T-005 (M2b: Look from Watch when the iPhone is locked, real-device check) and T-006 (M3: WidgetKit complication, hourly notifications, spoken time).
 
 ## Still open, off the lists
@@ -40,14 +42,15 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-113 [in progress] Wait for the background check run on claude/v15-phone-amika: task bu1puo67y writes /tmp/claude-0/s/415220326351/scratchpad/check_all.log and ends with an exit= line; Monitor bervxengz waits for it. Do not start a second copy. This run began before the last edits (HomeActionButton and the composer in AmikaPhone/Views/HomeStageViews.swift at L358 to L375, docs/PHONE_HOME.md at L379), so it cannot approve the push.
 - [ ] T-123 [in progress] Background `.github/scripts/check_all.sh` (task blysg3acv, started at L715 with `> /tmp/claude-0/s/415220326351/scratchpad/check_all.log 2>&1; echo EXIT $?`) is running on the three Home fixes. Do not start a second copy. Read its EXIT line from the output file /tmp/claude-0/-home-user-Amika-Watch/01e77706-d0a1-5e07-8157-1aee4e54da80/tasks/blysg3acv.output and grep -a for ALL PASSED in the log. Gate on its own exit code, not a pipe (F-tools-16). Only on exit 0 commit the fixes and the docs, then push.
 - [ ] T-144 Then start phone-wiring, onboarding, watch-screens, resilience and streaming (briefs bffccd5); these are already running per T-145.
+- [ ] T-142 [in progress] Read the lead's ci.yml run on 419bea4 (first full Apple build of talkloop, alerts, redteam, listening, lab, heart, design, pairing, installer). If fully green, fast-forward main (D-019); main then builds the unsigned .ipa (ipa.yml).
+- [ ] T-146 [in progress] Check whether Opus runs again; the weekly limit reset at Dec 5 01:00 UTC, which has passed. If Opus runs, revert D-264 to R-007 for new work and re-review the stopped reviews (lite, story) on Opus if they fail on Fable.
+- [ ] T-141 Review the remaining round 3 fixes from alive, artpack, alive-art, watch-interaction, perf, voice, story, context, crisis, studio, bridge-ops, ci-guards and lite (lite's and story's reviewers died in the limit; re-review now that the Opus limit has reset Dec 5 01:00 UTC). Merge those that pass review.
 - [ ] T-124 [as of 2026-12-04] Run .github/scripts/check_all.sh > <log> 2>&1; echo exit=$? (unverified) on the fixed code and gate on that exit code, not a pipe (F-tools-16).
 - [ ] T-116 [as of 2026-12-04] Before committing memory/ files, check git diff HEAD~1 HEAD -- memory/STATE.md (F-tools-14).
 - [ ] T-126 [as of 2026-12-04] Send the lead the fix commit as the final message, as the lead asked; the lead puts it in the next deciding run. Say the three causes are not measured until that run.
 - [ ] T-127 [as of 2026-12-04] [blocked] Mac app (T-072): the one Touch Bar change in AmikaMacUITests/MacAuditRules.swift waits on the lead's choice in T-051.
 - [ ] T-003 [as of 2026-12-03] Ask user: vision route V1 or V2 (D-06)
 - [ ] T-004 [as of 2026-12-03] User: run docs/BUILD_ON_MAC.md (swift test, xcodegen, xcodebuild test for both schemes) and report; then fast-forward main
-- [ ] T-005 [as of 2026-12-03] M2b: Look from Watch when the iPhone is locked (Time Sensitive notification), real-device check
-- [ ] T-006 [as of 2026-12-03] M3: WidgetKit complication (4 families) + hourly local notifications + spoken time
 
 ## Tasks (the agent's own list)
 _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
@@ -67,28 +70,31 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - … 14 done earlier
 
 ## Files
-- `docs/briefs/listen-ahead.md`: brief for fast-mind's speculative end-of-turn work; sent to fast-mind, report pending (T-140)
-- `docs/DECISIONS.md`: decisions log; D-06 vision route still open
-- `docs/PLAN.md`: milestone plan (M1 Bridge done, M2 code complete, M2b and M3 next)
-- `docs/BUILD_ON_MAC.md`: steps for the user to run swift test, xcodegen and xcodebuild test for both schemes on the Mac (T-004)
-- `docs/briefs/mac-app.md`: brief for the native Mac app the desktop session builds under D-52
-- `docs/briefs/CONTINUATIONS.md`: lists the stopped work restarted as -b branches on Fable
-- `docs/briefs/dayinlife.md`: brief for the end-to-end day with Amika; Fable session dayinlife
-- `docs/OPENAMIKA_ON_MAC.md`: study of OpenAmika on a Mac (done; findings in F-setup-02)
-- `AmikaPhone/Views/HomeStageViews.swift`: Home header grouped in one padded container; composer placeholder its own wrapping Text (local, not pushed)
-- `AmikaPhone/Views/PhoneViews.swift`: HomeStage minHeight so status chips start under the tab bar (local, not pushed)
-- `AmikaPhoneUITests/PhoneHomeUITests.swift`: scrolls to top before look-window audits; HOME-CHIP check (local, not pushed)
-- `docs/PHONE_HOME.md`: Home docs updated for the composer changes (local, not pushed)
+- `AmikaCore/MindLlama/Sources/MindLlama/MindLlamaEngine.swift`: llama.cpp engine (render with the GGUF template, tokenize, prefix state save and restore, decode, sample, abort); `swaFull` option added; builds on Linux against b13004.
+- `AmikaCore/MindLlama/Sources/MindBench/main.swift`: MindBench commands tokens, parity, speed and diag; diag isolates restore from graph reuse.
+- `AmikaCore/MindLlama/Tests/MindLlamaTests/MindLlamaTests.swift`: 15 engine tests; 14 pass on Linux, the Ollama-fixture test fails until ollama_tokens.py output exists.
+- `AmikaCore/MindLlama/Package.swift`, AmikaCore/MindLlama/Sources/llama/module.modulemap (unverified), AmikaCore/MindLlama/.gitignore (unverified): separate package so AmikaCore stays Foundation-only; Linux system library from `.llama/`, Apple XCFramework binary target.
+- `AmikaCore/Sources/AmikaCore/Mind.swift`, `MindHash.swift`, `MindPrefixCache.swift` (comment edited), `MindGovernor.swift`, `MindBudget.swift`: the Mind contract, pure-Swift SHA-256, prefix-cache key, GPU/CPU governor and memory budget; 22 tests pass on Linux.
+- `AmikaCore/Tests/AmikaCoreTests/MindTests.swift`, `AmikaCore/Tests/AmikaCoreTests/MindGovernorTests.swift`: tests for the above, passing on Linux.
+- `AmikaPhone/Services/PhoneMind.swift`: iPhone wrapper over the governor and llama.cpp; parses with swiftc -parse only, not compiled.
+- `Config/Entitlements/AmikaPhone.entitlements`: added `com.apple.developer.kernel.increased-memory-limit` (true) for the model's memory.
+- `.github/workflows/mind.yml`: ollama-ids (Linux), linux tests, arm64 speed proxy, XCFramework build; triggers on docs/mind/RUN.md.
+- `docs/mind/RUN.md`: trigger file for mind.yml.
+- `tools/mind/record_turns.py`, `tools/mind/ollama_tokens.py`: record the 50 eval turns from the character harness; Ollama's own rendered prompt and token ids.
+- `tools/mind/make_vocab_gguf.py`, `tools/mind/fetch_test_models.sh`: vocab-only gemma3 GGUF (6,513,041 bytes, sha256 309d324f...) and public stories260K, each pinned by SHA-256.
+- `tools/mind/build_llama_linux.sh`: builds llama.cpp b13004 CPU-only into AmikaCore/MindLlama/.llama.
+- `AmikaCore/MindLlama/Tests/MindLlamaTests/Fixtures/eval_turns.json`: 50 recorded eval turns with the shared persona prefix stored once (48 KB).
+- `AmikaCore/Sources/AmikaCore/MindBudget.swift`: written (L300)
 
 ## Done (recent)
+- [x] phone-mind: llama.cpp b13004 built CPU-only on Linux (libllama.so); the `llama` target only (L127).
+- [x] phone-mind: 50 character-eval turns recorded from her brain against a stand-in Ollama; fixture written (L195).
+- [x] phone-mind: AmikaCore Mind tests, 22 pass on Linux (L336).
+- [x] phone-mind: MindLlama engine compiles on Linux; 14 of 15 engine tests pass on the real llama.cpp (L457).
+- [x] phone-mind: pinned test assets fetched and hashed; vocab GGUF sha256 309d324ff840bed1ac75aebd76c2db00ac0fc9cb4944eee7a6f4bc68c3d67a5a (L213-216).
+- [x] phone-mind: lead asked (L249) whether to push a docs/mind-only commit to trigger mind.yml, and about hosting the XCFramework; no answer in transcript.
 - [x] T-051 desktop-c reached 18 of 18 Mac UI tests in run 47052876123 and its code is merged; only its notes commit f6978657 is not.
 - [x] T-072 and T-127: Mac app Touch Bar item closed by the same desktop-c result (no longer blocked).
-- [x] Lead pushed 4835c23c ([skip ci]): her-day rounds 4+5 (D-249..D-256, D-258) and the F-general-02 fix (SegmentStream reads tags first); fast-mind not shipped, gemma3:4b stays (D-263).
-- [x] Deciding run 47457820967 on 8ea4dc20 was red on PhoneWiringUITests.testMarkDoneFromTheThreadScreen only (F-ci-82); main not moved; sent to phone-amika.
-- [x] listen-ahead brief committed (4835c23c) and sent to fast-mind (session_01E2FzvjmoRQ44FwZv6ezC5v).
-- [x] Lead at 419bea4 holds talkloop, alerts, redteam, listening, lab, heart, design, pairing and installer; the lead merged heart (D-49 verified; B5 follow-up), design f248378 with pairing 22904fb, installer c8870e9 and lab 698eb8f during the account limit (E178).
-- [x] Lead merged lite and watch-interaction at 4bf6a56.
-- [x] C1: OpenAmika-on-Mac study finished (docs/OPENAMIKA_ON_MAC.md); D-53 and D-54 recorded.
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open (T-003).
@@ -97,11 +103,11 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? (T-057)
 
 ## Key context
-- Account weekly usage limit reached about 17:40 UTC 2026-12-02; reset Dec 5 01:00 UTC. Opus sessions stopped; D-264 moved stopped work to Fable -b branches (E104, E177).
-- Lead branch claude/epic-brown-wgr4lg at 4835c23c (pushed, [skip ci]); main was last fast-forwarded to 2ed4045e (E153). Other branches: claude/v15-phone-brain at 3d74b75; claude/v15-art-proof at a56191f; claude/v15-mac-brain at 3ababe6; claude/v15-phone-amika head a4ee68a; claude/v15-design at af0b2bb0.
-- macos-15 runner image has only the 26.2 SDK (F-ci-83). The daily ci.yml schedule runs on the lead and can cancel a dispatched run (F-ci-66); don't dispatch a deciding run on the lead between about 06:00 and 07:00 UTC.
-- Stop hook refuses to end a turn with unpushed commits (F-git-01).
-- shellcheck is not on the PATH; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
+- Branch claude/v15-phone-mind; origin head was 4849834 at session start; this session's files are uncommitted.
+- Scratchpad: /tmp/claude-0/s/484831841817/scratchpad (models/gemma-3-4b-it-Q4_K_M.gguf, src/llama.cpp at a105b192, parity20.log, eval_turns.json).
+- Pinned model: gemma-3-4b-it-Q4_K_M.gguf, sha256 882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863; HF repo ggml-org/gemma-3-4b-it-GGUF at revision d0976223747697cb51e056d85c532013931fe52e.
+- Official llama.cpp XCFramework zip (b13004) sha256 cac206964a11eb406a6e9d92a251d70758c54192bcf18ab515be17b3a225749a; slices ios-arm64 and macos-arm64_x86_64 only.
+- Swift: PATH=/opt/swift/usr/bin:$PATH (Swift 6.2.4). AmikaCore `swift build --build-tests` took about 70 s; MindLlama `swift build -c release` about 12 s.
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
 - [as of 2026-12-03] Lead motion merge d801745 (her head moves on her shoulders; grouped art format; lip-sync cross-fades) is now in `claude/v15-art-proof`.

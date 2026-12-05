@@ -214,3 +214,8 @@ A Bash call with until grep -qE "^exit [0-9]+" ...; do sleep 15; done (unverifie
 A foreground Bash `until` loop waiting for an intel-mac run (timeout 600000 ms) returned `Bash error: Exit code 137` (L2094). The container restarted (L2117). The run had kept going, and a background `until` wait (run_in_background, timeout 7200000 ms) read its result when it completed. Cause of the 137 not stated. For waits of several minutes, use a background wait and read its output file.
 
 <!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L2094 tool","f42112dc:L2116 tool","f42112dc:L2117 agent"],"by":["claude-code"]} -->
+
+## F-tools-49 GitHub API for ggml-org/llama.cpp is refused; git and public downloads work
+`gh api repos/ggml-org/llama.cpp/releases/latest` returned `GitHub access to this repository is not enabled for this session` (HTTP 403). Tags can still be read with `git ls-remote --tags https://github.com/ggml-org/llama.cpp`, the release zip downloads with curl (HTTP 200), and git clone --depth 1 --branch b13004 (unverified) works. ollama.com and registry.ollama.ai returned 000 (unreachable); huggingface.co returned 200.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L60 agent","fa7f166a:L61 tool","fa7f166a:L64 agent","fa7f166a:L65 tool","fa7f166a:L67 agent","fa7f166a:L71 tool","fa7f166a:L105 agent"],"by":["claude-code"]} -->

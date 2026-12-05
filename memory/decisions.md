@@ -1630,3 +1630,31 @@ Why: the lead's two musts on the listen-ahead design: 'The crisis screen still r
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1864 tool","f42112dc:L1898 agent","f42112dc:L1899 agent","f42112dc:L1942 agent","f42112dc:L1963 tool","f42112dc:L1968 tool"],"by":["claude-code"]} -->
+
+## D-271 MindLlama is its own SwiftPM package under AmikaCore/MindLlama
+Decision: the llama.cpp engine lives in AmikaCore/MindLlama as a separate package, with a Linux system library and an Apple XCFramework binary target. AmikaCore stays Foundation-only.
+Why: the agent's stated reason at L346: "so AmikaCore stays Foundation-only and the Watch/Mac never download the XCFramework".
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L346 agent"],"by":["claude-code"]} -->
+
+## D-272 SHA-256 written in plain Swift for AmikaCore
+Decision: MindHash.swift implements SHA-256 (FIPS 180-4) by hand, for the prefix-cache key and eval seeds.
+Why: the agent's stated reason at L266: "AmikaCore is Foundation only, and CryptoKit is not on Linux."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L266 agent"],"by":["claude-code"]} -->
+
+## D-273 Test fixture for the tokenizer is a vocab-only gemma3 GGUF cut from the pinned file
+Decision: tools/mind/make_vocab_gguf.py keeps the pinned gemma3 Q4_K_M file's header (tokenizer and chat template, no weights): 6,513,041 bytes, sha256 309d324ff840bed1ac75aebd76c2db00ac0fc9cb4944eee7a6f4bc68c3d67a5a. It is fetched with an HTTP Range request, checked against that SHA-256.
+Why: the script's own reason at L207: GGUF keeps every key ahead of the tensor data, so only the first bytes of the 2.49 GB file are needed.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L207 agent","fa7f166a:L209 agent","fa7f166a:L213 tool","fa7f166a:L216 tool","fa7f166a:L218 agent"],"by":["claude-code"]} -->
+
+## D-274 Killed the 20-turn parity run to add logit diagnostics
+Decision: the background 20-turn parity run was killed and replaced by a 2-turn diagnostic that keeps prompt logits and the first divergence.
+Why: the agent at L497: "Killing the running 20-turn job (it lacks the logit data)", after call 0 showed restored == cold false (L486).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L486 tool","fa7f166a:L497 agent","fa7f166a:L498 agent"],"by":["claude-code"]} -->
