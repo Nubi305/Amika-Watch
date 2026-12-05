@@ -41,6 +41,18 @@ Listening, helpers (Sparks, approvals) and Our Story. The status chips are laid 
 - VoiceOver order (AmikaCore `PhoneHomeOrder`, sort priorities): her state, her last line, his last line, Talk, Look,
   Chat history, the composer, then the greeting and the rest.
 
+## Settings
+
+Settings' root is a short list of groups that push their own screens, as iOS Settings does
+(`AmikaPhone/Views/SettingsGroupViews.swift`): **Bridge & Pairing** (address, key, Save & Test, Pair Bridge, message
+sources and Accounts), **Hourly & Watch** (hourly, quiet hours, Watch Talk), **Voice & Listening** (voice, voice at
+:00, presence, Always Listening), **Her Mind** (Amika's art and Live2D, her mind, Lite, moments, your day),
+**Privacy & Data** (Health Context, Face ID Lock, crisis support, Delete All), **Appearance** (theme) and **About &
+Debug** (version, setup again, Lab, Debug Info, Feedback, Watch link). Each section is its own View, so it moves
+between groups whole. The one long Form was about 30 screens at the largest text size (an estimate, not measured). UI tests open a group with
+`SettingsNav.open` (`AmikaPhoneUITests/SettingsNav.swift`); `SettingsGroupsUITests` audits every group screen in
+light and dark.
+
 ## The rules, tested on Linux
 
 AmikaCore `PhoneHome.swift` (tests: `PhoneHomeTests.swift`): `PhoneHomeLayout.stage` (sizes and where words start),

@@ -39,6 +39,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
   - R-012 Refer to the user as they, not he/his
 - `decisions.md`: 298 decisions
+- `decisions.md`: 295 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -337,6 +338,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-327 phone-pocket adapter: PocketMindHost wraps phone-mind's MindGovernor through its own protocol; phone-mind's types stay o
   - D-328 phone-pocket: merge the lead's branch before reporting round 2 item 2
   - D-329 phone-pocket goes through PocketTurn; the mind is attached behind a nil check
+  - D-326 iPhone Settings is a root list of 7 groups that push sub-screens; UI tests open a group with SettingsNav
 - `findings/apps.md`: 34 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign

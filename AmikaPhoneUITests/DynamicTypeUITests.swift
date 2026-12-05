@@ -6,22 +6,35 @@ import XCTest
 /// text-clipped audit finds nothing on the screen (no ignore rules for that one). The default size is checked for
 /// reach too, and the key text's height at both sizes is logged as AUDIT-DT-SCALE.
 final class DynamicTypeUITests: XCTestCase {
+    /// Where a key text lives: a tab, Settings' root list, or a screen pushed from one of Settings' groups.
+    private enum Route {
+        case tab(String)
+        case settingsRoot
+        case settingsPush(SettingsNav.Group, link: String)
+    }
+
     private struct Key {
         let screen: String
+        let route: Route
         let query: (XCUIApplication) -> XCUIElement  // not @MainActor: called from nonisolated test code (r2 B1)
     }
 
     private static let largest = "UICTContentSizeCategoryAccessibilityXXXL"
 
+    /// The most one reach may take, drags and looks included (lead, run 47485494026: "a miss costs 90 s at most").
+    /// A miss used to cost 8 to 25 minutes (runs 47172303568, 47457820967).
+    static let reachBudget: TimeInterval = 90
+
     private var keys: [Key] { [
         // Bubbles and empty states combine their texts into one element, so match on part of the label.
-        Key(screen: "Amika") { DynamicTypeUITests.labelled($0, "Say Hi to Amika") },
-        Key(screen: "Chat") { DynamicTypeUITests.labelled($0, "Say Hi to Amika") },
-        Key(screen: "Digest") { $0.navigationBars.staticTexts["Digest"].firstMatch },
-        Key(screen: "Camera") { DynamicTypeUITests.labelled($0, "hasn't looked yet") },
-        Key(screen: "Settings") { $0.staticTexts["Appearance"].firstMatch },
-        Key(screen: "Lab") { $0.staticTexts["labHeadline"].firstMatch },
-        Key(screen: "Pair") { $0.staticTexts["pairingInstructions"].firstMatch },
+        Key(screen: "Amika", route: .tab("Amika")) { DynamicTypeUITests.labelled($0, "Say Hi to Amika") },
+        Key(screen: "Chat", route: .tab("Chat")) { DynamicTypeUITests.labelled($0, "Say Hi to Amika") },
+        Key(screen: "Digest", route: .tab("Digest")) { $0.navigationBars.staticTexts["Digest"].firstMatch },
+        Key(screen: "Camera", route: .tab("Camera")) { DynamicTypeUITests.labelled($0, "hasn't looked yet") },
+        // Settings is a short root list of groups (SettingsGroupViews.swift): its last row must be reachable.
+        Key(screen: "Settings", route: .settingsRoot) { $0.buttons["settingsGroup.about"].firstMatch },
+        Key(screen: "Lab", route: .settingsPush(.about, link: "labLink")) { $0.staticTexts["labHeadline"].firstMatch },
+        Key(screen: "Pair", route: .settingsPush(.bridge, link: "pairBridgeButton")) { $0.staticTexts["pairingInstructions"].firstMatch },
     ] }
 
     private static func labelled(_ app: XCUIApplication, _ text: String) -> XCUIElement {
@@ -32,19 +45,35 @@ final class DynamicTypeUITests: XCTestCase {
         continueAfterFailure = true  // report every screen, not just the first that fails
     }
 
-    func testKeyTextsReachableAndNothingClippedAtLargestAccessibilitySize() {
-        let normal = visit(contentSize: nil)
-        let large = visit(contentSize: Self.largest)
-        for key in keys {
-            let n = normal[key.screen] ?? 0, l = large[key.screen] ?? 0
-            print("AUDIT-DT-SCALE [\(key.screen)] default=\(n) accessibilityXXXL=\(l)")
-        }
+    /// One test per size, so a retry reruns only the size that failed (lead, run 47485494026).
+    func testKeyTextsAtDefaultSize() {
+        report(visit(contentSize: nil), size: "default")
     }
 
-    /// Visits every screen; returns each key text's height once scrolled into reach (0 = not reachable).
-    /// At the largest size it also runs the text-clipped audit on each screen and fails on any issue.
-    private func visit(contentSize: String?) -> [String: CGFloat] {
-        let sizeName = contentSize == nil ? "default size" : "accessibilityXXXL"
+    /// At the largest size each screen also gets the text-clipped audit, which fails on any issue.
+    func testKeyTextsAtAccessibilityXXXL() {
+        report(visit(contentSize: Self.largest), size: "accessibilityXXXL")
+    }
+
+    /// The budget holds for a miss: a reach for an identifier no screen has gives up, false, within reachBudget, on
+    /// the longest list the test reaches into (Settings > Bridge & Pairing at accessibilityXXXL).
+    func testAReachForAMissingIdentifierGivesUpWithinTheBudget() {
+        let app = launch(contentSize: Self.largest)
+        SettingsNav.open(.bridge, in: app)
+        let start = Date()
+        let reached = scrollIntoReach(app, app.descendants(matching: .any)["noSuchIdentifierAnywhere"].firstMatch)
+        let elapsed = Date().timeIntervalSince(start)
+        print("AUDIT-DT-BUDGET missing identifier: reached=\(reached) elapsed=\(Int(elapsed)) s budget=\(Int(Self.reachBudget)) s")
+        XCTAssertFalse(reached, "an identifier no screen has was reported reached")
+        XCTAssertLessThanOrEqual(elapsed, Self.reachBudget, "a miss took \(Int(elapsed)) s, over the \(Int(Self.reachBudget)) s budget")
+        app.terminate()
+    }
+
+    private func report(_ heights: [String: CGFloat], size: String) {
+        for key in keys { print("AUDIT-DT-SCALE [\(key.screen)] \(size)=\(heights[key.screen] ?? 0)") }
+    }
+
+    private func launch(contentSize: String?) -> XCUIApplication {
         let app = XCUIApplication()
         // Reset caches: a chat saved by an earlier test replaced "Say Hi to Amika" on Amika and Chat (CI run
         // 47009983251, both sizes).
@@ -57,30 +86,32 @@ final class DynamicTypeUITests: XCTestCase {
             return false
         }
         app.launch()
+        return app
+    }
+
+    /// Visits every screen; returns each key text's height once scrolled into reach (0 = not reachable).
+    /// At the largest size it also runs the text-clipped audit on each screen and fails on any issue.
+    private func visit(contentSize: String?) -> [String: CGFloat] {
+        let sizeName = contentSize == nil ? "default size" : "accessibilityXXXL"
+        let app = launch(contentSize: contentSize)
         var result: [String: CGFloat] = [:]
         for key in keys {
-            switch key.screen {
-            case "Lab":
-                openSettingsRoot(app)
-                XCTAssertTrue(tapAfterScrolling(app, app.buttons["labLink"]), "Lab: link not reachable in Settings at \(sizeName)")
-            case "Pair":
-                // Relaunched, so Settings opens at its top, where Pair Bridge is. Scrolling back up from the Lab link
-                // did not work: the drag toward the top starts at 16 % of the window, which the Demo Mode banner and
-                // the navigation bar now cover, so 48 drags up and 48 down never reached Pair Bridge at the default
-                // size (CI run 47172303568: AUDIT-DT-UNREACHED [Pair], this test took 1446 s).
-                app.terminate()
-                app.launch()
-                XCTAssertTrue(tapTab(app, "Settings"), "Pair: Settings tab not reachable at \(sizeName)")
-                XCTAssertTrue(tapAfterScrolling(app, app.buttons["pairBridgeButton"]),
-                              "Pair: button not reachable in Settings at \(sizeName)")
+            let started = Date()
+            switch key.route {
+            case .tab(let name):
+                XCTAssertTrue(tapTab(app, name), "\(key.screen): tab not reachable at \(sizeName)")
+            case .settingsRoot:
+                SettingsNav.root(in: app)
+            case .settingsPush(let group, let link):
+                SettingsNav.open(group, in: app)
+                XCTAssertTrue(tapAfterScrolling(app, app.buttons[link].firstMatch),
+                              "\(key.screen): \(link) not reachable in Settings > \(group.title) at \(sizeName)")
                 let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
                 for label in ["Allow", "OK", "Don’t Allow", "Don't Allow"]
                     where springboard.alerts.buttons[label].waitForExistence(timeout: 1) {
                     springboard.alerts.buttons[label].tap()
                     break
                 }
-            default:
-                XCTAssertTrue(tapTab(app, key.screen), "\(key.screen): tab not reachable at \(sizeName)")
             }
             if contentSize != nil { auditClipped(app, screen: key.screen, at: "top") }
             let element = key.query(app)
@@ -89,6 +120,7 @@ final class DynamicTypeUITests: XCTestCase {
             if !reached { describeUnreached(app, screen: key.screen, size: sizeName) }
             result[key.screen] = reached ? element.frame.height : 0
             if contentSize != nil, reached { auditClipped(app, screen: key.screen, at: "key text") }
+            print("AUDIT-DT-TIME [\(key.screen)] (\(sizeName)) \(Int(Date().timeIntervalSince(started))) s")
         }
         app.terminate()
         return result
@@ -123,17 +155,6 @@ final class DynamicTypeUITests: XCTestCase {
         return true
     }
 
-    /// Back to the Settings list: Back out of a pushed screen that hides the tab bar (Lab), then the Settings tab.
-    private func openSettingsRoot(_ app: XCUIApplication) {
-        for _ in 0..<2 where !app.tabBars.firstMatch.exists {
-            let back = app.navigationBars.buttons.element(boundBy: 0)
-            if back.exists { back.tap() }
-            _ = app.tabBars.firstMatch.waitForExistence(timeout: 2)
-        }
-        tapTab(app, "Settings")
-        tapTab(app, "Settings")  // tapping the selected tab pops any pushed screen back to the list
-    }
-
     /// What was on screen when a key text could not be reached (CI run 47040633621: Settings, Lab and Pair at
     /// accessibilityXXXL, with no clue in the log): a screenshot CI prints, and the bars and first texts.
     private func describeUnreached(_ app: XCUIApplication, screen: String, size: String) {
@@ -151,11 +172,15 @@ final class DynamicTypeUITests: XCTestCase {
         var items: [String] = []
     }
 
-    /// Scrolls until the element exists and is hittable. Lists build rows lazily, so a bottom row may not
+    /// Scrolls until the element is on screen, within reachBudget. Lists build rows lazily, so a bottom row may not
     /// exist until scrolled to: scroll first, don't wait for existence first (as DesignUITests' theme picker).
     /// "Reached" = exists and its centre is inside the window (static texts and headers are often not hittable).
+    /// Down the list first, then back up; each direction ends at the list's end, when a drag moves none of the loaded
+    /// texts (loadedTexts). The stop it replaces compared the first cell and printed nothing, so whether it ever
+    /// fired is not measured; a guess why it may not have: a SwiftUI Form shows no cell to compare.
     /// `towardTop`: look above first (the element is known to sit above where the list was left).
     private func scrollIntoReach(_ app: XCUIApplication, _ element: XCUIElement, towardTop: Bool = false) -> Bool {
+        let deadline = Date().addingTimeInterval(Self.reachBudget - 10)  // the last drag and look fit in the 10 s left
         _ = element.waitForExistence(timeout: 3)
         let window = app.windows.firstMatch.frame
         func visible() -> Bool {
@@ -169,23 +194,41 @@ final class DynamicTypeUITests: XCTestCase {
             guard let f = frame else { return false }
             return !f.isEmpty && window.contains(CGPoint(x: f.midX, y: f.midY))
         }
-        // Down the list first, then back up: Settings stays scrolled where the last screen left it (the Lab link
-        // is near the bottom, Pair Bridge near the top), and at accessibilityXXXL Settings is about 30 screens long.
-        // Each direction ends early once the list stops moving (its first loaded cell keeps its label and frame
-        // across a drag): a miss then costs the list's length, not 96 drags (run 47457820967: 1529 s for one miss).
         let top = listTop(app)
-        func listSignature() -> String? {
-            MainActor.assumeIsolated { (try? app.cells.firstMatch.snapshot()).map { "\($0.label)@\($0.frame)" } }
-        }
         for up in [!towardTop, towardTop] {
-            var still = 0
-            for _ in 0..<64 where !visible() && still < 2 {
-                let before = listSignature()
+            var before = loadedTexts(app)
+            while !visible() && Date() < deadline {
                 scroll(app, up: up, top: top)
-                if let before, before == listSignature() { still += 1 } else { still = 0 }
+                let after = loadedTexts(app)
+                if after.signature == before.signature {
+                    print("AUDIT-DT-END (toward the \(up ? "bottom" : "top")) the list stopped moving: last loaded text '\(after.last)'")
+                    break
+                }
+                before = after
             }
         }
-        return visible()
+        let reached = visible()
+        if !reached && Date() >= deadline { print("AUDIT-DT-BUDGET gave up after \(Int(Self.reachBudget - 10)) s of drags") }
+        return reached
+    }
+
+    /// Every static text the app has loaded now, label and frame, as one string, and the last one for the log. Taken
+    /// from one snapshot of the app (one tree walk, as a single query would).
+    private func loadedTexts(_ app: XCUIApplication) -> (signature: String, last: String) {
+        // snapshot() is main-actor isolated and its result not Sendable (CI run 47259536886): only Strings come out.
+        MainActor.assumeIsolated { Self.loadedTextsOnMain(app) }
+    }
+
+    @MainActor
+    private static func loadedTextsOnMain(_ app: XCUIApplication) -> (signature: String, last: String) {
+        guard let root = try? app.snapshot() else { return ("", "none") }
+        var texts: [String] = []
+        var stack = [root]
+        while let node = stack.popLast() {
+            if node.elementType == .staticText { texts.append("\(node.label)@\(node.frame)") }
+            stack.append(contentsOf: node.children.reversed())
+        }
+        return (texts.joined(separator: "|"), texts.last ?? "none")
     }
 
     /// One swipe's worth of scrolling, dragged in the left margin (x 8) of the lower screen. Not app.swipeUp():

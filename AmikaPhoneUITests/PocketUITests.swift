@@ -7,7 +7,7 @@ import XCTest
 /// (F-ci-64), so this is the app's path, not a real Watch wake. The reply goes to the in-app Bridge (-AmikaUITestBridge).
 final class PocketUITests: XCTestCase {
     private func openPocket(_ app: XCUIApplication) {
-        app.tabBars.buttons["Settings"].tap()
+        SettingsNav.open(.about, in: app)
         let lab = app.buttons["labLink"]
         for _ in 0..<8 where !lab.isHittable { app.swipeUp() }
         XCTAssertTrue(lab.waitForExistence(timeout: 5), "no Debug > Lab entry in Settings")
