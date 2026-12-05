@@ -211,9 +211,10 @@ class _Learning:
 
     def __init__(self, pipe: Pipe):
         self.pipe = pipe
+        self.result: dict = {}  # the brain's account of its learn calls (calls, kept, each raw answer)
 
     def __await__(self):
-        self.pipe.call("wait_learning")
+        self.result = dict(self.pipe.call("wait_learning"))
         return iter(())
 
 

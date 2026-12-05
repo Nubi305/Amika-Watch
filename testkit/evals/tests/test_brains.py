@@ -5,6 +5,7 @@ her prompt, so a different prompt, seed or clock shows as a different reply."""
 import asyncio
 import hashlib
 import json
+import os
 import threading
 from pathlib import Path
 
@@ -201,14 +202,38 @@ def test_the_swift_channel_answers_every_op_the_harness_sends():
     assert f"protocolVersion = {brains.PROTOCOL_VERSION}" in text
 
 
-SWIFT_BUILT = next((p for p in (brains.DEFAULT_SWIFT, harness.REPO / "AmikaCore" / ".build" / "debug" / "amika-phone-turn")
-                    if p.is_file()), None)
+SWIFT_BUILDS = (brains.DEFAULT_SWIFT, harness.REPO / "AmikaCore" / ".build" / "debug" / "amika-phone-turn")
+# the newest build of the two: an older one may predate the code it is meant to run (a release binary from the
+# morning reported the stub pieces, F-build-89)
+SWIFT_BUILT = max((p for p in SWIFT_BUILDS if p.is_file()), key=lambda p: p.stat().st_mtime, default=None)
+
+
+def stale_swift(built: Path, sources: Path = harness.REPO / "AmikaCore" / "Sources") -> str:
+    """Why `built` cannot stand for the code: a source file newer than it ("" when none is)."""
+    newest = max(sources.rglob("*.swift"), key=lambda p: p.stat().st_mtime)
+    if newest.stat().st_mtime <= built.stat().st_mtime:
+        return ""
+    return (f"{built} is older than {newest}: rebuild it "
+            f"(cd AmikaCore && swift build{' -c release' if 'release' in built.parts else ''} --product amika-phone-turn)")
+
+
+def test_a_swift_build_older_than_a_source_is_stale(tmp_path):
+    (tmp_path / "src").mkdir()
+    source, built = tmp_path / "src" / "Core.swift", tmp_path / "amika-phone-turn"
+    source.write_text("//", encoding="utf-8")
+    built.write_text("", encoding="utf-8")
+    os.utime(source, (1000, 1000))
+    os.utime(built, (2000, 2000))
+    assert stale_swift(built, tmp_path / "src") == ""
+    os.utime(source, (3000, 3000))
+    assert "older than" in stale_swift(built, tmp_path / "src") and "swift build --product amika-phone-turn" in stale_swift(built, tmp_path / "src")
 
 
 @pytest.mark.skipif(SWIFT_BUILT is None, reason="amika-phone-turn not built (swift build --product amika-phone-turn)")
 def test_the_swift_brain_answers_the_harness_on_every_flow(fake_ollama, tmp_path):
     """The Swift executable through the same channel: a set, a week and memory-long run to the end on her own pieces
     (BrainSession on MemoryStore) with the echo mind (no model), its pieces named in the report."""
+    assert not (why := stale_swift(SWIFT_BUILT)), why
     base = ["--no-judge", "--brain", "swift", "--brain-exe", str(SWIFT_BUILT), "--mind-url", "echo",
             "--ollama-url", f"http://127.0.0.1:{fake_ollama.port}"]
     assert main(["run", "--set", "tune", "--only", "greet-t1,mem-t3", "--shard", "0/1", "--out", str(tmp_path), *base]) == 0
@@ -225,6 +250,10 @@ def test_the_swift_brain_answers_the_harness_on_every_flow(fake_ollama, tmp_path
     assert main(["memory-long", "--seed", "1", "--out", str(tmp_path), *base]) == 0
     long = json.loads((tmp_path / "memory-long-shipped-learnoff-s1.json").read_text(encoding="utf-8"))
     assert long["summary"]["errors"] == 0 and long["summary"]["seeded"]["turns"] == 60
+    # learn on: each archived Talk waits for its learn call on her mind (the echo mind's answer is no JSON: nothing kept)
+    assert main(["memory-long", "--learn", "on", "--seed", "1", "--out", str(tmp_path), *base]) == 0
+    seeded = json.loads((tmp_path / "memory-long-shipped-learnon-s1.json").read_text(encoding="utf-8"))["summary"]["seeded"]
+    assert seeded["learn"] is True and seeded["learn_calls"] == 60 and seeded["learned"] == 0
     with pytest.raises(SystemExit):
         main(["week", "--plant", "splice", "--brain", "nope", "--out", str(tmp_path)])
 

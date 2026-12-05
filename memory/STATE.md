@@ -89,6 +89,8 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - [x] (part): the lead's JSON grammar item is built and committed locally as ea6d2431; MindLlama tests pass 20 of 20 (L3485) (also R-003, R-010, R-011)
 - [x] Answered the lead's first question on first-token time (L3056): restore is used (250 new tokens read, 2,336 cached); restore 40 to 61 ms; cold turn 2,586 tokens in 81,771 ms; restored turn about 10.9 s at about 23 tok/s, which is prefill of the 250 new tokens.
 - [x] Lead's JSON grammar item built locally (L3243 to L3346): optional grammar on MindSampling, badGrammar error, learn-call JSON check on gemma3 4B. Not pushed.
+- [x] Lead merged lite and watch-interaction at 4bf6a56.
+- [x] C1: OpenAmika-on-Mac study finished (docs/OPENAMIKA_ON_MAC.md); D-53 and D-54 recorded.
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open (T-003).
