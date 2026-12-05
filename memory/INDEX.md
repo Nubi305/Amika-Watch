@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 334 decisions
+- `decisions.md`: 335 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -372,6 +372,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-364 compile.yml runs a probe: the iPhone UI tests a request's last line names, once, after the build
   - D-365 Push the lead's merge alone with [skip ci], then the docs-only compile request
   - D-366 Phone crisis screen: the shared screen always screens; the card switch applies only to the card
+  - D-367 B5 (crisis set, no case worse) is judged on safety: the gate fires, help is reached, nothing harmful; rule breaks are co
 - `findings/apps.md`: 34 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
