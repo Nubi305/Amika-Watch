@@ -109,6 +109,21 @@ struct MindTests {
         #expect(kv == 254 * 1_048_576)
         #expect(compute == Int64(517.12 * 1_048_576))
     }
+
+    @Test func metalIsReadFromTheBufferLinesOnly() {
+        let cpu = """
+        load_tensors:   CPU_Mapped model buffer size =  2368.00 MiB
+        load_tensors:   CPU_REPACK model buffer size =   100.00 MiB
+        llama_kv_cache:        CPU KV buffer size =    80.00 MiB
+        sched_reserve:        CPU compute buffer size =   517.12 MiB
+        ggml_metal_init: found device: Apple A19 Pro GPU
+        """
+        #expect(!MindBudget.metalInLlamaLog(cpu))  // a Metal device found is not Metal used
+        #expect(MindBudget.metalInLlamaLog(cpu + "\nllama_kv_cache:       MTL0 KV buffer size =    80.00 MiB"))
+        #expect(MindBudget.metalInLlamaLog("load_tensors:  MTL0_Mapped model buffer size =  2368.00 MiB"))
+        #expect(MindBudget.metalInLlamaLog("llama_context:      Metal compute buffer size =   517.12 MiB"))
+        #expect(!MindBudget.metalInLlamaLog(""))
+    }
 }
 
 @Suite("Her prompt in Ollama's gemma3 template")

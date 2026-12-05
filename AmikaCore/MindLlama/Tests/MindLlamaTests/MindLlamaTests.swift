@@ -160,7 +160,8 @@ struct MindLlamaEngineTests {
     /// A made-up 14-turn chat laid out as BrainSession lays it out: her prefix, the history window
     /// (brainHistoryWindow, 12 turns, then the newest 6), then the message with a made-up now-block before it.
     /// Returns each turn's reply, counts, prefix use, kept tokens and whether the KV held what the test predicts.
-    struct ChatTurn { var text: String; var counts: MindCounts; var use: MindPrefixUse; var kept: Int; var expectedKept: Int; var window: Int }
+    struct ChatTurn { var text: String; var counts: MindCounts; var use: MindPrefixUse; var kept: Int; var expectedKept: Int; var window: Int
+                      var record: MindTurnRecord?; var kvBytes: Int64 }
 
     func chat(reuse: Bool, turns: Int = 14, changePrefixAt: Int? = nil) throws -> [ChatTurn] {
         let dir = folder()
@@ -195,7 +196,8 @@ struct MindLlamaEngineTests {
             let prefixCount = vocab.tokenize(try vocab.render(system, addAssistant: false)).count
             if !reuse || expected < prefixCount { expected = 0 }
             let (text, counts, stop) = try say(e, request)
-            out.append(ChatTurn(text: text, counts: counts, use: e.lastPrefixUse, kept: e.lastReusedTokens, expectedKept: expected, window: window.turns.count))
+            out.append(ChatTurn(text: text, counts: counts, use: e.lastPrefixUse, kept: e.lastReusedTokens, expectedKept: expected,
+                                window: window.turns.count, record: e.lastTurn, kvBytes: e.budget?.kvBytes ?? -1))
             // Held after the reply: the prompt and each word read back; a reply cut at its length never reads its last.
             held = prompt + (stop == .length ? Array(e.lastReplyTokens.dropLast()) : e.lastReplyTokens)
             kept.append((messages[turn % messages.count], text))
@@ -217,6 +219,13 @@ struct MindLlamaEngineTests {
             #expect(t.use == .reused, "turn \(i + 1)")
             #expect(t.kept == t.expectedKept, "turn \(i + 1): kept \(t.kept), predicted \(t.expectedKept)")
             #expect(t.counts.cachedTokens == t.kept && t.counts.readTokens == t.counts.promptTokens - t.kept, "turn \(i + 1)")
+            // The per-turn record (MindTurnRecord) says the same as the counts and the engine, for the app's readouts.
+            let r = try #require(t.record)
+            #expect(r.prefixUse == t.use && r.cachedTokens == t.kept && r.readTokens == t.counts.readTokens
+                    && r.promptTokens == t.counts.promptTokens && r.generatedTokens == t.counts.generatedTokens
+                    && r.firstTokenMs == t.counts.firstTokenMs && r.decodeTokensPerSecond == t.counts.decodeTokensPerSecond, "turn \(i + 1)")
+            #expect(r.isTalk && !r.sideSequence && r.compute == .cpu && !r.metal && r.kvBytes == t.kvBytes && r.kvBytes > 0, "turn \(i + 1)")
+            #expect(r.keepMs >= 0 && r.restoreMs == 0 && r.prefillMs > 0 && r.llamaPrefillMs > 0 && r.stop == .length, "turn \(i + 1)")
         }
         // The window cut (12 turns, then the newest 6) rereads the history it keeps, once, and still reuses her prefix.
         let cut = try #require(on.indices.dropFirst().first { on[$0].window < on[$0 - 1].window })
@@ -274,6 +283,9 @@ struct MindLlamaEngineTests {
         let held = e.heldTokens
         let (learned, learnCounts, _) = try say(e, learn())
         #expect(e.lastSideSequence && e.heldTokens == held && learnCounts.readTokens == learnCounts.promptTokens)
+        let learnRecord = try #require(e.lastTurn)
+        #expect(learnRecord.sideSequence && !learnRecord.isTalk && learnRecord.prefixUse == MindPrefixUse.none
+                && learnRecord.keepMs == 0 && learnRecord.readTokens == learnCounts.readTokens)
         let (next, counts, _) = try say(e, request("What happened in the rain?"))
         let (plainNext, plainCounts, _) = try say(plain, request("What happened in the rain?"))
         #expect(e.lastPrefixUse == .reused && !e.lastSideSequence)
@@ -287,6 +299,11 @@ struct MindLlamaEngineTests {
         _ = try say(plain, learn())
         _ = try say(plain, request("Where was the sun?"))
         #expect(plain.lastPrefixUse == .restored && plain.lastReusedTokens == 0)
+        let restored = try #require(plain.lastTurn)
+        #expect(restored.prefixUse == .restored && restored.restoreMs > 0 && restored.cachedTokens > 0 && !restored.sideSequence)
+        #expect(throws: MindError.self) { try plain.reply(MindRequest(messages: [MindMessage(role: "user", content: String(repeating: "word ", count: 3_000))],
+                                                                      prefixCount: 0, sampling: .greedy())) { _ in true } }
+        #expect(plain.lastTurn == nil)  // a reply that threw leaves no record
     }
 
     @Test func aLearnCallThatWouldNotFitBesideHerConversationRunsAloneAndClearsIt() throws {

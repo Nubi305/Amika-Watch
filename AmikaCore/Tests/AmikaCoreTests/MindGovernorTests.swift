@@ -19,10 +19,15 @@ final class RecordingMindEngine: MindEngine, @unchecked Sendable {
     /// read) until cancelled.
     var tokens = 3
     var holdOnGPU = false
+    /// The next reply throws, as llama.cpp's decode failing would.
+    var failNext = false
     /// Called once the reply is running (to let a test resign mid-reply).
     var onReplyStarted: (@Sendable () -> Void)?
 
     var calls: [Call] { lock.lock(); defer { lock.unlock() }; return _calls }
+    private var _lastTurn: MindTurnRecord?
+    /// What the last reply made and on what, as MindLlamaEngine's record says it (made-up times).
+    var lastTurn: MindTurnRecord? { lock.lock(); defer { lock.unlock() }; return _lastTurn }
     var residentBytes: Int64? { loaded == nil ? nil : 2_900_000_000 }
     var loaded: MindCompute? { lock.lock(); defer { lock.unlock() }; return _loaded }
 
@@ -44,7 +49,20 @@ final class RecordingMindEngine: MindEngine, @unchecked Sendable {
     }
 
     func reply(_ request: MindRequest, onToken: (String) -> Bool) throws -> (MindCounts, MindStop) {
+        lock.lock(); _lastTurn = nil; lock.unlock()
         guard let on = loaded else { throw MindError.modelMissing("not loaded") }
+        if failNext { failNext = false; throw MindError.decodeFailed(-1) }
+        let result = try run(request, on: on, onToken: onToken)
+        let turn = MindTurnRecord(prefixCount: request.prefixCount, prefixUse: request.prefixCount > 0 ? .restored : .none,
+                                  promptTokens: 20, cachedTokens: 0, readTokens: 20, generatedTokens: result.0.generatedTokens,
+                                  keepMs: 0, restoreMs: 0, prefillMs: 1, llamaPrefillMs: 1, firstTokenMs: 2,
+                                  decodeTokensPerSecond: 10, compute: on, metal: on == .gpu, kvBytes: 1_000, sideSequence: false,
+                                  stop: result.1)
+        lock.lock(); _lastTurn = turn; lock.unlock()
+        return result
+    }
+
+    private func run(_ request: MindRequest, on: MindCompute, onToken: (String) -> Bool) throws -> (MindCounts, MindStop) {
         record(.reply(on))
         onReplyStarted?()
         var made = 0
@@ -91,6 +109,34 @@ struct MindGovernorTests {
         mind.appDidBecomeActive()
         mind.setThermal(.serious)
         #expect(try mind.load(.gpu, threads: 2) == .cpu)  // hot: still the CPU
+    }
+
+    @Test func itPassesOnTheEnginesRecordOfEachReply() throws {
+        let engine = RecordingMindEngine()
+        let mind = MindGovernor(engine: engine)
+        #expect(mind.lastTurn == nil)
+        let talk = MindRequest(messages: [MindMessage(role: "system", content: "s"), MindMessage(role: "user", content: "hi")],
+                               prefixCount: 1, sampling: .greedy())
+        _ = try mind.reply(talk) { _ in true }
+        let first = try #require(mind.lastTurn)
+        #expect(first == engine.lastTurn && first.isTalk && first.prefixUse == .restored)
+        #expect(first.compute == .gpu && first.metal && first.generatedTokens == 3 && first.stop == .end)
+        mind.appWillResignActive()
+        _ = try mind.reply(request) { _ in true }  // the learn call, in the background: the CPU
+        let learn = try #require(mind.lastTurn)
+        #expect(!learn.isTalk && learn.prefixUse == MindPrefixUse.none && learn.compute == .cpu && !learn.metal)
+        engine.failNext = true
+        #expect(throws: MindError.decodeFailed(-1)) { try mind.reply(request) { _ in true } }
+        #expect(mind.lastTurn == nil)  // a reply that threw leaves no record, never the one before it
+    }
+
+    @Test func aRecordSurvivesJSON() throws {
+        let turn = MindTurnRecord(prefixCount: 5, prefixUse: .reused, promptTokens: 1_902, cachedTokens: 1_790, readTokens: 112,
+                                  generatedTokens: 40, keepMs: 0.2, restoreMs: 0, prefillMs: 7_900, llamaPrefillMs: 7_850,
+                                  firstTokenMs: 8_100, decodeTokensPerSecond: 3.4, compute: .cpu, metal: false,
+                                  kvBytes: 387_973_120, sideSequence: false, stop: .end)
+        let back = try JSONDecoder().decode(MindTurnRecord.self, from: JSONEncoder().encode(turn))
+        #expect(back == turn && back.isTalk)
     }
 
     @Test func policyUsesTheGPUOnlyWhenActiveAvailableAndCool() {

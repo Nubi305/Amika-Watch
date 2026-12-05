@@ -59,18 +59,6 @@ public struct MindLlamaConfig: Sendable {
     var layout: String { "ctx\(contextTokens)-ub\(batchTokens)-f16" + (swaFull ? "-swafull" : "") }
 }
 
-/// What the last reply did with the prefix, for tests and the Lab.
-public enum MindPrefixUse: String, Sendable, Equatable {
-    /// No prefix asked for, or the prompt does not start with it: every token read.
-    case none
-    /// Read now and saved to its file.
-    case built
-    /// Restored from its file: only the new tokens read.
-    case restored
-    /// Kept from the last reply (cross-turn reuse): only the tokens after the longest common prefix read.
-    case reused
-}
-
 /// llama.cpp's log, kept for the budget's numbers (KV and compute buffer sizes) and for failures.
 final class MindLlamaLog: @unchecked Sendable {
     static let shared = MindLlamaLog()
@@ -225,6 +213,10 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
     private var held: [Int32] = []
     /// What the last reply did with the prefix.
     public private(set) var lastPrefixUse: MindPrefixUse = .none
+    /// The loaded model's buffers are on Metal (llama.cpp's load log said so); false on the CPU.
+    public private(set) var onMetal = false
+    /// The last reply as it ran (MindEngine.lastTurn): nil before one and after one that threw.
+    public private(set) var lastTurn: MindTurnRecord?
     /// The static budget of the loaded model: weights (llama_model_size), KV and compute (llama.cpp's own log).
     public private(set) var budget: MindBudget?
     /// The loaded model's static budget in bytes (weights mmapped, KV, compute buffers); nil when not loaded.
@@ -333,7 +325,9 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         batch = newBatch
         vocab = MindLlamaVocab(model: loadedModel, owned: false)
         _loaded = compute
-        let sizes = MindBudget.fromLlamaLog(MindLlamaLog.shared.sizeLines(since: mark))
+        let sizeLines = MindLlamaLog.shared.sizeLines(since: mark)
+        let sizes = MindBudget.fromLlamaLog(sizeLines)
+        onMetal = compute == .gpu && MindBudget.metalInLlamaLog(sizeLines)
         budget = MindBudget(weightsBytes: Int64(llama_model_size(loadedModel)), kvBytes: sizes.kv, computeBytes: sizes.compute)
     }
 
@@ -343,6 +337,7 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
     }
 
     private func freeAll() {
+        onMetal = false
         if let batch { llama_batch_ext_free(batch) }
         if let context { llama_free(context) }
         vocab = nil
@@ -387,6 +382,7 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
     public func reply(_ request: MindRequest, onToken: (String) -> Bool) throws -> (MindCounts, MindStop) {
         lock.lock(); defer { lock.unlock() }
         defer { abortFlag.clear() }
+        lastTurn = nil
         guard let ctx = context, let vocab else { throw MindError.modelMissing(config.modelPath) }
         let started = Date()
         let prompt = vocab.tokenize(try vocab.render(request.messages, addAssistant: true, template: config.chatTemplate))
@@ -403,8 +399,9 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         if side { _ = llama_memory_seq_rm(llama_get_memory(ctx), 1, -1, -1) }
         defer { if side { _ = llama_memory_seq_rm(llama_get_memory(ctx), 1, -1, -1) } }  // its cells are free again
         let keepStart = Date()
-        let kept = !side && config.reuseAcrossTurns && plan.restore ? keep(prompt: prompt, prefix: prefixTokens, ctx: ctx) : 0
-        lastKeepSeconds = Date().timeIntervalSince(keepStart)
+        let tryKeep = !side && config.reuseAcrossTurns && plan.restore
+        let kept = tryKeep ? keep(prompt: prompt, prefix: prefixTokens, ctx: ctx) : 0
+        lastKeepSeconds = tryKeep ? Date().timeIntervalSince(keepStart) : 0  // 0: no keep tried (reuse off, the learn call)
         if kept == 0 && !side {
             llama_memory_clear(llama_get_memory(ctx), true)
         }
@@ -471,7 +468,9 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         } catch is Aborted {
             llama_synchronize(ctx)
             let perf = llama_perf_context(ctx)
-            return (MindCounts(promptTokens: prompt.count, cachedTokens: cached, readTokens: Int(perf.n_p_eval)), .stopped)
+            let counts = MindCounts(promptTokens: prompt.count, cachedTokens: cached, readTokens: Int(perf.n_p_eval))
+            lastTurn = record(request, counts, llamaPrefillMs: perf.t_p_eval_ms, side: side, stop: .stopped)
+            return (counts, .stopped)
         }
         llama_synchronize(ctx)  // llama.cpp adds to its counters when it synchronizes
         if !side { held = prompt }  // the KV now holds the whole prompt, at positions 0..<prompt.count
@@ -513,8 +512,21 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         let firstMs = firstAt.map { $0.timeIntervalSince(started) * 1000 } ?? 0
         let decodeSeconds = firstAt.map { Date().timeIntervalSince($0) } ?? 0
         let rate = generated > 1 && decodeSeconds > 0 ? Double(generated - 1) / decodeSeconds : 0
-        return (MindCounts(promptTokens: prompt.count, cachedTokens: cached, readTokens: read, generatedTokens: generated,
-                           firstTokenMs: firstMs, decodeTokensPerSecond: rate), stop)
+        let counts = MindCounts(promptTokens: prompt.count, cachedTokens: cached, readTokens: read, generatedTokens: generated,
+                                firstTokenMs: firstMs, decodeTokensPerSecond: rate)
+        lastTurn = record(request, counts, llamaPrefillMs: lastLlamaPrefillMs, side: side, stop: stop)
+        return (counts, stop)
+    }
+
+    /// The reply's MindTurnRecord, from its counts and what this engine timed and knows.
+    private func record(_ request: MindRequest, _ counts: MindCounts, llamaPrefillMs: Double, side: Bool,
+                        stop: MindStop) -> MindTurnRecord {
+        MindTurnRecord(prefixCount: request.prefixCount, prefixUse: lastPrefixUse, promptTokens: counts.promptTokens,
+                       cachedTokens: counts.cachedTokens, readTokens: counts.readTokens, generatedTokens: counts.generatedTokens,
+                       keepMs: lastKeepSeconds * 1000, restoreMs: lastRestoreSeconds * 1000, prefillMs: lastPrefillSeconds * 1000,
+                       llamaPrefillMs: llamaPrefillMs, firstTokenMs: counts.firstTokenMs,
+                       decodeTokensPerSecond: counts.decodeTokensPerSecond, compute: _loaded ?? .cpu, metal: onMetal,
+                       kvBytes: budget?.kvBytes ?? 0, sideSequence: side, stop: stop)
     }
 
     /// Cross-turn reuse: how many of `prompt`'s first tokens the KV already holds (the longest common prefix with the

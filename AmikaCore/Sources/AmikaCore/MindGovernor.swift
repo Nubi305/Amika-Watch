@@ -76,6 +76,7 @@ public final class MindGovernor: @unchecked Sendable {
     private var cutByResign = false
     private var lastUse: Date
     private var _stats = MindGovernorStats()
+    private var _lastTurn: MindTurnRecord?
 
     public init(engine: MindEngine, policy: MindPolicy = MindPolicy(), appActive: Bool = true,
                 clock: @escaping @Sendable () -> Date = { Date() }) {
@@ -87,6 +88,10 @@ public final class MindGovernor: @unchecked Sendable {
     }
 
     public var stats: MindGovernorStats { cond.lock(); defer { cond.unlock() }; return _stats }
+    /// The engine's record of the last reply that returned (a Talk or the learn call: `isTalk` tells them apart);
+    /// nil before one, or when that reply threw or the engine keeps none. A reply retried on the CPU after resign-active
+    /// cut it on the GPU gives the retry's record.
+    public var lastTurn: MindTurnRecord? { cond.lock(); defer { cond.unlock() }; return _lastTurn }
     /// What the next reply would run on now.
     public var nextCompute: MindCompute { cond.lock(); defer { cond.unlock() }; return policy.compute(appActive: appActive, thermal: thermal) }
 
@@ -116,9 +121,12 @@ public final class MindGovernor: @unchecked Sendable {
                     return onToken(piece)
                 }
             } catch {
+                cond.lock(); _lastTurn = nil; cond.unlock()
                 _ = leaveEngine()
                 throw error
             }
+            let record = engine.lastTurn  // the engine is ours until leaveEngine: no other reply has run since
+            cond.lock(); _lastTurn = record; cond.unlock()
             let cut = leaveEngine()
             if cut && compute == .gpu && !spoke && attempt == 1 {
                 cond.lock(); _stats.retriedOnCPU += 1; cond.unlock()
