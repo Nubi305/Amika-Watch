@@ -11,22 +11,37 @@ public final class Channel {
     /// Builds the pieces at `open`/`start`; a test hands in its own.
     public struct Pieces {
         public var mind: (_ url: String, _ model: String) -> EvalMind
-        public var memory: (_ path: URL) -> EvalMemory
+        public var memory: (_ path: URL) throws -> EvalMemory
+        /// `options`: the variant's model options; `settings`: its mind's (mind.json, e.g. exact_history).
         public var turn: (_ mind: EvalMind, _ memory: EvalMemory, _ persona: URL?, _ user: String, _ city: String,
-                          _ options: [String: JSON], _ maxTurns: Int) -> EvalTurn
-        public init(mind: @escaping (String, String) -> EvalMind, memory: @escaping (URL) -> EvalMemory,
-                    turn: @escaping (EvalMind, EvalMemory, URL?, String, String, [String: JSON], Int) -> EvalTurn) {
+                          _ options: [String: JSON], _ settings: [String: JSON], _ maxTurns: Int) throws -> EvalTurn
+        public init(mind: @escaping (String, String) -> EvalMind, memory: @escaping (URL) throws -> EvalMemory,
+                    turn: @escaping (EvalMind, EvalMemory, URL?, String, String, [String: JSON], [String: JSON], Int) throws -> EvalTurn) {
             self.mind = mind; self.memory = memory; self.turn = turn
         }
 
-        /// Today's: the stubs, with llama-server as her mind (or the echo mind for `mind_url` "echo").
+        /// A mind by URL: llama-server (or Ollama's OpenAI endpoint) at `url`, or the echo mind for "" or "echo".
+        public static func urlMind(_ url: String, _ model: String) -> EvalMind {
+            if url.isEmpty || url == "echo" { return EchoMind() }
+            return LlamaServerMind(baseURL: URL(string: url) ?? URL(string: "http://127.0.0.1:8080")!, model: model)
+        }
+
+        /// For the channel's tests: the stubs (no gates, a JSON memory), with the mind by URL.
         public static var stubs: Pieces { Pieces(
-            mind: { url, model in
-                if url.isEmpty || url == "echo" { return EchoMind() }
-                return LlamaServerMind(baseURL: URL(string: url) ?? URL(string: "http://127.0.0.1:8080")!, model: model)
-            },
+            mind: urlMind,
             memory: { StubMemory(path: $0) },
-            turn: { StubTurn(mind: $0, memory: $1, personaFolder: $2, userName: $3, city: $4, options: $5, maxTurns: $6) }) }
+            turn: { mind, memory, persona, user, city, options, _, maxTurns in
+                StubTurn(mind: mind, memory: memory, personaFolder: persona, userName: user, city: city, options: options,
+                         maxTurns: maxTurns) }) }
+
+        /// Hers: AmikaCore's turn (BrainSession, phone-turn's gates) on AmikaCore's MemoryStore (phone-memory's
+        /// SQLite), with the mind by URL (the executables swap in the phone's engine).
+        public static var core: Pieces { Pieces(
+            mind: urlMind,
+            memory: { try CoreMemory(path: $0) },
+            turn: { mind, memory, persona, user, city, options, settings, maxTurns in
+                try CoreTurn(mind: mind, memory: memory, personaFolder: persona, userName: user, city: city, options: options,
+                             settings: settings, maxTurns: maxTurns) }) }
     }
 
     let pieces: Pieces
@@ -36,6 +51,7 @@ public final class Channel {
     var persona: URL?
     var userName = "", city = ""
     var options: [String: JSON] = [:]
+    var settings: [String: JSON] = [:]
     var now = Date(timeIntervalSince1970: 0)
     var storeNow: Double?
     var seed = 0
@@ -107,12 +123,13 @@ public final class Channel {
             city = r["persona"]?["city"]?.string ?? ""
             persona = (r["persona"]?["folder"]?.string ?? r["persona"]?["shipped"]?.string).map { URL(fileURLWithPath: $0) }
             options = r["variant"]?["options"]?.object ?? [:]
+            settings = r["variant"]?["mind"]?.object ?? [:]
             let made = pieces.mind(r["mind_url"]?.string ?? "", r["model"]?.string ?? "")
             mind = made
-            memory = pieces.memory(URL(fileURLWithPath: try need(r["store"]?.string, op)))
+            memory = try pieces.memory(URL(fileURLWithPath: try need(r["store"]?.string, op)))
             return ["pieces": ["mind": .string(made.name), "memory": .string(memory!.name)]]
         case "start":
-            let made = pieces.turn(try need(mind, op), try need(memory, op), persona, userName, city, options,
+            let made = try pieces.turn(try need(mind, op), try need(memory, op), persona, userName, city, options, settings,
                                    r["max_turns"]?.int ?? 12)
             brain = made
             return ["max_turns": .number(Double(made.maxTurns)), "pieces": ["turn": .string(made.name)]]

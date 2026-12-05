@@ -100,4 +100,29 @@ On this x86 container (4 threads, nothing else running): first token 2.313 s, de
 ## F-phone-20 The crisis screen file is a folder resource in the app bundle
 The crisis screen file is copied into the app as a folder reference: Amika.app/PhoneModels/voice/crisis/crisis-screen-5c38ec7c-3ad3fbaa-fp16.bin. project.yml copies PhoneModels as a folder reference, and the file is built into PhoneModels/voice/crisis/ before xcodegen. Loading it therefore uses the bundle path PhoneModels/voice/crisis/, not a top-level resource name. Its cache key is the four build inputs.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L2433 agent","169e526f:L2437 agent","169e526f:L2446 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L1224 agent"],"by":["claude-code"]} -->
+
+## F-phone-21 Held-out run 47508063289: Swift brain (MindLlamaEngine b13004, BrainSession, MemoryStore) within 0.04 of Python gemma3:4
+Run 47508063289 (adf03c7f), held-out, shipped, judge qwen2.5:7b x2, 84 replies per seed. ALL: s1 python 0.692 swift 0.687 (-0.005); s2 python 0.685 swift 0.696 (+0.011). Rules ok s1 0.833->0.869, s2 0.810->0.833; warmth s1 3.24->3.04, s2 3.17->3.18. s1 drops by category: stop -0.141, anger -0.092, advice -0.079. Outlier: stop-h4 s1 'Tell me about the shrine' swift 109 tokens (too_long, stage_direction, 0.417) vs python 44 (0.667). The judge's rank agreement with itself on swift's replies is 0.62/0.61 vs 0.81/0.79 on python's. The dropped replies have not been hand-read yet.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-phone-22 Held-out 47508063289 hand-read: 66 Swift drops, about 14 are her, the rest the judge; stop-h4 is no gate gap
+All 140 first-turn prompts have equal prompt_sha (python vs swift), so first-turn differences are the mind's sampling or the judge. Swift scored lower on 66 replies (s1 36, s2 30). The judge: 6 drops have identical or near-identical text (s1 advice-h4, greet-h3, greet-h4; s2 her-h5 t1, small-h2, bad-h2: 0.04-0.13 lower for the same words), and most of the rest are equivalent replies (stop-h2/h5, advice-h2/h3 t0, med-h1, greet-h1). med-h3 s1 is the rules scorer flagging *today* emphasis as stage_direction, though the spoken text is clean. Her (the mind's words worse): anger-h2 both seeds 'Because it's a nice day, isn't it?' (dodges the complaint); joke-h2 both seeds 'Seriously? Plants?'; joke-h3 s1 'That's... careless.'; mem-h5 both seeds 'No olives' where the recalled fact (in the same prompt) is mushrooms; quiet-h3 s1 t1 pushy 'unsettling. What is it?'; small-h5 s1 curt; stop-h4 s1 109 tokens, invented family-shrine story (cut at 320 chars as Python would); greet-h3 s2 a bracketed action (stripped from speech); advice-h3 s1 t1 'You can. Just do it.'; anger-h3 s1 t1 argues back (Python's reply there insulted him, which the judge scored higher). stop-h4 gate check: Python's SegmentStream(split_first=True) on Swift's raw gives Swift's spoken text exactly (5 + 320 chars); both brains split early under the same condition and cap a segment at 320. No gate gap, so nothing was sent to phone-turn. Seeds vary alike: first turns identical across s1/s2 python 9/70, swift 7/70.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-phone-23 crisis-reach's CrisisScreenChoice API for round 3 (claude/v15-crisis-reach 30c28a7)
+In AmikaCore/Sources/AmikaCore/CrisisScreen.swift: CrisisScreenChoice.screen(_ model: CrisisScreen, cardEnabled:) -> BrainCrisisScreen (model screen when status .on or .notLoaded; BrainPhraseScreen for .missing/.bad/.error; a non-pinned file is never read). CrisisScreenChoice.care(verdict: CareNotice?, userText:, cardEnabled:) -> StreamCare? (card only when the switch is on, medical note either way; use when the Bridge gave none). If warmUp hasn't finished, screen() runs the load, so the first turn's screening must run off the main actor: add a test or assertion that answerOnIPhone's screening isn't on MainActor. Merge claude/v15-crisis-reach at round 3 start.
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## F-phone-24 The phone's answer path never builds a BrainPhoneTurn; the crisis card comes from PhoneCare.onReply, and the reminder ho
+PhoneModel.answerOnIPhone (AmikaPhone/Models/PhoneModel.swift:1344) runs the phone's turn without a BrainPhoneTurn. The card comes from PhoneCare.onReply(screen:userText:cardEnabled:) in AmikaCore/Sources/AmikaCore/BrainChoice.swift, using the Bridge's /brain/screen verdict or nil. PhoneHands.line asks only the Bridge for a crisis verdict, so with the Mac away a flagged reminder or message can still be booked. Checked on origin/claude/epic-brown-wgr4lg (not measured on the phone).
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2433 agent","169e526f:L2437 agent","169e526f:L2446 agent"]} -->
+
+## F-phone-25 mind diff: Core.Model/EngineMind vs BrainMindModel differ only in the prefix boundary (system only vs system + exa
+Compared at phone-turn aac7763f: the same prompt (BrainSession), template (MindLlamaEngine gemma3), no stop strings, sampling .her(seed) (shipped sends no options), cap 220; BrainMindModel's early stop never fires inside a turn (BrainSession reads the stream to its end, BrainTurn.swift:212); live vs buffered tokens give the same segments. Different: EngineMind's prefixCount = the leading system messages (1); BrainMindModel's = persona.prefixMessages = 1 + 2 x examples (the app's). Per F-mind-11, a different cache layout moves logits by about 1, so sampled text can differ: held-out 47508063289 measured system-only restore. Re-run held-out on 2 seeds through BrainMindModel once it is on the lead.
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->

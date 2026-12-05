@@ -165,7 +165,7 @@ An attempt to stop Onboarding's walk after an audit failure used throw XCTSkip(.
 ## F-apps-31 Run 47457820967: 'Yes, 7 works.' measured 6.66:1 yet the element-less-style audit still failed; the Reply field grew dur
 Run 47457820967 (on 8ea4dc20), apple job, PhoneWiringUITests.testMarkDoneFromTheThreadScreen: AUDIT [wiring-thread] Contrast failed on label='Yes, 7 works.' type=48 frame (32, 451.7, 338, 44). The agent's AUDIT-MEASURED line gave 6.66:1 (text L=0.108 on L=1.000) for the same element, so the ratio passes 4.5:1 but the audit still failed. AUDIT-EVIDENCE-SHIFT-ALL showed Mark Done, Snooze 1h and Mute Sender each dy=42 after the audit: the empty Reply field grew from one line to about three at AX5. Not measured: whether the growth happens at every text size.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L410 tool","169e526f:L416 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L2198 tool","01e77706:L2202 agent","01e77706:L2209 tool","01e77706:L2266 agent"],"by":["claude-code"]} -->
 
 ## F-apps-32 Run 47457820967: Settings at accessibilityXXXL, Pair Bridge reach: iteration 1 failed after 1529 s, iteration 2 passed i
 DynamicTypeUITests.testKeyTextsReachableAndNothingClippedAtLargestAccessibilitySize, run 47457820967 (apple job): iteration 1 failed after 1529.112 seconds; iteration 2 passed after 1008.887 seconds. The AUDIT-DT-UNREACHED [Pair] lines show Settings with navs=["Settings"] and the list texts reaching only as far as 'Plain HTTP: only use this on your home W...' (y 857); the Pair Bridge button (accessibilityIdentifier pairBridgeButton, AmikaPhone/Views/PhoneViews.swift) was not reached on the first try. Cause not found. Home AX5 and Onboarding passed in the same run.
@@ -175,4 +175,4 @@ DynamicTypeUITests.testKeyTextsReachableAndNothingClippedAtLargestAccessibilityS
 ## F-apps-33 lint_isolation rejects beginBackgroundTask closures in @MainActor code that are not @Sendable
 `.github/scripts/lint_isolation.py` failed on `AmikaPhone/Services/PhonePocket.swift:101` and `:264` with: closure passed to beginBackgroundTask from @MainActor code is not @Sendable (docs/ISOLATION.md: mark it `{ @Sendable ... in` and hop inside, or add `// isolation: <reason>`). Fixed by writing the expiration handler as `{ @Sendable [weak self] in` and hopping to the main actor inside it.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L410 tool","169e526f:L416 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L374 tool","58cc6f4e:L377 tool","58cc6f4e:L383 agent","58cc6f4e:L384 tool"],"by":["claude-code"]} -->

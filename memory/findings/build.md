@@ -240,7 +240,7 @@ The Watch and Phone app targets for M2 were written and only checked by parsing 
 ## F-build-50 Kokoro is not installed on this PC, so pause-set clips cannot be made here
 `ModuleNotFoundError: No module named 'kokoro_onnx'` from amika-watch-bridge/.venv/bin/python -c 'import kokoro_onnx, faster_whisper'; no ~/.cache/kokoro* or ~/.cache/huggingface. amika_brain/voice.py load_kokoro() needs the kokoro package (PyTorch) or amika_brain/onnx_voice.py's model files. So the pause set's Kokoro clips and any ears measurement must run on the Intel job or the user's Mac; not measured here.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L101 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1414 tool","f42112dc:L1416 agent"],"by":["claude-code"]} -->
 
 ## F-build-51 A defaulted request field is dumped as its default and breaks test_contract; use exclude_if
 Adding `provisional: bool = False` to AudioRequest made tests/test_contract.py::test_request_fixtures_are_what_the_bridge_accepts fail: Left contains 1 more item: {'provisional': False} (unverified) (the fixture lacks the key). Worked: `provisional: bool = Field(default=False, exclude_if=lambda v: not v)` in amika-watch-bridge/bridge/schemas.py (pydantic 2.14.4); the fixture audio_request_provisional.json has the key when true, and tests/test_contract.py passed (36 passed).
@@ -270,12 +270,12 @@ Bridge pytest in check_all: `AssertionError: not covered: {'talk/confirm'}` in t
 ## F-build-56 A static closure property fails Swift 6 strict concurrency; use a static func
 static let compiles: (String) -> Bool = {...} (unverified) in AmikaCore/Sources/AmikaCore/HandsReminder.swift failed `swift build` on Linux (Swift 6.2.4) with: error: static property 'compiles' is not concurrency-safe because non-'Sendable' type '(String) -> Bool' may have shared mutable state [#MutableGlobalVariable]. Fixed by making it `static func compiles(_ pattern: String) -> Bool`; then swift build completed.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L1830 tool","169e526f:L1834 agent","169e526f:L1839 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["812182fb:L227 tool","812182fb:L230 agent"],"by":["claude-code"]} -->
 
 ## F-build-57 An alternation --filter ran 18 suites here
 `swift test --filter "Hands|MacNeed|PhoneBrain|BrainChoice"` in AmikaCore/ ran 74 tests in 18 suites and passed (Linux, Swift 6.2.4). This does not match F-build-03's warning that an alternation filter ran only one suite; check the suite count on each run.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L2001 tool","169e526f:L2006 tool","169e526f:L2009 agent","169e526f:L2010 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["812182fb:L267 tool","812182fb:L298 tool"],"by":["claude-code"]} -->
 
 ## F-build-60 Her turn's type BrainRecall clashes with BrainChoice.swift; use BrainRecalled
 `swift build` in AmikaCore failed with `error: invalid redeclaration of 'BrainRecall'` because `AmikaCore/Sources/AmikaCore/BrainChoice.swift:324` already declares `BrainRecall` (POST /brain/recall). Her turn's type is named `BrainRecalled`, and its care type `BrainRecallCare`. Check each new Brain*.swift name against existing AmikaCore names before writing it. After the renames and the closure fix in BrainText.swift, `swift build` reported no errors (L326).
@@ -315,7 +315,7 @@ python3 .github/scripts/lint_isolation.py failed with: AmikaPhone/Services/Model
 ## F-build-65 Linux Swift toolchain is at /opt/swift/usr/bin and is not on PATH
 On this Linux PC `swift` is not on PATH: `/bin/bash: line 1: swift: command not found` (exit 127). Use `export PATH=/opt/swift/usr/bin:$PATH` before swift build or swift test in AmikaCore/.
 
-<!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L38 tool","2b5c70e6:L42 agent","2b5c70e6:L230 agent"],"missed":["2026-12-05 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L38 tool","2b5c70e6:L42 agent","2b5c70e6:L230 agent"],"by":["claude-code"]} -->
 
 ## F-build-66 MemoryStore.swift: a throwing operator inside a ternary needs its own try
 `swift build` on Linux failed in AmikaCore/Sources/AmikaCore/MemoryStore.swift:704 with: error: operator can throw but expression is not marked with 'try' (from `let thread = moment != nil && !(try lowLately(now)) ? try dueThread(today: today) : nil`). Fixed by `var thread: MemoryThread?` then `if moment != nil, !(try lowLately(now)) { thread = try dueThread(today: today) }`; swift build then passed.
@@ -346,7 +346,7 @@ During the lead's check_all at 9c7e81d7, art/test_layers_pose.py::test_pose_timi
 ## F-build-71 MindLlama swift test after a merge: cannot find 'ModelKeep' / 'Hands' in scope (stale build)
 After merging the lead's 5800f0f, `swift test` in AmikaCore/MindLlama failed with `error: cannot find 'ModelKeep' in scope` (AmikaCore/Sources/AmikaCore/DeleteAll.swift:17) and `error: cannot find 'Hands' in scope` (BrainChoice.swift:204), then `error: emit-module command failed with exit code 1`. Both symbols exist in the source (ModelFetch.swift, Hands.swift) and Package.swift has no conditional compilation. Cause: stale SwiftPM build plan in AmikaCore/MindLlama/.build. What worked: removing the cached AmikaCore debug build products under .build/x86_64-unknown-linux-gnu/debug (AmikaCore.build, description.json, Modules/AmikaCore.*) and .build/debug.yaml; the rerun passed 16 tests in 4 suites.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1851 tool","fa7f166a:L1860 tool","fa7f166a:L1868 tool","fa7f166a:L1871 agent","fa7f166a:L1873 tool"],"by":["claude-code"]} -->
 
 ## F-build-72 iOS has no error code for a refused download resume: NSURLErrorCannotResumeDownload doesn't exist
 Neither NSURLErrorCannotResumeDownload nor URLError.Code.cannotResumeDownload exists (both fail swiftc -typecheck; the first failed Xcode 26.3's iOS build). A refused resume is now read from the task itself: ModelTransportError.ended(resumed:resumeData:cancelled:) in AmikaCore says a transfer started from resume data that fails without new resume data, and wasn't cancelled, was refused (start over once); BackgroundModelTransport keeps the ids of tasks it started from resume data. Tested in ModelFetchTests (5 cases). Lesson: an Apple-only constant in AmikaPhone is only checked by the macOS apple job, so a phone-ship merge can break the lead's compile silently on Linux.
@@ -429,7 +429,18 @@ After phone-turn round 2 (pushed 57a1ac6, epic-brown merged to a5ca805), check_a
 
 <!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
 
-## F-build-87 PocketTests theReloadPathThroughTheAdapter failed once in a full AmikaCore run, passed on rerun
-In a full check_all swift test run, 'Test run with 1667 tests in 271 suites failed' with one issue: PocketTests.swift:578 theReloadPathThroughTheAdapter, Expectation failed: (ready.engine == .cpu && !ready.fellBack → false) && (ready.loadMs != nil). The same test passed alone, and a full rerun with `swift test --skip-build` passed 1667 of 1667 (84.193 s). Treat it as a timing flake under load (same family as F-build-73); not a crisis-screen failure.
+## F-build-87 amika-phone-turn cannot find libllama through its RUNPATH
+On this build the libllama that amika-phone-turn links against is not found through its RUNPATH. Run amika-phone-turn with LD_LIBRARY_PATH set to the llama.cpp lib directory. Reported to the lead.
 
-<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2680 tool","169e526f:L2682 agent","169e526f:L2687 tool","169e526f:L2691 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"]} -->
+
+## F-build-88 check_all on claude/v15-phone-eval after the lead's merge: 1632 Swift tests pass; one evals test broke and was fixed
+check_all after merging 30e0f524 (7196de25): 1632 Swift tests in 265 suites passed. The evals pytest step failed once with `1 failed, 359 passed` (a KeyError in test_phone_names_the_phones_pinned_gguf), because the lead's pick job's first step has no run. Fixed by reading every step's run in .github/scripts/test_character_workflow.py; 17 tests then pass.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L1464 tool","8072da25:L1469 agent","8072da25:L1475 agent","8072da25:L1480 tool"]} -->
+
+## F-build-89 Evals' Swift-brain test ran a stale release amika-phone-turn left by an earlier local build
+check_all on c644e1bd/32b9dd4c failed test_brains.py::test_the_swift_brain_answers_the_harness_on_every_flow: the report named the stub pieces ('persona + recall, no gates (stub)'). SWIFT_BUILT prefers AmikaCore/.build/release/amika-phone-turn (brains.DEFAULT_SWIFT), and the one on disk was built at 09:42, before phone-eval's Core.swift; the debug binary (rebuilt by check_all's swift step, which runs after evals pytest) was not the one used. Rebuilding the release product locally is the workaround; phone-eval owns the fix: the test uses a binary no older than AmikaCore's Swift sources, or check_all builds the product before evals pytest.
+Why: check_all on the phone-turn round 3 merge failed evals pytest on an artifact, not on code
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

@@ -77,6 +77,11 @@ struct BridgeSettingsSection: View {
 
     var body: some View {
         Section("Bridge") {
+            // Pairing first: it is this screen's main step, and as the section's last row it sat below the fold, out
+            // of the lazy Form's tree, so a test waiting for it found nothing (lead run 47514814572,
+            // PairingUITests.testSettingsPairBridgeOpensTheScanner). The address and key below are the fallback.
+            NavigationLink { PairingView(model: model) } label: { Text("Pair Bridge").font(.body) }
+                .accessibilityIdentifier("pairBridgeButton")
             // Placeholders in the palette's secondary text colour: the system placeholder grey has no
             // element of its own and is the likeliest "Contrast failed" with no element in Settings dark
             // (CI run 47009983251).
@@ -102,8 +107,6 @@ struct BridgeSettingsSection: View {
                 Text(warning).font(.footnote).foregroundStyle(.amikaText)
             }
             PublicWiFiNote()  // resilience: this Wi-Fi is not home (spec 20.1 threat 7)
-            NavigationLink { PairingView(model: model) } label: { Text("Pair Bridge").font(.body) }
-                .accessibilityIdentifier("pairBridgeButton")
         }
     }
 }
