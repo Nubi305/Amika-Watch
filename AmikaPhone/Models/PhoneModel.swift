@@ -728,9 +728,9 @@ final class PhoneModel {
     @ObservationIgnored var stoppedTurns: Set<String> = []
     /// A turn typed or spoken on the iPhone is under way (recording included): what is typed meanwhile is queued.
     @ObservationIgnored var phoneTurnActive = false
-    /// Each turn's one crisis verdict (turnVerdict), by turn id: a turn the iPhone's mind passes on to Lite is not
-    /// screened twice. The newest few only.
-    @ObservationIgnored var turnVerdicts: [(id: String, care: CareNotice?)] = []
+    /// Each turn's one crisis verdict (turnVerdict), by turn id, screened off the main actor: a turn the iPhone's
+    /// mind passes on to Lite is not screened twice. The newest few only.
+    let verdicts = TurnVerdicts { text in await CrisisScreenChoice.screen(PhoneCrisisScreen.shared, cardEnabled: true).screen(text) }
 }
 
 // MARK: - Lite Amika (docs/LITE.md)
@@ -957,6 +957,7 @@ extension PhoneModel {
         PhoneMindFiles.deleteAll()  // her prefix state (DeleteAll.Store.mindState)
         PhoneHerMind.shared.wipe()  // her memory of him on this iPhone (DeleteAll.Store.memory) and her turn's history
         PhoneCrisisScreen.shared.forget()  // the screen's last turn, kept in memory to read the next one with
+        verdicts.forget()  // the turns' verdicts
         let center = UNUserNotificationCenter.current()
         center.removeAllPendingNotificationRequests()
         center.removeAllDeliveredNotifications()
@@ -1468,21 +1469,10 @@ extension PhoneModel {
     /// The turn's one crisis verdict on his words (crisis-reach's CrisisScreenChoice on the bundled screen), made once
     /// per turn id: the hands, her brain and the card all get this one. Read with the card on, on purpose: the holds
     /// apply whatever his card switch says, as the Bridge's flags do; the switch decides only what is shown.
-    /// Off the main actor: until the screen's warm-up has read its model, the first turn's screen reads it.
+    /// Off the main actor (AmikaCore TurnVerdicts, tested on Linux): until the screen's warm-up has read its model, the
+    /// first turn's screen reads it.
     func turnVerdict(_ id: String, _ text: String) async -> CareNotice? {
-        if let made = turnVerdicts.first(where: { $0.id == id }) { return made.care }
-        let care = await Self.screenOffMain(text)
-        turnVerdicts = Array((turnVerdicts + [(id: id, care: care)]).suffix(8))
-        return care
-    }
-
-    nonisolated static func screenOffMain(_ text: String) async -> CareNotice? {
-        await Task.detached(priority: .userInitiated) {
-            #if DEBUG
-            dispatchPrecondition(condition: .notOnQueue(.main))  // never the main thread: a model load would freeze the UI
-            #endif
-            return await CrisisScreenChoice.screen(PhoneCrisisScreen.shared, cardEnabled: true).screen(text)
-        }.value
+        await verdicts.verdict(id, text)
     }
 
     /// After every turn: the turns waiting for her brain go to the Mac, and the Mac is timed when it is due.
