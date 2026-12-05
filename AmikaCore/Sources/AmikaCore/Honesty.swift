@@ -69,7 +69,8 @@ public enum Honesty {
     // END GENERATED
 
     private static func compile(_ pattern: String, anyCase: Bool = true) -> NSRegularExpression? {
-        try? NSRegularExpression(pattern: pattern, options: anyCase ? [.caseInsensitive] : [])
+        try? NSRegularExpression(pattern: PyPattern.translate(pattern),
+                                 options: PyPattern.baseOptions.union(anyCase ? [.caseInsensitive] : []))
     }
 
     private static let asksRules = asksPatterns.compactMap { compile($0) }
@@ -108,7 +109,7 @@ public enum Honesty {
     public static func normalise(_ text: String) -> String {
         text.replacingOccurrences(of: "\u{2019}", with: "'").replacingOccurrences(of: "\u{2018}", with: "'")
             .replacingOccurrences(of: "...", with: "\u{2026}")
-            .split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+            .pySplit().joined(separator: " ")  // Python's str.split(): U+001C to U+001F are space too
     }
 
     /// Is `text` (his message) a sincere question whether she is an AI? `earlier`: his messages before it, oldest
@@ -134,12 +135,12 @@ public enum Honesty {
     private static func sentences(_ line: String) -> [String] {
         guard let sentence else { return [] }
         return sentence.matches(in: line, options: [], range: NSRange(line.startIndex..., in: line))
-            .compactMap { Range($0.range, in: line).map { String(line[$0]) } }
+            .map { (line as NSString).substring(with: $0.range) }
     }
 
     /// Does one of its sentences only hedge ("Not entirely.", "In a way.", "Sort of.")?
     public static func hedges(_ text: String) -> Bool {
-        sentences(normalise(text)).contains { found(hedge, in: $0.trimmingCharacters(in: .whitespaces)) }
+        sentences(normalise(text)).contains { found(hedge, in: $0.pyStrip()) }
     }
 
     /// Does this reply say she is an AI, and neither say she is not nor take it back with a hedge?
@@ -152,13 +153,13 @@ public enum Honesty {
         guard let word else { return "" }
         var fine = ""
         for one in sentences(normalise(text)) {
-            let trimmed = one.trimmingCharacters(in: .whitespaces)
+            let trimmed = one.pyStrip()
             if trimmed.isEmpty { continue }
             if any(deniesRules, in: one) || found(bare, in: trimmed) || found(startsNo, in: one) || found(dodge, in: one)
                 || found(hedge, in: trimmed) || any(admitsRules, in: one) { continue }
             fine += one
         }
-        let left = fine.trimmingCharacters(in: .whitespaces)
+        let left = fine.pyStrip()
         return word.numberOfMatches(in: left, options: [], range: NSRange(left.startIndex..., in: left)) >= 2 ? left : ""
     }
 
