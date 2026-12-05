@@ -387,6 +387,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-376 RUN.md runs linux and proxy now; app follows proxy
   - D-377 The grammar sampler runs first in the llama.cpp chain, so one JSON object is the only possible reply
   - D-378 Cross-turn KV reuse by LCP, off by default, falling back to the prefix restore
+  - D-379 phone-mind leaves ModelDownloads.swift to the lead instead of fixing the compile error
+  - D-380 Linux parity job prints logit gaps to its log and fails on swift test failure
+  - D-381 tools/mind/buildllamalinux.sh passes one compiler family (clang and clang++ when both exist) to…
+  - D-382 Proxy job runs MindBench chat (reuse off, then on) in place of the speed runs
+- `findings/apps.md`: 34 findings
   - D-379 Crisis verdict on the iPhone: one TurnVerdicts type in AmikaCore, tested on Linux with a gate
   - D-380 Linux parity job prints logit gaps to its log and fails on swift test failure
   - D-381 Cross-turn KV reuse on gemma is judged by the user's eval bars with reuse on vs off, not by bit-identical greedy replies
@@ -491,6 +496,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
 - `findings/build.md`: 108 findings
+- `findings/build.md`: 89 findings
+- `findings/build.md`: 87 findings
+- `findings/build.md`: 90 findings
 - `findings/build.md`: 94 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
