@@ -107,3 +107,8 @@ Merging origin/claude/v15-phone-mind into claude/v15-phone-pocket conflicts in A
 After `git merge-file --union` of memory/decisions.md on the merge with claude/epic-brown-wgr4lg, the file has two `## D-326` headings: one for 'Delete All stops a running pocket day and clears it from memory' and one for 'iPhone Settings is a root list of 7 groups'. The note ids need renumbering before the notes are pushed.
 
 <!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L1090 tool"],"by":["claude-code"]} -->
+
+## F-merge-21 Merging crisis-reach into claude/v15-phone-ship conflicted in four memory files; markers were removed keeping both sides
+Merging origin/claude/v15-crisis-reach (b944788) into claude/v15-phone-ship conflicted in memory/ARCHIVE.md, memory/STATE.md, memory/decisions.md and memory/findings/build.md. The agent removed the conflict markers keeping both sides (commit ce62d53, [skip ci]). Check the memory files after such a merge.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L875 tool","5e21f526:L878 tool","5e21f526:L885 agent"],"by":["claude-code"]} -->
