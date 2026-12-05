@@ -23,6 +23,7 @@ final class RecordingMindEngine: MindEngine, @unchecked Sendable {
     var onReplyStarted: (@Sendable () -> Void)?
 
     var calls: [Call] { lock.lock(); defer { lock.unlock() }; return _calls }
+    var residentBytes: Int64? { loaded == nil ? nil : 2_900_000_000 }
     var loaded: MindCompute? { lock.lock(); defer { lock.unlock() }; return _loaded }
 
     private func record(_ c: Call) { lock.lock(); _calls.append(c); lock.unlock() }
@@ -71,6 +72,26 @@ final class TestClock: @unchecked Sendable {
 @Suite("Her mind's governor: GPU in front, CPU behind, no Metal after resign-active")
 struct MindGovernorTests {
     let request = MindRequest(messages: [MindMessage(role: "user", content: "hi")], prefixCount: 0, sampling: .greedy())
+
+    @Test func phonePocketsCallsLoadLeaveTheGPUAndSayWhatTheyHold() throws {
+        let engine = RecordingMindEngine()
+        let mind = MindGovernor(engine: engine)
+        #expect(mind.availableCompute == [.gpu, .cpu])
+        #expect(MindGovernor(engine: RecordingMindEngine(), policy: MindPolicy(gpuAvailable: false)).availableCompute == [.cpu])
+        #expect(mind.residentBytes == nil && mind.loadedCompute == nil)
+        #expect(try mind.load(.gpu, threads: 3) == .gpu)
+        #expect(mind.loadedCompute == .gpu && mind.residentBytes == 2_900_000_000)
+        #expect(try mind.load(.gpu, threads: 3) == .gpu)  // already loaded: nothing again
+        #expect(engine.calls == [.load(.gpu, 3)])
+        mind.leaveGPU()
+        #expect(mind.loadedCompute == nil)
+        // In the background the GPU is not hers: asked for it, she loads on the CPU.
+        #expect(try mind.load(.gpu, threads: 2) == .cpu)
+        #expect(engine.calls == [.load(.gpu, 3), .unload, .load(.cpu, 2)])
+        mind.appDidBecomeActive()
+        mind.setThermal(.serious)
+        #expect(try mind.load(.gpu, threads: 2) == .cpu)  // hot: still the CPU
+    }
 
     @Test func policyUsesTheGPUOnlyWhenActiveAvailableAndCool() {
         let p = MindPolicy()

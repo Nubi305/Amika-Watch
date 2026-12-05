@@ -198,6 +198,40 @@ public final class MindGovernor: @unchecked Sendable {
         cond.unlock()
     }
 
+    /// The backends this phone gives her: the GPU (Metal) when the policy says it exists, and always the CPU.
+    public var availableCompute: [MindCompute] { policy.gpuAvailable ? [.gpu, .cpu] : [.cpu] }
+
+    /// What the engine is loaded on now (nil: not loaded).
+    public var loadedCompute: MindCompute? { cond.lock(); defer { cond.unlock() }; return engine.loaded }
+
+    /// What the loaded model holds in memory (weights, KV, compute buffers); nil when not loaded.
+    public var residentBytes: Int64? { cond.lock(); defer { cond.unlock() }; return engine.loaded == nil ? nil : engine.residentBytes }
+
+    /// Load ahead of a Talk (phone-pocket's warm-up), with `threads` CPU threads. The GPU only while the app is
+    /// active, the GPU exists and the phone is not hot: otherwise the CPU. Waits for a running reply to end. Returns
+    /// what it loaded on. Her prefix state is read at the first reply (tens of milliseconds), not here.
+    @discardableResult
+    public func load(_ wanted: MindCompute, threads: Int) throws -> MindCompute {
+        cond.lock()
+        while busy || resigning { cond.wait() }
+        defer { cond.unlock() }
+        let allowed = policy.compute(appActive: appActive, thermal: thermal)
+        let compute: MindCompute = wanted == .gpu && allowed == .gpu ? .gpu : .cpu
+        if engine.loaded != compute {
+            if engine.loaded != nil {
+                engine.unload()
+                _stats.unloads += 1
+            }
+            try engine.load(compute: compute, threads: max(1, threads))
+            _stats.loads.append(compute)
+        }
+        lastUse = clock()
+        return compute
+    }
+
+    /// Resign-active by another name (phone-pocket's leaveGPU): no GPU work of hers when it returns.
+    public func leaveGPU() { appWillResignActive() }
+
     /// UIApplication.didBecomeActiveNotification: the GPU may be used again from the next reply.
     public func appDidBecomeActive() {
         cond.lock(); appActive = true; cond.unlock()

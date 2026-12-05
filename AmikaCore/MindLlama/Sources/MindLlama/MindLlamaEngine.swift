@@ -29,6 +29,8 @@ public struct MindLlamaConfig: Sendable {
     public var cpuRepack: Bool
     /// Keep every cell of the sliding-window layers (llama.cpp's swa_full): more KV memory.
     public var swaFull: Bool = false
+    /// How her messages become text (MindChatTemplate): Ollama's gemma3 template unless told otherwise.
+    public var chatTemplate: MindChatTemplate = .ollamaGemma3
 
     public init(modelPath: String, modelSHA256: String, stateFolder: URL?, contextTokens: Int32 = 4096,
                 batchTokens: Int32 = 512, engineTag: String = MindLlamaConfig.llamaBuild, cpuRepack: Bool = false) {
@@ -127,9 +129,10 @@ public final class MindLlamaVocab: @unchecked Sendable {
         if let ownedModel { llama_model_free(ownedModel) }
     }
 
-    /// Her messages as the model reads them: the GGUF's chat template (llama.cpp's built-in rendering of it), and
-    /// the opening of her reply when `addAssistant`.
-    public func render(_ messages: [MindMessage], addAssistant: Bool) throws -> String {
+    /// Her messages as the model reads them, her reply opened when `addAssistant`: Ollama's gemma3 template by
+    /// default (token parity with the eval), or the GGUF's own as llama.cpp renders it.
+    public func render(_ messages: [MindMessage], addAssistant: Bool, template format: MindChatTemplate = .ollamaGemma3) throws -> String {
+        if format == .ollamaGemma3 { return MindChatTemplate.ollamaGemma3(messages, openReply: addAssistant) }
         let roles = messages.map { strdup($0.role) }
         let contents = messages.map { strdup($0.content) }
         defer { (roles + contents).forEach { free($0) } }
@@ -188,6 +191,8 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
     public private(set) var lastPrefixUse: MindPrefixUse = .none
     /// The static budget of the loaded model: weights (llama_model_size), KV and compute (llama.cpp's own log).
     public private(set) var budget: MindBudget?
+    /// The loaded model's static budget in bytes (weights mmapped, KV, compute buffers); nil when not loaded.
+    public var residentBytes: Int64? { loaded == nil ? nil : budget?.totalBytes }
     /// Seconds the last prefix restore took (reading the state file).
     public private(set) var lastRestoreSeconds: Double = 0
     /// Bytes of the prefix state file.
@@ -301,7 +306,7 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         defer { abortFlag.clear() }
         guard let ctx = context, let vocab else { throw MindError.modelMissing(config.modelPath) }
         let started = Date()
-        let prompt = vocab.tokenize(try vocab.render(request.messages, addAssistant: true))
+        let prompt = vocab.tokenize(try vocab.render(request.messages, addAssistant: true, template: config.chatTemplate))
         if prompt.count + 1 > Int(config.contextTokens) {
             throw MindError.tooLong(tokens: prompt.count, context: Int(config.contextTokens))
         }
@@ -393,7 +398,7 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
     private func tokens(ofPrefix messages: [MindMessage], vocab: MindLlamaVocab) throws -> [Int32] {
         guard !messages.isEmpty else { return [] }
         if let memo = prefixMemo, memo.messages == messages { return memo.tokens }
-        let tokens = vocab.tokenize(try vocab.render(messages, addAssistant: false))
+        let tokens = vocab.tokenize(try vocab.render(messages, addAssistant: false, template: config.chatTemplate))
         prefixMemo = (messages, tokens)
         return tokens
     }

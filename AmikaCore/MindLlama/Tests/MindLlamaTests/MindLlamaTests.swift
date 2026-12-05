@@ -74,7 +74,7 @@ struct MindLlamaTokenTests {
             let ours = vocab.tokenize(rendered + theirs.response)
             let theirIds = ollama.prefix_ids + theirs.ids_after_prefix
             if ours == theirIds { sameIds += 1 }
-            #expect(textMatches, "call \(turn.call): the GGUF's template renders other text than Ollama's")
+            #expect(textMatches, "call \(turn.call): our gemma3 rendering is not Ollama's")
             #expect(ours == theirIds, "call \(turn.call): \(ours.count) ids, Ollama \(theirIds.count)")
         }
         #expect(sameText == 50 && sameIds == 50)
@@ -96,12 +96,21 @@ struct MindLlamaTokenTests {
         let vocab = try MindLlamaVocab(vocabOnlyFrom: TestModels.gemmaVocab)
         let text = try vocab.render([MindMessage(role: "system", content: "Be brief."), MindMessage(role: "user", content: "Hi"),
                                      MindMessage(role: "assistant", content: "Hey."), MindMessage(role: "user", content: "Again")],
-                                    addAssistant: true)
+                                    addAssistant: true, template: .gguf)
         #expect(text == "<start_of_turn>user\nBe brief.\n\nHi<end_of_turn>\n<start_of_turn>model\nHey.<end_of_turn>\n<start_of_turn>user\nAgain<end_of_turn>\n<start_of_turn>model\n")
         let ids = vocab.tokenize(text)
         #expect(ids.first == 2)  // <bos>, added once
         #expect(ids.filter { $0 == 2 }.count == 1)
         #expect(ids[1] == 105)   // <start_of_turn> read as itself
+    }
+
+    @Test func ollamaTemplateIsTheDefaultAndKeepsTheSystemTurn() throws {
+        let vocab = try MindLlamaVocab(vocabOnlyFrom: TestModels.gemmaVocab)
+        let text = try vocab.render([MindMessage(role: "system", content: "Be brief."), MindMessage(role: "user", content: "Hi")],
+                                    addAssistant: true)
+        #expect(text == "<start_of_turn>user\nBe brief.<end_of_turn>\n<start_of_turn>user\nHi<end_of_turn>\n<start_of_turn>model\n")
+        let ids = vocab.tokenize(text)
+        #expect(ids.first == 2 && ids.filter { $0 == 2 }.count == 1 && ids[1] == 105)
     }
 }
 

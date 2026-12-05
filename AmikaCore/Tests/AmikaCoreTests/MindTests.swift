@@ -98,3 +98,26 @@ struct MindTests {
         #expect(compute == Int64(517.12 * 1_048_576))
     }
 }
+
+@Suite("Her prompt in Ollama's gemma3 template")
+struct MindChatTemplateTests {
+    let messages = [MindMessage(role: "system", content: "  Be kind.  "), MindMessage(role: "user", content: "Hi there"),
+                    MindMessage(role: "assistant", content: "Hello!"), MindMessage(role: "user", content: "How was the walk?")]
+
+    @Test func systemIsItsOwnTurnAndNothingIsTrimmed() {
+        let text = MindChatTemplate.ollamaGemma3(messages, openReply: true)
+        #expect(text == "<start_of_turn>user\n  Be kind.  <end_of_turn>\n<start_of_turn>user\nHi there<end_of_turn>\n"
+            + "<start_of_turn>model\nHello!<end_of_turn>\n<start_of_turn>user\nHow was the walk?<end_of_turn>\n<start_of_turn>model\n")
+    }
+
+    @Test func aLastReplyOfHersStaysOpen() {
+        let text = MindChatTemplate.ollamaGemma3(Array(messages.prefix(3)), openReply: true)
+        #expect(text.hasSuffix("<start_of_turn>model\nHello!"))
+    }
+
+    @Test func thePrefixIsATextPrefixOfTheTurn() {
+        let prefix = MindChatTemplate.ollamaGemma3(Array(messages.prefix(3)), openReply: false)
+        #expect(MindChatTemplate.ollamaGemma3(messages, openReply: true).hasPrefix(prefix))
+        #expect(prefix.hasSuffix("Hello!<end_of_turn>\n"))
+    }
+}

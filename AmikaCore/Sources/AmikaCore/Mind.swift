@@ -147,4 +147,10 @@ public protocol MindEngine: AnyObject, Sendable {
     func cancel()
     /// One reply. `onToken` gets each piece of text; returning false stops the reply.
     func reply(_ request: MindRequest, onToken: (String) -> Bool) throws -> (MindCounts, MindStop)
+    /// What the loaded model holds in memory (weights, KV cache, compute buffers), nil when not loaded or unknown.
+    var residentBytes: Int64? { get }
+}
+
+public extension MindEngine {
+    var residentBytes: Int64? { nil }
 }

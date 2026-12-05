@@ -14,7 +14,8 @@ name: Mind
 on:
   push:
     branches: ["claude/v15-phone-mind"]
-    paths: ["docs/mind/RUN.md"]
+    paths: ["docs/mind/**"]
+  workflow_dispatch: {}   # after the merge, by hand only (the push filter names this branch)
 
 concurrency:
   group: mind-${{ github.ref }}
