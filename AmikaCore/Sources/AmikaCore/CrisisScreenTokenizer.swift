@@ -171,6 +171,54 @@ public struct CrisisScreenTokenizer: Sendable {
         return starts.map { wrap(Array(all[$0..<$0 + size]), maxTokens: maxTokens) }
     }
 
+    /// `windows(prepare(text))`, without passing over a long paste's middle: `prepare` and `basic` split on white
+    /// space and change nothing across it, so a chunk of `text` cut at white space reads as those words of the whole.
+    /// The head chunk and the tail chunk grow (from `chunk` scalars) until they hold the first window and the newest
+    /// ones; chunks that would meet mean the text is read whole. Same windows (the tests check it on made-up texts).
+    func screenWindows(_ text: String, maxTokens: Int = CrisisScreenTokenizer.maxTokens, chunk: Int = 8192) -> [[Int32]] {
+        let size = max(maxTokens - 2, 1), step = max(size / 2, 1)
+        let newest = size + (Self.maxWindows - 2) * step
+        let scalars = text.unicodeScalars
+        let n = scalars.count
+        var k = chunk
+        while 2 * k < n {
+            let headEnd = scalars.index(scalars.startIndex, offsetBy: k)
+            let tailStart = scalars.index(scalars.endIndex, offsetBy: -k)
+            if let cut = scalars[..<headEnd].lastIndex(where: Self.isSpace),
+               let from = scalars[tailStart...].firstIndex(where: Self.isSpace) {
+                let front = pieces(Self.prepare(String(scalars[..<cut])), limit: size)
+                let words = basic(Self.prepare(String(scalars[from...])))
+                var back: [[Int32]] = [], held = 0, j = words.count
+                while j > 0 && held < newest {
+                    j -= 1
+                    back.append(wordPieces(words[j]))
+                    held += back[back.count - 1].count
+                }
+                if front.count >= size && held >= newest {
+                    let tail = Array(back.reversed().joined())
+                    return [wrap(Array(front.prefix(size)), maxTokens: maxTokens)]
+                        + Self.newestStarts(tail.count, size, step).map { wrap(Array(tail[$0..<$0 + size]), maxTokens: maxTokens) }
+                }
+            }
+            k *= 2
+        }
+        return windows(Self.prepare(text), maxTokens: maxTokens)
+    }
+
+    /// `pieces(prepare(text), limit:).count`, from a head chunk cut at white space while that settles it.
+    func pieceCount(_ text: String, limit: Int, chunk: Int = 4096) -> Int {
+        let scalars = text.unicodeScalars
+        var k = chunk
+        while k < scalars.count {
+            if let cut = scalars[..<scalars.index(scalars.startIndex, offsetBy: k)].lastIndex(where: Self.isSpace) {
+                let count = pieces(Self.prepare(String(scalars[..<cut])), limit: limit).count
+                if count > limit { return count }
+            }
+            k *= 2
+        }
+        return pieces(Self.prepare(text), limit: limit).count
+    }
+
     /// The starts of the newest maxWindows - 1 windows of n pieces, half over each other, the last ending at n.
     static func newestStarts(_ n: Int, _ size: Int, _ step: Int) -> [Int] {
         (0...(maxWindows - 2)).reversed().map { n - size - step * $0 }

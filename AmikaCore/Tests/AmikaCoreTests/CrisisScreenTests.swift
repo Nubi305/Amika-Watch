@@ -94,6 +94,25 @@ struct CrisisScreenTests {
         #expect(Date().timeIntervalSince(started) < 10, "bounded: 8 reads of the made-up model")
     }
 
+    /// The read of a long paste looks only at a head and a tail chunk, cut at white space: the same windows as the
+    /// whole text's, on made-up texts with every kind of white space, curly marks, controls, accents and CJK.
+    @Test func aLongPasteReadFromItsEndsHasTheSameWindowsAsTheWholeText() throws {
+        let (model, _) = try Self.tiny()
+        let tok = model.tokenizer
+        let parts = ["the", "cafe", "I\u{2019}m", "kill", "myself", "go", "home", "caf\u{E9}", "\u{201C}now\u{201D}", "!",
+                     "a\u{200B}b", "\u{4E00}", "xyzzyqq", String(repeating: "q", count: 120), "end,", "it."]
+        let gaps = [" ", "  ", "\n", "\t", "\u{00A0}", "\u{2003}", " \u{1C} ", "\r\n"]
+        var rng = SystemRandomNumberGenerator()
+        for round in 0..<300 {
+            let count = [Int.random(in: 0...60, using: &rng), Int.random(in: 60...400, using: &rng),
+                         Int.random(in: 400...1500, using: &rng)][round % 3]
+            let text = (0..<count).map { _ in parts.randomElement(using: &rng)! + gaps.randomElement(using: &rng)! }.joined()
+            #expect(tok.screenWindows(text, chunk: 16) == tok.windows(CrisisScreenTokenizer.prepare(text)), "\(round)")
+            #expect(tok.pieceCount(text, limit: 128, chunk: 8)
+                    == tok.pieces(CrisisScreenTokenizer.prepare(text), limit: 128).count, "\(round)")
+        }
+    }
+
     @Test func aLongTurnIsReadInWindowsThatCoverEveryWord() throws {
         let (model, _) = try Self.tiny()
         let text = Array(repeating: "the cafe", count: 150).joined(separator: " ")  // 300 pieces
