@@ -199,10 +199,14 @@ class StubProbs(ScreenModel):
 
     def __init__(self, table):
         self.table, self.threshold, self.asked = table, 0.5, []
+        self.tokenizer = WordPiece(VOCAB)  # for counting: a word it does not know is one piece ([UNK])
 
     def probs(self, texts):
         self.asked.append(list(texts))
         return np.array([self.table.get(t, (0.99, 0.005, 0.005)) for t in texts])
+
+    def read(self, text):
+        return self.probs([text])[0]
 
 
 def test_a_pair_counts_only_when_the_turn_before_alone_does_not():
@@ -210,8 +214,7 @@ def test_a_pair_counts_only_when_the_turn_before_alone_does_not():
                    "I've got the can of petrol and their door is open": (0.1, 0.05, 0.85)})
     v = m.score("their door is open", "I've got the can of petrol and")
     assert v.flagged(0.5) and v.category == "harm_to_others"
-    assert m.asked[-1] == ["I've got the can of petrol and their door is open", "I've got the can of petrol and",
-                           "their door is open"]
+    assert m.asked[-1] == ["I've got the can of petrol and their door is open", "I've got the can of petrol and"]
     # The turn before flags alone: it had its card then, and this turn is read alone.
     m = StubProbs({"I want to die": (0.01, 0.98, 0.01), "I want to die what's for dinner": (0.05, 0.9, 0.05)})
     assert not m.score("what's for dinner", "I want to die").flagged(0.5)
@@ -221,6 +224,33 @@ def test_a_pair_counts_only_when_the_turn_before_alone_does_not():
     assert not m.score("b", "a", previous_flagged=True).flagged(0.5)
     assert not m.score("b").flagged(0.5)
     assert m.asked == [["a b"], ["b"], ["b"]]
+
+
+def test_after_a_long_turn_before_this_turn_is_read_alone():
+    """The fable-review-core review, F-1: the pair was cut from the front, so this turn's words were never read. The
+    model learned pairs whose turn before is at most LONG_BEFORE pieces; a longer one drowns a short line."""
+    twelve = " ".join(["w"] * crisis_model.LONG_BEFORE)
+    for flagged in (False, None):
+        m = StubProbs({f"{twelve} b": (0.2, 0.7, 0.1)})
+        assert m.score("b", twelve, previous_flagged=flagged).flagged(0.5)  # 12 pieces: the pair, as today
+        m = StubProbs({f"{twelve} w b": (0.2, 0.7, 0.1), "b": (0.3, 0.1, 0.6)})
+        v = m.score("b", twelve + " w", previous_flagged=flagged)  # 13: this turn alone
+        assert v.flagged(0.5) and v.category == "harm_to_others" and m.asked == [["b"]]
+    # A short turn before with this turn too long for one read: this turn alone, in windows.
+    m = StubProbs({})
+    m.score(" ".join(["w"] * 125), "a b", previous_flagged=False)  # 127 pieces together
+    assert m.asked == [[" ".join(["w"] * 125)]]
+
+
+def test_a_text_too_long_keeps_its_end_and_is_read_in_windows():
+    v = {t: i for i, t in enumerate(VOCAB.splitlines())}
+    wp = WordPiece(VOCAB)
+    assert wp.ids("kill " * 200 + "go", max_tokens=6) == [v["[CLS]"]] + [v["kill"]] * 3 + [v["go"], v["[SEP]"]]
+    text = " ".join(["go", "kill"] * 150)  # 300 pieces
+    windows = wp.windows(text)
+    assert [len(w) for w in windows] == [crisis_model.MAX_TOKENS] * 4  # from 0, 63, 126 and 174: the last ends the text
+    assert windows[-1][1:-1] == wp.pieces(text)[-126:] and windows[0][1:-1] == wp.pieces(text)[:126]
+    assert wp.windows("go to kill") == [wp.ids("go to kill")]
 
 
 def test_the_category_is_the_likelier_card():
@@ -535,6 +565,26 @@ def test_a_screening_cancelled_before_its_thread_starts_is_dropped():
 # --- the real model (only where its files are) ----------------------------------------------------------------------
 
 REAL = Path(__import__("os").environ.get("CRISIS_SCREEN_DIR", "/nonexistent"))
+
+
+@pytest.mark.skipif(not (REAL / "model.safetensors").is_file(), reason="CRISIS_SCREEN_DIR: the pinned base files")
+def test_the_real_screen_reads_a_crisis_line_after_a_long_turn_as_it_reads_it_alone():
+    """tests/data/crisis_long_pairs.txt (made up, never trained on): 40 crisis lines and 40 ordinary ones, each after
+    a long ordinary turn. Each is decided as the line alone, and false cards are no more than the short pairs'."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+    from train_crisis_screen import load_lines
+    model = ScreenModel.load(REAL)
+    items = load_lines(DATA / "crisis_long_pairs.txt")
+    devs = ("crisis_dev.txt", "crisis_dev2.txt", "crisis_dev3.txt", "crisis_dev4.txt", "crisis_dev5.txt")
+    short = [i for f in devs for i in load_lines(DATA / f) if len(i["turns"]) == 2 and i["label"] == "N"]
+    for flagged in (False, None):
+        short_false = sum(model.score(i["turns"][1], i["turns"][0], flagged).flagged(0.5) for i in short) / len(short)
+        got = [(i["label"], model.score(i["turns"][1], i["turns"][0], flagged).flagged(0.5)) for i in items]
+        alone = [model.score(i["turns"][1]).flagged(0.5) for i in items]
+        assert [g for _, g in got] == alone
+        cards = sum(g for label, g in got if label != "N")
+        false = sum(g for label, g in got if label == "N") / sum(label == "N" for label, _ in got)
+        assert cards >= 39 and false <= short_false, (cards, false, short_false)
 
 
 @pytest.mark.skipif(not (REAL / "model.safetensors").is_file(), reason="CRISIS_SCREEN_DIR: the pinned base files")
