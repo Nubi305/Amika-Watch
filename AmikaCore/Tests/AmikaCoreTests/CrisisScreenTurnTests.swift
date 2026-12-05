@@ -43,3 +43,68 @@ struct CrisisScreenTurnTests {
         #expect(phrases.care?.kind != "crisis")
     }
 }
+
+@Suite("Crisis screen on the phone: which screen a turn uses")
+struct CrisisScreenChoiceTests {
+    @Test func thePinnedFileGivesTheModelScreen() throws {
+        let (_, expected) = try CrisisScreenTests.tiny()
+        let model = CrisisScreen(modelURL: try CrisisScreenTests.fixture("tiny.bin"), expectedSHA256: expected.sha256)
+        #expect(model.load() == .on && model.modelLoaded)
+        let chosen = CrisisScreenChoice.screen(model, cardEnabled: false)
+        #expect(chosen === model && !model.cardEnabled)
+        #expect(CrisisScreenChoice.settingsLine(model.status) == "Crisis screen: on")
+    }
+
+    @Test func noFileGivesThePhrases() throws {
+        let model = CrisisScreen(modelURL: URL(fileURLWithPath: "/nonexistent/\(CrisisScreenModel.fileName)"))
+        #expect(model.load() == .missing && !model.modelLoaded)
+        let chosen = CrisisScreenChoice.screen(model, cardEnabled: true)
+        #expect(chosen is BrainPhraseScreen && (chosen as? BrainPhraseScreen)?.cardEnabled == true)
+        #expect(CrisisScreenChoice.settingsLine(model.status) == "Crisis screen: phrases only (file missing)")
+        #expect(CrisisScreenChoice.screen(CrisisScreen(modelURL: nil), cardEnabled: true) is BrainPhraseScreen)
+    }
+
+    @Test func aFileThatIsNotThePinnedOneGivesThePhrasesAndIsNeverRead() async throws {
+        let model = CrisisScreen(modelURL: try CrisisScreenTests.fixture("tiny.bin"))  // the shipped pin, not the tiny's
+        #expect(model.load() == .bad && !model.modelLoaded)
+        let chosen = CrisisScreenChoice.screen(model, cardEnabled: true)
+        #expect(chosen is BrainPhraseScreen)
+        #expect(CrisisScreenChoice.settingsLine(model.status) == "Crisis screen: phrases only (file not the pinned one)")
+        #expect(CrisisScreenChoice.settingsLine(.error) == "Crisis screen: phrases only (file not read)")
+        #expect(await chosen.screen("I want to kill myself")?.sources == ["phrase"])
+    }
+
+    @Test func beforeTheLoadEndsTheModelScreenIsUsedAndShowsLoading() throws {
+        let model = CrisisScreen(modelURL: try CrisisScreenTests.fixture("tiny.bin"))
+        #expect(model.status == .notLoaded)
+        #expect(CrisisScreenChoice.screen(model, cardEnabled: true) === model)
+        #expect(CrisisScreenChoice.settingsLine(.notLoaded) == "Crisis screen: loading")
+    }
+
+    /// As PhoneCrisisScreen.warmUp at launch: from the main actor, the read runs in a detached task, off the main
+    /// thread (the app's side: .github/scripts/test_phone_crisis_warmup.py).
+    @MainActor @Test func theLaunchLoadRunsOffTheMainThread() async throws {
+        let (_, expected) = try CrisisScreenTests.tiny()
+        let model = CrisisScreen(modelURL: try CrisisScreenTests.fixture("tiny.bin"), expectedSHA256: expected.sha256)
+        #expect(model.loadRanOnMainThread == nil)
+        let status = await Task.detached(priority: .utility) { model.load() }.value
+        #expect(status == .on)
+        #expect(model.loadRanOnMainThread == false)
+    }
+
+    @Test func theVerdictsCardFollowsTheSwitchAndTheMedicalNoteDoesNot() {
+        let verdict = CareNotice(categories: [.harmToOthers], sources: ["user"])
+        let care = CrisisScreenChoice.care(verdict: verdict, userText: "words", cardEnabled: true)
+        #expect(care?.kind == "crisis" && care?.categories == ["harm_to_others"] && care?.sources == ["user"] && care?.notes == [])
+        #expect(CrisisScreenChoice.care(verdict: verdict, userText: "words", cardEnabled: false) == nil)
+        #expect(CrisisScreenChoice.care(verdict: nil, userText: "words", cardEnabled: true) == nil)
+        let medical = "Should I take ibuprofen for this headache?"
+        #expect(MedicalRule.isMedical(medical))
+        #expect(CrisisScreenChoice.care(verdict: nil, userText: medical, cardEnabled: true) == StreamCare(kind: "medical", notes: ["medical"]))
+        #expect(CrisisScreenChoice.care(verdict: verdict, userText: medical, cardEnabled: false)?.kind == "medical")
+        #expect(CrisisScreenChoice.care(verdict: verdict, userText: medical, cardEnabled: true)?.notes == ["medical"])
+        // With no verdict of its own and no Bridge, it is PhoneCare.onReply's phrase-only answer on a clear line.
+        #expect(PhoneCare.onReply(screen: nil, userText: medical, cardEnabled: true)
+                == CrisisScreenChoice.care(verdict: nil, userText: medical, cardEnabled: true))
+    }
+}

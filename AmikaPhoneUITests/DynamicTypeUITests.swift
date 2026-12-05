@@ -141,6 +141,10 @@ final class DynamicTypeUITests: XCTestCase {
         } catch {
             XCTFail("\(screen): text-clipped audit could not run at accessibilityXXXL: \(error)")
         }
+        // Lead run 47514814572: Settings' root list, scrolled to its last row, gave one 'Text clipped' with no element
+        // (label '', frame zero) and nothing else to read. Any clip now leaves what was on screen, frames and a
+        // full-resolution shot, so the text can be named from the log (D-230's evidence, for this test).
+        if !clipped.items.isEmpty { add(AuditRules.onScreen(app, prefix: "DT", screen: "\(screen)-\(place)")) }
         for text in clipped.items { XCTFail("\(screen): text clipped at accessibilityXXXL (\(place)): '\(text)'") }
     }
 

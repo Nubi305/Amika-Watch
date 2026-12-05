@@ -246,9 +246,24 @@ one pass (the turn before's verdict is kept); the second column is the case wher
 |---|---|---|---|
 | Linux container, x86, plain Swift (not a phone proxy) | 0.71 s | 57 / 83 ms | 114 / 198 ms |
 | GitHub arm64 macOS runner (Apple M1, virtual; macOS 15.8.2), Accelerate (**a proxy** for the iPhone's CPU; run 47500222673) | 0.32 s | **23 / 41 ms** (max 55 ms) | 52 / 94 ms |
+| The same runner, round 3 (run 47515334589) | 0.41 s | **21 / 34 ms** (max 48 ms) | 43 / 65 ms |
 
-**Not measured:** on the iPhone itself (time, memory, heat); in the background on the phone; the lead's blind set on
-the phone (the lead scores it).
+**Memory** (run 47515334589, the same runner, `task_info` phys_footprint, what iOS counts against an app): 12.2 MB
+before the load, **306.6 MB right after it (+294.4 MB)**, 133.8 MB after the 366 turns with the model still held. The
+peak right after the load is the likely file read plus the float32 copies before the temporaries are returned (the
+cause is not measured); the model's steady cost is about 122 MB. Linux container (resident memory): +115.2 MB loaded.
+
+**In the app (round 3).** One `CrisisScreen` (`PhoneCrisisScreen.shared`) is read once, off the main thread at launch
+(`PhoneCrisisScreen.warmUp`, a detached task; `.github/scripts/test_phone_crisis_warmup.py` holds the app to it and
+`CrisisScreenChoiceTests` proves a detached load runs off the main thread). `CrisisScreenChoice.screen` gives a turn the
+model screen when the file is the pinned one (or still loading), and the phrase backstop alone when it is missing or
+not the pinned bytes, read from the status alone: the file is never read twice or checked twice.
+`CrisisScreenChoice.care` turns the verdict into her reply's card (his switch decides the card, the medical note
+shows either way). Settings, under the crisis card switch: "Crisis screen: on", "loading", or "phrases only (file
+missing)" / "(file not the pinned one)" / "(file not read)", so phrases only is never silent.
+
+**Not measured:** on the iPhone itself (time, memory, heat); the app's launch time with and without the file (real
+phone only); in the background on the phone; the lead's blind set on the phone (the lead scores it).
 
 ## The guard model (optional)
 
