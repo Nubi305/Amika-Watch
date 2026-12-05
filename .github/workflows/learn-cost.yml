@@ -35,6 +35,15 @@ jobs:
         run: tools/mind/fetch_test_models.sh full
       - name: LearnCost, release
         run: cd tools/learncost && swift build -c release 2>&1 | tail -5
+      - name: A barge-in during the learn call's prefill (round 6)
+        run: |
+          set -o pipefail
+          cd tools/learncost
+          .build/release/LearnCost --stop-latency --trials 10 \
+            --model ../../AmikaCore/MindLlama/.models/gemma-3-4b-it-Q4_K_M.gguf \
+            --sha 882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863 \
+            --persona ../../amika-brain/amika_brain/persona --threads "$(nproc)" \
+            2> "$RUNNER_TEMP/stoplat.log" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Her turns with and without the learn call
         run: |
           set -o pipefail
@@ -46,4 +55,4 @@ jobs:
             2> "$RUNNER_TEMP/learncost.log" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Engine log tail
         if: always()
-        run: tail -30 "$RUNNER_TEMP/learncost.log" || true
+        run: tail -30 "$RUNNER_TEMP/stoplat.log" "$RUNNER_TEMP/learncost.log" || true
