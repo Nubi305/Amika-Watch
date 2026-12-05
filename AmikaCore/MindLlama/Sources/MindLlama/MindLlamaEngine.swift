@@ -356,6 +356,9 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         if config.sideSequence && config.sideContextTokens > 0 {
             var sparams = cparams
             sparams.n_ctx = UInt32(config.sideContextTokens)
+            // Her batch size, so the learn call's words are the ones it writes today in her context (a smaller batch
+            // sums in another order: at 128 its JSON changed, while its compute buffer, reserved for a batch of
+            // outputs of gemma's 262K vocabulary, fell from 564 to 141 MB on Linux; F-phone-mind-80402).
             sparams.n_batch = UInt32(min(config.batchTokens, config.sideContextTokens))
             sparams.n_ubatch = sparams.n_batch
             sparams.n_seq_max = 1

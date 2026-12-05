@@ -47,17 +47,20 @@ def test_a_hair_over_the_bar_is_not_rounded_to_it():
     assert "bar peak RSS: 3163947008 / 3012100096 bytes = 1.0504x (bar 1.05x): NOT met" in lines
 
 
-def test_the_side_context_run_has_its_own_table_bars_and_reply_check():
+def test_the_side_context_run_is_held_to_todays_turns():
+    today = run([2414, 104, 106], 3_000)
     sized = run([78, 104, 106], 3_040, learn=True) | {"side_ctx": 512}
-    lines = mod.report(run([78, 104, 106], 3_000), run([78, 104, 106], 3_020), run([78, 104, 106], 3_200, learn=True), sized)
+    side = run([78, 104, 106], 3_020, hashes=["h0", "h1", "other"])  # a second sequence may reply differently
+    lines = mod.report(today, side, run([78, 104, 106], 3_200, learn=True), sized)
     assert "side context 512, learn call after each turn: n_ctx 4096, KV buffers 387973120 bytes, peak RSS 3040 bytes" in lines
     assert "side context: bar peak RSS: 3040 / 3000 bytes = 1.0133x (bar 1.05x): met" in lines
-    assert "side context: bar read tokens after a learn call equal no learn call: met" in lines
-    assert "side context: every reply the same as side's: yes" in lines
-    assert "| 2 | 104 | 5001 | 20000 | 171 | True | yes |" in lines
-    changed = run([78, 104, 106], 3_040, learn=True, hashes=["h0", "x", "h2"])
-    lines = mod.report(run([78, 104, 106], 3_000), run([78, 104, 106], 3_020), None, changed)
-    assert "side context: every reply the same as side's: NO, turns 2" in lines
+    assert "side context: bar read tokens after a learn call equal today's (turns 2 on): met" in lines
+    assert "side context: every reply the same as today's: yes" in lines
+    assert "| 2 | 104 | 104 | 5001 | 5001 | 20000 | 171 | True | yes |" in lines
+    changed = run([2414, 104, 99], 3_040, learn=True, hashes=["h0", "x", "h2"])
+    lines = mod.report(today, side, None, changed)
+    assert "side context: every reply the same as today's: NO, turns 2" in lines
+    assert "side context: bar read tokens after a learn call equal today's (turns 2 on): NOT met, turns 3" in lines
 
 
 def test_a_missing_side_context_run_is_not_measured():

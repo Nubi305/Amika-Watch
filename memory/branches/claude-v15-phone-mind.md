@@ -960,3 +960,13 @@ Mind run 47581414656 (proxy, M1 virtual, CPU 2 threads, gemma-3-4b Q4_K_M, 8 tur
 Why: Mind run 47581414656, proxy job
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-phone-mind-80402 Learn call in a side context of its own (Linux preview): her replies and reads equal today's, peak RSS 1.031x vs 1.040x
+Linux container preview (4 threads, not a CI run; scratchpad linuxprev), gemma-3-4b-it Q4_K_M, 8 chat turns, reuse on, learn call after each turn.
+- llama.cpp b13004 cannot size one sequence apart from another: unified KV sizes SWA as min(n_ctx, n_swa*n_seq_max + n_ubatch) cells (llama-kv-cache-iswa.cpp:73); split KV gives n_ctx/n_seq_max each (llama-context.cpp:397). gemma3 4B KV: 5 global x 4096 + 29 SWA x 1536 cells x 4 KiB = 266,338,304 B; two sequences unified: SWA 2560 cells = 387,973,120 B.
+- sideContextTokens 512 (learn call in its own context, hers left with one sequence): KV 337,641,472 B; every reply the same as today's (8/8 hashes) and the same tokens read from turn 2 on; peak RSS 3,022,532,608 / 2,930,937,856 = 1.0313x. Second sequence (unified): 1.0402x, and on Linux its replies differed from today's from turn 4 (on macOS run 47581414656 they did not).
+- The side context's compute buffer is declared at ~564 MB (llama.cpp reserves for a batch of 512 outputs of the 262K vocabulary); with a 128 batch it is ~141 MB and RSS 1.0277x, but the learn call's JSON changed (batch size changes the order of sums), so the side batch stays at hers (512).
+- Not measured: macOS runner (pending), the iPhone (Metal compute buffers, jetsam).
+Why: Linux preview here, 4 threads, gemma-3-4b Q4_K_M, 8 turns; not a run id (container)
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

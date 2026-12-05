@@ -6,7 +6,7 @@ today: reuse on, no side sequence, no learn call (today's engine with reuse). si
 call (the read-tokens baseline). side-learn: reuse on, side sequence, a learn call after each turn but the last.
 Bars: her next turn's read tokens with learn calls equal side's on every turn; peak RSS of side-learn within 5% of
 today's. side-ctx-learn (optional): the learn call in a small context of its own (--side-ctx N) instead of a
-second sequence, her context left with one; the same bars against side and today, and its replies against side's.
+second sequence, her context left with one, so its turns are held to today's: the same replies, the same tokens read.
 The ratio is printed to 4 places: 1.0504x is over 1.05x and is not shown as 1.050x. Proxy numbers (a GitHub macOS
 runner's CPU), not the phone. A missing file is said; its bars are not measured.
 """
@@ -51,20 +51,49 @@ def report(today: dict | None, side: dict | None, learn: dict | None, sized: dic
     out.extend(bars(today, side, learn))
     if sized_given or sized is not None:
         out.append("")
-        out.append("side context: the learn call in a context of its own")
-        out.append("| turn | read | first token ms | learn call ms | learn call read | in side context | same reply as side |")
-        out.append("|---|---|---|---|---|---|---|")
-        for y in (sized or {}).get("turns", []):
-            x = a.get(y["turn"])
-            same = "-" if x is None else ("yes" if x["reply_hash"] == y["reply_hash"] else "no")
-            out.append(f"| {y['turn']} | {y['read_tokens']} | {y['first_token_ms']} | {y.get('learn_ms', '-')} | "
-                       f"{y.get('learn_read', '-')} | {y.get('learn_side', '-')} | {same} |")
-        out.extend("side context: " + line for line in bars(today, side, sized))
-        if side and sized:
-            differ = [y["turn"] for x, y in zip(side["turns"], sized["turns"]) if x["reply_hash"] != y["reply_hash"]]
-            out.append("side context: every reply the same as side's: "
-                       + ("yes" if not differ and len(side["turns"]) == len(sized["turns"]) else
-                          "NO, turns " + ", ".join(map(str, differ))))
+        out.extend(sized_report(today, sized))
+    return out
+
+
+def sized_report(today: dict | None, sized: dict | None) -> list[str]:
+    """The side context leaves her context as today's (one sequence), so its turns are held to today's: the same
+    reply on every turn and the same tokens read from turn 2 on (today's turn 1 builds her prefix file, later runs
+    restore it). The second sequence is held to side's, as its context differs from today's (unified, a bigger
+    sliding-window cache), and its replies can differ from today's."""
+    out = ["side context: the learn call in a context of its own, her turns against today's",
+           "| turn | today: read | read | today: first token ms | first token ms | learn call ms | learn call read | in side context | same reply as today |",
+           "|---|---|---|---|---|---|---|---|---|"]
+    base = {t["turn"]: t for t in (today or {}).get("turns", [])}
+    cell = lambda r, k: "-" if r is None or k not in r else r[k]  # noqa: E731
+    for y in (sized or {}).get("turns", []):
+        x = base.get(y["turn"])
+        same = "-" if x is None else ("yes" if x["reply_hash"] == y["reply_hash"] else "no")
+        out.append(f"| {y['turn']} | {cell(x, 'read_tokens')} | {y['read_tokens']} | {cell(x, 'first_token_ms')} | "
+                   f"{y['first_token_ms']} | {cell(y, 'learn_ms')} | {cell(y, 'learn_read')} | {cell(y, 'learn_side')} | {same} |")
+    if today and sized and len(today["turns"]) == len(sized["turns"]):
+        pairs = list(zip(today["turns"], sized["turns"]))
+        differ = [y["turn"] for x, y in pairs[1:] if x["read_tokens"] != y["read_tokens"]]
+        out.append("side context: bar read tokens after a learn call equal today's (turns 2 on): "
+                   + ("met" if not differ else "NOT met, turns " + ", ".join(map(str, differ))))
+        changed = [y["turn"] for x, y in pairs if x["reply_hash"] != y["reply_hash"]]
+        out.append("side context: every reply the same as today's: "
+                   + ("yes" if not changed else "NO, turns " + ", ".join(map(str, changed))))
+        firsts = lambda d: [t["first_token_ms"] for t in d["turns"][1:]]  # noqa: E731
+        if firsts(today):
+            out.append(f"side context: first token, median of turns 2 on: today {statistics.median(firsts(today)):.0f} ms, "
+                       f"after a learn call {statistics.median(firsts(sized)):.0f} ms")
+        learns = [t["learn_ms"] for t in sized["turns"] if "learn_ms" in t]
+        if learns:
+            out.append(f"side context: learn call median {statistics.median(learns):.0f} ms over {len(learns)} calls, "
+                       f"in the side context {sum(1 for t in sized['turns'] if t.get('learn_side'))} of {len(learns)}")
+    else:
+        out.append("side context: bar read tokens after a learn call equal today's: not measured (a run did not finish)")
+    if today and sized:
+        ratio = sized["peak_rss_bytes"] / today["peak_rss_bytes"]
+        out.append(f"side context: bar peak RSS: {sized['peak_rss_bytes']} / {today['peak_rss_bytes']} bytes = {ratio:.4f}x "
+                   f"(bar 1.05x): {'met' if ratio <= 1.05 else 'NOT met'}")
+    else:
+        out.append("side context: bar peak RSS: not measured (a run did not finish)")
     return out
 
 
