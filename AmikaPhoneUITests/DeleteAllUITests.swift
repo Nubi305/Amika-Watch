@@ -70,12 +70,34 @@ final class DeleteAllUITests: XCTestCase {
         }
         XCTAssertTrue(shown, "the confirmation must be D-29 word for word")
         // CI run 46930279185: on the first launch after install the alert's field was not under the alert within 2 s
-        // (the second test found it). Look for it in the whole app, longer.
-        var field = alert.textFields.firstMatch
-        let deadline = Date().addingTimeInterval(10)
-        while !field.exists && Date() < deadline {
-            if app.textFields.firstMatch.exists { field = app.textFields.firstMatch; break }
-            Thread.sleep(forTimeInterval: 0.25)
+        // (the second test found it). Look for it in the whole app, longer. Scheduled lead run 47537418155: the first
+        // test of the class still found no field within 10 s (title and message were there), and passed on its retry.
+        // So 20 s, and if it is still missing, the alert's elements are printed, the alert is closed and asked for
+        // once more (as a missing alert is, above).
+        func findField(within seconds: TimeInterval) -> XCUIElement {
+            var field = app.alerts.firstMatch.textFields.firstMatch
+            let deadline = Date().addingTimeInterval(seconds)
+            while !field.exists && Date() < deadline {
+                if app.textFields.firstMatch.exists { field = app.textFields.firstMatch; break }
+                Thread.sleep(forTimeInterval: 0.25)
+            }
+            return field
+        }
+        var field = findField(within: 20)
+        if !field.exists {
+            let parts = alert.descendants(matching: .any).allElementsBoundByIndex.prefix(20)
+                .map { "\($0.elementType.rawValue):'\($0.label.prefix(30))'" }
+            print("AUDIT-DELETEALL no field 20 s after the alert: alert exists=\(alert.exists) parts=\(parts) keyboards=\(app.keyboards.count)")
+            let missed = XCTAttachment(screenshot: app.screenshot())
+            missed.name = "deleteall-no-field"
+            missed.lifetime = .keepAlways
+            add(missed)
+            if alert.buttons["Cancel"].exists { alert.buttons["Cancel"].tap() }
+            _ = button.waitForExistence(timeout: 5)
+            Thread.sleep(forTimeInterval: 1)
+            button.tap()
+            XCTAssertTrue(alert.waitForExistence(timeout: 15), "no alert when Delete All was tapped again")
+            field = findField(within: 20)
         }
         XCTAssertTrue(field.exists, "the alert must ask to type DELETE")
         // The alert's field takes the keyboard by itself; tap it only when no keyboard came. Tapping it anyway lost

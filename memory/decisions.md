@@ -2853,3 +2853,9 @@ When the crisis screen flags a turn and he stops her while she is writing, his m
 Why: fable-review-core round 3 (D-2, crisis, the lead's to decide): BrainTurn counts a turn stopped while she writes as nothi
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-414 PyPattern translates Python re syntax for ICU in PyRe, PyRegex and Honesty
+AmikaCore/Sources/AmikaCore/PyPattern.swift rewrites each Python pattern before NSRegularExpression: \w=[\p{L}\p{N}_], \W its complement, \b/\B as lookarounds on that class, \s=White_Space plus U+001C-U+001F, \Z=\z, (?P<..>), and [ & inside classes escaped; options add useUnixLineSeparators. Used by PyRe (BrainText), PyRegex (MemoryRules) and Honesty.compile. PyRegex.Match now slices by UTF-16 offset (a Python boundary can fall inside a grapheme; Range(_:in:)! crashed there). Honesty.normalise uses pySplit (Python str.split). Not applied: CrisisBackstop, MedicalRule, HandsReminder, AmikaPhoneTurnKit/Pieces.
+Why: One shared cause for C-5, B-8, B-10, B-11 (review fable-core): ICU's \w/\b/\s are not Python's
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

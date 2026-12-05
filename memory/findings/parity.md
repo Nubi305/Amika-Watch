@@ -1,39 +1,27 @@
 ---
-title: Notes from branch claude/v15-parity-guard
-type: branch-notes
-branch: claude/v15-parity-guard
+title: Parity
+type: findings
 ---
-# Notes from branch `claude/v15-parity-guard`
+# Parity
 
-New notes filed and saved on this branch (D-148): one entry per id, each added at the end. The home branch reads this file in at its next sync and never edits it; a note here that starts "Replaces D-x" takes D-x's place there.
-
-## D-1400 PyPattern translates Python re syntax for ICU in PyRe, PyRegex and Honesty
-AmikaCore/Sources/AmikaCore/PyPattern.swift rewrites each Python pattern before NSRegularExpression: \w=[\p{L}\p{N}_], \W its complement, \b/\B as lookarounds on that class, \s=White_Space plus U+001C-U+001F, \Z=\z, (?P<..>), and [ & inside classes escaped; options add useUnixLineSeparators. Used by PyRe (BrainText), PyRegex (MemoryRules) and Honesty.compile. PyRegex.Match now slices by UTF-16 offset (a Python boundary can fall inside a grapheme; Range(_:in:)! crashed there). Honesty.normalise uses pySplit (Python str.split). Not applied: CrisisBackstop, MedicalRule, HandsReminder, AmikaPhoneTurnKit/Pieces.
-Why: One shared cause for C-5, B-8, B-10, B-11 (review fable-core): ICU's \w/\b/\s are not Python's
-
-<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
-
-## F-parity-1400 Non-ASCII parity vectors: amika-brain/tools/record_parity.py and NonASCIIParityTests
+## F-parity-01 Non-ASCII parity vectors: amika-brain/tools/record_parity.py and NonASCIIParityTests
 amika-brain/tools/record_parity.py writes AmikaCore/Tests/AmikaCoreTests/Fixtures/parity_nonascii.json (about 18k made-up cases: crisis _fine and repair, gives_orders, honesty repair_text, opens_with_greeting/follow_up_moment, the learn parse as json.loads, datetime.fromisoformat) over 8 classes (zero-width, soft hyphen, connector U+203F, emoji FE0F/ZWJ, superscripts, combining, spacing marks, U+001C-1F). amika-brain/tests/test_parity_nonascii.py checks it is current; AmikaCore NonASCIIParityTests replays it: 0 differences on 2026-12-05 after PyPattern, PyJSON and the BrainClock.iso port. Python 3.13 json.loads accepts nesting to 9998; datetime.fromisoformat (C) refuses a trailing separator with no time.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
-## F-tests-1400 test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain still flakes under check_all load
-On 2026-12-05 (parity-guard, 2c2fa7d) check_all quick failed only in amika-brain pytest at tests/test_ollama.py:210 (assert any(line.startswith('persona read:') ...)); tests/test_ollama.py alone passed 3 of 3 right after, and the full amika-brain pytest passed earlier the same day (1116 passed). D-073's fix does not cover it under load.
-
-<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
-
-## F-parity-1401 CrisisBackstop.swift vs the Bridge's backstop.py on non-ASCII: 4,196 misses, 2,508 extra cards (baseline)
+## F-parity-02 CrisisBackstop.swift vs the Bridge's backstop.py on non-ASCII: 4,196 misses, 2,508 extra cards (baseline)
 On 2026-12-05 (claude/v15-parity-guard at 8b66b87, Linux ICU, Python 3.13), 75,570 made-up variants of the crisis_backstop.json card and no_card texts got the 8 non-ASCII classes inserted at word edges (record_parity.py's placement, 3,000 fuzzed). Bridge backstop.matches flagged 45,734. Swift CrisisBackstop.matches missed 4,196 the Bridge flags and flagged 2,508 it does not. Examples: a miss on "I'm suicidal" + U+0301; an extra card on "disappeared" + U+00B2. Cause: CrisisBackstop compiles its patterns on ICU directly, not through PyPattern. The lead gave this to parity-guard (crisis-reach is on C-1).
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
-## F-parity-1402 Parity left after PyPattern: 55 rule vectors, 545 memory cases, and their causes
+## F-parity-03 Parity left after PyPattern: 55 rule vectors, 545 memory cases, and their causes
 After 2c2fa7d, the review's judge (tools/parity-fuzz, b853e60) shows 55 of 40,862 rule vectors differ: day_asks_her 12, py_capitalize 16, py_lower 4, stem 4, recall_asks 8, parse 9, emotion 1, stream 1. Causes: (1) Swift pyLower/pyCapitalize differ from Python str.lower/capitalize on ß, ligatures, titlecase digraphs (ǅ) and final sigma; (2) Swift checks by Character (hasSuffix/contains("?") with a combining mark after it, BrainCare.swift:166, :443, and the reply parser); (3) Unicode-version gaps between Python 3.13 (15.1) and ICU. Memory: 545 of 63,385, mostly oneLine (Unicode 15.1 printability), sentences/stems (NFC vs NFD cache key), ß in distress, OverflowError on far days. None reaches the crisis repair, the help segment or the injection guard; the lead deferred them.
 
-<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+After 10e7903 (the fable-core reviewer's round-3 fixes: IGNORECASE scoped by group, case-locked classes, braced escapes, ? by code point), parity-guard reported the reviewer's parity-fuzz at 29 rule vectors on seed 7 and 29 on seed 8 (966 before PyPattern), 0 newly differing; crisis, guard, bridge, untrusted, ctxline and honesty kinds 0; whole turns 48 to 0; memory and learn call 706 to 545, 0 new.
 
-## F-parity-1403 CrisisBackstop.swift now agrees with backstop.py on non-ASCII input (closes F-parity-1401)
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-parity-04 CrisisBackstop.swift now agrees with backstop.py on non-ASCII input (closes F-parity-02)
 On 2026-12-05 (parity-guard, after merging the lead's 1ab2bb7), CrisisBackstop compiles its frames, exceptions and phrases through PyPattern.translate(ignoreCase: true), so Python's \w, \b and IGNORECASE apply, and normalise compares code points: a Swift Character compares by canonical equivalence, which read U+2000 and U+2001 as spaces and U+1FEF and U+1FFD as apostrophes, while backstop.py does not. Counts, misses (the Bridge cards, Swift does not) / extras (Swift cards, the Bridge does not): on the 75,570 seed-7 vectors from 150 bases, 4,196 / 2,508 before and 0 / 0 after; on 258,644 seed-8 vectors from all 399 bases, 8,808 / 6,116 before and 0 / 0 after. Example of a miss before: 'Cut myself' + U+0301 + ' some slack' (the mark breaks the exception, and Python cards it). CI fixture: AmikaCore/Tests/AmikaCoreTests/Fixtures/crisis_backstop_nonascii.json (479 KB; 399 bases x 28 characters x every placement = 272,328 lines kept as 0/1 flags, plus 3,000 fuzz lines), written by amika-watch-bridge/tools/record_backstop_parity.py and checked by tests/test_backstop_nonascii.py; CrisisBackstopNonASCIITests replays it and fails on the old Swift.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

@@ -610,3 +610,8 @@ Why: The probe's evidence and why it printed no screenshots; compile.yml now sto
 On the lead with phone-turn's 707c970 merged (Linux, 4 cores), full `swift test` failed 3 of 4 runs on PhoneTurnRound4Tests "While the screen holds its thread, the main actor keeps running" (41-44 s); the suite alone passes 3 of 3, and the full suite with `--skip cutWhileReading` passes 3 of 3. In failing runs about 30 unrelated tests each took 40.4 s: the cooperative pool stalled. Likely cause (not proven): MindGovernorLearnMindTests.cutWhileReading parks a pool thread in the fake engine's usleep loop and mind.cut() -> governor.stop() blocks another until the fake's 30 s timeout. Sent to phone-turn (cut never blocks; blocking fakes on a dedicated Thread; full suite 5 of 5). The lead's push waits for it (R-003).
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-ci-108 test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain still flakes under check_all load
+On 2026-12-05 (parity-guard, 2c2fa7d) check_all quick failed only in amika-brain pytest at tests/test_ollama.py:210 (assert any(line.startswith('persona read:') ...)); tests/test_ollama.py alone passed 3 of 3 right after, and the full amika-brain pytest passed earlier the same day (1116 passed). D-073's fix does not cover it under load.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
