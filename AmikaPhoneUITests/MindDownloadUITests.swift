@@ -69,7 +69,7 @@ final class MindDownloadUITests: XCTestCase {
             XCTAssertFalse(element.label.isEmpty, "\(id) has no VoiceOver label")
             AuditRules.settle(app)
             let tabBar = AuditRules.tabBarFrame(app)
-            let card = ids.map { app.descendants(matching: .any)[$0].firstMatch }.filter(\.exists).map(\.frame)
+            let card = ids.map { app.descendants(matching: .any)[$0].firstMatch }.filter { $0.exists }.map { $0.frame }
             add(AuditRules.evidence(app, "mind-\(prefix)-\(id)"))
             do {
                 try app.performAccessibilityAudit { issue in

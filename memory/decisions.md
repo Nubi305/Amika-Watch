@@ -1642,3 +1642,17 @@ phone_models.py fetch PhoneModels/voice runs in ipa.yml before the archive (SHA-
 Why: They add 81.5 MB zipped to an .ipa last measured at 17.7 MB (artifact of run 47296653817), so about 99 MB, under the 200
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-273 Her mind's download: a Settings section, size and licence shown, Wi-Fi only unless he allows cellular, asked before it s
+Decision: her mind's model file is downloaded from a Settings section ('Her mind on this iPhone') that shows its size and licence and asks before the download starts. Wi-Fi only by default; cellular only if he allows it. The card says the size, that her mind stays on the phone, Wi-Fi unless he allows cellular, and that until it arrives her replies are 'lite'. The card passes the same audits as other screens (Dynamic Type up to AX5, contrast, VoiceOver labels), with a UI test that seeds a download state and makes no network calls. Home and onboarding get only a compact call placed by phone-amika.
+Why: the agent proposed this default to the lead (App Review 4.2.3(ii) cited for asking first); the lead replied 'yes, your default as written' plus the two additions above.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L76 agent","5e21f526:L363 tool"],"by":["claude-code"]} -->
+
+## D-274 Model downloads use two background URLSessions: Wi-Fi only, and one that may use cellular
+Decision: AmikaPhone/Services/ModelDownloads.swift keeps two background URLSessions, one Wi-Fi only (default, id amika.models.download) and one that may use cellular (amika.models.download.cellular) once he allowed it.
+Why: the code comment says a session's network rules are fixed when it is made, and resume data can't carry new ones.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L226 agent","5e21f526:L227 agent","5e21f526:L237 agent"],"by":["claude-code"]} -->

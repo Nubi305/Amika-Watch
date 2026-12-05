@@ -36,7 +36,10 @@ def test_voice_and_vad_are_bundled_with_licences_and_the_mind_waits_for_phone_ba
         assert models[mid]["delivery"] == "bundled" and models[mid]["licence"] and models[mid]["licence_url"]
     assert models["kokoro_ane"]["licence"] == "Apache-2.0" and models["silero_vad"]["licence"] == "MIT"
     mind = models["mind"]
-    assert mind["delivery"] == "downloaded" and mind["pending"] is True and mind["owner"] == "phone-bakeoff"
+    # phone-bakeoff's provisional pick (the lead, 2026-12-05): swapped with set-file when it is scored.
+    assert mind["delivery"] == "downloaded" and "pending" not in mind and mind["owner"] == "phone-bakeoff"
+    assert mind["files"][0]["size"] == 2_489_757_856 and "/resolve/d0976223747697cb51e056d85c532013931fe52e/" in mind["files"][0]["url"]
+    assert mind["licence"] == "Gemma Terms of Use"
     assert models["crisis_screen"]["pending"] is True
 
 
@@ -117,4 +120,5 @@ def test_table_lists_every_file_and_measures_what_the_ipa_holds(tmp_path):
     lines = pm.table(manifest, str(ipa))
     assert len(lines) == 2 + sum(max(1, len(m["files"])) for m in manifest["models"])
     assert any(first["local"] in line and "not in this .ipa" not in line for line in lines)
-    assert any("mind/model.gguf" in line and "pending" in line for line in lines)
+    assert any("mind/model.gguf" in line and "downloaded" in line for line in lines)
+    assert any("crisis_screen" in line and "pending" in line for line in lines)

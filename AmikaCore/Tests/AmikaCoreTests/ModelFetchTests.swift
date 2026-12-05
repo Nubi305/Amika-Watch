@@ -296,8 +296,13 @@ struct ModelFetchTests {
         #expect(manifest.ipaLimitBytes == 200_000_000)
         #expect(manifest.bundledFiles.reduce(0) { $0 + $1.size } == 95_873_120)
         #expect(manifest.bundledFiles.allSatisfy(manifest.isFetchable))
-        #expect(manifest.mind == nil)  // phone-bakeoff fills it
-        #expect(manifest.model("mind")?.delivery == .downloaded)
+        // phone-bakeoff's provisional pick, pinned by commit and SHA-256 (swapped with phone_models.py set-file).
+        let mind = try #require(manifest.mind)
+        #expect(mind.delivery == .downloaded && mind.licence == "Gemma Terms of Use")
+        #expect(mind.bytes == 2_489_757_856 && manifest.isFetchable(mind.files[0]))
+        #expect(MindDownloadGate.decide(mind: mind, consent: nil, network: .wifi)
+            == .ask(bytes: 2_489_757_856, licence: "Gemma Terms of Use"))
+        #expect(MindDownloadText.ask(bytes: mind.bytes, licence: mind.licence).contains("2.5 GB"))
         for id in ["kokoro_ane", "kokoro_g2p", "kokoro_lexicon", "silero_vad"] {
             let model = try #require(manifest.model(id))
             #expect(model.delivery == .bundled && !model.licence.isEmpty && model.isReady)

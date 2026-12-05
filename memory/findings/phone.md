@@ -33,3 +33,8 @@ Model survey 2026-12-05: llama.cpp b13004 ships an iOS XCFramework (MIT) with pr
 Measured here (Linux, zip -qry as ipa.yml does) on the 54 files fetched from Hugging Face at the Bridge's pinned revisions: kokoro-82m-coreml 77.5 MB, kokoro (G2P + lexicon) 3.13 MB, silero 0.84 MB compressed; 95,873,120 bytes uncompressed. Amika-unsigned-ipa artifact of run 47296653817 (main, 2026-12-04): 17,689,095 bytes (the artifact zip of the .ipa). The .ipa with the voice inside: not measured until ipa.yml runs; estimate about 99 MB. Licences at the pinned revisions: FluidInference/kokoro-82m-coreml Apache-2.0 (its README front matter), FluidInference/silero-vad-coreml MIT (HF tag).
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-phone-07 Hugging Face's API rate-limits this IP; the resolve URLs still serve the model files
+curl of https://huggingface.co/api/models/FluidInference/kokoro-82m-coreml returned {"error":"We had to rate limit your IP ...","retryAfter":23}. The resolve URLs served the files with HTTP 200: the vocoder weight.bin (48,889,920 bytes) matched its pin, and all 54 phone model files were fetched and SHA-256 checked by phone_models.py fetch. Licence data came from the README front matter (apache-2.0) and the HF tag (license:mit for Silero), not from the API.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L111 agent","5e21f526:L112 tool","5e21f526:L125 tool","5e21f526:L135 tool"],"by":["claude-code"]} -->
