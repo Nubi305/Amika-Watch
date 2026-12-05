@@ -1851,28 +1851,17 @@ Why: No single fine-tune met the held-out false-card bar; the merge did, at the 
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
-## D-303 Phone turn adapters: BrainMemory and BrainModel are written on the branch against fakes; real-store checks run in a thro
-Decision: BrainStoreMemory.swift (BrainMemory on phone-memory's MemoryStore) and BrainMindModel.swift (BrainModel on phone-mind's MindGovernor) are committed on claude/v15-phone-turn, tested against fakes shaped like the real APIs. The real MemoryStore and MindGovernor are checked in a throwaway local worktree with both branches merged, and that worktree is never pushed. Why: the lead said not to merge phone-memory or phone-mind into this branch; the lead joins them at integration (lead's cross-session message, L943). Rejected: not stated.
-
-<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L943 tool","722d2df1:L1004 agent","722d2df1:L1034 agent","722d2df1:L1079 agent","722d2df1:L1098 agent","722d2df1:L1125 tool"],"by":["claude-code"]} -->
-
-<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L432 tool","58cc6f4e:L444 agent","58cc6f4e:L448 agent"]} -->
-
-## D-304 Fake engine in BrainMindModelTests holds after 3 tokens until stopped
-Decision: the fake engine in BrainMindModelTests.swift waits (up to 10 s) after 3 tokens until it is stopped (`holdAfter`), instead of a 2 ms per-token delay. Why: check_all run bughz5d4f failed the barge-in tests under load (`(mind.stops → 0) == 1`); after the change the BrainMindModel suite passed in 5 standalone runs and check_all rc=0 (checkall4). Rejected: not stated.
-
-<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L1205 tool","722d2df1:L1208 agent","722d2df1:L1217 tool","722d2df1:L1233 tool"],"by":["claude-code"]} -->
 ## D-303 Phone-memory: her memory is ported to AmikaCore MemoryStore.swift on the same SQLite schema as memory.py
 Decision: MemoryStore in AmikaCore (MemoryStore.swift, with MemoryRules.swift for the word rules) is a port of amika-brain/amika_brain/memory.py on the same SQLite schema, so the Mac's file and the iPhone's are one format. Recall and filing make no model call. Recall by meaning (embeddings) is not ported: it is off by default in the Python.
 Why: docs/briefs/phone-memory.md: her memory must live on his iPhone with no Mac; today the iPhone never writes memory itself (F-phone-04).
 
-<!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L30 tool","2b5c70e6:L124 agent","2b5c70e6:L218 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["58cc6f4e:L432 tool","58cc6f4e:L444 agent","58cc6f4e:L448 agent"],"by":["claude-code"]} -->
 
 ## D-304 Phone-memory: SHA-256 is written in plain Swift (MemorySHA256.swift)
 Decision: MemorySHA256.swift implements SHA-256 (FIPS 180-4) in plain Swift, checked against the FIPS test vectors in MemoryStoreTests.
 Why: fact keys are the first 16 hex digits of SHA-256 (memory.py `_key_for`), and Linux has no CryptoKit.
 
-<!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L190 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L1205 tool","722d2df1:L1208 agent","722d2df1:L1217 tool","722d2df1:L1233 tool"],"by":["claude-code","person"]} -->
 
 ## D-305 Phone-memory: SQLite through the system library, with no package added
 Decision: MemorySQLite.swift uses SQLite3 on Apple platforms and Glibc on Linux; Package.swift gets a SQLite system-library target (Sources/CSQLite) and nothing else.
@@ -2048,3 +2037,15 @@ Why: the lead's message said that without the fetch steps apple-watch, ipa, test
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1787 tool","fa7f166a:L1795 tool","fa7f166a:L1808 agent","fa7f166a:L1842 agent"],"by":["claude-code"]} -->
+
+## D-332 Phone turn adapters: BrainMemory and BrainModel are written on the branch against fakes; real-store checks run in a thro
+Decision: BrainStoreMemory.swift (BrainMemory on phone-memory's MemoryStore) and BrainMindModel.swift (BrainModel on phone-mind's MindGovernor) are committed on claude/v15-phone-turn, tested against fakes shaped like the real APIs. The real MemoryStore and MindGovernor are checked in a throwaway local worktree with both branches merged, and that worktree is never pushed. Why: the lead said not to merge phone-memory or phone-mind into this branch; the lead joins them at integration (lead's cross-session message, L943). Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L943 tool","722d2df1:L1004 agent","722d2df1:L1034 agent","722d2df1:L1079 agent","722d2df1:L1098 agent","722d2df1:L1125 tool"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L432 tool","58cc6f4e:L444 agent","58cc6f4e:L448 agent"]} -->
+
+## D-333 Fake engine in BrainMindModelTests holds after 3 tokens until stopped
+Decision: the fake engine in BrainMindModelTests.swift waits (up to 10 s) after 3 tokens until it is stopped (`holdAfter`), instead of a 2 ms per-token delay. Why: check_all run bughz5d4f failed the barge-in tests under load (`(mind.stops → 0) == 1`); after the change the BrainMindModel suite passed in 5 standalone runs and check_all rc=0 (checkall4). Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L1205 tool","722d2df1:L1208 agent","722d2df1:L1217 tool","722d2df1:L1233 tool"]} -->

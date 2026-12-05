@@ -312,65 +312,36 @@ python3 .github/scripts/lint_isolation.py failed with: AmikaPhone/Services/Model
 
 <!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L408 tool","5e21f526:L416 agent","5e21f526:L417 tool"],"by":["claude-code"]} -->
 
-## F-build-65 BrainMindModel: a Sendable error on Linux when a generic backend is captured in a @Sendable closure
-Writing BrainMindModel over phone-mind's MindGovernor, `swift test` on Linux (Swift 6.2.4) failed with `error: capture of 'request' with non-Sendable type 'Backend.Request' in a '@Sendable' closure` and `capture of 'backend' with non-Sendable type 'Backend' in a '@Sendable' closure`. Fixed by making BrainMindBackend and its associated types Sendable (`Request: Sendable`, `Counts: Sendable`, `Stop: Sendable`) and capturing `backend = self.backend` in onTermination.
-
-<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L1088 tool","722d2df1:L1091 agent","722d2df1:L1092 tool"]} -->
-
-## F-build-66 Phone turn adapters pass on the real MemoryStore and MindGovernor (local integration worktree)
-In a local, unpushed worktree merging phone-memory 074fe1c, claude/v15-phone-turn and phone-mind 9348a6a, with the conformances as empty extensions (MemoryStore: BrainMemoryBackend, MemoryRecall: BrainRecallShape, MemoryTurn: BrainStoredTurnShape, MindGovernor: BrainMindBackend): BrainStoreMemory kept, recalled and restored a turn on a real MemoryStore in a temp dir, and BrainMindModel ran her turn on a real MindGovernor over RecordingMindEngine; cancelling the turn's task while the reply is in the engine records engine .cancel and ends with MindStop.stopped. 22 tests in 5 suites passed (BrainMindReal, BrainStoreReal, BrainParity, BrainMindModel, MindGovernor). A break after reading a few tokens from a 10,000-token engine with no delay can see .end: the stream buffers and the engine finishes first; barge-in cancel is the path that stops the engine. Real llama.cpp and iOS build: not measured.
-
-<!-- librarian {"since":"2026-12-05","evidence":[]} -->
-
-## F-build-67 BrainMindModelTests barge-in test races under check_all load
-Under check_all load, `aStreamEndedEarlyStopsTheReply` failed with `Expectation failed: (mind.stops → 0) == 1` and `(brainModel.last?.stop == .stopped → false)` in BrainMindModelTests.swift (check_all run bughz5d4f: 1524 Swift tests in 249 suites, 2 issues). The fake engine emitted tokens with a 2 ms delay and finished before the stop arrived. Standalone runs of the BrainMindModel suite passed, so only the load run showed it.
-
-<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L1205 tool","722d2df1:L1208 agent","722d2df1:L1213 tool","722d2df1:L1217 tool"],"by":["claude-code"]} -->
-
-## F-build-68 check_all.sh hung in Bridge pytest on the phone-turn merge and hit the 1 h limit
-After merging the lead's branch at 21eb30d into claude/v15-phone-turn, check_all.sh hung in the Bridge pytest step and hit the 1 h tool limit. Bridge pytest run alone passed (3653 passed, 20 skipped) in about 6 min. The check was re-run to scratchpad/checkall6.log. Treat a check_all hang as a possible load or timing issue to recheck alone before assuming a code failure.
-
-<!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
-
-## F-build-69 AmikaCore test helper names must be unique across test files
-After merging the lead's branch, swift test failed with `invalid redeclaration of 'FakeMind'`: both Tests/AmikaCoreTests/PocketTests.swift:264 and BrainMindModelTests.swift declare FakeMind. Fixed by renaming ours to `BrainFakeMind` (sed in BrainMindModelTests.swift); swift test then passed 1592 tests in 259 suites.
-
-<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L1399 tool","722d2df1:L1407 agent","722d2df1:L1409 agent","722d2df1:L1410 tool"],"by":["claude-code"]} -->
-
-## F-build-70 Bridge pytest rejects --timeout
-cd amika-watch-bridge && .venv/bin/python -m pytest tests/ -q -p no:cacheprovider -x --timeout=120 (unverified) failed with `python -m pytest: error: unrecognized arguments: --timeout=120`; pytest-timeout is not in the Bridge venv. Run without --timeout; the Bridge suite takes about 6 min (368.92 s).
-
-<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L1314 agent","722d2df1:L1318 tool","722d2df1:L1365 tool"],"by":["claude-code"]} -->
 ## F-build-65 Linux Swift toolchain is at /opt/swift/usr/bin and is not on PATH
 On this Linux PC `swift` is not on PATH: `/bin/bash: line 1: swift: command not found` (exit 127). Use `export PATH=/opt/swift/usr/bin:$PATH` before swift build or swift test in AmikaCore/.
 
-<!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L38 tool","2b5c70e6:L42 agent","2b5c70e6:L230 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L1088 tool","722d2df1:L1091 agent","722d2df1:L1092 tool"],"by":["claude-code"]} -->
 
 ## F-build-66 MemoryStore.swift: a throwing operator inside a ternary needs its own try
 `swift build` on Linux failed in AmikaCore/Sources/AmikaCore/MemoryStore.swift:704 with: error: operator can throw but expression is not marked with 'try' (from `let thread = moment != nil && !(try lowLately(now)) ? try dueThread(today: today) : nil`). Fixed by `var thread: MemoryThread?` then `if moment != nil, !(try lowLately(now)) { thread = try dueThread(today: today) }`; swift build then passed.
 
-<!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L234 tool","2b5c70e6:L238 tool","2b5c70e6:L240 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["claude-code"]} -->
 
 ## F-build-67 llama.cpp b13004 builds only the `llama` target with examples off
 With -DLLAMA_BUILD_EXAMPLES=OFF, `cmake --build build -j4 --target llama llama-cli llama-tokenize llama-gguf` failed with `gmake: *** No rule to make target 'llama-cli'.` Building `--target llama` alone worked and produced bin/libllama.so. Use `--target llama` only.
 
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L126 agent","fa7f166a:L127 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L1205 tool","722d2df1:L1208 agent","722d2df1:L1213 tool","722d2df1:L1217 tool"],"by":["claude-code","person"]} -->
 
 ## F-build-68 MindLlamaVocab.render: a parameter named `template` clashes with the vocab's `template` property
 In MindLlamaEngine.swift the swift build failed with `cannot convert value of type 'MindChatTemplate' to expected argument type 'UnsafePointer<CChar>'`. Fixed by renaming the parameter to `format` (default `.ollamaGemma3`); the MindLlama swift test then ran.
 
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L827 tool","fa7f166a:L835 tool","fa7f166a:L837 agent","fa7f166a:L838 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["claude-code"]} -->
 
 ## F-build-69 AmikaCore Swift 6.2.4 on this PC: static let of a non-Sendable type and JSON array literal in tests
 Tried: public static let stubs = Pieces(...) (unverified) in AmikaCore/Sources/AmikaPhoneTurnKit/Channel.swift failed with "static property 'stubs' is not concurrency-safe because non-'Sendable' type 'Channel.Pieces' may have shared mutable state [#MutableGlobalVariable]". Worked: public static var stubs: Pieces { Pieces(...) } (unverified) (computed).
 Tried: a test passing an array literal to JSON([...]) (unverified) failed with "missing argument label 'arrayLiteral:' in call". Worked: a typed `let hello: JSON = ["id": 1, "op": "hello"]`.
 
-<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L298 tool","8072da25:L300 agent","8072da25:L339 tool","8072da25:L341 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L1399 tool","722d2df1:L1407 agent","722d2df1:L1409 agent","722d2df1:L1410 tool"],"by":["claude-code","person"]} -->
 
 ## F-build-70 art test_pose_timing_leaves_out_the_preview_renders fails on its edge when check_all loads the CPU
 During the lead's check_all at 9c7e81d7, art/test_layers_pose.py::test_pose_timing_leaves_out_the_preview_renders failed with {False: 0.044, True: 0.055} against the bar per[True] < per[False] * 1.25 (0.055). It is a CPU-seconds-per-frame comparison, run while the other suites load the machine. Alone, it passed 5 of 5, and the whole art suite rerun passed 257/257. No art files changed in the merges. It failed the same way again at f8af6c6e ({False: 0.042, True: 0.055}). Fixed by the lead: each mode runs three times and the fastest is compared. With all 4 cores busy it passed 2 of 2, and the art suite passed 257/257.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent","person"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L1314 agent","722d2df1:L1318 tool","722d2df1:L1365 tool"],"by":["agent","person"]} -->
 
 ## F-build-71 MindLlama swift test after a merge: cannot find 'ModelKeep' / 'Hands' in scope (stale build)
 After merging the lead's 5800f0f, `swift test` in AmikaCore/MindLlama failed with `error: cannot find 'ModelKeep' in scope` (AmikaCore/Sources/AmikaCore/DeleteAll.swift:17) and `error: cannot find 'Hands' in scope` (BrainChoice.swift:204), then `error: emit-module command failed with exit code 1`. Both symbols exist in the source (ModelFetch.swift, Hands.swift) and Package.swift has no conditional compilation. Cause: stale SwiftPM build plan in AmikaCore/MindLlama/.build. What worked: removing the cached AmikaCore debug build products under .build/x86_64-unknown-linux-gnu/debug (AmikaCore.build, description.json, Modules/AmikaCore.*) and .build/debug.yaml; the rerun passed 16 tests in 4 suites.
@@ -388,3 +359,33 @@ resignActiveCutsAGPUReplyAndNoGPUWorkFollows took mark = engine.calls.count afte
 Why: Failed once in a full AmikaCore swift test on the lead (1628 tests, 1 issue) while check_all quick ran beside it; 0/30 a
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-build-74 BrainMindModel: a Sendable error on Linux when a generic backend is captured in a @Sendable closure
+Writing BrainMindModel over phone-mind's MindGovernor, `swift test` on Linux (Swift 6.2.4) failed with `error: capture of 'request' with non-Sendable type 'Backend.Request' in a '@Sendable' closure` and `capture of 'backend' with non-Sendable type 'Backend' in a '@Sendable' closure`. Fixed by making BrainMindBackend and its associated types Sendable (`Request: Sendable`, `Counts: Sendable`, `Stop: Sendable`) and capturing `backend = self.backend` in onTermination.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L1088 tool","722d2df1:L1091 agent","722d2df1:L1092 tool"]} -->
+
+## F-build-75 Phone turn adapters pass on the real MemoryStore and MindGovernor (local integration worktree)
+In a local, unpushed worktree merging phone-memory 074fe1c, claude/v15-phone-turn and phone-mind 9348a6a, with the conformances as empty extensions (MemoryStore: BrainMemoryBackend, MemoryRecall: BrainRecallShape, MemoryTurn: BrainStoredTurnShape, MindGovernor: BrainMindBackend): BrainStoreMemory kept, recalled and restored a turn on a real MemoryStore in a temp dir, and BrainMindModel ran her turn on a real MindGovernor over RecordingMindEngine; cancelling the turn's task while the reply is in the engine records engine .cancel and ends with MindStop.stopped. 22 tests in 5 suites passed (BrainMindReal, BrainStoreReal, BrainParity, BrainMindModel, MindGovernor). A break after reading a few tokens from a 10,000-token engine with no delay can see .end: the stream buffers and the engine finishes first; barge-in cancel is the path that stops the engine. Real llama.cpp and iOS build: not measured.
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## F-build-76 BrainMindModelTests barge-in test races under check_all load
+Under check_all load, `aStreamEndedEarlyStopsTheReply` failed with `Expectation failed: (mind.stops → 0) == 1` and `(brainModel.last?.stop == .stopped → false)` in BrainMindModelTests.swift (check_all run bughz5d4f: 1524 Swift tests in 249 suites, 2 issues). The fake engine emitted tokens with a 2 ms delay and finished before the stop arrived. Standalone runs of the BrainMindModel suite passed, so only the load run showed it.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L1205 tool","722d2df1:L1208 agent","722d2df1:L1213 tool","722d2df1:L1217 tool"]} -->
+
+## F-build-77 check_all.sh hung in Bridge pytest on the phone-turn merge and hit the 1 h limit
+After merging the lead's branch at 21eb30d into claude/v15-phone-turn, check_all.sh hung in the Bridge pytest step and hit the 1 h tool limit. Bridge pytest run alone passed (3653 passed, 20 skipped) in about 6 min. The check was re-run to scratchpad/checkall6.log. Treat a check_all hang as a possible load or timing issue to recheck alone before assuming a code failure.
+
+<!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"]} -->
+
+## F-build-78 AmikaCore test helper names must be unique across test files
+After merging the lead's branch, swift test failed with `invalid redeclaration of 'FakeMind'`: both Tests/AmikaCoreTests/PocketTests.swift:264 and BrainMindModelTests.swift declare FakeMind. Fixed by renaming ours to `BrainFakeMind` (sed in BrainMindModelTests.swift); swift test then passed 1592 tests in 259 suites.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L1399 tool","722d2df1:L1407 agent","722d2df1:L1409 agent","722d2df1:L1410 tool"]} -->
+
+## F-build-79 Bridge pytest rejects --timeout
+cd amika-watch-bridge && .venv/bin/python -m pytest tests/ -q -p no:cacheprovider -x --timeout=120 (unverified) failed with `python -m pytest: error: unrecognized arguments: --timeout=120`; pytest-timeout is not in the Bridge venv. Run without --timeout; the Bridge suite takes about 6 min (368.92 s).
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L1314 agent","722d2df1:L1318 tool","722d2df1:L1365 tool"]} -->

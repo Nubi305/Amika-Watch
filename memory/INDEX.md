@@ -37,8 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 274 decisions
-- `decisions.md`: 300 decisions
+- `decisions.md`: 302 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -311,8 +310,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-300 Crisis-reach: dev4 is the honest final number, written fresh before the final adapter is scored
   - D-301 Crisis-reach round 1 stays portable for the Swift phone port
   - D-302 crisis-reach: ship the weight average of two fine-tunes (ad4 + ad7) as one rank-16 adapter
-  - D-303 Phone turn adapters: BrainMemory and BrainModel are written on the branch against fakes; real-store checks run in a thro
-  - D-304 Fake engine in BrainMindModelTests holds after 3 tokens until stopped
   - D-303 Phone-memory: her memory is ported to AmikaCore MemoryStore.swift on the same SQLite schema as memory.py
   - D-304 Phone-memory: SHA-256 is written in plain Swift (MemorySHA256.swift)
   - D-305 Phone-memory: SQLite through the system library, with no package added
@@ -341,6 +338,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-328 (reversed before push) Her prompt keeps llama.cpp's tokenization; Ollama's split was not adopted
   - D-329 Token bar closed: llama.cpp's tokenization stays for her prompt; Ollama's split is not adopted
   - D-330 ipa.yml keeps both the llama fetch and phone-ship's voice-file steps
+  - D-332 Phone turn adapters: BrainMemory and BrainModel are written on the branch against fakes; real-store checks run in a thro
+  - D-333 Fake engine in BrainMindModelTests holds after 3 tokens until stopped
 - `findings/apps.md`: 34 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -382,8 +381,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
-- `findings/build.md`: 64 findings
-- `findings/build.md`: 67 findings
+- `findings/build.md`: 73 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -442,13 +440,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-62 Swift 6.2 on Linux: an await on the right of || in a guard is an error
   - F-build-63 Brain tests need the bridge venv's pytest, not a scratchpad venv
   - F-build-64 lint_isolation rejects an unmarked closure passed to pathUpdateHandler from @MainActor code
-  - F-build-65 BrainMindModel: a Sendable error on Linux when a generic backend is captured in a @Sendable closure
-  - F-build-66 Phone turn adapters pass on the real MemoryStore and MindGovernor (local integration worktree)
-  - F-build-67 BrainMindModelTests barge-in test races under check_all load
-  - F-build-68 check_all.sh hung in Bridge pytest on the phone-turn merge and hit the 1 h limit
-  - F-build-69 AmikaCore test helper names must be unique across test files
-  - F-build-70 Bridge pytest rejects --timeout
-- `findings/character.md`: 76 findings
   - F-build-65 Linux Swift toolchain is at /opt/swift/usr/bin and is not on PATH
   - F-build-66 MemoryStore.swift: a throwing operator inside a ternary needs its own try
   - F-build-67 llama.cpp b13004 builds only the `llama` target with examples off
@@ -458,6 +449,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-71 MindLlama swift test after a merge: cannot find 'ModelKeep' / 'Hands' in scope (stale build)
   - F-build-72 iOS has no error code for a refused download resume: NSURLErrorCannotResumeDownload doesn't exist
   - F-build-73 MindGovernorTests resign-active test raced: the CPU reload can land before the test reads its mark
+  - F-build-74 BrainMindModel: a Sendable error on Linux when a generic backend is captured in a @Sendable closure
+  - F-build-75 Phone turn adapters pass on the real MemoryStore and MindGovernor (local integration worktree)
+  - F-build-76 BrainMindModelTests barge-in test races under check_all load
+  - F-build-77 check_all.sh hung in Bridge pytest on the phone-turn merge and hit the 1 h limit
+  - F-build-78 AmikaCore test helper names must be unique across test files
+  - F-build-79 Bridge pytest rejects --timeout
 - `findings/character.md`: 78 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -535,11 +532,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-75 Lead follow-up run 47445632404 (4223b52): seed 1 8/8, seed 2 7/8; her-day's only persona difference is the 'for tea' lin
   - F-character-76 Her-day round 3 numbers on claude/v15-her-day at 0df49b9 (follow-up, week, held-out, memory-long)
   - F-character-77 Her-day round 4 numbers on claude/v15-her-day at 2dd0823 (follow-up 47460074922, week 47460079175)
-- `findings/ci.md`: 79 findings
   - F-character-78 ollama.version() raises when Ollama is not running
   - F-character-79 Run 47490543858: python and python-pipe prompts match wherever their histories match
 - `findings/ci.md`: 85 findings
-  - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
