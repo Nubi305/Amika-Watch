@@ -445,21 +445,22 @@ Why: check_all on the phone-turn round 3 merge failed evals pytest on an artifac
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
-## F-build-90 Thread.sleep is unavailable inside async Swift tests on Linux
-Thread.sleep(forTimeInterval:) (unverified) in an async test fails to compile on Linux Swift 6.2: "error: class method 'sleep' is unavailable from asynchronous contexts". Use a gate (a DispatchSemaphore that the test releases) instead.
-
-<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2368 tool","722d2df1:L2375 agent"],"by":["claude-code"]} -->
-
-## F-build-91 On Linux a @MainActor test is not on the main thread
-On this Linux PC a `Thread.isMainThread` check in a @MainActor test does not show the main thread: the assertion "Expectation failed: (Self → TurnVerdictsTests).onMainThread()" failed. Test the off-main guarantee with a gate that holds until the main actor is free, and check the real thread only on the phone.
-
-<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2376 tool","722d2df1:L2386 agent"],"by":["claude-code"]} -->
 ## F-build-90 PocketTests theReloadPathThroughTheAdapter failed once in a full AmikaCore run, passed on rerun
 In a full check_all swift test run, 'Test run with 1667 tests in 271 suites failed' with one issue: PocketTests.swift:578 theReloadPathThroughTheAdapter, Expectation failed: (ready.engine == .cpu && !ready.fellBack → false) && (ready.loadMs != nil). The same test passed alone, and a full rerun with `swift test --skip-build` passed 1667 of 1667 (84.193 s). Treat it as a timing flake under load (same family as F-build-73); not a crisis-screen failure.
 
-<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2680 tool","169e526f:L2682 agent","169e526f:L2687 tool","169e526f:L2691 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L2368 tool","722d2df1:L2375 agent"],"by":["claude-code","person"]} -->
 
 ## F-build-91 Bridge test_stop_ends_the_turn_within_500_ms took 657 ms once in a full check_all run; a full re-run passed
 check_all on the lead at 5248b50d (crisis-reach merge, no Bridge change since fb088c10): FAILED tests/test_streaming.py::test_stop_ends_the_turn_within_500_ms, AssertionError: Stop took 657 ms (bar 500), 1 failed, 3660 passed. The test passed 5 of 5 alone and test_streaming.py 26/26; a full Bridge re-run passed 3661, 21 skipped. Same class as F-build-25 (timing under load in a full run). The 500 ms bar is a product bar and stays; if it recurs, measure where the stop's time goes under load rather than widen it.
 
-<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L2376 tool","722d2df1:L2386 agent"],"by":["agent"]} -->
+
+## F-build-92 Thread.sleep is unavailable inside async Swift tests on Linux
+Thread.sleep(forTimeInterval:) (unverified) in an async test fails to compile on Linux Swift 6.2: "error: class method 'sleep' is unavailable from asynchronous contexts". Use a gate (a DispatchSemaphore that the test releases) instead.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2368 tool","722d2df1:L2375 agent"]} -->
+
+## F-build-93 On Linux a @MainActor test is not on the main thread
+On this Linux PC a `Thread.isMainThread` check in a @MainActor test does not show the main thread: the assertion "Expectation failed: (Self → TurnVerdictsTests).onMainThread()" failed. Test the off-main guarantee with a gate that holds until the main actor is free, and check the real thread only on the phone.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2376 tool","722d2df1:L2386 agent"]} -->
