@@ -282,3 +282,10 @@ A foreground until grep -q "check_all exit" ...; do sleep 15; done (unverified) 
 Reading a check's output with cat <output file> | tail -5 (unverified) printed `[exited with code 0]` even though the check's log said `FAILED: AmikaCore swift test` (run bx7grjcak, 1706 tests in 281 suites, 2 issues). The 0 is tail's exit code. Read the result line (`FAILED:` or `ALL PASSED`) from the output file, or grep the log, before counting the run as passed.
 
 <!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L1325 agent","58cc6f4e:L1326 tool"],"by":["claude-code"]} -->
+
+## F-tools-61 The auto-mode classifier refused a workflow dispatch and a compile-request push from this session
+Refused: `gh api -X POST repos/nubi305/amika-watch/actions/workflows/ipa.yml/dispatches -f ref=claude/v15-phone-ship` returned 'Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted Actions].' Also refused: a single Bash call that appended a line to docs/compile/REQUEST.md, committed it and pushed without [skip ci] to start compile.yml. Worked: nothing; the agent stopped and reported to the lead and the user instead of trying another route. The user must allow these Bash actions, or someone else runs them.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L1266 tool","5e21f526:L1376 tool","5e21f526:L1272 agent","5e21f526:L1388 agent"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L1155 agent","5e21f526:L1156 tool","5e21f526:L1205 agent","5e21f526:L1211 tool","5e21f526:L1226 agent","5e21f526:L1228 tool"],"by":["claude-code"]} -->
