@@ -176,20 +176,30 @@ public enum CrisisBackstop {
     /// The `care` for a reply the Bridge did not screen (Amika Lite, an error reply): the Bridge's own `care` when it
     /// sent one with its failed answer, else the backstop's verdict on the user's words. nil when there is nothing to
     /// show. `cardEnabled`: the user's switch (AmikaSettings.crisisCard); off, the words are not read.
-    public static func care(forUserText text: String?, bridge: CareNotice? = nil, cardEnabled: Bool = true) -> CareNotice? {
-        if let bridge { return bridge }
-        guard cardEnabled, matches(text) else { return nil }
-        return CareNotice(categories: [.selfHarm], sources: ["phrase"])
+    /// `screened`: the turn's one verdict from the iPhone's own crisis screen (PhoneModel.turnVerdict, the ML screen
+    /// once loaded), read with the card on: with the switch on, a card it gives is shown on every ending of the turn
+    /// (done, failed after a sentence, Stop, barge-in, Lite, an error reply), also when the Bridge's verdict or the
+    /// phrase list gave none. A medical note the Bridge sent stays beside it.
+    public static func care(forUserText text: String?, bridge: CareNotice? = nil, screened: CareNotice? = nil,
+                            cardEnabled: Bool = true) -> CareNotice? {
+        var care = bridge
+        if care == nil, cardEnabled, matches(text) { care = CareNotice(categories: [.selfHarm], sources: ["phrase"]) }
+        if cardEnabled, var verdict = screened, verdict.showsCard, !(care?.showsCard ?? false) {
+            for note in care?.notes ?? [] where !verdict.notes.contains(note) { verdict.notes.append(note) }
+            care = verdict
+        }
+        return care
     }
 
     /// `reply` with the card it is due. For every reply made on the iPhone (Amika Lite, error texts): `userText` is
     /// what the user said or typed (nil when it was never heard), `original` is what the Bridge answered before the
     /// iPhone took over, if anything. A `care` already on the reply is kept.
+    /// `verdict`: the turn's own crisis verdict on this iPhone (care's `screened`).
     public static func screened(_ reply: TalkResponse, userText: String?, original: TalkResponse? = nil,
-                                settings: AmikaSettings) -> TalkResponse {
+                                verdict: CareNotice? = nil, settings: AmikaSettings) -> TalkResponse {
         guard reply.care == nil else { return reply }
         var reply = reply
-        reply.care = care(forUserText: userText, bridge: original?.care, cardEnabled: settings.crisisCard)
+        reply.care = care(forUserText: userText, bridge: original?.care, screened: verdict, cardEnabled: settings.crisisCard)
         // Spec 18.2: a medical question gets the app's fixed note under her reply, also when the reply was made here.
         // Like the Bridge's, the note does not depend on the card's switch, and an error text gets none.
         if reply.error.isEmpty, MedicalRule.isMedical(userText) { reply.care = withMedicalNote(reply.care) }
