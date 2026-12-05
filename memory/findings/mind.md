@@ -164,3 +164,41 @@ Local run on this container, `MindBench speed` with 2 runs, 250 new tokens, 4 th
 A restored turn reads only the new tokens, so the slow first token is prefill of those tokens, not an unused restore.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2991 tool","fa7f166a:L2916 tool"],"by":["claude-code"]} -->
+
+## F-mind-23 Held-out turns read 119 tokens after the cached prefix at p50 (p90 161, max 485); history and recall are rare, her day a
+Data: the 50 held-out prompts in AmikaCore/MindLlama/Tests/MindLlamaTests/Fixtures/eval_turns.json (the character eval's held-out set, shipped variant, recorded by tools/mind/record_turns.py). They are tokenized by the gemma-3 reference tokenizer, which agrees with llama.cpp b13004 on 50/50 turns. Each section's tokens are counted as cumulative token differences across the rendered prompt; the sections add up exactly to the total.
+
+The cached prefix is 2,332 tokens. Tokens after it, across the 50 turns:
+
+| Section | p50 | p90 | max | mean | Turns using it |
+|---|---|---|---|---|---|
+| Total after the prefix | 119 | 161 | 485 | 134.0 | 50 |
+| History (earlier exchanges) | 0 | 32 | 342 | 11.8 | 7 |
+| Recall ("What you remember about him" lines) | 0 | 0 | 35 | 1.9 | 3 |
+| Context (framing line, device, weekday and time, calendar, scheduled-note and care notes) | 33 | 52 | 91 | 36.8 | 50 |
+| Her own day (one paragraph) | 63 | 63 | 63 | 61.1 | 50 |
+| The user's message (after "[He says:]") | 13 | 19 | 47 | 14.5 | 50 |
+| Chat template | 8 | 8 | 8 | 8.0 | 50 |
+
+For the first 20 calls, the reads match parity run 47504561699 (107–188 tokens).
+
+Call 36 is the only full window: 12 exchanges of history make 342 tokens (about 28.5 per exchange), and the turn reads 485 tokens. 43 of the 50 turns have no history at all, so p50 understates a long conversation.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-mind-24 Cross-turn KV: what BrainSession's layout keeps append-only and what breaks it (estimate, nothing changed)
+Layout (BrainTurn.swift `messages`, the same as ollama.py): the system prompt and examples (the cached prefix), then the history window of exchanges, then one user message holding the now-block (framing, her own day, device, time, context, recall) followed by the user's message.
+
+The context and recall come after the history, so they do not by themselves break an append-only cache.
+
+What does break it:
+1. With exactHistory false (the held-out layout: history keeps the user's raw words), turn N's now-block is not in turn N+1's history. Turn N+1 therefore diverges at the start of turn N's user message. It must read turn N's raw message, her reply N, and its own now-block plus message: about 28.5 + 119 ≈ 148 tokens at p50 (F-mind-23 figures). Reading from the prefix with a full 12-turn window costs about 485 (call 36).
+2. The history window (brainHistoryWindow, maxTurns 12) keeps its start until it would hold 13 turns, then cuts to the newest 6. That turn reads from the prefix end: about 6 × 28.5 + 119 ≈ 290 tokens, once every 7 turns.
+3. History holds her reply as tagged text (raw). The tokens llama.cpp sampled may tokenize differently from that text, which would diverge inside reply N (not measured).
+4. Her own day (63 tokens) and the context are rebuilt every turn, so they are always new tokens, even when unchanged for hours.
+
+With exactHistory true (ollama.py exact_history), turn N's sent message stays in history and the cache stays append-only, except at window cuts and reply re-tokenization. History then carries every old now-block, about 96 more tokens per exchange.
+
+Today the engine clears the KV every reply and restores only the persona prefix. Cross-turn KV is not built, and nothing in the layout was changed (the layout is shared with the Python brain and the held-out bar).
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
