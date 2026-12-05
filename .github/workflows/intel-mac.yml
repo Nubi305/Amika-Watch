@@ -831,7 +831,9 @@ jobs:
           "$LLAMA_SERVER" --help > "$RUNNER_TEMP/draft/help.txt" 2>&1 || true
           grep -i -E "draft" "$RUNNER_TEMP/draft/help.txt" | head -20 || true
           extra=""
-          grep -q -- "--draft-max" "$RUNNER_TEMP/draft/help.txt" && extra="$extra --draft-max 16"
+          # b13002 lists --draft-max only as removed (run 47464363943): its new name first
+          if grep -q -- "--spec-draft-n-max" "$RUNNER_TEMP/draft/help.txt"; then extra="$extra --spec-draft-n-max 16"
+          elif grep -- "--draft-max" "$RUNNER_TEMP/draft/help.txt" | grep -v -q "removed"; then extra="$extra --draft-max 16"; fi
           grep -q -- "--threads-draft" "$RUNNER_TEMP/draft/help.txt" && extra="$extra --threads-draft $threads"
           for pair in "1b=$DRAFT_1B" "270m=$DRAFT_270M"; do
             name="${pair%%=*}"; draft="${pair#*=}"
