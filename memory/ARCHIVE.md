@@ -695,3 +695,11 @@ memory.recall line(): a 'He said' fact with no event day, said before today, tha
 **Superseded 2026-12-04:** Round 2 removed the persona line; it changed every prompt; replaced by D-253
 
 <!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## D-257 day_care: a request for his account of her day is her day said as his
+day_care._ASKS_HIM: a sentence starting 'Tell me about/how' or 'How was/were/did/is the/that' that shares her day's words is cut unless her reply already speaks of her day as hers (_own excludes such requests). Case: follow-up run 47449958319 seed 2 u4 after 'You're back. Good. Tell me about the dango.' (in the lead's run too). Round 4 follow-up 47460074922: that sentence cut, every other reply identical to round 3.
+Why: The brief's bar is 0 real inventions in the follow-up; this was the only one left.
+
+**Retired 2026-12-05:** Duplicate of D-255 (the librarian filed the same decision from the session summary).
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent"]} -->

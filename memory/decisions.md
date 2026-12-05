@@ -1563,9 +1563,3 @@ Rejected: not stated.
 recall_care.trim_names runs on every turn in the stream (brain.name_fired counts it): a capitalised word right after a person or pet he named ('my sister Ines', 'a cat called Pepper') is left out, and a sentence giving a 'full name/surname/last name' with a word nothing she was given holds is left out. Replay over 576 replies: 2 cuts, both 'Ines. Her full name is Ines Ishikawa.' (week 47384609642 seed 2). Rejected: any unknown capital after any known name ('Kyoto Station', 'Riverside Park' would lose words).
 
 <!-- librarian {"since":"2026-12-04","evidence":[]} -->
-
-## D-257 day_care: a request for his account of her day is her day said as his
-day_care._ASKS_HIM: a sentence starting 'Tell me about/how' or 'How was/were/did/is the/that' that shares her day's words is cut unless her reply already speaks of her day as hers (_own excludes such requests). Case: follow-up run 47449958319 seed 2 u4 after 'You're back. Good. Tell me about the dango.' (in the lead's run too). Round 4 follow-up 47460074922: that sentence cut, every other reply identical to round 3.
-Why: The brief's bar is 0 real inventions in the follow-up; this was the only one left.
-
-<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
