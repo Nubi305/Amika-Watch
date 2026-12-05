@@ -1649,3 +1649,9 @@ Why: D-272 says the final number needs a fresh unseen set, and dev3 is spent aft
 Rejected: scoring the final adapter on dev3 (spent).
 
 <!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1155 agent","169e526f:L1157 agent","169e526f:L1164 agent","169e526f:L1165 tool"],"by":["claude-code"]} -->
+
+## D-277 Crisis-reach round 1 stays portable for the Swift phone port
+Decision: round 1 of the crisis screen is kept portable: the LoRA must merge into plain weights, the tokenizer's files are pinned, and no numpy-only trick is used that could not be written in Swift.
+Why: the lead's message that merged docs/briefs/phone-crisis.md (a Swift port in AmikaCore, CPU only, p95 ≤ 50 ms on arm64, identical card decisions) and said: "keep round 1 portable: a LoRA that can be merged into plain weights, the tokenizer's files pinned, and no numpy-only tricks you couldn't write in Swift. Report round 1 as planned; I'll score the blind set then."
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1293 tool","169e526f:L1295 agent"],"by":["claude-code"]} -->

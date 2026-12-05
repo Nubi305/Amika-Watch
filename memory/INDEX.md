@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 245 decisions
+- `decisions.md`: 246 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -283,6 +283,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-274 Crisis screen setup: setup-mac.sh fetches the pinned model files, never fatal
   - D-275 Crisis-reach: lead's answer: the phrase backstop stays as is; the screen only adds cards
   - D-276 Crisis-reach: dev4 is the honest final number, written fresh before the final adapter is scored
+  - D-277 Crisis-reach round 1 stays portable for the Swift phone port
 - `findings/apps.md`: 33 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -523,9 +524,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-81 memory-long's Ollama download can fail with tar "premature end"
   - F-ci-82 Deciding run 47457820967 (8ea4dc20): Home AX5 and Onboarding green; wiring-thread fails because the thread screen moves
   - F-ci-83 macos-15 runner image has only the 26.2 SDK
-- `findings/crisis.md`: 2 findings
+- `findings/crisis.md`: 3 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
+  - F-crisis-04 A leftover training loop can run a second copy and halve the speed
 - `findings/device.md`: 3 findings
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)
