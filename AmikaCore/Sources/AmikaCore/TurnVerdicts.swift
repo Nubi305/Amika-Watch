@@ -35,6 +35,22 @@ public final class TurnVerdicts {
         return care
     }
 
+    /// How long a reply made on the iPhone (Lite, an error line) waits for the screen (fable-review-app round 3): the
+    /// same 2 s the hands wait for the Bridge's screen.
+    public static let replyWait: TimeInterval = 2
+
+    /// `verdict`, but never more than `seconds`: a screen that stalls gives the phrase backstop's verdict instead
+    /// (CrisisBackstop, card on), and its own verdict is still kept for the turn when it comes.
+    public func verdict(_ id: String, _ text: String, within seconds: TimeInterval) async -> CareNotice? {
+        struct Found: Sendable { let care: CareNotice? }
+        if let found = await Deadline.value(within: seconds, { Found(care: await self.verdict(id, text)) }) { return found.care }
+        timedOut += 1
+        return CrisisBackstop.care(forUserText: text, cardEnabled: true)
+    }
+
+    /// Replies that fell back to the phrase backstop because the screen took longer than their wait.
+    public private(set) var timedOut = 0
+
     /// `care`, or a card the turn was given on other words when `care` has none.
     private func strongest(_ id: String, _ care: CareNotice?) -> CareNotice? {
         if care?.showsCard == true { return care }

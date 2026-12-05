@@ -216,13 +216,18 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
                             "what do you see", "can you see", "do you see", "selfie", "what am i holding", "what am i wearing",
                             "what's this", "what is this"]
     /// Asking her to do something, or asking what is there: with a word of ordinary talk below, a request to the Mac.
-    static let requestWords = ["check", "read me", "read my", "read out", "read it", "show me", "open my", "find my", "find the",
+    /// Words that are also talk ("check myself", "what's the point", "to add to a bad week") count only in their
+    /// request shape ("check my", "what's the weather", "add a", "to my calendar"): fable-review-app round 3.
+    static let requestWords = ["check my", "check the", "check if", "check whether", "check for", "check on", "check in my",
+                               "read me", "read my", "read out", "read it", "show me", "open my", "find my", "find the",
                                "search for", "send", "write to", "write a", "draft a", "reply for me", "answer my", "answer the", "forward",
                                "summarize", "summarise", "go through", "any new", "anything new", "any unread", "do i have",
                                "did i get", "did i miss", "have i got", "is there any", "are there any", "who sent",
                                "what's on my", "what is on my", "what's in my", "what is in my", "when is my", "when's my",
-                               "what's the", "what is the", "how's the", "how is the", "tell me the", "schedule a", "book a",
-                               "set up a", "add", "move my", "cancel my", "set a", "set an", "set the", "turn on the",
+                               "what's the weather", "what is the weather", "how's the weather", "how is the weather",
+                               "what's the forecast", "what's the latest", "what's the news", "what is the news",
+                               "tell me the", "schedule a", "book a", "set up a", "add a", "add an", "add the", "add it",
+                               "add this", "add that", "to my calendar", "to my list", "to my schedule", "move my", "cancel my", "set a", "set an", "set the", "turn on the",
                                "turn off the", "switch on the", "switch off the", "dim the", "any news"]
     /// Requests by themselves.
     static let mailWords = ["inbox", "gmail", "outlook", "unread", "digest", "write back", "who wrote", "who emailed", "who texted",
@@ -236,9 +241,11 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
     static let approvalTalkWords = ["approve", "approval", "approved", "permission"]
     /// Things her tools do, asked for by themselves.
     static let toolWords = ["play music", "play a song", "play some", "turn on the lights", "turn off the lights",
-                            "search for", "look up", "look it up", "google", "browse", "send a", "send him", "send her",
-                            "send them", "send it", "write down", "note that", "take a note", "make a note", "add a task",
-                            "translate", "home status", "open the", "run the", "to do list", "to-do list", "todo list"]
+                            "search for", "look up the", "look up a", "look up what", "look up how", "look up when",
+                            "look up where", "look up who", "look it up", "google", "browse", "write down", "note that",
+                            "take a note", "make a note", "add a task", "translate", "home status", "open the app",
+                            "open the website", "open the link", "open the browser", "run the shortcut", "to do list",
+                            "to-do list", "todo list"]
     /// Words of ordinary talk ("this weather", "a long meeting", "the news about my uncle"): her tools only with a
     /// request. Timer, alarm and calendar words stay for what the iPhone's hands do not do (a new meeting, a change).
     static let toolTalkWords = ["timer", "alarm", "calendar", "schedule", "meeting", "meetings", "appointment", "appointments",
@@ -977,10 +984,34 @@ public enum MacAway {
         return "I can't reach your Mac right now, so \(cannot). Ask me again when it's back."
     }
 
-    /// The line to say instead of any model, or nil when this turn is not one of those.
-    public static func answer(_ choice: BrainChoice, macAway: Bool) -> String? {
+    /// The line for a Mac that was never paired (fable-review-app round 3): true, and no promise it comes back.
+    public static func line(for need: MacNeed, paired: Bool) -> String {
+        guard !paired else { return line(for: need) }
+        let what: String
+        switch need {
+        case .look: what = "Looking through the camera"
+        case .mail: what = "Checking your messages"
+        case .approvals: what = "Seeing and answering approvals"
+        case .tools: what = "That"
+        }
+        return "\(what) needs a Mac, and no Mac is set up with me, so I can't do it here."
+    }
+
+    /// The line to say instead of any model, or nil when this turn is not one of those. `careShown`: the turn's
+    /// crisis verdict shows a card; with her mind ready she answers with care and no Mac line comes first
+    /// (`careFirst`, fable-review-app round 3: "I can't reach your Mac" was the first thing he heard).
+    public static func answer(_ choice: BrainChoice, macAway: Bool, paired: Bool = true, careShown: Bool = false,
+                              herMindReady: Bool = false) -> String? {
         guard macAway, case .needsMac(let need) = choice.reason else { return nil }
-        return line(for: need)
+        if careFirst(choice, macAway: macAway, careShown: careShown, herMindReady: herMindReady) { return nil }
+        return line(for: need, paired: paired)
+    }
+
+    /// A flagged turn that also reads as a Mac request, the Mac away, her mind ready: her own turn, with the crisis
+    /// note, and no Mac line. Without her mind the fixed line stays, with the card beside it.
+    public static func careFirst(_ choice: BrainChoice, macAway: Bool, careShown: Bool, herMindReady: Bool) -> Bool {
+        guard macAway, careShown, herMindReady, case .needsMac = choice.reason else { return false }
+        return true
     }
 
     /// The fixed line as the one snapshot of a reply, for PhoneBrainTurn.run: the same sentences, voice, label, care

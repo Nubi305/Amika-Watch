@@ -613,7 +613,10 @@ final class PhoneModel {
     /// mind's download: with the switch on, a line the screen flags gets the card whatever the phrase list says.
     private func onPhone(_ reply: TalkResponse, id: String, userText: String?, original: TalkResponse?) async -> TalkResponse {
         var verdict: CareNotice?
-        if settings.crisisCard, let userText, !userText.isEmpty { verdict = await turnVerdict(id, userText) }
+        if settings.crisisCard, let userText, !userText.isEmpty {
+            // A Lite or error reply waits at most TurnVerdicts.replyWait for the screen, then the phrase backstop.
+            verdict = await verdicts.verdict(id, userText, within: TurnVerdicts.replyWait)
+        }
         return CrisisBackstop.screened(reply, userText: userText, original: original, verdict: verdict, settings: settings)
     }
 
@@ -1425,8 +1428,12 @@ extension PhoneModel {
         // read here, said with a fixed line like MacAway's. A turn the crisis screening flags books nothing (nil).
         let handsLine = await PhoneHands.shared.line(for: heard, choice: choice, macAway: macAway, bridge: macAway ? nil : (try? client()),
                                                      screened: verdict)
-        let awayLine = handsLine ?? MacAway.answer(choice, macAway: macAway)
-        guard choice.brain == .iPhone || awayLine != nil else { return false }
+        // A flagged turn that also reads as a Mac request: with her mind ready she answers with care, no Mac line first.
+        let careShown = verdict?.showsCard == true
+        let careFirst = MacAway.careFirst(choice, macAway: macAway, careShown: careShown, herMindReady: herMind.ready)
+        let awayLine = handsLine ?? MacAway.answer(choice, macAway: macAway, paired: paired, careShown: careShown,
+                                                   herMindReady: herMind.ready)
+        guard choice.brain == .iPhone || awayLine != nil || careFirst else { return false }
         // With her mind ready, the Mac's part is said with the fixed line and she answers the rest in the same reply.
         let herTurnForAway = handsLine == nil && awayLine != nil && herMind.ready ? herMind.turn : nil
         if awayLine != nil, herTurnForAway == nil { brain.untimed(id) }  // a fixed line is not a speed of the iPhone's mind
@@ -1448,7 +1455,7 @@ extension PhoneModel {
                                                                     turnId: id) { ending.kept = $0.turn.kept })
         } else if let awayLine {
             snapshots = MacAway.reply(awayLine)
-        } else if answerer.mind == .her, let herTurn = herMind.turn {
+        } else if answerer.mind == .her || careFirst, let herTurn = herMind.turn {
             // Her own mind: her brain keeps her rules (honesty included) and files the turn in her memory here.
             repair = nil
             var here = context()
