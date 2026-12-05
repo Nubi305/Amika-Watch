@@ -6,7 +6,7 @@ newest: 2026-12-05
 ---
 # State
 
-> About 4,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 5,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
@@ -28,8 +28,7 @@ _Pinned 2026-12-05 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-151 phone-mind session: push MindLlamaEngine (the restored-prefix engine path). Until it lands, `amika-phone-turn`'s mind stays on llama-server for wiring only, and its Swift brain scores are not the phone's.
 
 ## Next
-- [ ] T-152 [in progress] Background check_all (task b2mfixa3d; output /tmp/claude-0/-home-user-Amika-Watch/8072da25-1f8b-530b-84cf-418661df7791/tasks/b2mfixa3d.output, log /tmp/claude-0/s/718606403280/scratchpad/check.log), watched by Monitor braz7zw89. Do not start a second copy. It started before the character.yml heading change, so when it exits 0, run check_all once more on the current tree and push claude/v15-phone-eval with `[skip ci]` only if that run exits 0.
-- [ ] T-150 Shape Swift adapters to phone-turn/memory/mind APIs once their branches have code (read-only, merge nothing)
+- [ ] T-153 When the lead names its commit with phone-mind merged: merge origin/claude/epic-brown-wgr4lg, commit AmikaCore/PhoneEval from the scratch prototype (/tmp/claude-0/s/718606403280/scratchpad/pe/AmikaCore/PhoneEval, plus the AmikaPhoneTurnKit library product line in AmikaCore/Package.swift), check_all, push, then dispatch character heldout seeds 1,2 brains python,swift gguf phone
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -43,7 +42,8 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-146 [in progress] Check whether Opus runs again; the weekly limit reset at Dec 5 01:00 UTC, which has passed. If Opus runs, revert D-264 to R-007 for new work and re-review the stopped reviews (lite, story) on Opus.
 - [ ] T-141 Review the remaining round 3 fixes from alive, artpack, alive-art, watch-interaction, perf, voice, story, context, crisis, studio, bridge-ops, ci-guards and lite (lite's and story's reviewers died in the limit; re-review now that the Opus limit has reset Dec 5 01:00 UTC). Merge those that pass review.
 - [ ] T-143 Heart B5 follow-up and the talkloop name-memory failure, on the lead's next steps. Then T-005 (M2b: Look from Watch when the iPhone is locked, real-device check) and T-006 (M3: WidgetKit complication, hourly notifications, spoken time).
-- [ ] T-124 [as of 2026-12-04] Run .github/scripts/check_all.sh > <log> 2>&1; echo exit=$? (unverified) on the fixed code and gate on that exit code, not a pipe (F-tools-16).
+- [ ] T-152 [in progress] Background check_all (task b2mfixa3d; output /tmp/claude-0/-home-user-Amika-Watch/8072da25-1f8b-530b-84cf-418661df7791/tasks/b2mfixa3d.output, log /tmp/claude-0/s/718606403280/scratchpad/check.log), watched by Monitor braz7zw89. Do not start a second copy. It started before the character.yml heading change, so when it exits 0, run check_all once more on the current tree and push claude/v15-phone-eval with `[skip ci]` only if that run exits 0.
+- [ ] T-150 Shape Swift adapters to phone-turn/memory/mind APIs once their branches have code (read-only, merge nothing)
 
 ## Tasks (the agent's own list)
 _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
