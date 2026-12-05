@@ -808,7 +808,7 @@ no room to shorten it.
 
 i7-8700B, 4 cores given, gemma3:4b on Ollama as setup-mac.sh sets it on Intel (OLLAMA_DEBUG=1), Kokoro ONNX, her ears
 base.en. Tool: `tools/first_sound.py --listen both --rounds 8`, 48 Talks. There are four blocks of two rounds (old new,
-new old, new old, old new; the third block as `listen_of` orders it), and old and new are compared only within a block
+new old, old new, new old: `listen_of`), and old and new are compared only within a block
 (F-mind-06). "old": her ears start 1.8 s after his last word. "new": her ears start at the pause set's 0.55 s; her voice
 is held until 1.8 s and counted from there.
 
@@ -837,9 +837,9 @@ is held until 1.8 s and counted from there.
   against F-mac-34's ~55 and the ~10 to 20 estimated in F-mind-06; "none" 247 to 250; "during" 198 to 224; after a
   dropped turn 12.
 - **Wasted work** on this runner: a dropped turn kept llama-server reading its whole prompt, about 7 s of CPU (the
-  ears' slowdown above). That happens 49.1 times per 100 Talks on the pause set, but most drops in life come while
-  her ears are still on the clip (start to drop: median 0.8 s; ears ~0.7 s on Intel), before her mind is asked. Not
-  measured: how many drops reach her mind in life.
+  ears' slowdown above). Drops happen 49.1 times per 100 Talks on the pause set. From a provisional start to the drop
+  is 0.8 s (median), about as long as her ears take on this CPU (0.7 s), so many drops reach her mind only briefly or
+  not at all. Not measured: how many drops reach her mind in life, and what a short one costs.
 
 Not measured: a real Watch microphone and the WatchConnectivity hop, the Bridge's hold and /talk/confirm hop over the
 network, the user's devices and 6-core Mac.
