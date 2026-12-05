@@ -78,6 +78,14 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - [x] T-160 PhoneMindTests and GovernorTests passed (L3352, L3363). Still to confirm that `.github/scripts/swift_brain.sh` and character.yml point at amika-phone-turn-mind.
 - [x] Merged the lead's d047b645 (compile request, PocketUITests reveal probe) into the branch as 139beddf [skip ci]; notes conflict resolved; librarian sync run.
 - [x] Round 2 at c2345a4f read and reported (F-phone-31): follow-up met, memory-long 19/20 met, crisis 3 extra rule breaks on swift (lead's call), swift learn call kept 0 of 60.
+- [x] T-051 desktop-c reached 18 of 18 Mac UI tests in run 47052876123 and its code is merged; only its notes commit f6978657 is not.
+- [x] T-072 and T-127: Mac app Touch Bar item closed by the same desktop-c result (no longer blocked).
+- [x] Lead pushed 4835c23c ([skip ci]): her-day rounds 4+5 (D-249..D-256, D-258) and the F-general-02 fix (SegmentStream reads tags first); fast-mind not shipped, gemma3:4b stays (D-263).
+- [x] Deciding run 47457820967 on 8ea4dc20 was red on PhoneWiringUITests.testMarkDoneFromTheThreadScreen only (F-ci-82); main not moved; sent to phone-amika.
+- [x] listen-ahead brief committed (4835c23c) and sent to fast-mind (session_01E2FzvjmoRQ44FwZv6ezC5v).
+- [x] Lead at 419bea4 holds talkloop, alerts, redteam, listening, lab, heart, design, pairing and installer; the lead merged heart (D-49 verified; B5 follow-up), design f248378 with pairing 22904fb, installer c8870e9 and lab 698eb8f during the account limit (E178).
+- [x] Lead merged lite and watch-interaction at 4bf6a56.
+- [x] C1: OpenAmika-on-Mac study finished (docs/OPENAMIKA_ON_MAC.md); D-53 and D-54 recorded.
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open (T-003).
