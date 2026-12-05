@@ -1,17 +1,17 @@
 ---
 title: State
 type: state
-through: "2026-12-05T13:48:11.080Z"
+through: "2026-12-05T14:04:52.295Z"
 newest: 2026-12-05
 ---
 # State
 
-> About 5,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 4,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Waiting for check_all to finish; I'll be notified.
+- **Last step**: Phone-mind: cross-turn LCP KV reuse pushed (d88fc081 code [skip ci], a0f8380d RUN.md jobs: proxy) after merging lead d047b645; check_all exit 0, guards clean, MindLlama 24/24. Proxy run 47528450478 (Mind) in progress: MindBench chat 14 turns reuse 0 then 1; report table and three bars to the lead (@parent) when done. Also tell lead: amika-brain run 47519931852 failed test_context_vectors_are_current (No module named pydantic, not mine); duplicate note ids D-365..367, F-build-90/91, F-ci-94 flagged. F-mind-27: KV bytes fix (266,338,304 bytes gemma n_ctx 4096 locally).
 
 ## Goal (pinned)
 **Outcome:** Amika on iPhone + Apple Watch first, no Mac needed: her brain, memory, voice and crisis screening run on the iPhone 17 Pro Max (iOS 27.2.1); the Watch talks to the iPhone with no Bridge in between; the Mac path keeps working as an optional bigger brain later.
@@ -28,10 +28,8 @@ _Pinned 2026-12-05 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-179 Lead: `amika-brain.yml`'s `tests` job installs no pydantic, so `test_context_vectors_are_current` fails on run 47519931852 (07571773, job 145673768418). The other two amika-brain jobs pass; this is not from the phone-mind branch.
 
 ## Next
-- [ ] T-176 Cross-turn KV reuse by LCP in MindLlamaEngine (off by default): keep the held token ids after each reply; on the next turn find the LCP; if it reaches past the system prefix and the SWA check holds (pos_min < max(0, n - n_swa + 2), as llama.cpp server's get_reuse), seq_rm from n and decode the rest; else fall back to the prefix restore
-- [ ] T-173 Push code with [skip ci] first, then change only RUN.md (jobs: proxy); then app; send the lead the commits, run id and per-turn table
-- [ ] T-177 Linux tests (tiny model): a made-up 14-turn chat through brainHistoryWindow (maxTurns 12) gives identical greedy output with and without reuse; read per turn == prompt − LCP; a changed system prefix falls back to restore
 - [ ] T-178 MindBench chat bench plus mind.yml proxy: a made-up 14-turn chat with and without reuse; per turn first token, prefill tok/s, read, LCP; peak RSS (getrusage), n_ctx, KV bytes (the proxy budget showed kv 0: check the log parse on gemma); reply re-tokenization mismatch count. Bars: turn 12 first token ≤ 1.5× turn 2; greedy identical; RSS ≤ today + 10%
+- [ ] T-180 T-113, T-123, T-170 [in progress] Background check runs: read each log's `check_all exit` or EXIT line (T-113 log /tmp/claude-0/s/415220326351/scratchpad/check_all.log; T-123 task blysg3acv; T-170 task buy6g9b69, R-003). Do not start second copies; the T-113 run began before the last Home edits.
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -66,24 +64,23 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - … 14 done earlier
 
 ## Files
-- `AmikaCore/MindLlama/Sources/MindLlama/MindLlamaEngine.swift`: uncommitted. Adds cross-turn reuse (`reuseAcrossTurns`, held tokens, `keep()`, reuse branch in `reply()`), buffer-size lines kept apart from the log cut (F-mind-27), and a size accessor for MindBench. Off by default.
-- `AmikaCore/MindLlama/Tests/MindLlamaTests/MindLlamaTests.swift`: uncommitted. Adds the 14-turn reuse test, the prefix-change fallback test, `bufferSizesOutliveTheLogsCut` and a gemma KV-bytes check. 24 of 24 pass on Linux.
-- `AmikaCore/MindLlama/Sources/MindBench/main.swift`: uncommitted. Adds the `chat` mode (reuse off or on, 14 turns, per-turn JSON, RSS, KV, re-tokenization mismatches). Fixes two Linux compile errors (rusage, a too-long dictionary literal).
-- `.github/workflows/mind.yml`: uncommitted. The proxy job's speed step is replaced by two `MindBench chat` runs (reuse off, then on), each with its own time limit; artifact upload path is `chat-*`.
-- `tools/mind/chat_reuse_report.py`: new, uncommitted. Turns the two chat JSON files into a per-turn table and the three bars; `.github/scripts/test_chat_reuse_report.py` (3 pass) tests it.
-- `docs/mind/RUN.md`: unchanged, still `jobs: linux,proxy`; T-173 changes it to `jobs: proxy` after the code push.
-- `memory/` (decisions.md, findings/build.md, findings/ci.md, findings/mind.md, INDEX.md, STATE.md): merge of the lead's d047b645 into claude/v15-phone-mind as 8d72e56d (local, not pushed); note conflicts resolved by keeping both sides; F-mind-27 saved.
-- `a.zip`: written (L3743)
+- `AmikaCore/MindLlama/Sources/MindLlama/MindLlamaEngine.swift`: cross-turn LCP reuse (`reuseAcrossTurns`, held token ids, `keep()`, reuse branch in `reply()`), off by default; buffer-size lines kept apart from the log cut (F-mind-27). Pushed in d88fc081.
+- `AmikaCore/MindLlama/Tests/MindLlamaTests/MindLlamaTests.swift`: 14-turn reuse test, prefix-change fallback test, `bufferSizesOutliveTheLogsCut`, gemma KV-bytes check. 24 of 24 pass on Linux. Pushed in d88fc081.
+- `AmikaCore/MindLlama/Sources/MindBench/main.swift`: `chat` mode (reuse off or on, 14 turns, per-turn JSON, RSS, KV, re-tokenization mismatches). Pushed in d88fc081.
+- `.github/workflows/mind.yml`: proxy job runs two `MindBench chat` runs (reuse off, then on), each with its own time limit; artifact path `chat-*`. Pushed in d88fc081.
+- `docs/mind/RUN.md`: `jobs: proxy` (only the proxy job runs). Pushed as a0f8380d after the code push.
+- `tools/mind/chat_reuse_report.py` and `.github/scripts/test_chat_reuse_report.py` (3 pass): per-turn table and the three bars. Pushed with the code.
+- `memory/`: notes merge 8d72e56d of the lead's d047b645 into claude/v15-phone-mind. Duplicate note ids D-365, D-366, D-367, F-build-90, F-build-91, F-ci-94 need renumbering by the lead.
 
 ## Done (recent)
-- [x] 8d72e56d (local, not pushed): merged the lead's d047b645 (58b85d3d PocketUITests, b4a63919 check_all) into claude/v15-phone-mind. Duplicate note ids D-365, D-366, D-367, F-build-90, F-build-91, F-ci-94 now appear twice; flagged to the librarian for renumbering.
-- [x] F-mind-27 saved: gemma's `MindBudget.kvBytes` read 0 because MindLlamaLog's 200,000-byte cut dropped the `KV buffer size` lines. Size lines are now kept apart; Linux gives KV 266,338,304 bytes (80 + 174 MiB).
-- [x] Local Linux smoke of `MindBench chat` (gemma3 4B, 4 threads, 3 turns): reply identical with and without reuse; turn 3 read 139 tokens in 3,093 ms without reuse and 106 tokens with reuse (kept 2,369). Proxy and bench numbers only; not the phone.
+- [x] T-176 Cross-turn KV reuse by LCP in MindLlamaEngine (off by default, D-378) built and pushed as d88fc081 [skip ci] after merging lead d047b645.
+- [x] T-173 Pushed the code as d88fc081 with [skip ci], then RUN.md alone as a0f8380d (`jobs: proxy`), so ci.yml and compile.yml did not start. Mind run 47528450478 started.
+- [x] T-177 Linux tests before the push: check_all exit 0, guards clean, MindLlama 24/24.
+- [x] F-mind-27: gemma's `MindBudget.kvBytes` read 0 because the 200,000-byte log cut dropped the `KV buffer size` lines; fixed, local gemma KV 266,338,304 bytes.
 - [x] 540888c9 pushed on claude/v15-phone-mind: JSON grammar (ea6d2431) plus the merge of the lead's fb088c10. check_all passed (AmikaCore 1,701 tests, MindLlama 20/20, guards clean) after rebuilding the stale release amika-phone-turn (F-build-89); brains tests 12/12.
+- [x] 8d72e56d (local, not pushed): merged the lead's d047b645 (58b85d3d PocketUITests, b4a63919 check_all) into claude/v15-phone-mind. Duplicate note ids D-365, D-366, D-367, F-build-90, F-build-91, F-ci-94 now appear twice; flagged to the librarian for renumbering.
+- [x] Local Linux smoke of `MindBench chat` (gemma3 4B, 4 threads, 3 turns): reply identical with and without reuse; turn 3 read 139 tokens in 3,093 ms without reuse and 106 tokens with reuse (kept 2,369). Proxy and bench numbers only; not the phone.
 - [x] Told the lead (grammar and merge) and phone-eval (learn call can use MindSampling.json). Lead replied: merges 540888c9 after its push, fixed the check_all quirk in b4a63919, and said go ahead with the LCP round on its bars.
-- [x] Checkpoint saved and notes pushed (T-174 answers 2 and 3 sent earlier: cross-turn estimate F-mind-24; Metal not measured on the macos-15 runner).
-- [x] T-171 Proxy run 47519931896 (head 0757177): repack 0 restored prefill 18.2 tok/s, first token median 13.8 s, cold 127.9 s; repack 1 hit its 600 s limit with no output, not measured (F-mind-26).
-- [x] Notes commit e86b1187 pushed with F-mind-23 and F-mind-24 to claude/v15-phone-mind (L3406).
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open (T-003).
@@ -92,16 +89,16 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? (T-057)
 
 ## Key context
-- Branch claude/v15-phone-mind: pushed head 540888c9 earlier; local HEAD 8d72e56d (merge of the lead's d047b645) with uncommitted edits listed under files. Nothing pushed in this session yet.
-- Linux MindLlama tests: `cd AmikaCore/MindLlama && env -u LD_LIBRARY_PATH PATH=/opt/swift/usr/bin:/usr/bin:/bin swift test`. If it reports a stale build, `rm -rf .build` first (F-build-94).
-- Full local check: PATH=/opt/swift/usr/bin:$PATH bash .github/scripts/check_all.sh > <log> 2>&1 (unverified) run in background; it takes more than 600 s. Current log: /tmp/claude-0/s/484831841817/scratchpad/check_all9.log.
-- MindBench chat: `MindBench chat --model GGUF --sha SHA256 --turns eval_turns.json [--reuse 1] [--chat-turns 14] [--max 32] [--out JSON]`. Report: `python3 tools/mind/chat_reuse_report.py chat-reuse0.json chat-reuse1.json`, labelled proxy, not the phone.
-- Macos-15 proxy numbers, run 47519931896 (head 0757177): repack 0 restored prefill 18.2 tok/s, first token median 13.8 s, cold 127.9 s; repack 1 hit its 600 s limit with no output (F-mind-26). Artifact downloads from the agent's proxy return 403, so the numbers come from job logs.
-- Before R-010/R-011 decisions: runs on 07571773 (Mind 47519931896 success; CI 47519931862 and Compile 47519931833 cancelled; amika-brain 47519931852 failure, pydantic missing). No macOS run of this branch was in progress at L3916.
+- Branch claude/v15-phone-mind: pushed head d88fc081 (code, [skip ci]) then a0f8380d (RUN.md). Mind proxy run 47528450478 is in progress.
+- Full local check: `PATH=/opt/swift/usr/bin:$PATH bash .github/scripts/check_all.sh > <log> 2>&1`; it takes more than 600 s, so run it in the background.
+- MindBench chat: `MindBench chat --model GGUF --sha SHA256 --turns eval_turns.json [--reuse 1] [--chat-turns 14] [--max 32] [--out JSON]`. Report: `python3 tools/mind/chat_reuse_report.py chat-reuse0.json chat-reuse1.json`; label it proxy, not the phone.
+- Push order for code plus RUN.md (F-ci-98): push the code with [skip ci] first, then a commit that changes only docs/mind/RUN.md. A code push that starts mind.yml also starts ci.yml and compile.yml (macOS), against R-011.
+- Local Linux smoke (F-mind-28): reply identical with and without reuse; turn 3 read 106 tokens with reuse vs 139 without. Not the phone or the macOS proxy.
+- The macos-15 runner's default Xcode has Swift 6.1; mind.yml selects Xcode 26 first (D-372, F-ci-96).
+- [as of 2026-12-03] Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
 - [as of 2026-12-03] Lead motion merge d801745 (her head moves on her shoulders; grouped art format; lip-sync cross-fades) is now in `claude/v15-art-proof`.
-- [as of 2026-12-03] Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
 - [as of 2026-12-03] CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued (full run with the Mac jobs).
 - [as of 2026-12-03] Re-read per Talk on that run: 145 to 242 tokens since the end of her persona, restores 22 to 316 ms, time per token 47 to 97 ms (the runner was about twice as slow as the last one).
 

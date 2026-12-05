@@ -247,3 +247,15 @@ A local Linux run of `MindBench chat` on gemma3 4B with 4 threads, 3 turns, max 
 This is a local Linux container, not the phone or the macOS proxy; the turn 12 bar is not measured.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L3789 tool","fa7f166a:L3854 tool","fa7f166a:L3861 agent"],"by":["claude-code"]} -->
+
+## F-mind-29 Cross-turn KV reuse on the proxy: first token flat at about 7 s, RSS +2.8%, but gemma's greedy replies differ from the r
+Run 47528450478 (proxy: GitHub macOS M1 Virtual, 3 CPUs, 2 threads, gemma-3-4b Q4_K_M, n_ctx 4096) ran MindBench chat, a made-up 14-turn chat, once without reuse and once with it.
+- First token with reuse, turns 2 to 13: 6.5 to 9.3 s, flat. Turn 12 was 7,171 ms against turn 2's 7,125 ms, 1.01x: bar met. Without reuse the first token grew from 4.9 s (turn 2) to 29.7 s (turn 12).
+- Tokens read with reuse: 100 to 113 per turn. The window cut at turn 14 kept 2,339 and read 278.
+- Peak RSS: 3,102,408,704 bytes with reuse against 3,017,113,600 without, 1.028x: bar met.
+- KV buffers: 266,338,304 bytes. KV held at the end: about 175.6 MB.
+- Re-tokenization mismatches: 0 of 14 in both modes.
+- Greedy identical: NOT met. Turn 2 matched; turns 3, 4, 5, 6, 10, 12, 13 and 14 differ. After turn 3 the histories differ, so later turns are not like for like.
+Likely cause: the KV is read in different batch splits and cell layouts, which changes gemma's logits slightly (as with restored against live, F-mind earlier); the tiny model's 14-turn test is identical. Reuse stays off by default.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
