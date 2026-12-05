@@ -8,7 +8,7 @@ import Testing
 /// queue file). These tests play that order on Linux with made-up words and check that nothing of the learn call is
 /// left: no learned row, no queued exchange on disk, and her next Talk starts from an empty memory and queue.
 /// Not measured: the same on an iPhone with llama.cpp (the engine here is a fake).
-@Suite("Delete All while her learn call runs")
+@Suite("Delete All while her learn call runs", .serialized)
 struct DeleteAllDuringLearnTests {
     /// Folders made on disk, no protection classes (Linux has none).
     struct PlainFolders: ProtectedFolders {
@@ -135,6 +135,47 @@ struct DeleteAllDuringLearnTests {
         await learner.wipe()
         #expect(await learner.queued == 0)
         try await Self.nextTalkStartsClean(folder)
+    }
+
+    /// PhoneModel.answerOnIPhone's ending (review fable-core round 5): `fenceFirst` is the order now (the WipeFence check,
+    /// then herMind.replied); false is the order before. Returns whether the learner was given the turn.
+    static func appEnding(_ kept: BrainKeptTurn, fence: WipeFence, learner: BrainLearner, fenceFirst: Bool) async -> Bool {
+        if fenceFirst {
+            guard fence.current(kept.turnId) else { return false }
+            await learner.turnEnded(kept, verdict: nil)
+            return true
+        }
+        await learner.turnEnded(kept, verdict: nil)  // before: the learner first, then the fence (for Chat's line only)
+        return true
+    }
+
+    @Test("A turn Delete All came during, ended after the next turn made her mind again, is never given to the new learner",
+          arguments: [true, false])
+    func outlivingTurnAndTheNewLearner(fenceFirst: Bool) async throws {
+        let folder = Self.folder()
+        var fence = WipeFence()
+        let old = try Self.open(folder)
+        let oldLearner = Self.learner(BrainLearnTests.FakeLearnMind { BrainLearnTests.answer($0) }, old, folder)
+        fence.start(BrainLearnTests.sister.turnId)                       // his Talk begins (brain.started)
+        _ = MemoryStoreBrainMemory(store: old).keep(BrainLearnTests.sister)  // her session keeps it as it runs
+        fence.wipe()                                                     // Delete All: PhoneBrain.wipe
+        await Self.herMindWipe(oldLearner, old, folder).value             // PhoneHerMind.wipe
+        // His next turn: prepareIfReady makes her mind again, with a new store and learner in the same folder.
+        let new = try Self.open(folder)
+        let mind = BrainLearnTests.FakeLearnMind { BrainLearnTests.answer($0) }
+        let learner = Self.learner(mind, new, folder)
+        await learner.resume()
+        // The turn from before Delete All ends now.
+        let given = await Self.appEnding(BrainLearnTests.sister, fence: fence, learner: learner, fenceFirst: fenceFirst)
+        await learner.settled()
+        #expect(given == !fenceFirst, fenceFirst ? "the fence comes first: the learner never sees it" : "the order before")
+        #expect(await learner.queued == 0 && mind.prompts.isEmpty)
+        #expect(await learner.counts.skippedNotKept == (fenceFirst ? 0 : 1),
+                "before the fix only the learner's own check (the new store has no such turn) kept it out")
+        #expect(!FileManager.default.fileExists(atPath: LearnQueueFile(folder: folder).url.path))
+        #expect(try new.facts().isEmpty && new.recentTurns(8).isEmpty)
+        new.close()
+        try? FileManager.default.removeItem(at: folder)
     }
 
     @Test("The app's Delete All keeps this order: the governor forgets, then her mind's wipe drops the learner first")
