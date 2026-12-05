@@ -26,11 +26,14 @@ struct BrainSettingsSection: View {
         } header: {
             Text("Her mind")
         } footer: {
-            if herMind {
-                Text("A reply made on this iPhone is labelled \"on iPhone\". Her mind and her memory of you are on this iPhone; what you say to her here is kept here, and also filed in her memory on your Mac when it can be reached. Delete All removes both.")
-            } else {
-                Text("A reply made on this iPhone is labelled \"on iPhone\". She still has her memory here: your Mac sends what she remembers for each message, and this iPhone keeps a few facts about you for when the Mac is away. What you said is filed in her memory on the Mac.")
+            Group {
+                if herMind {
+                    Text("A reply made on this iPhone is labelled \"on iPhone\". Her mind and her memory of you are on this iPhone; what you say to her here is kept here, and also filed in her memory on your Mac when it can be reached. Delete All removes both.")
+                } else {
+                    Text("A reply made on this iPhone is labelled \"on iPhone\". She still has her memory here: your Mac sends what she remembers for each message, and this iPhone keeps a few facts about you for when the Mac is away. What you said is filed in her memory on the Mac.")
+                }
             }
+            .foregroundStyle(.amikaText)  // palette text, not the system footer grey (run 47514814572: Settings footers 3.33:1)
         }
     }
 }

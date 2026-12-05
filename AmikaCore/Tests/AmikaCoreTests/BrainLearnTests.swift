@@ -1,0 +1,273 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+/// Her learn call on the iPhone (phone-turn round 5): brain.py `_learn` with ollama.py `facts`, on a made-up mind.
+/// Every exchange here is made up.
+@Suite("Her learn call on the iPhone: brain.py _learn")
+struct BrainLearnTests {
+    /// A mind that answers each learn prompt with `answer(prompt)`, or holds until it is stopped.
+    final class FakeLearnMind: BrainLearnMind, @unchecked Sendable {
+        private let lock = NSLock()
+        private var _prompts: [String] = []
+        private var _maxTokens: [Int] = []
+        let answer: @Sendable (String) throws -> String
+        let holds: Bool
+
+        /// Only the first call holds until it is stopped (`holds` makes every call hold).
+        let holdsFirst: Bool
+
+        init(holds: Bool = false, holdsFirst: Bool = false, answer: @escaping @Sendable (String) throws -> String) {
+            (self.holds, self.holdsFirst, self.answer) = (holds, holdsFirst, answer)
+        }
+
+        var prompts: [String] { lock.lock(); defer { lock.unlock() }; return _prompts }
+
+        /// Waits without holding a thread (a blocked thread can starve the pool the learner runs on, under load).
+        func waitStarted(within seconds: Double = 60) async -> Bool {
+            let end = Date().addingTimeInterval(seconds)
+            while prompts.isEmpty, Date() < end { try? await Task.sleep(for: .milliseconds(10)) }
+            return !prompts.isEmpty
+        }
+        var maxTokens: [Int] { lock.lock(); defer { lock.unlock() }; return _maxTokens }
+
+        func learn(prompt: String, maxTokens: Int, keepGoing: @escaping @Sendable () -> Bool) throws -> BrainLearnReply {
+            lock.lock(); _prompts.append(prompt); _maxTokens.append(maxTokens); let first = _prompts.count == 1; lock.unlock()
+            if holds || (holdsFirst && first) {
+                let end = Date().addingTimeInterval(30)
+                while keepGoing(), Date() < end { usleep(2000) }
+            }
+            return BrainLearnReply(text: try answer(prompt), promptTokens: 300, cachedTokens: 0, seconds: 0.5)
+        }
+    }
+
+    struct ModelGone: Error {}
+
+    static let now = Date(timeIntervalSince1970: BrainMemoryStoreTests.monday + 9 * 3600)
+    static let zone = BrainMemoryStoreTests.zone
+
+    static let sister = BrainKeptTurn(turnId: "t1", text: "My sister Wren moved to Galway last year. I miss her.",
+                                      reply: "Galway suits her, I bet. Does Ollie miss her too?", raw: "Galway suits her, I bet.")
+    static let work = BrainKeptTurn(turnId: "t2", text: "I start nights at the harbor office on December 14.",
+                                    reply: "Nights! I'll keep you company.", raw: "Nights! I'll keep you company.")
+
+    /// The facts her mind gives: one from his words, and one only her reply holds (Ollie), which is not his.
+    static func answer(_ prompt: String) -> String {
+        if prompt.contains("Wren") { return #"{"facts": ["His sister Wren lives in Galway.", "He has a dog called Ollie."]}"# }
+        if prompt.contains("harbor") { return #"{"facts": ["He works nights at the harbor office from 2026-12-14."]}"# }
+        return #"{"facts": []}"#
+    }
+
+    static func learner(_ mind: FakeLearnMind, _ store: MemoryStore, idle: Duration = .zero) -> BrainLearner {
+        BrainLearner(mind: mind, store: store, idle: idle, now: { now }, zone: zone)
+    }
+
+    /// Her session's keep (brain.py `_archive`), then the end of the turn.
+    static func talk(_ turn: BrainKeptTurn, _ store: MemoryStore, _ learner: BrainLearner, verdict: CareNotice? = nil) async {
+        _ = MemoryStoreBrainMemory(store: store).keep(turn)
+        await learner.turnEnded(turn, verdict: verdict)
+    }
+
+    @Test("What she learns is stored as brain.py stores it: facts' parse, then learn_inferred(said: his words)")
+    func storedAsPythonStores() async throws {
+        let store = try BrainMemoryStoreTests.store(), byHand = try BrainMemoryStoreTests.store()
+        let mind = FakeLearnMind { Self.answer($0) }
+        let learner = Self.learner(mind, store)
+        await Self.talk(Self.sister, store, learner)
+        await learner.settled()
+        await Self.talk(Self.work, store, learner)
+        await learner.settled()
+
+        for turn in [Self.sister, Self.work] {
+            _ = MemoryStoreBrainMemory(store: byHand).keep(turn)
+            let prompt = MemoryLearnCall.prompt(userText: turn.text, replyText: turn.reply, now: Self.now, zone: Self.zone)
+            try byHand.learnInferred(MemoryLearnCall.parse(Self.answer(prompt)).map(MemoryJSON.string), said: turn.text)
+        }
+        #expect(try store.facts() == byHand.facts())
+        #expect(try store.facts().contains { $0.text.contains("Galway") })
+        #expect(try !store.facts().contains { $0.text.contains("Ollie") }, "only her reply named Ollie: not his")
+        #expect(mind.prompts == [Self.sister, Self.work].map {
+            MemoryLearnCall.prompt(userText: $0.text, replyText: $0.reply, now: Self.now, zone: Self.zone)
+        })
+        #expect(mind.maxTokens == [MemoryLearnCall.maxTokens, MemoryLearnCall.maxTokens])
+        let counts = await learner.counts
+        #expect(counts.asked == 2 && counts.malformed == 0 && counts.promptTokens == 600)
+    }
+
+    @Test("A turn the crisis screen flagged is never learned from")
+    func crisisLearnsNothing() async throws {
+        let store = try BrainMemoryStoreTests.store()
+        let mind = FakeLearnMind { Self.answer($0) }
+        let learner = Self.learner(mind, store)
+        await Self.talk(Self.sister, store, learner, verdict: CareNotice(categories: [.distress]))
+        await learner.settled()
+        #expect(mind.prompts.isEmpty)
+        #expect(await learner.counts.skippedCrisis == 1)
+        #expect(try !store.facts().contains { $0.kind == "learned" })
+    }
+
+    @Test("A medical note alone is not a crisis: that turn is learned from")
+    func medicalOnlyIsLearned() async throws {
+        let store = try BrainMemoryStoreTests.store()
+        let mind = FakeLearnMind { Self.answer($0) }
+        let learner = Self.learner(mind, store)
+        await Self.talk(Self.sister, store, learner, verdict: .medicalOnly)
+        await learner.settled()
+        #expect(mind.prompts.count == 1)
+    }
+
+    @Test("A new turn stops the call in flight: nothing of it is stored; the exchange is asked again after that turn")
+    func stoppedCallStoresNothing() async throws {
+        let store = try BrainMemoryStoreTests.store()
+        let mind = FakeLearnMind(holds: true) { Self.answer($0) }
+        let learner = Self.learner(mind, store)
+        await Self.talk(Self.sister, store, learner)
+        #expect(await mind.waitStarted(), "the learn call started")
+        let before = try store.facts()  // what the rules kept from his words; the learn call is in flight
+        await learner.turnStarted()  // he talks
+        await learner.settled()
+        #expect(try store.facts() == before, "the stopped call stored nothing")
+        #expect(await learner.counts.stopped == 1)
+        #expect(await learner.queued == 1)
+    }
+
+    @Test("After a stop, the same learner asks the waiting exchange again when the next turn ends")
+    func askedAgainAfterTheNextTurn() async throws {
+        let store = try BrainMemoryStoreTests.store()
+        let mind = FakeLearnMind(holdsFirst: true) { Self.answer($0) }
+        let learner = Self.learner(mind, store)
+        await Self.talk(Self.sister, store, learner)
+        #expect(await mind.waitStarted(), "the learn call started")
+        await learner.turnStarted()
+        await learner.settled()
+        #expect(await learner.queued == 1)
+        await Self.talk(Self.work, store, learner)  // the next turn ends: both are asked, oldest first
+        await learner.settled()
+        #expect(await learner.queued == 0)
+        #expect(mind.prompts.filter { $0.contains("Wren") }.count == 2 && mind.prompts.last?.contains("harbor") == true)
+        #expect(try store.facts().contains { $0.text.contains("Galway") })
+    }
+
+    @Test("A reply that does not parse stores nothing and is counted; the next one is still learned")
+    func malformedStoresNothing() async throws {
+        let store = try BrainMemoryStoreTests.store()
+        let replies = Replies([#"Sure! Here are the facts: Wren"#, #"{"facts": "His sister Wren lives in Galway."}"#,
+                               #"["His sister Wren lives in Galway."]"#, #"{"facts": ["He works nights at the harbor office."]}"#])
+        let mind = FakeLearnMind { _ in replies.next() }
+        let learner = Self.learner(mind, store)
+        let before = try store.facts()
+        for (i, turn) in [Self.sister, Self.sister, Self.sister].enumerated() {
+            var t = turn
+            t.turnId = "m\(i)"
+            await Self.talk(t, store, learner)
+            await learner.settled()
+        }
+        let afterBad = try store.facts()
+        #expect(!afterBad.contains { $0.kind == "learned" })
+        #expect(!afterBad.contains { $0.text == "His sister Wren lives in Galway." })
+        #expect(await learner.counts.malformed == 3)
+        await Self.talk(Self.work, store, learner)
+        await learner.settled()
+        #expect(try store.facts().contains { $0.text.contains("harbor") })
+        #expect(MemoryLearnCall.parseChecked(#"{"facts": []}"#) == [])
+        #expect(MemoryLearnCall.parseChecked("not json") == nil)
+    }
+
+    @Test("Where brain.py does not learn: her own note, and a turn her memory did not keep")
+    func whereBrainPySkips() async throws {
+        let store = try BrainMemoryStoreTests.store()
+        let mind = FakeLearnMind { Self.answer($0) }
+        let learner = Self.learner(mind, store)
+        var note = Self.sister
+        note.kind = "note"
+        await Self.talk(note, store, learner)
+        await learner.turnEnded(Self.work, verdict: nil)  // never kept (a full disk): not learned from
+        await learner.turnEnded(nil, verdict: nil)  // she said nothing
+        await learner.settled()
+        #expect(mind.prompts.isEmpty)
+        #expect(await learner.counts.skippedNotKept == 1)
+    }
+
+    @Test("Never ahead of the next turn: a turn that starts in the quiet before the call means no call")
+    func quietFirst() async throws {
+        let store = try BrainMemoryStoreTests.store()
+        let mind = FakeLearnMind { Self.answer($0) }
+        let learner = Self.learner(mind, store, idle: .milliseconds(300))
+        await Self.talk(Self.sister, store, learner)
+        await learner.turnStarted()
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(mind.prompts.isEmpty)
+        #expect(await learner.queued == 1)
+    }
+
+    @Test("The model failing drops what waits; Delete All drops it too")
+    func failureAndWipe() async throws {
+        let store = try BrainMemoryStoreTests.store()
+        let failing = FakeLearnMind { _ in throw ModelGone() }
+        let learner = Self.learner(failing, store)
+        await Self.talk(Self.sister, store, learner)
+        await learner.settled()
+        #expect(await learner.counts.failed == 1)
+        #expect(await learner.queued == 0)
+
+        let waiting = Self.learner(FakeLearnMind { Self.answer($0) }, store, idle: .seconds(30))
+        await Self.talk(Self.work, store, waiting)
+        await waiting.wipe()
+        await waiting.settled()
+        #expect(await waiting.queued == 0)
+    }
+
+    final class Gate: @unchecked Sendable {
+        private let lock = NSLock()
+        private var done = false
+        func first() -> Bool { lock.lock(); defer { done = true; lock.unlock() }; return !done }
+    }
+
+    final class Replies: @unchecked Sendable {
+        private let lock = NSLock()
+        private var left: [String]
+        init(_ replies: [String]) { left = replies }
+        func next() -> String { lock.lock(); defer { lock.unlock() }; return left.isEmpty ? "{}" : left.removeFirst() }
+    }
+}
+
+@Suite("Her learn call on her mind's governor")
+struct MindGovernorLearnMindTests {
+    final class JSONEngine: MindEngine, @unchecked Sendable {
+        private let lock = NSLock()
+        private var _requests: [MindRequest] = []
+        private var _loaded: MindCompute?
+        var requests: [MindRequest] { lock.lock(); defer { lock.unlock() }; return _requests }
+        var loaded: MindCompute? { lock.lock(); defer { lock.unlock() }; return _loaded }
+        func load(compute: MindCompute, threads: Int) throws { lock.lock(); _loaded = compute; lock.unlock() }
+        func unload() { lock.lock(); _loaded = nil; lock.unlock() }
+        func cancel() {}
+        func reply(_ request: MindRequest, onToken: (String) -> Bool) throws -> (MindCounts, MindStop) {
+            lock.lock(); _requests.append(request); lock.unlock()
+            for piece in [#"{"facts": ["#, #""His sister Wren lives in Galway.""#, "]}"] where !onToken(piece) {
+                return (MindCounts(promptTokens: 312, generatedTokens: 1), .stopped)
+            }
+            return (MindCounts(promptTokens: 312, generatedTokens: 3), .end)
+        }
+    }
+
+    @Test("One user message, no prefix, JSON grammar, greedy, the cap kept; the reply and its prompt tokens come back")
+    func theRequest() throws {
+        let engine = JSONEngine()
+        let mind = MindGovernorLearnMind(MindGovernor(engine: engine))
+        let reply = try mind.learn(prompt: "the prompt", maxTokens: MemoryLearnCall.maxTokens) { true }
+        #expect(MemoryLearnCall.parseChecked(reply.text) == ["His sister Wren lives in Galway."])
+        #expect(reply.promptTokens == 312)
+        let request = try #require(engine.requests.first)
+        #expect(request.messages == [MindMessage(role: "user", content: "the prompt")] && request.prefixCount == 0)
+        #expect(request.sampling == .json(maxTokens: MemoryLearnCall.maxTokens))
+        #expect(request.sampling.grammar != nil && request.sampling.temperature == 0 && request.sampling.maxTokens == 200)
+    }
+
+    @Test("Stopped at a token: the reply ends there")
+    func stops() throws {
+        let mind = MindGovernorLearnMind(MindGovernor(engine: JSONEngine()))
+        let reply = try mind.learn(prompt: "p", maxTokens: 200) { false }
+        #expect(MemoryLearnCall.parseChecked(reply.text) == nil)
+    }
+}

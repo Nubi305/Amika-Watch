@@ -84,7 +84,7 @@ The sampler's log show search for WATCH-STALL matched the log command line, whic
 ## F-apps-15 A new notification store or file write in the apps must be listed in DeleteAll.knownStoringCalls
 The AmikaCore test everyStoringCallInTheAppsIsAListedStore (DeleteAllTests.swift:37) failed when Shared/ReminderBooking.swift added a .add(UNNotificationRequest call that was not listed. Fixed by listing "Shared/ReminderBooking.swift .add(UNNotificationRequest" as .notifications in DeleteAll.knownStoringCalls (AmikaCore/Sources/AmikaCore/DeleteAll.swift). Seen again on claude/v15-mouth-everywhere: a DEBUG clip write in AmikaWatch/Services/HourlyVoiceClips.swift (FileManager.default.urls(for:) failed the same test until it was listed. Every new storing call in the apps needs an entry, checked before the push, not after.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-05","evidence":["d20d5b29:L953 tool","d20d5b29:L956 agent","d20d5b29:L960 agent","mcp-2026:C1 agent"],"missed":["2026-12-05 known_failure","2026-12-04 known_failure"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["d20d5b29:L953 tool","d20d5b29:L956 agent","d20d5b29:L960 agent"],"missed":["2026-12-04 known_failure"],"by":["claude-code","person"]} -->
 
 ## F-apps-16 Crisis screen colour pairs pass 4.5:1 in every palette (design colours, not the screen)
 AmikaCore's CrisisContrastTests (in 5f1f61f, local) measures the crisis screen's text/ground pairs with Contrast.ratio in all 7 palettes, light and dark, including the card's rows. Lowest: textSecondary on the accent wash over the surface, 5.31:1 (card detail line, light palette); her reply 13.76 to 17.57; the user's bubble 17.01 to 17.62; card button labels 11.75 to 15.21; the card's country note 7.07 to 7.97. The test-only version (80dcc94, before the row change) had lowest 5.72:1. These are design-colour numbers; the screen itself was not measured.
@@ -176,3 +176,8 @@ DynamicTypeUITests.testKeyTextsReachableAndNothingClippedAtLargestAccessibilityS
 `.github/scripts/lint_isolation.py` failed on `AmikaPhone/Services/PhonePocket.swift:101` and `:264` with: closure passed to beginBackgroundTask from @MainActor code is not @Sendable (docs/ISOLATION.md: mark it `{ @Sendable ... in` and hop inside, or add `// isolation: <reason>`). Fixed by writing the expiration handler as `{ @Sendable [weak self] in` and hopping to the main actor inside it.
 
 <!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L374 tool","58cc6f4e:L377 tool","58cc6f4e:L383 agent","58cc6f4e:L384 tool"],"by":["claude-code"]} -->
+
+## F-apps-35 DynamicType audit at accessibilityXXXL can fail with -902 Invalid target app
+Probe run 47522393927: DynamicTypeUITests.swift:142 testKeyTextsAtAccessibilityXXXL failed: 'text-clipped audit could not run at accessibilityXXXL: Error Domain=com.apple.accessibilityAudit Code=-902 "Invalid target app 16275"'. This is not the Safari cause in F-apps-20; the cause is not yet known. Fix in 8a974ba: the test logs whether the app is in front and any system alerts, activates the app, and retries once; a second loss fails the test.
+
+<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L3260 tool"],"by":["claude-code"]} -->

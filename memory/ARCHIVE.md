@@ -775,7 +775,7 @@ Restoring the saved prefix state (llama_state_seq_save_file / load) gave a diffe
 
 **Superseded 2026-12-05:** The saved state is byte-identical; the gap is cell layout, and a fresh build now restores too, so restored == cold exact; replaced by F-mind-11
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["58cc6f4e:L690 tool","58cc6f4e:L752 agent"],"by":["claude-code","agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L497 agent","fa7f166a:L500 tool","fa7f166a:L505 agent","fa7f166a:L511 agent","fa7f166a:L512 tool","fa7f166a:L519 tool","fa7f166a:L527 agent","fa7f166a:L539 tool"],"by":["claude-code","agent"]} -->
 
 ## D-307 PhoneMind.swift held out of the phone-mind push until Delete All covers her prefix state
 Decision: AmikaPhone/Services/PhoneMind.swift is removed from the index and moved to the scratchpad until Delete All lists her prefix state (Application Support/Mind). The lead is asked for two additions to DeleteAll.swift (L912).
@@ -803,9 +803,12 @@ Decision: BrainStoreMemory.swift (BrainMemory on phone-memory's MemoryStore) and
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["58cc6f4e:L432 tool","58cc6f4e:L444 agent","58cc6f4e:L448 agent"],"by":["claude-code"]} -->
 
-## R-012 Refer to the user as they, not he/his
-In notes and code comments, refer to the user as "they", not "he/his". Lead's message: "For your notes and comments: refer to the user as \"they\", not \"he/his\"."
+## R-007 Use the opus model
+Run the work on the Opus model. User said: "Use opus" [L404].
 
-**Removed 2026-12-05:** deleted from rules.md by hand
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e2f266b5:L474 person","e2f266b5:L482 person","L404","L404"],"missed":["2026-12-03 repeat"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e544daad:L404 person"],"missed":["2026-12-03 repeat"],"by":["claude-code","person"]} -->
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent"]} -->
+**Superseded 2026-12-05:** The user, 2026-12-05: 'fable 5.2 is available it can review work or anything u might need it for'; replaced by R-013
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-05","evidence":["e544daad:L404 person"],"missed":["2026-12-03 repeat"],"by":["claude-code","person","agent"]} -->

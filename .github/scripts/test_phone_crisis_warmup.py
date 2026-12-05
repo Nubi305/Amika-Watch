@@ -3,7 +3,7 @@
 A static guard on the app's sources: AmikaPhoneApp's init calls PhoneCrisisScreen.warmUp(); warmUp reads the file only
 inside a detached task; and nothing else in the app calls load() on the shared screen (which would run on the caller's
 thread, possibly the main actor). AmikaCore's CrisisScreenChoiceTests proves the other half at run time: a detached
-load runs off the main thread (CrisisScreen records the thread of the read). On his iPhone: not measured."""
+load runs off the main thread (CrisisScreen records the thread of the read). On the user's iPhone: not measured."""
 import re
 from pathlib import Path
 
