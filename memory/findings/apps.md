@@ -151,3 +151,8 @@ Under the launch argument `-AmikaUITest` the app asks for no notification permis
 On the thread screen, the screenshot was identical in the passing and failing runs, but in the failing run's audit 'Yes, 7 works.' was at y 451 rather than y 409. So the screen shifted after the screenshot and before the audit, and the contrast was measured on something that moved. No cause found. D-235's shift print is meant to show this on the next run.
 
 <!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1164 agent"],"by":["claude-code"]} -->
+
+## F-apps-29 XCTSkip after a recorded audit failure would mark a failed test as skipped
+An attempt to stop Onboarding's walk after an audit failure used throw XCTSkip(...); the agent saw it could mark a failed test as skipped. Replaced with a private AuditFailed error (OnboardingUITests.swift), which stops the test and keeps it failed.
+
+<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L1997 agent","01e77706:L2007 agent","01e77706:L2008 agent"],"by":["claude-code"]} -->

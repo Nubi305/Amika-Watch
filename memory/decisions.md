@@ -1506,3 +1506,10 @@ Why: the lead's cross-session message: "Lead: run 47417221050 (7ac16341). Everyt
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1658 tool","01e77706:L1660 agent","01e77706:L1701 agent","01e77706:L1705 agent","01e77706:L1736 agent","01e77706:L1752 agent","01e77706:L1753 tool"],"by":["claude-code"]} -->
+
+## D-247 Status chips on Home are laid out once by text size, and a guard bans ViewThatFits on iPhone views
+Decision: AmikaPhone/Views/PhoneViews.swift lays the status chips out with an if on typeSize.isAccessibilitySize (stacked at xLarge and up, side by side below), not ViewThatFits. .github/scripts/check_guards.py adds no_view_that_fits_on_iphone, which fails on ViewThatFits in iPhone views.
+Why: run 47437996197's bisect pinned the element-less clipped text at AX5 to the chips, and the ViewThatFits copy stays in the tree (see the finding above).
+Rejected: keeping ViewThatFits with its copy hidden: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L1878 agent","01e77706:L1879 agent","01e77706:L1880 tool","01e77706:L1887 tool","01e77706:L2057 agent"],"by":["claude-code"]} -->
