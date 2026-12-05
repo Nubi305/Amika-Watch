@@ -499,3 +499,32 @@ Tests: `docs/reviews/tests-on-phone-turn/FableRound6Tests.swift` (names from tha
 target), to be put in `AmikaCore/Tests/AmikaCoreTests/`. At 5bfb5ed2: 4 fail (`aFactSheAlreadyKnewStays`,
 `theLearnerKeepsWhatSheKnew`, `aRetiredFactComesBack`, `aRereadWhileTheFirstStillRuns`), `aStoppedTurnLeavesNothing`
 passes (2 cases).
+
+## Round 7: phone-hands' fix for round 5 at f348b8d
+
+Run on Linux in a worktree at `claude/v15-phone-hands` f348b8d; AmikaPhone read only.
+
+**Closed as tested.** `FableRound5CacheTests` (2) and `DeleteAllDuringLearnTests` pass. The fence: `guard brain.current(id)`
+is now before `herMind.replied` in `PhoneModel.answerOnIPhone`. An emptying between the turn's last gate and the
+re-check is seen (the count changed), so that order leaves nothing; read, and covered by `aTurnInFlightLeavesNothing`.
+A learn answer or `learnFrom` on a closed store caches nothing (`aLearnAnswerOnAClosedStoreCachesNothing`, passes).
+
+**Open, privacy: a turn that waited behind another through Delete All.** `MemoryRules.swift:435`
+(`forgettingAgainIfEmptied`) reads the count when the turn's own step starts on the chain (`BrainOnIPhone.swift:157`),
+not when the turn was asked. A turn asked before Delete All that waits behind the turn in flight starts after the
+emptying, sees no change, and runs whole: the message from before Delete All goes to her model and through her gates,
+and its words stay cached. Test `aTurnThatWaitedLeavesNothing`: "velmorra" and "dulcibrass" are in a stem cache when
+both turns have ended. Nothing in Core stops or drops a waiting turn at Delete All. Whether the app can have a turn
+waiting at that moment (a Stop whose turn is still ending, then a new message, then Delete All): read only, not measured.
+
+**Open, privacy, small: a turn that does not end.** The re-emptying runs only at the turn's end. A turn whose model
+gives a sentence after Delete All and then hangs holds the message's words in the cache for as long as it hangs. Test
+`aHungTurnHoldsNothing`: cached 300 ms into the hang; empty once the turn ended. On the phone that is until a Stop, the
+next turn or the next emptying; not measured there.
+
+**Nit.** The count is process-wide: any emptying anywhere (another store closed, a memory warning) makes every turn in
+flight empty the caches again at its end. Harmless for the user; in tests it hides the first item when other suites run
+beside it (the test passes in a wider filter, fails alone, 3 runs of 3).
+
+Tests: `docs/reviews/tests-on-phone-hands/FableRound7Tests.swift`, to be put in `AmikaCore/Tests/AmikaCoreTests/` and
+run alone (`--filter FableRound7`). At f348b8d: 2 fail, 1 passes.
