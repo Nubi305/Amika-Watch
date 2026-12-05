@@ -81,12 +81,21 @@ public final class CoreMemory: EvalMemory {
     public func close() throws { store.close() }
 }
 
+/// What her turn's model gives the harness besides her tokens: the turn's seed in, her raw reply and its counts out.
+protocol TurnModel: BrainModel, AnyObject {
+    var seed: Int { get set }
+    var raw: String { get }
+    var stats: [String: JSON] { get }
+    var error: String? { get }
+    func reset()
+}
+
 /// Her turn: AmikaCore's BrainSession on her memory, her model the eval's mind with the turn's seed and options.
 public final class CoreTurn: EvalTurn {
-    public let name = "BrainSession (AmikaCore: phone-turn's prompt and gates)"
+    public let name: String
     public let maxTurns: Int
     let memory: CoreMemory
-    let model: Model
+    let model: any TurnModel
     let keeper: MemoryStoreBrainMemory  // AmikaCore's, the app's own: brain.py `_archive` on MemoryStore
     let persona: BrainPersona
     let exactHistory: Bool
@@ -104,9 +113,17 @@ public final class CoreTurn: EvalTurn {
         for key in settings.keys where !Self.settingsKnown.contains(key) { throw MindError("her turn has no mind setting \(key)") }
         self.memory = memory
         self.maxTurns = maxTurns
-        model = Model(mind: mind, options: options)
         keeper = MemoryStoreBrainMemory(store: memory.store)
         persona = try BrainPersona(folder: folder, userName: userName, city: city)
+        if let phone = mind as? GovernorMind {
+            // the app's path: BrainMindModel on the governor, her persona's whole fixed prefix restored
+            model = try GovernorModel(governor: phone.governor, prefixCount: persona.prefixMessages, options: options)
+            name = "BrainSession (AmikaCore: phone-turn's prompt and gates); mind through BrainMindModel, prefix restored: "
+                + "system + \(persona.examples.count) example exchanges (\(persona.prefixMessages) messages)"
+        } else {
+            model = Model(mind: mind, options: options)
+            name = "BrainSession (AmikaCore: phone-turn's prompt and gates)"
+        }
         exactHistory = settings["exact_history"]?.bool ?? false
         session = BrainSession(persona: persona, memory: keeper, model: model, maxTurns: maxTurns) { BrainClock(year: 2026, month: 1, day: 1) }
         session = makeSession()
@@ -137,7 +154,7 @@ public final class CoreTurn: EvalTurn {
         clock = Self.clock(now)
         memory.at(storeNow)
         model.seed = seed
-        model.last = nil
+        model.reset()
         // the channel is one line at a time: her turn runs to its end on another thread while this one waits
         let box = ResultBox(session: session)
         let done = DispatchSemaphore(value: 0)
@@ -149,9 +166,9 @@ public final class CoreTurn: EvalTurn {
         guard let got = box.value else { throw MindError("her turn did not finish") }
         let prompt = got.messages.map { Message(role: $0.role, content: $0.content) }
         let error = got.events.compactMap { if case .error(let e) = $0 { return e } else { return nil } }.first
-        let errorText = error.map { e in model.lastError.map { "\(e): \($0)" } ?? e } ?? ""
+        let errorText = error.map { e in model.error.map { "\(e): \($0)" } ?? e } ?? ""
         return TurnResult(segments: got.segments.map { (text: $0.text, tone: $0.tone) }, error: errorText,
-                          raw: model.last?.raw ?? "", prompt: prompt, stats: model.last?.stats ?? [:])
+                          raw: model.raw, prompt: prompt, stats: model.stats)
     }
 
     /// An exchange archived as brain.py `_archive` does (the seeding of memory-long).
@@ -180,7 +197,7 @@ public final class CoreTurn: EvalTurn {
 
     /// Her model for BrainSession: the eval's mind with the turn's seed and the variant's options, its text fed to her
     /// turn piece by piece as it was written.
-    final class Model: BrainModel, @unchecked Sendable {
+    final class Model: TurnModel, @unchecked Sendable {
         let mind: EvalMind
         let options: [String: JSON]
         var seed = 0
@@ -188,6 +205,11 @@ public final class CoreTurn: EvalTurn {
         var lastError: String?
 
         init(mind: EvalMind, options: [String: JSON]) { (self.mind, self.options) = (mind, options) }
+
+        var raw: String { last?.raw ?? "" }
+        var stats: [String: JSON] { last?.stats ?? [:] }
+        var error: String? { lastError }
+        func reset() { last = nil; lastError = nil }
 
         func stream(_ messages: [BrainMessage]) -> AsyncThrowingStream<String, Error> {
             AsyncThrowingStream { continuation in

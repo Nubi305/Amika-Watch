@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 326 decisions
+- `decisions.md`: 327 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -364,6 +364,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-358 mind.yml has a phone-eval job for PhoneEval's tests (lead's D-341 step 2)
   - D-359 Code comments and test names cite no D- or F- note ids
   - D-360 Eval's Swift brain runs her turn through MindGovernor and BrainMindModel, as the app does
+  - D-361 PhoneEval's mind is PhoneMind (MindGovernor + BrainMindModel), not EngineMind
 - `findings/apps.md`: 34 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
