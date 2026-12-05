@@ -19,7 +19,14 @@ rm -rf "$OUT"
 mkdir -p "$OUT/include" "$OUT/lib"
 git clone -q --depth 1 --branch "$TAG" https://github.com/ggml-org/llama.cpp "$SRC"
 [ "$(git -C "$SRC" rev-parse HEAD)" = "$COMMIT" ] || { echo "tag $TAG is not commit $COMMIT"; exit 1; }
-cmake -S "$SRC" -B "$SRC/build" -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON -DGGML_NATIVE=OFF \
+# One compiler family for C and C++: in the swift image `cc` is gcc while ggml picks clang's warning flags (mind.yml
+# run 47503477788: "cc: error: unrecognized command-line option '-Wunreachable-code-break'").
+if command -v clang > /dev/null && command -v clang++ > /dev/null; then
+  COMPILERS=(-DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++)
+else
+  COMPILERS=(-DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++)
+fi
+cmake -S "$SRC" -B "$SRC/build" "${COMPILERS[@]}" -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON -DGGML_NATIVE=OFF \
   -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DLLAMA_BUILD_TOOLS=OFF -DLLAMA_CURL=OFF \
   -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON -DCMAKE_INSTALL_RPATH='$ORIGIN' >/dev/null
 cmake --build "$SRC/build" -j"$(nproc)" --target llama >/dev/null

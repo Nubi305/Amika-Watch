@@ -65,6 +65,9 @@ final class MindLlamaLog: @unchecked Sendable {
     static let shared = MindLlamaLog()
     private let lock = NSLock()
     private var text = ""
+    /// Bytes cut from the front so far: marks count from the start of the whole log, so a cut between a mark and
+    /// `since` (a big model's load logs past the cap) loses only what was cut, not everything after the mark.
+    private var dropped = 0
     private var installed = false
 
     func install() {
@@ -80,15 +83,22 @@ final class MindLlamaLog: @unchecked Sendable {
     func append(_ line: String) {
         lock.lock(); defer { lock.unlock() }
         text += line
-        if text.count > 200_000 { text = String(text.suffix(100_000)) }
+        if text.utf8.count > MindLlamaLog.cap {
+            let kept = String(decoding: Array(text.utf8).suffix(MindLlamaLog.cap / 2), as: UTF8.self)
+            dropped += text.utf8.count - kept.utf8.count
+            text = kept
+        }
     }
 
-    /// Everything logged since `mark` (a value of `mark()`).
-    func mark() -> Int { lock.lock(); defer { lock.unlock() }; return text.utf8.count }
+    static let cap = 200_000
+
+    /// Everything logged since `mark` (a value of `mark()`) that is still kept.
+    func mark() -> Int { lock.lock(); defer { lock.unlock() }; return dropped + text.utf8.count }
     func since(_ mark: Int) -> String {
         lock.lock(); defer { lock.unlock() }
         let bytes = Array(text.utf8)
-        return mark < bytes.count ? String(decoding: bytes[mark...], as: UTF8.self) : ""
+        let start = max(0, mark - dropped)
+        return start < bytes.count ? String(decoding: bytes[start...], as: UTF8.self) : ""
     }
 }
 
@@ -193,8 +203,11 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
     public private(set) var budget: MindBudget?
     /// The loaded model's static budget in bytes (weights mmapped, KV, compute buffers); nil when not loaded.
     public var residentBytes: Int64? { loaded == nil ? nil : budget?.totalBytes }
-    /// Seconds the last prefix restore took (reading the state file).
+    /// Seconds the last reply's prefix restore took (reading the state file); 0 when it restored nothing.
     public private(set) var lastRestoreSeconds: Double = 0
+    /// Seconds the last reply spent reading its prompt tokens into the cache after any restore (the new tokens when
+    /// restored, all of them when cold): first token = render and tokenize + restore + this + the first sample.
+    public private(set) var lastPrefillSeconds: Double = 0
     /// Bytes of the prefix state file.
     public private(set) var prefixStateBytes: Int64 = 0
     /// Keep the logits the prompt ends with (parity checks: how close a restored prefix is to a cold read).
@@ -316,6 +329,8 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         llama_memory_clear(llama_get_memory(ctx), true)
         var cached = 0
         lastPrefixUse = .none
+        lastRestoreSeconds = 0
+        lastPrefillSeconds = 0
         do {
             if plan.restore, let folder = config.stateFolder {
                 let key = MindPrefixKey(modelSHA256: config.modelSHA256, prefixTokens: prefixTokens,
@@ -346,9 +361,15 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
                     let n = llama_state_seq_get_data(ctx, &buf, buf.count, 0)
                     prefixState = Array(buf.prefix(n))
                 }
+                let prefillStart = Date()
                 try decode(plan.newTokens, from: Int32(prefixTokens.count), logitsAtEnd: true, ctx: ctx)
+                llama_synchronize(ctx)
+                lastPrefillSeconds = Date().timeIntervalSince(prefillStart)
             } else {
+                let prefillStart = Date()
                 try decode(prompt, from: 0, logitsAtEnd: true, ctx: ctx)
+                llama_synchronize(ctx)
+                lastPrefillSeconds = Date().timeIntervalSince(prefillStart)
             }
         } catch is Aborted {
             llama_synchronize(ctx)
@@ -360,7 +381,7 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         if keepPromptLogits, let logits = llama_get_logits_ith(ctx, -1) {
             promptLogits = Array(UnsafeBufferPointer(start: logits, count: Int(llama_vocab_n_tokens(vocab.vocab))))
         }
-        let sampler = Self.sampler(request.sampling, nVocab: llama_vocab_n_tokens(vocab.vocab))
+        let sampler = try Self.sampler(request.sampling, vocab: vocab.vocab)
         defer { llama_sampler_free(sampler) }
         var position = Int32(prompt.count)
         var generated = 0
@@ -458,8 +479,17 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
 
     /// Her sampling as a llama.cpp sampler chain: repeat penalty, top-k, top-p, min-p, temperature, then a seeded
     /// draw; greedy at temperature 0.
-    static func sampler(_ s: MindSampling, nVocab: Int32) -> UnsafeMutablePointer<llama_sampler> {
+    static func sampler(_ s: MindSampling, vocab: OpaquePointer) throws -> UnsafeMutablePointer<llama_sampler> {
+        let nVocab = llama_vocab_n_tokens(vocab)
         let chain = llama_sampler_chain_init(llama_sampler_chain_default_params())!
+        // The grammar first: every later step only sees tokens it allows (an ended grammar allows only end of turn).
+        if let grammar = s.grammar {
+            guard let constrained = llama_sampler_init_grammar(vocab, grammar, "root") else {
+                llama_sampler_free(chain)
+                throw MindError.badGrammar
+            }
+            llama_sampler_chain_add(chain, constrained)
+        }
         if s.temperature <= 0 {
             llama_sampler_chain_add(chain, llama_sampler_init_greedy())
             return chain

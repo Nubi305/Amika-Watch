@@ -33,9 +33,12 @@ public struct MindSampling: Codable, Sendable, Equatable {
     /// 1 is off.
     public var repeatPenalty: Double
     public var repeatLastN: Int
+    /// A GBNF grammar the reply must follow (root rule `root`), as Ollama's format "json" does; nil: free text.
+    public var grammar: String?
 
     public init(temperature: Double = 0.8, maxTokens: Int = MindSampling.answerTokens, seed: UInt32 = 0,
-                topK: Int = 64, topP: Double = 0.95, minP: Double = 0, repeatPenalty: Double = 1, repeatLastN: Int = 64) {
+                topK: Int = 64, topP: Double = 0.95, minP: Double = 0, repeatPenalty: Double = 1, repeatLastN: Int = 64,
+                grammar: String? = nil) {
         self.temperature = temperature
         self.maxTokens = maxTokens
         self.seed = seed
@@ -44,6 +47,7 @@ public struct MindSampling: Codable, Sendable, Equatable {
         self.minP = minP
         self.repeatPenalty = repeatPenalty
         self.repeatLastN = repeatLastN
+        self.grammar = grammar
     }
 
     /// ollama.py ANSWER_TOKENS: one to three short spoken segments.
@@ -56,6 +60,25 @@ public struct MindSampling: Codable, Sendable, Equatable {
     public static func greedy(maxTokens: Int = MindSampling.answerTokens) -> MindSampling {
         MindSampling(temperature: 0, maxTokens: maxTokens, topK: 0, topP: 1)
     }
+
+    /// One JSON object and nothing around it, greedy: her memory's learn call (Ollama's format "json" at
+    /// temperature 0), so gemma3 cannot wrap it in ``` fences.
+    public static func json(maxTokens: Int = MindSampling.answerTokens) -> MindSampling {
+        var s = greedy(maxTokens: maxTokens)
+        s.grammar = jsonObjectGrammar
+        return s
+    }
+
+    /// llama.cpp b13004's grammars/json.gbnf: a JSON object at the root.
+    public static let jsonObjectGrammar = #"""
+    root   ::= object
+    value  ::= object | array | string | number | ("true" | "false" | "null") ws
+    object ::= "{" ws ( string ":" ws value ("," ws string ":" ws value)* )? "}" ws
+    array  ::= "[" ws ( value ("," ws value)* )? "]" ws
+    string ::= "\"" ( [^"\\\x7F\x00-\x1F] | "\\" (["\\bfnrt] | "u" [0-9a-fA-F]{4}) )* "\"" ws
+    number ::= ("-"? ([0-9] | [1-9] [0-9]{0,15})) ("." [0-9]+)? ([eE] [-+]? [0-9] [1-9]{0,15})? ws
+    ws     ::= | " " | "\n" [ \t]{0,20}
+    """#
 
     /// The seed the character eval gives a turn (testkit/evals/amika_evals/character/harness.py `seed_for`):
     /// the first 7 hex digits of SHA-256("case/turn/base").
@@ -132,6 +155,8 @@ public enum MindError: Error, Equatable, Sendable {
     case decodeFailed(Int32)
     /// The app is leaving the foreground and the turn was on the GPU: it is cut, not finished.
     case interrupted
+    /// llama.cpp could not parse the sampling's grammar.
+    case badGrammar
 }
 
 /// What runs the model. MindLlama's engine on the phone, the Mac and Linux; a fake in tests. Calls are blocking

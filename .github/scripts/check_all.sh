@@ -29,6 +29,9 @@ step "bandit"               bash -c "cd amika-watch-bridge && .venv/bin/python -
 step "pip-audit"            bash -c "cd amika-watch-bridge && .venv/bin/python -m pip_audit -r requirements.txt"
 step "amika-brain pytest"   bash -c "cd amika-brain && ../$PY -m pytest -q -p no:cacheprovider"
 # The Character workflow's tests (character.yml): a lead merge once broke one that nothing here ran (F-tools-23).
+# Before the evals pytest: its swift-brain test runs the newest amika-phone-turn build, and fails on one older than
+# AmikaCore's sources (F-build-89). An incremental debug build, the one swift test below makes anyway.
+step "amika-phone-turn build" bash -c "cd AmikaCore && PATH=$SWIFT:\$PATH swift build --product amika-phone-turn >/dev/null"
 step "evals pytest"         $PY -m pytest -q -p no:cacheprovider testkit/evals/tests .github/scripts/test_character_workflow.py
 # The art pack tests (ci.yml bridge job): they hold the iPhone and Watch ArtProofCheck.swift to one text, which a
 # merge broke unseen here (lead run 47296620287, F-ci-69).
