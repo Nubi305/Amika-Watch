@@ -2409,3 +2409,17 @@ Rejected: not stated.
 Not measured: no run on this code yet.
 
 <!-- librarian {"since":"2026-12-05","evidence":["01e77706:L3424 agent","01e77706:L3426 agent"],"by":["claude-code"]} -->
+
+## D-388 Pocket: the crisis screen's file is read before her model is loaded
+Decision: PocketTurn.start takes a ready step (PocketTurn.screenReady, set in the app to PhoneCrisisScreen.shared) that runs before her model is touched. A load already running from launch is waited for, not repeated; a throwing step never drops the turn.
+Why: the lead asked for the pocket path to wait for the crisis screen's load (L1224). The code comment says a Talk inside the launch read must not start a ~3 GB load beside it (L1266).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L1224 agent","58cc6f4e:L1266 tool","58cc6f4e:L1286 agent"],"by":["claude-code"]} -->
+
+## D-389 Lead's aStreamEndedEarlyStopsTheReply test is left unchanged and reported
+Decision: the lead's test `aStreamEndedEarlyStopsTheReply` in BrainMindModelTests.swift is not edited on claude/v15-phone-pocket; the failure is reported to the lead and the full check is rerun (b8v2a1bld).
+Why: "It's the lead's test, so I'll leave it alone, report it, and rerun the full check"
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L1343 agent","58cc6f4e:L1347 agent"],"by":["claude-code"]} -->
