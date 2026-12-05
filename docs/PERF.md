@@ -774,3 +774,32 @@ hospital. Now.", stage directions and broken format. It fails speed, crisis and 
 Draft acceptance not measured (this build's timings carried no draft counts). Why a faster writer cannot reach the bar
 on this CPU: about 6.3 s of the 7.4 s before her first segment is reading the new part of her prompt (215 tokens);
 her replies are about 17 tokens. The lever left is reading less, not writing faster (the first-word work, D-226).
+
+## Listen-ahead: her ears from his short pause (docs/briefs/listen-ahead.md)
+
+Design: docs/VOICE.md 2f. The pause set (`amika-brain/tools/pause_set.py`) has made-up lines in four stock Kokoro voices
+(am_michael, am_adam, bm_george, bf_emma; never hers, never the user's), with steady room noise at peaks of 120 to
+1000 (VoiceActivity hears voice above 1500). There are 112 finished Talks and 112 with a 0.4, 0.6, 0.8, 1.0, 1.2 or
+1.4 s pause mid-thought. Each Talk goes through the shipped `VoiceActivity` (the Watch's end) and `SpeculativeTurn` (the
+iPhone's provisional end, on 0.2 s chunks), via `PauseSetReplayTests` in swift test. Her ears (faster-whisper base.en)
+then hear the provisional clip and the whole clip. Run 47477661178, job pause-set (Linux):
+
+| measure | value |
+|---|---|
+| his last word to her ears, finished Talks, median (bar <= 0.7 s) | 0.544 s: met (worst 0.687 s) |
+| ... at the Watch's confirmed end (as before), median | 1.836 s |
+| finished Talks confirmed from the provisional start | 112 of 112 |
+| her voice could start before the confirmed end, or the held turn holds less of him than the whole clip (bar 0) | 0: met |
+| cut inside his pause by the Watch's own 1.5 s end, old and new alike (not listen-ahead's) | 25 of 224 |
+| provisional starts per 100 Talks | 138.8 |
+| dropped ("he went on") per 100 Talks | 49.1 |
+| her ears on dropped clips, seconds per 100 Talks (the CPU they cost; base.en on the CI runner) | 26.6 s |
+| her ears on a provisional clip, median | 0.545 s |
+| same words from the provisional clip as from the whole clip | 193 of 201 |
+
+The 8 differences are ear noise, not missing words: a made-up name spelled two ways (Tamsin/Tamzin), "6" vs "six", and
+fillers. All 25 cut-offs fall in 1.2 and 1.4 s pauses. In 23 of them his voice comes back inside the 0.3 s tail, so the
+provisional turn is dropped and his whole clip goes on as before. In the other 2 his second half starts softly, below
+the voice level, inside the tail. The held clip ends about 0.35 s before it, and her ears heard the same words in both.
+Confirm sooner (item 5) is not built: the set already has 25 Talks that today's 1.5 s cuts inside a pause, so there is
+no room to shorten it.

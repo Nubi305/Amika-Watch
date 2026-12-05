@@ -75,3 +75,19 @@ The Bridge's clean_spoken in amika-watch-bridge/bridge/emotion.py keeps the word
 112 finished Talks and 112 with a 0.4 to 1.4 s pause mid-thought, Kokoro stock voices, room noise. His last word to her ears median 0.544 s (bar 0.7 s: met), worst 0.687 s. The Watch's confirmed end median 1.836 s. Finished Talks confirmed from the provisional start 112 of 112. Provisional starts 138.8 per 100 Talks; dropped (he went on) 49.1 per 100. Her ears on dropped clips 24.21 s per 100 Talks. Her ears on the provisional clip median 0.481 s. Same words from the provisional clip as the whole clip 195 of 201. 25 Talks were cut by the Watch's own 1.5 s end, which the old rule does too. Not measured: a real Watch microphone and the WatchConnectivity hop, her brain's time on dropped turns.
 
 <!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1561 tool","f42112dc:L1590 tool","f42112dc:L1599 tool"],"by":["claude-code"]} -->
+
+## F-voice-13 Listen-ahead pause set: ears start 0.544 s after his last word (was 1.836 s), 0 early; the Watch's own 1.5 s end cuts 25
+Intel-mac run 47477661178, job pause-set (ubuntu, swift:6.2-noble). The pause set has 112 finished and 112 mid-thought Talks (pauses 0.4 to 1.4 s), in 4 Kokoro stock voices with room noise. They were replayed through the shipped VoiceActivity and SpeculativeTurn (pauseToGuess 0.5 s, 0.2 s chunks).
+
+Results:
+- His last word to her ears, finished Talks: median 0.544 s (worst 0.687 s), against 1.836 s at the confirmed end.
+- 112 of 112 finished Talks confirmed from the provisional start.
+- Early or over him, from listen-ahead: 0.
+- 25 Talks are cut inside a 1.2 or 1.4 s pause by today's 1.5 s rule. This happens old and new alike, so it is not listen-ahead's. In 23 of them voice in the tail drops the turn and the whole clip is sent. In 2 the held clip ends about 0.35 s before a soft onset that her ears hear as the same words.
+- Starts: 138.8 per 100 Talks. Drops: 49.1 per 100. Her ears on dropped clips: 26.6 s per 100 Talks (base.en on the CI CPU).
+- Same words from the provisional clip as from the whole clip: 193 of 201. The differences are a name's spelling (Tamsin/Tamzin), "6" vs "six", and fillers.
+- From the provisional start to the drop: median 0.8 s (local replay of the same set).
+
+Confirm sooner (item 5) is not built: 25 Talks already cut by 1.5 s show the pause set gives no room to shorten it.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
