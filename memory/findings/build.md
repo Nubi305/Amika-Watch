@@ -231,3 +231,13 @@ Full `tests` run from a copy of amika_brain in the scratchpad gave 15 failed, 10
 After a test run of the amika-brain suite (from the scratchpad copy, run from /home/user/Amika-Watch/amika-brain), an untracked file `amika-brain/memory.sqlite3` appeared (created 02:00:26 UTC, owned by root). It was not in the repo; it was removed with rm. Check `git status --short` for it after any test run.
 
 <!-- librarian {"since":"2026-12-05","evidence":["3ac173c4:L1396 agent","3ac173c4:L1397 tool","3ac173c4:L1401 agent"],"by":["claude-code"]} -->
+
+## F-build-49 A defaulted request field is dumped as its default and breaks test_contract; use exclude_if
+Adding `provisional: bool = False` to AudioRequest made tests/test_contract.py::test_request_fixtures_are_what_the_bridge_accepts fail: Left contains 1 more item: {'provisional': False} (unverified) (the fixture lacks the key). Worked: `provisional: bool = Field(default=False, exclude_if=lambda v: not v)` in amika-watch-bridge/bridge/schemas.py (pydantic 2.14.4); the fixture audio_request_provisional.json has the key when true, and tests/test_contract.py passed (36 passed).
+
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1268 tool","f42112dc:L1293 agent","f42112dc:L1306 tool"],"by":["claude-code"]} -->
+
+## F-build-50 Kokoro is not installed on this PC, so pause-set clips cannot be made here
+`ModuleNotFoundError: No module named 'kokoro_onnx'` from amika-watch-bridge/.venv/bin/python -c 'import kokoro_onnx, faster_whisper'; no ~/.cache/kokoro* or ~/.cache/huggingface. amika_brain/voice.py load_kokoro() needs the kokoro package (PyTorch) or amika_brain/onnx_voice.py's model files. So the pause set's Kokoro clips and any ears measurement must run on the Intel job or the user's Mac; not measured here.
+
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1414 tool","f42112dc:L1416 agent"],"by":["claude-code"]} -->

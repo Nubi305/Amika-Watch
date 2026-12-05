@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 237 decisions
+- `decisions.md`: 239 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -275,6 +275,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-261 fast-mind bake-off: screen candidates before spending Intel runner time
   - D-262 fast-mind fallback: speculative decoding for gemma3:4b through llama-server, with a draft model, as an Intel job
   - D-263 fast-mind: nothing ships; gemma3:4b stays the Intel tier's model
+  - D-264 listen-ahead design: provisional end on the iPhone, Bridge holds until /talk/confirm, drop via the Stop path
+  - D-265 Bridge listen-ahead hold lives in streaming.py; the provisional flag goes to the client only if it takes it
 - `findings/apps.md`: 31 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -313,7 +315,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
-- `findings/build.md`: 42 findings
+- `findings/build.md`: 44 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -356,6 +358,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-46 Tests run from a scratchpad copy still load the repo's persona.py
   - F-build-47 Full amika-brain tests run from a scratchpad copy fail 15 tests
   - F-build-48 amika-brain test runs can leave an untracked memory.sqlite3
+  - F-build-49 A defaulted request field is dumped as its default and breaks test_contract; use exclude_if
+  - F-build-50 Kokoro is not installed on this PC, so pause-set clips cannot be made here
 - `findings/character.md`: 76 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly

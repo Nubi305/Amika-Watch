@@ -1597,3 +1597,17 @@ Why: gemma3n:e2b was the only candidate near the speed bar (28.8% and 22.6% lowe
 Rejected: gemma3n:e2b (failed crisis and follow-up, and missed speed); speculative decoding with gemma-3-1b or gemma-3-270m (no gain, bar missed).
 
 <!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L752 agent","f42112dc:L763 agent"],"by":["claude-code"]} -->
+
+## D-264 listen-ahead design: provisional end on the iPhone, Bridge holds until /talk/confirm, drop via the Stop path
+Decision: speculative end of turn (docs/briefs/listen-ahead.md). AmikaCore: VoiceActivity.pauseToGuess at 0.5 s fires once per pause; SpeculativeTurn state machine (guess, voice again, final chunk -> start, drop, confirm, sendWhole), 11 swift tests; HeldTalk and confirmTalk (POST /talk/confirm) in StreamEvents.swift. At the guess the iPhone POSTs the clip so far to /audio/stream with provisional: true. The Bridge (streaming.py) holds transcript, text, sentence, protect and chat_history writes until POST /talk/confirm. The iPhone sends on the final chunk when no voice came since the guess. 'He went on': the iPhone closes the held stream through the Stop path (the Watch is not told); the next guess carries the whole clip. Brain 'no trace': provisional message -> recall(mark=False), marking at protect; cut note and window restored on a drop. The Watch is unchanged: 1.5 s + 0.3 s stays the confirmed end.
+Why: the first sound waits 1.8 s after his last word (docs/briefs/listen-ahead.md).
+Status (2026-12-05): committed locally on claude/v15-fast-mind, not pushed: AmikaCore 2e041ad; brain.py 6074f20 with tests/test_listen_ahead.py (4 pass); Bridge 62687cd (streaming.py hold, tests pass); AudioRequest.provisional + fixture 5c4537a; AmikaCore confirmTalk/HeldTalk commit; iPhone PhoneModel 569ef70 (swiftc -parse only). Not done: pause-set run (tools/pause_set.py written; its test fails with RecursionError), intel-mac job, first_sound old/new. Nothing measured yet.
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["f42112dc:L1049 agent","f42112dc:L1094 agent","f42112dc:L1153 agent","f42112dc:L1207 agent","f42112dc:L1305 agent","f42112dc:L1373 agent","f42112dc:L1389 agent","f42112dc:L1405 agent","f42112dc:L1458 agent","f42112dc:L1463 tool"],"by":["agent","claude-code"]} -->
+
+## D-265 Bridge listen-ahead hold lives in streaming.py; the provisional flag goes to the client only if it takes it
+Decision: the provisional hold is in amika-watch-bridge/bridge/streaming.py (Hold class, POST /talk/confirm, release on a new turn or Stop). The `provisional` keyword is passed to client.talk_stream only when its signature has that parameter (inspect.signature), so openamika_live.py is not changed.
+Why: the brief (docs/briefs/listen-ahead.md) names streaming.py and the Bridge's Talk route as the agent's files; the lead's answer on openamika_live.py was not given (asked at L1012).
+Rejected: editing openamika_live.py talk_stream and _message now, before the lead answers.
+
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1012 agent","f42112dc:L1222 agent","f42112dc:L1248 agent","f42112dc:L1253 agent"],"by":["claude-code"]} -->
