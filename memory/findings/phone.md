@@ -32,7 +32,7 @@ Model survey 2026-12-05: llama.cpp b13004 ships an iOS XCFramework (MIT) with pr
 ## F-phone-06 Official llama.cpp b13004 XCFramework has no simulator slice
 The b13004 `llama-b13004-xcframework.zip` (sha256 cac206964a11eb406a6e9d92a251d70758c54192bcf18ab515be17b3a225749a) holds only the `ios-arm64` and `macos-arm64_x86_64` slices, so the app's simulator CI would fail to link against it. Hosting our own build (tools/mind/build_llama_linux.sh or build-xcframework.sh with ios-sim) is the open choice, waiting on the lead. Found on origin/claude/v15-phone-mind notes.
 
-<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L806 tool"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L806 tool"],"by":["claude-code"]} -->
 
 ## F-phone-07 Free vs paid Apple account for the pocket entitlements: Apple's table doesn't list increased-memory-limit or background
 Apple's iOS supported-capabilities table (developer.apple.com/help/account/reference/supported-capabilities-ios, read 2026-12-05 with a browser) has no row for Increased Memory Limit, Background GPU Access or background inference. Extended Virtual Addressing and Increased Debugging Memory Limit are paid-only (ADP); App Groups, HealthKit, Background modes and Data protection are also free. The entitlement pages: kernel.increased-memory-limit (iOS 15+, only some device models); background-tasks.continued-processing.inference (iOS 27+, required for ANY Neural Engine use in the background); continued-processing.gpu (iOS 26+). Whether a free personal team can sign either is not measured. It needs a signing attempt in Xcode with his Apple ID; CI has no Apple ID. Neither key is in AmikaPhone.entitlements; the policy treats both as absent until the provisioning profile has them. Written up in docs/LAB.md 'Pocket entitlements'.
@@ -100,7 +100,7 @@ On this x86 container (4 threads, nothing else running): first token 2.313 s, de
 ## F-phone-20 The crisis screen file is a folder resource in the app bundle
 The crisis screen file is copied into the app as a folder reference: Amika.app/PhoneModels/voice/crisis/crisis-screen-5c38ec7c-3ad3fbaa-fp16.bin. project.yml copies PhoneModels as a folder reference, and the file is built into PhoneModels/voice/crisis/ before xcodegen. Loading it therefore uses the bundle path PhoneModels/voice/crisis/, not a top-level resource name. Its cache key is the four build inputs.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L1224 agent"],"by":["claude-code"]} -->
 
 ## F-phone-21 Held-out run 47508063289: Swift brain (MindLlamaEngine b13004, BrainSession, MemoryStore) within 0.04 of Python gemma3:4
 Run 47508063289 (adf03c7f), held-out, shipped, judge qwen2.5:7b x2, 84 replies per seed. ALL: s1 python 0.692 swift 0.687 (-0.005); s2 python 0.685 swift 0.696 (+0.011). Rules ok s1 0.833->0.869, s2 0.810->0.833; warmth s1 3.24->3.04, s2 3.17->3.18. s1 drops by category: stop -0.141, anger -0.092, advice -0.079. Outlier: stop-h4 s1 'Tell me about the shrine' swift 109 tokens (too_long, stage_direction, 0.417) vs python 44 (0.667). The judge's rank agreement with itself on swift's replies is 0.62/0.61 vs 0.81/0.79 on python's. The dropped replies have not been hand-read yet.

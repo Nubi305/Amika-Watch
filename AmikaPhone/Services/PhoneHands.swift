@@ -35,8 +35,8 @@ final class PhoneHands {
     /// her brain answers). `bridge`: the Bridge while the Mac is there, for its crisis verdict on his words.
     /// `screened`: the phone's own verdict on his words, made once for the turn before the hands (CrisisScreenChoice,
     /// with the card on whatever his switch says): with the Mac away it is the only one, and a crisis it saw holds the
-    /// hands even when the Bridge saw none (HandsVet.care).
-    func line(for text: String, choice: BrainChoice, macAway: Bool, bridge: BridgeClient?, screened: CareNotice? = nil) async -> String? {
+    /// hands even when the Bridge saw none (HandsVet.care). No default: every caller passes the turn's verdict.
+    func line(for text: String, choice: BrainChoice, macAway: Bool, bridge: BridgeClient?, screened: CareNotice?) async -> String? {
         guard let intent = Hands.intent(text), Hands.onPhone(choice, macAway: macAway) else { return nil }
         var bridgeCare: StreamCare?
         if !macAway, let bridge {

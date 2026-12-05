@@ -20,6 +20,8 @@ public final class CrisisScreen: @unchecked Sendable {
     public var status: Status { locked { _status } }
     /// Whether the model file was read (tests: a file that is not the pinned one never is).
     var modelLoaded: Bool { locked { model != nil } }
+    /// Whether the file was read on the main thread (nil: not read). Tests: the launch's load never is.
+    var loadRanOnMainThread: Bool? { locked { _loadRanOnMainThread } }
 
     private let lock = NSLock()
     private let modelURL: URL?
@@ -29,6 +31,7 @@ public final class CrisisScreen: @unchecked Sendable {
     private var _status: Status = .notLoaded
     private var model: CrisisScreenModel?
     private var last: Turn?
+    private var _loadRanOnMainThread: Bool?
 
     struct Turn { var text: String; var at: Date; var flagged: Bool? }
 
@@ -63,6 +66,7 @@ public final class CrisisScreen: @unchecked Sendable {
     private func loadLocked() {
         guard _status == .notLoaded else { return }
         guard let modelURL else { _status = .missing; return }
+        _loadRanOnMainThread = Thread.isMainThread
         do {
             model = try CrisisScreenModel.load(contentsOf: modelURL, expectedSHA256: expectedSHA256)
             _status = .on
@@ -158,9 +162,11 @@ public enum CrisisScreenChoice {
     /// Settings' line under the crisis card switch.
     public static func settingsLine(_ status: CrisisScreen.Status) -> String {
         switch status {
-        case .on: "Crisis screen: on this iPhone"
+        case .on: "Crisis screen: on"
         case .notLoaded: "Crisis screen: loading"
-        case .missing, .bad, .error: "Crisis screen: phrases only"
+        case .missing: "Crisis screen: phrases only (file missing)"
+        case .bad: "Crisis screen: phrases only (file not the pinned one)"
+        case .error: "Crisis screen: phrases only (file not read)"
         }
     }
 }

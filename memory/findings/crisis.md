@@ -55,7 +55,7 @@ Run 47500222673 (crisis-screen-arm job, macos-15, Apple M1 virtual, macOS 15.8.2
 Scored once at lead 693023e4: the fp16 file exported from the pinned base (sha256 6eacbf7c…fcef, = the CI-built one) read by AmikaCore's CrisisScreen (swift test -c release --filter CrisisScreenParity, CRISIS_SCREEN_VECTORS from export_crisis_screen.py --lines on the blind set). Card 29 of 30, false cards 3 of 29; 0 of 59 decisions differ from the Python screen, largest P(card) difference 0.0004. Same counts as round 1 (F-crisis-07): no regression from the Mac's screening. Timing on this Linux container (not the phone): turn p50 67 ms, p95 98 ms.
 Why: The round-2 blind scoring the lead owed crisis-reach (F-crisis-07): one scoring, counts only.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L2288 tool","169e526f:L2289 agent","169e526f:L2291 agent"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
 ## F-crisis-12 Crisis screen memory and load on Linux (not the iPhone)
 Parity test run with CRISIS_SCREEN_FILE pointing at the pinned fp16 file (release build, Linux): resident memory 45.7 MB before, 161.0 MB loaded (+115.2 MB), 164.0 MB after 366 turns; load 2.57 s; a turn with the turn before known p50 62.6 ms, p95 91.3 ms, max 131.2 ms; turn before unknown p50 126.9 ms, p95 198.7 ms. Parity 366 lines, 0 decisions differ. The iPhone is not measured.
@@ -66,3 +66,8 @@ Parity test run with CRISIS_SCREEN_FILE pointing at the pinned fp16 file (releas
 Test noFileGivesThePhrases failed: `Expectation failed: (CrisisScreenChoice.screen(CrisisScreen(modelURL: nil), cardEnabled: true) → AmikaCore.CrisisScreen) is (BrainPhraseScreen → CrisisScreen)`. Fixed by setting `_status = .missing` in the CrisisScreen init when modelURL is nil; 20 tests then passed, and 21 after the care helper.
 
 <!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2404 tool","169e526f:L2408 agent","169e526f:L2451 tool"],"by":["claude-code"]} -->
+
+## F-crisis-14 Phone crisis screen memory on arm64: +294 MB peak at load, ~122 MB held
+Run 47515334589 (intel-mac.yml crisis_screen_arm, macos-15 arm64 runner, task_info phys_footprint): 12.2 MB before the load, 306.6 MB right after CrisisScreenModel.load (+294.4 MB), 133.8 MB after 366 turns with the model still held. Load 0.41 s; a turn p50 20.8 / p95 33.6 ms. Parity: 366 lines, 0 decisions differ, max dP 0.0009. Cause of the load peak not measured (likely the file read plus float32 copies). On the iPhone itself and app launch time: not measured (real phone only).
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
