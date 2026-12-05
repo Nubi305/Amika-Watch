@@ -267,12 +267,78 @@ Bridge pytest in check_all: `AssertionError: not covered: {'talk/confirm'}` in t
 
 <!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1603 tool","f42112dc:L1608 agent","f42112dc:L1609 tool"],"by":["claude-code"]} -->
 
-## F-build-56 llama.cpp b13004 builds only the `llama` target with examples off
+## F-build-56 A static closure property fails Swift 6 strict concurrency; use a static func
+static let compiles: (String) -> Bool = {...} (unverified) in AmikaCore/Sources/AmikaCore/HandsReminder.swift failed `swift build` on Linux (Swift 6.2.4) with: error: static property 'compiles' is not concurrency-safe because non-'Sendable' type '(String) -> Bool' may have shared mutable state [#MutableGlobalVariable]. Fixed by making it `static func compiles(_ pattern: String) -> Bool`; then swift build completed.
+
+<!-- librarian {"since":"2026-12-05","evidence":["812182fb:L227 tool","812182fb:L230 agent"],"by":["claude-code"]} -->
+
+## F-build-57 An alternation --filter ran 18 suites here
+`swift test --filter "Hands|MacNeed|PhoneBrain|BrainChoice"` in AmikaCore/ ran 74 tests in 18 suites and passed (Linux, Swift 6.2.4). This does not match F-build-03's warning that an alternation filter ran only one suite; check the suite count on each run.
+
+<!-- librarian {"since":"2026-12-05","evidence":["812182fb:L267 tool","812182fb:L298 tool"],"by":["claude-code"]} -->
+
+## F-build-60 Her turn's type BrainRecall clashes with BrainChoice.swift; use BrainRecalled
+`swift build` in AmikaCore failed with `error: invalid redeclaration of 'BrainRecall'` because `AmikaCore/Sources/AmikaCore/BrainChoice.swift:324` already declares `BrainRecall` (POST /brain/recall). Her turn's type is named `BrainRecalled`, and its care type `BrainRecallCare`. Check each new Brain*.swift name against existing AmikaCore names before writing it. After the renames and the closure fix in BrainText.swift, `swift build` reported no errors (L326).
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L305 tool","722d2df1:L311 agent","722d2df1:L322 agent","722d2df1:L326 tool"],"by":["claude-code"]} -->
+
+## F-build-61 record_turns.py output was not deterministic until warm-up calls were fixed
+Two runs of `amika-brain/tools/record_turns.py` differed (`cmp` reported the files differ; turns showed `turn failed: EmptyReply`). Cause: the one-token warm-up and read-ahead calls (`num_predict` 1) were given replayed raw text. Fix: a call with `num_predict` 1 yields '.' and is thrown away. After the fix two runs gave identical output (`cmp` said SAME).
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L360 tool","722d2df1:L362 agent","722d2df1:L369 agent","722d2df1:L373 agent","722d2df1:L374 tool"],"by":["claude-code"]} -->
+
+## F-build-58 Gate coverage in the first recording was too thin; a gates set fixed it
+The first recording (207 turns) fired the gates honesty 2, crisis 6, recall 4, story 1, canon 6, day 5, name 2 (`fired_totals`). A made-up 'gates' set pairs each pool reply with a message that arms its gate, at varied clock times. With it, 280 turns fire honesty 6, crisis 10, recall 10, story 4, canon 13, day 5, name 3. BrainParityTests asserts every gate fires at least once.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L354 agent","722d2df1:L377 agent","722d2df1:L382 tool"],"by":["claude-code"]} -->
+
+## F-build-59 record_turns.py: kept turns are found by turn_id after the run
+record_turns.py first left `kept` None on every turn: the Bridge's protect and speech_done run after the turn's run returns, so current['turn'] (unverified) was already cleared. Fix: kept is recorded from current['runs'] (unverified) by turn_id. After the fix, the 13 turns with no kept record were all error turns ('turn failed: EmptyReply'), which is correct: the Python does not keep a turn that has nothing to say aloud.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L441 agent","722d2df1:L460 agent","722d2df1:L469 tool","722d2df1:L474 agent"],"by":["claude-code"]} -->
+
+## F-build-62 Swift 6.2 on Linux: an await on the right of || in a guard is an error
+`guard plan.reload || (await mind.loadedEngine()) != plan.engine` in AmikaCore/Sources/AmikaCore/PocketReload.swift:44 failed with `error: 'async' call in an autoclosure that does not support concurrency`. The right side of || is an autoclosure. Fixed by awaiting into a `let current` first and then testing `plan.reload || current != plan.engine`.
+
+<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L220 tool","58cc6f4e:L225 agent"],"by":["claude-code"]} -->
+
+## F-build-63 Brain tests need the bridge venv's pytest, not a scratchpad venv
+Run amika-brain tests with `cd amika-brain && ../amika-watch-bridge/.venv/bin/python -m pytest -q -p no:cacheprovider`. A venv without pytest fails with `No module named pytest`.
+
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L2524 tool","f42112dc:L2536 agent"],"by":["claude-code"]} -->
+
+## F-build-64 lint_isolation rejects an unmarked closure passed to pathUpdateHandler from @MainActor code
+python3 .github/scripts/lint_isolation.py failed with: AmikaPhone/Services/ModelDownloads.swift:305: closure passed to pathUpdateHandler from @MainActor code is not @Sendable (docs/ISOLATION.md: mark it `{ @Sendable ... in` and hop inside, or add `// isolation: <reason>`). Fixed by writing `monitor.pathUpdateHandler = { @Sendable [weak self] path in`; the lint then printed 'Framework callbacks in @MainActor code: all @Sendable or reviewed'.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L408 tool","5e21f526:L416 agent","5e21f526:L417 tool"],"by":["claude-code"]} -->
+
+## F-build-65 Linux Swift toolchain is at /opt/swift/usr/bin and is not on PATH
+On this Linux PC `swift` is not on PATH: `/bin/bash: line 1: swift: command not found` (exit 127). Use `export PATH=/opt/swift/usr/bin:$PATH` before swift build or swift test in AmikaCore/.
+
+<!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L38 tool","2b5c70e6:L42 agent","2b5c70e6:L230 agent"],"by":["claude-code"]} -->
+
+## F-build-66 MemoryStore.swift: a throwing operator inside a ternary needs its own try
+`swift build` on Linux failed in AmikaCore/Sources/AmikaCore/MemoryStore.swift:704 with: error: operator can throw but expression is not marked with 'try' (from `let thread = moment != nil && !(try lowLately(now)) ? try dueThread(today: today) : nil`). Fixed by `var thread: MemoryThread?` then `if moment != nil, !(try lowLately(now)) { thread = try dueThread(today: today) }`; swift build then passed.
+
+<!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L234 tool","2b5c70e6:L238 tool","2b5c70e6:L240 agent"],"by":["claude-code"]} -->
+
+## F-build-67 llama.cpp b13004 builds only the `llama` target with examples off
 With -DLLAMA_BUILD_EXAMPLES=OFF, `cmake --build build -j4 --target llama llama-cli llama-tokenize llama-gguf` failed with `gmake: *** No rule to make target 'llama-cli'.` Building `--target llama` alone worked and produced bin/libllama.so. Use `--target llama` only.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L126 agent","fa7f166a:L127 tool"],"by":["claude-code"]} -->
 
-## F-build-57 MindLlamaVocab.render: a parameter named `template` clashes with the vocab's `template` property
+## F-build-68 MindLlamaVocab.render: a parameter named `template` clashes with the vocab's `template` property
 In MindLlamaEngine.swift the swift build failed with `cannot convert value of type 'MindChatTemplate' to expected argument type 'UnsafePointer<CChar>'`. Fixed by renaming the parameter to `format` (default `.ollamaGemma3`); the MindLlama swift test then ran.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L827 tool","fa7f166a:L835 tool","fa7f166a:L837 agent","fa7f166a:L838 agent"],"by":["claude-code"]} -->
+
+## F-build-69 AmikaCore Swift 6.2.4 on this PC: static let of a non-Sendable type and JSON array literal in tests
+Tried: public static let stubs = Pieces(...) (unverified) in AmikaCore/Sources/AmikaPhoneTurnKit/Channel.swift failed with "static property 'stubs' is not concurrency-safe because non-'Sendable' type 'Channel.Pieces' may have shared mutable state [#MutableGlobalVariable]". Worked: public static var stubs: Pieces { Pieces(...) } (unverified) (computed).
+Tried: a test passing an array literal to JSON([...]) (unverified) failed with "missing argument label 'arrayLiteral:' in call". Worked: a typed `let hello: JSON = ["id": 1, "op": "hello"]`.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L298 tool","8072da25:L300 agent","8072da25:L339 tool","8072da25:L341 agent"],"by":["claude-code"]} -->
+
+## F-build-70 art test_pose_timing_leaves_out_the_preview_renders fails on its edge when check_all loads the CPU
+During the lead's check_all at 9c7e81d7, art/test_layers_pose.py::test_pose_timing_leaves_out_the_preview_renders failed with {False: 0.044, True: 0.055} against the bar per[True] < per[False] * 1.25 (0.055). It is a CPU-seconds-per-frame comparison, run while the other suites load the machine. Alone, it passed 5 of 5, and the whole art suite rerun passed 257/257. No art files changed in the merges. A margin or a median of several runs would make it robust; not changed (the art owner's file).
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

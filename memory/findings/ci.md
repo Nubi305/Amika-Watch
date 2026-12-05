@@ -428,7 +428,12 @@ Deciding run 47474147288 (89121d7b): apple stopped at the iOS step's 115-minute 
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
-## F-ci-85 lint_isolation: closures passed to addObserver from @MainActor code must be @Sendable
+## F-ci-85 Run 47485494026 (0cc07275): DynamicType failed both iterations, each miss 8-13 min; the dynamic shard hit 115 min
+Lead run 47485494026 on 0cc07275: apple (rest) green; apple (dynamic) red. All 16 PhoneWiringUITests and PairingUITests passed. AUDIT-THREAD-REPLY before == after (32,357.67,338,22), so D-266's Reply rebuild holds. DynamicTypeUITests.testKeyTextsReachableAndNothingClippedAtLargestAccessibilitySize failed in iteration 1 (3267 s) and iteration 2 (2636 s). xcodebuild printed TEST FAILED at 07:43:22, then the step hit its 115-min limit. Unreached in iteration 1: Pair at default (:74, :88), the Settings key text at accessibilityXXXL (:88), the Lab link at XXXL (:65) with 3 Lab texts clipped at top (:112), and the Lab key text at XXXL (:88). Pair at XXXL was reached. Iteration 2 was the same except Pair at default was reached. Every AUDIT-DT-UNREACHED line shows Settings at its top ('Settings'@161/298). Each miss took 8-13 min, about 128 slow drags, so D-266's early exit never fired (probably app.cells.firstMatch is absent in the Settings Form, making listSignature nil; not checked). 64 slow drags at about a third of a screen each (F-ci-48) cover about 21 of Settings' roughly 30 screens at XXXL. Sent to phone-amika: split Settings into sub-screens, split the test by size, and add a 90 s wall-clock budget per reach. Main not moved.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-ci-87 lint_isolation: closures passed to addObserver from @MainActor code must be @Sendable
 lint_isolation (docs/ISOLATION.md) fails with `closure passed to addObserver from @MainActor code is not @Sendable` on each observer line in PhoneMind.swift (lines 64 to 73). Fix: mark each closure `{ @Sendable _ in` and hop inside, or add `// isolation: <reason>`. The scripts pytest step fails too (test_lint_isolation.py::test_the_repository_passes).
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L977 agent","fa7f166a:L978 tool","fa7f166a:L981 agent","fa7f166a:L983 tool"],"by":["claude-code"]} -->
@@ -442,3 +447,7 @@ ci.yml has paths-ignore `docs/**`, `memory/**`, `**/*.md`, so a docs-only push d
 `gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs` returned `<Error><Code>BlobNotFound</Code>` with HTTP 404 while app job 145606773267 of run 47498404082 was still running. Read the job's log after the job completes; the step statuses are readable during the run through gh api .../runs/<id>/jobs.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1601 agent","fa7f166a:L1602 tool","fa7f166a:L1604 agent"],"by":["claude-code"]} -->
+## F-ci-88 Character report heading named only the model, so python and python-pipe looked identical
+In run 47490543858 the report's `# her brain:` heading read `gemma3:4b` for both python and python-pipe blocks. Fixed in .github/workflows/character.yml line 243 to `echo "# her brain: $model ($slug)"` and covered by a test in .github/scripts/test_character_workflow.py. Not yet pushed; check_all running on the earlier tree.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L721 tool","8072da25:L742 agent","8072da25:L755 agent"],"by":["claude-code"]} -->

@@ -30,6 +30,69 @@ Model survey 2026-12-05: llama.cpp b13004 ships an iOS XCFramework (MIT) with pr
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
 ## F-phone-06 Official llama.cpp b13004 XCFramework has no simulator slice
-Official llama.cpp b13004 XCFramework has no simulator slice. The b13004 `llama-b13004-xcframework.zip` (sha256 cac206964a11eb406a6e9d92a251d70758c54192bcf18ab515be17b3a225749a) holds only `ios-arm64` and `macos-arm64_x86_64` slices (Info.plist lists them). The app's simulator CI would fail to link against it. release.yml builds it with `build-xcframework.sh macos ios-device`. Resolved by D-271 (lead's approval, L1017): tools/mind/fetch_llama_xcframework.sh builds the ios-sim slice from the pinned commit and mixes it with the release slices; not yet run on macOS.
+The b13004 `llama-b13004-xcframework.zip` (sha256 cac206964a11eb406a6e9d92a251d70758c54192bcf18ab515be17b3a225749a) holds only the `ios-arm64` and `macos-arm64_x86_64` slices, so the app's simulator CI would fail to link against it. Hosting our own build (tools/mind/build_llama_linux.sh or build-xcframework.sh with ios-sim) is the open choice, waiting on the lead. Found on origin/claude/v15-phone-mind notes.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L235 tool","fa7f166a:L248 agent","fa7f166a:L1017 tool","fa7f166a:L1089 agent"],"by":["person","claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L806 tool"],"by":["claude-code"]} -->
+
+## F-phone-07 Free vs paid Apple account for the pocket entitlements: Apple's table doesn't list increased-memory-limit or background
+Apple's iOS supported-capabilities table (developer.apple.com/help/account/reference/supported-capabilities-ios, read 2026-12-05 with a browser) has no row for Increased Memory Limit, Background GPU Access or background inference. Extended Virtual Addressing and Increased Debugging Memory Limit are paid-only (ADP); App Groups, HealthKit, Background modes and Data protection are also free. The entitlement pages: kernel.increased-memory-limit (iOS 15+, only some device models); background-tasks.continued-processing.inference (iOS 27+, required for ANY Neural Engine use in the background); continued-processing.gpu (iOS 26+). Whether a free personal team can sign either is not measured. It needs a signing attempt in Xcode with his Apple ID; CI has no Apple ID. Neither key is in AmikaPhone.entitlements; the policy treats both as absent until the provisioning profile has them. Written up in docs/LAB.md 'Pocket entitlements'.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-phone-09 Kokoro + Silero VAD: 95.9 MB as files, 81.5 MB zipped; the last .ipa artifact was 17.7 MB
+Measured here (Linux, zip -qry as ipa.yml does) on the 54 files fetched from Hugging Face at the Bridge's pinned revisions: kokoro-82m-coreml 77.5 MB, kokoro (G2P + lexicon) 3.13 MB, silero 0.84 MB compressed; 95,873,120 bytes uncompressed. Amika-unsigned-ipa artifact of run 47296653817 (main, 2026-12-04): 17,689,095 bytes (the artifact zip of the .ipa). The .ipa with the voice inside: not measured until ipa.yml runs; estimate about 99 MB. Licences at the pinned revisions: FluidInference/kokoro-82m-coreml Apache-2.0 (its README front matter), FluidInference/silero-vad-coreml MIT (HF tag).
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-phone-10 Hugging Face's API rate-limits this IP; the resolve URLs still serve the model files
+curl of https://huggingface.co/api/models/FluidInference/kokoro-82m-coreml returned {"error":"We had to rate limit your IP ...","retryAfter":23}. The resolve URLs served the files with HTTP 200: the vocoder weight.bin (48,889,920 bytes) matched its pin, and all 54 phone model files were fetched and SHA-256 checked by phone_models.py fetch. Licence data came from the README front matter (apache-2.0) and the HF tag (license:mit for Silero), not from the API.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L111 agent","5e21f526:L112 tool","5e21f526:L125 tool","5e21f526:L135 tool"],"by":["claude-code"]} -->
+
+## F-phone-11 Hugging Face resolve URLs redirect to a CDN that honours Range
+`curl -sSI -L` on the pinned resolve URLs (gemma-3-4b-it-Q4_K_M and Kokoro's weight.bin) answers `HTTP/2 302` with a `location:` on us.aws.cdn.hf.co, then `HTTP/2 200` with the full content-length (2489757856 for the mind). `curl -sS -L -r 1000-1999` returned 206 with 1000 bytes, so resume by Range works through the redirect.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L652 agent","5e21f526:L656 tool","5e21f526:L660 tool"],"by":["claude-code"]} -->
+
+## F-phone-12 Swift MemoryStore matches memory.py row for row; the vectors come from tools/memory_vectors.py
+Her memory on the iPhone is `AmikaCore/Sources/AmikaCore/Memory*.swift` (`MemoryStore`, `MemoryRules`, `MemorySQLite`, `MemorySHA256`, `MemoryLearnCall`), pushed at 074fe1c on `claude/v15-phone-memory`.
+
+SQLite access: on Apple it uses `import SQLite3`; on Linux it uses `dlopen("libsqlite3.so.0")`, because swift:6.2-noble has the library but no header. Package.swift is unchanged.
+
+Parity: `MemoryParityTests` replays every MemoryStore call that the brain's memory tests and the week, follow-up and memory-long eval tests make, against `AmikaCore/Tests/AmikaCoreTests/Fixtures/memory/` (brain.json, evals.json, learn.json), recorded by `python3 tools/memory_vectors.py` (pytest plugin, frozen clock, TZ=America/New_York, PYTHONHASHSEED=0). After each call it compares a SHA-256 of every row and the return value. Local result: 0 mismatches (brain 1,233 calls, evals 2,364 calls). Left out by name (`notOnThePhone`): test_it_refuses_to_live_in_the_repository and the wipe test that patches Path.unlink; its behaviour has a separate Swift test in MemoryStoreTests. Recall by meaning is skipped (139 brain calls).
+
+Debug a mismatch: `MEMORY_VECTORS_TEXT=1 python3 tools/memory_vectors.py --out <dir>`, then `MEMORY_PARITY_VECTORS=<dir> swift test --filter MemoryParity`.
+
+Speed (local Linux container, 10,100 facts, 5,000 turns): release build recall p95 10.74 ms, filing p95 1.61 ms; debug build recall p95 about 35 to 50 ms, so the 20 ms assertion is release-only. memory.py on the same fill: recal…
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["2b5c70e6:L498 agent","2b5c70e6:L623 tool","2b5c70e6:L707 tool","2b5c70e6:L734 tool","2b5c70e6:L809 agent","2b5c70e6:L804 agent"],"by":["agent","claude-code"]} -->
+
+## F-phone-14 Phone-first worker branches had no code pushed as of 2026-12-05
+As of 2026-12-05, claude/v15-phone-turn, claude/v15-phone-memory and claude/v15-phone-mind hold only docs and briefs (docs/PHONE_FIRST.md, docs/briefs/phone-*.md) beyond origin/claude/epic-brown-wgr4lg; no Swift code exists to shape the Swift brain's adapters to. Checked with git log --oneline origin/claude/epic-brown-wgr4lg..origin/claude/v15-phone-<x> (unverified) and git diff --stat origin/claude/epic-brown-wgr4lg...origin/claude/v15-phone-<x> (unverified).
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L525 agent","8072da25:L526 tool","8072da25:L529 agent"],"by":["claude-code"]} -->
+
+## F-phone-15 llama_release.py lives on claude/v15-phone-bakeoff, not the phone-eval branch
+`amika-brain/tools/llama_release.py` (fetches a pinned llama.cpp release by tag, `b\d{3,6}`, for a platform such as ubuntu-x64) is on claude/v15-phone-bakeoff only. claude/v15-phone-eval's `.github/scripts/swift_brain.sh` uses it when the file is in the checkout; otherwise it builds the same tag from source. The lead has not yet merged that tool in.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L530 agent","8072da25:L534 tool","8072da25:L547 agent","8072da25:L558 agent"],"by":["claude-code"]} -->
+
+## F-phone-16 Restored-prefix prefill differs from one-pass prefill on gemma3 (sliding-window cache)
+The phone always runs from a restored prefix: MindLlamaEngine saves, clears and restores the prompt cache, even on a fresh build. Because of the sliding-window cache, a restored prefix differs slightly from a one-pass prefill: the same top token, but a logit gap of about 1.2 to 1.5. llama-server uses one-pass prefill, so its scores are not the phone's engine path. Source: the lead, via a cross-session message to the phone-eval session.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L617 tool"],"by":["claude-code"]} -->
+
+## F-phone-17 Pinned GGUF candidates for her phone mind: files, sizes and SHA-256 (fetched and checked here)
+Fetched from Hugging Face and checked against the X-Linked-Etag hashes in this container: ggml-org `gemma-3-4b-it-Q4_K_M.gguf` 2489757856 bytes, sha256 882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863; ggml-org `gemma-3-4b-it-qat-Q4_0.gguf` 2526080992 bytes, sha256 ee91c3e7a4ab95d8c95672f9fcb58bf236b257e9f217966bcf53a5a6df4ab49a; ggml-org `gemma-4-E2B-it-Q4_0.gguf` 2841481184 bytes, sha256 8e30dff3ac4c8434c49a7036fa15564bdbb6044e42bf04550bf1a096ad7e6a52; ggml-org `gemma-4-E4B-it-Q4_0.gguf` 4590807392 bytes, sha256 a555b900214b477d8880e7832e0b8925e139b0159640036b09fe472b6f2097f2; unsloth `Qwen3.5-4B-Q4_K_M.gguf` 2740937888 bytes, sha256 00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4 (Apache-2.0). gemma3 files use the gemma license. The gemma-3 Q4_K_M chat template hash is 7de1c58e208e; the Gemma 4 files share 0a2c8073c878.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5426e97a:L62 tool","5426e97a:L126 tool","5426e97a:L129 tool","5426e97a:L202 tool","5426e97a:L209 agent","5426e97a:L273 tool"],"by":["claude-code"]} -->
+
+## F-phone-18 llama.cpp b13004 local test: gemma3 files write text; Gemma 4 files printed nothing
+Built llama.cpp at tag b13004 (commit a105b192467c08611c1a00aec4f322bb947275ee) on Linux x86, CPU only. llama-completion -m FILE -p ... -n 12 -no-cnv -t 4 --temp 0 (unverified) wrote text for gemma-3-4b-it-Q4_K_M.gguf, gemma-3-4b-it-qat-Q4_0.gguf and Qwen3.5-4B-Q4_K_M.gguf. For gemma-4-E2B-it-Q4_0.gguf and gemma-4-E4B-it-Q4_0.gguf the output was empty and no error was shown. Their load is not confirmed. The GGUF metadata reads correctly for all five.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5426e97a:L201 agent","5426e97a:L202 tool","5426e97a:L209 agent","5426e97a:L199 tool"],"by":["claude-code"]} -->
+
+## F-phone-19 Local speed of gemma3 Q4_K_M in llama-server: a background job makes it 10x slower
+On this x86 container (4 threads, nothing else running): first token 2.313 s, decode 8.023 tok/s, read 110 tok/s, prefix restore 0.043 s over 2 turns. The first run overlapped a background llama-bench (-t 2) and gave first token 6.5 to 11.4 s and decode 0.23 to 0.80 tok/s. Run speed tests alone. These numbers are not the phone's.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5426e97a:L231 tool","5426e97a:L241 agent","5426e97a:L242 tool","5426e97a:L368 agent","5426e97a:L369 tool"],"by":["claude-code"]} -->

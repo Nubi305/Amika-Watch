@@ -2,7 +2,7 @@
 """Checks an unsigned Amika .ipa (made by .github/workflows/ipa.yml) before it is uploaded, so a Windows user never
 downloads an app that cannot install on the Watch.
 
-    python3 .github/scripts/check_ipa.py Amika-unsigned.ipa
+    python3 .github/scripts/check_ipa.py Amika-unsigned.ipa [--models PhoneModels/phone_models.json] [--limit-mb 200]
 
 It fails (exit 1, one line per problem) unless the .ipa has:
 - exactly one Payload/<name>.app with an Info.plist whose CFBundleExecutable file is there;
@@ -13,16 +13,25 @@ It fails (exit 1, one line per problem) unless the .ipa has:
   Watch app's WKCompanionAppBundleIdentifier is the iPhone app's ID (otherwise iOS will not pair them);
 - no unfilled build variable such as $(PRODUCT_BUNDLE_IDENTIFIER) in any of those Info.plists;
 - no private file names: no PrivateAssets catalog (D-009), no .env, no provisioning profile. It reads names only:
-  art compiled into Assets.car is not seen (CI never has the git-ignored PrivateAssets, so it cannot be compiled in).
-Standard library only.
+  art compiled into Assets.car is not seen (CI never has the git-ignored PrivateAssets, so it cannot be compiled in);
+- a size of at most 200 MB (the .ipa file itself, compressed; docs/PHONE_FIRST.md B11, phone-ship);
+- with --models: every bundled model file of the manifest at Payload/<name>.app/PhoneModels/voice/<local>, its size
+  as pinned (phone_models.py fetched and SHA-256 checked it before the archive).
+It prints the .ipa's size, the iPhone and Watch apps' sizes (compressed and as installed) and, with --models, the
+per-asset table. Standard library only.
 """
 from __future__ import annotations
 
+import argparse
+import json
+import os
 import plistlib
 import re
 import sys
 import zipfile
 from pathlib import PurePosixPath
+
+LIMIT_BYTES = 200 * 1000 * 1000
 
 PRIVATE = re.compile(r"(^|/)(PrivateAssets[^/]*|\.env|[^/]*\.mobileprovision)(/|$)")
 UNFILLED = re.compile(r"\$\([A-Z_]+\)")
@@ -82,10 +91,45 @@ def check_extensions(archive, names, app: str, what: str, problems: list[str], a
     return found
 
 
-def check_ipa(path: str) -> tuple[list[str], list[str]]:
+def sizes(archive: zipfile.ZipFile, prefix: str, exclude: str | None = None) -> tuple[int, int]:
+    """(compressed, uncompressed) bytes of every entry under prefix/ (minus exclude/)."""
+    packed = unpacked = 0
+    for info in archive.infolist():
+        name = info.filename
+        if name.startswith(prefix + "/") and not (exclude and name.startswith(exclude + "/")):
+            packed += info.compress_size
+            unpacked += info.file_size
+    return packed, unpacked
+
+
+def mb(n: int) -> str:
+    return f"{n / 1e6:.1f} MB"
+
+
+def check_models(archive: zipfile.ZipFile, app: str, manifest: dict, problems: list[str]) -> None:
+    infos = {i.filename: i for i in archive.infolist()}
+    for model in manifest.get("models", []):
+        if model.get("delivery") != "bundled" or model.get("pending"):
+            continue
+        for f in model.get("files", []):
+            name = f"{app}/PhoneModels/voice/{f['local']}"
+            info = infos.get(name)
+            if info is None:
+                problems.append(f"bundled model file missing: {name}")
+            elif info.file_size != f["size"]:
+                problems.append(f"bundled model file {name} is {info.file_size} bytes, pinned {f['size']}")
+
+
+def check_ipa(path: str, manifest: dict | None = None, limit: int = LIMIT_BYTES) -> tuple[list[str], list[str]]:
     """(problems, summary lines)."""
     problems: list[str] = []
     summary: list[str] = []
+    try:
+        total = os.path.getsize(path)
+    except OSError:
+        total = 0
+    if total > limit:
+        problems.append(f"the .ipa is {mb(total)}, over the {mb(limit)} limit")
     try:
         archive = zipfile.ZipFile(path)
     except (OSError, zipfile.BadZipFile) as error:
@@ -100,10 +144,15 @@ def check_ipa(path: str) -> tuple[list[str], list[str]]:
             problems.append(f"expected exactly one Payload/*.app, found {len(apps)}: {apps}")
             return problems, summary
         app = apps[0]
+        summary.append(f".ipa size {mb(total)} (limit {mb(limit)})")
+        if manifest is not None:
+            check_models(archive, app, manifest, problems)
         info = check_bundle(archive, names, app, "iPhone app", problems)
         phone_id = str(info.get("CFBundleIdentifier") or "") if info is not None else None
         if info is not None:
-            summary.append(f"iPhone app  {app}  {phone_id}")
+            packed, unpacked = sizes(archive, app, exclude=f"{app}/Watch")
+            summary.append(f"iPhone app  {app}  {phone_id}  without the Watch app: {mb(packed)} compressed, "
+                           f"{mb(unpacked)} installed")
         for appex in check_extensions(archive, names, app, "iPhone app", problems, phone_id):
             summary.append(f"  extension {appex}")
         watches = bundles(names, f"{app}/Watch", ".app")
@@ -117,7 +166,9 @@ def check_ipa(path: str) -> tuple[list[str], list[str]]:
                 problems.append(f"Watch app: WKCompanionAppBundleIdentifier is "
                                 f"{winfo.get('WKCompanionAppBundleIdentifier')!r}, not the iPhone app's {phone_id!r}")
             if winfo is not None:
-                summary.append(f"Watch app   {watch}  {winfo.get('CFBundleIdentifier')}")
+                packed, unpacked = sizes(archive, watch)
+                summary.append(f"Watch app   {watch}  {winfo.get('CFBundleIdentifier')}  {mb(packed)} compressed, "
+                               f"{mb(unpacked)} installed")
             watch_id = str(winfo.get("CFBundleIdentifier") or "") if winfo is not None else None
             for appex in check_extensions(archive, names, watch, "Watch app", problems, watch_id):
                 summary.append(f"  extension {appex}")
@@ -125,10 +176,17 @@ def check_ipa(path: str) -> tuple[list[str], list[str]]:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 1:
-        print(__doc__, file=sys.stderr)
+    parser = argparse.ArgumentParser(usage=__doc__)
+    parser.add_argument("ipa")
+    parser.add_argument("--models", help="PhoneModels/phone_models.json: check every bundled model file is inside")
+    parser.add_argument("--limit-mb", type=float, default=LIMIT_BYTES / 1e6)
+    try:
+        args = parser.parse_args(argv)
+    except SystemExit:
         return 2
-    problems, summary = check_ipa(argv[0])
+    manifest = json.loads(open(args.models).read()) if args.models else None
+    problems, summary = check_ipa(args.ipa, manifest, int(args.limit_mb * 1e6))
+    argv = [args.ipa]
     for line in summary:
         print(line)
     for problem in problems:
@@ -136,7 +194,8 @@ def main(argv: list[str]) -> int:
     if problems:
         print(f"{PurePosixPath(argv[0]).name}: {len(problems)} problem(s); not uploaded.", file=sys.stderr)
         return 1
-    print(f"{PurePosixPath(argv[0]).name}: ok (iPhone app, Watch app, extensions, nested IDs; no private file names)")
+    print(f"{PurePosixPath(argv[0]).name}: ok (iPhone app, Watch app, extensions, nested IDs; no private file names; "
+          f"size within the limit{'; every bundled model file' if manifest is not None else ''})")
     return 0
 
 

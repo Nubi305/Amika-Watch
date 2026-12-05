@@ -661,3 +661,25 @@ jobs:
           AmikaCore/.build/release/AmikaSim --profile ci --runs 5 --out ci.json
           AmikaCore/.build/release/AmikaSim --profile ci-lossy --runs 5 --out ci-lossy.json
           python3 tools/latency_report.py ci.json ci-lossy.json --check perf/budget.json
+
+  phone-memory:
+    # Her memory on the iPhone (docs/briefs/phone-memory.md): the Swift MemoryStore row for row with memory.py
+    # (MemoryParity: every recorded call of the brain and eval tests, 0 mismatches), and its speed bar in a release
+    # build (recall and filing p95 <= 20 ms; MemoryStoreTests asserts it under -c release only). Linux: parity does not
+    # depend on the platform, and the macOS shards are near their limits. Speeds here are Linux CI's, not the phone's.
+    needs: changes
+    if: needs.changes.outputs.apple == 'true'
+    runs-on: ubuntu-24.04
+    container: swift:6.2-noble
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: SQLite (the system library MemoryStore links)
+        run: apt-get update -qq && apt-get install -y -qq libsqlite3-dev > /dev/null
+      - name: MemoryStore parity and speed, release
+        timeout-minutes: 25
+        shell: bash  # -eo pipefail: the tests' own failure fails the step through the tee
+        run: |
+          cd AmikaCore
+          swift test -c release --filter "MemoryStoreTests|MemoryParity" 2>&1 | tee /tmp/memory.log | tail -40
+          grep -E "MEMORY-(SPEED|PARITY|PROTECTION)" /tmp/memory.log

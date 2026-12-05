@@ -37,6 +37,9 @@ And in new rounds a fourth way, `dropped`: a speculative turn on the first half 
 for `--went-on` seconds: the pause set's median from a provisional start to his going on), stopped as the Bridge's
 hang-up stops it, and his whole Talk at once (the worst case: in life his second half lies between). In "during" his
 clip reaches her ears `1.8 - guess` seconds sooner in new rounds, so the reading ahead is stopped that much earlier.
+A new round has two Talks of each of "none" and "dropped". `--nice-new N`: in new rounds her model's server runs at
+niceness N (old rounds at 0; `sudo renice`), so his ears come before a dropped turn's read that llama-server goes on
+with (it does not stop a read under way, D-175; Intel run 47477661178: ears after a drop 7.72 s against 0.69 s).
 
 Not measured here: the hops between machines (Watch to iPhone to Bridge, the Bridge's sockets, its WAV resampling
 and the relay back to the Watch). His lines are spoken by Kokoro itself (af_heart) for the clips.
@@ -47,6 +50,7 @@ import argparse
 import json
 import re
 import statistics
+import subprocess
 import sys
 import threading
 import time
@@ -231,7 +235,8 @@ def one_talk(ear: Any, voice: Any, mind: OllamaMind, clip: bytes, history: list[
             "heard": heard, "stt_s": round(stt_s, 2), "first_token_s": _r(first_token), "read_s": _secs(stats.get("prompt_eval_duration")),
             "handed_s": _r(handed), "tts_s": _r(spoken.get("tts_s")), "first_sound_s": _r(spoken.get("sound_s")),
             "written_s": round(written_s, 2), "first_sentence": spoken.get("text", ""), "audio_s": _r(spoken.get("audio_s")),
-            "reply": reply, "reply_tokens": stats.get("eval_count"), "talk_call": talk_call, **breakdown(stats, first_token, handed, deltas_to_hand),
+            "reply": reply, "reply_tokens": stats.get("eval_count"), "talk_call": talk_call,
+            "talk_calls": None if calls is None or talk_call is None else len(calls) - talk_call, **breakdown(stats, first_token, handed, deltas_to_hand),
             "gap_s": _r(gap_s), "tts_alone_s": _r(tts_alone), **({"start": start} if way == "next" else {}), **tail,
             **listened}
 
@@ -340,21 +345,25 @@ def run(ear: Any, voice: Any, mind: OllamaMind, clock: list, rounds: int = 3,
         recall_each_talk: bool = False, tails: Optional[tuple[str, ...]] = None,
         calls: Optional[list] = None, ways: tuple[str, ...] = WAYS,
         starts: tuple[str, ...] = ("voice",), listens: Optional[tuple[str, ...]] = None, guess_s: float = GUESS_S,
-        went_on_s: float = WENT_ON_S) -> list[dict[str, Any]]:
+        went_on_s: float = WENT_ON_S, renice: Optional[Callable[[str], Optional[int]]] = None) -> list[dict[str, Any]]:
     """`rounds` rounds of HISTORY_TALKS; within a round each Talk has one way (`WAYS`) in turn, and the next round
     starts one way on, so every way meets every place in the conversation once in three rounds. The reading ahead
     before a Talk is at the last Talk's minute (the Talks are a minute apart). `tails`: the round's tail in turn
     (`set_tail`; old hands over at her closing quote), so a slow or noisy runner falls on both alike (Intel run
     47284277246: two passes one after the other differed by up to 8x per token read). `calls`: the mind's Ollama
     requests so far (`count_calls`); each row keeps the index of its Talk's own request, for llama_log.py's join.
-    `listens`: listen-ahead's ways (`listen_of`), a round each in blocks of two; a new round adds the way "dropped"."""
+    `listens`: listen-ahead's ways (`listen_of`), a round each in blocks of two; a new round adds the way "dropped".
+    `renice(listen)`: sets her model server's niceness for the round and returns it (None: not set)."""
     rows = []
     clips = {text: clip_of(text) for text in HISTORY_TALKS}
     halves = {text: clip_of(first_half(text)) for text in HISTORY_TALKS} if listens and "new" in listens else {}
     for r in range(rounds):
         listen = listen_of(r, listens) if listens else "old"
-        mine = ways + ("dropped",) if listen == "new" and listens else ways
+        # a new round: two Talks after a dropped turn and two with none, so each block compares two against two
+        mine = ways + ("dropped", "none", "dropped") if listen == "new" and listens and ways == WAYS else \
+            (ways + ("dropped",) if listen == "new" and listens else ways)
         history: list[tuple[str, str]] = []
+        nice = renice(listen) if renice else None
         base = datetime(2026, 12, 2, 21, 0) + timedelta(minutes=10 * r)
         last = ""
         tail = tails[r % len(tails)] if tails else None
@@ -373,7 +382,8 @@ def run(ear: Any, voice: Any, mind: OllamaMind, clock: list, rounds: int = 3,
             history.append((row["heard"] or text, row["reply"]))
             last = context
             rows.append({"round": r + 1, "talk": i + 1, "said": text, "clip_s": _seconds(clips[text]),
-                         **({"tail": tail} if tail else {}), **({"block": r // 2 + 1} if listens else {}), **row})
+                         **({"tail": tail} if tail else {}), **({"block": r // 2 + 1} if listens else {}),
+                         **({"nice": nice} if renice else {}), **row})
     return rows
 
 
@@ -422,6 +432,16 @@ def _med(rows: list[dict[str, Any]], key: Callable[[dict[str, Any]], Any]) -> Op
     return round(statistics.median(got), 2) if got else None
 
 
+def _nice_note(out: dict[str, Any]) -> str:
+    """The model server's niceness by round (`--nice-new`), or that it was not set."""
+    if out.get("nice_new") is None:
+        return ""
+    got = {(r.get("listen"), r.get("nice")) for r in out["rows"]}
+    if any(nice is None for _, nice in got):
+        return f"; her model's server at niceness {out['nice_new']} in new rounds: not measured (renice failed)"
+    return "; her model's server at niceness " + ", ".join(f"{nice} in {listen} rounds" for listen, nice in sorted(got, key=str))
+
+
 def report(out: dict[str, Any]) -> str:
     def n(v: Any) -> str:
         return "not measured" if v is None else str(v)
@@ -434,7 +454,7 @@ def report(out: dict[str, Any]) -> str:
              f"{' (old rounds: her closing quote)' if out.get('tail') == 'both' else ''}"
              f"{', what she remembers changes every Talk' if out.get('recall_each_talk') else ''}; reading ahead in pieces of "
              f"{out.get('piece_tokens') or 'one request (no pieces)'}{' tokens' if out.get('piece_tokens') else ''}, "
-             f"num_batch {out.get('num_batch') or 'Ollama default'}; her persona read {n((out.get('warm_up') or {}).get('read_s'))} s "
+             f"num_batch {out.get('num_batch') or 'Ollama default'}{_nice_note(out)}; her persona read {n((out.get('warm_up') or {}).get('read_s'))} s "
              f"for {n((out.get('warm_up') or {}).get('tokens'))} tokens ({n((out.get('warm_up') or {}).get('ms_per_token'))} ms per "
              "token: the runner's speed). Seconds; her reply's times count from when his words were heard. Reading ahead: none; before (it "
              f"finished before he spoke); during (he spoke {out.get('lead_s', LEAD_S)} s after it started, and it was "
@@ -538,7 +558,7 @@ def listen_report(rows: list[dict[str, Any]]) -> str:
     lines += ["", "A Talk right after a dropped speculative turn (her ears on the first half of his line, her mind for "
               f"the went-on time, stopped; his whole Talk at once), against a Talk without one, new rounds:", "",
               "| block | dropped Talks | their median | none Talks | its median | slower (dropped - none) | "
-              "stop landed (median) |", "|---|---|---|---|---|---|---|"]
+              "ears after a drop | ears, none | stop landed (median) |", "|---|---|---|---|---|---|---|---|---|"]
     for b in blocks:
         drop = [r for r in rows if r.get("block") == b and r["way"] == "dropped"]
         none = [r for r in rows if r.get("block") == b and r["way"] == "none" and r.get("listen") == "new"]
@@ -547,11 +567,20 @@ def listen_report(rows: list[dict[str, Any]]) -> str:
         if diff is not None:
             after.append(diff)
         lines.append(f"| {b} | {len(drop)} | {n(d_)} | {len(none)} | {n(n_)} | {n(diff)} | "
+                     f"{n(_med(drop, lambda r: r.get('stt_s')))} | {n(_med(none, lambda r: r.get('stt_s')))} | "
                      f"{n(_med(drop, lambda r: r.get('spec_stop_landed_s')))} |")
     med = round(statistics.median(after), 2) if after else None
-    lines += ["", f"After a dropped turn, median of the blocks: {n(med)} s slower (bar: no slower, <= 0: "
-              f"{ {True: 'met', False: 'missed', None: 'not measured'}[None if med is None else med <= 0]}). "
-              "In life his second half lies between the drop and his whole Talk; here it does not (the worst case)."]
+    verdict = {True: 'met', False: 'missed', None: 'not measured'}
+    every = None if not after else max(after) <= 0
+    drops = [r for r in rows if r["way"] == "dropped"]
+    nones = [r for r in rows if r["way"] == "none" and r.get("listen") == "new"]
+    ears_d, ears_n = _med(drops, lambda r: r.get("stt_s")), _med(nones, lambda r: r.get("stt_s"))
+    ears = None if ears_d is None or ears_n is None else round(ears_d - ears_n, 2)
+    lines += ["", f"After a dropped turn, median of the blocks: {n(med)} s slower; in every block no slower (<= 0): "
+              f"{verdict[every]} (worst block {n(max(after) if after else None)} s). His ears after a drop against a "
+              f"Talk with none (new rounds, medians): {n(ears_d)} s against {n(ears_n)} s, {n(ears)} s more (bar <= 0.3: "
+              f"{verdict[None if ears is None else ears <= 0.3]}). In life his second half lies between the drop and "
+              "his whole Talk; here it does not (the worst case)."]
     return "\n".join(lines)
 
 
@@ -581,6 +610,21 @@ def _groups(rows: list[dict[str, Any]]) -> list[tuple[str, list[dict[str, Any]]]
 def _spread(rows: list[dict[str, Any]]) -> str:
     got = sorted(r["stt_s"] + r["first_sound_s"] for r in rows if r.get("first_sound_s") is not None)
     return f"{round(got[0], 2)} to {round(got[-1], 2)}" if got else "not measured"
+
+
+def reniced_model(nice_new: int) -> Callable[[str], Optional[int]]:
+    """Sets the niceness of her model's server (`ollama serve` and its runner) for a round: `nice_new` in new rounds, 0
+    in old. Lowering it again needs root (`sudo -n`, as on a GitHub runner). Returns the niceness set, or None (not
+    measured: no such process, or no sudo)."""
+    def set_it(listen: str) -> Optional[int]:
+        nice = nice_new if listen == "new" else 0
+        found = subprocess.run(["pgrep", "-x", "ollama"], capture_output=True, text=True)
+        pids = found.stdout.split() if found.returncode == 0 else []
+        if not pids:
+            return None
+        done = subprocess.run(["sudo", "-n", "renice", str(nice), "-p", *pids], capture_output=True, text=True)
+        return nice if done.returncode == 0 else None
+    return set_it
 
 
 def main(argv: Optional[list[str]] = None) -> int:
@@ -615,6 +659,8 @@ def main(argv: Optional[list[str]] = None) -> int:
                              "held), both (alternating blocks of two rounds; new rounds add the way 'dropped')")
     parser.add_argument("--guess", type=float, default=GUESS_S, help="new: his last word to her ears (s)")
     parser.add_argument("--went-on", type=float, default=WENT_ON_S, help="dropped: her mind's time before he goes on (s)")
+    parser.add_argument("--nice-new", type=int, default=None,
+                        help="new rounds: her model's server at this niceness (old rounds at 0; needs sudo)")
     parser.add_argument("--label", default="")
     parser.add_argument("--summary")
     parser.add_argument("--json")
@@ -647,7 +693,7 @@ def main(argv: Optional[list[str]] = None) -> int:
            "warm_up": dict(mind.persona_read), "lead_s": args.lead, "label": args.label,
            "piece_tokens": mind.preread_piece_tokens, "num_batch": mind.num_batch, "threads": mind.num_thread,
            "voice_threads": args.voice_threads,
-           "listen": args.listen, "guess_s": args.guess, "went_on_s": args.went_on,
+           "listen": args.listen, "guess_s": args.guess, "went_on_s": args.went_on, "nice_new": args.nice_new,
            "tail": args.tail, "recall_each_talk": args.recall_each_talk, "ways": args.ways, "start": args.start,
            "first": args.first if args.tail != "old" else "quote",
            "rows": run(ear, voice, mind, clock, args.rounds, clip_of, args.lead,
@@ -655,7 +701,8 @@ def main(argv: Optional[list[str]] = None) -> int:
                        args.recall_each_talk, tails, calls, WAYS if args.ways == "three" else ("next",),
                        ("voice", "written") if args.start == "both" else (args.start,),
                        None if args.listen == "old" else (LISTENS if args.listen == "both" else (args.listen,)),
-                       args.guess, args.went_on)}
+                       args.guess, args.went_on,
+                       reniced_model(args.nice_new) if args.nice_new is not None else None)}
     out["calls"] = len(calls)
     text = report(out)
     print(text)

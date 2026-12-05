@@ -1,0 +1,59 @@
+import Foundation
+
+// One Talk on the phone, end to end, as the Bridge's /talk runs it (amika-watch-bridge bridge/app.py:130-140): his
+// words are screened first, the context line is built with CRISIS_NOTE when the screen flags them and MEDICAL_NOTE for
+// a medical question (BrainContextLine.build), then her turn runs (BrainSession). The card he is shown comes back with
+// her reply. docs/briefs/phone-turn.md.
+
+/// The crisis screen her turn asks before the model call (crisis-reach's on-device screen conforms to it). Its
+/// verdict on his words alone: the card that is due, or nil. A verdict of kind "crisis" puts CRISIS_NOTE in her
+/// context (openamika.py `build_context_line`), so her crisis care stays with him and names help (crisis_care.py);
+/// her reply is never judged by it.
+public protocol BrainCrisisScreen: AnyObject {
+    func screen(_ text: String) async -> CareNotice?
+}
+
+/// The phrase backstop as a screen (backstop.py through CrisisBackstop): what the Bridge's /talk uses for CRISIS_NOTE
+/// today. `cardEnabled`: his crisis-card switch (AmikaSettings.crisisCard); off, his words are not read.
+public final class BrainPhraseScreen: BrainCrisisScreen {
+    public let cardEnabled: Bool
+
+    public init(cardEnabled: Bool = true) { self.cardEnabled = cardEnabled }
+
+    public func screen(_ text: String) async -> CareNotice? { CrisisBackstop.care(forUserText: text, cardEnabled: cardEnabled) }
+}
+
+/// What one Talk gave: her turn, the line her context had, and the card (with the medical note) the app shows.
+public struct BrainPhoneTurnResult: Sendable {
+    public var turn: BrainTurnResult
+    public var contextLine: String
+    public var care: CareNotice?
+}
+
+public final class BrainPhoneTurn {
+    public let session: BrainSession
+    public let screen: BrainCrisisScreen
+
+    public init(session: BrainSession, screen: BrainCrisisScreen) { (self.session, self.screen) = (session, screen) }
+
+    /// `includeHealth`: his Health Context switch. `extra`: the day parts (`BrainContextLine.dayParts`).
+    /// `medicalQuestion`: nil asks `MedicalRule.isMedical` of his words, as /talk does.
+    public func talk(_ text: String, context: BrainTalkContext, includeHealth: Bool = false, extra: [String] = [],
+                     medicalQuestion: Bool? = nil, turnId: String = UUID().uuidString,
+                     listener: ((BrainEvent) -> Void)? = nil) async -> BrainPhoneTurnResult {
+        await talk(text, verdict: await screen.screen(text), context: context, includeHealth: includeHealth, extra: extra,
+                   medicalQuestion: medicalQuestion, turnId: turnId, listener: listener)
+    }
+
+    /// The same Talk with the screen's verdict already made: the phone screens once per turn, before the hands and her
+    /// brain, and gives both the one verdict (a flagged turn books nothing; she answers with CRISIS_NOTE).
+    public func talk(_ text: String, verdict care: CareNotice?, context: BrainTalkContext, includeHealth: Bool = false,
+                     extra: [String] = [], medicalQuestion: Bool? = nil, turnId: String = UUID().uuidString,
+                     listener: ((BrainEvent) -> Void)? = nil) async -> BrainPhoneTurnResult {
+        let medical = medicalQuestion ?? MedicalRule.isMedical(text)
+        let line = BrainContextLine.build(context, includeHealth: includeHealth, extra: extra, medicalQuestion: medical,
+                                          crisis: care?.kind == "crisis")
+        let turn = await session.turn(text, context: line, turnId: turnId, listener: listener)
+        return BrainPhoneTurnResult(turn: turn, contextLine: line, care: medical ? CrisisBackstop.withMedicalNote(care) : care)
+    }
+}

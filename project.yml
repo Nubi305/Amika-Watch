@@ -31,7 +31,19 @@ targets:
   AmikaPhone:
     type: application
     platform: iOS
-    sources: [AmikaPhone, Shared]
+    sources:
+      - AmikaPhone
+      - Shared
+      # Her persona as amika-brain reads it (docs/briefs/phone-turn.md): the same files, copied whole into the app's
+      # resources at build time as the folder "persona" (AmikaCore BrainPersona.bundled), never retyped.
+      - path: amika-brain/amika_brain/persona
+        type: folder
+        buildPhase: resources
+      # Her model files (phone-ship): the manifest, and the voice and VAD that phone_models.py fetches into
+      # PhoneModels/voice before an archive (ipa.yml). A folder reference: copied as is, at Amika.app/PhoneModels.
+      - path: PhoneModels
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: AmikaCore
       - package: AmikaVoiceKit
