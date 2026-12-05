@@ -34,3 +34,11 @@ def test_her_pinned_gguf_and_the_engine_build_of_mind_yml():
     assert f"--sha {pinned}" in script
     assert "--persona ../../amika-brain/amika_brain/persona" in script
     assert (ROOT / "tools" / "learncost" / "Package.swift").is_file()
+
+
+def test_the_barge_in_measure_runs_ten_trials_on_the_same_pinned_model():
+    steps = FLOW["jobs"]["learn-cost"]["steps"]
+    run = next(step["run"] for step in steps if "--stop-latency" in step.get("run", ""))
+    assert "--trials 10" in run and "gemma-3-4b-it-Q4_K_M.gguf" in run and '--threads "$(nproc)"' in run
+    main = (ROOT / "tools" / "learncost" / "Sources" / "LearnCost" / "main.swift").read_text(encoding="utf-8")
+    assert "governor.stop()" in main and "bar_ms=300" in main

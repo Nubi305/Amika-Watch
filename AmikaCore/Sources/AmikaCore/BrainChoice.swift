@@ -190,8 +190,11 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
         }
     }
 
-    /// A word rule on his words, broad on purpose: in doubt the Mac, which can do everything the iPhone can.
-    /// English only, like the rest of the rules here.
+    /// A word rule on his words: a turn asks for what only the Mac does. A word that is itself a request ("inbox",
+    /// "unread", "play some music") is enough; a word of ordinary talk ("message", "meeting", "news", "weather") counts
+    /// only beside a request for it ("check my messages", "what's on my calendar"), so how he feels about a message, a
+    /// meeting, the news or his thoughts is talk, answered by her (the app review's finding: with her mind on the
+    /// iPhone, a turn sent to an absent Mac waited out the Bridge and got Lite or "Bridge offline"). English only.
     public static func of(_ text: String) -> MacNeed? {
         if SpokenRequest.route(text) != .talk { return .look }
         let flat = " " + text.lowercased().replacingOccurrences(of: "’", with: "'")
@@ -202,30 +205,46 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
         // Her hands on the iPhone (Hands.intent): a reminder, a timer, an alarm, a read of his calendar. Before mail:
         // "remind me at 5 to answer Dana's email" is a reminder.
         if Hands.intent(text) != nil { return nil }
-        if has(mailWords) { return .mail }
-        if has(approvalWords) { return .approvals }
-        if has(toolWords) { return .tools }
+        let asks = has(requestWords)
+        if has(mailWords) || (asks && has(mailTalkWords)) { return .mail }
+        if has(approvalWords) || (asks && has(approvalTalkWords)) { return .approvals }
+        if has(toolWords) || (asks && has(toolTalkWords)) { return .tools }
         return nil
     }
 
     static let lookWords = ["camera", "take a photo", "take a picture", "take a look", "look at this", "look at that", "look at my",
                             "what do you see", "can you see", "do you see", "selfie", "what am i holding", "what am i wearing",
                             "what's this", "what is this"]
-    static let mailWords = ["mail", "mails", "email", "emails", "e-mail", "e-mails", "inbox", "gmail", "outlook", "message", "messages",
-                            "unread", "digest", "reply to", "write back", "respond to", "text from", "texts", "newsletter", "sender",
-                            "who wrote", "who emailed", "who texted", "needs a reply", "need a reply", "waiting on me"]
-    static let approvalWords = ["approve", "approval", "approvals", "approved", "deny it", "reject it", "allow it", "go ahead with it",
-                                "permission", "confirm it"]
-    /// Things her tools do. Kept to words that ask for one ("what's the weather"), not words of ordinary talk ("my
-    /// job", "an idea"): a turn sent to the Mac for nothing is a slow turn. Timer, alarm and calendar words stay for
-    /// what the iPhone's hands do not do (a new meeting, a change to one): her tools on the Mac.
-    static let toolWords = ["timer", "alarm", "calendar", "schedule", "meeting", "meetings",
-                            "appointment", "appointments", "weather", "forecast", "umbrella", "search", "look up", "look it up",
-                            "google", "browse", "website", "news", "play music", "play a song", "play some", "lights",
-                            "thermostat", "turn on", "turn off", "switch on", "switch off", "send a", "send him", "send her",
+    /// Asking her to do something, or asking what is there: with a word of ordinary talk below, a request to the Mac.
+    static let requestWords = ["check", "read me", "read my", "read out", "read it", "show me", "open my", "find my", "find the",
+                               "search for", "send", "write to", "write a", "draft a", "reply for me", "answer my", "answer the", "forward",
+                               "summarize", "summarise", "go through", "any new", "anything new", "any unread", "do i have",
+                               "did i get", "did i miss", "have i got", "is there any", "are there any", "who sent",
+                               "what's on my", "what is on my", "what's in my", "what is in my", "when is my", "when's my",
+                               "what's the", "what is the", "how's the", "how is the", "tell me the", "schedule a", "book a",
+                               "set up a", "add", "move my", "cancel my", "set a", "set an", "set the", "turn on the",
+                               "turn off the", "switch on the", "switch off the", "dim the", "any news"]
+    /// Requests by themselves.
+    static let mailWords = ["inbox", "gmail", "outlook", "unread", "digest", "write back", "who wrote", "who emailed", "who texted",
+                            "needs a reply", "need a reply", "waiting on me", "any messages", "any emails", "any email", "any mail",
+                            "new messages", "new emails", "new email", "new mail"]
+    /// Words of ordinary talk: mail only with a request.
+    static let mailTalkWords = ["mail", "mails", "email", "emails", "e-mail", "e-mails", "message", "messages", "text", "texts",
+                                "newsletter", "newsletters", "sender", "reply to", "respond to"]
+    static let approvalWords = ["approvals", "approve it", "approve that", "approve the", "deny it", "reject it", "allow it",
+                                "go ahead with it", "confirm it", "pending approval"]
+    static let approvalTalkWords = ["approve", "approval", "approved", "permission"]
+    /// Things her tools do, asked for by themselves.
+    static let toolWords = ["play music", "play a song", "play some", "turn on the lights", "turn off the lights",
+                            "search for", "look up", "look it up", "google", "browse", "send a", "send him", "send her",
                             "send them", "send it", "write down", "note that", "take a note", "make a note", "add a task",
-                            "my tasks", "todo", "to-do", "to do list", "helper", "helpers", "download", "open the", "run the",
-                            "postcard", "translate", "stocks", "price of", "home status"]
+                            "translate", "home status", "open the", "run the", "to do list", "to-do list", "todo list"]
+    /// Words of ordinary talk ("this weather", "a long meeting", "the news about my uncle"): her tools only with a
+    /// request. Timer, alarm and calendar words stay for what the iPhone's hands do not do (a new meeting, a change).
+    static let toolTalkWords = ["timer", "alarm", "calendar", "schedule", "meeting", "meetings", "appointment", "appointments",
+                                "weather", "forecast", "umbrella", "search", "news", "lights", "thermostat", "website",
+                                "download", "stocks", "price of", "tasks", "todo", "to-do", "helper", "helpers", "postcard",
+                                "music"]
 }
 
 // MARK: - who answers this turn
@@ -883,10 +902,16 @@ public enum PhoneBrainTurn {
                 await send(stream.feed(snapshot))
             }
         } catch {
+            // Broke off after a sentence (the app review's crisis finding): the turn's care still goes out, so the
+            // closing message carries the card. Nothing sent: the turn is answered another way, which screens it.
+            if sent, let care = await care() { await emit(.care(care)) }
             return .failed(sentAnything: sent)
         }
         let end = stream.finish(latest, repair: repair)
-        guard !end.text.isEmpty else { return .failed(sentAnything: sent) }
+        guard !end.text.isEmpty else {
+            if sent, let care = await care() { await emit(.care(care)) }
+            return .failed(sentAnything: sent)
+        }
         await send(end.pieces)
         var done = StreamDone(text: end.text)
         done.care = await care()

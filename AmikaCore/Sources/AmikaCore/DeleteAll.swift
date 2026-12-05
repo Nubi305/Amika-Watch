@@ -67,9 +67,8 @@ public enum DeleteAll {
     /// A Mac is paired when he saved its address and its key (pairing by QR or by hand); the address alone is the
     /// default placeholder until then. The UI tests' in-app Bridge counts as paired.
     public static func macPaired(savedBridgeURL: String?, apiKey: String, uiTestBridge: Bool = false) -> Bool {
-        if uiTestBridge { return true }
-        guard let saved = savedBridgeURL?.trimmingCharacters(in: .whitespacesAndNewlines), !saved.isEmpty else { return false }
-        return !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        // One meaning of "paired" in the app: BridgePairing's, which every Bridge request is guarded by (privacy A).
+        uiTestBridge || BridgePairing.isPaired(saved: savedBridgeURL, apiKey: apiKey)
     }
 
     /// Review fable-app item 14: this iPhone is wiped first, at once (the app holds a background task meanwhile), and
