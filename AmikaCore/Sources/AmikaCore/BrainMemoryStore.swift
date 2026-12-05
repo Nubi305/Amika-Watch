@@ -1,6 +1,6 @@
 import Foundation
 
-// Her turn's memory on her MemoryStore (the lead's D-328): one BrainMemory for the character eval (AmikaPhoneTurnKit)
+// Her turn's memory on her MemoryStore (the lead's D-335): one BrainMemory for the character eval (AmikaPhoneTurnKit)
 // and the app, so what the eval scores is what the phone runs. brain.py's side: `_archive` (add the turn; for a Talk,
 // learn what his words state and take the name he gives), `recall` and `recent_turns` on memory.py.
 

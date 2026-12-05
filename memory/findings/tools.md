@@ -240,7 +240,12 @@ Hugging Face API answered 'We had to rate limit your IP ... make sure you pass a
 
 <!-- librarian {"since":"2026-12-05","evidence":["5426e97a:L62 tool","5426e97a:L286 tool","5426e97a:L289 tool","5426e97a:L400 tool","5426e97a:L408 agent"],"by":["claude-code"]} -->
 
-## F-tools-54 A foreground until-wait with a 600 s timeout is moved to the background again (repeat of F-tools-50)
+## F-tools-54 Decoding the token file from a job log: shell pipeline fails; Python with the BEGIN sha works
+Decoding the Ollama token file with awk to strip the log's prefix, then `base64 -d | gunzip`, failed with `base64: invalid input` and `gzip: stdin: unexpected end of file`, because each log line carries a timestamp field before the text. A python3 -I script that splits each line at its first space, takes the text between the OLLAMA-TOKENS-BEGIN and OLLAMA-TOKENS-END markers, and checks the BEGIN sha256 decoded the file correctly.
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["8072da25:L1705 agent","8072da25:L1706 tool","8072da25:L1871 agent","8072da25:L1872 tool"],"by":["claude-code"]} -->
+
+## F-tools-55 A foreground until-wait with a 600 s timeout is moved to the background again (repeat of F-tools-50)
 Waiting for a check_all output with a foreground until grep -q '^exit=' <output file>; do sleep 20; done (unverified) and timeout 600000 was moved to the background: "Command did not complete within its 600s timeout and was moved to the background (ID: bw54sxnny)." The same happened at L1872. Read the output file or wait for the notice instead of a foreground wait.
 
-<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L1705 agent","8072da25:L1706 tool","8072da25:L1871 agent","8072da25:L1872 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L1705 agent","8072da25:L1706 tool","8072da25:L1871 agent","8072da25:L1872 tool"]} -->

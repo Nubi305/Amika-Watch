@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import AmikaCore
 
-/// MemoryStoreBrainMemory (the lead's D-328): her turn's memory on her MemoryStore does what brain.py `_archive`,
+/// MemoryStoreBrainMemory (the lead's D-335): her turn's memory on her MemoryStore does what brain.py `_archive`,
 /// `recall` and `recent_turns` do on memory.py. All text here is made up.
 @Suite("Her turn's memory on MemoryStore: brain.py _archive")
 struct BrainMemoryStoreTests {

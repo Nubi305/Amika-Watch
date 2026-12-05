@@ -1,4 +1,4 @@
-"""mind.yml's phone-eval job (the lead's D-328): AmikaCore/PhoneEval's tests in CI, on llama.cpp built from the pin."""
+"""mind.yml's phone-eval job (the lead's D-335): AmikaCore/PhoneEval's tests in CI, on llama.cpp built from the pin."""
 from pathlib import Path
 
 import yaml

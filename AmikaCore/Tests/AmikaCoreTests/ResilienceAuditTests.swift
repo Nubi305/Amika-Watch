@@ -133,7 +133,7 @@ struct ResilienceAuditTests {
         #expect(activated.contains("onActivated"))  // spec 16.1: settings pushed again once the session is up
         let resilience = try Self.source("AmikaPhone/Services/PhoneResilience.swift")
         #expect(resilience.contains("pushSettings()"))
-        let views = try Self.source("AmikaPhone/Views/PhoneViews.swift")
+        let views = try Self.source("AmikaPhone/Views/SettingsGroupViews.swift")
         #expect(views.contains("WatchLinkRows("))  // Settings > Debug (spec 17.6)
     }
 
