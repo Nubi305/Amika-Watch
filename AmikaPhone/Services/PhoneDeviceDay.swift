@@ -91,7 +91,7 @@ final class PhoneDeviceDay {
     /// name and whether iOS gives the app its container. Flags only; the name never leaves the phone. The widget
     /// extension's own group is not read yet: not measured.
     static func appGroup() -> DeviceAppGroup {
-        let built = Bundle.main.object(forInfoDictionaryKey: "AmikaAppGroup") as? String
+        let built = PetStore.builtGroupID
         guard let built, let signed = PetStore.groupID else {
             return DeviceAppGroup(configured: built != nil, suffix: nil, container: nil, widgetSameGroup: nil)
         }
