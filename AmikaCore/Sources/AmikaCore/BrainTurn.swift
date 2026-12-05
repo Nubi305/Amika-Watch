@@ -51,6 +51,15 @@ public protocol BrainMemory: AnyObject {
     /// Keep a finished turn (brain.py `_archive`: `add_turn`, and for a Talk what his words tell). Returns the name
     /// he stated in it ("" when none): it fills her persona's name.
     func keep(_ turn: BrainKeptTurn) -> String
+    /// Barge-in or Stop (memory.py `cut_turn`): a kept reply he heard only part of keeps that part.
+    func cut(_ turnId: String, reply: String, raw: String)
+    /// Barge-in or Stop before he heard a word (memory.py `drop_turn`): the turn is not hers to remember.
+    func drop(_ turnId: String)
+}
+
+extension BrainMemory {
+    public func cut(_ turnId: String, reply: String, raw: String) {}
+    public func drop(_ turnId: String) {}
 }
 
 /// Her model, as her turn uses it (phone-mind owns what is behind it): her reply to the prompt, as it is written.
@@ -115,6 +124,31 @@ public final class BrainSession {
         history = memory.recentTurns(maxTurns)
         canonValues = BrainCanonCare.canon(persona.character)
         storyWords = BrainStoryCare.storyWords(persona)
+    }
+
+    /// What he heard of her reply `turnId` after a Stop or a barge-in (brain.py `_barge`, the barge-in work): her
+    /// history and her memory keep the first `words` words of it, so the next prompt and her memory hold only what he
+    /// heard; none heard, the turn is forgotten. More than she wrote: nothing changes. No cut note (barge.py `note`):
+    /// not ported here.
+    @discardableResult
+    public func heard(_ turnId: String, words: Int) -> BrainHeard {
+        guard let i = history.lastIndex(where: { $0.turnId == turnId }) else { return .none }
+        let turn = history[i]
+        let segments = BrainReply.parse(turn.raw).isEmpty ? [BrainSegment(turn.reply, "casual_smile")] : BrainReply.parse(turn.raw)
+        let kept = BrainHeard.cut(segments, words: max(0, words))
+        if kept == segments { return .whole }
+        if kept.isEmpty {
+            history.remove(at: i)
+            memory.drop(turnId)
+            return .dropped
+        }
+        var cut = turn
+        cut.reply = kept.map(\.text).joined(separator: " ")
+        cut.raw = BrainReply.tagged(kept)
+        cut.sent = nil
+        history[i] = cut
+        memory.cut(turnId, reply: cut.reply, raw: cut.raw)
+        return .cut
     }
 
     /// The turns the model is given (brain.py `_history_for`): (his message as the model reads it, her tagged reply).

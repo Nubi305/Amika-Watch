@@ -183,6 +183,14 @@ public final class MemoryStore: @unchecked Sendable {
     private var index: FactIndex?
     private var saidCache: [String: Set<String>] = [:]
     private var meaningCache: [String: Set<String>] = [:]
+    /// Sets the data protection class on her folder and files (`protect`; tests pass one that throws).
+    private let protecting: (_ folder: URL, _ files: [URL]) throws -> Void
+    private var protectionObserver: NSObjectProtocol?
+    /// The protection class could not be set when she opened (iOS may refuse an attribute change while the phone is
+    /// locked: not measured). Not fatal: she opens anyway, as HerMemoryFiles does for the folder, and sets it again at
+    /// the next unlock (protected data available) or her next call, until it holds.
+    public var protectionPending: Bool { lock.lock(); defer { lock.unlock() }; return pendingProtection }
+    private var pendingProtection = false
 
     /// The eval and tests set the day; her brain uses the real time.
     public var clock: () -> Double {
@@ -192,8 +200,17 @@ public final class MemoryStore: @unchecked Sendable {
 
     /// memory.py `MemoryStore(path, keep_turns, max_facts, clock=..., budget_tokens=...)`: opens (or makes) her memory
     /// at `path`, a file in a folder of its own in the app's container. `zone`: the days she goes by.
-    public init(path: URL, keepTurns: Int = 5000, maxFacts: Int = 2000, clock: @escaping () -> Double = { Date().timeIntervalSince1970 },
+    public convenience init(path: URL, keepTurns: Int = 5000, maxFacts: Int = 2000, clock: @escaping () -> Double = { Date().timeIntervalSince1970 },
                 budgetTokens: Int = MemoryRules.budgetTokens, zone: TimeZone = .current) throws {
+        try self.init(path: path, keepTurns: keepTurns, maxFacts: maxFacts, clock: clock, budgetTokens: budgetTokens,
+                      zone: zone, protecting: MemoryStore.setProtection)
+    }
+
+    /// The same, with the call that sets the protection class (a test's throws).
+    init(path: URL, keepTurns: Int = 5000, maxFacts: Int = 2000, clock: @escaping () -> Double = { Date().timeIntervalSince1970 },
+         budgetTokens: Int = MemoryRules.budgetTokens, zone: TimeZone = .current,
+         protecting: @escaping (_ folder: URL, _ files: [URL]) throws -> Void) throws {
+        self.protecting = protecting
         self.path = path
         self.keepTurns = keepTurns
         self.maxFacts = maxFacts
@@ -201,9 +218,28 @@ public final class MemoryStore: @unchecked Sendable {
         self.zone = zone
         self.clockFunction = clock
         try open()
+        MemoryRules.forgetCachedTextOnMemoryWarning()
+        protectionObserver = NotificationCenter.default.addObserver(
+            forName: MemoryStore.protectedDataAvailable, object: nil, queue: nil) { [weak self] _ in self?.retryProtection() }
     }
 
-    deinit { db?.close() }
+    /// UIApplication.protectedDataDidBecomeAvailableNotification, by its name (AmikaCore has no UIKit): he unlocked.
+    static let protectedDataAvailable = Notification.Name("UIApplicationProtectedDataDidBecomeAvailable")
+
+    /// Sets the protection class again when it could not be set before. True when it holds now.
+    @discardableResult
+    public func retryProtection() -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        if pendingProtection, (try? protecting(path.deletingLastPathComponent(), files)) != nil {
+            pendingProtection = false
+        }
+        return !pendingProtection
+    }
+
+    deinit {
+        if let protectionObserver { NotificationCenter.default.removeObserver(protectionObserver) }
+        db?.close()
+    }
 
     // MARK: file
 
@@ -220,7 +256,7 @@ public final class MemoryStore: @unchecked Sendable {
             try db.query("ALTER TABLE facts ADD COLUMN \(column) \(kind)")
         }
         try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: path.path)
-        try protect()
+        do { try protecting(folder, files); pendingProtection = false } catch { pendingProtection = true }
         try db.script(MemoryStore.changeLog)
         self.db = db
         index = nil
@@ -235,9 +271,8 @@ public final class MemoryStore: @unchecked Sendable {
 
     /// Sets `fileProtection` on the folder (files SQLite makes later, the -wal and -shm, take the folder's class)
     /// and on every file of hers there now. Elsewhere (macOS, Linux) there is no data protection class to set.
-    private func protect() throws {
+    static func setProtection(folder: URL, files: [URL]) throws {
         #if os(iOS) || os(watchOS) || os(tvOS) || os(visionOS)
-        let folder = path.deletingLastPathComponent()
         try FileManager.default.setAttributes([.protectionKey: MemoryStore.fileProtection], ofItemAtPath: folder.path)
         for file in files where FileManager.default.fileExists(atPath: file.path) {
             try FileManager.default.setAttributes([.protectionKey: MemoryStore.fileProtection], ofItemAtPath: file.path)
@@ -246,6 +281,7 @@ public final class MemoryStore: @unchecked Sendable {
     }
 
     private func conn() throws -> MemoryDB {
+        if pendingProtection { retryProtection() }
         if db == nil && deleted {
             deleted = false
             try open()
@@ -297,7 +333,7 @@ public final class MemoryStore: @unchecked Sendable {
         lock.lock(); defer { lock.unlock() }
         db?.close()
         db = nil
-        index = nil
+        forgetWords()
     }
 
     // MARK: transcript
@@ -1025,6 +1061,7 @@ public final class MemoryStore: @unchecked Sendable {
 
     /// What she keeps of his words in memory to be quick (each fact's words, his turns' words): gone with the file.
     private func forgetWords() {
+        MemoryRules.forgetCachedText()
         index = nil
         meaningCache = [:]
         bareCache = [:]

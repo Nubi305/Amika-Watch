@@ -130,6 +130,17 @@ public struct HandsBooking: Codable, Sendable, Equatable {
 
     /// The notification's id. Under ReminderPlan's prefix, so ReminderBooking.wipe and Delete All remove it too.
     public var notificationId: String { ReminderPlan.prefix + (kind == .reminder ? "" : kind.rawValue + "-") + id }
+
+    /// What the notification shows, also on the locked phone (review fable-app item 13): an alarm's label is his words,
+    /// so it shows "Alarm"; a timer's line is hers ("Your 10 minutes timer is done.") with nothing of his. A reminder
+    /// shows what he asked to be reminded of, as the Bridge's reminders do (ReminderPlan).
+    public var lockScreenText: String {
+        switch kind {
+        case .reminder: text
+        case .timer: text.hasPrefix("Your ") && text.hasSuffix(" timer is done.") ? text : "Timer"
+        case .alarm: "Alarm"
+        }
+    }
 }
 
 public struct HandsLedger: Codable, Sendable, Equatable {

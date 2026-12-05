@@ -30,6 +30,21 @@ public enum BrainWords {
         return out
     }
 
+    /// Drops every word the cache holds: her turn's gates fill it from his messages, so it goes when her memory of him
+    /// goes (MemoryRules.forgetCachedText calls this: Delete All, a store closed, a memory warning).
+    public static func forgetCachedText() {
+        cache.lock.lock()
+        cache.stems = [:]
+        cache.lock.unlock()
+    }
+
+    /// Whether the cache holds `word` in any of its keys (the Delete All test).
+    static func cacheHolds(_ word: String) -> Bool {
+        cache.lock.lock(); defer { cache.lock.unlock() }
+        let word = word.lowercased()
+        return cache.stems.keys.contains { $0.lowercased().contains(word) }
+    }
+
     private static func computeStem(_ word: String) -> String {
         var w = word.pyLower.pyStrip("'")
         w = PyRe(#"'s$|s'$"#).sub(w, "")

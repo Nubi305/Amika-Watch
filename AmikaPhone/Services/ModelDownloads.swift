@@ -70,8 +70,9 @@ struct CryptoHasher: ModelHasher {
 }
 
 /// A background URLSession: the download goes on while the app is suspended, and a cut one leaves resume data.
-/// One transfer at a time. A transfer that ends while no one waits (the app was relaunched) is kept in `landed` and
-/// handed to the next `transfer` call for the same request.
+/// One transfer at a time. Every finished file is moved into PhoneModels/landed with a record on disk inside the
+/// delegate callback (AmikaCore LandedTransferStore, fable-review-app item 9), so one that ends while no one waits (the
+/// app was relaunched, or ended before start()) is handed to the next `transfer` call, even after the app ended.
 final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownloadDelegate, @unchecked Sendable {
     /// Two background sessions: a session's network rules are fixed when it is made, and resume data can't carry
     /// new ones. Wi-Fi only (the default), and one that may use cellular once he allowed it.
@@ -81,7 +82,6 @@ final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownlo
 
     private let lock = NSLock()
     private var waiting: [Int: (continuation: CheckedContinuation<ModelTransfer, Error>, startsAt: Int, progress: @Sendable (Int) -> Void)] = [:]
-    private var landed: Result<ModelTransfer, ModelTransportError>?
     private var resumedTasks: Set<Int> = []  // started from resume data (ModelTransportError.ended reads a refusal)
     private var finishEvents: [String: () -> Void] = [:]
     private var _allowsCellular = false
@@ -111,7 +111,9 @@ final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownlo
         return URLSession(configuration: configuration, delegate: self, delegateQueue: nil)
     }
 
-    private let scratch: URL = FileManager.default.temporaryDirectory.appendingPathComponent("ModelTransfers", isDirectory: true)
+    /// Durable, not tmp: iOS may purge tmp while the app is gone. Removed with the model files (MindDownload.wipe).
+    let landed = LandedTransferStore(directory: PhoneModels.directory.appendingPathComponent("landed", isDirectory: true),
+                                     seal: { try ModelSealer().seal($0) })
 
     /// AmikaPhoneApp's `.backgroundTask(.urlSession(...))`: iOS relaunched the app for one session's events.
     func handleEvents(_ identifier: String) async {
@@ -122,10 +124,7 @@ final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownlo
     }
 
     func transfer(_ request: ModelRequest, progress: @escaping @Sendable (Int) -> Void) async throws -> ModelTransfer {
-        if let earlier = lock.withLock({ () -> Result<ModelTransfer, ModelTransportError>? in
-            defer { landed = nil }
-            return landed
-        }) {
+        if let earlier = lock.withLock({ landed.take() }) {
             switch earlier {
             case .success(let transfer): return transfer
             case .failure(.interrupted(let data?)) where !isResume(request): return try await transfer(.resume(data, url(of: request)), progress: progress)
@@ -202,16 +201,15 @@ final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownlo
             return
         }
         do {
-            try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
-            let kept = scratch.appendingPathComponent(UUID().uuidString)
-            try FileManager.default.moveItem(at: location, to: kept)
             // 206: the bytes from the asked offset; 200: the whole file (a resume from resume data, or a server
             // that ignored the range).
             let startsAt = status == 206 ? Self.rangeStart(downloadTask.response) ?? entry?.startsAt ?? 0 : 0
             // Where the bytes came from after HF's 302 to its CDN: AmikaCore refuses any host but hf.co and
             // huggingface.co (PhoneModelManifest.allowsRedirect). A background session follows redirects itself.
             let final = downloadTask.response?.url ?? downloadTask.currentRequest?.url
-            finish(entry, .success(ModelTransfer(file: kept, startsAt: startsAt, finalURL: final)))
+            // Moved and recorded on disk before this callback returns, whether or not anyone waits.
+            let kept = try lock.withLock { try landed.keep(file: location, startsAt: startsAt, finalURL: final) }
+            finish(entry, .success(kept))
         } catch {
             finish(entry, .failure(.network))
         }
@@ -247,7 +245,9 @@ final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownlo
     private func finish(_ entry: (continuation: CheckedContinuation<ModelTransfer, Error>, startsAt: Int, progress: @Sendable (Int) -> Void)?,
                         _ result: Result<ModelTransfer, ModelTransportError>) {
         guard let entry else {
-            lock.withLock { landed = result }  // no one waits: the app was relaunched; the next run picks it up
+            // No one waits (the app was relaunched): a finished file is already recorded on disk; resume data is kept
+            // there too. The next run picks either up, even after the app ended.
+            if case .failure(.interrupted(let data?)) = result { lock.withLock { try? landed.keepInterrupted(resumeData: data) } }
             return
         }
         entry.continuation.resume(with: result.mapError { $0 as Error })
@@ -276,6 +276,8 @@ final class MindDownload {
     private(set) var running = false
     private(set) var failure: ModelFetchFailure?
     private(set) var ready = false
+    /// The launch's check of her file (refreshReady): `readyChecked` waits for it.
+    @ObservationIgnored private var firstCheck: Task<Void, Never>?
     /// Settings > "Keep downloaded model files" (ModelKeep; survives Delete All).
     var keepFiles = UserDefaults.standard.object(forKey: ModelKeep.key) as? Bool ?? ModelKeep.defaultKeep {
         didSet { UserDefaults.standard.set(keepFiles, forKey: ModelKeep.key) }
@@ -325,8 +327,12 @@ final class MindDownload {
             Task { @MainActor [weak self] in self?.networkChanged(kind) }
         }
         monitor.start(queue: DispatchQueue(label: "amika.models.network"))
-        Task { await refreshReady() }
+        firstCheck = Task { await refreshReady() }
     }
+
+    /// Waits until the launch's check of her file has ended (at once after it). A background relaunch's first Watch
+    /// Talk must not read `file` as nil while the check is still running (fable-app review item 4).
+    func readyChecked() async { await firstCheck?.value }
 
     /// He saw the size and licence and said yes.
     func accept(allowCellular: Bool) {

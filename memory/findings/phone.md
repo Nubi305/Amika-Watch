@@ -163,3 +163,29 @@ Week run 47522913764 (c2345a4f): all week bars pass on both seeds for python gem
 Memory-long run 47527457310 (6daaed01, the swift learn call under MindSampling.json, phone-mind's GBNF grammar). Compared with 47522868723 (c2345a4f, no grammar), on the same made-up exchanges. Swift learn answers that parse: 60/60 on each seed, up from 0/60 (all fenced before). Facts kept: swift 149 and 149; python 139 and 147, identical in both runs. Learn call time mean/max: swift 10.14/15.69 s and 8.74/13.75 s (no grammar: 10.27/14.32 and 8.68/11.95); python 6.72/12.2 and 9.84/13.41. Python's raw learn answers are not reported, so its parse rate is not measured; only facts kept is. Learn-on, like for like (s1/s2): recalled swift 19/20 and 19/20, python 19/20 and 19/20; right swift 13 and 13, python 10 and 9; contradicted-in-prompt swift 6 (q02 q03 q07 q11 q14 q19) and 7 (q03 q05 q06 q07 q11 q14 q19), python 10 and 10. Learn-off in the same run: swift 8 and 8, python 6 and 8. Junk among kept facts ('...not mentioned / not specified / not known'): swift 15 and 15, python 10 and 12. Swift also kept 'He is eight months old' (his nephew Leo's age, filed as his) on both seeds; python did not. MemoryLearnCall.parse is unchanged.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-phone-33 Phone memory release-build speed at 6481080 (Linux container, not CI, not the phone)
+On this Linux container, release build, swift 6.2, 10,100 facts and 5,000 turns over 190 rounds: recall p50 4.89 ms, p95 12.00 ms, max 20.17 ms; filing p50 0.94 ms, p95 1.68 ms, max 62.31 ms. These newer numbers stand in for the 10.74 ms and 1.61 ms in F-phone-12. Parity stayed at 0 mismatches. The cold command `cd AmikaCore && swift test -c release --filter "MemoryStoreTests|MemoryParity"` took 468 s wall: build 440 s, tests 27 s (9 tests passed).
+
+<!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L889 tool","2b5c70e6:L892 agent"],"by":["claude-code"]} -->
+
+## F-phone-34 B-7: the engine keeps room for her reply; long days trim the oldest exchanges, and reuse falls back to her prefix
+MindLlamaEngine.reply (1324d58c) keeps room for the reply's maxTokens: while prompt + maxTokens + 1 > context, it drops the oldest whole exchange (his message and hers) after her prefix. Her prefix (persona, examples) and the newest message are never dropped. It throws MindError.tooLong, before reading anything, only when nothing is left to drop. Before this, prompts of 3,877-4,095 tokens (4,096 context, 220 reply) were accepted and failed mid-reply with decodeFailed.
+
+Test numbers, tiny test model (stories tokenizer, not gemma3), 4,096 context, maxTokens 220, greedy, MindLlamaTests.aLongDayKeepsRoomForTheWholeReply:
+- asked 3,800: whole prompt 3,803 tokens, 0 messages dropped, 3,803 read, 220 generated (stop length)
+- asked 4,000: whole 4,043, 4 messages (2 exchanges) dropped, 3,805 read, 220 generated (stop length)
+- asked 4,200: whole 4,283, 8 messages (4 exchanges) dropped, 3,807 read, 220 generated (stop length)
+No reply was cut by the context. One exchange fewer dropped would not have fit (asserted).
+
+The Mac's brain differs. Python keeps only a turn-count window (brain.py history_window). Ollama's chatPrompt keeps system messages and the newest message, drops the oldest of the rest until the prompt alone fits num_ctx, reserves nothing for the reply, and shifts the context while writing. So Ollama would drop her example exchanges before his turns; the engine keeps them.
+
+Consequence, not measured: on a long day every turn past the limit trims again, so the prompt's start after her prefix changes each turn and cross-turn KV reuse (D-403) falls back to her prefix. phone-turn's history window is unchanged; MindLlamaEngine.lastDroppedMessages tells them how many were dropped. On gemma3 and a real day: not measured.
+Why: The lead asked for a finding with the test numbers (fable-review-core B-7, fable-review-app's context item).
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-phone-36 Phone-first audit of Lab checks 5, 8, 13, 14
+Check 5: Watch<->iPhone legs are Mac-free; Bridge stages and budget need the Bridge. Check 8: Mac-free but samples only while the Lab is open, no per-Talk B9. Check 13: iPhone column Mac-free, Mac column needs the Mac. Check 14: Mac-free but lacked miss reasons, memory warnings, prefix path, on-phone B6 and tok/s: Device day (LAB.md check 15) adds them. Jetsam is not visible to the app: relaunches stand in for evictions (not measured directly).
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
