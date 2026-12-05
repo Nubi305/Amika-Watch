@@ -306,3 +306,8 @@ record_turns.py first left `kept` None on every turn: the Bridge's protect and s
 Run amika-brain tests with `cd amika-brain && ../amika-watch-bridge/.venv/bin/python -m pytest -q -p no:cacheprovider`. A venv without pytest fails with `No module named pytest`.
 
 <!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L2524 tool","f42112dc:L2536 agent"],"by":["claude-code"]} -->
+
+## F-build-64 lint_isolation rejects an unmarked closure passed to pathUpdateHandler from @MainActor code
+python3 .github/scripts/lint_isolation.py failed with: AmikaPhone/Services/ModelDownloads.swift:305: closure passed to pathUpdateHandler from @MainActor code is not @Sendable (docs/ISOLATION.md: mark it `{ @Sendable ... in` and hop inside, or add `// isolation: <reason>`). Fixed by writing `monitor.pathUpdateHandler = { @Sendable [weak self] path in`; the lint then printed 'Framework callbacks in @MainActor code: all @Sendable or reviewed'.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L408 tool","5e21f526:L416 agent","5e21f526:L417 tool"],"by":["claude-code"]} -->

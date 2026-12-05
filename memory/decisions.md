@@ -1752,3 +1752,50 @@ Why: the lead's message (L2639): "If the nice run misses its bars, stop there an
 intel-mac.yml's listen-ahead job runs first_sound.py without --nice-new. The flag stays in the tool for experiments. test_intel_mac_workflow.py asserts the job doesn't pass it.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-288 Hugging Face is the one public host allowed for the phone's model weights (for the lead to confirm)
+PhoneModels/phone_models.json lists allowed_hosts [huggingface.co]; every file URL is https://huggingface.co/{repo}/resolve/{revision}/{path} at the Bridge's pinned revision, and the app fetches only https on an allowed host (PhoneModelManifest.isFetchable) and checks SHA-256 before use. FluidAudio's own registry stays at models.invalid (AmikaVoiceKit.swift), so FluidAudio still downloads nothing itself. Rejected: keeping the Bridge as the only source (needs the Mac); a self-hosted mirror (a host to run and pay for). Awaiting the lead's confirmation.
+Why: No Bridge means no Mac to relay the files; HF serves the exact pinned files (checked: KokoroVocoder weight.bin SHA-256 m
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-289 Kokoro and Silero VAD ship inside the iPhone app; her mind downloads; model files survive Delete All by default
+phone_models.py fetch PhoneModels/voice runs in ipa.yml before the archive (SHA-256 checked); project.yml adds PhoneModels as a folder reference; LiteVoice uses the bundle when every file is there at its pinned size (LiteVoiceSource), else downloads the same pins from Hugging Face, else the Bridge. Her mind (GGUF, pending phone-bakeoff) downloads through a background URLSession after Settings shows size and licence, Wi-Fi only unless he allows cellular; resume data and Range resumes; SHA-256 checked, mismatch retried once. Settings > Keep downloaded model files (ModelKeep, on by default, in DeleteAll.keptKeys) decides whether Delete All / Delete Lite Data remove downloaded model files; his consent always goes. Rejected: Kokoro as a download (no Bridge, and it fits).
+Why: They add 81.5 MB zipped to an .ipa last measured at 17.7 MB (artifact of run 47296653817), so about 99 MB, under the 200
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-290 Her mind's download: a Settings section, size and licence shown, Wi-Fi only unless he allows cellular, asked before it s
+Decision: her mind's model file is downloaded from a Settings section ('Her mind on this iPhone') that shows its size and licence and asks before the download starts. Wi-Fi only by default; cellular only if he allows it. The card says the size, that her mind stays on the phone, Wi-Fi unless he allows cellular, and that until it arrives her replies are 'lite'. The card passes the same audits as other screens (Dynamic Type up to AX5, contrast, VoiceOver labels), with a UI test that seeds a download state and makes no network calls. Home and onboarding get only a compact call placed by phone-amika.
+Why: the agent proposed this default to the lead (App Review 4.2.3(ii) cited for asking first); the lead replied 'yes, your default as written' plus the two additions above.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L76 agent","5e21f526:L363 tool"],"by":["claude-code"]} -->
+
+## D-291 Model downloads use two background URLSessions: Wi-Fi only, and one that may use cellular
+Decision: AmikaPhone/Services/ModelDownloads.swift keeps two background URLSessions, one Wi-Fi only (default, id amika.models.download) and one that may use cellular (amika.models.download.cellular) once he allowed it.
+Why: the code comment says a session's network rules are fixed when it is made, and resume data can't carry new ones.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L226 agent","5e21f526:L227 agent","5e21f526:L237 agent"],"by":["claude-code"]} -->
+
+## D-292 Her mind pinned to gemma-3-4b-it-Q4_K_M (provisional), downloaded not bundled
+Decision: PhoneModels/phone_models.json pins her mind to ggml-org/gemma-3-4b-it-GGUF at d0976223747697cb51e056d85c532013931fe52e, file gemma-3-4b-it-Q4_K_M.gguf, 2,489,757,856 bytes, SHA-256 882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863, licence Gemma Terms of Use. It is downloaded, not bundled.
+Why: the lead's provisional pick (phone-bakeoff). Hugging Face's headers matched the lead's size and SHA-256 (x-linked-size 2489757856, x-linked-etag 882e8d2d...).
+Rejected: QAT Q4_0 (2,526,080,992 bytes), the lead's alternative.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L553 agent","5e21f526:L554 agent","5e21f526:L556 tool","5e21f526:L564 agent","5e21f526:L568 tool"],"by":["claude-code"]} -->
+
+## D-293 Model download redirects: only hf.co or huggingface.co hosts (lead's rule)
+Decision: a model file's bytes may come only over https from hf.co or huggingface.co or a host under them. AmikaCore PhoneModelManifest.allowsRedirect enforces this; AmikaPhone/Services/ModelDownloads.swift refuses other redirects where iOS asks and checks the final URL; LiteVoice's download path checks the same rule; phone_models.py has a redirect test.
+Why: Hugging Face answers the pinned resolve URLs with a 302 to us.aws.cdn.hf.co (checked with curl). The lead set the rule 2026-12-05 (round 2 of phone-ship).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L651 agent","5e21f526:L656 tool","5e21f526:L663 agent","5e21f526:L671 agent","5e21f526:L696 agent"],"by":["claude-code"]} -->
+
+## D-294 LiteVoice's verified record kept in a file next to the voice files, not in UserDefaults
+Decision: LiteVoice's record of verified voice files (LiteVoiceRecord in AmikaCore) is kept in a file in the models folder, read once from UserDefaults for older builds. Kept voice files therefore stay usable through Delete All when Keep downloaded model files is on.
+Why: Delete All cleared the UserDefaults verified record (LiteVoice.swift removeObject), so kept files downloaded again. The lead asked for the fix in round 2 ("kept voice files keep their verified record through Delete All, as the mind's sidecar does").
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L195","5e21f526:L196","5e21f526:L675 agent","5e21f526:L685 tool","5e21f526:L688 agent","5e21f526:L689 tool"],"by":["claude-code"]} -->
