@@ -342,3 +342,13 @@ Tried: a test passing an array literal to JSON([...]) (unverified) failed with "
 During the lead's check_all at 9c7e81d7, art/test_layers_pose.py::test_pose_timing_leaves_out_the_preview_renders failed with {False: 0.044, True: 0.055} against the bar per[True] < per[False] * 1.25 (0.055). It is a CPU-seconds-per-frame comparison, run while the other suites load the machine. Alone, it passed 5 of 5, and the whole art suite rerun passed 257/257. No art files changed in the merges. A margin or a median of several runs would make it robust; not changed (the art owner's file).
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+## F-build-56 AmikaCore: NSLock.lock() is unavailable inside async functions on Swift 6.2.4
+Tried: `lock.lock()` and `lock.unlock()` inside `public func screen(_ text: String) async` in AmikaCore/Sources/AmikaCore/CrisisScreen.swift. Error from `swift build` on Linux: `error: instance method 'lock' is unavailable from asynchronous contexts; Use async-safe scoped locking instead`. Worked: a synchronous care(for:) (unverified) that runs the work inside a locked { } (unverified) helper; `screen` calls it.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1830 tool","169e526f:L1834 agent","169e526f:L1839 tool"],"by":["claude-code"]} -->
+
+## F-build-57 AmikaCore struct with a multi-name var line failed to build: return from initializer without initializing all stored pro
+Tried: CrisisScreenModel.swift's QuantRows declared `var q: [Int8] = [], scale: [Float] = [], half: [UInt16] = [], full: [Float] = [], rows: Int, cols: Int, group: Int = 0` on one line. The check_all run (AmikaCore swift test) failed with `error: return from initializer without initializing all stored properties` (note: 'self.cols' not initialized, 'self.rows' not initialized).
+Worked: each stored property on its own line (with rows, cols having no default); `swift test --filter CrisisScreenTests` then passed 13 of 13.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2001 tool","169e526f:L2006 tool","169e526f:L2009 agent","169e526f:L2010 tool"],"by":["claude-code"]} -->

@@ -38,6 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
 - `decisions.md`: 294 decisions
+- `decisions.md`: 254 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -333,6 +334,20 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-324 llama.cpp pinned to one release, b13004, for both the Linux load check and the macOS proxy
   - D-325 The Linux phone-memory job joins the lead's gate beside apple, apple-watch and bridge
 - `findings/apps.md`: 34 findings
+  - D-270 listen-ahead design: provisional end on the iPhone, Bridge holds until /talk/confirm, drop via the Stop path
+  - D-271 Crisis-reach: the Bridge's crisis screen is bge-small-en-v1.5 + LoRA, run in numpy, beside the backstop and any guard
+  - D-272 Crisis-reach: fourth training set adds question lines and clear messages; dev3 is spent
+  - D-273 Crisis-reach: the Intel crisis screen is its own job, selected by a crisis_screen input
+  - D-274 Crisis screen setup: setup-mac.sh fetches the pinned model files, never fatal
+  - D-275 Crisis-reach: lead's answer: the phrase backstop stays as is; the screen only adds cards
+  - D-276 Crisis-reach: dev5 is the honest final number (dev4's errors were seen while choosing)
+  - D-277 Crisis-reach round 1 stays portable for the Swift phone port
+  - D-278 crisis-reach: ship the weight average of two fine-tunes (ad4 + ad7) as one rank-16 adapter
+  - D-280 Phone crisis screen ships fp16 weights, not int8
+  - D-281 Export merges LoRA in float64 element-wise sums, not BLAS
+  - D-282 Lead: the phone screen gives a verdict only; the phone-path holds are the lead's
+  - D-283 Arm64 p95 timing job: crisis_screen_arm input on intel-mac.yml, macos-15, one run at a time
+- `findings/apps.md`: 33 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
@@ -374,6 +389,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
 - `findings/build.md`: 64 findings
+  - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
+- `findings/build.md`: 51 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -439,6 +456,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-69 AmikaCore Swift 6.2.4 on this PC: static let of a non-Sendable type and JSON array literal in tests
   - F-build-70 art test_pose_timing_leaves_out_the_preview_renders fails on its edge when check_all loads the CPU
 - `findings/character.md`: 78 findings
+  - F-build-56 AmikaCore: NSLock.lock() is unavailable inside async functions on Swift 6.2.4
+  - F-build-57 AmikaCore struct with a multi-name var line failed to build: return from initializer without initializing all stored pro
+- `findings/character.md`: 76 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -601,11 +621,15 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-86 A push touching only docs/mind/** starts only mind.yml
   - F-ci-88 Character report heading named only the model, so python and python-pipe looked identical
 - `findings/crisis.md`: 5 findings
+- `findings/crisis.md`: 8 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
   - F-crisis-04 A leftover training loop can run a second copy and halve the speed
   - F-crisis-05 crisis-reach: dev4 (fresh) shows the screen confuses near-twin wording; ad6 (6 epochs, +train4) worse than ad4
   - F-crisis-06 crisis-reach: final Intel run on the shipped adapter: adds 0 ms p95, +131 MB, same verdicts as Linux (run 47491950792)
+  - F-crisis-07 crisis-reach round 1 accepted: lead's blind set at 04e98ba: card 29/30, false 3/29 (2 screen, 1 backstop)
+  - F-crisis-08 Phone screen: int8 weights keep every card decision but miss the 0.02 probability bar
+  - F-crisis-09 Phone crisis screen parity and timing on this Linux PC with the fp16 file
 - `findings/device.md`: 3 findings
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)
@@ -811,3 +835,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-14 Intel run 47483169948: reading a provisional turn in 16-token pieces missed the drop bars and slowed every new-round Tal
   - F-voice-15 Intel run 47489307714: her model server at niceness 10 did not keep a dropped read off his ears (6.34 s vs 0.54 s); roun
 - `ARCHIVE.md`: 88 superseded or retired entries
+- `ARCHIVE.md`: 83 superseded or retired entries

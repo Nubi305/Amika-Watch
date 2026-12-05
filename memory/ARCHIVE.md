@@ -785,3 +785,10 @@ Rejected: not stated.
 **Superseded 2026-12-05:** The lead approved the two DeleteAll.swift additions (mindState store case and her prefix-state wipe), so PhoneMind.swift
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L873 agent","fa7f166a:L877 agent","fa7f166a:L912 agent","fa7f166a:L922 agent"],"by":["claude-code","agent"]} -->
+## D-279 Crisis round 2 (phone): int8 weights, fp16 only if int8 changes a card decision
+Decision: the Swift port of the crisis screen in AmikaCore ships int8 weights; fp16 only if int8 changes any card decision. The size is reported either way.
+Why: the lead's message: "Size: the .ipa is about 99 MB with her voice, and the bar is ≤ 200 MB. Aim for int8, or fp16 if int8 changes any decision. Report the size."
+
+**Superseded 2026-12-05:** int8 flipped a card decision in some group-size variants and missed the 0.02 probability bar, so the fp16 fallback appli
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L1643 tool"],"by":["claude-code"]} -->
