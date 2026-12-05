@@ -318,10 +318,12 @@ another through the crisis screen (the phone's, made ready first as a Talk does)
 (phone-mind's MindGovernor, with her persona's prompt, so the saved prefix is the one her Talks use) and her voice
 (Kokoro turns the first whole sentence into audio, which is not played). Nothing goes into her session, her memory
 or the crisis screen's "last turn". Per turn: the screen's time and verdict, the time to her first token and to the
-first sound (the first sentence made into audio), the prefix (`restored`, `reused` or `built` when phone-mind
-reports it; `cached`/`built` read from the token counts until then), tokens read and generated, decode tokens/s,
-the engine (`gpu` = Metal on), the model's load time if it loaded for this run, or the failure code (`no_mind`
-when the phone has no mind of hers yet, `mind`, `voice`).
+first sound (the first sentence made into audio), and from phone-mind's record of the turn (MindGovernor.lastTurn):
+the prefix (`restored` from its file, `reused` from the last turn, `built`, or `none`; `cached` when no record came),
+tokens read and generated, decode tokens/s, the engine asked for (`gpu`/`cpu`) and whether llama.cpp really put her
+on Metal (`metal`), the time keeping the last turn, restoring the prefix and reading the rest, the KV size, the
+model's load time if it loaded for this run, or the failure code (`no_mind` when the phone has no mind of hers yet,
+`mind`, `voice`).
 
 **The pocket day** is check 14, unchanged, plus: why a Talk went unanswered (`watch_gave_up`, `interrupted`,
 `error`, `out_of_time`, `expired`, `idle`, `no_reply`, `not_delivered`), and how many memory warnings iOS sent the app.
@@ -339,7 +341,9 @@ hottest state and the hourly hottest; memory is the footprint now and its peak, 
 iOS gave the app, memory warnings and relaunches. The App Group lines say whether the build names one, whether the
 signer added a suffix to it (`app_group.suffix=yes/no`; the name itself never leaves the phone), and whether iOS gives
 the app its container. If WatchBridge did not grant the same group to every bundle, the widgets and the complication
-go quiet; whether the widget extension was signed with the same group is not read yet (`-`, not measured).
+go quiet: `app_group.widget_same_group` reads the widget extension's own profile by the same rule the widget runs
+(AppGroupResolver) and says whether it got the app's group (`-` where there is no profile to read, as in the
+simulator).
 
 **Reading it.** `python3 tools/device_day_report.py report.txt` (or `--json`) turns it into the bars: B6 crisis screen
 p95 at most 50 ms and only the crisis line flagged; B7 first sound median at most 1.5 s in the scripted run and

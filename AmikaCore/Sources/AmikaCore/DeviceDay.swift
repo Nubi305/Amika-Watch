@@ -36,8 +36,10 @@ public struct DeviceMindReadout: Codable, Sendable, Equatable {
         case reused
         /// Read token by token now (a cold prefill).
         case built
-        /// Cached, not read now; restored or reused not told apart (phone-mind's readout not in this build).
+        /// Cached, not read now; restored or reused not told apart (no MindTurnRecord for the turn).
         case cached
+        /// No prefix asked for, or the prompt did not start with it: every token read (MindPrefixUse.none).
+        case none
         case unknown
     }
 
@@ -52,6 +54,31 @@ public struct DeviceMindReadout: Codable, Sendable, Equatable {
     public var decodeTokensPerSecond: Double
     /// The model load this turn waited for; nil when it was loaded already.
     public var loadMs: Double?
+    /// llama.cpp put her model on Metal (its load log named a Metal buffer); nil: not told (then `compute == .gpu`).
+    public var metal: Bool?
+    /// phone-mind's split of the prompt's time: keeping the last turn's KV, restoring her prefix, reading the rest.
+    public var keepMs: Double?
+    public var restoreMs: Double?
+    public var prefillMs: Double?
+    /// The KV buffers llama.cpp allocated.
+    public var kvBytes: Int64?
+
+    /// Metal on for this turn: phone-mind's own flag when there is one.
+    public var metalOn: Bool { metal ?? (compute == .gpu) }
+
+    /// phone-mind's record of the turn (MindGovernor.lastTurn), as the report shows it.
+    public init(record r: MindTurnRecord, loadMs fallbackLoadMs: Double? = nil) {
+        let prefix: Prefix = switch r.prefixUse {
+        case .restored: .restored
+        case .reused: .reused
+        case .built: .built
+        case .none: .none
+        }
+        self.init(compute: PocketEngine(r.compute), prefix: prefix, promptTokens: r.promptTokens, cachedTokens: r.cachedTokens,
+                  readTokens: r.readTokens, generatedTokens: r.generatedTokens, firstTokenMs: r.firstTokenMs,
+                  decodeTokensPerSecond: r.decodeTokensPerSecond, loadMs: r.loadMs ?? fallbackLoadMs)
+        (metal, keepMs, restoreMs, prefillMs, kvBytes) = (r.metal, r.keepMs, r.restoreMs, r.prefillMs, r.kvBytes)
+    }
 
     public init(compute: PocketEngine, prefix: Prefix, promptTokens: Int = 0, cachedTokens: Int = 0, readTokens: Int = 0,
                 generatedTokens: Int = 0, firstTokenMs: Double = 0, decodeTokensPerSecond: Double = 0, loadMs: Double? = nil) {
@@ -227,6 +254,18 @@ public struct DeviceAppGroup: Sendable, Equatable {
     }
 }
 
+extension DeviceAppGroup {
+    /// The widget extension's group, by the same rule the widget itself runs (AppGroupResolver on its own appex's
+    /// embedded.mobileprovision), against the app's. nil when there is no widget bundle or it carries no profile to
+    /// read (a simulator or App Store build): not measured.
+    public static func widgetSameGroup(appGroup: String?, built: String?, widgetBundle: URL?) -> Bool? {
+        guard let widgetBundle,
+              FileManager.default.fileExists(atPath: widgetBundle.appendingPathComponent("embedded.mobileprovision").path)
+        else { return nil }
+        return AppGroupResolver.group(built: built, bundleURL: widgetBundle) == appGroup
+    }
+}
+
 public struct DeviceDayMeta: Sendable, Equatable {
     public var appBuild: String
     public var modelSHA256: String?
@@ -301,7 +340,7 @@ public enum DeviceDayReport {
             put("\(k).first_sound_ms", num(t.firstSoundMs))
             put("\(k).prefix", t.mind?.prefix.rawValue ?? "-")
             put("\(k).compute", t.mind?.compute.rawValue ?? "-")
-            put("\(k).metal", t.mind.map { flag($0.compute == .gpu) } ?? "-")
+            put("\(k).metal", t.mind.map { flag($0.metalOn) } ?? "-")
             put("\(k).prompt_tokens", int(t.mind?.promptTokens))
             put("\(k).cached_tokens", int(t.mind?.cachedTokens))
             put("\(k).read_tokens", int(t.mind?.readTokens))
@@ -309,6 +348,10 @@ public enum DeviceDayReport {
             put("\(k).mind_first_token_ms", num(t.mind?.firstTokenMs))
             put("\(k).decode_tps", num(t.mind?.decodeTokensPerSecond, 1))
             put("\(k).load_ms", num(t.mind?.loadMs))
+            put("\(k).keep_ms", num(t.mind?.keepMs, 1))
+            put("\(k).restore_ms", num(t.mind?.restoreMs, 1))
+            put("\(k).prefill_ms", num(t.mind?.prefillMs, 1))
+            put("\(k).kv_mb", num(t.mind?.kvBytes.map { Double($0) / 1_048_576 }))
             put("\(k).failure", t.failure?.rawValue ?? "-")
         }
         let s = scriptSummary(script)

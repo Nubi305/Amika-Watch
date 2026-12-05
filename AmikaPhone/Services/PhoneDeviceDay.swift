@@ -88,16 +88,17 @@ final class PhoneDeviceDay {
     }
 
     /// The App Group as this app was signed with it (PetStore.groupID): whether the signer added a suffix to the built
-    /// name and whether iOS gives the app its container. Flags only; the name never leaves the phone. The widget
-    /// extension's own group is not read yet: not measured.
+    /// name, whether iOS gives the app its container, and whether the widget extension was signed with the same group
+    /// (its own profile, read by the widget's rule). Flags only; the name never leaves the phone.
     static func appGroup() -> DeviceAppGroup {
         let built = PetStore.builtGroupID
         guard let built, let signed = PetStore.groupID else {
             return DeviceAppGroup(configured: built != nil, suffix: nil, container: nil, widgetSameGroup: nil)
         }
         // The group's container, read through the art pack's own lookup (ArtPackFiles.groupRoot): nothing is written.
+        let widget = Bundle.main.builtInPlugInsURL?.appendingPathComponent("AmikaWidgets.appex")
         return DeviceAppGroup(configured: true, suffix: signed != built, container: ArtPackFiles.groupRoot != nil,
-                              widgetSameGroup: nil)
+                              widgetSameGroup: DeviceAppGroup.widgetSameGroup(appGroup: signed, built: built, widgetBundle: widget))
     }
 
     /// "iPhone18,2": the hardware model, never the phone's name.
@@ -178,6 +179,13 @@ private final class GovernorRunMind: DeviceRunMind, @unchecked Sendable {
                     let (counts, _) = try governor.reply(request) { token in
                         continuation.yield(token)
                         return true
+                    }
+                    // phone-mind's own record of this reply (prefix restored/reused/built, Metal, the prompt's split);
+                    // a learn call (prefixCount 0) is not this turn. Without one, the counts as before.
+                    if let record = governor.lastTurn, record.prefixCount > 0 {
+                        let readout = DeviceMindReadout(record: record, loadMs: loadMs)
+                        self?.lock.withLock { self?.last = readout }
+                        return continuation.finish()
                     }
                     let compute = governor.loadedCompute.map { PocketEngine($0) } ?? .none
                     let readout = DeviceMindReadout(
