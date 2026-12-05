@@ -572,3 +572,13 @@ Tried: CrisisScreenModel.swift's QuantRows declared `var q: [Int8] = [], scale: 
 Worked: each stored property on its own line (with rows, cols having no default); `swift test --filter CrisisScreenTests` then passed 13 of 13.
 
 <!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2001 tool","169e526f:L2006 tool","169e526f:L2009 agent","169e526f:L2010 tool"]} -->
+
+## F-build-103 Adding a requirement to a protocol (MindEngine) needs a clean AmikaCore build: incremental swift test crashes other modu
+After MindEngine gained cancelLoad and clearCancel (requirements with default implementations), an incremental 'swift test' in AmikaCore left AmikaPhoneTurnTests' FakeEngine with a stale witness table: GovernorTests crashed in MindGovernor.reply with signal 4 or 11, and an earlier build failed to link on a stale MindCounts init symbol. 'rm -rf AmikaCore/.build' and a full rebuild: 80/80 passed. Clean the build after changing a public protocol's requirements or a public init's signature before reading a crash as a bug. The lead hit it again after merging phone-mind (2026-12-05): both full runs died with signal 11 in MindGovernor.reply; removing only the dependent modules' .build/debug/<module>.build folders (not AmikaCore's) was enough.
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent","person"]} -->
+
+## F-build-104 aStreamEndedEarlyStopsTheReply fails in full runs but passes alone
+`aStreamEndedEarlyStopsTheReply` in BrainMindModelTests (the lead's test) failed once in a full AmikaCore swift test run: it waited its 30 s limit and gave up, with the stop never called (the test took 120 s; 'stops 0 after 120 s'). It passed 5 of 5 alone (~0.01 s) and passed on the full rerun. The lead's reading: onTermination had not fired, so a longer wait is not the fix. Left unchanged on claude/v15-phone-pocket.
+
+<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L1380 agent","58cc6f4e:L1414 tool","58cc6f4e:L1375 tool"],"by":["claude-code"]} -->
