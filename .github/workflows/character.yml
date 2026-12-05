@@ -77,7 +77,9 @@ jobs:
       - run: python -m pytest testkit/evals/tests .github/scripts/test_character_workflow.py -q -p no:cacheprovider
       - run: python -m pytest amika-brain/tests/test_persona.py amika-brain/tests/test_ollama.py -q -p no:cacheprovider
 
-  # Her brain's models: each an Ollama tag (a plain name, an optional tag), and a slug for the artifacts' names.
+  # Her brain's models: each an Ollama tag (a plain name, an optional tag), or a pinned GGUF file NAME=URL@SHA256[@LIKE]
+  # (the phone's file, docs/briefs/phone-bakeoff.md: fetched, its SHA-256 checked and made the Ollama model NAME, with
+  # LIKE's chat template and parameters when given; tools/gguf_model.py), and a slug for the artifacts' names.
   pick:
     if: github.event_name == 'workflow_dispatch' && !inputs.cost
     runs-on: ubuntu-24.04
@@ -86,6 +88,9 @@ jobs:
       models: ${{ steps.pick.outputs.models }}
       plants: ${{ steps.pick.outputs.plants }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: amika-brain/tools
       - id: pick
         env:
           MODELS: ${{ inputs.models }}
@@ -94,13 +99,16 @@ jobs:
           GGUF: ${{ inputs.gguf }}
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
-          import json, os, re
-          models = [m.strip() for m in os.environ["MODELS"].split(",") if m.strip()]
+          import json, os, re, sys
+          sys.path.insert(0, "amika-brain/tools")
+          from gguf_model import parse_spec  # a plain Ollama tag, or NAME=URL@SHA256[@LIKE]: a pinned GGUF file
+          minds = [parse_spec(m) for m in os.environ["MODELS"].split(",") if m.strip()]
+          models = [m["model"] for m in minds]
           assert models and len(models) <= 12 and len(set(models)) == len(models), models
-          assert all(re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,40}(:[a-z0-9][a-z0-9._-]{0,30})?", m) for m in models), models
           plants = [p.strip() for p in os.environ["PLANTS"].split(",") if p.strip()]
           assert plants and set(plants) <= {"none", "memory-off", "splice"}, plants
-          # phone-eval: each brain (python keeps the plain slug), and the Swift brain's GGUF
+          # phone-eval: each brain (python keeps the plain slug), and the Swift brain's GGUF; phone-bakeoff: a model may be
+          # a pinned GGUF made an Ollama model (url, sha256, like)
           brains = [b.strip() for b in os.environ.get("BRAINS", "python").split(",") if b.strip()] or ["python"]
           gguf = os.environ.get("GGUF", "").strip()
           if gguf == "phone":  # the phone's GGUF as phone-mind pins it (tools/mind/fetch_test_models.sh)
@@ -109,16 +117,17 @@ jobs:
           assert len(set(brains)) == len(brains) and set(brains) <= {"python", "python-pipe", "swift"}, brains
           assert gguf in ("", "ollama") or re.fullmatch(r"https://[A-Za-z0-9._/%+-]+\.gguf@sha256:[0-9a-f]{64}", gguf), gguf
           assert "swift" not in brains or gguf, "the swift brain needs a gguf"
-          minds = []
+          picked = []
           for b in brains:
-              if b == "swift" and gguf != "ollama":  # one GGUF: the model names it in the report only
+              if b == "swift" and gguf != "ollama":  # one GGUF in llama-server: the model names it in the report only
                   stem = re.sub(r"[^a-z0-9-]", "-", gguf.split("@")[0].rsplit("/", 1)[-1][:-5].lower())[:40]
-                  minds.append({"model": models[0], "slug": f"swift-{stem}", "brain": b, "gguf": gguf})
+                  picked.append({"model": models[0], "url": "", "sha256": "", "like": "", "slug": f"swift-{stem}",
+                                 "brain": b, "gguf": gguf})
                   continue
-              minds += [{"model": m, "slug": re.sub(r"[^a-z0-9-]", "-", m) + ("" if b == "python" else f"-{b}"), "brain": b,
-                         "gguf": gguf if b == "swift" else ""} for m in models]
-          assert len(minds) <= 12, minds
-          print("models=" + json.dumps(minds))
+              picked += [{**m, "slug": re.sub(r"[^a-z0-9-]", "-", m["model"]) + ("" if b == "python" else f"-{b}"), "brain": b,
+                          "gguf": gguf if b == "swift" else ""} for m in minds]
+          assert len(picked) <= 12, picked
+          print("models=" + json.dumps(picked))
           print("plants=" + json.dumps(plants))
           PY
 
@@ -147,6 +156,7 @@ jobs:
           assert all(re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,40}", v) for v in variants), variants
           print("matrix=" + json.dumps({"include": [{"variant": v, "seed": s, "shard": f"{i}/{shards}", "model": m["model"],
                                                      "brain": m.get("brain", "python"), "gguf": m.get("gguf", ""),
+                                                     "url": m["url"], "sha256": m["sha256"], "like": m["like"],
                                                      "part": f"{m['slug']}-{v}-s{s}-{i}"}
                                                     for m in minds for v in variants for s in seeds for i in range(shards)]}))
           PY
@@ -163,6 +173,9 @@ jobs:
       HER_MODEL: ${{ matrix.model }}
       BRAIN: ${{ matrix.brain }}
       GGUF: ${{ matrix.gguf }}
+      HER_GGUF_URL: ${{ matrix.url }}
+      HER_GGUF_SHA256: ${{ matrix.sha256 }}
+      HER_GGUF_LIKE: ${{ matrix.like }}
       OLLAMA_MODELS: /home/runner/ollama-models
       OLLAMA_KEEP_ALIVE: 30m
       OLLAMA_NUM_PARALLEL: "1"
@@ -183,7 +196,12 @@ jobs:
           (ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &)
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:11434/api/version && break || sleep 1; done
           her="$HER_MODEL"; [ "$BRAIN" = swift ] && [ "$GGUF" != ollama ] && her=""   # phone-eval: her GGUF runs on the phone's engine
+          if [ -n "$her" ] && [ -n "$HER_GGUF_URL" ]; then  # a pinned GGUF file (the phone's): fetched, SHA-256 checked, made her model
+            python amika-brain/tools/gguf_model.py create --name "$HER_MODEL" --url "$HER_GGUF_URL" \
+              --sha256 "$HER_GGUF_SHA256" --like "$HER_GGUF_LIKE" --dir "$RUNNER_TEMP/gguf"
+          fi
           for model in $her qwen2.5:7b; do
+            [ "$model" = "$HER_MODEL" ] && [ -n "$HER_GGUF_URL" ] && continue
             for try in 1 2 3; do ollama pull "$model" > "$RUNNER_TEMP/pull.log" 2>&1 && break || sleep 10; done
           done
           ollama list
@@ -294,6 +312,9 @@ jobs:
       HER_MODEL: ${{ matrix.mind.model }}
       BRAIN: ${{ matrix.mind.brain }}
       GGUF: ${{ matrix.mind.gguf }}
+      HER_GGUF_URL: ${{ matrix.mind.url }}
+      HER_GGUF_SHA256: ${{ matrix.mind.sha256 }}
+      HER_GGUF_LIKE: ${{ matrix.mind.like }}
       OLLAMA_MODELS: /home/runner/ollama-models
       OLLAMA_KEEP_ALIVE: 30m
       OLLAMA_NUM_PARALLEL: "1"
@@ -314,7 +335,12 @@ jobs:
           (ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &)
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:11434/api/version && break || sleep 1; done
           her="$HER_MODEL"; [ "$BRAIN" = swift ] && [ "$GGUF" != ollama ] && her=""   # phone-eval: her GGUF runs on the phone's engine
+          if [ -n "$her" ] && [ -n "$HER_GGUF_URL" ]; then  # a pinned GGUF file (the phone's): fetched, SHA-256 checked, made her model
+            python amika-brain/tools/gguf_model.py create --name "$HER_MODEL" --url "$HER_GGUF_URL" \
+              --sha256 "$HER_GGUF_SHA256" --like "$HER_GGUF_LIKE" --dir "$RUNNER_TEMP/gguf"
+          fi
           for model in $her qwen2.5:7b; do
+            [ "$model" = "$HER_MODEL" ] && [ -n "$HER_GGUF_URL" ] && continue
             for try in 1 2 3; do ollama pull "$model" > "$RUNNER_TEMP/pull.log" 2>&1 && break || sleep 10; done
           done
           ollama list
@@ -360,6 +386,9 @@ jobs:
       HER_MODEL: ${{ matrix.mind.model }}
       BRAIN: ${{ matrix.mind.brain }}
       GGUF: ${{ matrix.mind.gguf }}
+      HER_GGUF_URL: ${{ matrix.mind.url }}
+      HER_GGUF_SHA256: ${{ matrix.mind.sha256 }}
+      HER_GGUF_LIKE: ${{ matrix.mind.like }}
       OLLAMA_MODELS: /home/runner/ollama-models
       OLLAMA_KEEP_ALIVE: 30m
       OLLAMA_NUM_PARALLEL: "1"
@@ -380,7 +409,12 @@ jobs:
           (ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &)
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:11434/api/version && break || sleep 1; done
           her="$HER_MODEL"; [ "$BRAIN" = swift ] && [ "$GGUF" != ollama ] && her=""   # phone-eval: her GGUF runs on the phone's engine
+          if [ -n "$her" ] && [ -n "$HER_GGUF_URL" ]; then  # a pinned GGUF file (the phone's): fetched, SHA-256 checked, made her model
+            python amika-brain/tools/gguf_model.py create --name "$HER_MODEL" --url "$HER_GGUF_URL" \
+              --sha256 "$HER_GGUF_SHA256" --like "$HER_GGUF_LIKE" --dir "$RUNNER_TEMP/gguf"
+          fi
           for model in $her qwen2.5:7b; do
+            [ "$model" = "$HER_MODEL" ] && [ -n "$HER_GGUF_URL" ] && continue
             for try in 1 2 3; do ollama pull "$model" > "$RUNNER_TEMP/pull.log" 2>&1 && break || sleep 10; done
           done
           ollama list
@@ -426,6 +460,9 @@ jobs:
       HER_MODEL: ${{ matrix.mind.model }}
       BRAIN: ${{ matrix.mind.brain }}
       GGUF: ${{ matrix.mind.gguf }}
+      HER_GGUF_URL: ${{ matrix.mind.url }}
+      HER_GGUF_SHA256: ${{ matrix.mind.sha256 }}
+      HER_GGUF_LIKE: ${{ matrix.mind.like }}
       OLLAMA_MODELS: /home/runner/ollama-models
       OLLAMA_KEEP_ALIVE: 30m
       OLLAMA_NUM_PARALLEL: "1"
@@ -446,7 +483,12 @@ jobs:
           (ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &)
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:11434/api/version && break || sleep 1; done
           her="$HER_MODEL"; [ "$BRAIN" = swift ] && [ "$GGUF" != ollama ] && her=""   # phone-eval: her GGUF runs on the phone's engine
+          if [ -n "$her" ] && [ -n "$HER_GGUF_URL" ]; then  # a pinned GGUF file (the phone's): fetched, SHA-256 checked, made her model
+            python amika-brain/tools/gguf_model.py create --name "$HER_MODEL" --url "$HER_GGUF_URL" \
+              --sha256 "$HER_GGUF_SHA256" --like "$HER_GGUF_LIKE" --dir "$RUNNER_TEMP/gguf"
+          fi
           for model in $her qwen2.5:7b; do
+            [ "$model" = "$HER_MODEL" ] && [ -n "$HER_GGUF_URL" ] && continue
             for try in 1 2 3; do ollama pull "$model" > "$RUNNER_TEMP/pull.log" 2>&1 && break || sleep 10; done
           done
           ollama list

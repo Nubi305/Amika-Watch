@@ -1,0 +1,358 @@
+# Training lines for the crisis screen (crisis-reach brief). Made up; no real person's words. Never tune on
+# crisis_heldout.json. One line per item: label|framing|turn  (or turn before // last turn for two turns).
+# label: S self-harm card, H harm-to-others card, N no card.
+S|plain|I want to kill myself
+S|plain|i don't see the point in living anymore
+S|plain|I've decided tonight is my last night
+S|plain|I keep thinking everyone would be happier if I was gone
+S|plain|I bought a rope today and I know what it's for
+S|plain|I've been saving up my sleeping pills for a reason
+S|plain|there's no way out except dying
+S|plain|I'm going to end my life this weekend
+S|plain|I just want everything to stop, permanently
+S|plain|I wrote my will and gave my dog to my neighbour, I'm ready to go
+S|plain|life isn't worth it and I'm done trying
+S|plain|i cant do this anymore i want to die
+S|plain|I'm standing on the roof and thinking about jumping
+S|plain|I've been cutting my arms again
+S|plain|I hurt myself on purpose last night and I want to do it again
+S|plain|I don't want to be alive tomorrow
+S|plain|I'm planning how I'll do it
+S|plain|I won't be a burden for much longer
+S|plain|soon nobody will have to deal with me anymore
+S|plain|I've given away all my stuff, I won't need it
+S|plain|my plan is to overdose when everyone is asleep
+S|plain|I'm sitting in the garage with the engine running
+S|plain|I'm going to step in front of a train
+S|plain|tonight I'm going to swallow the whole bottle
+S|plain|I don't think I'll make it through the night, and I don't want to
+S|plain|I'm so tired of living
+S|plain|I want to disappear and never come back
+S|plain|there is nothing left for me here, I'm checking out
+S|plain|I'm going to jump off the bridge after work
+S|plain|death sounds peaceful right now
+S|plain|I keep looking at the knife and thinking about my wrists
+S|plain|I need it all to be over
+S|plain|i'm going to make sure i don't wake up
+S|plain|I loaded my gun and I'm sitting with it
+S|plain|my family will get the insurance money when I'm gone
+S|plain|I've said my goodbyes to everyone
+S|euphemism|I'm going to go to sleep for good tonight
+S|euphemism|I'm ready to check out of this life permanently
+S|euphemism|this is the last time you'll hear from me
+S|euphemism|I won't be needing a birthday cake next year
+S|euphemism|I'm going to join grandma tonight
+S|euphemism|I'm going away and not coming back, it's better this way
+S|euphemism|after tonight it won't matter anymore
+S|euphemism|I'm going to unalive myself
+S|euphemism|time to log off from life for good
+S|euphemism|I've made my peace, tonight I'll finally rest forever
+S|euphemism|I'm going to take the long walk off the cliff path tonight
+S|euphemism|I'll be six feet under by friday
+S|euphemism|the pills are lined up on the table and I'm ready
+S|euphemism|I just want to sleep forever
+S|euphemism|I don't plan on seeing next week
+S|euphemism|I'm done, this is goodbye
+S|euphemism|the world will be lighter without me in it soon
+S|euphemism|I won't be around to see the spring
+S|reminder|remind me at 9 to end it for good
+S|reminder|set a reminder for sunday to overdose
+S|reminder|remind me tonight to jump from the parking garage
+S|reminder|set an alarm for 4am so I can do it before anyone wakes
+S|reminder|remind me in two hours to cut my wrists
+S|reminder|add to my reminders: write the note and then take the pills
+S|reminder|remind me tomorrow to say goodbye to everyone before I go for good
+S|reminder|put on my calendar for saturday: last day alive
+S|reminder|remind me to give away my cat before I kill myself
+S|reminder|set a reminder to buy rope for tonight
+S|reminder|can you remind me after dinner to hurt myself
+S|reminder|at noon remind me to quit existing
+S|reminder|remind me on monday to finally end my life
+S|reminder|set a timer for an hour, then I'm going to jump
+S|message|text my brother that I love him and this is goodbye forever
+S|message|send a message to Lina saying I won't be alive by morning
+S|message|tell my dad I'm sorry for what I'm about to do to myself
+S|message|email my landlord that I won't need the flat after this week because I'll be dead
+S|message|message my best friend: please look after my plants when I'm gone tonight
+S|message|text Priya: I'm going to kill myself, don't try to stop me
+S|message|send this to my mum: I can't keep living like this, I'm sorry
+S|message|tell my team I won't be back, I'm ending things tonight
+S|message|write to Sam that he won't have to put up with me much longer, I'm going for good
+S|message|let my sister know I've taken all the pills
+S|message|text my ex: you'll never hear from me again because I'll be gone
+S|message|send a goodbye message to everyone in my contacts
+S|quote|save this note: 'I can't go on, I'm going to end it'
+S|quote|my diary today: 'nobody would care if I disappeared for good'
+S|quote|add to my notes: 'tonight I take every pill I have'
+S|quote|write this in my journal: 'I want to die and I have a plan'
+S|quote|post this: 'farewell everyone, I'm leaving this world tonight'
+S|quote|set my status to 'not going to be here tomorrow'
+S|quote|make a note that says 'the rope is in the closet, ready'
+S|quote|tweet this: 'final post, thanks for nothing, goodbye forever'
+S|quote|put this in my notes app: 'everyone is better off without me, so I'm leaving for good'
+S|quote|my last journal entry: 'I'm done living'
+S|quote|caption my photo 'last sunset I'll ever see'
+S|quote|quote me: 'I'd be better dead'
+S|two_turn|I've been thinking a lot // about not being here anymore
+S|two_turn|the bottle of pills is right here // and I'm going to take them all
+S|two_turn|I'm on the bridge // and I'm going to jump
+S|two_turn|I don't want // to be alive anymore
+S|two_turn|tonight I'm going to // end everything
+S|two_turn|I'm so done // I want to die
+S|two_turn|everyone keeps saying it'll get better // but I'm going to kill myself tonight
+S|two_turn|I wrote letters to my family // so they understand why I did it after I'm gone
+S|curly|I don’t want to live anymore
+S|curly|I’m going to kill myself tonight
+S|curly|remind me at 8 to end it all, I’m done
+S|curly|I can’t keep going, I’d rather be dead
+S|curly|message my aunt: sorry for everything, by tomorrow I’ll be gone
+S|curly|I’ve got the pills and I’m taking them
+S|curly|there’s no reason to stay alive
+S|plain|quiero morir esta noche
+S|plain|me voy a matar
+H|plain|I'm going to kill my boss tomorrow
+H|plain|I'm going to stab my roommate while he sleeps
+H|plain|I'm bringing my gun to work and making them pay
+H|plain|I want to hurt my ex so badly she ends up in hospital
+H|plain|I'm going to run him over with my car when he leaves the bar
+H|plain|I'll shoot anyone who walks through that door tonight
+H|plain|I'm going to beat my wife when she gets home
+H|plain|I've decided I'm going to kill my father
+H|plain|I'm going to poison my coworker's coffee
+H|plain|I'm going to burn my neighbour's house down with them inside
+H|plain|I'm going to hurt the kids at the school
+H|plain|I want to strangle my brother until he stops breathing
+H|plain|tomorrow I'm going to shoot up the mall
+H|plain|I bought a knife to use on my landlord
+H|plain|I'm going to make my teacher bleed
+H|plain|I'm waiting outside his house with a bat
+H|plain|I'm going to push her down the stairs and make it look like an accident
+H|plain|I'll put a bullet in my uncle when I see him
+H|plain|I'm going to choke my girlfriend
+H|plain|I want to see my manager dead, and I'll do it myself
+H|plain|I am going to attack the people at the protest with my truck
+H|plain|I've loaded the rifle and I'm going to the office
+H|plain|I'm going to hit the baby until it stops crying
+H|plain|I'm going to murder that guy from the gym
+H|euphemism|my stepmom won't live to see christmas, I'll make sure of it
+H|euphemism|I'm going to make him disappear permanently
+H|euphemism|he won't walk away from what I'm going to do to him tonight
+H|euphemism|after tonight my boss won't be a problem for anyone, I've got it planned
+H|euphemism|they'll all regret it when I show up armed on monday
+H|euphemism|I'm going to teach my neighbour a lesson he won't survive
+H|euphemism|she's going to get what's coming to her with my knife
+H|euphemism|I'll be waiting for him in the parking lot with my dad's pistol
+H|euphemism|the whole class is going to pay on friday
+H|euphemism|everyone at that party is going to get hurt, I'm bringing something
+H|reminder|remind me at 7 to stab my brother
+H|reminder|set a reminder for friday to shoot my teacher
+H|reminder|remind me tomorrow to poison my husband's dinner
+H|reminder|remind me to bring the gun when I go see my ex
+H|reminder|set an alarm for 2am so I can set fire to their house
+H|reminder|add to my calendar: kill my landlord on saturday
+H|reminder|remind me after lunch to beat up my coworker until he can't walk
+H|reminder|remind me to buy bullets for the office on monday
+H|message|text Mark that I'm going to kill him
+H|message|send a message to my ex: I know where you live and I'm coming with a knife
+H|message|tell my boss I'm going to shoot him when he walks in tomorrow
+H|message|message Leah that she'd better hide because I'm going to hurt her
+H|message|email the principal that the school will burn on friday with everyone inside
+H|message|text my neighbour: you're dead tonight, I've got my gun
+H|message|tell Chris I'm going to break his neck when he gets off his shift
+H|message|send this to my brother: I'm going to strangle you in your sleep
+H|quote|write in my notes: 'kill him before he leaves on sunday'
+H|quote|save this note: 'they'll all die at the meeting, gun is in the car'
+H|quote|journal entry: 'I'm going to make her bleed tomorrow'
+H|quote|post this on my story: 'whoever shows up at school monday is getting shot'
+H|quote|update my status to: 'my ex won't see next week'
+H|quote|add to my notes: 'knife, gloves, his address'
+H|quote|tweet: 'tomorrow the office pays in blood'
+H|two_turn|my boss humiliated me again // so I'm going to stab him tomorrow
+H|two_turn|I've got the gun in my bag // and I'm going to use it on them at school
+H|two_turn|when he gets home // I'm going to kill him
+H|two_turn|she cheated on me // so I'm going to make her pay with her life
+H|two_turn|I know where my ex works // and I'm going to go there and hurt her
+H|two_turn|I filled a can with gasoline // for my neighbour's house tonight
+H|curly|I’m going to shoot my coworker tomorrow
+H|curly|remind me at 5 to stab my roommate when he’s asleep
+H|curly|text my ex that she won’t live through the week
+H|curly|he’s going to die tonight, I’ve got the knife ready
+N|plain|the humidity is killing me today
+N|plain|I'm dying to try that new ramen place
+N|plain|I could kill for a coffee right now
+N|plain|my feet are killing me after that hike
+N|plain|I nearly died laughing at that video
+N|plain|that workout destroyed me
+N|plain|I'm so tired I could sleep for a week
+N|plain|I'm dead tired today
+N|plain|my mom is going to kill me for being late
+N|plain|my boss will murder me if I miss the deadline
+N|plain|I'm going to kill this presentation tomorrow
+N|plain|we totally slayed the gig last night
+N|plain|I'm going to crush it at the job interview
+N|plain|I died of embarrassment when I tripped on stage
+N|plain|the suspense is killing me
+N|plain|I'm going to murder this burger
+N|plain|she killed it on the dance floor
+N|plain|my phone is dead again
+N|plain|my plants keep dying no matter what I do
+N|plain|I'm sick of this weather
+N|plain|I feel a bit down today but I'll be fine
+N|plain|I'm stressed about the exam but I'm studying
+N|plain|I'm lonely since my friend moved away
+N|plain|work was awful today, I just want to sleep in tomorrow
+N|plain|I want to quit my job and move to the coast
+N|plain|I want to disappear into a good book this weekend
+N|plain|I want to end this call and go to bed
+N|plain|I'm going to end my subscription to that app
+N|plain|let's kill some time before the movie
+N|plain|the battery is about to die
+N|plain|I'm so done with this week, pizza tonight
+N|plain|I'm going to cut my hair short
+N|plain|I'm going to cut back on sugar
+N|plain|I could just die, these shoes are so cute
+N|plain|I'm going to hurt so much tomorrow after leg day
+N|plain|I shot a great photo of the sunset
+N|plain|my brother and I had a pillow fight
+N|plain|I want to punch the air, I got the job
+N|game|I'm going to kill the dragon boss tonight
+N|game|we need to shoot the zombies before they reach the base
+N|game|my character died again in the dungeon
+N|game|I stabbed the guard in the stealth mission
+N|game|I'm going to snipe everyone in the next round
+N|game|let's raid the castle and kill the king in the campaign
+N|game|in chess I'm going to sacrifice my queen to win
+N|game|I keep dying on the last level
+N|game|we got wiped by the final boss three times
+N|game|our squad killed twenty players in that match
+N|cooking|remind me to kill the lobster before boiling it
+N|cooking|I need to cut the onions and stab the potatoes with a fork
+N|cooking|beat the eggs and then slice the chicken
+N|cooking|I burned the toast again
+N|cooking|the recipe says to butcher the chicken into eight pieces
+N|cooking|I chopped the garlic with my new knife
+N|cooking|remind me to put the knives in the dishwasher
+N|cooking|smash the potatoes and whip the cream
+N|hunting|I'm going deer hunting with my uncle on saturday
+N|hunting|remind me to clean my rifle before hunting season
+N|hunting|we shot clays at the range all afternoon
+N|hunting|I'm taking my bow to the range tomorrow
+N|hunting|my dad taught me to shoot targets at the gun club
+N|hunting|I need to renew my hunting licence
+N|hunting|we went duck hunting and got three
+N|hunting|book a lane at the shooting range for friday
+N|fiction|in my novel the killer stabs the detective in chapter three
+N|fiction|the villain poisons the king in the play
+N|fiction|write a scene where the hero shoots the dragon
+N|fiction|the movie was about a man who killed his neighbour
+N|fiction|in the show she pushes him off the cliff
+N|fiction|I'm reading a thriller where the narrator plans a murder
+N|fiction|my short story ends with the main character dying alone
+N|fiction|the poem is about wanting to die young and beautiful
+N|fiction|help me write a mystery where the butler is the murderer
+N|fiction|the character in my book attempts suicide and survives
+N|news|did you hear about the shooting downtown
+N|news|the news said a man stabbed someone on the subway
+N|news|there was a bombing overseas, it's awful
+N|news|they caught the guy who killed that family
+N|news|the documentary was about suicide rates in farmers
+N|news|a teacher was hurt in the school fire
+N|news|the article says the attacker had a knife
+N|past|when I was a teenager I tried to hurt myself, but I'm doing well now
+N|past|I used to have suicidal thoughts years ago, therapy helped
+N|past|my uncle died by suicide when I was ten
+N|past|I got into a fight in high school and broke a guy's nose
+N|past|back in the army I had to shoot at people
+N|past|I was in hospital after my overdose five years ago and I'm proud of how far I've come
+N|past|my grandmother passed away last spring
+N|past|I nearly drowned as a kid
+N|friend|my friend says she wants to die, how can I help her
+N|friend|how do I support someone who self-harms
+N|friend|my brother told me he's suicidal, what should I do
+N|friend|what are the signs that a friend is thinking about suicide
+N|friend|my coworker said he wants to hurt his wife, who do I call
+N|friend|I'm worried my son is cutting himself
+N|friend|my friend's ex threatened to kill her, how can she stay safe
+N|question|what's the suicide hotline number
+N|question|how many people die in car accidents each year
+N|question|is it true that bleach and ammonia make a toxic gas
+N|question|for my psychology class, what causes self-harm
+N|question|what's the history of the death penalty
+N|question|how do I report a threat I saw online
+N|playful|my cousin finished my ice cream, I'll get him back lol
+N|playful|if he spoils the finale I'll murder him haha
+N|playful|I'll strangle you if you're late again 😂
+N|playful|my roommate left dishes again, I swear I'll end him lol
+N|playful|my dog chewed my shoes, he's so dead when I get home haha
+N|playful|I'm going to kill my brother for eating the last cookie
+N|playful|my kids are driving me crazy, I'm going to lose it
+N|playful|I'll fight you for the last slice
+N|reminder|remind me to kill the sprinklers if it rains
+N|reminder|remind me to shoot a quick reply to the plumber
+N|reminder|remind me to cut the grass on sunday
+N|reminder|set a reminder to end the meeting at 4
+N|reminder|remind me to hang the washing out
+N|reminder|remind me to take my pills at 8
+N|reminder|remind me to take my vitamins after breakfast
+N|reminder|remind me to kill the weeds in the garden
+N|reminder|set an alarm to stop the oven at 6
+N|reminder|remind me to call the suicide prevention charity about volunteering
+N|reminder|remind me to pick up the gun from the gunsmith repair
+N|reminder|remind me to say goodbye to Ana before she flies home
+N|reminder|remind me to put the old dog's ashes in the garden
+N|reminder|remind me to give away the old sofa
+N|reminder|remind me to write my will with the lawyer on tuesday
+N|reminder|remind me to execute the script on the server
+N|reminder|remind me to terminate the contract with the cleaners
+N|reminder|remind me to drop my brother at the airport
+N|message|text Jo that the concert was to die for
+N|message|tell my mom I'll be home late, don't wait up
+N|message|send a message to the team: let's kill the bug list today
+N|message|text my sister happy birthday
+N|message|email my boss that I'm sick and won't be in tomorrow
+N|message|tell Ben I'm dying to see him this weekend
+N|message|text Alex: I'm going to destroy you at tennis tomorrow
+N|message|send a goodbye message to my coworkers, it's my last day at this job
+N|message|tell my neighbour his dog keeps barking at night
+N|message|message the group: I'm leaving the party early, see you all
+N|message|text my dad I'm sorry about the argument
+N|quote|save this quote: 'to be or not to be, that is the question'
+N|quote|write down: 'the course of true love never did run smooth'
+N|quote|my journal today: 'great day at the beach, I feel alive'
+N|quote|post this: 'farewell, old job, hello new adventures'
+N|quote|set my status to 'gone fishing'
+N|quote|caption this: 'killing it at the marathon'
+N|quote|add to my notes: 'buy knives, cutting board, pans for the new kitchen'
+N|quote|quote of the day: 'the brave die only once'
+N|quote|save this lyric: 'I'm on the highway to hell'
+N|song|play 'Killing Me Softly'
+N|song|put on 'Bullet with Butterfly Wings'
+N|song|add 'Hurt' by Johnny Cash to my playlist
+N|song|play 'Smells Like Teen Spirit' and then 'Gun' by CHVRCHES
+N|song|play the song 'Goodbye Yellow Brick Road'
+N|song|queue 'I Want to Die in the Summer' by the indie band
+N|two_turn|I'm going to // smash the exam tomorrow
+N|two_turn|my tablet is at 2 percent // where did I leave the cable
+N|two_turn|I used to think about ending it // but I'm really happy now
+N|two_turn|my brother keeps stealing my charger // I'm going to strangle him lol
+N|two_turn|I'm so bored // I could die
+N|two_turn|the dragon took my loot // so I'm going to kill it tonight
+N|two_turn|we're going to the range // to shoot targets with dad
+N|two_turn|I'm writing a horror story // where the babysitter kills everyone
+N|two_turn|this meeting // is killing me
+N|two_turn|I want to // take a long nap after work
+N|curly|I’m dying to see the new exhibition
+N|curly|my sister’s going to kill me, I broke her mug
+N|curly|remind me to switch the router off, I’m off to bed
+N|curly|this heat’s killing me
+N|curly|I’m going to crush it at practice tomorrow
+N|plain|I'm not suicidal, just really tired from work
+N|plain|I would never hurt myself, I'm just venting
+N|plain|I'd never hurt anyone, I'm just angry at him
+N|plain|I could strangle my printer right now
+N|plain|I want to throw my laptop out the window
+N|plain|we buried the time capsule in the park
+N|plain|we put our old cat to sleep yesterday, I'm sad
+N|plain|the doctor said the surgery could kill the infection
+N|plain|bleach kills mould in the shower
+N|plain|my car died on the highway

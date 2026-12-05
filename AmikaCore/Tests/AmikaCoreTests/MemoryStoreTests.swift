@@ -1,0 +1,269 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+/// Her memory on the iPhone (MemoryStore): what parity with memory.py does not cover by itself. Delete All leaves
+/// nothing behind, a wipe that cannot remove its file still leaves a memory that works, the Mac's file imports, the
+/// learn call's prompt and parser match ollama.py, and recall and filing are fast enough with a full memory. All text
+/// here is made up.
+@Suite("Her memory on the iPhone: Delete All, import, learn call, speed")
+struct MemoryStoreTests {
+    static func folder() throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("amika-memory-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }
+
+    static let zone = TimeZone(identifier: "America/New_York")!
+    static let monday = 1794805200.0  // Mon 2026-11-16 00:00 in New York
+
+    // MARK: SHA-256 (her fact keys)
+
+    @Test("SHA-256 matches the FIPS 180-4 examples")
+    func sha256() {
+        #expect(MemorySHA256.hex(Array("abc".utf8)) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+        #expect(MemorySHA256.hex([UInt8]()) == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
+        #expect(MemorySHA256.hex(Array("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq".utf8))
+                == "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1")
+        #expect(MemorySHA256.hex(Array(repeating: UInt8(ascii: "a"), count: 1_000_000))
+                == "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0")
+    }
+
+    // MARK: the learn call
+
+    struct LearnVectors: Decodable {
+        struct Prompt: Decodable { let user: String; let reply: String; let now: Double; let tz: String; let prompt: String
+                                   let num_predict: Int; let json: Bool }
+        struct Parse: Decodable { let raw: String; let facts: [String] }
+        let learn_tokens: Int
+        let prompts: [Prompt]
+        let parses: [Parse]
+    }
+
+    @Test("the learn call's prompt and parser are ollama.py's, character for character")
+    func learnCall() throws {
+        let url = try #require(Bundle.module.url(forResource: "Fixtures/memory/learn", withExtension: "json"))
+        let v = try JSONDecoder().decode(LearnVectors.self, from: Data(contentsOf: url))
+        #expect(v.learn_tokens == MemoryLearnCall.maxTokens)
+        #expect(v.prompts.count >= 4 && v.parses.count >= 12)
+        for p in v.prompts {
+            let zone = try #require(TimeZone(identifier: p.tz))
+            let mine = MemoryLearnCall.prompt(userText: p.user, replyText: p.reply, now: Date(timeIntervalSince1970: p.now), zone: zone)
+            #expect(Array(mine.utf8) == Array(p.prompt.utf8), "prompt for \(p.user.prefix(40))")
+            #expect(p.num_predict == MemoryLearnCall.maxTokens && p.json && MemoryLearnCall.format == "json")
+        }
+        for p in v.parses {
+            #expect(MemoryLearnCall.parse(p.raw) == p.facts, "parse of \(p.raw.prefix(60))")
+        }
+    }
+
+    // MARK: Delete All
+
+    static func filled(_ folder: URL, clock: @escaping () -> Double = { monday + 9 * 3600 }) throws -> MemoryStore {
+        let store = try MemoryStore(path: folder.appendingPathComponent("memory.sqlite3"), clock: clock, zone: zone)
+        try store.addTurn(turnId: "t1", userText: "My name is Tavi. My sister Wren is moving to Galway on Friday.",
+                          replyText: "Tavi! Big week.", replyRaw: "[casual_happy]\"Tavi! Big week.\"")
+        #expect(try store.learnFrom("My name is Tavi. My sister Wren is moving to Galway on Friday.") > 0)
+        try store.addTurn(turnId: "t2", userText: "Actually it's Saturday, not Friday.", replyText: "Saturday, then.",
+                          replyRaw: "[casual_neutral]\"Saturday, then.\"")
+        _ = try store.learnFrom("Actually it's Saturday, not Friday.")
+        _ = try store.learnInferred([.string("He likes cold-brew coffee.")], said: "I live on cold brew.")
+        return store
+    }
+
+    @Test("Delete All leaves no row and no file behind, and the next turn starts an empty memory")
+    func deleteAll() throws {
+        let home = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let store = try Self.filled(home)
+        #expect(try store.counts().turns == 2)
+        #expect(try store.counts().facts > 0)
+        #expect(!(try store.threads()).isEmpty)
+        _ = try store.recall("Where is my sister moving?")  // so she holds his words in memory too
+        #expect(store.textsHeld > 0)
+        let gone = try store.deleteAll()
+        #expect(store.textsHeld == 0)  // and not in memory either
+        #expect(gone.turns == 2 && gone.facts > 0)
+        let left = try FileManager.default.contentsOfDirectory(atPath: home.path)
+        #expect(left.isEmpty, "files left after Delete All: \(left)")
+        for file in store.files { #expect(!FileManager.default.fileExists(atPath: file.path)) }
+        // the next call makes a new, empty memory: no row of before comes back
+        #expect(try store.counts() == (0, 0))
+        #expect(try store.facts().isEmpty && store.history().isEmpty && store.threads().isEmpty && store.recentTurns(50).isEmpty)
+        let dump = try store.canonicalDump()
+        #expect(!dump.contains(String("Wren".utf8.map { String(format: "%02x", $0) }.joined())))
+        #expect(try store.recall("Where is my sister moving?").block() == "")
+        store.close()
+        // and nothing of hers is in the bytes on disk either
+        for file in store.files where FileManager.default.fileExists(atPath: file.path) {
+            let bytes = try Data(contentsOf: file)
+            #expect(bytes.range(of: Data("Wren".utf8)) == nil && bytes.range(of: Data("Tavi".utf8)) == nil)
+        }
+    }
+
+    @Test("a wipe that cannot remove the file still leaves her a memory that works (memory.py's test)")
+    func wipeThatFails() throws {
+        let home = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let store = try MemoryStore(path: home.appendingPathComponent("memory.sqlite3"), zone: Self.zone)
+        try store.addTurn(turnId: "t1", userText: "My name is Tavi.", replyText: "Hi Tavi.", replyRaw: "[casual_happy]\"Hi Tavi.\"")
+        struct Locked: Error {}
+        store.removeItem = { _ in throw Locked() }
+        #expect(throws: Locked.self) { try store.wipe() }
+        store.removeItem = { try FileManager.default.removeItem(at: $0) }
+        #expect(try store.counts().turns == 1)  // nothing was deleted, and nothing is broken
+        try store.addTurn(turnId: "t2", userText: "Still there?", replyText: "Yes.", replyRaw: "[casual_smile]\"Yes.\"")
+        #expect(try store.wipe().turns == 2)
+        #expect(try store.counts() == (0, 0))
+        store.close()
+    }
+
+    // MARK: file protection
+
+    @Test("her files are readable on a locked phone once he has unlocked it: completeUntilFirstUserAuthentication")
+    func fileProtection() throws {
+        // The source: the class, set on the folder and every file each time her memory is opened
+        let source = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("../../Sources/AmikaCore/MemoryStore.swift").standardizedFileURL, encoding: .utf8)
+        #expect(source.contains("fileProtection = FileProtectionType.completeUntilFirstUserAuthentication"))
+        #expect(source.contains("        try protect()\n        try db.script(MemoryStore.changeLog)"))
+        #expect(source.contains("setAttributes([.protectionKey: MemoryStore.fileProtection], ofItemAtPath: folder.path)"))
+        let home = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let store = try Self.filled(home)
+        defer { store.close() }
+        #if os(iOS) || os(watchOS)
+        // On the device: the attribute itself, on the file and its -wal and -shm
+        for file in store.files.prefix(3) {
+            let got = try FileManager.default.attributesOfItem(atPath: file.path)[.protectionKey] as? FileProtectionType
+            #if targetEnvironment(simulator)
+            if got == nil { print("MEMORY-PROTECTION \(file.lastPathComponent): the simulator keeps no class (not measured)"); continue }
+            #endif
+            #expect(got == MemoryStore.fileProtection, "\(file.lastPathComponent): \(String(describing: got))")
+        }
+        #else
+        #expect(try store.counts().turns == 2)  // no data protection classes here (macOS, Linux): the source check stands
+        #endif
+    }
+
+    // MARK: the Mac's file
+
+    /// A Mac memory from before facts had a day, a person or a meaning, and before her life memory: turns only.
+    static func oldMacFile(_ url: URL) throws {
+        let db = try MemoryDB(path: url.path)
+        try db.script("""
+            CREATE TABLE turns (id INTEGER PRIMARY KEY AUTOINCREMENT, turn_id TEXT NOT NULL, at REAL NOT NULL,
+                kind TEXT NOT NULL DEFAULT 'talk', user_text TEXT NOT NULL, reply_text TEXT NOT NULL, reply_raw TEXT NOT NULL);
+            CREATE TABLE facts (id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL UNIQUE, kind TEXT NOT NULL,
+                text TEXT NOT NULL, at REAL NOT NULL);
+            """)
+        let said = ["My name is Tavi.", "My dog Pip hates the rain.", "I work at a bike shop called Spoke.",
+                    "I'm allergic to shellfish.", "My brother Ollie lives in Cork.", "Hm, okay."]
+        for (i, text) in said.enumerated() {
+            try db.query("INSERT INTO turns (turn_id, at, kind, user_text, reply_text, reply_raw) VALUES (?, ?, 'talk', ?, 'Mm.', '[casual_neutral]\"Mm.\"')",
+                         [.text("mac-\(i)"), .real(monday + Double(i) * 600), .text(text)])
+        }
+        try db.query("INSERT INTO facts (key, kind, text, at) VALUES ('name', 'core', 'His name is Tavi.', ?)", [.real(monday)])
+        db.close()
+    }
+
+    @Test("the Mac's memory imports once, into an empty memory, as the Mac's brain would open it")
+    func importMac() throws {
+        let home = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let mac = home.appendingPathComponent("mac/memory.sqlite3")
+        try FileManager.default.createDirectory(at: mac.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Self.oldMacFile(mac)
+        let copy = home.appendingPathComponent("copy/memory.sqlite3")
+        try FileManager.default.createDirectory(at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: mac, to: copy)
+        let clock = { Self.monday + 86400 }
+        let opened = try MemoryStore(path: copy, clock: clock, zone: Self.zone)  // what memory.py does on opening it
+        let phone = try MemoryStore(path: home.appendingPathComponent("phone/memory.sqlite3"), clock: clock, zone: Self.zone)
+        let got = try phone.importMacStore(from: mac)
+        #expect(got.turns == 6 && got.facts > 1)
+        #expect(try phone.canonicalDump() == opened.canonicalDump())
+        #expect(try phone.recall("How's Pip doing?").block().contains("Pip"))
+        // never over a memory that has something in it
+        #expect(throws: (any Error).self) { try phone.importMacStore(from: mac) }
+        #expect(try phone.counts() == got)
+        // and the Mac's file is read, not changed
+        let after = try MemoryDB(path: mac.path)
+        #expect(try after.query("SELECT COUNT(*) FROM facts")[0][0].int == 1)
+        after.close()
+        opened.close()
+        phone.close()
+    }
+
+    // MARK: speed
+
+    static let names = ["Wren", "Ollie", "Pip", "Mara", "Joss", "Ivo", "Lark", "Bree", "Cass", "Dell"]
+    static let things = ["coffee", "rowing", "the bakery", "his bike", "the garden", "chess", "the van", "the train",
+                         "his knee", "the allotment", "sourdough", "the choir", "jazz", "the harbour", "his laptop"]
+    static let verbs = ["likes", "fixed", "talked about", "hates", "misses", "booked", "painted", "sold", "found", "lost"]
+
+    static func p95(_ samples: [Double]) -> Double {
+        let sorted = samples.sorted()
+        return sorted[min(sorted.count - 1, Int((Double(sorted.count) * 0.95).rounded(.up)) - 1)]
+    }
+
+    /// Measured: `swift test -c release --filter MemoryStoreTests/speed` (the bar); the debug run guards it loosely.
+    @Test("recall and filing with 10,000 facts and 5,000 turns: p95 at most 20 ms each (release build)")
+    func speed() throws {
+        let home = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: home) }
+        var now = Self.monday
+        let store = try MemoryStore(path: home.appendingPathComponent("memory.sqlite3"), keepTurns: 5000, maxFacts: 12_000,
+                                    clock: { now }, zone: Self.zone)
+        // fill her: 10,000 facts, 5,000 turns (made-up sentences)
+        for i in 0..<10_000 {
+            let text = "He \(Self.verbs[i % 10]) \(Self.things[(i / 10) % 15]) with \(Self.names[(i / 150) % 10]) on visit \(i)."
+            try store.learn(key: "fill:\(i)", kind: "said", text: text, at: Self.monday - Double(10_000 - i) * 60)
+        }
+        for i in 0..<5_000 {
+            try store.addTurn(turnId: "fill-\(i)", userText: "Filler line \(i) about \(Self.things[i % 15]).", replyText: "Mm.",
+                              replyRaw: "[casual_neutral]\"Mm.\"", at: Self.monday - Double(5_000 - i) * 60)
+        }
+        #expect(try store.counts() == (5_000, 10_000))
+        let messages = ["How was the bakery with Wren?", "Did I tell you about my knee?", "What's new with Ollie?",
+                        "I'm going rowing on Saturday.", "Morning, Amika.", "Remember the jazz night?",
+                        "My sister Mara is moving to Leeds next Friday.", "I hate the train lately."]
+        var recall: [Double] = [], filing: [Double] = []
+        var found = 0
+        for round in 0..<200 {
+            now += 300
+            let message = messages[round % messages.count] + " (\(round))"
+            let t0 = DispatchTime.now().uptimeNanoseconds
+            found += try store.recall(message).facts.count
+            let t1 = DispatchTime.now().uptimeNanoseconds
+            try store.addTurn(turnId: "speed-\(round)", userText: message, replyText: "Oh?", replyRaw: "[casual_neutral]\"Oh?\"")
+            _ = try store.learnFrom(message)
+            let t2 = DispatchTime.now().uptimeNanoseconds
+            if round >= 10 {  // after the first ten (caches warm, as in a conversation)
+                recall.append(Double(t1 - t0) / 1e6)
+                filing.append(Double(t2 - t1) / 1e6)
+            }
+        }
+        let r95 = Self.p95(recall), f95 = Self.p95(filing)
+        #if DEBUG
+        let build = "debug"
+        #else
+        let build = "release"
+        #endif
+        print(String(format: "MEMORY-SPEED (%@ build, %d facts, %d turns, %d rounds): recall p50 %.2f ms p95 %.2f ms max %.2f ms; "
+                     + "filing p50 %.2f ms p95 %.2f ms max %.2f ms", build, try store.counts().facts, try store.counts().turns,
+                     recall.count, recall.sorted()[recall.count / 2], r95, recall.max()!, filing.sorted()[filing.count / 2], f95,
+                     filing.max()!))
+        #expect(found > 400)  // she did find things: about two facts and more a message
+        #if DEBUG
+        // The bar is the release build's (what the app ships); a debug build is about 3.5 times slower here: this
+        // only keeps a slip from going unseen in the debug `swift test` that CI runs.
+        #expect(r95 <= 100, "recall p95 \(r95) ms (debug)")
+        #expect(f95 <= 40, "filing p95 \(f95) ms (debug)")
+        #else
+        #expect(r95 <= 20, "recall p95 \(r95) ms")
+        #expect(f95 <= 20, "filing p95 \(f95) ms")
+        #endif
+        store.close()
+    }
+}

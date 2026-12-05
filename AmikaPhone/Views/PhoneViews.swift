@@ -551,6 +551,7 @@ struct PhoneSettingsView: View {
                 DayContextSettingsSection(model: model)  // calendar, weather, home (docs/CONTEXT.md)
                 BrainSettingsSection(model: model)  // Her mind: Auto, Mac, iPhone (docs/PHONE_BRAIN.md)
                 LiteSettingsSection(model: model)
+                MindDownloadSection()  // her mind's download: size, licence, Wi-Fi (ModelDownloadViews.swift)
                 MomentsSettingsSection(model: model)  // v1.5 heart & rituals (HeartRelay.swift)
                 Section("Appearance") {
                     // Steal list #38: Amika Pink (follows light/dark) / Dark / Light. Applied by .amikaTheme().

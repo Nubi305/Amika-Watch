@@ -179,3 +179,45 @@ def test_ipa_workflow_is_valid_yaml_with_the_expected_jobs():
     assert "workflow_dispatch" in on and "push" in on
     for step in data["jobs"]["ipa"]["steps"]:
         assert isinstance(step.get("run", ""), str)
+
+
+# ---------------------------------------------------------------- size and model files (phone-ship)
+
+MANIFEST = {"models": [
+    {"id": "kokoro_ane", "delivery": "bundled", "files": [{"local": "kokoro-82m-coreml/ANE/a.bin", "size": 4}]},
+    {"id": "mind", "delivery": "downloaded", "pending": True, "files": [{"local": "mind/model.gguf", "size": 0}]},
+]}
+
+
+def test_an_ipa_over_the_limit_fails_and_the_sizes_are_printed(tmp_path, capsys):
+    path = ipa(tmp_path, good())
+    assert check_ipa.main([path, "--limit-mb", "0.000001"]) == 1
+    assert "over the" in capsys.readouterr().err
+    assert check_ipa.main([path]) == 0
+    out = capsys.readouterr().out
+    assert ".ipa size" in out and "limit 200.0 MB" in out
+    assert "without the Watch app:" in out and "compressed" in out and "installed" in out
+    assert check_ipa.LIMIT_BYTES == 200_000_000
+
+
+def test_every_bundled_model_file_must_be_inside_at_its_pinned_size(tmp_path):
+    files = good()
+    assert any("bundled model file missing" in p for p in check_ipa.check_ipa(ipa(tmp_path, files), MANIFEST)[0])
+    files[f"{APP}/PhoneModels/voice/kokoro-82m-coreml/ANE/a.bin"] = b"abc"
+    assert any("pinned 4" in p for p in check_ipa.check_ipa(ipa(tmp_path, files, "b.ipa"), MANIFEST)[0])
+    files[f"{APP}/PhoneModels/voice/kokoro-82m-coreml/ANE/a.bin"] = b"abcd"
+    assert check_ipa.check_ipa(ipa(tmp_path, files, "c.ipa"), MANIFEST)[0] == []  # the pending mind is not looked for
+
+
+def test_ipa_workflow_bundles_the_voice_and_reports_the_size_and_the_table():
+    fetch = WORKFLOW.index("phone_models.py fetch PhoneModels/voice")
+    assert WORKFLOW.index("phone_models.py check") < fetch < WORKFLOW.index("xcodebuild archive")
+    assert "check_ipa.py Amika-unsigned.ipa --models PhoneModels/phone_models.json" in WORKFLOW
+    assert "phone_models.py table Amika-unsigned.ipa" in WORKFLOW and "GITHUB_STEP_SUMMARY" in WORKFLOW
+
+
+def test_project_bundles_the_phone_models_folder():
+    project = (ROOT / "project.yml").read_text()
+    phone = project[project.index("  AmikaPhone:\n    type: application"):project.index("  AmikaWatch:\n    type: application")]
+    assert "path: PhoneModels" in phone and "type: folder" in phone
+    assert (ROOT / "PhoneModels/.gitignore").read_text().strip().endswith("voice/")

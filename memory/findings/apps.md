@@ -171,3 +171,8 @@ Run 47457820967 (on 8ea4dc20), apple job, PhoneWiringUITests.testMarkDoneFromThe
 DynamicTypeUITests.testKeyTextsReachableAndNothingClippedAtLargestAccessibilitySize, run 47457820967 (apple job): iteration 1 failed after 1529.112 seconds; iteration 2 passed after 1008.887 seconds. The AUDIT-DT-UNREACHED [Pair] lines show Settings with navs=["Settings"] and the list texts reaching only as far as 'Plain HTTP: only use this on your home W...' (y 857); the Pair Bridge button (accessibilityIdentifier pairBridgeButton, AmikaPhone/Views/PhoneViews.swift) was not reached on the first try. Cause not found. Home AX5 and Onboarding passed in the same run.
 
 <!-- librarian {"since":"2026-12-05","evidence":["01e77706:L2219 agent","01e77706:L2221 tool","01e77706:L2232 agent","01e77706:L2233 tool","01e77706:L2243 tool","01e77706:L2271 tool"],"by":["claude-code"]} -->
+
+## F-apps-33 lint_isolation rejects beginBackgroundTask closures in @MainActor code that are not @Sendable
+`.github/scripts/lint_isolation.py` failed on `AmikaPhone/Services/PhonePocket.swift:101` and `:264` with: closure passed to beginBackgroundTask from @MainActor code is not @Sendable (docs/ISOLATION.md: mark it `{ @Sendable ... in` and hop inside, or add `// isolation: <reason>`). Fixed by writing the expiration handler as `{ @Sendable [weak self] in` and hopping to the main actor inside it.
+
+<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L374 tool","58cc6f4e:L377 tool","58cc6f4e:L383 agent","58cc6f4e:L384 tool"],"by":["claude-code"]} -->

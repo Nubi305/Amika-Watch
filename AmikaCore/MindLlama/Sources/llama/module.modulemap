@@ -1,0 +1,7 @@
+// Linux only: llama.cpp built from the pinned source by tools/mind/build_llama_linux.sh into ../../.llama.
+// On Apple platforms the module `llama` is the XCFramework (Package.swift's binaryTarget), with the same name.
+module llama [system] {
+    header "../../.llama/include/llama.h"
+    link "llama"
+    export *
+}

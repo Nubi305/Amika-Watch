@@ -32,6 +32,18 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
+## Model files bundled in the iPhone app
+
+The iPhone app carries these model files unchanged (`PhoneModels/voice`, fetched at build time from the pinned
+revisions in `PhoneModels/phone_models.json`, SHA-256 checked). They are not in this repository.
+
+- Kokoro 82M, Core ML conversion: https://huggingface.co/FluidInference/kokoro-82m-coreml at revision
+  2a6fab11d9a58509115c37b56a82a1b3357893b9 (the ANE models, G2P, US lexicon and the af_heart voice). Apache License
+  2.0, as its README states. The original Kokoro weights are by hexgrad (https://huggingface.co/hexgrad/Kokoro-82M,
+  Apache License 2.0). Full text: https://www.apache.org/licenses/LICENSE-2.0
+- Silero VAD v6.2.1, Core ML conversion: https://huggingface.co/FluidInference/silero-vad-coreml at revision
+  b419383c55c110e2c9271fa6ee0ea83d03c70d96. MIT License (Silero VAD by Silero Team, https://github.com/snakers4/silero-vad).
+
 ## Not bundled
 
 - Live2D Cubism Core and the Cubism Web framework (the optional Live2D view, docs/ALIVE.md) are not in this
