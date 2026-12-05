@@ -843,3 +843,27 @@ is held until 1.8 s and counted from there.
 
 Not measured: a real Watch microphone and the WatchConnectivity hop, the Bridge's hold and /talk/confirm hop over the
 network, the user's devices and 6-core Mac.
+
+### Round 2: stopping a dropped turn's read (Intel runs 47483169948 and 47489307714; neither shipped)
+
+The bar: a Talk right after a drop no slower than "none" in every block, and its ears within 0.3 s of a Talk with no
+drop (median, same run). Two candidates were measured, and both missed. Shipped stays as in run 47477661178.
+
+| candidate | run | dropped − none, by block (s) | ears after a drop vs none | sooner bars (none / before / during) |
+|---|---|---|---|---|
+| none (round 1) | 47477661178 | median −1.29; block 4 +0.97 | 7.72 vs 0.69 s | met / met / met |
+| provisional prompt read in 16-token pieces | 47483169948 | −1.21, +7.64, −2.78, −1.0 | 1.77 vs 1.02 s | all missed (−12 to −21 s) |
+| model server at niceness 10 in new rounds | 47489307714 | −0.46, +0.56, −0.83, +1.01 | 6.34 vs 0.54 s | met (2.24) / missed (0.89) / met (0.48) |
+
+- **Pieces** (F-voice-14): the stop lands at the piece (0.07 s) and ears improve, but every piece writes a token and
+  adds a chat-template tail, and the pieces walk the whole fresh prompt, cached or not. New-round Talks read about
+  300 tokens at about 80 ms per token, against 23 to 247 at about 49 in old rounds. Backed out.
+- **Niceness 10** (`first_sound.py --nice-new 10`, `sudo renice` on `ollama serve` and its runner): the dropped read
+  still took the CPU from his ears (6.34 s against 0.54 s): llama-server's threads at niceness 10 still beat the
+  ears on a 4-core runner. Within each block, "none" and "before" at niceness 10 (new rounds) were no slower than at
+  0 (old rounds): sooner by 1.24 to 2.38 s and 0.62 to 1.98 s. This also includes listen-ahead's 1.25 s earlier
+  ears, so the cost of the niceness alone is not measured. "before" missed its 1.0 s bar in this run (0.89 s).
+- In the product, Ollama on his Mac is started by the Ollama app; setup-mac.sh sets only its environment
+  (`launchctl setenv`, login item com.amika.ollama-env). No niceness is set anywhere.
+- Not measured: holding his ears until the read yields (it would add the read to his ears anyway), and a drop with
+  his second half in between, as in life.

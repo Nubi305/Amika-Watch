@@ -1741,3 +1741,14 @@ Why: the lead's round 2 request: "Delete All stops a running pocket day at once 
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L583 agent","58cc6f4e:L594 agent","58cc6f4e:L603 agent","58cc6f4e:L604 tool"],"by":["claude-code"]} -->
+
+## D-286 Round 2 nice run: stop and report if it misses; no pieces, no product placement yet
+Decision: If Intel run 47489307714 misses its bars (drop no slower in every block, ears within 0.3 s, and before/none at nice 10 no slower than nice 0), stop round 2 there and report it as it stands, with the pieces backed out. Do not place the niceness in the product on the strength of a miss.
+Why: the lead's message (L2639): "If the nice run misses its bars, stop there and report round 2 as it stands, with the pieces backed out."
+
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L2639 tool","f42112dc:L2671 agent"],"by":["claude-code"]} -->
+
+## D-287 The listen-ahead job measures her as shipped: no niceness on her model server
+intel-mac.yml's listen-ahead job runs first_sound.py without --nice-new. The flag stays in the tool for experiments. test_intel_mac_workflow.py asserts the job doesn't pass it.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

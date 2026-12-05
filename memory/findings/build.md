@@ -301,3 +301,8 @@ record_turns.py first left `kept` None on every turn: the Bridge's protect and s
 `guard plan.reload || (await mind.loadedEngine()) != plan.engine` in AmikaCore/Sources/AmikaCore/PocketReload.swift:44 failed with `error: 'async' call in an autoclosure that does not support concurrency`. The right side of || is an autoclosure. Fixed by awaiting into a `let current` first and then testing `plan.reload || current != plan.engine`.
 
 <!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L220 tool","58cc6f4e:L225 agent"],"by":["claude-code"]} -->
+
+## F-build-63 Brain tests need the bridge venv's pytest, not a scratchpad venv
+Run amika-brain tests with `cd amika-brain && ../amika-watch-bridge/.venv/bin/python -m pytest -q -p no:cacheprovider`. A venv without pytest fails with `No module named pytest`.
+
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L2524 tool","f42112dc:L2536 agent"],"by":["claude-code"]} -->
