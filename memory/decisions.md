@@ -2281,3 +2281,11 @@ Decision: PhoneSettingsView (AmikaPhone/Views/PhoneViews.swift) reads dynamicTyp
 Decision: BridgeSettingsSection (AmikaPhone/Views/SettingsGroupViews.swift) puts .id(typeSize) on the address field, the same method as D-266. Why: 'Wrong IP? Use the Mac's current address, or Re-scan' failed 'Contrast failed' in probe run 47522393927 though it measured 16.96:1 at rest. The agent guessed the field grows during the audit's text-size change, but the AUDIT-EVIDENCE-SHIFT line for Settings-bridge shows the same frame at evidence and at audit, which weakens that guess. Rejected: not stated. Not measured.
 
 <!-- librarian {"since":"2026-12-05","evidence":["01e77706:L3315 agent","01e77706:L3316 tool","01e77706:L3321 tool","01e77706:L3350 agent"],"by":["claude-code"]} -->
+
+## D-370 MindDownload test reaches its switches by searching down, then up
+Decision: MindDownloadUITests reach() looks below the download card, then above it, and prints on-screen elements when text is clipped. The test's checks are unchanged.
+Why: the agent's reading (not confirmed): Apple's audit scrolls the page by itself and left the switches below the download card, but the test only searched further down. Probe run 47522393927 showed MindDownloadUITests.swift:75 'Text clipped' with no element named.
+Rejected: not stated.
+Not measured: no run on this code yet.
+
+<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L3424 agent","01e77706:L3426 agent"],"by":["claude-code"]} -->
