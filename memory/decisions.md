@@ -1674,9 +1674,16 @@ Not measured yet: the script has not been run.
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L925 agent","fa7f166a:L938 agent","fa7f166a:L912 agent","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
 
-## D-278 PhoneMind.swift pushed in 9348a6a once Delete All lists her prefix state
-Decision: AmikaPhone/Services/PhoneMind.swift goes into claude/v15-phone-mind (pushed 9348a6a) together with the DeleteAll.swift mindState case and her prefix-state wipe.
-Why: the lead approved the two DeleteAll.swift additions, which was the condition for holding PhoneMind.swift out (D-276).
+## D-278 PhoneMind.swift and the Delete All change: not in 9348a6a (corrected)
+Decision: AmikaPhone/Services/PhoneMind.swift and the DeleteAll.swift mindState case plus her prefix-state wipe go into claude/v15-phone-mind together, in a push after check_all passes. They were held out of 9348a6a (pushed before the Delete All edits existed).
+Why: the lead approved the two DeleteAll.swift additions (L1017), which was the condition for holding PhoneMind.swift out (D-276).
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["mcp-2026:C1 agent","fa7f166a:L1017 tool","fa7f166a:L1048 tool","fa7f166a:L1071 agent"],"by":["agent","claude-code"]} -->
+
+## D-279 AmikaPhone links MindLlama; other app workflows need the XCFramework fetch first
+Decision: project.yml adds a MindLlama package and links it into AmikaPhone. ipa.yml, unwired.yml and testflight.yml need the same two steps (fetch tools/mind/fetch_llama_xcframework.sh, then xcodegen) before they build.
+Why: not stated beyond the agent's note that the same two steps are needed before xcodegen once project.yml has MindLlama (L1114).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1089 agent","fa7f166a:L1114 agent"],"by":["claude-code"]} -->

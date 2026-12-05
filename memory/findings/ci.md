@@ -432,3 +432,8 @@ Deciding run 47474147288 (89121d7b): apple stopped at the iOS step's 115-minute 
 lint_isolation (docs/ISOLATION.md) fails with `closure passed to addObserver from @MainActor code is not @Sendable` on each observer line in PhoneMind.swift (lines 64 to 73). Fix: mark each closure `{ @Sendable _ in` and hop inside, or add `// isolation: <reason>`. The scripts pytest step fails too (test_lint_isolation.py::test_the_repository_passes).
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L977 agent","fa7f166a:L978 tool","fa7f166a:L981 agent","fa7f166a:L983 tool"],"by":["claude-code"]} -->
+
+## F-ci-86 A push touching only docs/mind/** starts only mind.yml
+ci.yml has paths-ignore `docs/**`, `memory/**`, `**/*.md`, so a docs-only push does not start ci.yml. mind.yml's push filter (docs/mind/**, on claude/v15-phone-mind) does start. Push 3776b9d (docs/mind/RUN.md only) started Mind run 47494827379 alone, with no macOS jobs.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1055 agent","fa7f166a:L1056 tool","fa7f166a:L1060 tool"],"by":["claude-code"]} -->

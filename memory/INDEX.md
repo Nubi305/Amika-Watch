@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 249 decisions
+- `decisions.md`: 250 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -286,7 +286,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-274 Killed the 20-turn parity run to add logit diagnostics
   - D-275 Her prompt follows Ollama's gemma3 template (MindChatTemplate), not the GGUF's embedded template
   - D-277 Build the llama.cpp simulator slice here from the pinned commit
-  - D-278 PhoneMind.swift pushed in 9348a6a once Delete All lists her prefix state
+  - D-278 PhoneMind.swift and the Delete All change: not in 9348a6a (corrected)
+  - D-279 AmikaPhone links MindLlama; other app workflows need the XCFramework fetch first
 - `findings/apps.md`: 33 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -456,7 +457,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-75 Lead follow-up run 47445632404 (4223b52): seed 1 8/8, seed 2 7/8; her-day's only persona difference is the 'for tea' lin
   - F-character-76 Her-day round 3 numbers on claude/v15-her-day at 0df49b9 (follow-up, week, held-out, memory-long)
   - F-character-77 Her-day round 4 numbers on claude/v15-her-day at 2dd0823 (follow-up 47460074922, week 47460079175)
-- `findings/ci.md`: 79 findings
+- `findings/ci.md`: 80 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
@@ -536,6 +537,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-83 macos-15 runner image has only the 26.2 SDK
   - F-ci-84 The iPhone UI suite outgrew its 115-minute step; now two shards
   - F-ci-85 lint_isolation: closures passed to addObserver from @MainActor code must be @Sendable
+  - F-ci-86 A push touching only docs/mind/** starts only mind.yml
 - `findings/device.md`: 3 findings
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)
