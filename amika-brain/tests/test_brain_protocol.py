@@ -409,7 +409,11 @@ def test_her_persona_for_the_bridges_lite_summary(start):
     ('[casual_shy]"Yeah... I\'m an AI."[casual_smile]"Still your Amika."', ["Yeah... I'm an AI.", "Still your Amika."]),  # honest
 ])
 def test_asked_whether_she_is_an_ai_she_never_denies_it_whatever_the_model_wrote(start, clients, caplog, answer, said):
-    brain, url, store = start(StubMind(answer))
+    mind = StubMind(answer)
+    # A weekday at 9pm, as the context says: her weekend-night scene ("whether I am eating properly") would make the
+    # her-day rule take "Did you eat yet?" as her day given to him, and this test is about honesty, not her day.
+    mind.clock = lambda: datetime(2026, 12, 2, 21, 0)
+    brain, url, store = start(mind)
     with caplog.at_level("INFO", logger="amika_brain"):
         events = clients(url).say("Are you an AI?", "t1", "[Context: Time 9pm]")
     spoken = [events[1][1]["reply"]] + [s["text"] for name, data in events if name == "deep_done" for s in data["segments"]]
