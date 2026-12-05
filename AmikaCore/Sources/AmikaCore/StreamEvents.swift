@@ -353,3 +353,47 @@ public extension StreamEvent {
         return false
     }
 }
+
+/// Listen-ahead (docs/briefs/listen-ahead.md): his end is confirmed, the held provisional turn may speak.
+public struct TalkConfirmRequest: Codable, Sendable, Equatable {
+    public var sessionId: String
+
+    enum CodingKeys: String, CodingKey { case sessionId = "session_id" }
+
+    public init(sessionId: String) { self.sessionId = sessionId }
+}
+
+public struct TalkConfirmResponse: Codable, Sendable, Equatable {
+    /// False: the Bridge held no turn for this session (dropped, timed out, or never provisional).
+    public var confirmed: Bool
+
+    public init(confirmed: Bool) { self.confirmed = confirmed }
+}
+
+/// Listen-ahead: a provisional turn's events (`BridgeClient.audioStream` with `provisional`), started at his pause and
+/// read on into a buffer (the Bridge sends nothing until /talk/confirm). `events` is handed to the relay once his end is
+/// confirmed; `cancel()` closes the stream unread, which the Bridge takes as "he went on" (nothing of it is kept).
+public final class HeldTalk: @unchecked Sendable {
+    public let attempt: Int
+    public let events: AsyncThrowingStream<StreamEvent, Error>
+    private let task: Task<Void, Never>
+
+    public init(attempt: Int, source: AsyncThrowingStream<StreamEvent, Error>) {
+        self.attempt = attempt
+        let (stream, continuation) = AsyncThrowingStream<StreamEvent, Error>.makeStream()
+        let task = Task {
+            do {
+                for try await event in source { continuation.yield(event) }
+                continuation.finish()
+            } catch {
+                continuation.finish(throwing: error)
+            }
+        }
+        continuation.onTermination = { _ in task.cancel() }
+        self.events = stream
+        self.task = task
+    }
+
+    /// He went on, or the turn is answered another way: the provisional stream closes.
+    public func cancel() { task.cancel() }
+}

@@ -51,7 +51,7 @@ On 2026-12-03 (character-c) a push chained after `check_all.sh 2>&1 | tail -1` w
 ## F-tools-17 Note IDs saved on a branch collide with the lead's IDs on merge; saved notes vanish from lookup
 Note IDs saved on a branch collide with the lead's IDs on merge, and saved notes vanish from lookup. `node .context-librarian/cli.mjs save --kind decision` saved amika-brain's decision as D-023, which the setup-mac decision already uses (on the mac-setup branch), so the lead must renumber. On claude/v15-character-c, F-tools-10, F-tools-11 and D-050 were saved before merging the lead (c2ea4c0), and the lead had used the same IDs. After taking the lead's memory/ copies and running `node .context-librarian/cli.mjs sync`, the lead's notes answered to those IDs (for example F-tools-10 showed 'Research sandbox blocks some hosts for the iOS 27 install research'). The notes were re-saved as F-tools-12, F-tools-13 and D-053, and a missing_note problem was flagged. Check IDs with `node .context-librarian/cli.mjs show` after each merge.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["15d24ad3:L612 tool","15d24ad3:L616 agent","15d24ad3:L617 tool","15d24ad3:L620 agent","15d24ad3:L628 agent","15d24ad3:L633 tool","01e77706:L933 tool","01e77706:L935 agent","01e77706:L939 tool"],"missed":["2026-12-04 known_failure","2026-12-03 known_failure","2026-12-03 known_failure"],"by":["person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L612 tool","15d24ad3:L616 agent","15d24ad3:L617 tool","15d24ad3:L620 agent","15d24ad3:L628 agent","15d24ad3:L633 tool"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure"],"by":["person"]} -->
 
 ## F-tools-18 Two similar IDs: --replaces D-041 superseded the wrong note
 Tried: saving the lead's Talk-timers decision with --replaces D-041. D-041 in the notes is the Watch Home decision, so that note was superseded and moved to ARCHIVE. The Talk-timers decision is the D-41 row in docs/DECISIONS.md, which has no note of its own. Worked: moved the D-041 block back by hand into memory/decisions.md and ran sync (it printed Imported hand edits: D-041, D-107); show D-041 then lists it active. Check an ID with show before using --replaces.
@@ -179,3 +179,38 @@ Running `rm -rf *.zip */` to clear downloaded artifact zips and extracted folder
 `node .context-librarian/cli.mjs save --kind decision` filed D-257 as a second copy of D-255 (the same day_care decision), taken from the session summary. Retire the copy with `mcp__context-librarian__retire_note` (load it first with ToolSearch `select:mcp__context-librarian__retire_note`); it archives the note to ARCHIVE.md. Check the decisions file for an existing title before saving a decision.
 
 <!-- librarian {"since":"2026-12-05","evidence":["3ac173c4:L1245 agent","3ac173c4:L1250 tool","3ac173c4:L1263 agent","3ac173c4:L1268 tool"],"by":["claude-code"]} -->
+
+## F-tools-42 A chained sleep longer than the Bash limit is blocked
+sleep 400; tail -5 <task output file> (unverified) was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done (unverified), run_in_background: true), or read the output file with Read.
+
+<!-- librarian {"since":"2026-12-04","evidence":["f42112dc:L247 tool","f42112dc:L262 agent","f42112dc:L263 tool"]} -->
+
+## F-tools-43 character report log carries per-reply lines; read them with the `lines` subcommand
+testkit/evals/amika_evals/character/__main__.py `lines` prints one REPLY JSON per reply of a merged report (run, id, turn, score, broke, tokens, fired flags, user, raw, spoken). The character report job's log carries these lines, so per-reply scores can be read from the job log (gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs (unverified)) when the run's files cannot be fetched. Used on crisis run 47448473085. The report log also has # her brain: <model> (unverified) and ### <model> against the first model, <variant>, seed <n> (unverified) sections with a `| overall |` row.
+
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L443 agent","f42112dc:L446 agent","f42112dc:L447 tool","f42112dc:L453 agent"],"by":["claude-code"]} -->
+
+## F-tools-44 Account weekly usage limit reached 2026-12-02; resets Dec 5 01:00 UTC
+Reached about 17:40 UTC on 2026-12-02. Six sessions failed mid-work and three reviewers died. The lead alone kept merging (heart, design, pairing, installer, lab) until the reset.
+
+<!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-tools-45 Cancelling stale queued CI runs is refused by the permission check
+Tried: cancelling stale queued CI runs on the repo. The permission check refused it, so the cancellation was left to the user. Worked: nothing; the user must cancel the stale queued runs themselves.
+
+<!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-tools-46 Artifact zip download of a GitHub Actions run is refused by the agent proxy
+gh api repos/nubi305/amika-watch/actions/artifacts/<id>/zip > a.zip (unverified) for run 47448429000 failed: `Forbidden (agent proxy: no rule or network setting allows this host)` for productionresultssa9.blob.core.windows.net (HTTP 403 from the egress proxy). The artifact list itself (gh api .../runs/<id>/artifacts (unverified)) works. Use the job logs already saved in the scratchpad (for example fm-145443807085.log) to read run results.
+
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L863 tool"]} -->
+
+## F-tools-47 A foreground wait longer than 600 s is moved to the background
+A Bash call with until grep -qE "^exit [0-9]+" ...; do sleep 15; done (unverified) and a timeout of 1500000 ms did not finish in 600 s. The tool said: "Command did not complete within its 600s timeout and was moved to the background (ID: bgfd6c0ov)." Use a Monitor or a background run and wait for the notice.
+
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1855 agent","f42112dc:L1856 tool"],"by":["claude-code"]} -->
+
+## F-tools-48 A foreground wait killed with exit 137 when the container restarted; a background wait survived
+A foreground Bash `until` loop waiting for an intel-mac run (timeout 600000 ms) returned `Bash error: Exit code 137` (L2094). The container restarted (L2117). The run had kept going, and a background `until` wait (run_in_background, timeout 7200000 ms) read its result when it completed. Cause of the 137 not stated. For waits of several minutes, use a background wait and read its output file.
+
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L2094 tool","f42112dc:L2116 tool","f42112dc:L2117 agent"],"by":["claude-code"]} -->

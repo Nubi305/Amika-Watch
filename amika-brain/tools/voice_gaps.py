@@ -161,9 +161,10 @@ def one_talk(voice: Any, mind: OllamaMind, history: list[tuple[str, str]], text:
             "tts_median_s": _r(statistics.median([r["took_s"] for r in done])) if done else None}
 
 
-def run(voice: Any, mind: OllamaMind, clock: list, rounds: int = 8) -> list[dict[str, Any]]:
+def run(voice: Any, mind: OllamaMind, clock: list, rounds: int = 8, ways: tuple[str, ...] = WAYS) -> list[dict[str, Any]]:
     """`rounds` rounds of HISTORY_TALKS, each Talk old or new in turn, the next round starting on the other way (so each
-    way meets each place in the conversation as often). The conversation goes on with whatever she said, either way."""
+    way meets each place in the conversation as often). The conversation goes on with whatever she said, either way.
+    `ways` ("old",): every Talk as her brain is shipped (the fast-mind bake-off's gaps per model)."""
     rows = []
     for r in range(rounds):
         history: list[tuple[str, str]] = []
@@ -171,7 +172,7 @@ def run(voice: Any, mind: OllamaMind, clock: list, rounds: int = 8) -> list[dict
         for i, text in enumerate(HISTORY_TALKS):
             clock[0] = base + timedelta(minutes=i)
             context = NOW_CONTEXT.replace("2026-12-02T21:00", clock[0].strftime("%Y-%m-%dT%H:%M"))
-            way = WAYS[(i + r) % len(WAYS)]
+            way = ways[(i + r) % len(ways)]
             row = one_talk(voice, mind, history, text, context, way)
             history.append((text, row["reply"] or '[casual_neutral]"Mm."'))
             rows.append({"round": r + 1, "talk": i + 1, **row})
@@ -188,7 +189,7 @@ def _med(rows: list[dict[str, Any]], key: str) -> Optional[float]:
 
 
 def judge(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    by = {w: [r for r in rows if r["way"] == w] for w in WAYS}
+    by = {w: [r for r in rows if r["way"] == w] for w in WAYS if any(r["way"] == w for r in rows)}
     out: dict[str, Any] = {}
     for w, mine in by.items():
         out[w] = {"talks": len(mine), "sentences": _med(mine, "sentences"),
@@ -196,6 +197,8 @@ def judge(rows: list[dict[str, Any]]) -> dict[str, Any]:
                   "gap_worst_s": max((r["gap_worst_s"] or 0 for r in mine), default=None),
                   **{k: _med(mine, k) for k in ("first_token_s", "tokens_per_s", "written_s", "first_sound_s", "gap_s",
                                                 "dead_s", "audio_s", "audio_end_s", "tts_median_s")}}
+    if set(out) != set(WAYS):
+        return out  # one way only: its numbers, no bars (they are new against old)
     old, new = out["old"], out["new"]
     worse = (lambda a, b: None if a is None or b is None else round(b - a, 3))
     out["new_minus_old"] = {k: worse(old[k], new[k]) for k in ("first_sound_s", "dead_s", "tokens_per_s", "written_s")}
@@ -212,15 +215,19 @@ def judge(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 def report(out: dict[str, Any]) -> str:
     j = out["judged"]
-    lines = [f"### Gaps between her sentences: {out['model']}, {out['voice']}, old and new in turn ({out['label'] or 'one pass'})",
+    ways = [w for w in WAYS if w in j]
+    lines = [f"### Gaps between her sentences: {out['model']}, {out['voice']}, {' and '.join(ways)}{' in turn' if len(ways) > 1 else ''} "
+             f"({out['label'] or 'one pass'})",
              "", "| way | Talks | sentences | Talks with a gap over 0.1 s | worst gap (s) | gaps per Talk (s) | first token (s) | "
              "model tokens/s | written (s) | first sound (s) | dead time (s) | her audio (s) | one sentence made (s) |",
              "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
-    for w in WAYS:
+    for w in ways:
         s = j[w]
         lines.append(f"| {w} | {s['talks']} | {s['sentences']} | {s['talks_with_gap']} | {s['gap_worst_s']} | {s['gap_s']} | "
                      f"{s['first_token_s']} | {s['tokens_per_s']} | {s['written_s']} | {s['first_sound_s']} | {s['dead_s']} | "
                      f"{s['audio_s']} | {s['tts_median_s']} |")
+    if "new_minus_old" not in j:
+        return "\n".join(lines + ["", "One way only (as shipped): no bars. Not measured: his ears, the hops, the Watch's playback."])
     d = j["new_minus_old"]
     lines += ["", f"Medians; new minus old: first sound {d['first_sound_s']} s, dead time {d['dead_s']} s, model "
               f"{d['tokens_per_s']} tokens/s, written {d['written_s']} s.",
@@ -234,6 +241,8 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--model", default="gemma3:4b")
     parser.add_argument("--num-ctx", type=int, default=4096)
     parser.add_argument("--rounds", type=int, default=8, help="rounds of 6 Talks; 8 rounds: 24 Talks each way")
+    parser.add_argument("--ways", choices=("both", "old"), default="both",
+                        help="old: every Talk as shipped (the fast-mind bake-off); both: old and new in turn")
     parser.add_argument("--label", default="")
     parser.add_argument("--summary")
     parser.add_argument("--json")
@@ -248,7 +257,7 @@ def main(argv: Optional[list[str]] = None) -> int:
                       num_ctx=args.num_ctx, keep_alive="-1", clock=lambda: clock[0])
     mind.num_thread = physical_cores()
     mind._warm_now(threading.Event(), lambda _line: None)
-    rows = run(voice, mind, clock, args.rounds)
+    rows = run(voice, mind, clock, args.rounds, WAYS if args.ways == "both" else ("old",))
     out = {"model": args.model, "voice": "Kokoro " + ("PyTorch" if kokoro_torch_installed() else "ONNX"),
            "label": args.label, "threads": mind.num_thread, "rows": rows}
     out["judged"] = judge(rows)

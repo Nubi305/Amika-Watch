@@ -689,6 +689,13 @@ Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["a5fab8da:L258 agent","a5fab8da:L263 agent","a5fab8da:L264 tool","a5fab8da:L267 agent"],"by":["claude-code"]} -->
 
+## D-248 Called-off plans carry the day he said them in her recall
+memory.recall line(): a 'He said' fact with no event day, said before today, that calls off a plan (out of, can't, cancelled, no longer...) reads 'He told you on Wed: "..."'. Persona adds: 'What he told you before, you already know: say it as something you know, never as news you are just hearing.' Rejected: a day on every life fact (pushed the ankle fact out of her recall budget in a local replay of week seed 2).
+
+**Superseded 2026-12-04:** Round 2 removed the persona line; it changed every prompt; replaced by D-253
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":[],"by":["agent"]} -->
+
 ## D-257 day_care: a request for his account of her day is her day said as his
 day_care._ASKS_HIM: a sentence starting 'Tell me about/how' or 'How was/were/did/is the/that' that shares her day's words is cut unless her reply already speaks of her day as hers (_own excludes such requests). Case: follow-up run 47449958319 seed 2 u4 after 'You're back. Good. Tell me about the dango.' (in the lead's run too). Round 4 follow-up 47460074922: that sentence cut, every other reply identical to round 3.
 Why: The brief's bar is 0 real inventions in the follow-up; this was the only one left.
@@ -705,3 +712,21 @@ Rejected: not stated.
 **Retired 2026-12-05:** Duplicate of D-258 (the librarian filed the same decision from the session summary).
 
 <!-- librarian {"since":"2026-12-05","evidence":["3ac173c4:L1364 agent","3ac173c4:L1360 tool","3ac173c4:L1412 agent"],"by":["claude-code"]} -->
+
+## D-264 While the Opus weekly limit holds, stopped and new worker sessions run on Fable
+Decision: the agent restarted all stopped work as -b branches on Fable (listed in docs/briefs/CONTINUATIONS.md) and started 15 Fable sessions, tagged fable, instead of Opus. This is a temporary departure from R-007 (use the Opus model) while the account's weekly usage limit holds.
+Why: the weekly usage limit stops Opus sessions until Dec 5 01:00 UTC (F-tools-44); the agent's note: 'Weekly usage limit stops Opus sessions until Dec 5 01:00 UTC; Fable 5.2 works.'
+Rejected: not stated.
+
+**Retired 2026-12-05:** Ended. The weekly limit reset on Dec 5 01:00 UTC (F-tools-44), and worker sessions run on Opus again (R-007).
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent","person"]} -->
+
+## D-267 Bridge listen-ahead hold lives in streaming.py; the provisional flag goes to the client only if it takes it
+Decision: the provisional hold is in amika-watch-bridge/bridge/streaming.py (Hold class, POST /talk/confirm, release on a new turn or Stop). The `provisional` keyword is passed to client.talk_stream only when its signature has that parameter (inspect.signature), so openamika_live.py is not changed.
+Why: the brief (docs/briefs/listen-ahead.md) names streaming.py and the Bridge's Talk route as the agent's files; the lead's answer on openamika_live.py was not given (asked at L1012).
+Rejected: editing openamika_live.py talk_stream and _message now, before the lead answers.
+
+**Superseded 2026-12-05:** The lead approved the openamika_live.py change (L1898), so the provisional keyword now goes to talk_stream and _message
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["f42112dc:L1012 agent","f42112dc:L1222 agent","f42112dc:L1248 agent","f42112dc:L1253 agent"],"by":["claude-code"]} -->

@@ -82,8 +82,10 @@ def join_calls(data: dict[str, Any], found: list[dict[str, Any]]) -> Optional[st
 
 
 def _label(r: dict[str, Any]) -> str:
-    """As first_sound.label: the tail (when rounds took them in turn), the way, and the start of a way "next"."""
-    return " ".join(x for x in (r.get("tail"), r["way"], r.get("start") if r["way"] == "next" else None) if x)
+    """As first_sound.label: the tail (when rounds took them in turn), listen-ahead's old or new (when rounds took them
+    in blocks), the way, and the start of a way "next"."""
+    return " ".join(x for x in (r.get("tail"), r.get("listen") if "block" in r else None, r["way"],
+                                r.get("start") if r["way"] == "next" else None) if x)
 
 
 def report_first_sound(rows: list[dict[str, Any]]) -> str:

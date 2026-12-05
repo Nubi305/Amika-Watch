@@ -231,3 +231,38 @@ Full `tests` run from a copy of amika_brain in the scratchpad gave 15 failed, 10
 After a test run of the amika-brain suite (from the scratchpad copy, run from /home/user/Amika-Watch/amika-brain), an untracked file `amika-brain/memory.sqlite3` appeared (created 02:00:26 UTC, owned by root). It was not in the repo; it was removed with rm. Check `git status --short` for it after any test run.
 
 <!-- librarian {"since":"2026-12-05","evidence":["3ac173c4:L1396 agent","3ac173c4:L1397 tool","3ac173c4:L1401 agent"],"by":["claude-code"]} -->
+
+## F-build-49 M2 Swift app targets cannot be compiled on this Linux PC
+The Watch and Phone app targets for M2 were written and only checked by parsing and type-checking view models; no Xcode is on this PC, so they are NOT compiled. The first real compile is docs/BUILD_ON_MAC.md (swift test, xcodegen, xcodebuild test for both schemes) on the user's Mac. Tested here at M2: AmikaCore 71 swift tests, Bridge 70 pytest (including /audio and both vision routes). Main is recorded as 753e18a (last fully tested) in that session.
+
+<!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-build-50 Kokoro is not installed on this PC, so pause-set clips cannot be made here
+`ModuleNotFoundError: No module named 'kokoro_onnx'` from amika-watch-bridge/.venv/bin/python -c 'import kokoro_onnx, faster_whisper'; no ~/.cache/kokoro* or ~/.cache/huggingface. amika_brain/voice.py load_kokoro() needs the kokoro package (PyTorch) or amika_brain/onnx_voice.py's model files. So the pause set's Kokoro clips and any ears measurement must run on the Intel job or the user's Mac; not measured here.
+
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1414 tool","f42112dc:L1416 agent"],"by":["claude-code"]} -->
+
+## F-build-51 A defaulted request field is dumped as its default and breaks test_contract; use exclude_if
+Adding `provisional: bool = False` to AudioRequest made tests/test_contract.py::test_request_fixtures_are_what_the_bridge_accepts fail: Left contains 1 more item: {'provisional': False} (unverified) (the fixture lacks the key). Worked: `provisional: bool = Field(default=False, exclude_if=lambda v: not v)` in amika-watch-bridge/bridge/schemas.py (pydantic 2.14.4); the fixture audio_request_provisional.json has the key when true, and tests/test_contract.py passed (36 passed).
+
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1268 tool","f42112dc:L1293 agent","f42112dc:L1306 tool"]} -->
+
+## F-build-52 Voice deps for pause_set and first_sound install on Python 3.12, not 3.13
+`python tools/pause_set.py make DIR` with the system Python fails with `ModuleNotFoundError: No module named 'huggingface_hub'` (from _stock_voice). Installing amika-brain's voice set in a new venv on the Python 3.13 here fails: `ERROR: No matching distribution found for misaki==0.9.4`. What worked: python3.12 -m venv <scratchpad>/vvenv (unverified), then `pip install -r requirements.txt -r requirements-voice-intel.txt` in amika-brain/; the venv then imports onnxruntime and faster_whisper. The pause set (224 Talks) made in 4 min 31 s.
+
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1532 tool","f42112dc:L1539 tool","f42112dc:L1549 agent","f42112dc:L1550 tool","f42112dc:L1553 tool"],"by":["claude-code"]} -->
+
+## F-build-53 test_pause_set recursion: monkeypatch lambda called the patched name
+In tests/test_pause_set.py, monkeypatch.setattr(pause_set, "talks", lambda: pause_set.talks()[:2] + ...) (unverified) recursed forever: RecursionError. Fix: capture `every = pause_set.talks()` before patching, then patch with `lambda: few`. 5 tests pass.
+
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1502 agent","f42112dc:L1503 tool"],"by":["claude-code"]} -->
+
+## F-build-54 Swift pause-set replay works with PAUSE_SET_DIR on this PC
+cd AmikaCore && PAUSE_SET_DIR=DIR /opt/swift/usr/bin/swift test --filter PauseSetReplay (unverified) ran 2 tests in about 0.5 s and wrote DIR/swift.json (after a pause set was made with the 3.12 voice venv). Verifies the earlier unverified command.
+
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1557 agent","f42112dc:L1558 tool"],"by":["claude-code"]} -->
+
+## F-build-55 seam_routes test fails when the Swift client calls a door the Talk-path list lacks
+Bridge pytest in check_all: `AssertionError: not covered: {'talk/confirm'}` in tests/test_seam_routes.py::test_the_talk_doors_the_iphone_uses_are_the_ones_the_talk_path_tests_cover (1 failed, 3598 passed, 19 skipped). Fix: talk/confirm joins talk/stop in the set of doors that start no turn; test_seam_routes.py and test_listen_ahead.py then pass (7 tests).
+
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1603 tool","f42112dc:L1608 agent","f42112dc:L1609 tool"],"by":["claude-code"]} -->

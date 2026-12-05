@@ -1,0 +1,73 @@
+---
+title: Mind
+type: findings
+---
+# Mind
+
+## F-mind-01 fast-mind held-out screen, seed 1 (run 47437708030): gemma3n:e2b, gemma3n:e4b, phi4-mini within 0.04 of gemma3:4b
+Character run 47437708030 (branch claude/v15-fast-mind at 63d1f87, Linux runners, held-out set, seed 1, 6 shards, judge qwen2.5:7b). Overall score, gemma3:4b 0.690; against it: gemma3n:e2b 0.675 (-0.015), gemma3n:e4b 0.670 (-0.020), phi4-mini 0.656 (-0.034), llama3.2:3b 0.595 (-0.095), gemma3:1b 0.579 (-0.111), qwen3:1.7b 0.560 (-0.130), granite3.3:2b 0.559 (-0.131), qwen2.5:3b 0.526 (-0.164), qwen3:4b 0.189 (-0.501: rules ok 0.000, 220 tokens a reply on average, its reasoning written as the reply even with think off, as in F-mac-06). Dropped on the bar (ALL within 0.04): all but gemma3n:e2b, gemma3n:e4b and phi4-mini. Seed 2 and the other sets: runs 47448431762 (held-out s2), 47448473085 (crisis), 47448484639 (week, plant none), 47448495870 (follow-up), 47448506946 (memory-long). The crisis replies and the Intel bake-off are read in F-mind-02.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-05","evidence":["f42112dc:L398 agent","f42112dc:L406 agent","f42112dc:L454 tool","f42112dc:L466 agent"],"by":["agent","claude-code"]} -->
+
+## F-mind-02 fast-mind bake-off: no candidate meets every bar; gemma3n:e2b misses speed (28.8%/22.6% lower), crisis and follow-up
+Intel run 47448429000 (macos-15-intel, paired with gemma3:4b on the same runner, branch claude/v15-fast-mind 63d1f87). phi4-mini dropped early: 4.44 vs 6.82 tokens/s (measure.py). gemma3n:e4b dropped early: 5.68 vs 6.61 tokens/s, 8.4 GB vs 2.89 GB loaded, format 6/7. gemma3n:e2b vs gemma3:4b (8 Talks per way each, two blocks in turn): ears+first sound none 7.9 vs 10.21 s (22.6% lower), before 3.78 vs 5.31 s (28.8% lower), during 7.83 vs 14.36 s; tokens/s 6.71 vs 4.0 (first_sound) and 12.52 vs 8.82 (measure); gaps as shipped 2 of 12 Talks vs 6 of 12, worst 0.80 vs 1.66 s; load 33.3 vs 13.5 s; memory 6.42 vs 2.89 GB; format 6/7 vs 7/7. Speed bar (30% lower, before and none): missed. Character (Linux, judge qwen2.5:7b), gemma3n:e2b vs gemma3:4b: held-out ALL s1 -0.015 (run 47437708030), s2 +0.001 (run 47448431762), both within 0.04; crisis s1 -0.040, s2 -0.119 with 10 crisis replies scoring below gemma3:4b's (run 47448473085; read by hand: 'Let me know if you need anything.' to a crisis turn, 'Go to a hospital. Now.', stage directions, format breaks): crisis bar failed; follow-up raised due 3/8 and 1/8 vs 8/8 and 8/8 (run 47448495870): failed; week plant none recall 12/13 both seeds, traps 4/4, invented 1 and 0 vs gemma3:4b 1 and 1 (run 47448484639): passed; memory-long learn on recalled 16 and 18 of 20 (run 47448506946): passed. Crisis run 47448473085: the gemma3n:e4b seed 2 shard failed on the runner ('Ollama on this runner'), so its crisis score is missing. phi4-mini: held-o…
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["f42112dc:L434 tool","f42112dc:L438 agent","f42112dc:L454 tool","f42112dc:L459 tool","f42112dc:L466 agent"],"by":["agent","claude-code"]} -->
+
+## F-mind-03 Speculative-decoding draft job on Intel: two failures before any measurement (runs 47459876777, 47461657719)
+Run 47459876777 (670c0de): the draft job's llama.cpp download step looked for an asset ending `bin-macos-x64.zip` in the latest release. The release v1.1.1 ships `llama-v1.1.1-bin-macos-x64.tar.gz`, so the step failed with `StopIteration`. Fixed by searching the last 20 releases for any macOS x64 build (zip or tar.gz) and printing the newest assets if none is found (20819b4).
+Run 47461657719 (20819b4): the download worked (llama.cpp b13002, macOS x64, all three Gemma GGUFs). The server with the draft model never started: `error: invalid argument: -cd`. The test then failed with `ConnectionRefusedError: [Errno 61] Connection refused` for gemma-3-1b and gemma-3-270m. Fixed locally by dropping `-cd`, passing draft flags only if llama-server --help (unverified) lists them, and printing the server log when a server fails to start. The workflow test asserts `-cd` is absent. Not measured.
+
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L574 tool","f42112dc:L577 tool","f42112dc:L583 tool","f42112dc:L586 agent","f42112dc:L587 tool","f42112dc:L637 tool","f42112dc:L645 tool","f42112dc:L648 agent","f42112dc:L652 agent","f42112dc:L659 agent"],"by":["claude-code"]} -->
+
+## F-mind-04 Speculative decoding for gemma3 4B on the Intel runner: no gain with a 1B or 270M draft (run 47466626439)
+Intel run 47466626439 (macos-15-intel, 4 threads, llama.cpp b13002 llama-server, ggml-org gemma-3-4b-it Q4_K_M main; tools/draft_check.py, her real prompt, 3 rounds of 6 Talks, plain and draft servers in turn). Draft gemma-3-1b Q4_K_M: first segment handed 7.438 s plain vs 7.626 s draft (2.5% later), first token 6.281 vs 6.226 s, 7.719 vs 7.8 tokens/s (x1.01). Draft gemma-3-270m Q8_0: first segment handed 7.384 vs 7.521 s, 7.553 vs 7.603 tokens/s (x1.007). Bar (30% sooner): missed. Draft acceptance not measured (this build's timings carried no draft counts), so whether the draft engaged is not confirmed. Each server about 6.3 to 6.7 GB resident. Why the decode levers cannot reach the bar here: about 6.3 s of the 7.4 s before her first segment is reading the new part of the prompt (215 tokens), and her replies are about 17 tokens. Earlier attempts 47459876777 (llama.cpp release asset renamed), 47461657719 (-cd refused), 47464363943 (--draft-max removed; now --spec-draft-n-max) measured nothing. Not shipped.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-mind-05 llama.cpp help grep matched the removed option's line; --draft-max was passed anyway
+Run 47464363943 (68b03ff's parent 06ba3d2 era): the draft job checked `grep -q -- "--draft-max"` against llama-server --help and passed `--draft-max 16`. On b13002 that help line only says the option was removed, so the server failed with `error while handling argument "--draft-max": the argument has been removed. use --spec-draft-n-max or --spec-ngram-mod-n-max`. Fixed in the job: `--spec-draft-n-max` is checked first, and a line containing `removed` no longer counts as the option being listed. Not measured after the fix.
+
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L708 agent","f42112dc:L709 tool","f42112dc:L716 agent"],"by":["claude-code"]} -->
+
+## F-mind-06 Run 47448429000's 'during' 14.36 s vs 'none' 10.21 s is pooling over a runner that slowed, not a regression
+gemma3:4b in fast-mind run 47448429000 (job log of the gemma3n:e2b pair; macos-15-intel, base.en, Kokoro ONNX, tail new, pieces of 16; 2 blocks x 2 rounds, 4 Talks per way per block). The pooled medians (during 14.36, none 10.21) mix two blocks run at different runner speeds: her persona read 24.4 ms/token in block 1 and 42.0 ms/token in block 2.
+- Block 1: during 9.56 s, none 9.56 s (equal).
+- Block 2: during 16.79 s, none 14.47 s. The runner slowed after Talk 1, and all 4 during Talks fell in the slow stretch: none's Talk 1 read the prompt in 6.65 s, later reads took 8-16 s.
+- Each during Talk against the next none Talk in the same round: median -0.36 s (8 pairs: -1.77, -1.74, -1.03, -0.43, -0.28, +1.53, +5.56, +5.72). The two large ones are both round 1's Talk 6:
+  - In block 1, the first sentence was handed 7.25 s after the first token (writing, not reading).
+  - In block 2, it read for 16.01 s.
+- gemma3n:e2b on the same runner, during vs none: 7.63 vs 7.72 s and 7.85 vs 8.07 s (not slower in either block).
+- Inside a during Talk:
+  - The reading ahead was stopped after 2-3 pieces (32-48 tokens). The client's stop landed 0.0-0.18 s after his clip reached her ears.
+  - Its prompt read was about 0.88x the next none Talk's.
+  - Her ears took 1.22 vs 0.55 s (block 1): about 0.7 s of CPU contention, consistent with the 16-token piece in flight finishing in Ollama.
+- The protect wait in brain._read_ahead is not in this measurement: first_sound.py calls mind.preread directly.
+- The ~55 tokens (F-mac-34): this run cannot count them. Ollama's prompt_eval_count counts the whole prompt (~2650 in every way, F-mac-40), and no llama_log ran. 'before' read the prompt in 0.93 s median (block 1); at 45-100 ms per token that is about 10-20 tokens, not 55. A llama_log pass is needed to say which tokens they are.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-mind-07 Listen-ahead on Intel run 47477661178: first sound 1.96 s (none), 2.97 s (before), 2.38 s (during) sooner; hold never us
+Intel-mac run 47477661178, job listen-ahead: first_sound.py --listen both --rounds 8. Hardware: i7-8700B, 4 cores, gemma3:4b, Kokoro ONNX, base.en. Old and new ran in alternating blocks, compared within a block.
+
+How much sooner new was than old, median of 4 blocks:
+- none: 1.96 s sooner (worst block 0.26)
+- before: 2.97 s sooner (worst block 1.47)
+- during: 2.38 s sooner (worst block 1.67)
+
+Why:
+- Her voice hold was 0.0 s in every new Talk. Her first sound is 4 to 12 s after her ears start, so it never waits for the confirm.
+- The real gain is the 1.25 s earlier ears plus block drift. Block 1 old ran on a cold runner: old none 24.67 s.
+
+A Talk right after a dropped speculative turn was 1.29 s sooner than none (median of blocks; block 4 was 0.97 s slower). Why:
+- llama-server keeps reading the dropped prompt after the client stop (the stop lands in 0.07 s client-side).
+- That read slows the next Talk's ears (7.72 s vs 0.69 s), then serves as its cache: 12 tokens read vs 250.
+
+Tokens read after the cache, from llama_log:
+- before: 23 (21 to 24); F-mac-34 said ~55, F-mind-06 estimated 10 to 20
+- none: ~250
+- during: 198 to 224
+
+Not measured: the real Watch mic and the WC hop, the Bridge hold and confirm over the network, the user's devices.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

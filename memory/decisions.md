@@ -404,7 +404,7 @@ Decision: the lean now-block variants (now-lean, now-lean-noday) stay opt-in and
 Why: the lead's cross-session message asked for exactly that rule: ship only if first word drops and character stays within noise.
 Rejected: shipping the shorter block before it is measured.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["984b05f9:L4979 tool","984b05f9:L5233 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L4979 tool","984b05f9:L5233 agent"],"by":["claude-code","person"]} -->
 
 ## D-079 Lean now block gives the Bridge's line in fewer words
 Decision: the lean form moves the Bridge's time and timezone into the clock line (for example 'Thursday 09:20.'), writes the device as 'On his Watch', shortens the home note and the UNTRUSTED rule, and drops her own day so far in the noday variant. Calendar titles and other text from outside stay as they came.
@@ -1143,7 +1143,7 @@ Decision: The iPhone subscribes to MetricKit (MXMetricManager) and saves each di
 Why: the device-truth brief: "Third-party crash SDKs are out (they send data off the device; check_guards `no_remote_packages_or_analytics` fails the build on Sentry, Crashlytics, Bugsnag)."
 Rejected: a third-party crash SDK (Sentry, Crashlytics, Bugsnag).
 
-<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":[],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","evidence":["57109e68:L27 agent","57109e68:L152 agent","57109e68:L387 agent"],"by":["claude-code"]} -->
 
 ## D-189 Unwired-code scan: Outskirts built from source at a pinned commit, on tags only
 Decision: .github/workflows/unwired.yml builds Outskirts (tiny-earth-moon/outskirts) from source at commit f4f9fbcaa2a4695edf21d6951d9a30df0463b56c (tag 3.32.0) on a macos-15 runner. It runs only from a pushed tag `unwired-*`, so ci.yml (branch pushes only) never starts. The lead allowed at most two tags, `unwired-1` and `unwired-2`, each on a commit of the agent's own branch. Permissions are read-only; no binary or Homebrew tap.
@@ -1356,14 +1356,14 @@ Why the model thread count is physical cores minus one on Intel: 3 is the measur
 Decision: the first-word worker ships the now-tail variant and the first-sentence handover on claude/v15-first-word, merged with the lead's 850715c, check_all exit 0, head 333f371.
 Why: not stated in the transcript beyond the final report. Bars still missed: before 8.2 s against the 5.0 s bar, none 15.5 s against the 11.0 s bar. Reported to the lead as the final first-word report.
 
-<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["01e77706:L812 tool","01e77706:L871 tool","01e77706:L883 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","evidence":["mcp-2026:C1 agent"]} -->
 
 ## D-227 First word: test reading ahead from when her reply is written (`next` way)
 Decision: test starting the reading ahead as soon as her reply is written, not after her voice ends, as a `next` way in amika-brain/tools/first_sound.py (`--ways next`, --start (unverified)). Run it one Intel run at a time, with old and new in turn in one pass. Condition: if her voice gets choppy, the change fails whatever the first-word numbers say.
 Why: the lead's message: 'start the reading ahead as soon as her reply is written, not after her voice ends, so "none" and "he spoke into it" read less.' and 'If her voice gets choppy, that's a fail, whatever the first-word numbers say.'
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["01e77706:L812 tool","01e77706:L878 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L1172 tool","fc50b39d:L1196 agent","fc50b39d:L1202 agent","fc50b39d:L1212 agent"]} -->
 
 ## D-228 Intel first word: thread split not shipped
 Decision: the model-thread and voice-thread split (planned in amika_brain/config.py, hardware.py, onnx_voice.py and ollama_options.py) is not shipped.
@@ -1514,12 +1514,6 @@ Rejected: keeping ViewThatFits with its copy hidden: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["01e77706:L1878 agent","01e77706:L1879 agent","01e77706:L1880 tool","01e77706:L1887 tool","01e77706:L2057 agent"],"by":["claude-code"]} -->
 
-## D-248 DynamicType scrollIntoReach: one main-actor snapshot per check; a vanished row means keep scrolling
-Decision: DynamicTypeUITests scrollIntoReach reads a lazy row's existence and frame in one MainActor.assumeIsolated snapshot. If the row vanishes between checks, the test keeps scrolling rather than failing.
-Why: the test checked the row's existence, then read its position in a second step. The row could vanish in between, which failed the pairBridgeButton test on both tries in run 47437996197.
-
-<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L2093 agent","01e77706:L2118 agent"],"by":["claude-code"]} -->
-
 ## D-249 Bridge clean_spoken follows D-238 for starred spans
 amika-watch-bridge/bridge/emotion.py: **bold** keeps its words; a single *starred* span after a word in the same sentence is said, one at the start, after sentence punctuation or alone is dropped ('*smiles* Hi.' says 'Hi.'). Fixes F-voice-11.
 
@@ -1576,11 +1570,63 @@ Why: F-general-02: the stream spoke '[casualcaring]' where parse_reply read the 
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
-## D-260 Thread Reply field rebuilt on text-size change; Settings DynamicType drags made slow and fail fast
-Decision: ThreadScreen's Reply field (AmikaPhone/Views/DigestWiringViews.swift) is rebuilt when dynamicTypeSize changes (`.id(dynamicTypeSize)`); the wiring test asserts the Reply field's height is unchanged across the audit. In AmikaPhoneUITests/DynamicTypeUITests.swift scroll drags are slow (press 0.05 s, velocity slow, hold 0.2 s), each direction is capped at 64, and a miss fails fast.
-Why: the lead's message: "25 minutes on one failing iteration is most of a run's slack: make the reach fail fast and find why the Pair button isn't reached on the first try." Run 47457820967: the empty Reply field grew from one line to about three during the audit, and every button below it moved 42 pt (AUDIT-EVIDENCE-SHIFT-ALL dy=42).
-Status: the causes are probable, not shown. The lead keeps them probable until the deciding run shows AUDIT-THREAD-REPLY before=after and Pair reach on the first try.
-Renumbered: this decision was D-260; the lead's merge of dae05bc3 renumbered it D-266 (collision).
+## D-260 fast-mind bake-off: voice_gaps runs only the shipped way (`--ways old`)
+Decision: amika-brain/tools/voice_gaps.py (unverified) takes --ways old|both (unverified); the bake-off uses `old` only, so it does not spend half its Talks on the unshipped 'new' way.
+Why: the agent's own reason, before the change: so the bake-off doesn't spend half its Talks on the unshipped way.
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["01e77706:L2198 tool","01e77706:L2202 agent","01e77706:L2220 tool","01e77706:L2246 agent","01e77706:L2251 agent","01e77706:L2262 agent","01e77706:L2266 agent","01e77706:L2310 agent","01e77706:L2318 agent","01e77706:L2357 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","evidence":["f42112dc:L174 agent","f42112dc:L175 agent","f42112dc:L179 agent","f42112dc:L180 tool"]} -->
+
+## D-261 fast-mind bake-off: screen candidates before spending Intel runner time
+Decision: the bake-off drops a candidate early when it fails format or writing speed (`mind_bakeoff.screen`), and pairs each candidate with the baseline gemma3:4b on the same runner. The agent planned to spend scarce Intel time only on survivors.
+Why: the brief says to drop a candidate early when it clearly fails speed or format and say why; Intel runner time is scarce (the macOS runner jam, R-011).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["f42112dc:L191 agent","f42112dc:L209 agent","f42112dc:L245 agent"]} -->
+
+## D-262 fast-mind fallback: speculative decoding for gemma3:4b through llama-server, with a draft model, as an Intel job
+Decision: when no candidate meets every bar, the next try is speculative decoding: gemma3:4b keeps the answers and a small draft model (gemma-3-1b, gemma-3-270m) guesses ahead, run through llama.cpp's server. Tested by amika-brain/tools/draft_check.py (plain server and draft server, Talk by Talk in turn; bar: her first sentence handed to her voice 30% sooner) in a `draft` job of intel-mac.yml, dispatched with inputs[draft]=true. Result (run 47466626439, llama.cpp b13002, 4 threads): first segment handed 7.438 s plain vs 7.626 s with gemma-3-1b (2.5% later); 7.384 s plain vs 7.521 s with gemma-3-270m. Bar missed for both; draft acceptance not measured. Earlier attempts 47459876777, 47461657719 and 47464363943 measured nothing (F-mind-03). Not shipped; see F-mind-04.
+Why: no candidate meets every bar (F-mind-02); the brief's fallback is speculative decoding.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["f42112dc:L506 agent","f42112dc:L516 agent","f42112dc:L549 agent","f42112dc:L550 tool","f42112dc:L636 agent","f42112dc:L645 tool","f42112dc:L652 agent","f42112dc:L738 tool","f42112dc:L763 agent","f42112dc:L742 agent"],"by":["claude-code"]} -->
+
+## D-263 fast-mind: nothing ships; gemma3:4b stays the Intel tier's model
+Decision: no free model replaces gemma3:4b on the Intel tier. gemma3:4b stays the model (D-030, D-024 unchanged); the fast-mind brief's speed bar is not met by any candidate, and speculative decoding is not shipped.
+Why: gemma3n:e2b was the only candidate near the speed bar (28.8% and 22.6% lower) and it failed the crisis screen (run 47448473085) and follow-up (run 47448495870: 3 and 1 of 8). Speculative decoding gave no speed-up (run 47466626439).
+Rejected: gemma3n:e2b (failed crisis and follow-up, and missed speed); speculative decoding with gemma-3-1b or gemma-3-270m (no gain, bar missed).
+
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L752 agent","f42112dc:L763 agent"],"by":["claude-code"]} -->
+
+## D-265 DynamicType scrollIntoReach: one main-actor snapshot per check; a vanished row means keep scrolling
+Decision: DynamicTypeUITests scrollIntoReach reads a lazy row's existence and frame in one MainActor.assumeIsolated snapshot. If the row vanishes between checks, the test keeps scrolling rather than failing.
+Why: the test checked the row's existence, then read its position in a second step. The row could vanish in between, which failed the pairBridgeButton test on both tries in run 47437996197.
+
+<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L2093 agent","01e77706:L2118 agent"],"by":["claude-code"]} -->
+
+## D-266 Thread Reply field rebuilt on text-size change; Settings DynamicType drags made slow and fail fast
+Decision: ThreadScreen's Reply field (AmikaPhone/Views/DigestWiringViews.swift) is rebuilt when dynamicTypeSize changes (`.id(dynamicTypeSize)`); the wiring test asserts the Reply field's height is unchanged across the audit. In AmikaPhoneUITests/DynamicTypeUITests.swift scroll drags are slow (press 0.05 s, velocity slow, hold 0.2 s), each direction is capped at 64, and a miss fails fast.
+Why: the lead's message: "25 minutes on one failing iteration is most of a run's slack: make the reach fail fast and find why the Pair button isn't reached on the first try." Run 47457820967: the empty Reply field grew from one line to about three during the audit, and every button below it moved 42 pt (AUDIT-EVIDENCE-SHIFT-ALL dy=42).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L2166 agent","01e77706:L2198 tool","01e77706:L2202 agent","01e77706:L2220 tool","01e77706:L2246 agent","01e77706:L2251 agent","01e77706:L2262 agent","01e77706:L2266 agent","01e77706:L2310 agent"],"by":["claude-code"]} -->
+
+## D-270 listen-ahead design: provisional end on the iPhone, Bridge holds until /talk/confirm, drop via the Stop path
+Decision: speculative end of turn (docs/briefs/listen-ahead.md). AmikaCore: VoiceActivity.pauseToGuess at 0.5 s fires once per pause; SpeculativeTurn state machine (guess, voice again, final chunk -> start, drop, confirm, sendWhole), 11 swift tests; HeldTalk and confirmTalk (POST /talk/confirm) in StreamEvents.swift. At the guess the iPhone POSTs the clip so far to /audio/stream with provisional: true. The Bridge (streaming.py) holds transcript, text, sentence, protect and chat_history writes until POST /talk/confirm. The iPhone sends on the final chunk when no voice came since the guess. 'He went on': the iPhone closes the held stream through the Stop path (the Watch is not told); the next guess carries the whole clip. Brain 'no trace': provisional message -> recall(mark=False), marking at protect; cut note and window restored on a drop. The Watch is unchanged: 1.5 s + 0.3 s stays the confirmed end.
+Why: the first sound waits 1.8 s after his last word (docs/briefs/listen-ahead.md).
+Status (2026-12-05): pushed to claude/v15-fast-mind at 2820801 (check_all ALL PASSED, L2006). Measured on the pause set (F-voice-13) and on the Intel runner (F-mind-07, run 47477661178): ears 0.544 s after his last word vs 1.836 s; 0 early; first sound 1.96 to 2.97 s sooner than old. Not measured: the real Watch microphone, the WatchConnectivity hop, the network hold and confirm, the user's devices.
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["f42112dc:L1389 agent","f42112dc:L1405 agent","f42112dc:L1458 agent","f42112dc:L1463 tool","f42112dc:L2015 tool","f42112dc:L2058 tool","f42112dc:L2066 tool","f42112dc:L2070 tool","f42112dc:L2128 agent","f42112dc:L2162 tool"],"by":["agent","claude-code"]} -->
+
+## D-268 Pause-set judge counts the Watch's own 1.5 s cut-offs apart from listen-ahead's early starts
+Decision: the judge reports Talks that the Watch's own 1.5 s end cuts inside his pause (old and new alike) as their own row, not as listen-ahead early starts; the early bar (0) counts only listen-ahead's own early starts.
+Why: the first judge run reported 2 early Talks, mid-17-am_michael and mid-23-am_michael; in both the Watch's 1.5 s end came inside his pause, which the old rule also does. Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1569 tool","f42112dc:L1576 agent","f42112dc:L1584 agent","f42112dc:L1590 tool","f42112dc:L1599 tool"],"by":["claude-code"]} -->
+
+## D-269 Listen-ahead: the Bridge tells her brain a turn is provisional; a dropped turn re-queues her read-ahead; the crisis scre
+Decision: openamika_live.py passes `provisional` to talk_stream and _message, so her brain knows the turn is provisional. In amika-brain's brain.py, a provisional turn dropped before protect restores the cut note and window, and `_preread_later` keeps `_preread_context` so the next idle read-ahead still starts. The crisis screen starts at once on a provisional turn, and its care rides on the confirmed turn.
+Why: the lead's two musts on the listen-ahead design: 'The crisis screen still runs on the provisional turn, at once.' and 'A dropped turn must not leave her reading ahead stopped for good: the next idle read-ahead still starts.' The lead also approved the openamika_live change (L1898).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1864 tool","f42112dc:L1898 agent","f42112dc:L1899 agent","f42112dc:L1942 agent","f42112dc:L1963 tool","f42112dc:L1968 tool"],"by":["claude-code"]} -->

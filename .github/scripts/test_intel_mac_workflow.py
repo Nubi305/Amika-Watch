@@ -30,11 +30,14 @@ def test_one_intel_runner_free_models_and_no_torch():
     # The main job; the first-word measurement (first_word: true), the crisis-guard measurement (crisis: true), her
     # tone alone (her_tone: true) and the barge-in check alone (barge_in: true), each a job of its own that runs only
     # when asked; first_word, her_tone and barge_in each skip the main job.
-    assert list(jobs) == ["intel-mac", "first-word", "crisis-guard", "her-tone", "barge-in", "voice-gaps"]
-    assert all(job["runs-on"] == "macos-15-intel" for job in jobs.values())
+    assert list(jobs) == ["intel-mac", "first-word", "crisis-guard", "her-tone", "barge-in", "voice-gaps", "fast-mind-plan",
+                          "fast-mind", "draft", "pause-set", "listen-ahead"]
+    # every job on the Intel runner but the fast-mind plan, which only reads its input, and the pause set (Linux)
+    assert all(job["runs-on"] == "macos-15-intel" for name, job in jobs.items() if name not in ("fast-mind-plan", "pause-set"))
+    assert jobs["fast-mind-plan"]["runs-on"].startswith("ubuntu") and "steps" in jobs["fast-mind-plan"]
     assert jobs["crisis-guard"]["if"] == "inputs.crisis"
     # nightly (no inputs) the main job runs and none of first-word, her-tone or barge-in does
-    assert jobs["intel-mac"]["if"] == "${{ !inputs.first_word && !inputs.her_tone && !inputs.barge_in && !inputs.voice_gaps }}"
+    assert jobs["intel-mac"]["if"] == "${{ !inputs.first_word && !inputs.her_tone && !inputs.barge_in && !inputs.voice_gaps && !inputs.fast_mind && !inputs.draft && !inputs.listen_ahead }}"
     assert jobs["first-word"]["if"] == "inputs.first_word"
     assert jobs["her-tone"]["if"] == "inputs.her_tone"
     assert "ollama" not in str(jobs["her-tone"]).lower()  # Kokoro alone
@@ -99,3 +102,71 @@ def test_the_barge_in_job_cuts_eight_talks_on_her_model_as_setup_mac_runs_it_and
     assert "OLLAMA_NUM_PARALLEL=1" in serve and "OLLAMA_CONTEXT_LENGTH=4096" in serve and "gemma3:4b" in serve
     barge = load()["on"]["workflow_dispatch"]["inputs"]["barge_in"]
     assert barge["type"] == "boolean" and barge["default"] is False
+
+
+def _plan(models: str) -> list:
+    import json
+    import os
+    import subprocess
+    import sys
+    script = load()["jobs"]["fast-mind-plan"]["steps"][0]["run"]
+    body = script.split("<<'PY' >> \"$GITHUB_OUTPUT\"\n", 1)[1].rsplit("PY", 1)[0]
+    body = "\n".join(line[len("          "):] if line.startswith("          ") else line for line in body.splitlines())
+    done = subprocess.run([sys.executable, "-c", body], capture_output=True, text=True, env={**os.environ, "MODELS": models})
+    return json.loads(done.stdout.split("=", 1)[1]) if done.returncode == 0 else []
+
+
+def test_the_fast_mind_job_pairs_each_candidate_with_the_first_model_on_one_runner():
+    assert _plan("gemma3:4b,gemma3n:e2b, qwen2.5:3b") == [
+        {"base": "gemma3:4b", "cand": "gemma3n:e2b", "slug": "gemma3n-e2b"},
+        {"base": "gemma3:4b", "cand": "qwen2.5:3b", "slug": "qwen2-5-3b"}]
+    for bad in ("gemma3:4b", "gemma3:4b,$(id)", "gemma3:4b,a b", "gemma3:4b,gemma3:4b"):
+        assert _plan(bad) == [], bad
+    jobs = load()["jobs"]
+    job = jobs["fast-mind"]
+    assert jobs["fast-mind-plan"]["if"] == "inputs.fast_mind" and job["needs"] == "fast-mind-plan"
+    assert job["strategy"]["max-parallel"] <= 2 and job["strategy"]["fail-fast"] is False  # macOS runners are scarce
+    assert job["env"]["BASE"] == "${{ matrix.pair.base }}" and job["env"]["CAND"] == "${{ matrix.pair.cand }}"
+    body = str(job["steps"])
+    assert "${{ inputs" not in body and "${{ matrix" not in body.replace("${{ matrix.pair.slug }}", "")  # models via env only
+    assert "OLLAMA_NUM_PARALLEL=1 OLLAMA_KEEP_ALIVE=-1 OLLAMA_CONTEXT_LENGTH=4096" in body  # as setup-mac.sh on Intel
+    assert "--ways old" in body and "tools/first_sound.py" in body and "--no-speech" in body and "--screen" in body
+    assert "--rounds 2" in body and 'order="$BASE $CAND"' in body  # two blocks each, the order flipped
+    long = [s for s in job["steps"] if "first_sound.py" in str(s.get("run", ""))][0]
+    assert long["if"] == "steps.screen.outputs.go == 'yes'" and long["timeout-minutes"] < job["timeout-minutes"]
+    fast = load()["on"]["workflow_dispatch"]["inputs"]["fast_mind"]
+    assert fast["type"] == "boolean" and fast["default"] is False
+
+
+def test_the_draft_job_times_gemma3_4b_plain_and_with_each_free_draft_on_one_runner():
+    job = load()["jobs"]["draft"]
+    assert job["if"] == "inputs.draft" and job["runs-on"] == "macos-15-intel"
+    body = str(job["steps"])
+    assert " -cd " not in body and "--threads-draft" in body and "--spec-draft-n-max 16" in body  # run 47461657719: b13002 refused -cd
+    assert "tools/draft_check.py" in body and "-md \"$draft\"" in body and "--port 8081" in body and "--port 8082" in body
+    assert "ggml-org/gemma-3-4b-it-GGUF" in body and "gemma-3-1b-it-GGUF" in body and "gemma-3-270m-it-GGUF" in body
+    assert "${{ inputs" not in body and "secrets." not in body  # R-001: free models; github.token reads a public release
+    run = [s for s in job["steps"] if "draft_check.py" in str(s.get("run", ""))][0]
+    assert run["timeout-minutes"] < job["timeout-minutes"]
+    draft = load()["on"]["workflow_dispatch"]["inputs"]["draft"]
+    assert draft["type"] == "boolean" and draft["default"] is False
+
+
+def test_the_listen_ahead_jobs_judge_the_pause_set_on_linux_and_first_sound_old_and_new_on_one_intel_runner():
+    jobs = load()["jobs"]
+    pause, listen = jobs["pause-set"], jobs["listen-ahead"]
+    assert pause["if"] == listen["if"] == "inputs.listen_ahead"
+    assert pause["runs-on"].startswith("ubuntu") and pause["container"].startswith("swift:")  # no macOS runner for it
+    body = str(pause["steps"])
+    assert "tools/pause_set.py make" in body and "PAUSE_SET_DIR=" in body and "--filter PauseSetReplay" in body
+    assert "tools/pause_set.py judge" in body and "--ear base.en" in body and "requirements-voice-intel.txt" in body
+    assert listen["runs-on"] == "macos-15-intel"
+    body = str(listen["steps"])
+    assert "--listen both" in body and "--rounds 8" in body and "tools/first_sound.py" in body
+    assert "OLLAMA_NUM_PARALLEL=1 OLLAMA_KEEP_ALIVE=-1 OLLAMA_CONTEXT_LENGTH=4096 OLLAMA_DEBUG=1" in body
+    assert "tools/llama_log.py" in body and "--first-sound" in body  # the tokens each Talk read after the cache
+    assert "${{ inputs" not in body and "secrets." not in body
+    run = [s for s in listen["steps"] if "first_sound.py" in str(s.get("run", ""))][0]
+    assert run["timeout-minutes"] < listen["timeout-minutes"]
+    flag = load()["on"]["workflow_dispatch"]["inputs"]["listen_ahead"]
+    assert flag["type"] == "boolean" and flag["default"] is False

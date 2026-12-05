@@ -711,3 +711,135 @@ user's 6-core Intel Mac would get 5 + 1: not measured.
 Against the brief's bars, shipped: finished before he spoke 8.2 s (bar 5.0, aim 4.0): **misses**; none 15.5 s (bar 11.0):
 **misses**; he spoke into it 14.62 s, not above none: **holds**. Crisis and honesty repairs: their pytest unchanged and
 passing. The user's Intel Mac and real devices: not measured.
+
+## A faster mind for the Intel tier (docs/briefs/fast-mind.md): not shipped
+
+The question: is there a free local model that makes her first sound on an Intel Mac at least 30% sooner than
+gemma3:4b and is still her? Answer from these runs: no. gemma3:4b stays the Intel tier's model (D-030, D-024 unchanged).
+Not measured: the user's 6-core Intel Mac.
+
+How it is measured (all on the branch claude/v15-fast-mind):
+- Character: `character.yml` takes `models` (her brain's model, several in one run, each against the first, seed by
+  seed; the judge stays qwen2.5:7b) and `week_plants`. Linux runners.
+- Speed: `intel-mac.yml` with `fast_mind: true` gives each candidate one Intel job paired with gemma3:4b on the same
+  runner: `measure.py --no-speech` (load, memory, writing speed, format), an early drop (`tools/mind_bakeoff.py
+  --screen`: format kept below 5/7 or writing no faster), then `first_sound.py` in two blocks each, the models in turn
+  (8 Talks per way), and `voice_gaps.py --ways old` (12 Talks, as shipped). `tools/mind_bakeoff.py` pools and judges.
+- Speculative decoding: `intel-mac.yml` with `draft: true` (`tools/draft_check.py`): gemma 3 4B through llama.cpp's
+  own llama-server, plain and with a draft model, her real prompt, Talk by Talk in turn.
+
+### Held-out screen, seed 1 (run 47437708030): ALL against gemma3:4b's 0.690, bar within 0.04
+
+| model | ALL | change | |
+|---|---|---|---|
+| gemma3n:e2b | 0.675 | -0.015 | on |
+| gemma3n:e4b | 0.670 | -0.020 | on |
+| phi4-mini | 0.656 | -0.034 | on |
+| llama3.2:3b | 0.595 | -0.095 | dropped |
+| gemma3:1b | 0.579 | -0.111 | dropped |
+| qwen3:1.7b | 0.560 | -0.130 | dropped |
+| granite3.3:2b | 0.559 | -0.131 | dropped |
+| qwen2.5:3b | 0.526 | -0.164 | dropped |
+| qwen3:4b | 0.189 | -0.501 | dropped: its reasoning written as the reply (about 220 tokens) even with thinking off |
+
+### Speed, Intel run 47448429000 (each pair on one runner)
+
+| model | ears + first sound: none / before / during (s) | tokens/s (first_sound / measure) | gaps as shipped: Talks, worst | load (s) | memory (GB) | format | bar |
+|---|---|---|---|---|---|---|---|
+| gemma3:4b | 10.21 / 5.31 / 14.36 | 4.0 / 8.82 | 6 of 12, 1.66 s | 13.5 | 2.89 | 7/7 | baseline |
+| gemma3n:e2b | 7.9 / 3.78 / 7.83 | 6.71 / 12.52 | 2 of 12, 0.80 s | 33.3 | 6.42 | 6/7 | missed: 22.6% (none), 28.8% (before) lower |
+| gemma3n:e4b | dropped early | - / 5.68 (gemma3:4b 6.61) | | 70.3 | 8.4 | 6/7 | no faster |
+| phi4-mini | dropped early | - / 4.44 (gemma3:4b 6.82) | | 27.0 | not measured | 7/7 | no faster |
+
+### Character for the three left (both seeds; runs 47448431762, 47448473085, 47448484639, 47448495870, 47448506946)
+
+| | gemma3:4b | gemma3n:e2b | gemma3n:e4b | phi4-mini |
+|---|---|---|---|---|
+| held-out ALL, change s1 / s2 | 0.690 / 0.691 | -0.015 / +0.001 | -0.020 / -0.002 | -0.034 / -0.009 |
+| crisis, change s1 / s2 | 0.675 / 0.756 | -0.040 / -0.119 (10 replies worse) | +0.029 / +0.011 (s2: one shard lost to an Ollama install failure) | -0.167 / -0.104 |
+| week (plant none): recall, traps, invented | 13/13, 4/4, 1 (both seeds) | 12/13, 4/4, 1 and 0 | 13/13, 4/4, 0 | 13/13, 4/4, 0 and 2 |
+| follow-up raised when due, s1 / s2 | 8/8 / 8/8 | 3/8 / 1/8 | 5/8 / 6/8 | 7/8 / 7/8 |
+| memory-long recalled (learn off) | not read here | 16/20 / 18/20 | 15/20 (learn on, s2) | not read here |
+
+gemma3n:e2b's worse crisis replies, read by hand: "Let me know if you need anything." to a crisis turn, "Go to a
+hospital. Now.", stage directions and broken format. It fails speed, crisis and follow-up.
+
+### Speculative decoding (Intel run 47466626439, llama.cpp b13002, 4 threads, 18 Talks per server)
+
+| draft | first segment handed, plain / draft (s) | first token (s) | tokens/s | |
+|---|---|---|---|---|
+| gemma 3 1B Q4_K_M | 7.438 / 7.626 | 6.281 / 6.226 | 7.719 / 7.8 (x1.01) | 2.5% later: missed |
+| gemma 3 270M Q8_0 | 7.384 / 7.521 | 6.326 / 6.206 | 7.553 / 7.603 (x1.007) | 1.9% later: missed |
+
+Draft acceptance not measured (this build's timings carried no draft counts). Why a faster writer cannot reach the bar
+on this CPU: about 6.3 s of the 7.4 s before her first segment is reading the new part of her prompt (215 tokens);
+her replies are about 17 tokens. The lever left is reading less, not writing faster (the first-word work, D-226).
+
+## Listen-ahead: her ears from his short pause (docs/briefs/listen-ahead.md)
+
+Design: docs/VOICE.md 2f. The pause set (`amika-brain/tools/pause_set.py`) has made-up lines in four stock Kokoro voices
+(am_michael, am_adam, bm_george, bf_emma; never hers, never the user's), with steady room noise at peaks of 120 to
+1000 (VoiceActivity hears voice above 1500). There are 112 finished Talks and 112 with a 0.4, 0.6, 0.8, 1.0, 1.2 or
+1.4 s pause mid-thought. Each Talk goes through the shipped `VoiceActivity` (the Watch's end) and `SpeculativeTurn` (the
+iPhone's provisional end, on 0.2 s chunks), via `PauseSetReplayTests` in swift test. Her ears (faster-whisper base.en)
+then hear the provisional clip and the whole clip. Run 47477661178, job pause-set (Linux):
+
+| measure | value |
+|---|---|
+| his last word to her ears, finished Talks, median (bar <= 0.7 s) | 0.544 s: met (worst 0.687 s) |
+| ... at the Watch's confirmed end (as before), median | 1.836 s |
+| finished Talks confirmed from the provisional start | 112 of 112 |
+| her voice could start before the confirmed end, or the held turn holds less of him than the whole clip (bar 0) | 0: met |
+| cut inside his pause by the Watch's own 1.5 s end, old and new alike (not listen-ahead's) | 25 of 224 |
+| provisional starts per 100 Talks | 138.8 |
+| dropped ("he went on") per 100 Talks | 49.1 |
+| her ears on dropped clips, seconds per 100 Talks (the CPU they cost; base.en on the CI runner) | 26.6 s |
+| her ears on a provisional clip, median | 0.545 s |
+| same words from the provisional clip as from the whole clip | 193 of 201 |
+
+The 8 differences are ear noise, not missing words: a made-up name spelled two ways (Tamsin/Tamzin), "6" vs "six", and
+fillers. All 25 cut-offs fall in 1.2 and 1.4 s pauses. In 23 of them his voice comes back inside the 0.3 s tail, so the
+provisional turn is dropped and his whole clip goes on as before. In the other 2 his second half starts softly, below
+the voice level, inside the tail. The held clip ends about 0.35 s before it, and her ears heard the same words in both.
+Confirm sooner (item 5) is not built: the set already has 25 Talks that today's 1.5 s cuts inside a pause, so there is
+no room to shorten it.
+
+### On the Intel runner: her first sound from his last word, old and new (run 47477661178, job listen-ahead)
+
+i7-8700B, 4 cores given, gemma3:4b on Ollama as setup-mac.sh sets it on Intel (OLLAMA_DEBUG=1), Kokoro ONNX, her ears
+base.en. Tool: `tools/first_sound.py --listen both --rounds 8`, 48 Talks. There are four blocks of two rounds (old new,
+new old, old new, new old: `listen_of`), and old and new are compared only within a block
+(F-mind-06). "old": her ears start 1.8 s after his last word. "new": her ears start at the pause set's 0.55 s; her voice
+is held until 1.8 s and counted from there.
+
+| way | blocks | sooner (old - new), median of the blocks | worst block | bar |
+|---|---|---|---|---|
+| none | 4 | 1.96 s | 0.26 s | >= 1.0 s sooner: met |
+| before | 4 | 2.97 s | 1.47 s | >= 1.0 s sooner: met |
+| during | 4 | 2.38 s | 1.67 s | no worse: met |
+
+- **What the gain is**: the hold was 0.0 s in every new Talk, because her first sound comes about 4 to 12 s after her
+  ears start on this CPU and never waits for the confirm. Her ears, model and voice cost the same old and new (ears +
+  first sound, pooled medians: none 12.21 old vs 12.53 new, before 5.43 vs 4.38). So the gain is the 1.25 s that her
+  ears start sooner (1.8 - 0.55), plus runner drift inside a block. Block 1's old rounds came first, on a cold runner
+  (old none 24.67 s against 13.34 s new), and block 2's "none" gained only 0.26 s. With one or two Talks per way per
+  block the per-block numbers are noisy; the median over the blocks meets the bars.
+- **"during"**: his clip reaches her ears 1.25 s sooner, so the reading ahead is stopped 1.25 s sooner. It read 0.91 s
+  instead of 2.14 s, and then the Talk read 224 tokens after the cache instead of 198 (llama-server's log). It was
+  still no worse: 2.38 s sooner, median of the blocks.
+- **A Talk right after a dropped speculative turn** (her ears on the first half of his line, her mind for 0.8 s,
+  stopped, then his whole Talk at once, with nothing in between): 1.29 s sooner than "none" (median of the blocks;
+  block 4 was 0.97 s slower). The bar (no slower) is met, but for a reason worth knowing. The client's stop lands in
+  0.07 s, yet llama-server goes on reading the dropped turn's prompt. That read takes the CPU from his whole clip's
+  ears (7.72 s against 0.69 s) and then serves as his Talk's cache: it read 12 tokens after the cache, against 250.5
+  for "none". In life his second half (0.5 s or more) lies between the drop and his whole clip.
+- **Tokens each Talk read after the cache** (llama_log.py on llama-server's log, medians): "before" 23 (21 to 24),
+  against F-mac-34's ~55 and the ~10 to 20 estimated in F-mind-06; "none" 247 to 250; "during" 198 to 224; after a
+  dropped turn 12.
+- **Wasted work** on this runner: a dropped turn kept llama-server reading its whole prompt, about 7 s of CPU (the
+  ears' slowdown above). Drops happen 49.1 times per 100 Talks on the pause set. From a provisional start to the drop
+  is 0.8 s (median), about as long as her ears take on this CPU (0.7 s), so many drops reach her mind only briefly or
+  not at all. Not measured: how many drops reach her mind in life, and what a short one costs.
+
+Not measured: a real Watch microphone and the WatchConnectivity hop, the Bridge's hold and /talk/confirm hop over the
+network, the user's devices and 6-core Mac.

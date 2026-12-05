@@ -48,6 +48,6 @@ def test_the_talk_doors_the_iphone_uses_are_the_ones_the_talk_path_tests_cover(c
     """tests/test_seam_talk_paths.py runs every rule through these doors; a door the client gains must join that list."""
     from test_seam_talk_paths import DOORS
 
-    talk_calls = {path for _, path, _ in swift_calls() if path.split("/")[0] in ("talk", "audio")} - {"talk/stop"}  # Stop is not a turn
+    talk_calls = {path for _, path, _ in swift_calls() if path.split("/")[0] in ("talk", "audio")} - {"talk/stop", "talk/confirm"}  # Stop and listen-ahead's confirm start no turn
     covered = {door.values[1].strip("/") for door in DOORS}
     assert talk_calls and talk_calls <= covered, f"not covered: {talk_calls - covered}"
