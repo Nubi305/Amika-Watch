@@ -90,12 +90,12 @@ llama.cpp b13004, gemma-3-4b-it Q4_K_M, CPU: the state saved after her 2,332-tok
 ## F-mind-12 Ollama 0.40.21 prompt versus our gemma3 render: same length, different token counts
 Ollama 0.40.21 prompt versus our gemma3 render: same text, different token counts. Our MindChatTemplate.ollamaGemma3 render has the same sha256 as Ollama's rendered prompt on 50/50 turns (run 47496082211). Ollama's ids differ from the gemma-3 reference on 50/50 turns, reading 26 to 50 more tokens per turn (call 0: 2,469 vs 2,443). llama.cpp equals the reference on 50/50 (F-mind-15). So the gap comes from Ollama's tokenizing, not from our render.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L1317 tool","fa7f166a:L1322 agent","fa7f166a:L1503 agent","fa7f166a:L1504 tool","fa7f166a:L1517 tool","fa7f166a:L1520 tool","fa7f166a:L1632 agent","fa7f166a:L1662 tool","fa7f166a:L1669 tool","fa7f166a:L1686 agent"],"by":["claude-code"]} -->
 
 ## F-mind-13 Ollama 0.40.21 token file from run 47497508108: model parameters and shared prefix
 The token file printed in run 47497508108's ollama-ids job log (sha256 2ed4fe757de87e5b1fca14c54809372e9baebdd02223dd41a2f83fd31b5b8c80, 67337 bytes) decodes to Ollama 0.40.21, model gemma3:4b (digest 68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7), parameters stop `<end_of_turn>`, temperature 1, top_k 64, top_p 0.95, and a prefix_ids list of 2363 ids. The sha matched after decoding.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1432 agent","fa7f166a:L1441 tool"],"by":["claude-code"]} -->
 
 ## F-mind-15 Token bar closed: llama.cpp matches gemma-3's reference tokenizer on 50/50 turns; Ollama differs by 26–50 tokens per tur
 On the 50 recorded eval turns (fixtures eval_turns.json, ollama_tokens.json from mind.yml ollama-ids run 47497508108, hf_reference_tokens.json):
@@ -272,7 +272,34 @@ Run 47532186464 (proxy, 2 threads, gemma) ran MindBench reusecost: A (reuse) and
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
+## F-mind-77900 tools/learncost on stories260K.gguf: full turns fail with MindError, one learn call alone runs
+On the tiny test model `stories260K.gguf`, every full turn in `LearnCost` returned `model failed: MindError` with prompt=0. `LearnCost --smoke` (one learn call alone) ran: prompt=405 read=405 generated=40. This shows the wiring only; it is not a measurement. The cause of the turn errors is not yet found.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2815 agent","722d2df1:L2821 tool","722d2df1:L2827 tool"]} -->
+
+## F-mind-77901 tools/learncost on stories260K.gguf: full turns fail with MindError, one learn call alone runs
+On the tiny test model `stories260K.gguf`, every full turn in `LearnCost` returned `model failed: MindError` with prompt=0. `LearnCost --smoke` (one learn call alone) ran: prompt=405 read=405 generated=40. This shows the wiring only; it is not a measurement. The cause of the turn errors is not yet found.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2815 agent","722d2df1:L2821 tool","722d2df1:L2827 tool"]} -->
+
 ## F-mind-31 tools/learncost on stories260K.gguf: full turns fail with MindError, one learn call alone runs
 On the tiny test model `stories260K.gguf`, every full turn in `LearnCost` returned `model failed: MindError` with prompt=0. `LearnCost --smoke` (one learn call alone) ran: prompt=405 read=405 generated=40. This shows the wiring only; it is not a measurement. The cause of the turn errors is not yet found.
 
 <!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2815 agent","722d2df1:L2821 tool","722d2df1:L2827 tool"],"by":["claude-code"]} -->
+
+## F-mind-32 MindBench builds for and runs in the iOS simulator (simctl spawn), but 4x slower prefill and about 25x slower decode tha
+Run 47536376540, mind.yml sim job, 10b75db7.
+What worked:
+- SwiftPM built MindBench for the iOS simulator against llama.xcframework's simulator slice: swift build -c release --triple arm64-apple-ios26.0-simulator --sdk iphonesimulator, 167 s. Mach-O arm64, LC_BUILD_VERSION platform 7, minos 26.0.
+- Signed ad hoc, it ran inside the booted simulator with xcrun simctl spawn, reading the GGUF by its host path.
+What it measured (gemma, 2 threads):
+- Prefix build: 2,414 tokens in 494 s (4.9 tok/s; macOS proxy about 20).
+- Turns 2 and 3: first token 24.5 s and 41.2 s, and about 4.5 min per turn for 32 tokens of decode.
+- reusecost trial A: 112 tokens in 27.3 s (4.1 tok/s).
+- The 1,500 s limit stopped it (exit 142). Medians not measured.
+Suspected causes, not verified:
+(1) llama.cpp's build-xcframework.sh builds the simulator slice for CMAKE_OSX_ARCHITECTURES arm64;x86_64, and ggml_get_system_arch (ggml/cmake/common.cmake) only matches when that is exactly arm64 or x86_64, so GGML_SYSTEM_ARCH is UNKNOWN. Against this: the release's macOS slice (also arm64_x86_64) runs at about 20 tok/s.
+(2) simctl spawn's process priority.
+MindBench now prints llama_print_system_info() so a run shows the compiled CPU features.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

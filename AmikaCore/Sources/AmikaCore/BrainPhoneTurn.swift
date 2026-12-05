@@ -34,7 +34,20 @@ public final class BrainPhoneTurn {
     public let session: BrainSession
     public let screen: BrainCrisisScreen
 
+    /// Her turns one after another on `session` (B-4).
+    let chain = BrainTurnChain()
+
     public init(session: BrainSession, screen: BrainCrisisScreen) { (self.session, self.screen) = (session, screen) }
+
+    /// What he heard of her reply `turnId`, when the app knows better than her stream did (the Watch played less):
+    /// applied after her turn has ended on the session. Words he did not hear leave her history and memory.
+    public func heard(_ turnId: String, words: Int) {
+        let box = UncheckedBox(self)
+        chain.then { box.value.session.heard(turnId, words: words) }
+    }
+
+    /// Every turn and cut queued so far has run.
+    public func settled() async { await chain.settled() }
 
     /// `includeHealth`: his Health Context switch. `extra`: the day parts (`BrainContextLine.dayParts`).
     /// `medicalQuestion`: nil asks `MedicalRule.isMedical` of his words, as /talk does.

@@ -775,7 +775,7 @@ Restoring the saved prefix state (llama_state_seq_save_file / load) gave a diffe
 
 **Superseded 2026-12-05:** The saved state is byte-identical; the gap is cell layout, and a fresh build now restores too, so restored == cold exact; replaced by F-mind-11
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["58cc6f4e:L690 tool","58cc6f4e:L752 agent"],"by":["claude-code","agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L497 agent","fa7f166a:L500 tool","fa7f166a:L505 agent","fa7f166a:L511 agent","fa7f166a:L512 tool","fa7f166a:L519 tool","fa7f166a:L527 agent","fa7f166a:L539 tool"],"by":["claude-code","agent"]} -->
 
 ## D-307 PhoneMind.swift held out of the phone-mind push until Delete All covers her prefix state
 Decision: AmikaPhone/Services/PhoneMind.swift is removed from the index and moved to the scratchpad until Delete All lists her prefix state (Application Support/Mind). The lead is asked for two additions to DeleteAll.swift (L912).
@@ -812,3 +812,11 @@ Run the work on the Opus model. User said: "Use opus" [L404].
 **Superseded 2026-12-05:** The user, 2026-12-05: 'fable 5.2 is available it can review work or anything u might need it for'; replaced by R-013
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-05","evidence":["e544daad:L404 person"],"missed":["2026-12-03 repeat"],"by":["claude-code","person","agent"]} -->
+
+## F-general-06 A SwiftPM incremental build on Linux can keep a test's MindEngine conformer stale: the full suite crashes in MindGoverno
+After phone-mind added MindEngine requirements with default implementations (cancelLoad, clearCancel, forget), swift build did not recompile Tests/AmikaPhoneTurnTests/GovernorTests.swift: its FakeEngine kept the old, shorter witness table, and the governor's call through it jumped to a data address. Reproduced with --filter AmikaPhoneTurnTests alone. Not a code bug; macOS CI builds clean. Fix here: rm -rf .build/debug/<module>.build for every module other than AmikaCore whose objects are older than the changed source, then rebuild. How to apply: a crash with a frame 0 at a non-code address right after a merge that changed a protocol: clean the dependent modules first, before chasing the code.
+Why: Both full runs after the phone-mind merge died with signal 11 (bad pointer at a data address, frame MindGovernor.reply v
+
+**Removed 2026-12-05:** deleted from findings/general.md by hand
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent"]} -->

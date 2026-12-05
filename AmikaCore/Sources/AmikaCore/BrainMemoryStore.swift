@@ -28,6 +28,12 @@ public final class MemoryStoreBrainMemory: BrainMemory {
     /// name, as there.
     public func keep(_ turn: BrainKeptTurn) -> String { (try? keepOrThrow(turn)) ?? "" }
 
+    /// memory.py `cut_turn` (barge-in, Stop): a failed write keeps the whole reply, as brain.py logs and goes on.
+    public func cut(_ turnId: String, reply: String, raw: String) { try? store.cutTurn(turnId: turnId, replyText: reply, replyRaw: raw) }
+
+    /// memory.py `drop_turn`.
+    public func drop(_ turnId: String) { try? store.dropTurn(turnId: turnId) }
+
     /// brain.py `_archive`'s writes, their failure thrown: `add_turn`; for a Talk, `learn_from` their words; the name they
     /// stated (`stated_name`, "" when none). `at`: the store's time for the turn (its clock's now when nil).
     @discardableResult
