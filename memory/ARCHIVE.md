@@ -751,3 +751,12 @@ Restoring the saved prefix state (llama_state_seq_save_file / load) gave a diffe
 **Superseded 2026-12-05:** The saved state is byte-identical; the gap is cell layout, and a fresh build now restores too, so restored == cold exact; replaced by F-mind-11
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L497 agent","fa7f166a:L500 tool","fa7f166a:L505 agent","fa7f166a:L511 agent","fa7f166a:L512 tool","fa7f166a:L519 tool","fa7f166a:L527 agent","fa7f166a:L539 tool"],"by":["claude-code","agent"]} -->
+
+## D-276 PhoneMind.swift held out of the phone-mind push until Delete All covers her prefix state
+Decision: AmikaPhone/Services/PhoneMind.swift is removed from the index and moved to the scratchpad until Delete All lists her prefix state (Application Support/Mind). The lead is asked for two additions to DeleteAll.swift (L912).
+Why: check_all's everyStoringCallInTheAppsIsAListedStore failed on `AmikaPhone/Services/PhoneMind.swift FileManager.default.urls(for:`.
+Rejected: not stated.
+
+**Superseded 2026-12-05:** The lead approved the two DeleteAll.swift additions (mindState store case and her prefix-state wipe), so PhoneMind.swift
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L873 agent","fa7f166a:L877 agent","fa7f166a:L912 agent","fa7f166a:L922 agent"],"by":["claude-code","agent"]} -->

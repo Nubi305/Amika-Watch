@@ -1666,16 +1666,17 @@ Rejected: the GGUF's built-in template through llama.cpp, the engine's earlier r
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L789 agent","fa7f166a:L792 agent","fa7f166a:L793 tool","fa7f166a:L805 agent","fa7f166a:L823 agent","fa7f166a:L838 agent"],"by":["claude-code"]} -->
 
-## D-276 PhoneMind.swift held out of the phone-mind push until Delete All covers her prefix state
-Decision: AmikaPhone/Services/PhoneMind.swift is removed from the index and moved to the scratchpad until Delete All lists her prefix state (Application Support/Mind). The lead is asked for two additions to DeleteAll.swift (L912).
-Why: check_all's everyStoringCallInTheAppsIsAListedStore failed on `AmikaPhone/Services/PhoneMind.swift FileManager.default.urls(for:`.
-Rejected: not stated.
-
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L873 agent","fa7f166a:L877 agent","fa7f166a:L912 agent","fa7f166a:L922 agent"],"by":["claude-code"]} -->
-
 ## D-277 Build the llama.cpp simulator slice here from the pinned commit
 Decision: the ios-sim slice is built from the pinned llama.cpp b13004 commit by tools/mind/fetch_llama_xcframework.sh; ios-arm64 and macOS come from the official release zip, pinned by SHA-256.
-Why: the official zip has no simulator slice (F-phone-06), and the lead's plan (D-271) said to do this next (L912). Not measured yet: the script has not been run.
+Why: the official zip has no simulator slice (F-phone-06). The lead approved this approach (C1).
+Rejected: not stated.
+Not measured yet: the script has not been run.
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L925 agent","fa7f166a:L938 agent","fa7f166a:L912 agent","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
+
+## D-278 PhoneMind.swift pushed in 9348a6a once Delete All lists her prefix state
+Decision: AmikaPhone/Services/PhoneMind.swift goes into claude/v15-phone-mind (pushed 9348a6a) together with the DeleteAll.swift mindState case and her prefix-state wipe.
+Why: the lead approved the two DeleteAll.swift additions, which was the condition for holding PhoneMind.swift out (D-276).
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L925 agent","fa7f166a:L938 agent","fa7f166a:L912 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->

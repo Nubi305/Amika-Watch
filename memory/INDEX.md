@@ -285,8 +285,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-273 Test fixture for the tokenizer is a vocab-only gemma3 GGUF cut from the pinned file
   - D-274 Killed the 20-turn parity run to add logit diagnostics
   - D-275 Her prompt follows Ollama's gemma3 template (MindChatTemplate), not the GGUF's embedded template
-  - D-276 PhoneMind.swift held out of the phone-mind push until Delete All covers her prefix state
   - D-277 Build the llama.cpp simulator slice here from the pinned commit
+  - D-278 PhoneMind.swift pushed in 9348a6a once Delete All lists her prefix state
 - `findings/apps.md`: 33 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -712,4 +712,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-11 Bridge clean_spoken fallback reads starred words as plain words
   - F-voice-12 Pause-set judge, local Linux with base.en: listen-ahead numbers
   - F-voice-13 Listen-ahead pause set: ears start 0.544 s after his last word (was 1.836 s), 0 early; the Watch's own 1.5 s end cuts 25
-- `ARCHIVE.md`: 84 superseded or retired entries
+- `ARCHIVE.md`: 85 superseded or retired entries
