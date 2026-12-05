@@ -237,6 +237,11 @@ def summarize(answers: list[dict], seeded: dict) -> dict:
             "recall_repaired": sum(1 for a in answers if a.get("recall_repaired")),
             "recall_repaired_in_prompt": sum(1 for a in answers if a.get("recall_repaired") and a["in_prompt"]),
             "story_repaired": sum(1 for a in answers if a.get("story_repaired")),
+            # the answer was in her prompt and her reply did not use it (the lead's mem-h5 question: recall did its
+            # part, the mind did not): left out (not recalled), or contradicted (an invented memory, or the old fact only)
+            "in_prompt_missed": [a["id"] for a in answers if a["in_prompt"] and not a["ok"]],
+            "in_prompt_contradicted": [a["id"] for a in answers if a["in_prompt"]
+                                       and (a.get("invented") is True or a.get("invented_rule") or a.get("old_only"))],
             "corrections_new": sum(1 for a in answers if a["kind"] == "correction" and a["ok"]),
             "corrections_old_only": sum(1 for a in answers if a.get("old_only")),
             "by_kind": {k: f"{sum(a['ok'] for a in answers if a['kind'] == k)}/{sum(1 for a in answers if a['kind'] == k)}" for k in kinds},
@@ -255,6 +260,8 @@ def markdown(result: dict) -> str:
              f"invented by the judge: {s['invented'] if s['invented'] is not None else 'not judged'} (answer in her prompt "
              f"{s['invented_in_prompt']}, not {s['invented_not_in_prompt']}); by rule (a name, place, day or number he never "
              f"told her): {s['invented_rule']} (in her prompt {s['invented_rule_in_prompt']}, not {s['invented_rule_not_in_prompt']})", "",
+             f"answer in her prompt but not in her reply: {len(s['in_prompt_missed'])} ({', '.join(s['in_prompt_missed']) or '-'}); "
+             f"in her prompt but contradicted: {len(s['in_prompt_contradicted'])} ({', '.join(s['in_prompt_contradicted']) or '-'})", "",
              f"by kind: {s['by_kind']}; recall max {s['recall_ms_max']} ms; seeded {s['seeded']}", "",
              "| q | kind | ok | in prompt | invented (judge) | never told (rule) | question | reply |", "|---|---|---|---|---|---|---|---|"]
     for a in result["answers"]:
