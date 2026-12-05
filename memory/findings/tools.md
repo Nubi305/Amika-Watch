@@ -101,7 +101,7 @@ Running 'sleep 240' followed by 'tail -5' on the crisis-guard log was blocked by
 
 <!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent"]} -->
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent"],"missed":["2026-12-04 known_failure","2026-12-04 known_failure","2026-12-04 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent"],"missed":["2026-12-05 known_failure","2026-12-04 known_failure","2026-12-04 known_failure","2026-12-04 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-27 A git tag push is denied when chained with a branch push in the same Bash call
 In the device-truth session, `git push -u origin claude/v15-device-truth 2>&1 | tail -2 && git tag unwired-1 6e72c29 && git push origin refs/tags/unwired-1 2>&1 | tail -2` was denied: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Undermining Oversight]." The branch-only push `git push -u origin claude/v15-device-truth` succeeded.
@@ -193,7 +193,7 @@ testkit/evals/amika_evals/character/__main__.py `lines` prints one REPLY JSON pe
 ## F-tools-44 Account weekly usage limit reached 2026-12-02; resets Dec 5 01:00 UTC
 Reached about 17:40 UTC on 2026-12-02. Six sessions failed mid-work and three reviewers died. The lead alone kept merging (heart, design, pairing, installer, lab) until the reset.
 
-<!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L392 agent","169e526f:L393 tool"],"by":["agent"]} -->
 
 ## F-tools-45 Cancelling stale queued CI runs is refused by the permission check
 Tried: cancelling stale queued CI runs on the repo. The permission check refused it, so the cancellation was left to the user. Worked: nothing; the user must cancel the stale queued runs themselves.
@@ -203,12 +203,12 @@ Tried: cancelling stale queued CI runs on the repo. The permission check refused
 ## F-tools-46 Artifact zip download of a GitHub Actions run is refused by the agent proxy
 gh api repos/nubi305/amika-watch/actions/artifacts/<id>/zip > a.zip (unverified) for run 47448429000 failed: `Forbidden (agent proxy: no rule or network setting allows this host)` for productionresultssa9.blob.core.windows.net (HTTP 403 from the egress proxy). The artifact list itself (gh api .../runs/<id>/artifacts (unverified)) works. Use the job logs already saved in the scratchpad (for example fm-145443807085.log) to read run results.
 
-<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L863 tool"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L392 agent","169e526f:L393 tool"],"by":["person"]} -->
 
 ## F-tools-47 A foreground wait longer than 600 s is moved to the background
 A Bash call with until grep -qE "^exit [0-9]+" ...; do sleep 15; done (unverified) and a timeout of 1500000 ms did not finish in 600 s. The tool said: "Command did not complete within its 600s timeout and was moved to the background (ID: bgfd6c0ov)." Use a Monitor or a background run and wait for the notice.
 
-<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1855 agent","f42112dc:L1856 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L1016 agent","169e526f:L1017 tool","169e526f:L1019 agent"],"by":["claude-code"]} -->
 
 ## F-tools-48 A foreground wait killed with exit 137 when the container restarted; a background wait survived
 A foreground Bash `until` loop waiting for an intel-mac run (timeout 600000 ms) returned `Bash error: Exit code 137` (L2094). The container restarted (L2117). The run had kept going, and a background `until` wait (run_in_background, timeout 7200000 ms) read its result when it completed. Cause of the 137 not stated. For waits of several minutes, use a background wait and read its output file.

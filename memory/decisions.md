@@ -1602,66 +1602,66 @@ Rejected: gemma3n:e2b (failed crisis and follow-up, and missed speed); speculati
 Decision: DynamicTypeUITests scrollIntoReach reads a lazy row's existence and frame in one MainActor.assumeIsolated snapshot. If the row vanishes between checks, the test keeps scrolling rather than failing.
 Why: the test checked the row's existence, then read its position in a second step. The row could vanish in between, which failed the pairBridgeButton test on both tries in run 47437996197.
 
-<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L2093 agent","01e77706:L2118 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L518 agent","169e526f:L519 agent","169e526f:L525 agent","169e526f:L527 agent","169e526f:L536 agent","169e526f:L548 tool"],"by":["claude-code"]} -->
 
 ## D-266 Thread Reply field rebuilt on text-size change; Settings DynamicType drags made slow and fail fast
 Decision: ThreadScreen's Reply field (AmikaPhone/Views/DigestWiringViews.swift) is rebuilt when dynamicTypeSize changes (`.id(dynamicTypeSize)`); the wiring test asserts the Reply field's height is unchanged across the audit. In AmikaPhoneUITests/DynamicTypeUITests.swift scroll drags are slow (press 0.05 s, velocity slow, hold 0.2 s), each direction is capped at 64, and a miss fails fast.
 Why: the lead's message: "25 minutes on one failing iteration is most of a run's slack: make the reach fail fast and find why the Pair button isn't reached on the first try." Run 47457820967: the empty Reply field grew from one line to about three during the audit, and every button below it moved 42 pt (AUDIT-EVIDENCE-SHIFT-ALL dy=42).
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L2166 agent","01e77706:L2198 tool","01e77706:L2202 agent","01e77706:L2220 tool","01e77706:L2246 agent","01e77706:L2251 agent","01e77706:L2262 agent","01e77706:L2266 agent","01e77706:L2310 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L305 tool","169e526f:L320 agent","169e526f:L322 agent","169e526f:L326 tool"],"by":["claude-code"]} -->
 
 ## D-270 listen-ahead design: provisional end on the iPhone, Bridge holds until /talk/confirm, drop via the Stop path
 Decision: speculative end of turn (docs/briefs/listen-ahead.md). AmikaCore: VoiceActivity.pauseToGuess at 0.5 s fires once per pause; SpeculativeTurn state machine (guess, voice again, final chunk -> start, drop, confirm, sendWhole), 11 swift tests; HeldTalk and confirmTalk (POST /talk/confirm) in StreamEvents.swift. At the guess the iPhone POSTs the clip so far to /audio/stream with provisional: true. The Bridge (streaming.py) holds transcript, text, sentence, protect and chat_history writes until POST /talk/confirm. The iPhone sends on the final chunk when no voice came since the guess. 'He went on': the iPhone closes the held stream through the Stop path (the Watch is not told); the next guess carries the whole clip. Brain 'no trace': provisional message -> recall(mark=False), marking at protect; cut note and window restored on a drop. The Watch is unchanged: 1.5 s + 0.3 s stays the confirmed end.
 Why: the first sound waits 1.8 s after his last word (docs/briefs/listen-ahead.md).
 Status (2026-12-05): pushed to claude/v15-fast-mind at 2820801 (check_all ALL PASSED, L2006). Measured on the pause set (F-voice-13) and on the Intel runner (F-mind-07, run 47477661178): ears 0.544 s after his last word vs 1.836 s; 0 early; first sound 1.96 to 2.97 s sooner than old. Not measured: the real Watch microphone, the WatchConnectivity hop, the network hold and confirm, the user's devices.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["f42112dc:L1389 agent","f42112dc:L1405 agent","f42112dc:L1458 agent","f42112dc:L1463 tool","f42112dc:L2015 tool","f42112dc:L2058 tool","f42112dc:L2066 tool","f42112dc:L2070 tool","f42112dc:L2128 agent","f42112dc:L2162 tool"],"by":["agent","claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L305 tool","169e526f:L320 agent","169e526f:L322 agent","169e526f:L326 tool"],"by":["agent","claude-code"]} -->
 
 ## D-268 Pause-set judge counts the Watch's own 1.5 s cut-offs apart from listen-ahead's early starts
 Decision: the judge reports Talks that the Watch's own 1.5 s end cuts inside his pause (old and new alike) as their own row, not as listen-ahead early starts; the early bar (0) counts only listen-ahead's own early starts.
 Why: the first judge run reported 2 early Talks, mid-17-am_michael and mid-23-am_michael; in both the Watch's 1.5 s end came inside his pause, which the old rule also does. Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1569 tool","f42112dc:L1576 agent","f42112dc:L1584 agent","f42112dc:L1590 tool","f42112dc:L1599 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["claude-code"]} -->
 
 ## D-269 Listen-ahead: the Bridge tells her brain a turn is provisional; a dropped turn re-queues her read-ahead; the crisis scre
 Decision: openamika_live.py passes `provisional` to talk_stream and _message, so her brain knows the turn is provisional. In amika-brain's brain.py, a provisional turn dropped before protect restores the cut note and window, and `_preread_later` keeps `_preread_context` so the next idle read-ahead still starts. The crisis screen starts at once on a provisional turn, and its care rides on the confirmed turn.
 Why: the lead's two musts on the listen-ahead design: 'The crisis screen still runs on the provisional turn, at once.' and 'A dropped turn must not leave her reading ahead stopped for good: the next idle read-ahead still starts.' The lead also approved the openamika_live change (L1898).
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1864 tool","f42112dc:L1898 agent","f42112dc:L1899 agent","f42112dc:L1942 agent","f42112dc:L1963 tool","f42112dc:L1968 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L518 agent","169e526f:L519 agent","169e526f:L525 agent","169e526f:L527 agent","169e526f:L536 agent","169e526f:L548 tool"],"by":["claude-code"]} -->
 
 ## D-271 llama.cpp on iOS: no GitHub release; a pinned script assembles the XCFramework in CI
 phone-mind asked to host a self-built llama.cpp XCFramework (ios-sim + ios-device + macOS) as a GitHub release asset on nubi305/amika-watch. Rejected. Chosen: a pinned script (fetch or build) writes a git-ignored xcframework that project.yml references by path. The device and macOS slices come from the official release zip, pinned by SHA-256 (what ships to the phone is upstream's bytes); the simulator slice is built from the same pinned commit and is test-only, never shipped. If combining them proves fiddly, all three slices may be built from the pinned commit. CI caches the result with actions/cache keyed by the pin and the script's hash; the lead branch is the default branch, so its cache reaches every branch. The worker adds the step to ci.yml's apple job; the lead adds it to ipa.yml and unwired.yml at integration (phone-ship owns ipa.yml). Also rejected: fetching from a workflow artifact (expires) and a device-only framework with no llama.cpp in simulator builds (no simulator run of the real engine).
 Why: The official llama-b13004 XCFramework has no iOS simulator slice, so linking it breaks every simulator build in ci.yml.
 
-<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent","person"]} -->
 
 ## D-272 Phone hands book on the iPhone; with the Mac as her mind and reachable the Bridge still books
 AmikaCore Hands.onPhone: the iPhone's hands take a reminder, timer, alarm or calendar read when the iPhone answers the turn or the Mac is away; otherwise the Bridge (reminders.py) as before. Hands-booked reminders are iPhone notifications (ReminderBooking, id prefix amika-reminder-), not reminder_set to the Watch. Timers and alarms: AlarmKit (PhoneHandsAlarmKit.swift, booked as a fixed-time alarm, no countdown widget), else a notification. MacNeed lost .reminder; MacNeed.of returns nil for any Hands.intent. Branch claude/v15-phone-hands.
 Why: Only what the iPhone books can be listed and cancelled (no WC message cancels a Watch notification), and an iPhone notif
 
-<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L661 tool","169e526f:L675 agent","169e526f:L679 agent","169e526f:L686 agent"],"by":["agent"]} -->
 
 ## D-273 The phone runs one crisis screen per turn, before her hands and her brain
 On the iPhone path the turn calls BrainCrisisScreen once with his words alone, before anything else. The verdict goes to both: Hands books nothing on a flagged turn, and her brain answers with CRISIS_NOTE in her context, as /talk does. crisis-reach's Swift screen conforms to BrainCrisisScreen; BrainPhraseScreen (today's phrase backstop) is the fallback conformer. The lead wires Hands to take the verdict at integration; HandsCrisisScreen stays only as the hands' phrase-backstop fallback. The iPhone becomes her default mind only after crisis-reach's screen conforms (F-phone-hands-02: without it, harm to others is not flagged on the phone).
 Why: phone-hands (HandsCrisisScreen, a sync Bool) and phone-turn (BrainCrisisScreen, an async CareNotice?) each made a protoc
 
-<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L614 tool","169e526f:L620 agent"],"by":["agent"]} -->
 
 ## D-274 Her turn in Swift is generated from amika-brain's rule files, not retyped
 Decision: `amika-brain/tools/gen_brain_swift.py` writes the rule tables and patterns from amika-brain's Python modules (persona.py, emotion.py, context_guard.py, crisis_care.py, memory.py, recall_care.py, story_care.py, canon_care.py, day_care.py) and the Bridge's openamika.py, sanitize.py and moments.py into `AmikaCore/Sources/AmikaCore/BrainRules.swift`. The hand-written Brain*.swift files read those tables.
 Why: the iPhone must run her turn with the same words as amika-brain (the generator's own docstring; docs/briefs/phone-turn.md).
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L220 agent","722d2df1:L227 tool","722d2df1:L237 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L908 agent","169e526f:L923 agent","169e526f:L1051 agent"],"by":["claude-code","person"]} -->
 
 ## D-275 Parity for her turn is checked on recorded replays, not on CI artifacts
 Decision: `amika-brain/tools/record_turns.py` runs the character eval's held-out, crisis, week, follow-up and memory-long sets, plus a made-up 'gates' set, through amika-brain's own AmikaBrain with her model replaced by recorded raw output. It writes `AmikaCore/Tests/AmikaCoreTests/Fixtures/brain_turns.json`, which `BrainParityTests.swift` replays through the Swift turn.
 Why: fetching the raw model outputs from the CI artifacts was refused by the agent proxy (F-tools-46): the zip download failed with Forbidden (agent proxy: no rule or network setting a... (unverified).
 Rejected: downloading the CI artifacts (refused by the proxy).
 
-<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L150 agent","722d2df1:L151 tool","722d2df1:L345 agent","722d2df1:L390 agent","722d2df1:L392 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L908 agent","169e526f:L1051 agent"],"by":["claude-code","person"]} -->
 
 ## D-276 Phone turn: her turn and context line ported to Swift, proved equal by recorded vectors
 Branch `claude/v15-phone-turn` (docs/briefs/phone-turn.md).
@@ -1685,20 +1685,20 @@ Branch `claude/v15-phone-turn` (docs/briefs/phone-turn.md).
 
 **App bundling:** project.yml copies `amika-brain/amika_brain/persona` into AmikaPhone's resources as a folder reference. The app loads it with the static `bundled` function on `BrainPersona`.
 
-<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L1155 agent","169e526f:L1157 agent","169e526f:L1164 agent","169e526f:L1165 tool"],"by":["agent"]} -->
 
 ## D-277 Phone hands round 2: Bridge reminders.py parses weekdays and uses real elapsed time; Python first, then the Swift port
 Decision: in bridge/reminders.py, parse weekdays (on/next/this Friday) and use real elapsed time for 'in N minutes'; alarms accept weekdays. Python is changed first with tests, the vectors are regenerated (including clock-change nights and weekdays), and the Swift port follows. Bars: 100% parity, Bridge pytest, swift test, check_all; push with [skip ci]; report to the lead.
 Why: the lead approved round 2 after round 1 was pushed at 32b7eea; the known gap is in F-phone-hands-01 (wall-clock 'in N minutes' and ignored weekdays).
 
-<!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L1293 tool","169e526f:L1295 agent"],"by":["agent"]} -->
 
 ## D-278 Reminder wording: name the weekday beyond tomorrow; the fixed line says 'this week'
 Decision: a reminder more than a day out says the weekday ('Okay. I'll remind you on Friday at 7am to call Sam.'), and CANNOT_SET reads "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am." in bridge/reminders.py and HandsReminder.swift.
 Why: the weekday parsing approved in round 2 (lead); the old line said 'today or tomorrow', which no longer matches what is booked.
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-05","evidence":["812182fb:L464 agent","812182fb:L473 tool","812182fb:L474"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["claude-code"]} -->
 
 ## D-279 Pocket engine policy: GPU in front, NE (entitled) then CPU in background, Apple lite last; threads halve at serious
 AmikaCore PocketPolicy.plan picks the engine for a Watch Talk.
@@ -1712,35 +1712,35 @@ AmikaCore PocketPolicy.plan picks the engine for a Watch Talk.
 PocketWake holds one UIApplication background task from a turn's first sign to its last reply chunk. It ends 3 s before backgroundTimeRemaining runs out, after 25 s without a chunk, or in the expiration handler.
 Why: F-phone-01: no Metal in the background; NE in the background needs the iOS 27 entitlement; jetsam evicts large suspended
 
-<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L1643 tool"],"by":["agent"]} -->
 
 ## D-280 Pocket day export shares JSON as text, not a file
 Decision: the Lab's pocket-day JSON is shown and shared as text (PocketLabView); no temp file is written.
 Why: the first full check_all failed on AmikaCore's everyStoringCallInTheAppsIsAListedStore: `Expectation failed: (found.subtracting(known).sorted() → ["AmikaPhone/Views/PocketLabView.swift .write(to:"]) == []`.
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L498 tool","58cc6f4e:L508 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L1967 agent","169e526f:L1991 agent","169e526f:L1993 tool"],"by":["claude-code","person"]} -->
 
 ## D-281 Pocket day records the memory limit the app actually gets at each launch
 Decision: the Lab records, at each launch, the memory limit the app got (os_proc_available_memory plus the current footprint), as numbers only, keeping the lowest and highest seen. His phone run then shows whether increased-memory-limit took effect.
 Why: the lead's message: "The Lab records the memory limit it actually got at launch ... His phone run then shows whether increased-memory-limit took effect, whatever the docs say."
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L432 tool","58cc6f4e:L435 agent","58cc6f4e:L436 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L1947 agent","169e526f:L1951 agent","169e526f:L1957 agent"],"by":["claude-code","person"]} -->
 
 ## D-282 Mac signing check for the pocket entitlements is written as plain steps in docs/LAB.md; free versus paid stays the user'
 Decision: docs/LAB.md gives the user a plain-step signing check on his Mac (what he does, what a refusal looks like) and records the result as not measured until he runs it. The free-versus-paid choice is not made here; it is reported to the user.
 Why: the lead's message: "Free versus paid stays his decision. Report it, don't decide it."
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L432 tool","58cc6f4e:L444 agent","58cc6f4e:L448 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L1944 tool"],"by":["claude-code","person"]} -->
 
 ## D-283 Delete All stops a running pocket day and clears it from memory
 Decision: PhoneModel.wipeThisPhone calls PhonePocket.shared.deleteAll(), which stops a running pocket day at once and clears it from memory, not only its saved copy. AmikaCore test deleteAllStopsThePocketDay checks that call is in wipeThisPhone; it fails with the call removed.
 Why: the lead's round 2 request: "Delete All stops a running pocket day at once and clears it from memory. Add a test."
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L583 agent","58cc6f4e:L594 agent","58cc6f4e:L603 agent","58cc6f4e:L604 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L1944 tool","169e526f:L2039 agent","169e526f:L2050 agent"],"by":["claude-code","person"]} -->
 
 ## D-286 Round 2 nice run: stop and report if it misses; no pieces, no product placement yet
 Decision: If Intel run 47489307714 misses its bars (drop no slower in every block, ears within 0.3 s, and before/none at nice 10 no slower than nice 0), stop round 2 there and report it as it stands, with the pieces backed out. Do not place the niceness in the product on the strength of a miss.
@@ -1993,5 +1993,11 @@ Decision: both runners fetch the same llama.cpp release, tag b13004 (amika-brain
 ## D-325 The Linux phone-memory job joins the lead's gate beside apple, apple-watch and bridge
 ci.yml job phone-memory (ubuntu-24.04, swift:6.2-noble) runs swift test -c release --filter MemoryStoreTests|MemoryParity whenever the app paths change (always on the lead and main). main fast-forwards only when it is green too, with apple (both shards), apple-watch and bridge (D-019). It prints the MEMORY-SPEED and MEMORY-PARITY lines; its speeds are Linux CI's, not the phone's.
 Why: Parity with memory.py and the 20 ms bar (D-306) are platform-independent; the macOS shards are near their limits (F-ci-8
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-326 phone-crisis: the phone's screen file is fp16 (66.6 MB), built at app build time, not kept in git
+tools/export_crisis_screen.py exports bge-small with the shipped adapter merged (float64 element-wise sums, no BLAS) as fp16, SHA-256 6eacbf7c2b0f84c4de682724759364f158e7374b2a169171313686d0ba18fcef, the same bytes on Linux and the arm64 macOS runner (run 47500222673). ipa.yml / ci.yml get it from the getter and the export. Parity: 366 held-out and dev lines, 0 decisions differ. arm64 runner (proxy): a turn p50 23.1 ms, p95 40.7 ms.
+Why: int8 per row (33.9 MB) moved P(card) by up to 0.066 (bar 0.02); int8 in groups of 32/64 or on the word vectors only flip
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

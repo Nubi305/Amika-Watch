@@ -119,3 +119,7 @@ public final class CrisisScreen: @unchecked Sendable {
                           sources: sources)
     }
 }
+
+/// The phone's turn reads his words through this screen once a turn, and its verdict goes to her turn and to Hands
+/// (BrainPhoneTurn, D-273). Without the model file it is the phrase backstop alone, as BrainPhraseScreen.
+extension CrisisScreen: BrainCrisisScreen {}

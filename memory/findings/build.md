@@ -240,7 +240,7 @@ The Watch and Phone app targets for M2 were written and only checked by parsing 
 ## F-build-50 Kokoro is not installed on this PC, so pause-set clips cannot be made here
 `ModuleNotFoundError: No module named 'kokoro_onnx'` from amika-watch-bridge/.venv/bin/python -c 'import kokoro_onnx, faster_whisper'; no ~/.cache/kokoro* or ~/.cache/huggingface. amika_brain/voice.py load_kokoro() needs the kokoro package (PyTorch) or amika_brain/onnx_voice.py's model files. So the pause set's Kokoro clips and any ears measurement must run on the Intel job or the user's Mac; not measured here.
 
-<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1414 tool","f42112dc:L1416 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L101 tool"],"by":["claude-code"]} -->
 
 ## F-build-51 A defaulted request field is dumped as its default and breaks test_contract; use exclude_if
 Adding `provisional: bool = False` to AudioRequest made tests/test_contract.py::test_request_fixtures_are_what_the_bridge_accepts fail: Left contains 1 more item: {'provisional': False} (unverified) (the fixture lacks the key). Worked: `provisional: bool = Field(default=False, exclude_if=lambda v: not v)` in amika-watch-bridge/bridge/schemas.py (pydantic 2.14.4); the fixture audio_request_provisional.json has the key when true, and tests/test_contract.py passed (36 passed).
@@ -270,12 +270,12 @@ Bridge pytest in check_all: `AssertionError: not covered: {'talk/confirm'}` in t
 ## F-build-56 A static closure property fails Swift 6 strict concurrency; use a static func
 static let compiles: (String) -> Bool = {...} (unverified) in AmikaCore/Sources/AmikaCore/HandsReminder.swift failed `swift build` on Linux (Swift 6.2.4) with: error: static property 'compiles' is not concurrency-safe because non-'Sendable' type '(String) -> Bool' may have shared mutable state [#MutableGlobalVariable]. Fixed by making it `static func compiles(_ pattern: String) -> Bool`; then swift build completed.
 
-<!-- librarian {"since":"2026-12-05","evidence":["812182fb:L227 tool","812182fb:L230 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L1830 tool","169e526f:L1834 agent","169e526f:L1839 tool"],"by":["claude-code","person"]} -->
 
 ## F-build-57 An alternation --filter ran 18 suites here
 `swift test --filter "Hands|MacNeed|PhoneBrain|BrainChoice"` in AmikaCore/ ran 74 tests in 18 suites and passed (Linux, Swift 6.2.4). This does not match F-build-03's warning that an alternation filter ran only one suite; check the suite count on each run.
 
-<!-- librarian {"since":"2026-12-05","evidence":["812182fb:L267 tool","812182fb:L298 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L2001 tool","169e526f:L2006 tool","169e526f:L2009 agent","169e526f:L2010 tool"],"by":["claude-code","person"]} -->
 
 ## F-build-60 Her turn's type BrainRecall clashes with BrainChoice.swift; use BrainRecalled
 `swift build` in AmikaCore failed with `error: invalid redeclaration of 'BrainRecall'` because `AmikaCore/Sources/AmikaCore/BrainChoice.swift:324` already declares `BrainRecall` (POST /brain/recall). Her turn's type is named `BrainRecalled`, and its care type `BrainRecallCare`. Check each new Brain*.swift name against existing AmikaCore names before writing it. After the renames and the closure fix in BrainText.swift, `swift build` reported no errors (L326).
@@ -340,5 +340,10 @@ Tried: a test passing an array literal to JSON([...]) (unverified) failed with "
 
 ## F-build-70 art test_pose_timing_leaves_out_the_preview_renders fails on its edge when check_all loads the CPU
 During the lead's check_all at 9c7e81d7, art/test_layers_pose.py::test_pose_timing_leaves_out_the_preview_renders failed with {False: 0.044, True: 0.055} against the bar per[True] < per[False] * 1.25 (0.055). It is a CPU-seconds-per-frame comparison, run while the other suites load the machine. Alone, it passed 5 of 5, and the whole art suite rerun passed 257/257. No art files changed in the merges. A margin or a median of several runs would make it robust; not changed (the art owner's file).
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-build-71 Swift 6.2: NSLock.lock() is unavailable in async functions; one var line with several defaulted names breaks the memberw
+swift build (Linux, Swift 6.2.4) refused lock.lock()/unlock() inside an async func: 'instance method lock is unavailable from asynchronous contexts'. Fix in CrisisScreen.swift: the async screen(_:) calls a synchronous care(for:) that takes the lock. Also: a struct line 'var q: [Int8] = [], scale: [Float] = [], ..., rows: Int, cols: Int' failed with 'return from initializer without initializing all stored properties'; one property per line fixed it.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

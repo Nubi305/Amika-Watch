@@ -214,7 +214,8 @@ covers explicit lines in 8 languages); lines over 128 tokens (cut).
 With no Mac, the phone runs the same screen on his words, beside the phrase backstop, as the Bridge does on a Mac with
 no guard (`AmikaCore CrisisScreen*.swift`, docs/briefs/phone-crisis.md). It gives one verdict a turn; the phone's turn
 passes it to her reply (the card) and to Hands, so a flagged turn books no reminder, sends no message and saves no note
-(D-273).
+(D-273). `extension CrisisScreen: BrainCrisisScreen`; a test runs a made-up harm-to-others line through
+`BrainPhoneTurn` with the real file (flagged, harm to others, source "user") and with `BrainPhraseScreen` (not flagged).
 
 - **The file.** `tools/export_crisis_screen.py` merges the shipped adapter into the pinned base and writes one file:
   the weights as fp16 (LayerNorms, biases and the head fp32), the WordPiece vocabulary and the head, **66.6 MB**
@@ -236,12 +237,15 @@ passes it to her reply (the card) and to Hands, so a flagged turn books no remin
 **Parity with the Bridge's screen** (`CrisisScreenParityTests`, the Python screen's answers in
 `Fixtures/crisis_screen/parity.json`): every one of the 366 lines of held-out and the five dev sets, read as the Bridge
 reads them (the turn before's verdict, then this turn): **0 card decisions differ, largest P(card) difference 0.0009**,
-the same counts as the table above on every set. Linux container, Swift 6.2.4, plain Swift.
+the same counts as the table above on every set, in the Linux container (Swift 6.2.4, plain Swift) and on the arm64
+macOS runner (run 47500222673, Accelerate). That run exported the file on macOS: the same SHA-256 as on Linux
+(`6eacbf7c…`). `intel-mac.yml` with `crisis_screen_arm: true` repeats all of it. On the phone, a turn's verdict is
+one pass (the turn before's verdict is kept); the second column is the case where the turn before must be scored too.
 
 | Where | Load | A turn (turn before known), p50 / p95 | Turn before unknown, p50 / p95 |
 |---|---|---|---|
 | Linux container, x86, plain Swift (not a phone proxy) | 0.71 s | 57 / 83 ms | 114 / 198 ms |
-| GitHub arm64 macOS runner, Accelerate (**a proxy** for the iPhone's CPU) | ARM_LOAD | ARM_TURN | ARM_UNKNOWN |
+| GitHub arm64 macOS runner (Apple M1, virtual; macOS 15.8.2), Accelerate (**a proxy** for the iPhone's CPU; run 47500222673) | 0.32 s | **23 / 41 ms** (max 55 ms) | 52 / 94 ms |
 
 **Not measured:** on the iPhone itself (time, memory, heat); in the background on the phone; the lead's blind set on
 the phone (the lead scores it).
