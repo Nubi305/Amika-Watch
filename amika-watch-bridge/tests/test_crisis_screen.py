@@ -262,11 +262,12 @@ def test_a_long_paste_is_read_in_a_bounded_number_of_windows():
     assert len(windows) == crisis_model.MAX_WINDOWS
     pieces = wp.pieces(text)
     assert windows[0][1:-1] == pieces[:126] and windows[-1][1:-1] == pieces[-126:]
-    grid = list(range(0, len(pieces) - 126, 63))  # the newest six on the half-overlapping grid, then the end
-    assert [w[1:-1] for w in windows[1:-1]] == [pieces[s:s + 126] for s in grid[-6:]]
+    n = len(pieces)  # the newest seven, half over each other, on the grid ending at the text's end
+    assert [w[1:-1] for w in windows[1:]] == [pieces[n - 126 - 63 * k:n - 63 * k] for k in range(6, -1, -1)]
     short = " ".join(["go", "kill"] * 250)  # 500 pieces: 7 windows, under the bound, none dropped
     assert len(wp.windows(short)) == 7
-
+    assert [w[1:-1] for w in wp.windows(short)] == [wp.pieces(short)[s:s + 126] for s in (0, 63, 126, 189, 252, 315, 374)]
+    assert len(wp.pieces(text, limit=128)) == 129  # a length check spells only what it needs
 
 def test_the_category_is_the_likelier_card():
     m = StubProbs({"x": (0.1, 0.6, 0.3), "y": (0.1, 0.3, 0.6)})

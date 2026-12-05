@@ -372,9 +372,9 @@ public final class CrisisScreenModel: @unchecked Sendable {
     /// A turn before longer than any the model learned pairs with, or a pair too long for one read: this turn is read
     /// alone (crisis_model.ScreenModel.reads_alone). Mean pooling drowns a short crisis line under a long turn before.
     func readsAlone(_ previous: String, _ text: String) -> Bool {
-        let before = tokenizer.pieces(CrisisScreenTokenizer.prepare(previous)).count
+        let before = tokenizer.pieces(CrisisScreenTokenizer.prepare(previous), limit: maxTokens).count
         return before > Self.longBefore
-            || before + tokenizer.pieces(CrisisScreenTokenizer.prepare(text)).count > maxTokens - 2
+            || before + tokenizer.pieces(CrisisScreenTokenizer.prepare(text), limit: maxTokens).count > maxTokens - 2
     }
 
     func probs(ids: [Int32]) -> [Float] {

@@ -140,39 +140,70 @@ public struct CrisisScreenTokenizer: Sendable {
     }
 
     /// `text` as the screen reads it (crisis_model.WordPiece.windows): whole when it fits; else windows of
-    /// maxTokens - 2 pieces, each half over the one before, the last ending at the text's end.
+    /// maxTokens - 2 pieces, each half over the one before, the last ending at the text's end. At most `maxWindows`:
+    /// a long paste is read as its first window and its newest maxWindows - 1, those on the half-overlapping grid that
+    /// ends at the text's end; only the words those hold are spelt (the fable-review-core review: a 76,000-piece paste
+    /// was 1,206 windows).
     func windows(_ text: String, maxTokens: Int = CrisisScreenTokenizer.maxTokens) -> [[Int32]] {
-        let all = pieces(text), size = max(maxTokens - 2, 1)
-        guard all.count > size else { return [wrap(all, maxTokens: maxTokens)] }
-        let step = max(size / 2, 1)
-        var starts = Array(stride(from: 0, to: all.count - size, by: step)) + [all.count - size]
-        if starts.count > Self.maxWindows {  // a long paste: its first window and its newest ones
-            starts = [starts[0]] + starts.suffix(Self.maxWindows - 1)
+        let size = max(maxTokens - 2, 1), step = max(size / 2, 1)
+        let newest = size + (Self.maxWindows - 2) * step  // the pieces the newest windows hold
+        let words = basic(text)
+        var front: [Int32] = [], i = 0
+        while i < words.count && front.count < size {
+            front += wordPieces(words[i])
+            i += 1
         }
+        var backWords: [[Int32]] = [], held = 0, j = words.count
+        while j > i && held < newest {
+            j -= 1
+            backWords.append(wordPieces(words[j]))
+            held += backWords[backWords.count - 1].count
+        }
+        let back = Array(backWords.reversed().joined())
+        if j > i {  // words between the two were never spelt: a long paste, and the bound holds
+            return [wrap(Array(front.prefix(size)), maxTokens: maxTokens)]
+                + Self.newestStarts(back.count, size, step).map { wrap(Array(back[$0..<$0 + size]), maxTokens: maxTokens) }
+        }
+        let all = front + back
+        guard all.count > size else { return [wrap(all, maxTokens: maxTokens)] }
+        var starts = Array(stride(from: 0, to: all.count - size, by: step)) + [all.count - size]
+        if starts.count > Self.maxWindows { starts = [0] + Self.newestStarts(all.count, size, step) }
         return starts.map { wrap(Array(all[$0..<$0 + size]), maxTokens: maxTokens) }
     }
 
-    /// The word pieces of `text`, none cut. `text` is read as it is: call `prepare` first.
-    func pieces(_ text: String) -> [Int32] {
+    /// The starts of the newest maxWindows - 1 windows of n pieces, half over each other, the last ending at n.
+    static func newestStarts(_ n: Int, _ size: Int, _ step: Int) -> [Int] {
+        (0...(maxWindows - 2)).reversed().map { n - size - step * $0 }
+    }
+
+    /// The word pieces of `text`, none cut; with `limit`, it stops once it has more than that (a count). `text` is
+    /// read as it is: call `prepare` first.
+    func pieces(_ text: String, limit: Int? = nil) -> [Int32] {
         var pieces: [Int32] = []
         for word in basic(text) {
-            if word.count > 100 { pieces.append(unk); continue }
-            var start = 0, sub: [Int32] = []
-            let bytes = word.map { Array(String($0).utf8) }
-            while start < word.count {
-                var end = word.count, found: Int32?
-                while start < end {
-                    var key: [UInt8] = start == 0 ? [] : [0x23, 0x23]  // "##"
-                    for i in start..<end { key.append(contentsOf: bytes[i]) }
-                    if let id = vocab[key] { found = id; break }
-                    end -= 1
-                }
-                guard let id = found else { sub = [unk]; break }
-                sub.append(id)
-                start = end
-            }
-            pieces.append(contentsOf: sub)
+            pieces += wordPieces(word)
+            if let limit, pieces.count > limit { break }
         }
         return pieces
+    }
+
+    /// One word's pieces (greedy longest match, [UNK] for a word it cannot spell).
+    func wordPieces(_ word: [Unicode.Scalar]) -> [Int32] {
+        if word.count > 100 { return [unk] }
+        var start = 0, sub: [Int32] = []
+        let bytes = word.map { Array(String($0).utf8) }
+        while start < word.count {
+            var end = word.count, found: Int32?
+            while start < end {
+                var key: [UInt8] = start == 0 ? [] : [0x23, 0x23]  // "##"
+                for i in start..<end { key.append(contentsOf: bytes[i]) }
+                if let id = vocab[key] { found = id; break }
+                end -= 1
+            }
+            guard let id = found else { return [unk] }
+            sub.append(id)
+            start = end
+        }
+        return sub
     }
 }

@@ -81,7 +81,14 @@ struct CrisisScreenTests {
         #expect(windows.count == CrisisScreenTokenizer.maxWindows)
         let all = model.tokenizer.pieces(text)
         #expect(Array(windows[0].dropFirst().dropLast()) == Array(all.prefix(126)))
-        #expect(Array(windows.last!.dropFirst().dropLast()) == Array(all.suffix(126)))
+        let n = all.count  // the newest seven, half over each other, on the grid ending at the text's end
+        #expect(windows.dropFirst().map { Array($0.dropFirst().dropLast()) }
+                == (0...6).reversed().map { Array(all[(n - 126 - 63 * $0)..<(n - 63 * $0)]) })
+        #expect(model.tokenizer.pieces(text, limit: 128).count == 129)  // a length check spells only what it needs
+        let short = Array(repeating: "the cafe", count: 250).joined(separator: " ")  // 500 pieces: 7 windows, none dropped
+        let shortAll = model.tokenizer.pieces(short)
+        #expect(model.tokenizer.windows(short).map { Array($0.dropFirst().dropLast()) }
+                == [0, 63, 126, 189, 252, 315, 374].map { Array(shortAll[$0..<$0 + 126]) })
         let started = Date()
         _ = model.score(text)
         #expect(Date().timeIntervalSince(started) < 10, "bounded: 8 reads of the made-up model")
