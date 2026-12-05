@@ -11,7 +11,7 @@ The harness blocked `sleep 240` chained with a gh api call: "Blocked: sleep 240 
 <!-- librarian {"since":"2026-12-02","evidence":["984b05f9:L557 tool","984b05f9:L559 agent"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure","2026-12-02 known_failure","2026-12-02 known_failure"],"by":["claude-code","person"]} -->
 <!-- librarian {"since":"2026-12-02","evidence":["984b05f9:L557 tool","984b05f9:L559 agent"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure","2026-12-02 known_failure","2026-12-02 known_failure"],"by":["claude-code","person"]} -->
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["984b05f9:L557 tool","984b05f9:L559 agent"],"missed":["2026-12-04 known_failure","2026-12-04 known_failure","2026-12-04 known_failure","2026-12-04 known_failure","2026-12-03 known_failure"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["984b05f9:L557 tool","984b05f9:L559 agent"],"missed":["2026-12-05 known_failure","2026-12-04 known_failure","2026-12-04 known_failure","2026-12-04 known_failure","2026-12-04 known_failure"],"by":["claude-code","person"]} -->
 
 ## F-git-01 The session stop hook refuses to end a turn with unpushed commits
 This session's stop hook requires unpushed commits to be pushed before a turn may end, so a push cannot be held to a set time. The agent's planned 20:15 UTC push went at 19:42 UTC instead.
@@ -21,7 +21,7 @@ This session's stop hook requires unpushed commits to be pushed before a turn ma
 ## F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
 From the sandbox, api.github.com returned 403 (release lookup), and a raw.githubusercontent.com path for Ollama's cache.go returned 404. `git clone` of https://github.com/ollama/ollama.git and https://github.com/ggml-org/llama.cpp.git (depth-limited, no blobs) worked, so source is read from a clone in the scratchpad. `docker pull -q swift:6.2-noble` from Docker Hub failed with "request to https://registry-1.docker.io/v2/library/swift/manifests/6.2-noble: 429 Too Many Requests"; the public.ecr.aws mirror's layer download returned "Forbidden (agent proxy: no rule or network setting allows this host)". Swift code therefore runs only in CI (amika-brain.yml honesty-swift job), not in the sandbox.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2604 agent","984b05f9:L2605 tool","984b05f9:L2616 agent","984b05f9:L2636 agent"],"missed":["2026-12-04 known_failure"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2604 agent","984b05f9:L2605 tool","984b05f9:L2616 agent","984b05f9:L2636 agent"],"missed":["2026-12-05 known_failure","2026-12-04 known_failure"],"by":["claude-code","person"]} -->
 
 ## F-tools-08 sync --allow-deletions applied held deletions the agent had not checked
 Running `node .context-librarian/cli.mjs sync --allow-deletions` to drop four duplicated STATE.md task lines (T-042..T-045) also removed decisions D-039..D-043 from memory/decisions.md, which other sessions had written (design's D-041 among them). The agent restored memory/decisions.md from the previous commit (41 entries). Flagged with `cli.mjs flag`. Check the held deletions before using sync --allow-deletions.
@@ -114,9 +114,9 @@ Tried: gh api for the run's artifact zip (follow-up-s1 and follow-up-s2). Error:
 <!-- librarian {"since":"2026-12-04","evidence":["ddec2ac7:L557 tool","ddec2ac7:L560 agent","ddec2ac7:L561 agent"],"by":["claude-code"]} -->
 
 ## F-tools-28 ollama.com is blocked here, so no model can run on this PC
-Tried: curl -sS -o /dev/null -w "%{http_code}\n" https://ollama.com/install.sh. Error: 'curl: (56) CONNECT tunnel failed, response 403'; the code was 000. The PC has 4 cores and 15 GB RAM. Model evals run only on the GitHub runner.
+Tried: curl -sS -o /dev/null -w "%{http_code}\n" https://ollama.com/install.sh. Error: 'curl: (56) CONNECT tunnel failed, response 403'; the code was 000. Also https://ollama.com/library/gemma4 and https://registry.ollama.ai/v2/library/gemma3/manifests/4b were refused at the egress proxy (connect_rejected, HTTP 403). The PC has 4 cores and 15 GB RAM. Model evals run only on the GitHub runner.
 
-<!-- librarian {"since":"2026-12-04","evidence":["ddec2ac7:L571 agent","ddec2ac7:L572 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-05","evidence":["ddec2ac7:L571 agent","ddec2ac7:L572 tool","5426e97a:L53 agent","5426e97a:L54 tool"],"missed":["2026-12-05 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-30 Job logs via gh api; ci_summary.py --run does not print the audit lines
 `python3 .github/scripts/ci_summary.py --run 47296620287` lists failed steps and test names but not the AUDIT, AUDIT-DT-CLIPPED or HOME- lines. Those are in the full job log: gh api repos/Nubi305/Amika-Watch/actions/jobs/144917786400/logs > <file> (unverified) (7684 lines), then grep -a. Job ids come from gh api "repos/Nubi305/Amika-Watch/actions/runs/<run>/jobs?per_page=100" --jq '.jobs[] | "\(.id) \(.name) \(.conclusion)"' (unverified). This worked where the artifact zip download did not (see F-tools-29).
@@ -126,7 +126,7 @@ Tried: curl -sS -o /dev/null -w "%{http_code}\n" https://ollama.com/install.sh. 
 ## F-tools-31 check_all.sh runs past the Bash tool's 600 s timeout; it moves to the background
 Running .github/scripts/check_all.sh > <log> 2>&1; echo EXIT $? (unverified) in the foreground hit the 600000 ms Bash timeout; the tool moved it to background task blysg3acv and said not to start a second copy. Read its output file with Read, or wait for the notice, rather than starting another run.
 
-<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L715 agent","01e77706:L719 tool","01e77706:L721 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L715 agent","01e77706:L719 tool","01e77706:L721 agent"],"missed":["2026-12-05 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-32 Monitor tool needs description and timeout_ms; load its schema first
 A Monitor call without description failed: "The required parameter `description` is missing". The schema was not loaded, so the call was rejected. Fix: call ToolSearch with query select:Monitor first, then call Monitor with description and timeout_ms (the required fields) and command or ws.
@@ -168,7 +168,7 @@ After restoring memory/STATE.md from commit 9327779, `node .context-librarian/cl
 ## F-tools-39 Bash tool moves commands past 120 s to background
 A Bash call running `swift test --filter HomeBisect` in AmikaCore did not finish within the 120 s limit: the tool said "Command did not complete within its 120s timeout and was moved to the background (ID: b2soo8x6l)" and to read the output file rather than start a second copy. The output then showed 'Test run with 3 tests in 1 suite passed'. Read the output file with Read, or wait for the notice.
 
-<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1702 tool","01e77706:L1723 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1702 tool","01e77706:L1723 tool"],"missed":["2026-12-05 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-40 A removal with a wildcard (`rm -rf *.zip */`) is refused by the safety check
 Running `rm -rf *.zip */` to clear downloaded artifact zips and extracted folders was refused: "Dangerous rm operation detected: '*/'". Removals through a glob like `*/` are not run; name the exact files or leave the removal to the user.
@@ -208,9 +208,14 @@ gh api repos/nubi305/amika-watch/actions/artifacts/<id>/zip > a.zip (unverified)
 ## F-tools-47 A foreground wait longer than 600 s is moved to the background
 A Bash call with until grep -qE "^exit [0-9]+" ...; do sleep 15; done (unverified) and a timeout of 1500000 ms did not finish in 600 s. The tool said: "Command did not complete within its 600s timeout and was moved to the background (ID: bgfd6c0ov)." Use a Monitor or a background run and wait for the notice.
 
-<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1855 agent","f42112dc:L1856 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1855 agent","f42112dc:L1856 tool"],"missed":["2026-12-05 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-48 A foreground wait killed with exit 137 when the container restarted; a background wait survived
 A foreground Bash `until` loop waiting for an intel-mac run (timeout 600000 ms) returned `Bash error: Exit code 137` (L2094). The container restarted (L2117). The run had kept going, and a background `until` wait (run_in_background, timeout 7200000 ms) read its result when it completed. Cause of the 137 not stated. For waits of several minutes, use a background wait and read its output file.
 
 <!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L2094 tool","f42112dc:L2116 tool","f42112dc:L2117 agent"],"by":["claude-code"]} -->
+
+## F-tools-49 Hugging Face rate-limits some repos from this container; GitHub API reaches only the Amika repo
+Hugging Face API answered 'We had to rate limit your IP ... make sure you pass a HF_TOKEN' for google/gemma-3-4b-it-qat-q4_0-gguf and bartowski/google_gemma-3-4b-it-GGUF; ggml-org and unsloth repos answered. `curl -sI` on a resolve URL returned the X-Linked-Etag and size. `gh api repos/ggml-org/llama.cpp/releases/tags/b13004` returned 403 'GitHub access to this repository is not enabled for this session'. gh api repos/nubi305/amika-watch/... (unverified) works. `git ls-remote --tags https://github.com/ggml-org/llama.cpp` works for tag and commit checks.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5426e97a:L62 tool","5426e97a:L286 tool","5426e97a:L289 tool","5426e97a:L400 tool","5426e97a:L408 agent"],"by":["claude-code"]} -->

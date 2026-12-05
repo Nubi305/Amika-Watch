@@ -1630,3 +1630,18 @@ Why: the lead's two musts on the listen-ahead design: 'The crisis screen still r
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1864 tool","f42112dc:L1898 agent","f42112dc:L1899 agent","f42112dc:L1942 agent","f42112dc:L1963 tool","f42112dc:L1968 tool"],"by":["claude-code"]} -->
+
+## D-271 Pinned GGUF files can be her model in character.yml (NAME=URL@SHA256[@LIKE])
+Decision: character.yml's models input accepts a plain Ollama tag or NAME=URL@SHA256[@LIKE]. A pinned file is fetched, its SHA-256 is checked, and it is created in Ollama under NAME, with LIKE's chat template and parameters when given (amika-brain/tools/gguf_model.py). Why: character.yml's model regex rejects hf.co GGUF names, so scoring an exact phone quant needs a SHA-256-pinned ollama create (F-phone-02).
+
+<!-- librarian {"since":"2026-12-05","evidence":["5426e97a:L146 agent","5426e97a:L159 agent","5426e97a:L163 agent"],"by":["claude-code"]} -->
+
+## D-272 Phone speed is a proxy on GitHub's arm64 macOS runner, not the iPhone
+Decision: phone speed is measured by proxy: llama-server on GitHub's macos-15 arm64 runner, CPU only, 2 threads, with a turn-shaped test (amika-brain/tools/phone_speed.py). Each result is labelled a proxy. The iPhone stays not measured. Why: CI can't run MLX or Foundation Models, and llama.cpp is CPU-only in the simulator (F-phone-03).
+
+<!-- librarian {"since":"2026-12-05","evidence":["5426e97a:L221 agent","5426e97a:L343 tool"],"by":["claude-code"]} -->
+
+## D-273 llama.cpp pinned to one release, b13004, for both the Linux load check and the macOS proxy
+Decision: both runners fetch the same llama.cpp release, tag b13004 (amika-brain/tools/llama_release.py). Why: the files are run by the same llama.cpp the phone's app pins (phone-mind), per the tool's own note.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5426e97a:L289 tool","5426e97a:L293 agent"],"by":["claude-code"]} -->

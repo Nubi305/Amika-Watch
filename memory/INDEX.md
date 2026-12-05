@@ -10,6 +10,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 - F-voice-13 Listen-ahead pause set: ears start 0.544 s after his last word (was 1.836 s), 0 early; the Watch's own 1.5 s end cuts 25 (finding, voice, 2026-12-05)
 - F-voice-12 Pause-set judge, local Linux with base.en: listen-ahead numbers (finding, voice, 2026-12-05)
+- F-tools-49 Hugging Face rate-limits some repos from this container; GitHub API reaches only the Amika repo (finding, tools, 2026-12-05)
 - F-tools-48 A foreground wait killed with exit 137 when the container restarted; a background wait survived (finding, tools, 2026-12-05)
 - F-tools-47 A foreground wait longer than 600 s is moved to the background (finding, tools, 2026-12-05)
 - F-tools-46 Artifact zip download of a GitHub Actions run is refused by the agent proxy (finding, tools, 2026-12-05)
@@ -17,12 +18,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-44 Account weekly usage limit reached 2026-12-02; resets Dec 5 01:00 UTC (finding, tools, 2026-12-05)
 - F-tools-43 character report log carries per-reply lines; read them with the `lines` subcommand (finding, tools, 2026-12-05)
 - F-tools-41 A librarian save can file a second copy of an existing decision; retire it with retire_note (finding, tools, 2026-12-05)
+- F-tools-28 ollama.com is blocked here, so no model can run on this PC (finding, tools, 2026-12-05)
+- F-phone-08 Local speed of gemma3 Q4_K_M in llama-server: a background job makes it 10x slower (finding, phone, 2026-12-05)
+- F-phone-07 llama.cpp b13004 local test: gemma3 files write text; Gemma 4 files printed nothing (finding, phone, 2026-12-05)
+- F-phone-06 Pinned GGUF candidates for her phone mind: files, sizes and SHA-256 (fetched and checked here) (finding, phone, 2026-12-05)
 - F-phone-05 Free on-device candidates: Gemma 3 4B (same weights as the eval), Gemma 4 E4B/E2B; Apple's model is free but unscorable (finding, phone, 2026-12-05)
-- F-phone-04 Today's phone brain is Foundation Models with a 1,600-char prompt, never scored, and files nothing locally (finding, phone, 2026-12-05)
-- F-phone-03 CI can't run MLX or Foundation Models; llama.cpp is CPU-only in the simulator (finding, phone, 2026-12-05)
-- F-phone-02 The character eval drives only the Python brain; a Swift port needs an adapter (finding, phone, 2026-12-05)
-- F-phone-01 No iPhone GPU in the background: a Watch-woken app can't run Metal (finding, phone, 2026-12-05)
-- F-mind-07 Listen-ahead on Intel run 47477661178: first sound 1.96 s (none), 2.97 s (before), 2.38 s (during) sooner; hold never us (finding, mind, 2026-12-05)
 
 ## Every entry
 
@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 242 decisions
+- `decisions.md`: 245 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -280,6 +280,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-270 listen-ahead design: provisional end on the iPhone, Bridge holds until /talk/confirm, drop via the Stop path
   - D-268 Pause-set judge counts the Watch's own 1.5 s cut-offs apart from listen-ahead's early starts
   - D-269 Listen-ahead: the Bridge tells her brain a turn is provisional; a dropped turn re-queues her read-ahead; the crisis scre
+  - D-271 Pinned GGUF files can be her model in character.yml (NAME=URL@SHA256[@LIKE])
+  - D-272 Phone speed is a proxy on GitHub's arm64 macOS runner, not the iPhone
+  - D-273 llama.cpp pinned to one release, b13004, for both the Linux load check and the macOS proxy
 - `findings/apps.md`: 33 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -631,16 +634,19 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mind-05 llama.cpp help grep matched the removed option's line; --draft-max was passed anyway
   - F-mind-06 Run 47448429000's 'during' 14.36 s vs 'none' 10.21 s is pooling over a runner that slowed, not a regression
   - F-mind-07 Listen-ahead on Intel run 47477661178: first sound 1.96 s (none), 2.97 s (before), 2.38 s (during) sooner; hold never us
-- `findings/phone.md`: 5 findings
+- `findings/phone.md`: 8 findings
   - F-phone-01 No iPhone GPU in the background: a Watch-woken app can't run Metal
   - F-phone-02 The character eval drives only the Python brain; a Swift port needs an adapter
   - F-phone-03 CI can't run MLX or Foundation Models; llama.cpp is CPU-only in the simulator
   - F-phone-04 Today's phone brain is Foundation Models with a 1,600-char prompt, never scored, and files nothing locally
   - F-phone-05 Free on-device candidates: Gemma 3 4B (same weights as the eval), Gemma 4 E4B/E2B; Apple's model is free but unscorable
+  - F-phone-06 Pinned GGUF candidates for her phone mind: files, sizes and SHA-256 (fetched and checked here)
+  - F-phone-07 llama.cpp b13004 local test: gemma3 files write text; Gemma 4 files printed nothing
+  - F-phone-08 Local speed of gemma3 Q4_K_M in llama-server: a background job makes it 10x slower
 - `findings/safety.md`: 2 findings
   - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
   - F-safety-02 Crisis held-out set: phrase backstop scores 6 of 23 before the rule change, 13 of 23 after
-- `findings/tools.md`: 40 findings
+- `findings/tools.md`: 41 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -681,6 +687,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-46 Artifact zip download of a GitHub Actions run is refused by the agent proxy
   - F-tools-47 A foreground wait longer than 600 s is moved to the background
   - F-tools-48 A foreground wait killed with exit 137 when the container restarted; a background wait survived
+  - F-tools-49 Hugging Face rate-limits some repos from this container; GitHub API reaches only the Amika repo
 - `findings/voice.md`: 15 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code
