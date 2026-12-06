@@ -85,7 +85,7 @@ public enum Hands {
     static let figure = HandsPattern(patterns[9])
 
     static var allPatternsCompile: Bool {
-        (patterns + talkPatterns + [#"\bmind (\w+ing)\b"#] + HandsReminder.patterns + HandsTimer.patterns).allSatisfy(HandsPattern.compiles)
+        (patterns + talkPatterns + [#"\bmind (\w+ing)\b"#] + HandsReminder.patterns + HandsTimer.patterns + HandsSlot.patterns).allSatisfy(HandsPattern.compiles)
     }
 
     /// What his words ask the hands for, or nil (her brain, or the Mac, takes the turn). English only, like the
@@ -349,7 +349,10 @@ extension Hands {
         guard !HandsVet.flagged(text, screen: screen, bridge: bridge) else { return nil }
         switch intent {
         case .reminder:
-            guard let answer = HandsReminder.answer(text, clock: clock, id: id) else { return nil }
+            guard let answer = HandsReminder.answer(text, clock: clock, id: id) else {
+                // A bare "remind me": the hands ask when (the one-turn slot, HandsSlot).
+                return HandsSlot.bareOrder(text) == .reminder ? HandsReply(text: HandsReminder.cannotSet) : nil
+            }
             guard let r = answer.reminder, let at = r.fireDate else { return HandsReply(text: answer.text) }
             let booking = HandsBooking(id: id, kind: .reminder, fireAt: at.timeIntervalSince1970, text: r.text)
             return HandsReply(text: answer.text, actions: [.book(booking)], ifBookingFails: HandsLine.notAllowed)
