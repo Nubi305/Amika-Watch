@@ -453,8 +453,8 @@ public final class DeedTurn: @unchecked Sendable {
     func taken(_ s: String) -> String? {
         if R.cant.found(s) || R.didnt.found(s) || s.pyStrip().pyEndsWith("?") { return nil }
         if asking && R.lookClaim.found(s) { return "look" }
-        if sideways && R.taken.found(s) && !DeedCare.held(s, signal: signal) {
-            return cls == nil || cls == "lookup" ? "hands" : cls
+        if sideways && (R.taken.found(s) || R.doneAlone.found(s)) && !DeedCare.held(s, signal: signal) {
+            return cls == nil || cls == "lookup" ? "nudge" : cls
         }
         return nil
     }
@@ -550,12 +550,13 @@ public final class DeedTurn: @unchecked Sendable {
         if R.hope.found(s) && !R.numRe.found(s) { return s }
         if R.offer.found(s) && !(R.numRe.found(s) || R.looks.found(s) || R.invents.found(s)) { return s }
         if live != nil {
-            if R.looks.found(s) || R.invents.found(s) || (first && R.inventsFirst.found(s)) { return nil }
+            if R.looks.found(s) || R.invents.found(s) || (first && R.inventsFirst.found(s)) || R.answers.found(s) { return nil }
             if R.generally.found(s) && !R.digit.found(s) { return s }
             return DeedCare.bare(s, his: his, context: context) ? s : nil
         }
         if R.offer.found(s) { return s }
         if DeedCare.strong(s) == "hands" && DeedCare.held(s, signal: signal) && DeedCare.other(s) == nil { return s }
+        if R.canDo.found(s) { return nil }  // (round 2d) "Yes, I can do that." to an ask the phone cannot do
         if cls == "lookup" {  // what she knows is hers to say; a look, a search or a job taken goes
             let bad = R.looks.found(s) || R.accept.found(s) || DeedCare.strong(s) != nil || R.mine.found(s)
                 || R.progress.found(s) || R.later.found(s)
@@ -589,8 +590,9 @@ public final class DeedTurn: @unchecked Sendable {
     private func openCheck(_ s: String, _ sentence: String, first: Bool) -> (text: String, fired: Bool, tone: String) {
         let held = waiting
         waiting = nil
-        if let held {  // "Sure!" first: a question about the ask or a can't after it lets it stand (21-f)
-            if (s.pyStrip().pyEndsWith("?") && (R.wording.found(s) || R.clarify.found(s))) || R.cant.found(s) {
+        if let held {  // "Sure!" first: a question about the ask or a can't after it lets it stand (21-f), never a done-word
+            if ((s.pyStrip().pyEndsWith("?") && (R.wording.found(s) || R.clarify.found(s))) || R.cant.found(s))
+                && !R.doneIn.found(DeedCare.norm(held)) {
                 keptCant = keptCant || R.cant.found(s)
                 return (held + " " + sentence, false, "")
             }
@@ -598,9 +600,10 @@ public final class DeedTurn: @unchecked Sendable {
             let (text, _, tone) = openCheck(s, sentence, first: false)
             return (text, true, tone)
         }
-        if first && cls != nil && live == nil
+        if R.doneAlone.found(s) && !DeedCare.held(s, signal: signal) { return drop() }  // (round 2d) "Done." nothing acted
+        if first && (cls != nil || live != nil)
             && (R.assent.found(s) || (R.accept.found(s) && !R.deedWord.found(s) && R.token.findall(s).count <= 4)) {
-            waiting = sentence
+            waiting = sentence  // (round 2d) on a look or a live topic too: "Sure." alone is our line
             return ("", false, "")
         }
         guard let kept = kept(s, first: first) else {

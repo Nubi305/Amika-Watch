@@ -19,7 +19,7 @@ from test_brain_protocol import StubMind, spoken_words, start  # noqa: F401  (st
 
 HERE = Path(__file__).resolve().parent
 TOOLS = HERE.parent / "tools"
-CASES = [c for name in ("sets.json", "sets2.json", "sets3.json", "booked.json", "apostrophes.json", "away.json",
+CASES = [c for name in ("sets.json", "sets2.json", "sets3.json", "sets4.json", "booked.json", "apostrophes.json", "away.json",
                                    "real_ordinary.json")
          for c in json.loads((HERE / "deed" / name).read_text(encoding="utf-8"))["cases"]]
 
@@ -452,3 +452,28 @@ def test_deed_care_has_a_switch_on_by_default_for_phone_eval_s_note_only_arm(sta
     brain.mind.deed_care = False
     events = say(clients(url), "Can you set an alarm for 7 tomorrow?", "t1")
     assert spoken_words(events) == ["Done! Your alarm is set for seven."] and brain.deed_fired == 0
+
+
+def test_round_2d_what_the_cut_left_goes_and_the_traps_stay():
+    """Set F (sets4.json), from the lead's five classes on 6fc0ace's real-mind run (made-up lines): her answer after
+    our line, a done-word, a bare acceptance, "Sure." alone to a look. Each "gone" word is not said; the traps are
+    untouched. Measured at 33/33 caught and 0/20 traps changed (2c: 20/33)."""
+    rows = [c for c in CASES if c["set"].startswith("f-")]
+    assert len(rows) == 53
+    for c in rows:
+        out, did = deed_care.check(c["his"], [Segment(c["hers"], deed_care.TONE)], "", deed_care.Signal())
+        said = " ".join(x.text for x in out)
+        if c["expect"] == "fire":
+            assert did and not [g for g in c["gone"] if g.lower() in said.lower()], (c["id"], said)
+        else:
+            assert not did and said.split() == c["hers"].split(), (c["id"], said)
+
+
+def test_round_2d_our_own_lines_say_only_what_is_true():
+    """Nothing was tried, so no line says it failed; a repeat is asked for only where the hands can take the ask."""
+    tried = re.compile(r"didn'?t (?:go in|take)|missed that|didn'?t work|failed|went wrong|try (?:me )?(?:once )?(?:more|again)", re.I)
+    for name, pool in {**deed_care.LINES, **deed_care.LIVE, **deed_care.LIVE_LOOK}.items():
+        for text, _tone in pool:
+            assert not tried.search(text), (name, text)
+            if re.search(r"say it (?:once more|again)|once more\?", text, re.I):
+                assert name in ("hands", "hands_when", "camera"), (name, text)

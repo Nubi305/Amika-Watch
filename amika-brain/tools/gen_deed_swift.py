@@ -138,6 +138,11 @@ def render() -> str:
     let("taken", pat(d._TAKEN))
     let("thisOne", pat(d._THIS_ONE))
     let("echo", pat(d._ECHO))
+    # round 2d
+    let("doneAlone", pat(d._DONE_ALONE))
+    let("doneIn", pat(d._DONE_IN))
+    let("canDo", pat(d._CAN_DO))
+    let("answers", pat(d._ANSWERS))
     return HEADER + "\n".join(lines) + "\n}\n"
 
 
