@@ -732,7 +732,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-78 ollama.version() raises when Ollama is not running
   - F-character-79 Run 47490543858: python and python-pipe prompts match wherever their histories match
   - F-character-80 Phone-engine smoke test on stories260K overflows the 4,096-token context with the harness prompt; gemma3's tokenizer cou
-- `findings/ci.md`: 128 findings
+- `findings/ci.md`: 129 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -861,6 +861,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-118 Compile 47645876730 on f820d8de: green, probe 6 of 6; every steady audit still on the first attempt
   - F-ci-119 Compile 47651313945 on 1f010530: build succeeded; probe red on a launch timeout of the run's first test, not an assertio
   - F-ci-120 Compile 47654370905 on 3a8f5fd5 is green: batch 8 builds, the probe's seven tests pass, the launch timeout did not repea
+  - F-ci-121 IPA 47667049937 on 63c8f34c is the newest checked installable build: 170.8 MB, artifact 15995900320
 - `findings/crisis.md`: 24 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
