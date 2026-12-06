@@ -72,8 +72,33 @@ class ReminderAnswer(BaseModel):
     reminder: Optional[Reminder] = None
 
 
+# Who does the verb (D-421; the same rule as AmikaCore's Hands.intent and HandsReminder.asks, judged on one set:
+# AmikaCore/Tests/AmikaCoreTests/Fixtures/hands_talk_sets.json). "Remind me" asks for a reminder only in a clause that
+# opens as an order or a question to her: "I wish someone would remind me why I keep trying", "remind me why I bother"
+# and "don't remind me of him" are talk, and her brain answers them.
+_CLAUSE_END = re.compile(r"[,;!?]+|\.(?=\s|$)|\s[-\u2013\u2014]+\s|\s+(?:and then|and|then|so|but)\s+", re.I)
+_OPENS_AS_REQUEST = re.compile(
+    r"^\W*(?:(?:hey|hi|ok|okay|so|and|then|also|just|amika|um|uh|oh|well|now|alright|right)\b\W*)*"
+    r"(?:remind|set|start|make|put|create|cancel|delete|remove|clear|stop|turn|wake|check|read|show|tell|list|give|run|begin|get rid|forget|never ?mind|snooze"
+    r"|timers?|alarms?|reminders?|an?|\d|one|two|three|four|five|ten|fifteen|twenty|thirty|half"
+    r"|what|what's|which|when|when's|where|where's|how|how's|do|does|did|have|has|is|are|am|any|anything|can|could|would|will|please|let|time"
+    r"|i (?:need|want|would like) (?:you|a|an|to set|to be reminded)|i'd like (?:you|a|an|to set|to be reminded)"
+    r"|i (?:don't|do not) need (?:the|my|that|this|those|these|any))\b", re.I)
+_NOT_REMINDED = re.compile(r"\b(?:don't|do not|never|stop) remind(?:ing)? me\b|\bremind me (?:why|how|who)\b", re.I)
+_FIGURE = re.compile(
+    r"\b(?:timers?|alarms?|alarm clocks?|clocks?|calendars?|schedules?)\s+(?:on|in|of|for)\s+(?:my|our|his|her|their|the)\s+"
+    r"(?:life|lives|heart|head|soul|mind|body|marriage|fights?|arguments?|relationship|feelings|grief|pain)\b"
+    r"|\b(?:alarm(?: clock)?|timer)s?\s+(?:aside|down|away)\b", re.I)
+
+
+def clauses(text: str) -> list[str]:
+    return [c.strip() for c in _CLAUSE_END.split(text) if c.strip()]
+
+
 def asks_for_reminder(text: str) -> bool:
-    return bool(_INTENT.search(text or ""))
+    flat = (text or "").replace("\u2019", "'")
+    return any(_OPENS_AS_REQUEST.search(c) and _INTENT.search(c) and not _NOT_REMINDED.search(c) and not _FIGURE.search(c)
+               for c in clauses(flat))
 
 
 def _now(context_time: Optional[str], zone: Optional[str], fallback: datetime) -> datetime:

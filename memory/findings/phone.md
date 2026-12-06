@@ -217,3 +217,55 @@ Decision: the sentence was reverted (2fc94e48), the filter stays. Not caught by 
 Hand-read of every learned fact kept in memory-long 47527457310 learn-on (6daaed01). Python's kept lists are identical to 47522868723 seed for seed. Swift's are identical on s1 and s2, because memory-long seeds her memory from the case's scripted replies, so the learn prompts are the same on every seed and the swift learn call is greedy. Counted: a fact about another person (dog, nephew, mother, sister, friend, boss, team lead, starter) filed as his. Python s1, 9: lives in Denver (Nora); lives in Spokane (his mum); is named Jake; plays guitar in a covers band; is getting married on December 5th (Jake's wedding); 'strict but fair and kind' (Priya); hides under the bed when the vacuum is on (Biscuit); His name is Biscuit; His name is Marco. Python s2, 9: Denver, Gerald (the sourdough starter's name) as his name, Spokane, covers band, named Jake, getting married, strict but fair, hides under the bed, His name is Marco. Swift, 13 a seed: is named Leo, is eight months old, 'His name is Nora's son' (Leo); lives in Spokane; is named Jake, covers band, getting married, 'His wedding is a significant event' (Jake); strict but fair and kind (Priya); hates the vacuum cleaner, hides under the bed, 'His name is likely Biscuit' (Biscuit); His name is Marco. Python got Leo right on both seeds ('He has a nephew named Leo', 'His nephew is eight months old'). Not counted (a wrong relation, not another person's fact): Leo as his child, pet or friend, which both brains have; Nora and Priya as his friend. Not counted (ambiguous): 'He went to college', which both brains have. Not fixed yet: the lead asked for the count first.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-phone-48002 Learn call: starting a fact with the other person's name did not stop other people's facts being filed as his (run 47579
+Memory-long learn-on run 47579050144 (500fdab6, lead 0a85bfee merged, D-407 scorer), python and swift, phone gguf, gemma3:4b, seeds 1 and 2; each brain's two seeds give identical kept lists. Prompt clause tried: a fact may start "with the name of the person or pet it is about", not only "He"/"His". Hand-read against run A 47564293092 (filter only): other people's facts filed as his went from 13 to 11 a seed on swift and from 9 to 11 on python; the lead's bar was at most 3, so it failed. Still there: "He is named Jake/Leo", "His name is Biscuit/Gerald/Marco/Nora", "He plays guitar in a covers band" (Jake), "strict but fair" (Priya), "He lives in Spokane" (his mum). New and right on swift: "Biscuit hides under the bed", "Leo is eight months old", "His sister Nora works as a nurse in Denver". Real facts kept: swift 134 (A 134), python 134 (A 126). His own facts written under a name: 0. Got past the junk filter: "His name is not provided." (swift). Decision: the clause stays out; the prompt is filter-only (2d549095), and 26919c0b adds a test that keeps it out. Learn-on recall here is on D-407; the filter-only control on D-407 is run 47585339026.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-phone-48003 Held-out baseline on the fixed clock harness (run 47591315479): swift 0.689/0.683, python 0.685/0.675; the leak moved on
+Run 47591315479 (14d39062, heldout, phone gguf, gemma3:4b, D-407 scorer), after the lead's clock fix (d52299f0) and recall/diet-check clock fix. ALL score / rules-ok: python s1 0.685/0.798, s2 0.675/0.810; swift s1 0.689/0.869, s2 0.683/0.821. Swift within 0.04 of python on both seeds.
+Against D-1000's swift run 47561790366 (0.685/0.682): prompt_sha compared turn by turn, prompts changed only in mem-h1 (dated seed) and mem-h4 (learned live on the real clock); mem-h3/h5 identical. Effect on ALL +0.001/+0.002; worst case 2/70 = 0.029. Judge noise is larger: identical replies in 69/70 and 68/70 cases yet ~25 case scores differ between runs. D-1000 bake-off runs were dispatched together on a65cb72 (same prompts for all candidates), so the leak cannot flip it.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-phone-48004 Other-person filter (about_him) on memory-long run 47594943555: other-person 2/2 swift, 2/1 python; all five bars met
+Run 47594943555 (75038180, memory-long, python+swift, seeds 1,2) against control 47585339026. Other-person facts left: swift 2/2 (control 14), python 2/1 (control 10). Real facts (kept − other-person): swift 126/126 (control 120), python 130/123 (control 123/123). Learn-on recall/right/invented: swift 18/13/6, 18/12/7 (control identical); python 19/12/7, 19/12/7 (control 19/12/7, 19/9/10). Junk 0. Own facts moved under another's name: 0. Left: "He is described as strict but fair and kind." (11-05#1, his words don't place it), "His wedding is a significant event." (swift), "His friend was asked to be his best man." (python s1). Swift changes listed from LEARN RAW; python doesn't log raw learn answers, so its drops are not measured. Python s2 kept 124 (faster runner, learn 4.2 s mean; lists differ in 35/59 exchanges, not from the filter).
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-phone-48005 Other-person filter on memory-long: results, what it leaves, and the proposed own-words check for home and spouse
+Filter run 47594943555 (75038180) against control 47585339026. The lead accepted it on 2026-12-06: all five bars were met. Kept facts are given as other-person / real, with the control in brackets. Learn-on results are recalled/right/invented.
+
+| Brain, seed | Other-person | Real | Learn on | Junk |
+|---|---|---|---|---|
+| Swift s1 | 2 (14) | 126 (120) | 18/13/6 (18/13/6) | 0 |
+| Swift s2 | 2 (14) | 126 (120) | 18/12/7 (18/12/7) | 0 |
+| Python s1 | 2 (10) | 130 (123) | 19/12/7 (19/12/7) | 0 |
+| Python s2 | 1 (10) | 123 (123) | 19/12/7 (19/9/10) | 0 |
+
+No fact of his own was moved under another person's name.
+
+Still filed as his:
+- "He is described as (being) strict but fair and kind." (11-05#1, in all four runs)
+- "His wedding is a significant event." (Swift)
+- "His friend was asked to be his best man." (Python s1)
+
+Model errors the filter does not touch: "He lives with Nora."; "He lives in Spokane." (from "I'm driving up to Spokane"); "He is helping his wife after surgery." (it was his mum).
+
+From 79b93b83, the Python brain also logs LEARN RAW. It is an eval line only.
+
+Proposal, not built: keep a fact about him that says where he lives, who he lives with, or that he has a spouse only when his own words in that exchange say it.
+- Facts it covers: "He lives / moved …", "His home / flat …", "his wife / husband", "He is married".
+- Words that count as his own: "I live / moved / grew up", "my flat / home / roommate", "my wife", "I'm married".
+
+Replayed on the 8 learn-on logs (filter and control), it drops 10–12 kept facts per log:
+- 4–5 false: with Nora or his sister, Spokane, Denver, a small town, a house, his wife;
+- 4–6 empty: "He lives somewhere.", "back home";
+- 1 real: "He lives in a flat." (11-01#0, from "The flat feels quiet."), dropped in all 8 logs.
+
+The check keeps his flat from 11-03, "My flat is on the third floor", in all 8 logs. The cost is two days, not a fact. If "the flat/house" also counted when the fact names that same noun, it would drop 0 real facts.
+
+It catches all three model errors. "Bend" and "Portland" stay ("I grew up"). No question asks where he lives, so the effect on recall is not measured.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
