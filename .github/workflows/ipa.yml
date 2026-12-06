@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       bundle_prefix:
-        description: "Bundle ID prefix, e.g. com.yourname (empty: the repository variable AMIKA_BUNDLE_PREFIX, else Config/Base.xcconfig's)"
+        description: "Bundle ID prefix, e.g. com.yourname (empty: the repository variable AMIKA_BUNDLE_PREFIX, else the free builds' com.amika26698)"
         required: false
         default: ""
       xcode:
@@ -31,7 +31,10 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 60
     env:
-      PREFIX: ${{ inputs.bundle_prefix || vars.AMIKA_BUNDLE_PREFIX || '' }}
+      # No input and no repository variable: the free builds' own prefix (D-402: random, nothing personal), never
+      # Config/Base.xcconfig's placeholder. A build with the placeholder is a different app to the iPhone than the
+      # one already installed, and install-amika.sh takes the newest green run (IPA run 47597983703 was one).
+      PREFIX: ${{ inputs.bundle_prefix || vars.AMIKA_BUNDLE_PREFIX || 'com.amika26698' }}
     steps:
       - uses: actions/checkout@v4
       - name: Toolchain
@@ -122,9 +125,36 @@ jobs:
         with:
           name: Amika-unsigned-ipa
           path: Amika-unsigned.ipa
-          retention-days: 7
+          retention-days: 30
           if-no-files-found: error
       - name: Archive log on failure
         if: failure()
         run: |
           grep -E "error:|warning: .*(sign|embed)|\*\* ARCHIVE" build/archive.log | head -80 || true
+
+  # The public download install-amika.sh uses when gh isn't signed in (easy-install, item 3). Off unless the repository
+  # variable AMIKA_PUBLISH_IPA is 1: the user decides (the lead asks them). Then one rolling prerelease, amika-latest,
+  # holds Amika-unsigned.ipa and its .sha256, replaced by each green run on main or the lead's branch. Runs on Linux.
+  publish:
+    needs: ipa
+    if: vars.AMIKA_PUBLISH_IPA == '1' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/epic-brown-wgr4lg')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Amika-unsigned-ipa
+      - name: Replace the amika-latest prerelease's files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          sha256sum Amika-unsigned.ipa > Amika-unsigned.ipa.sha256
+          cat Amika-unsigned.ipa.sha256
+          gh release delete amika-latest --yes --cleanup-tag || true
+          gh release create amika-latest Amika-unsigned.ipa Amika-unsigned.ipa.sha256 --prerelease --target "$GITHUB_SHA" \
+            --title "Amika (unsigned, newest green build)" \
+            --notes "Built by IPA run ${GITHUB_RUN_ID} from ${GITHUB_SHA}. Unsigned: install it with install-amika.sh (docs/QUICKSTART.md)."

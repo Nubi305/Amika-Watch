@@ -58,6 +58,8 @@ targets:
         PRODUCT_NAME: Amika
         PRODUCT_BUNDLE_IDENTIFIER: $(AMIKA_BUNDLE_PREFIX).amikawatch
         INFOPLIST_FILE: AmikaPhone/Info.plist
+        # The app icon: AmikaPhone/Assets.xcassets, one 1024 px source (.github/scripts/app_icon_placeholder.py).
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGN_ENTITLEMENTS: Config/Entitlements/AmikaPhone.entitlements
   AmikaWatch:
@@ -73,6 +75,8 @@ targets:
         PRODUCT_NAME: Amika
         PRODUCT_BUNDLE_IDENTIFIER: $(AMIKA_BUNDLE_PREFIX).amikawatch.watchkitapp
         INFOPLIST_FILE: AmikaWatch/Info.plist
+        # The Watch app's icon: AmikaWatch/Assets.xcassets, one 1024 px source.
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SKIP_INSTALL: YES
         CODE_SIGN_ENTITLEMENTS: Config/Entitlements/AmikaWatch.entitlements
   AmikaPhoneUITests:

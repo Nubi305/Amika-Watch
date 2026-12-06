@@ -71,6 +71,10 @@ jobs:
       PREFIX: ${{ vars.AMIKA_BUNDLE_PREFIX }}
     steps:
       - uses: actions/checkout@v4
+      # Before any Mac minute goes to the archive: what App Store Connect would refuse (no app icon, missing purpose
+      # strings), read from the repo. Fails here with those lines (easy-install item 5).
+      - name: TestFlight preflight (app icons, HealthKit purpose strings, export compliance)
+        run: set -o pipefail; python3 .github/scripts/testflight_preflight.py | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Toolchain (the newest Xcode 26, unless one is named)
         env:
           WANT_XCODE: ${{ inputs.xcode }}
