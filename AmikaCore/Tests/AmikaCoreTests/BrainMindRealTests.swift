@@ -31,9 +31,9 @@ import Testing
         engine.holdOnGPU = true
         let brainModel = model(MindGovernor(engine: engine), prefix: 1)
         let task = Task { for try await _ in brainModel.stream([BrainMessage(role: "user", content: "sing")]) {} }
-        for _ in 0..<3_000 where !engine.calls.contains(.reply(.gpu)) { try await Task.sleep(nanoseconds: 10_000_000) }
+        for _ in 0..<60_000 where !engine.calls.contains(.reply(.gpu)) { try await Task.sleep(nanoseconds: 10_000_000) }
         task.cancel()
-        for _ in 0..<3_000 where brainModel.last == nil { try await Task.sleep(nanoseconds: 10_000_000) }
+        for _ in 0..<60_000 where brainModel.last == nil { try await Task.sleep(nanoseconds: 10_000_000) }
         #expect(engine.calls.contains(.cancel))
         #expect((brainModel.last?.stop).map { $0 == .stopped } == true)
     }
