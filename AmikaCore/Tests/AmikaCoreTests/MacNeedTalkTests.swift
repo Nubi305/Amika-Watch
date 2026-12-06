@@ -133,7 +133,8 @@ struct MacNeedTalkTests {
         #expect(model.contains("MacPresence.probeFirst(presence, need: brain.need(heard), herMindReady: herReady)"))
         // "Send it" right after a turn about mail (D-422): the brain keeps whether this turn was about mail.
         #expect(model.contains("brain.decided(heard)"))
-        #expect(model.contains("awayLine != nil && herReady ? herMind.turn : nil"))
+        // The away line with her reply: PhoneTurnRoute's macAwayWithHer (a line, her mind ready, the Mac's need).
+        #expect(model.contains("let herTurnForAway = route.path == .macAwayWithHer ? herMind.turn : nil"))
         #expect(model.contains("snapshots = MacAway.withHer(awayLine, herTurn.snapshots("))
     }
 }

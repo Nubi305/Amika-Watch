@@ -1493,15 +1493,16 @@ extension PhoneModel {
         let handsLine = await PhoneHands.shared.line(for: heard, choice: choice, macAway: macAway, bridge: macAway ? nil : (try? client()),
                                                      screened: verdict)
         // A flagged turn that also reads as a Mac request: with her mind ready she answers with care, no Mac line first.
-        let careShown = verdict?.showsCard == true
-        let careFirst = MacAway.careFirst(choice, macAway: macAway, careShown: careShown, herMindReady: herReady)
-        let awayLine = handsLine ?? MacAway.answer(choice, macAway: macAway, paired: paired, careShown: careShown,
-                                                   herMindReady: herReady)
-        guard choice.brain == .iPhone || awayLine != nil || careFirst else { return false }
+        // Which path answers (PhoneTurnRoute): the one decision the eval's turn makes the same way.
+        let route = PhoneTurnRoute.of(answerer, handsLine: handsLine, macAway: macAway, paired: paired,
+                                      careShown: verdict?.showsCard == true, herMindReady: herReady, herTurnReady: herMind.turn != nil)
+        let careFirst = route.careFirst
+        let awayLine = route.line
+        guard route.path != .mac else { return false }
         // With her mind ready, the Mac's part is said with the fixed line and she answers the rest in the same reply.
         // Ready as the pocket plan says (herReady, fable-app round 4): low memory, critical heat or a flat battery keep
         // her model unloaded here too.
-        let herTurnForAway = handsLine == nil && awayLine != nil && herReady ? herMind.turn : nil
+        let herTurnForAway = route.path == .macAwayWithHer ? herMind.turn : nil
         if awayLine != nil, herTurnForAway == nil { brain.untimed(id) }  // a fixed line is not a speed of the iPhone's mind
         if macAway { Task { _ = await liteRoute() } }  // time to see if the Mac is back: in the background
 
@@ -1511,24 +1512,26 @@ extension PhoneModel {
         let herEnding = HerTurnEnding()
         var repair: (@Sendable (String) -> (text: String, fired: Bool))? = PhoneHonesty.repair(for: heard)
         let snapshots: AsyncThrowingStream<String, Error>
-        if let awayLine, let herTurn = herTurnForAway, case .needsMac(let need) = choice.reason {
+        if route.path == .macAwayWithHer, let awayLine, let herTurn = herTurnForAway, case .needsMac(let need) = choice.reason {
             repair = nil
             var here = context()
             if !fromWatch { here.device = "phone" }
             let ending = herEnding
             snapshots = MacAway.withHer(awayLine, herTurn.snapshots(heard, verdict: verdict, context: BrainTalkContext(here),
-                                                                    includeHealth: settings.healthContext, extra: [MacAway.contextNote(need)],
+                                                                    includeHealth: settings.healthContext,
+                                                                    extra: [MacAway.contextNote(need)] + NothingDone.extra(route.path, acted: false),
                                                                     turnId: id) { ending.kept = $0.turn.kept })
         } else if let awayLine {
             snapshots = MacAway.reply(awayLine)
-        } else if answerer.mind == .her || careFirst, let herTurn = herMind.turn {
+        } else if route.path == .her, let herTurn = herMind.turn {
             // Her own mind: her brain keeps her rules (honesty included) and files the turn in her memory here.
             repair = nil
             var here = context()
             if !fromWatch { here.device = "phone" }
             let ending = herEnding
+            // NothingDone (off by default): the hands answered nothing on this path, so nothing acted.
             snapshots = herTurn.snapshots(heard, verdict: verdict, context: BrainTalkContext(here), includeHealth: settings.healthContext,
-                                          turnId: id) { ending.kept = $0.turn.kept }
+                                          extra: NothingDone.extra(route.path, acted: false), turnId: id) { ending.kept = $0.turn.kept }
         } else {
             let (memory, recall) = await brain.memory(for: heard, client: bridge)
             holds = PhoneHonesty.holds(heard, earlier: brain.earlier(sessionId), recall: recall)

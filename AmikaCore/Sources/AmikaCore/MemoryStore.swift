@@ -138,6 +138,7 @@ public final class MemoryStore: @unchecked Sendable {
             at REAL NOT NULL,
             replaced_at REAL NOT NULL
         );
+        CREATE INDEX IF NOT EXISTS fact_history_key ON fact_history (key);
         CREATE TABLE IF NOT EXISTS meta (name TEXT PRIMARY KEY, value TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS threads (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -334,7 +335,90 @@ public final class MemoryStore: @unchecked Sendable {
         try db.script(MemoryStore.takeBackLog)
         self.db = db
         index = nil
+        try rekeyMarks()
         try backfill()
+    }
+
+    /// memory.py `_rekey_marks`: once per store, the facts, history and threads filed under a key from before
+    /// cc219285 move to the key their words have now (MemoryRules.straightKey). Where two rows meet, the newer fact is
+    /// kept and the older one's words go to its history (not when they are the same words in another mark); of two
+    /// threads the older is kept, at the further of the two states, so she does not ask twice. The take-back record
+    /// follows the keys it names (a write still inside CrisisScreen.pairWindow can be taken back after the move).
+    private func rekeyMarks() throws {
+        if !(try read("SELECT 1 FROM meta WHERE name = 'straight_keys' AND value = '2'")).isEmpty { return }  // 2: and people
+        try atomically {
+            // memory.py `_move_keys`: each key's rows move together, to the key read from the first of them whose
+            // words made that key (the fact, the thread, then the history from the oldest); every moving key goes to a
+            // key of its own first, so a key one row leaves is free for another (round 17-1, 17-3, 17-4, 17-5).
+            var moves: [(String, String)] = []
+            // keys as their code points, as Python's str and SQLite's text compare them: a String would hold "é" and
+            // "e" + combining acute as one key (review 17b-1)
+            var keys: [String] = []
+            var seenKeys: Set<[UInt32]> = []
+            for row in try read("SELECT key FROM facts UNION SELECT key FROM threads ORDER BY key") {
+                guard let key = row[0].text, seenKeys.insert(key.unicodeScalars.map(\.value)).inserted else { continue }
+                keys.append(key)
+            }
+            keys.sort { $0.unicodeScalars.map(\.value).lexicographicallyPrecedes($1.unicodeScalars.map(\.value)) }
+            for key in keys {
+                let texts = try read("SELECT text FROM facts WHERE key = ? ORDER BY id", [.text(key)])
+                    + read("SELECT text FROM threads WHERE key = ? ORDER BY id", [.text(key)])
+                var new = texts.lazy.compactMap { $0[0].text }.compactMap { MemoryRules.keyNow(key, $0) }.first
+                let prefix = key.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? key
+                if new == nil, MemoryRules.rekeyed.contains(prefix) {
+                    new = try read("SELECT text FROM fact_history WHERE key = ? ORDER BY at, id", [.text(key)])
+                        .lazy.compactMap { $0[0].text }.compactMap { MemoryRules.keyNow(key, $0) }.first
+                }
+                if let new, !new.unicodeScalars.elementsEqual(key.unicodeScalars) { moves.append((key, new)) }
+            }
+            for (i, (old, _)) in moves.enumerated() {
+                for table in ["facts", "fact_history", "threads"] {
+                    try write("UPDATE \(table) SET key = ? WHERE key = ?", [.text("\u{0}rekey:\(i)"), .text(old)])
+                }
+                try write("UPDATE takeback SET key = ? WHERE key = ? AND tbl IN ('facts', 'threads')", [.text("\u{0}rekey:\(i)"), .text(old)])
+            }
+            for (i, (_, new)) in moves.enumerated() {
+                let old = "\u{0}rekey:\(i)"
+                let mine = try read("SELECT id, kind, text, at FROM facts WHERE key = ?", [.text(old)]).first
+                let there = try read("SELECT id, kind, text, at FROM facts WHERE key = ?", [.text(new)]).first
+                let factsMet = mine != nil && there != nil
+                if let mine, let there {
+                    let (newer, older) = (mine[3].real ?? 0) > (there[3].real ?? 0) ? (mine, there) : (there, mine)
+                    if MemoryRules.straight(older[2].text ?? "") != MemoryRules.straight(newer[2].text ?? "") {
+                        try write("INSERT INTO fact_history (key, kind, text, at, replaced_at) VALUES (?, ?, ?, ?, ?)",
+                                  [.text(new), older[1], older[2], older[3], newer[3]])
+                    }
+                    try write("DELETE FROM facts WHERE id = ?", [older[0]])
+                    try write("UPDATE facts SET key = ? WHERE id = ?", [.text(new), newer[0]])
+                } else if let mine {
+                    try write("UPDATE facts SET key = ? WHERE id = ?", [.text(new), mine[0]])
+                }
+                try write("UPDATE fact_history SET key = ? WHERE key = ?", [.text(new), .text(old)])
+                let mineT = try read("SELECT id, said_at, state, asked_at, settled_at FROM threads WHERE key = ?", [.text(old)]).first
+                let thereT = try read("SELECT id, said_at, state, asked_at, settled_at FROM threads WHERE key = ?", [.text(new)]).first
+                let threadsMet = mineT != nil && thereT != nil
+                if let mineT, let thereT {
+                    let order = { (t: [MemoryValue]) in (t[1].real ?? 0, t[0].int ?? 0) }
+                    let (first, second) = order(mineT) <= order(thereT) ? (mineT, thereT) : (thereT, mineT)
+                    let step = { (t: [MemoryValue]) in ["open": 0, "asked": 1, "settled": 2][t[2].text ?? ""] ?? 0 }
+                    let on = step(second) > step(first) ? second : first
+                    let state = on[2].text ?? "open"
+                    let asked = [first[3].real, second[3].real].compactMap { $0 }.min()
+                    try write("DELETE FROM threads WHERE id = ?", [second[0]])
+                    try write("UPDATE threads SET key = ?, state = ?, asked_at = ?, settled_at = ? WHERE id = ?",
+                              [.text(new), .text(state), state != "open" ? asked.map(MemoryValue.real) ?? .null : .null,
+                               state == "settled" ? on[4] : .null, first[0]])
+                } else if let mineT {
+                    try write("UPDATE threads SET key = ? WHERE id = ?", [.text(new), mineT[0]])
+                }
+                // a take-back record of rows merged into others would take the others too (round 17-6): it goes
+                for (table, met) in [("facts", factsMet), ("threads", threadsMet)] where !met {
+                    try write("UPDATE OR IGNORE takeback SET key = ? WHERE key = ? AND tbl = ?", [.text(new), .text(old), .text(table)])
+                }
+                try write("DELETE FROM takeback WHERE key = ? AND tbl IN ('facts', 'threads')", [.text(old)])
+            }
+            try write("INSERT OR REPLACE INTO meta (name, value) VALUES ('straight_keys', '2')")
+        }
     }
 
     /// The protection her memory's files get on the iPhone and Watch: readable once he has unlocked the phone after
@@ -608,7 +692,7 @@ public final class MemoryStore: @unchecked Sendable {
         for id in index.persons.sorted() {
             let f = index.entries[id]!.fact
             guard let name = f.person else { continue }
-            out[name.lowercased()] = MemoryStore.relation(of: name, in: f.text)
+            out[MemoryRules.straight(name).lowercased()] = MemoryStore.relation(of: name, in: f.text)  // one person whatever the mark (round 17)
         }
         index.peopleMap = out
         return out
@@ -697,10 +781,10 @@ public final class MemoryStore: @unchecked Sendable {
             let settled = try settleFrom(userText, at: at)
             var known = try peopleMap()
             for (name, relation) in MemoryRules.peopleFrom(userText, known: Dictionary(uniqueKeysWithValues: known.items)) {
-                let key = "person:\(name.lowercased())"
+                let key = "person:\(MemoryRules.straight(name).lowercased())"
                 count += try learn(key: key, kind: "person", text: MemoryRules.personLine(name, relation), at: at, person: name) ? 1 : 0
                 keys.insert(key)
-                known[name.lowercased()] = relation
+                known[MemoryRules.straight(name).lowercased()] = relation
             }
             for (key, kind, text) in MemoryRules.factsFrom(userText) {
                 count += try learn(key: key, kind: kind, text: text, at: at) ? 1 : 0
@@ -977,10 +1061,36 @@ public final class MemoryStore: @unchecked Sendable {
             let forgotten = try read("SELECT id FROM fact_history WHERE key = ? AND text = ? ORDER BY id DESC LIMIT 1",
                                      [.text(key), .text(derived)]).first?[0]
             let prior = try forgotten.flatMap { id in
-                try read("SELECT kind, text, at FROM fact_history WHERE key = ? AND id < ? AND text != ? ORDER BY id DESC LIMIT 1",
+                try read("SELECT kind, text, at, id, replaced_at FROM fact_history WHERE key = ? AND id < ? AND text != ? ORDER BY id DESC LIMIT 1",
                          [.text(key), id, .text(derived)]).first
             }
             if let prior {
+                // That turn now replaced the prior fact itself: taken back, the prior fact's history row goes with it,
+                // and for a job, the people the forgotten job made "his old boss" are his boss again (round 15).
+                let mine = "FROM takeback t WHERE t.tbl = 'facts' AND t.key = ? AND t.text = ?"
+                let none = "NOT EXISTS (SELECT 1 FROM takeback u WHERE u.wid = t.wid AND u.tbl = ? AND u.key = ?)"
+                var undo: [(tbl: String, key: String, existed: Int64, with: [MemoryValue])] = [
+                    ("fact_history", String(prior[3].int ?? -1), 0, [])]
+                if key == "work" {
+                    for row in try read("SELECT h.id, h.key, h.text, f.id, f.kind, f.at, f.event_on, f.person FROM fact_history h "
+                                        + "JOIN facts f ON f.key = h.key WHERE h.kind = 'person' AND h.replaced_at = ? "
+                                        + "AND f.text LIKE '% is his old %'", [prior[4]]) {
+                        undo.append(("facts", row[1].text ?? "", 1, [row[3], row[4], row[2], row[5], row[6], row[7]]))
+                        undo.append(("fact_history", String(row[0].int ?? -1), 0, []))
+                    }
+                }
+                for u in undo {
+                    if u.existed == 0 {
+                        try write("INSERT INTO takeback (wid, written_at, turn_id, source, recorded_at, tbl, key, existed) "
+                                  + "SELECT t.wid, t.written_at, t.turn_id, t.source, t.recorded_at, ?, ?, 0 \(mine) AND \(none)",
+                                  [.text(u.tbl), .text(u.key), .text(key), .text(derived), .text(u.tbl), .text(u.key)])
+                    } else {
+                        try write("INSERT INTO takeback (wid, written_at, turn_id, source, recorded_at, tbl, key, existed, rid, kind, text, at, "
+                                  + "event_on, person, vec) SELECT t.wid, t.written_at, t.turn_id, t.source, t.recorded_at, ?, ?, 1, ?, ?, ?, ?, ?, ?, "
+                                  + "NULL \(mine) AND \(none)",
+                                  [.text(u.tbl), .text(u.key)] + u.with + [.text(key), .text(derived), .text(u.tbl), .text(u.key)])
+                    }
+                }
                 try write("UPDATE takeback SET kind = ?, text = ?, at = ?, event_on = NULL, person = NULL, vec = NULL "
                           + "WHERE tbl = 'facts' AND key = ? AND text = ?", [prior[0], prior[1], prior[2], .text(key), .text(derived)])
             } else {
@@ -1049,7 +1159,7 @@ public final class MemoryStore: @unchecked Sendable {
                 default: continue
                 }
                 let text = MemoryRules.oneLine(item["text"]?.string ?? "")
-                if Py.len(text) < 8 || MemoryRules.words(text).count < 2 { continue }
+                if Py.len(text) < 8 || (MemoryRules.words(text).count < 2 && !(said != nil && MemoryRules.oneName(text))) { continue }
                 if let said {
                     if !MemoryRules.unsaid(text, said: said).isEmpty { continue }
                     if let person = item["person"]?.string, !MemoryRules.unsaid(person, said: said, initial: true).isEmpty { continue }
@@ -1061,8 +1171,8 @@ public final class MemoryStore: @unchecked Sendable {
                     let clean = Py.strip(name)
                     if MemoryStore.personName.fullmatch(clean) != nil, Py.len(relation) > 0, Py.len(relation) <= 40,
                        let lastWord = Py.split(name).last, !MemoryRules.notAName.contains(lastWord),
-                       !(try peopleMap()).contains(clean.lowercased()) {
-                        count += try learn(key: "person:\(clean.lowercased())", kind: "person",
+                       !(try peopleMap()).contains(MemoryRules.straight(clean).lowercased()) {
+                        count += try learn(key: "person:\(MemoryRules.straight(clean).lowercased())", kind: "person",
                                            text: MemoryRules.personLine(clean, MemoryRules.oneLine(relation, limit: 40).lowercased()),
                                            at: at, person: clean) ? 1 : 0
                     }
@@ -1475,6 +1585,7 @@ public final class MemoryStore: @unchecked Sendable {
             }
         }
         try db.query("DETACH DATABASE mac")
+        try rekeyMarks()  // a Mac file from before cc219285 holds its keys as memory.py filed them then
         try backfill()
         return try counts()
     }

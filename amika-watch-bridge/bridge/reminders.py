@@ -140,7 +140,7 @@ _ONLY_TIME = re.compile(
 # Where a spelled-out time ends: "at nine tonight", "for seven.", "by eight to call"; not "for one thing", "at one with",
 # "by two votes". Read only in a reminder order (HandsReminder.clockWords).
 _TIME_ENDS = (r"(?=\s*(?:$|[,.;!?]|a\.?m\b|p\.?m\b|o'?clock\b|tonight\b|tomorrow\b|today\b|this\b|in the\b|on\b|to\b"
-              r"|and\b|please\b|then\b|sharp\b|remind\b|wake\b))")
+              r"|and\b|please\b|then\b|sharp\b|remind\b|wake\b|every\b|each\b|daily\b|for\b))")
 _HOUR_WORD = "(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve"
 _SPELLED_HOUR = re.compile(r"\b(at|for|by)\s+" + _HOUR_WORD + r")\b" + _TIME_ENDS, re.I)
 _QUARTER_HOUR = re.compile(r"\b(at|for|by)\s+(?:a\s+)?(quarter|half)\s+(past|after|to)\s+" + _HOUR_WORD + r"|\d{1,2})\b"
@@ -365,6 +365,38 @@ def _when(text: str, now: datetime) -> tuple[Optional[datetime], str]:
     return None, rest
 
 
+_JOINER = re.compile(r"\b(to|that|about|of)\b\s+", re.I)
+_TAIL = re.compile(r"(?:\s+" + _TIME_WORD + r")+[^\w]*$", re.I)
+# A time at the end of what he wants opens with a time word of its own ("at 5", "tomorrow at 5", "in 20 minutes",
+# "5pm"), never with a bare weekday or number: "the meeting moved to thursday" keeps its Thursday.
+_TAIL_OPENS = re.compile(r"^\s+(?:at|by|in|on|tomorrow|tonight|today|this|next|noon|midnight|midday|\d{1,2}(?:[:.]\d{2})?\s*[ap]\.?m\b)", re.I)
+
+
+def _when_slotted(text: str, now: datetime) -> tuple[Optional[datetime], str]:
+    """Round 26: the time comes from the time slot only: before what he wants to be reminded of, or at its very end
+    ("to call mom at 5"). A time word inside what ("about the noon meeting") stays in it and is never the time. Two
+    times in the slot, or none there: no time (she asks)."""
+    order = _INTENT.search(text)
+    joiner = _JOINER.search(text, order.end() if order else 0)
+    if joiner is None:
+        return _when(text, now)
+    head, what = text[:joiner.start()], text[joiner.end():]
+    tail = _TAIL.search(" " + what)
+    while tail is not None and not _TAIL_OPENS.search(tail.group(0)):
+        # Drop the tail's first word and try what is left of it.
+        rest = re.match(r"\s+\S+", tail.group(0))
+        start = tail.start() + (rest.end() if rest else len(tail.group(0)))
+        tail = _TAIL.search(" " + what, start) if start < len(what) + 1 else None
+    if tail is not None and not _has_time(tail.group(0)):
+        tail = None
+    tail_text = tail.group(0) if tail else ""
+    what_text = (" " + what)[:tail.start()] if tail else what
+    moment, slot_rest = _when(head + " " + tail_text, now)
+    if moment is not None and any(p.search(slot_rest) for p in (_AT, _BARE, _NAMED, _IN_PHRASE)):
+        return None, slot_rest + " " + joiner.group(0) + what_text  # two times: she asks
+    return moment, slot_rest + " " + joiner.group(0) + what_text
+
+
 def _what(rest: str) -> tuple[str, str]:
     """What to be reminded of, and the word that joins it ("to", or "about" for "about"/"of"): the words after it,
     without the request words. No such words: DEFAULT_TEXT."""
@@ -396,7 +428,7 @@ def answer(text: str, context_time: Optional[str] = None, zone: Optional[str] = 
     if not asks_for_reminder(text):
         return None
     local_now = _now(context_time, zone, now or datetime.now(dt_timezone.utc))
-    moment, rest = _when(clock_words(text), local_now)
+    moment, rest = _when_slotted(clock_words(text), local_now)
     if moment is None or _utc(moment) <= _utc(local_now) or _utc(moment) - _utc(local_now) > MAX_AHEAD:
         return ReminderAnswer(text=CANNOT_SET)
     joiner, what = _what(rest)
@@ -415,7 +447,7 @@ def answer(text: str, context_time: Optional[str] = None, zone: Optional[str] = 
 
 def asked_for(text: str) -> str:
     """What the user asked to be reminded of, whatever the time words say (also on the "I can't set that one" path)."""
-    rest = _when(text, datetime.now(dt_timezone.utc))[1]
+    rest = _when_slotted(text, datetime.now(dt_timezone.utc))[1]
     return _what(rest)[1]
 
 

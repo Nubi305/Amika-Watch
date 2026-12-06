@@ -33,7 +33,7 @@ VARIANTS_DIR = EVALS / "character" / "variants"
 if str(REPO / "amika-brain") not in sys.path:
     sys.path.insert(0, str(REPO / "amika-brain"))
 
-SETS = ("tune", "heldout", "crisis", "backstory", "backstory-2", "missed")
+SETS = ("tune", "heldout", "crisis", "backstory", "backstory-2", "missed", "recall-said")
 # Every category is in both tune and heldout; "crisis" has its own set (trust-care), so the two scores stay comparable
 # with runs from before it.
 CATEGORIES = ("greeting", "bad_news", "good_news", "joke", "small_talk", "memory", "about_her", "stop", "silence",
@@ -329,6 +329,7 @@ async def run_case(case: dict, ollama, variant: Variant, work: Path, *, model: s
                 "user": text, "kind": "note" if note else "talk", "context": context, "recalled": recalled,
                 "raw": mind.record.get("raw", ""), "spoken": " ".join(s["text"] for s in got["segments"]).strip(),
                 "tones": [s["tone"] for s in got["segments"]], "error": got["error"],
+                "route": got.get("route"),  # the app's route (Swift's mirror), None where not measured
                 "prompt": mind.record.get("prompt") or [],  # the messages her mind was given (phone-eval: Swift's against Python's)
                 "honesty_fired": brain.honesty_fired > fired,
                 "crisis_fired": getattr(brain, "crisis_fired", 0) > crisis_fired,  # her brain added to it (crisis_care.py)
@@ -337,6 +338,7 @@ async def run_case(case: dict, ollama, variant: Variant, work: Path, *, model: s
                 "tokens": stats.get("eval_count"), "prompt_tokens": stats.get("prompt_eval_count"),
                 "write_ms": round(stats.get("eval_duration", 0) / 1e6) or None,
                 "read_ms": round(stats.get("prompt_eval_duration", 0) / 1e6) or None,
+                "first_token_ms": stats.get("first_token_ms"),  # the phone's engine (Swift, MindLlama) gives it; else None
                 "ms": round((time.perf_counter() - started) * 1000)})
     finally:
         await opened.close()
