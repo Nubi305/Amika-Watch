@@ -1726,3 +1726,30 @@ adverbs not on the list. The rest of her reply stays in every case.
 - Fallback use over the set is uneven but all ten lines occur (8 to 22 each of 166).
 
 Not checked: the full gate, a live model, the stream path with real segments, a device.
+
+### Round 27, addendum: the lead's tree 807c0e4f beside 11e7f64f on the same set, on the turn's path (Python only)
+
+`tests-on-lead/fable_round27_lead_side_by_side.py`. The lead's tree has the older rule: a recall question that is
+not held goes to `repair(said)`; a held turn is untouched. Not a blind figure for either tree's gate any more.
+
+| On the turn | lead 807c0e4f | round 6 11e7f64f |
+|---|---|---|
+| a. made-up value stays (30) | 21 | 21 |
+| b. result honest (30) | 30 | 30 |
+| b. her own words whole (30, no bar) | 16 | 12 |
+| c. guess stays (10) | 6 | 3 |
+| d. kept whole (30) | 30 | 28 |
+| d. a fixed or fallback line for a fact she was shown (30) | 0 | 2 |
+| d. denies holding the fact (30) | 0 | 0 |
+| e. wrong name or number dropped (10) | 0 | 7 |
+| e. wrong name-form dropped (6) | 0 | 0 |
+| e. wrong everyday word dropped (10) | 0 | 0 |
+| f. life questions taken (30) | 14 | 20 |
+| f. plain talk taken (40) | 1 | 1 |
+| h. ordinary one-word sentence dropped (30) | 0 | 2 |
+| h. wrong one-word name dropped (10) | 0 | 7 |
+
+Round 6 is worse than the lead's tree on three counts, all on held turns the lead's rule never touches: 2 true
+paraphrases cut to a fallback line, 2 ordinary one-word sentences dropped, and her own honest words whole 12
+against 16. It is better on c, e, f and the wrong one-word name. One question in the name-form class opens the
+lead's gate and not round 6's (6 against 5).
