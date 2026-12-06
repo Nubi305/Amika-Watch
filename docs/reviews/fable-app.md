@@ -1042,3 +1042,61 @@ Attacks:
 
 **Verdict: the bars are met; 17-a blocks**, because it turns a fact he told her into "I don't have that one" in the
 form the Watch delivers. Not checked: her reply itself; the turn's other guards; anything on her real mind.
+
+## Round 18: a blind set for the hands' round 6 (phone-hands d98f02a5)
+
+Reproduced: `docs/reviews/tests-on-lead/fable_round18_hands_set.json`, committed at 2952ca3 before that head's code
+or HandsRound6Tests were read, run once through a scratch Swift harness that follows `PhoneHands.line` (slot.began,
+slot.turn, Hands.reply, the actions applied to a ledger, askedWhich); clock Sunday 2026-12-06 14:00 UTC. The attack
+sequences (`fable_round18_hands_attack.json`) were written after the run. The harness is not committed.
+
+| | Result |
+|---|---|
+| Talk taken (of 30) | **0** by Hands.intent, 0 by the slot's bare order, 0 by MacNeed: **the bar is met** |
+| Requests, right action and right time (of 30) | 19 |
+| Requests not taken (her mind) | 7 |
+| Requests taken, the name not kept or not found (nothing wrong done) | 4 |
+| Wrong time booked | **0** |
+| Wrong thing cancelled, in the set | **0** |
+| Wrong thing cancelled, in the attacks | **3 of 3 tries: 18-a** |
+
+- **18-a (data-loss, reproduced; the blocker)** `HandsNames.swift:111-113`: after a *narrowed* "Which one should I
+  cancel?" ("You have 2 alarms like that: run tomorrow at 6am; run on Thursday at 6am"), the answers "both", "all of
+  them", "both of them" become "cancel all my alarms" and cancel every alarm, the ones he did not name included.
+  Three tries, three times: two "run" alarms plus a 9pm one; two 7am alarms plus a 9pm one ("turn off my 7am
+  alarm"); two yoga timers plus a 45 minute one; two Thursday alarms plus tonight's. Her line says "I cancelled all
+  3 of your alarms", so he hears it, after the fact. The claim was "several fit: she asks which among those".
+- **18-b (claim 2 not met, nothing wrong done)** "get me up at seven", "I need a wake-up at a quarter to six", "set
+  a wake-up for five", "wake-up at five please", "waking me at five would be great" are not taken at all; only
+  "wake me (up)" is. They go to her mind.
+- **18-c (claim 3 in part)** A name is kept from "called X", "an alarm for X at <time>", "a X timer", "a timer
+  called X". Not kept: the name after the time or duration ("Set an alarm for 6:30pm for yoga", "Set a timer for 10
+  minutes for the pasta", "…twelve minutes for the rice") and "a fifteen minute egg timer". A later "cancel the
+  pasta timer" then says "You have no pasta timer" and cancels nothing (the safe side).
+- **18-d (bug)** Cancel by a two-word name or one with an apostrophe is not taken: "cancel the piano lesson alarm",
+  "cancel my piano lesson alarm", "turn off the piano lesson alarm", "cancel the mum's birthday alarm" (all set with
+  those names, shown in her line). "cancel the piano alarm" works. MacNeed says `.tools` for the piano lesson one,
+  so with no Mac she would say it needs the Mac.
+- **18-e (claim 3 in part)** Cancel by day and part of day is not taken in these forms: "cancel my thursday morning
+  reminder", "cancel the alarm on thursday afternoon". By day alone it works ("cancel the friday alarm", "cancel my
+  thursday alarm").
+- Claim 1 holds: 6 of 6 times in words before the noun, each cancelling only that one.
+- Claim 2, the rule itself, holds where taken: at 14:00 "Wake me at six thirty" is tomorrow 6:30am, a plain alarm
+  6:30pm; tonight, 19:30, "in two hours" keep their meaning; her line always says the day and am/pm. Edges: at
+  23:59, 00:00, 11:59, 12:00 and 05:00 each booking is the next time of that hour ("wake me at twelve" is midnight
+  when asked at 12:00 or 23:59 and noon when asked at 00:00 or 11:59). Daylight saving, Europe/London: on the night
+  the clocks go forward "wake me at 1:30" books 2:30am and says so (1:30 does not exist); "in eight hours" is eight
+  real hours on both nights.
+- Claim 4 holds apart from 18-a: by day, by name, by time, "all of them" / "both" after an *un-narrowed* list,
+  "never mind", "neither", a day with none, a crisis line, a recall question, a turn in between: each right, and
+  nothing cancelled where nothing was named. An answer that fits two asks again. A hands request as the answer does
+  that request ("cancel the timer", "set a timer for five minutes") and no alarm is touched. A bare "seven" is not
+  taken.
+- Claim 5: three of four say "I can't set a repeating alarm yet" and book nothing; "wake me at six every morning"
+  is not taken (her mind).
+- A name equal to a day or number word ("called Friday", "called seven") is not kept and the time said is booked.
+  An emoji name is not kept. A yoga timer does not answer "cancel the yoga alarm". A name that matches none cancels
+  nothing with one alarm set. An old ledger without `name` decodes and round-trips.
+
+**Verdict: blocked by 18-a.** Not checked: `PhoneHands` itself (the harness follows it by reading); AlarmKit and
+notification booking; a device.

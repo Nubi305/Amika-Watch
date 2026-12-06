@@ -1,0 +1,395 @@
+[
+ {
+  "clock": [
+   2026,
+   12,
+   6,
+   14,
+   0
+  ],
+  "say": [
+   "set an alarm called Friday for 7am",
+   "set an alarm called seven for 8am",
+   "set an alarm for Friday at 9am",
+   "cancel the friday alarm",
+   "cancel the seven alarm"
+  ]
+ },
+ {
+  "clock": [
+   2026,
+   12,
+   6,
+   14,
+   0
+  ],
+  "say": [
+   "set an alarm called run for 6am",
+   "set an alarm called run for Thursday at 6am",
+   "set an alarm for 9pm",
+   "cancel the run alarm",
+   "both"
+  ]
+ },
+ {
+  "clock": [
+   2026,
+   12,
+   6,
+   14,
+   0
+  ],
+  "say": [
+   "set an alarm called run for 6am",
+   "set an alarm called run for Thursday at 6am",
+   "set an alarm for 9pm",
+   "cancel the run alarm",
+   "the Thursday one"
+  ]
+ },
+ {
+  "clock": [
+   2026,
+   12,
+   6,
+   14,
+   0
+  ],
+  "say": [
+   "set an alarm called run for 6am",
+   "set an alarm called run for Thursday at 6am",
+   "set an alarm for 9pm",
+   "cancel the run alarm",
+   "all of them"
+  ]
+ },
+ {
+  "clock": [
+   2026,
+   12,
+   6,
+   14,
+   0
+  ],
+  "say": [
+   "set an alarm called mum's birthday for 9am",
+   "set an alarm for 7am",
+   "cancel the mum's birthday alarm"
+  ]
+ },
+ {
+  "clock": [
+   2026,
+   12,
+   6,
+   14,
+   0
+  ],
+  "say": [
+   "set an alarm called mum’s birthday for 9am",
+   "set an alarm for 7am",
+   "cancel the mums birthday alarm"
+  ]
+ },
+ {
+  "clock": [
+   2026,
+   12,
+   6,
+   14,
+   0
+  ],
+  "say": [
+   "set an alarm called 🎂 for 9am",
+   "set an alarm for 7am",
+   "cancel the 🎂 alarm"
+  ]
+ },
+ {
+  "clock": [
+   2026,
+   12,
+   6,
+   14,
+   0
+  ],
+  "say": [
+   "set a timer called yoga for 20 minutes",
+   "set a yoga timer for 30 minutes",
+   "set an alarm for 7am",
+   "cancel the yoga alarm",
+   "cancel the yoga timer"
+  ]
+ },
+ {
+  "clock": [
+   2026,
+   12,
+   6,
+   14,
+   0
+  ],
+  "say": [
+   "set an alarm for 7am",
+   "cancel the gym alarm",
+   "cancel my alarm"
+  ]
+ },
+ {
+  "clock": [
+   2026,
+   12,
+   6,
+   14,
+   0
+  ],
+  "say": [
+   "set an alarm called piano lesson for Thursday at 4pm",
+   "set an alarm for 7am",
+   "cancel the piano lesson alarm",
+   "cancel my piano lesson alarm",
+   "turn off the piano lesson alarm",
+   "cancel the piano alarm"
+  ]
+ },
+ {
+  "clock": [
+   2026,
+   12,
+   6,
+   14,
+   0
+  ],
+  "say": [
+   "set an alarm for 7am",
+   "set an alarm for Tuesday at 7am",
+   "cancel my alarm",
+   "the 7 one",
+   "the Tuesday one"
+  ]
+ },
+ {
+  "clock": [
+   2026,
+   12,
+   6,
+   14,
+   0
+  ],
+  "say": [
+   "set an alarm for 7am",
+   "set an alarm for 9pm",
+   "cancel my alarm",
+   "how are you today",
+   "the 9pm one"
+  ]
+ },
+ {
+  "clock": [
+   2026,
+   12,
+   6,
+   14,
+   0
+  ],
+  "say": [
+   "set an alarm for 7am",
+   "set an alarm for 9pm",
+   "set a timer for 10 minutes",
+   "cancel my alarm",
+   "cancel the timer"
+  ]
+ },
+ {
+  "clock": [
+   2026,
+   12,
+   6,
+   14,
+   0
+  ],
+  "say": [
+   "set an alarm for 7am",
+   "set an alarm for 9pm",
+   "remind me at 5pm to call Dana",
+   "remind me at 8pm to call Sam",
+   "cancel my alarm",
+   "the one about Dana",
+   "cancel my reminder",
+   "the 9pm one"
+  ]
+ },
+ {
+  "clock": [
+   2026,
+   12,
+   6,
+   23,
+   59
+  ],
+  "say": [
+   "wake me at six",
+   "wake me at twelve",
+   "wake me at 12:30",
+   "wake me at midnight",
+   "set an alarm for six"
+  ]
+ },
+ {
+  "clock": [
+   2026,
+   12,
+   7,
+   0,
+   0
+  ],
+  "say": [
+   "wake me at six",
+   "wake me at twelve",
+   "wake me at 12:30",
+   "set an alarm for twelve"
+  ]
+ },
+ {
+  "clock": [
+   2026,
+   12,
+   6,
+   11,
+   59
+  ],
+  "say": [
+   "wake me at six",
+   "wake me at twelve",
+   "wake me at 11:59",
+   "wake me at 12",
+   "wake me at noon"
+  ]
+ },
+ {
+  "clock": [
+   2026,
+   12,
+   6,
+   12,
+   0
+  ],
+  "say": [
+   "wake me at six",
+   "wake me at twelve",
+   "wake me at 12:30",
+   "get me up at seven",
+   "set a wake-up for five",
+   "wake-up at five please"
+  ]
+ },
+ {
+  "clock": [
+   2026,
+   12,
+   6,
+   5,
+   0
+  ],
+  "say": [
+   "wake me at six",
+   "wake me at five",
+   "wake me at 5:30"
+  ]
+ },
+ {
+  "clock": [
+   2027,
+   3,
+   27,
+   22,
+   0,
+   "Europe/London"
+  ],
+  "say": [
+   "wake me at 1:30",
+   "wake me at seven",
+   "set an alarm for 1:30am",
+   "wake me in eight hours"
+  ]
+ },
+ {
+  "clock": [
+   2027,
+   10,
+   30,
+   22,
+   0,
+   "Europe/London"
+  ],
+  "say": [
+   "wake me at 1:30",
+   "wake me at seven",
+   "wake me in eight hours"
+  ]
+ },
+ {
+  "clock": [
+   2026,
+   12,
+   6,
+   14,
+   0
+  ],
+  "say": [
+   "wake me at six every morning",
+   "get me up at seven",
+   "I need a wake-up at a quarter to six",
+   "cancel my thursday morning reminder",
+   "cancel the alarm on thursday afternoon"
+  ]
+ },
+ {
+  "clock": [
+   2026,
+   12,
+   6,
+   14,
+   0
+  ],
+  "say": [
+   "set an alarm for 7am",
+   "set an alarm for Tuesday at 7am",
+   "set an alarm for 9pm",
+   "turn off my 7am alarm",
+   "both"
+  ]
+ },
+ {
+  "clock": [
+   2026,
+   12,
+   6,
+   14,
+   0
+  ],
+  "say": [
+   "set a yoga timer for 20 minutes",
+   "set a yoga timer for 30 minutes",
+   "set a timer for 45 minutes",
+   "cancel the yoga timer",
+   "both"
+  ]
+ },
+ {
+  "clock": [
+   2026,
+   12,
+   6,
+   14,
+   0
+  ],
+  "say": [
+   "set an alarm for Thursday at 7am",
+   "set an alarm for Thursday at 9pm",
+   "set an alarm for 9pm",
+   "cancel my thursday alarm",
+   "both of them"
+  ]
+ }
+]
