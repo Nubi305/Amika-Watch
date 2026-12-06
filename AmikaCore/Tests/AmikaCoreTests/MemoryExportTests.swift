@@ -216,6 +216,23 @@ struct MemoryExportTests {
         to.close()
     }
 
+    @Test("what he had her forget after an export comes back with that file, and the import screen says so")
+    func forgottenComesBack() throws {
+        let home = try MemoryStoreTests.folder()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let store = try Self.store(home, "mine")
+        defer { store.close() }
+        try Self.say(store, "t1", "My made-up sister Quillon moves to Brask on Friday.", "Big week.")
+        #expect(try store.threads().contains { $0.text.contains("Quillon") })
+        let file = try store.exportMemory(passphrase: Self.phrase, sealer: Self.sealer, iterations: Self.quick)
+        #expect(try store.forgetThread())  // "Forget that", after the export
+        #expect(try !store.threads().contains { $0.text.contains("Quillon") })
+        try store.importMemory(file, passphrase: Self.phrase, sealer: Self.sealer, replacing: true)
+        #expect(try store.threads().contains { $0.text.contains("Quillon") }, "the older file brings it back")
+        let line = KeepMemoryWords.olderFile.lowercased()
+        #expect(line.contains("forget") && line.contains("exported") && line.contains("everything"))
+    }
+
     @Test("a memory that already holds something is replaced only with his OK, and then all of it")
     func notEmpty() throws {
         let home = try MemoryStoreTests.folder()

@@ -27,6 +27,12 @@ final class PhoneModel {
     /// (BridgePairing.hint), never an address a request goes to.
     var bridgeURL = UserDefaults.standard.string(forKey: "amika.bridgeURL") ?? ""
     var apiKey = PhoneModel.uiTestBridgeKey ?? KeychainManager.read() ?? ""
+    /// A Mac is paired (an address and a key), or a UI test's stand-in Bridge is: what Home's Mac-only parts ask
+    /// (PhoneOnlyWording, the gap check's item 7). Same reading as Delete All's.
+    var macPaired: Bool {
+        DeleteAll.macPaired(savedBridgeURL: UserDefaults.standard.string(forKey: "amika.bridgeURL"), apiKey: apiKey,
+                            uiTestBridge: PhoneWiring.uiTestBridge != nil)
+    }
     var settings: AmikaSettings = PhoneModel.loadSettings()
     private(set) var bridgeStatus = "Not checked"
     private(set) var openAmikaStatus = "-"

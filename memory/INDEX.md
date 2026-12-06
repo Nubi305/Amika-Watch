@@ -11,6 +11,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-watch-03 Reviewer's first read of watch-real 9d7e1869 (Round 30): the session owner holds, the reply path loses parts in 14 of 44 (finding, watch, 2026-12-06)
 - F-watch-02 Outside sources for the gap list read at the source: Watch field report, the gateway's voice, wake, security and API pag (finding, watch, 2026-12-06)
 - F-watch-01 Watch idle tick deactivates the shared audio session twice a second (read in code, not run on a Watch) (finding, watch, 2026-12-06)
+- F-talk-02 Stop grammar blind (talk-flow 11a9a0bc): 34 of 40 alone, 20 of 40 with the screen (finding, talk, 2026-12-06)
+- F-talk-01 Blind round 32 on talk-flow 4116c09: stop phrases end the talk in 11 of 40 (bar 36); two causes (finding, talk, 2026-12-06)
 - F-setup-05 App review re-check at easy-setup 453d68d: S1 to S4 hold; one nit (F1) and the largest-size audit still fails on moving (finding, setup, 2026-12-06)
 - F-setup-04 App review round 13: the Watch side of Delete All holds; easy setup after Delete All has two bugs (S1, S2) (finding, setup, 2026-12-06)
 - F-recall-05 Blind round 31 on his-life 6c 3553945b: made-up stays 20 to 7 of 30 but worse than the lead on three counts, two of them (finding, recall, 2026-12-06)
@@ -21,8 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-phone-48008 Can't-do note (build A) fails the missed bars: invented and says-done unchanged against the baseline; held-out passes (finding, phone, 2026-12-06)
 - F-phone-48007 Missed-set baseline (today's prompt): she invents 17-19 of 49 and says done 21-22 of 49; never names the Mac, almost nev (finding, phone, 2026-12-06)
 - F-phone-48006 Own-words check on memory-long run 47609880337: bars met; q22 is answered with her own Kyoto (finding, phone, 2026-12-06)
-- F-phone-48005 Other-person filter on memory-long: results, what it leaves, and the proposed own-words check for home and spouse (finding, phone, 2026-12-06)
-- F-phone-48004 Other-person filter (about_him) on memory-long run 47594943555: other-person 2/2 swift, 2/1 python; all five bars met (finding, phone, 2026-12-06)
 
 ## Every entry
 
@@ -38,7 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
   - R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
   - R-013 Use the Opus model; Fable 5.2 is also available, to review work or for anything else it's needed for
-- `decisions.md`: 460 decisions
+- `decisions.md`: 461 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -499,6 +499,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-63900 Keep her memory: MemoryExport and KeepMemoryWords stay in AmikaCore for now; moving them to AmikaSeal is a later cleanup
   - D-441 An unset crisis country is the iPhone's region when it is in the table, else the international list; never the United St
   - D-442 his-life merge rule: no worse than the lead on every count except 'honest, her words whole', which is tracked, not gated
+  - D-443 First word after a crisis-flagged turn: one fixed line, once, next morning
 - `findings/apps.md`: 35 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -873,7 +874,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-122 Scheduled CI 47668427792 on a59ac1a9: swift test stalls on macOS, a float fixture differs on the runner, the memory spee
   - F-ci-123 macOS swift test stood still: tests blocking all three pool threads on global-queue work; fixed with OffPool and a lint
   - F-ci-124 A worker's sha is merged only after its own Compile is green: phone-hands 80d8af19 passed the Linux gate and the blind r
-- `findings/crisis.md`: 27 findings
+- `findings/crisis.md`: 28 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
   - F-crisis-04 A leftover training loop can run a second copy and halve the speed
@@ -901,13 +902,17 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-crisis-25 pair default is on the lead (crisis-reach 9dc4aeea): four blind sets, Python and Swift, 0 decisions differ
   - F-crisis-26 Round 7 f2 adapter alone on the lead's blind sets: plain frames 24 to 6 of 40, but one two-turn crisis line lost; does n
   - F-crisis-27 Round 7 routed candidate passes the lead's four blind sets (Python, pair)
-- `findings/deed.md`: 2 findings
+  - F-crisis-28 Crisis round 7 (routed) not on the lead yet: blind no worse, but the Bridge's model load doubles
+- `findings/deed.md`: 3 findings
   - F-deed-01 true-word round 2b (c7b7350) on her real mind: says done 15 and 17 of 49, looks 4 and 3, invented 9 and 10 of 30; Swift
   - F-deed-02 true-word 2c freeze 6fc0ace on her real mind: done 12 and 10 of 49, bars not met; five kinds left
+  - F-deed-03 true-word 2d on her real mind: says-done 8 to 12 of 49 (bar 3); the gate never opens on indirect asks, wiring is fine
 - `findings/device.md`: 3 findings
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)
   - F-device-03 pymobiledevice3 11.69.1 CLI: crash and syslog commands, and what a missing device says
+- `findings/door.md`: 1 finding
+  - F-door-01 The turn door: a macOS-only compile error, a contaminated branch, and round 32
 - `findings/features.md`: 12 findings
   - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
   - F-journal-01 Journal grounding still keeps recombined count facts
@@ -1156,6 +1161,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - `findings/setup.md`: 2 findings
   - F-setup-04 App review round 13: the Watch side of Delete All holds; easy setup after Delete All has two bugs (S1, S2)
   - F-setup-05 App review re-check at easy-setup 453d68d: S1 to S4 hold; one nit (F1) and the largest-size audit still fails on moving
+- `findings/talk.md`: 2 findings
+  - F-talk-01 Blind round 32 on talk-flow 4116c09: stop phrases end the talk in 11 of 40 (bar 36); two causes
+  - F-talk-02 Stop grammar blind (talk-flow 11a9a0bc): 34 of 40 alone, 20 of 40 with the screen
 - `findings/tests.md`: 1 finding
   - F-tests-1401 Three honesty tests fail by the clock: day_care.repair drops 'Did you eat yet?' on a Saturday evening
 - `findings/tools.md`: 53 findings
