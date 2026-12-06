@@ -326,7 +326,7 @@ struct HandsBookingTests {
         #expect(reply("set an alarm for next Friday at 7am")?.text == "Okay. Alarm set for Friday at 7am.")
         #expect(booked(reply("set an alarm for next Friday at 7am")).first?.fireAt == hDate("2026-12-04T07:00:00-05:00").timeIntervalSince1970)
         #expect(reply("set an alarm for next week at 7")?.text == HandsTimer.cannotAlarm)
-        #expect(reply("set an alarm every day at 7")?.text == HandsTimer.cannotAlarm)
+        #expect(reply("set an alarm every day at 7")?.text == HandsTimer.cannotRepeat)
     }
 
     private func ledger() -> HandsLedger {
