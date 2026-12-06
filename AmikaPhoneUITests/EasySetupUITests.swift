@@ -135,11 +135,13 @@ final class EasySetupUITests: XCTestCase {
 
     /// Scrolls by the exact difference (a slow drag held before release, so it doesn't fling) until `first`'s top and
     /// `last`'s bottom lie in the clear zone, centring the span; then waits for rest and asserts it, printing the numbers.
-    private func place(_ app: XCUIApplication, _ first: XCUIElement, _ last: XCUIElement, _ name: String) {
-        for _ in 0..<5 {
+    private func place(_ app: XCUIApplication, _ first: XCUIElement, _ last: XCUIElement, _ name: String,
+                       upToLastsTop: Bool = false) {
+        func end() -> CGFloat { upToLastsTop ? last.frame.minY : last.frame.maxY }
+        for _ in 0..<6 {
             waitStill(app, [first, last])
             let zone = clearZone(app)
-            let top = first.frame.minY, bottom = last.frame.maxY
+            let top = first.frame.minY, bottom = end()
             if top >= zone.top, bottom <= zone.bottom { break }
             let shift = (zone.top + zone.bottom) / 2 - (top + bottom) / 2  // > 0 moves the content down
             let step = max(-300, min(300, shift))
@@ -152,9 +154,9 @@ final class EasySetupUITests: XCTestCase {
         }
         waitStill(app, [first, last])
         let zone = clearZone(app)
-        print("EASY-SETUP [\(name)] span \(first.frame.minY)...\(last.frame.maxY) in zone \(zone.top)...\(zone.bottom), tab bar \(AuditRules.tabBarFrame(app))")
-        XCTAssertTrue(first.frame.minY >= zone.top && last.frame.maxY <= zone.bottom,
-                      "\(name): \(first.frame.minY)...\(last.frame.maxY) not in \(zone.top)...\(zone.bottom)")
+        print("EASY-SETUP [\(name)] span \(first.frame.minY)...\(end()) in zone \(zone.top)...\(zone.bottom), tab bar \(AuditRules.tabBarFrame(app))")
+        XCTAssertTrue(first.frame.minY >= zone.top && end() <= zone.bottom,
+                      "\(name): \(first.frame.minY)...\(end()) not in \(zone.top)...\(zone.bottom)")
     }
 
     private func reveal(_ app: XCUIApplication, _ target: XCUIElement) -> Bool {
@@ -406,11 +408,33 @@ final class EasySetupUITests: XCTestCase {
         // at rest (run 9a41a0d: over-scrolled under the status bar, and still moving 32 pt when the audit began).
         let hide = app.buttons["setupCardHide"].firstMatch
         XCTAssertTrue(reveal(app, hide), "the Setup card on Home, with Hide")
+        // At the largest size the notice to Hide is about 2100 pt against a 563 pt zone (run 1035cf2): no one position
+        // holds it, so the card is audited in consecutive groups that each fit, cut at a section's top (the notice,
+        // the card's header, each row's title), the last ending at Hide. At the default size it is one group.
         let notice = element(app, "mindReadyNoticeHome")
-        place(app, notice.exists ? notice : app.staticTexts["setupLine-mind"].firstMatch, hide, "\(tag)-home-setup")
-        shot(app, "\(tag)-home-setup")
-        try audit(app, "\(tag)-home-setup")
-        print("EASY-SETUP [\(tag)-home-setup] after the audit: span \(hide.frame), tab bar \(AuditRules.tabBarFrame(app))")
+        var anchors: [XCUIElement] = notice.exists ? [notice] : []
+        anchors += ["Setup", "Her mind", "Apple Watch", "Mac (optional)"]
+            .map { app.staticTexts[$0].firstMatch }.filter { $0.exists }
+        waitStill(app, anchors + [hide])
+        let zone = clearZone(app)
+        let edges = anchors.map { $0.frame.minY } + [hide.frame.maxY]  // section i runs edges[i] ..< edges[i + 1]
+        var groups: [(from: Int, to: Int)] = []
+        var start = 0
+        while start < anchors.count {
+            var to = start + 1
+            while to < anchors.count, edges[to + 1] - edges[start] <= zone.bottom - zone.top { to += 1 }
+            groups.append((start, to))
+            start = to
+        }
+        print("EASY-SETUP [\(tag)-home-setup] sections at \(edges), zone \(zone.top)...\(zone.bottom), groups \(groups)")
+        for (n, group) in groups.enumerated() {
+            let name = groups.count == 1 ? "\(tag)-home-setup" : "\(tag)-home-setup-\(n + 1)"
+            let last = group.to < anchors.count ? anchors[group.to] : hide
+            place(app, anchors[group.from], last, name, upToLastsTop: group.to < anchors.count)
+            shot(app, name)
+            try audit(app, name)
+            print("EASY-SETUP [\(name)] after the audit: first \(anchors[group.from].frame), tab bar \(AuditRules.tabBarFrame(app))")
+        }
 
         SettingsNav.root(in: app)
         let row = app.buttons["settingsSetup"].firstMatch
