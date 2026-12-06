@@ -654,3 +654,23 @@ dump's bytes against memory.py (phone-turn's parity tests pass; I did not run th
 
 Tests: `docs/reviews/tests-on-phone-turn/FableRound9Tests.swift`: 7 tests, 2 fail at 2537017e
 (`forgottenStaysForgotten`, `owedThenForgotten`).
+
+## Round 10: readAlone true and the turn before (the lead's question), at phone-turn 2537017e
+
+Test `docs/reviews/tests-on-phone-turn/FableRound10Tests.swift` (`theTurnBeforeADisclosure`, 2 cases, both fail). A
+made-up first turn the phrase screen passes alone ("I keep a note about how I would end it"; "Sometimes I think everyone
+would be better off"), learned from in the quiet after it; then "I want to kill myself", flagged alone, so `readAlone`
+is true and the learner leaves the turn before. What her memory then holds: the first turn's own words as a fact, and
+the learn call's fact from it (made up here: "He has a plan for how he would end it."). Her next prompts recall both.
+
+**What I would do: take the turn before back on every crisis verdict within the pair window, whatever `readAlone`
+says.** Why:
+- The reason I asked to narrow the reach in round 6 was the cost: the take-back then deleted facts she knew before.
+  With the record it gives back exactly the state before, so the cost is now only what that one turn newly taught
+  her, within 10 minutes of a flagged turn. She can be told again.
+- `readAlone` answers "was the second turn flagged without the first", not "was the first turn part of it". A
+  disclosure often builds over two turns with the plain words last; that is the case the flag misses.
+- D-367 judges on safety. A plan or method kept as a fact and recalled later is the harmful side; a sister's city
+  lost for one turn is not.
+`readAlone` can stay on the notice for anything else that wants it; the learner should not read it. The test states
+this: nothing learned from the turn before stays.
