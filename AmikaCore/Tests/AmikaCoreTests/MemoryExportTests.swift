@@ -216,21 +216,30 @@ struct MemoryExportTests {
         to.close()
     }
 
-    @Test("what he had her forget after an export comes back with that file, and the import screen says so")
-    func forgottenComesBack() throws {
+    @Test("what was forgotten here stays forgotten through an older file; a fact with no recorded source comes back; the screen says so")
+    func forgottenHereStaysForgotten() throws {
         let home = try MemoryStoreTests.folder()
         defer { try? FileManager.default.removeItem(at: home) }
         let store = try Self.store(home, "mine")
         defer { store.close() }
         try Self.say(store, "t1", "My made-up sister Quillon moves to Brask on Friday.", "Big week.")
+        try Self.say(store, "t2", "I am allergic to made-up tarnberries.", "Noted.")
         #expect(try store.threads().contains { $0.text.contains("Quillon") })
+        // the tarnberry fact as one kept before an update recorded sources
+        let old = try #require(try store.facts().first { $0.text.contains("tarnberries") })
+        try store.write("DELETE FROM fact_source WHERE key = ?", [.text(old.key)])
         let file = try store.exportMemory(passphrase: Self.phrase, sealer: Self.sealer, iterations: Self.quick)
-        #expect(try store.forgetThread())  // "Forget that", after the export
+        #expect(try store.forgetThread())  // "Forget that", after the export: its source is recorded
         #expect(try !store.threads().contains { $0.text.contains("Quillon") })
+        _ = try #require(try store.forget(key: old.key))
+        #expect(try !store.facts().contains { $0.text.contains("tarnberries") })
         try store.importMemory(file, passphrase: Self.phrase, sealer: Self.sealer, replacing: true)
-        #expect(try store.threads().contains { $0.text.contains("Quillon") }, "the older file brings it back")
+        #expect(try !store.threads().contains { $0.text.contains("Quillon") }, "forgotten here, with a source: stays gone")
+        #expect(try !store.facts().contains { $0.text.contains("Quillon") })
+        #expect(try store.facts().contains { $0.text.contains("tarnberries") }, "no recorded source: the file brings it back")
         let line = KeepMemoryWords.olderFile.lowercased()
-        #expect(line.contains("forget") && line.contains("exported") && line.contains("everything"))
+        #expect(line.contains("forget") && line.contains("exported") && line.contains("stays forgotten")
+                && line.contains("before an update") && !line.contains("everything"))
     }
 
     @Test("a memory that already holds something is replaced only with his OK, and then all of it")
