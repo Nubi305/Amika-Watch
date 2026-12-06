@@ -1,12 +1,25 @@
 # TestFlight day: from "I bought the account" to Amika on your iPhone and Watch
 
-Everything here happens in a web browser and on the iPhone: no Mac. Nothing has been uploaded yet (no account exists),
-so the upload's own steps are **not measured**; the workflow's checks before signing pass on every build today.
+**Never installed the free build?** Skip everything about it: nothing to delete in step 11 and no memory to lose.
+
+Everything here happens in a web browser and on the iPhone: no Mac, and no other computer if you don't have one.
+Nothing has been uploaded yet (no account exists), so the upload's own steps are **not measured**; the workflow's
+checks before signing pass on every build today.
+
+**On the iPhone alone.** Steps 2 to 9 are on Apple's and GitHub's websites in Safari. Whether App Store Connect and
+the developer website work at phone size, or need the desktop site: **not stated** on Apple's pages read for this
+(Apple's page on the App Store Connect app for iPhone lists builds, testers and reviews, and says nothing about API
+keys, identifiers or agreements). If a page is cut off or a button is missing, Safari's page menu (the **AA** or
+page-settings button in the address bar) > **Request Desktop Website**, and zoom in: not measured on a phone.
 
 **Before you start.** Use your own Apple Account (two-factor authentication on), not the spare one from the free
 install. You type its password only on Apple's pages. Her memory on the iPhone **starts over**: the TestFlight app
 comes from another team than the free install, and iOS won't put one over the other, so the free one is deleted
-in step 9 with what it keeps.
+in step 11 with what it keeps.
+<!-- KEEP-HER-MEMORY: turn this on (and drop "starts over" above) once the Keep her memory build is on the lead branch.
+**Keep her memory first.** In the free Amika: export her memory to Files (it asks for a passphrase; write it
+down). After step 12, in the TestFlight Amika: import that file with the same passphrase.
+-->
 
 1. **Wait for Apple's confirmation e-mail.** Apple: "If you haven't received a membership confirmation within 24
    hours of your purchase, contact us."
@@ -23,17 +36,32 @@ in step 9 with what it keeps.
 5. **Make the API key.** App Store Connect > **Users and Access** > **Integrations** > App Store Connect API.
    The first time, click **Request Access**. Then **Team Keys** > **+**: a name (e.g. GitHub), Access **Admin**,
    Generate. **Download** the `.p8` file (Apple offers it once), and copy the **Key ID** and the **Issuer ID** shown
-   on that page.
+   on that page. On an iPhone, Safari saves it to **Files** (Downloads, unless you changed where Safari saves) as
+   `AuthKey_` + the Key ID + `.p8`; keep it there until step 7. Where Safari puts downloads on this phone: check
+   Downloads in Files; not measured on a phone.
 6. **Find your Team ID.** developer.apple.com > Account > **Membership details** > Team ID (10 characters).
 7. **Give them to GitHub.** github.com > the Amika repository > Settings > Secrets and variables > **Actions**.
    - **Secrets** tab > New repository secret, four times: `ASC_KEY_ID` (the Key ID), `ASC_ISSUER_ID` (the Issuer
-     ID), `ASC_KEY_P8_BASE64` (open the `.p8` in a text editor and paste all of it, from `-----BEGIN` to the end;
-     its base64 works too), `AMIKA_TEAM_ID` (the Team ID).
+     ID), `ASC_KEY_P8_BASE64` (all of the `.p8` file's text, from `-----BEGIN` to the end; its base64 works too),
+     `AMIKA_TEAM_ID` (the Team ID).
+   - **The `.p8` text on an iPhone** (none of these is measured on a phone; Apple's and GitHub's pages for it were
+     not readable from here, so: **not stated**). The file is plain text, a few lines long.
+     1. In **Files**, press and hold `AuthKey_….p8` > **Rename**, and change `.p8` to `.txt` (keep a copy if you
+        like: press and hold > Duplicate first). Tap it: the text shows. Press and hold a word > **Select All** >
+        **Copy**. In GitHub's **Secret** box: press and hold > **Paste**.
+     2. If the text doesn't show or won't select: press and hold the file > **Share** > **Notes** (or any app that
+        opens text), then Select All > Copy there and paste into GitHub. Delete that note afterwards: it is the key.
+     3. Not this: Share > **Copy** copies the *file*, and a web page's text box may paste nothing or a file name.
+     Whatever you paste, the workflow checks it before anything slow: if it isn't a key it stops in step 8 with
+     `ASC_KEY_P8_BASE64 does not hold a private key`; paste it again. Afterwards, delete the `.p8`/`.txt` from Files
+     (and Recently Deleted) once the upload worked: Apple offers it once, so a new key is the way back if it's lost.
    - **Variables** tab > New repository variable: `AMIKA_BUNDLE_PREFIX` = the prefix from step 3, without
      `.amikawatch`.
 8. **Build and upload.** Actions > **TestFlight** > Run workflow > Run. The checks and the archive took 15 minutes
    on the rehearsal run 47630574319; signing and the upload: not measured. What it prints when something is wrong:
    - `TestFlight is not set up (missing: …)`: a secret or the variable from step 7 is missing or misspelled.
+   - `ASC_KEY_P8_BASE64 does not hold a private key`: the pasted text isn't the whole `.p8` (step 7, the `.p8` on
+     an iPhone); replace the secret with the whole text and run the workflow again.
    - `blocker: …` (the preflight): something in the app would be refused; it names the file. Tell whoever keeps
      the project.
    - `App Store Connect refused the API key (401)`: a secret from step 7 is wrong; check all three key secrets.
