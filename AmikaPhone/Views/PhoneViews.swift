@@ -136,7 +136,8 @@ struct HomeView: View {
             }
             ListeningHomeLine(model: model)  // Always Listening status, only when it is on (D-007)
             HelpersRow(phone: model)  // v1.5 approvals and jobs (HelpersRow.swift)
-            if !HomeBisect.hides("journal") {
+            // Our Story is the Mac's journal: no row while no Mac is paired (PhoneOnlyWording; the seeded UI test shows it).
+            if !HomeBisect.hides("journal"), PhoneOnlyWording.showsOurStory(macPaired: model.macPaired || JournalModel.seeded) {
                 JournalHomeRow(model: model)  // Our Story (JournalView.swift, docs/STORY.md)
             }
         }
