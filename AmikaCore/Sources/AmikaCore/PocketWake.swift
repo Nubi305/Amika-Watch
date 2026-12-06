@@ -90,6 +90,17 @@ public struct PocketWake: Sendable, Equatable {
         return turns.isEmpty ? told + release(.idle) : told
     }
 
+    /// Her mind dropped this turn without a word (Delete All came while it waited: BrainTurnFailed.deleted): no reply
+    /// is coming, so the Watch is told at once, the same release as a turn lost to `idleLimit` (`tick`), instead of
+    /// after 30 s of silence. Nothing for a turn that already ended (its last chunk went out, or the Watch stopped it).
+    public mutating func dropped(turn: String, at now: TimeInterval) -> [Action] {
+        guard turns.removeValue(forKey: turn) != nil else { return [] }
+        ended.append(turn)
+        if ended.count > 64 { ended.removeFirst(ended.count - 64) }
+        let told = [Action.tellWatch(turn: turn)]
+        return turns.isEmpty && heldSince != nil ? told + release(.idle) : told
+    }
+
     /// iOS's expiration handler: end now, whatever is open.
     public mutating func expired() -> [Action] {
         guard heldSince != nil else { return [] }

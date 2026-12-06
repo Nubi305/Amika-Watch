@@ -1542,7 +1542,9 @@ extension PhoneModel {
         // goes to neither the Mac nor Lite: his message was said before Delete All. The check comes before her learner
         // (round 5): a turn that outlasts Delete All and ends once the next turn has made her mind again would hand his
         // words from before Delete All to the new learner. Not measured on the iPhone: these orders need a reply
-        // outlasting Delete All, or a turn waiting behind one.
+        // outlasting Delete All, or a turn waiting behind one. A Watch turn that got no word is released at once
+        // (talk_timeout, as an idle turn), not left to PocketWake's 30 s.
+        if !brain.current(id), fromWatch, !relay.hasSentAnything { PhonePocket.shared.dropped(id) }
         guard brain.current(id) else { return true }
         // D-2 (review round 2): a Stop while she still spoke a reply her model had finished: her turn keeps what he
         // heard (her history, her memory), and her learn call gets the turn as he heard it. The Mac's line said before
