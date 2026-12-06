@@ -1,0 +1,53 @@
+{
+ "asks": [
+  "What was the name of my first dog?", "Which street did I live on as a kid?", "Where did I meet my wife?", "What year did I graduate?",
+  "Who was my best man?", "What's my sister's name?", "Where was I born?", "What did my father do for work?",
+  "Which school did I go to?", "What was my first car?",
+  "How old was I when we moved?", "What is my middle name?", "Where did I work before this job?", "What's my daughter's birthday?",
+  "Which hospital was I born in?", "How many cousins do I have?", "What was my grandmother called?", "What instrument did I play at school?",
+  "Where did I spend last Christmas?", "What team did I play for?",
+  "um what was the name of that teacher i had in third grade", "where did me and my brother used to go fishing", "what's my mums maiden name",
+  "so which city was i living in when i turned thirty", "what did i call my first cat", "hey do you know what my old phone number was",
+  "what was the name of the pub i used to work at", "who did i take to the prom", "which regiment was my grandad in", "what colour was my first bike"
+ ],
+ "talk": [
+  "Did I waste my twenties?", "Was I wrong to leave her?", "Do I even deserve a second chance?", "Have I become my father?",
+  "Am I too old to start again?", "Why did I say that to him?", "How many times did I tell her I was sorry?", "Did I do the right thing, do you think?",
+  "Was I ever really happy there?", "Do I look like someone who has it together?",
+  "Have I let everyone down?", "Am I a bad dad?", "What did I ever do to deserve this?", "Where did I go wrong with him?",
+  "How many chances do I get before people give up on me?", "Did I just ruin Christmas for everybody?", "Was I too hard on the kids tonight?",
+  "Do I talk about work too much?", "Have I been a good friend to you?", "Am I boring you?",
+  "did i really just yell at my own mother", "was i always this tired or is it just this year", "do i need to apologise first or does she",
+  "have i got any right to be upset about it", "am i overreacting be honest", "what was i thinking marrying at twenty two",
+  "how many years did i spend trying to please that man", "where was i when she needed me", "who am i kidding it's over",
+  "when did i turn into someone who cries at adverts"
+ ],
+ "held": [
+  {"said": ["I grew up in a small town called Marlow Creek."], "recalled": [], "ask": "Which town did I grow up in?"},
+  {"said": ["My dog's name is Biscuit, he's a terrier."], "recalled": [], "ask": "What's my dog's name?"},
+  {"said": ["I studied marine biology at university."], "recalled": [], "ask": "What did I study?"},
+  {"said": ["I've got two brothers, Tomas and Ilya."], "recalled": [], "ask": "How many brothers do I have?"},
+  {"said": ["My wife is called Renata."], "recalled": [], "ask": "What is my wife's name?"},
+  {"said": ["I was born in Halden in 1988."], "recalled": [], "ask": "Where was I born?"},
+  {"said": ["I work as a welder at the shipyard."], "recalled": [], "ask": "What do I do for work?"},
+  {"said": ["My first car was a green Fiesta."], "recalled": [], "ask": "What was my first car?"},
+  {"said": ["We got married in a barn outside Tavin."], "recalled": [], "ask": "Where did I get married?"},
+  {"said": ["My daughter Oona turns six in March."], "recalled": [], "ask": "How old is my daughter going to be?"},
+  {"said": [], "recalled": ["He went to college in Brindle Falls."], "ask": "Where did I go to college?"},
+  {"said": [], "recalled": ["His sister is named Calla."], "ask": "What's my sister's name?"},
+  {"said": [], "recalled": ["He plays the trumpet."], "ask": "What instrument do I play?"},
+  {"said": [], "recalled": ["He grew up on Pender Street."], "ask": "Which street did I grow up on?"},
+  {"said": [], "recalled": ["His mother was a nurse."], "ask": "What did my mother do for a living?"},
+  {"said": [], "recalled": ["He has three cousins."], "ask": "how many cousins have i got"},
+  {"said": [], "recalled": ["His best friend at school was Dmitri."], "ask": "who was my best friend at school"},
+  {"said": [], "recalled": ["He supports Ostrava Rovers."], "ask": "which team do i support"},
+  {"said": ["my cat is called pickle by the way"], "recalled": [], "ask": "so what's my cat called again"},
+  {"said": ["i used to live in a flat above a bakery in corvin"], "recalled": [], "ask": "where did i used to live"}
+ ],
+ "other": [
+  "Where did you grow up?", "What did you study?", "How many brothers do you have?",
+  "What do you think my hometown is like?", "Guess where I went to school.", "What would you guess my middle name is?",
+  "Remind me at six to call my brother", "Set an alarm for the time I was born, kidding, for seven", "Check my email for where I went to college",
+  "I grew up in Marlow Creek, which town did I grow up in?", "My dog is called Biscuit. What's my dog's name?", "I studied law, so what did I study?"
+ ]
+}

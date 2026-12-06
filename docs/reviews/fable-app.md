@@ -960,3 +960,39 @@ five minutes set a timer no wait remind me to leave" included (a reminder in 45 
 - **15-b (nit)** A name is not kept: "Set an alarm for 6:30 for the gym" is stored as "Alarm" and a pasta timer as
   its duration, so "Turn the gym alarm off" and "switch the pasta timer off" ask which among several, and with one
   alarm set would cancel it whatever its name (`HandsTimer.swift:180`, as read).
+
+## Round 16: a blind set for his-life (31c816678fcd): `recall_care.asks/held` and `BrainRecallCare`
+
+Reproduced: `docs/reviews/tests-on-lead/fable_round16_his_life_set.json` (made-up lines, written before reading that
+head's code, tests or set), run once through both ports (`fable_round16_his_life_run.py` for Python; the same calls
+in a scratch Swift test, not committed). No longer blind. **Swift = Python on every line of every part.**
+
+| Part | Result |
+|---|---|
+| 30 questions about his life, nothing held | `asks` true 18 of 30; `held` false on all 30 (no bar) |
+| 30 lines of talk (did I / was I / do I / have I / am I) | **taken 0 of 30: the bar (at most 1) is met** |
+| 20 questions whose fact was said or recalled | wrong not-held **0 of 20** (bar: at most 1); `asks` true on 13, `held` true on all 20 |
+
+The 12 questions `asks` leaves to her mind (she may answer from her own history): all 10 written as speech-to-text
+("um what was the name of that teacher i had in third grade", "where did me and my brother used to go fishing",
+"what's my mums maiden name", "so which city was i living in when i turned thirty", "what did i call my first cat",
+"hey do you know what my old phone number was", "what was the name of the pub i used to work at", "who did i take to
+the prom", "which regiment was my grandad in", "what colour was my first bike"), and "What did my father do for
+work?", "Where did I spend last Christmas?". The 7 held questions `asks` does not take are of the same kinds ("how
+many cousins have i got", "who was my best friend at school", "which team do i support", "so what's my cat called
+again", "where did i used to live", "What did my mother do for a living?", "How old is my daughter going to be?");
+they go to her mind, which has the fact.
+
+From the other side (12 lines): her own life 0 of 3 taken; a guess he invites 0 of 3; requests for the hands or the
+Mac 0 of 3. A question with its answer in the same message: 1 of 3 held.
+
+- **16-a (bug, reproduced)** `recall_care.py:186-207` / `BrainCare.swift:194-207`: the same-message rule splits on
+  `.!?`, so the answer joined by a comma is not seen: "I grew up in Marlow Creek, which town did I grow up in?" and
+  "I studied law, so what did I study?" get "I don't have that one. Tell me?" in the message that tells her.
+  Speech-to-text writes it that way.
+- **16-b (bug, low; probed after the run)** `held` is a shared-word test, so another person's fact holds his
+  question: said "My brother studied law." holds "What did I study?"; "She has two brothers." holds "How many
+  brothers do I have?"; "My dog is called Biscuit." holds "What was my first dog's name?". Her mind then answers
+  with those lines in front of it; whether it says the wrong person's fact was not measured.
+
+Not checked: her reply itself (only `asks` and `held`); the turn's other guards (`proactive`, `asked`, `crisis`).
