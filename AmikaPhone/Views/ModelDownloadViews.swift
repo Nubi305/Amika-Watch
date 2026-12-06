@@ -82,9 +82,11 @@ struct MindDownloadSection: View {
     @ViewBuilder private var status: some View {
         if download.ready {
             Text(MindDownloadText.ready).accessibilityIdentifier("mindDownloadStatus")
-        } else if download.failure == .checksum {
-            Text(MindDownloadText.checksum).font(.footnote).accessibilityIdentifier("mindDownloadStatus")
-            Button("Try again") { download.retry() }
+        } else if let failure = download.failure {
+            // Easy setup review E2 (fable-review-app N1): every stopped download says what it was, as the Setup
+            // card does, with the card's own Try again (a full disk: the space looked at again first).
+            Text(SetupMind.failedLine(failure, shortBy: nil)).font(.footnote).accessibilityIdentifier("mindDownloadStatus")
+            Button("Try again") { PhoneSetup.shared.perform(.retryMind) }
         } else {
             Text(MindDownloadText.homeLine(gate: download.gate, done: download.done, total: download.total))
                 .font(.footnote)

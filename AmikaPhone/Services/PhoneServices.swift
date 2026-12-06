@@ -25,6 +25,17 @@ final class PhoneConnectivityManager: NSObject {
     var onResilience: (@MainActor (ResilienceWire) -> Void)?
     /// A Delete All asked for before WatchConnectivity was activated: sent on activation.
     private var pendingDeleteAll: WCMessage?
+    /// The one gate for every reply to the Watch (review round 13, 13-2): none of a turn from before Delete All.
+    private var replies = WatchReplyFence()
+
+    /// The iPhone starts a turn of its own (one whose replies may go to the Watch).
+    func began(_ id: String) { replies.began(id) }
+
+    /// False when Delete All came after turn `id` began: nothing of its reply is shown, kept or sent.
+    func isCurrent(_ id: String) -> Bool { replies.current(id) }
+
+    /// Delete All: no reply of a turn begun before now goes to the Watch, by any path.
+    func wipeReplies() { replies.wipe() }
 
     func activate() {
         guard WCSession.isSupported() else {
@@ -38,6 +49,9 @@ final class PhoneConnectivityManager: NSObject {
 
     /// Immediate (talk_reply, look_reply, chunk_missing, talk_timeout). Always with an error handler (spec 22.5).
     func send(_ message: WCMessage) {
+        guard replies.allows(message) else {
+            return AmikaLog.link.debug("not sent (a turn from before Delete All)")
+        }
         let session = WCSession.default
         let wire = message.dictionary()
         let type = wire["type"] as? String ?? "?"
@@ -60,14 +74,61 @@ final class PhoneConnectivityManager: NSObject {
         WCSession.default.transferUserInfo(WCMessage.digestPush(push).dictionary())
     }
 
-    /// Spec 22.2 / D-14: settings go with updateApplicationContext (latest wins).
+    /// Spec 22.2 / D-14: settings go with updateApplicationContext (latest wins). The context is one dictionary:
+    /// the setup stage rides in it under `setup` (AmikaCore SetupWire.context), kept when settings change.
     func pushSettings(_ sync: SettingsSync) {
         guard WCSession.default.activationState == .activated else { return }
-        try? WCSession.default.updateApplicationContext(WCMessage.settings(sync).dictionary())
+        let previous = WCSession.default.applicationContext
+        // One line, so check_guards' wc_channels sees the settings go by updateApplicationContext (22.1-e).
+        try? WCSession.default.updateApplicationContext(SetupWire.context(previous: previous, settings: WCMessage.settings(sync).dictionary(), setup: nil))
+    }
+
+    /// Easy setup: the Watch's one status line (SetupStage), in the application context beside the settings.
+    /// False when there was no Watch app to send it to (the caller sends it again later).
+    @discardableResult
+    func pushSetup(_ wire: SetupWire) -> Bool {
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated, WCSession.default.isPaired,
+              WCSession.default.isWatchAppInstalled else { return false }
+        let previous = WCSession.default.applicationContext
+        // fable-review-app N4: a throw is not sent, so the stage is not recorded as sent (review E3).
+        do {
+            try WCSession.default.updateApplicationContext(SetupWire.context(previous: previous, settings: nil, setup: wire))
+        } catch {
+            return false
+        }
+        return true
+    }
+
+    /// Easy setup's hello: sendMessage with a reply handler, so "connected" means the Watch app answered (a round
+    /// trip). Not reachable: WatchConnectivity calls the error handler at once.
+    func sendSetupHello(_ wire: SetupWire, answered: @escaping @MainActor @Sendable (String) -> Void,
+                        failed: @escaping @MainActor @Sendable () -> Void) {
+        let session = WCSession.default
+        guard session.activationState == .activated else {
+            failed()
+            return
+        }
+        session.sendMessage(wire.dictionary(), replyHandler: Self.setupHelloReply(answered),
+                            errorHandler: AmikaLog.sendFailed("setup_hello", then: Self.setupHelloError(failed)))
+    }
+
+    /// Built outside the main actor: WatchConnectivity calls these on its own queue (a closure written inside a
+    /// main-actor method would be main-actor isolated and trap there).
+    nonisolated private static func setupHelloReply(_ answered: @escaping @MainActor @Sendable (String) -> Void)
+        -> @Sendable ([String: Any]) -> Void {
+        { reply in
+            guard case .helloAck(let id, _)? = SetupWire(dictionary: reply) else { return }
+            Task { @MainActor in answered(id) }
+        }
+    }
+
+    nonisolated private static func setupHelloError(_ failed: @escaping @MainActor @Sendable () -> Void) -> @Sendable (Error) -> Void {
+        { _ in Task { @MainActor in failed() } }
     }
 
     /// Replies that must arrive even if the Watch is away.
     func sendOrQueue(_ message: WCMessage) {
+        guard replies.allows(message) else { return }  // the queued copy is fenced too
         if WCSession.default.isReachable { send(message) } else { WCSession.default.transferUserInfo(message.dictionary()) }
     }
 
@@ -116,7 +177,10 @@ final class PhoneConnectivityManager: NSObject {
         onLinkStatus?(status)
     }
 
-    fileprivate func received(_ message: WCMessage) { onMessage?(message) }
+    fileprivate func received(_ message: WCMessage) {
+        replies.heard(message)  // a Talk, Text or Look from the Watch begins its turn
+        onMessage?(message)
+    }
 
     fileprivate func reachability(_ reachable: Bool) {
         watchReachable = reachable

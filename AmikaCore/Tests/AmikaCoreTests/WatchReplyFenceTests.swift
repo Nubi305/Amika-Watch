@@ -1,0 +1,100 @@
+// fable-review-core round 13: 13-1, Delete All called a stop() StreamingRelay did not have; 13-2, four senders of
+// reply text or audio to the Watch were not fenced on the iPhone. Now one gate (PhoneConnectivityManager's send, its
+// WatchReplyFence) takes every reply, and the senders are listed here, so a new one cannot go around it. Every id and
+// line is made up.
+import Foundation
+import Testing
+@testable import AmikaCore
+
+@Suite struct WatchReplyFenceTests {
+    static func reply(_ id: String) -> WCMessage {
+        .talkReply(TalkReplyChunk(id: id, sessionId: "s", textChunk: "made-up words", textIsFinal: false, audioChunk: nil,
+                                  audioChunkIndex: 0, audioTotalChunks: 0, audioIsFinal: false, avatarState: "talking",
+                                  fallback: false, error: "", timestamp: 1))
+    }
+    static func look(_ id: String) -> WCMessage {
+        .lookReply(LookAnswer(id: id, description: "a made-up view", timestamp: 1, photoTaken: true, error: ""))
+    }
+
+    @Test func aTurnFromBeforeDeleteAllSendsNothingAfterIt() {
+        var fence = WatchReplyFence()
+        fence.heard(.lookRequest(LookAsk(id: "look-1", timestamp: 1, source: .watchButton)))
+        fence.began("phone-1")
+        let firstSeen = fence.allows(Self.reply("watch-1"))
+        #expect(firstSeen, "first seen at its reply: it began after the last Delete All")
+        fence.wipe()
+        let watch1 = fence.allows(Self.reply("watch-1")), phone1 = fence.allows(Self.reply("phone-1"))
+        let look1 = fence.allows(Self.look("look-1"))
+        #expect(!watch1 && !phone1 && !look1)
+        #expect(!fence.current("phone-1"))
+        fence.began("phone-1")  // begun again with the same id: still the turn from before
+        let again = fence.allows(Self.reply("phone-1"))
+        #expect(!again)
+        let after = fence.allows(Self.reply("watch-2"))
+        #expect(after && fence.current("watch-2"), "a turn after Delete All goes out")
+        let timeout = fence.allows(.talkTimeout(id: "watch-1", timestamp: 2))
+        #expect(timeout, "only replies are fenced")
+    }
+
+    static func root() -> URL {
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+    }
+
+    static func swiftFiles(_ folder: String) throws -> [(String, String)] {
+        let base = root().appendingPathComponent(folder)
+        let paths = FileManager.default.enumerator(atPath: base.path)?.compactMap { $0 as? String }.filter { $0.hasSuffix(".swift") } ?? []
+        return try paths.sorted().map { ("\(folder)/\($0)", try String(contentsOf: base.appendingPathComponent($0), encoding: .utf8)) }
+    }
+
+    /// Every line of the iPhone app that makes a talk_reply or look_reply to send goes through the manager's send.
+    static let senders = [
+        "AmikaPhone/Models/PhoneModel.swift": 10,  // resend x2, Look answer, relay(), Bridge stream, her mind/Lite,
+                                                   // Look note, Look stream x2, Look answer
+        "AmikaPhone/Services/Notifications.swift": 2,
+    ]
+
+    @Test func everyReplyToTheWatchPassesTheOneGate() throws {
+        var found: [String: Int] = [:]
+        for (path, text) in try Self.swiftFiles("AmikaPhone") {
+            for line in text.components(separatedBy: "\n") where line.contains(".talkReply(") || line.contains(".lookReply(") {
+                let code = line.trimmingCharacters(in: .whitespaces)
+                if code.hasPrefix("//") || code.hasPrefix("case ") || code.hasPrefix("guard case") || code.hasPrefix("if case") { continue }
+                #expect(code.contains("connectivity.send(.") || code.contains("PhoneConnectivityManager.shared.send(."),
+                        "\(path): a reply sent around the gate: \(code)")
+                found[path, default: 0] += 1
+            }
+            // WatchConnectivity is called directly only by the manager (and the art, presence and pocket channels,
+            // which carry no reply of hers).
+            if path != "AmikaPhone/Services/PhoneServices.swift" {
+                #expect(!text.contains(".sendMessage("), "\(path) sends to the Watch around the gate")
+            }
+        }
+        #expect(found == Self.senders, "a sender was added or removed: list it here once it goes through the gate")
+        let manager = try String(contentsOf: Self.root().appendingPathComponent("AmikaPhone/Services/PhoneServices.swift"), encoding: .utf8)
+        #expect(manager.contains("    func send(_ message: WCMessage) {\n        guard replies.allows(message) else {"))
+        #expect(manager.contains("    func sendOrQueue(_ message: WCMessage) {\n        guard replies.allows(message) else { return }"))
+        #expect(manager.contains("        replies.heard(message)  // a Talk, Text or Look from the Watch begins its turn\n        onMessage?(message)"))
+    }
+
+    @Test func deleteAllEndsTheRunningStreamAndFencesFirst() throws {
+        let model = try String(contentsOf: Self.root().appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
+        let start = try #require(model.range(of: "private func wipeThisPhone() async {"))
+        let body = model[start.upperBound...]
+        let firstAwait = try #require(body.range(of: "await "))
+        let fenced = try #require(body.range(of: "connectivity.wipeReplies()"))
+        let stopped = try #require(body.range(of: "streaming.stopForDeleteAll()"))
+        #expect(fenced.upperBound < firstAwait.lowerBound && stopped.upperBound < firstAwait.lowerBound, "before any await")
+        #expect(model.contains("guard connectivity.isCurrent(id) else { return }"), "relay(): Chat, reminder, voice")
+        #expect(model.contains("guard connectivity.isCurrent(relay.id) else { return }"), "finishStreamedTurn: Chat")
+        #expect(model.contains("connectivity.began(id)  // the iPhone's own turn"))
+        let relay = try String(contentsOf: Self.root().appendingPathComponent("AmikaPhone/Services/StreamingRelay.swift"), encoding: .utf8)
+        let stop = try #require(relay.range(of: "func stopForDeleteAll() {"))
+        let stopBody = relay[stop.upperBound...].prefix(400)
+        for step in ["stopped = true", "endStream?()", "voice.stop()", "relayed = nil", "watchTurn = nil", "clearQueue()"] {
+            #expect(stopBody.contains(step), "stopForDeleteAll: \(step)")
+        }
+        #expect(relay.contains("defer { relayed = wipedSerial == serial ? nil : relay }"))
+        #expect(relay.contains("if !diverted, wipedSerial != serial {"))
+    }
+}

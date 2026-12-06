@@ -17,14 +17,18 @@ public struct HandsAsked: Sendable, Equatable {
 
 public struct HandsSlot: Sendable, Equatable {
     public private(set) var asked: HandsAsked?
+    /// Turns begun since the hands asked (`began`): the answer is the very next turn, whichever path took the turns
+    /// between (round 4: a turn the Mac's path takes never reaches `turn`).
+    public private(set) var begun = 0
 
     public init() {}
 
     /// The hands' reading of this turn, and the slot for the next one. Every turn passes here: what is not the answer
     /// the slot waits for empties it. `text`: what to give Hands.reply (for an answer, the order it completes).
     public mutating func turn(_ said: String, now: Date) -> (intent: HandsIntent, text: String)? {
-        let waiting = asked.flatMap { now.timeIntervalSince($0.at) <= HandsAsked.lasts && now >= $0.at ? $0 : nil }
+        let waiting = asked.flatMap { now.timeIntervalSince($0.at) <= HandsAsked.lasts && now >= $0.at && begun <= 1 ? $0 : nil }
         asked = nil
+        begun = 0
         if let waiting, let order = Self.answer(said, to: waiting.kind), let intent = Hands.intent(order) {
             return (intent, order)
         }
@@ -39,7 +43,17 @@ public struct HandsSlot: Sendable, Equatable {
     }
 
     /// The turn booked nothing because it was flagged, or the Mac does it: nothing waits.
-    public mutating func forget() { asked = nil }
+    public mutating func forget() {
+        asked = nil
+        begun = 0
+    }
+
+    /// A turn begins, whichever path will answer it (the app calls this at every turn's entry): the slot lives for one
+    /// turn only. The first turn after the hands asked may be the answer; any turn after that finds it empty.
+    public mutating func began() {
+        guard asked != nil else { return }
+        if begun >= 1 { forget() } else { begun += 1 }
+    }
 
     static let patterns: [String] = [
         // The whole of what he said is the order, with nothing to book: "set a timer", "could you set an alarm
@@ -76,11 +90,14 @@ public struct HandsSlot: Sendable, Equatable {
         case .timer:
             return onlyTime.matches(flat) && HandsTimer.seconds(in: flat) != nil ? "set a timer for \(flat)" : nil
         case .alarm:
-            return onlyTime.matches(flat) && HandsReminder.hasTime(flat) ? "set an alarm for \(flat)" : nil
+            // The answer to the slot, so a spelled-out hour is a clock time: "seven", "at eight".
+            let order = "set an alarm for \(flat)"
+            return onlyTime.matches(flat) && HandsReminder.hasTime(HandsReminder.clockWords(order)) ? order : nil
         case .reminder:
+            // Books only with a time (rule 1): "at 5 to call the bank", "in 20 minutes"; not "about tonight, it was so bad".
             let order = "remind me \(flat)"
             guard onlyTime.matches(flat) || HandsReminder.toBook.matches(order) else { return nil }
-            return HandsReminder.hasTime(order) && HandsReminder.asks(order) ? order : nil
+            return HandsReminder.asks(order) ? order : nil
         }
     }
 }
