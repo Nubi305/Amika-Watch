@@ -34,7 +34,8 @@ extension PhoneSetup {
 }
 
 enum SetupSheet: String, Identifiable {
-    case mind, mac, renew
+    /// `all`: Home's short card's Show all, the whole card (at accessibility text sizes).
+    case mind, mac, renew, all
     var id: String { rawValue }
 }
 
@@ -44,6 +45,7 @@ struct SetupCard: View {
     var onHome = false
     @Bindable private var setup = PhoneSetup.shared
     @Environment(\.amikaPalette) private var palette
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     /// Home's card stays alive in its tab while Settings > Setup shows another: both bound to `setup.sheet`, the
     /// hidden tab's card presented too and Settings' Add my Mac opened nothing (probe 47610355484). Only the card in
@@ -58,8 +60,16 @@ struct SetupCard: View {
         let status = setup.status
         AmikaCard {
             AmikaSectionHeader(title: "Setup", symbol: "checklist")
-            ForEach(status.rows, id: \.id) { row in
+            // At accessibility sizes Home shows a short card: the row the user is on and Show all (about 2100 pt for
+            // the whole card at the largest size, run 1035cf2). Settings > Setup always shows every row.
+            let short = onHome && typeSize.isAccessibilitySize
+            let rows = short ? status.firstUnfinished.map { [$0] } ?? [] : status.rows
+            ForEach(rows, id: \.id) { row in
                 SetupRowView(row: row, primary: status.primary == row.action && row.action != nil)
+            }
+            if short {
+                CardSecondaryButton(title: "Show all") { setup.sheet = .all }
+                    .accessibilityIdentifier("setupCardShowAll")
             }
             if onHome {
                 CardSecondaryButton(title: "Hide") { setup.dismissedFromHome = true }
@@ -74,6 +84,7 @@ struct SetupCard: View {
                     case .mind: MindDownloadScreen()
                     case .mac: MacAddScreen(model: model)
                     case .renew: Form { SideloadExpiryWarning(); SideloadExpiryRow() }.amikaScreenBackground()
+                    case .all: SetupScreen(model: model)  // its card shows no sheet of its own here (not the tab's)
                     }
                 }
                 .toolbar {
@@ -169,11 +180,17 @@ private struct MindProgressBar: View {
 struct SetupHomeCard: View {
     let model: PhoneModel
     private var setup: PhoneSetup { .shared }
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         if setup.mindReadyNotice {
-            Banner(.success, title: OnboardingText.mindReadyNotice, message: OnboardingText.mindReadyBody,
+            // At accessibility sizes the title and OK only: with her sentence the notice and the Setup card spanned
+            // 2117 pt at the largest size (run 47627209142), about four screens before Home's card ends. VoiceOver
+            // hears the sentence as the notice's hint.
+            Banner(.success, title: OnboardingText.mindReadyNotice,
+                   message: typeSize.isAccessibilitySize ? nil : OnboardingText.mindReadyBody,
                    actionTitle: "OK") { setup.mindReadyNotice = false }
+                .accessibilityHint(typeSize.isAccessibilitySize ? OnboardingText.mindReadyBody : "")
                 .accessibilityIdentifier("mindReadyNoticeHome")
         }
         if setup.showsOnHome {

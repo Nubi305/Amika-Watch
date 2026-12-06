@@ -237,3 +237,19 @@ def test_spelled_numbers_and_clock_times():
         assert got and got.reminder and got.reminder.fire_at == fire_at, (said, got)
     assert (reminders.clock_words("at nine oh five, for two twenty-somethings, by half past caring")
             == "at 9:05, for two twenty-somethings, by half past caring")
+
+
+def test_the_time_before_the_order():
+    # Round 5: the time said first (HandsRound5Tests reads the same in Swift).
+    for said, fire_at, what in (("In fifteen minutes remind me to flip the pancakes", "2026-12-01T13:20:00-05:00", "flip the pancakes"),
+                                ("At five remind me to pick up the dry cleaning", "2026-12-01T17:00:00-05:00",
+                                 "pick up the dry cleaning"),
+                                ("Tomorrow at eight, remind me about the plumber", "2026-12-02T08:00:00-05:00", "the plumber"),
+                                ("in 40 minutes, remind me to move the laundry", "2026-12-01T13:45:00-05:00", "move the laundry")):
+        assert reminders.asks_for_reminder(said), said
+        got = reminders.answer(said, CONTEXT["time"], CONTEXT["timezone"])
+        assert got and got.reminder and got.reminder.fire_at == fire_at and got.reminder.text == what, (said, got)
+    assert reminders.asks_for_reminder("At seven, remind me.")
+    for talk in ("At six I remembered to feed the dog", "In ten minutes I have to leave, remind me why I agreed to this",
+                 "at night remind me why I bother", "In a minute I'll remind myself"):
+        assert not reminders.asks_for_reminder(talk), talk

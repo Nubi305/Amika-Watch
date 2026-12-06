@@ -2999,10 +2999,10 @@ Why: The diagnostic round showed the limit is the task and the data, not the vec
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
 
 ## D-1500 Easy setup: first-run order is mind, permissions, Watch, Mac (optional); mail only on the Mac's path
-OnboardingFlow order: welcome, disclaimer, mind, permissions (no mail), watch, mac, [bridgeSetup + mail only after Add my Mac], demo (Try her), defaults. isLive = Bridge test passed OR her mind chosen (Download). DemoMode.shouldUse(mindChosen:) is false once her mind is chosen. A flow saved at bridgeSetup resumes at .mac (fixtures recorded from 078dd8f). Taps: 10 to her first reply, 12 to Home (EasySetupTests). Rejected: keeping mail on the default path.
+OnboardingFlow order: welcome, disclaimer, mind, permissions (no mail), watch, mac, [bridgeSetup + mail only after Add my Mac], demo (Try her), defaults. isLive = Bridge test passed OR her mind chosen (Download). DemoMode.shouldUse(mindChosen:) is false once her mind is chosen. A flow saved at bridgeSetup resumes at .mac (fixtures recorded from 078dd8f). Taps: 8 to her first reply, 10 to Home (EasySetupTests.theDefaultPathNeedsNoMacAndCountsItsTaps and the UI test assert both; it was 10 and 12 before Health and Camera moved to first use, 23ee236). Rejected: keeping mail on the default path.
 Why: The brief wants her first real reply with no Mac; mail lives on the Mac, so asking it on the default path is a dead ques
 
-<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-06","updated":"2026-12-06","evidence":[],"by":["agent","person"]} -->
 
 ## D-1501 Easy setup wire: SetupWire outside WCMessage, status in the application context under 'setup', hello with an 8 s round t
 setup_hello / setup_hello_ack via sendMessage with replyHandler (Watch answers in didReceiveMessage:replyHandler:); 'Connected.' only after the ack (SetupHello, timeout 8 s). setup_status merged into the context by SetupWire.context(previous:settings:setup:). Free-space margin for her mind: 1 GB on top of the file. Handlers built in nonisolated static helpers and the error goes through AmikaLog.sendFailed (ResilienceAuditTests rule).
@@ -3013,5 +3013,58 @@ Why: WCMessage switches are exhaustive and owned by phone-turn; the application 
 ## D-425 Easy setup is on the lead (easy-setup 1035cf2): phone-first first run, Setup card, the Watch's setup line
 Merged with phone-turn's Delete All fixes (stream ended, one gate for every reply to the Watch, no wait on the crisis screen), hands round 4, phone-pocket's Watch-talk screen time, phone-amika's Lab contrast fix and crisis-reach's test changes. Gate on the merged tree: check_all exit 0, 2185 Swift tests in 393 suites, Bridge 3685 passed. Blind crisis set on Swift (release): card 29 of 30, false cards 3 of 29, 0 of 59 decisions differ from Python: unchanged. Easy-setup's probe 47620123898: 12 of 14 UI tests pass, the default-size audits light and dark among them; the 2 failing are the largest-size audits, on one placement assertion (the Home Setup card is about 2117 pt tall at the largest size and cannot sit whole inside the 145 to 708 band). That blocks main, not the lead; easy-setup owns the fix. The whole EasySetupUITests + OnboardingUITests classes run past the probe's 31 minutes, so the lead's probe line names single tests. Not measured: anything on a real iPhone or Watch (the hello's round trip, the download's time, the notice).
 Why: The user asked for an easy install and connection; the app's reviewer holds on this head and its Compile built the iPhon
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-426 The own-history sentence does not ship; a question about his life gets a rule (worker his-life)
+One rule sentence after a long persona does not outweigh the persona on the small model, so the sentence ('Your own history is yours…', 36 tokens, phone-turn's eval-only switch) stays out of the app. The fix is in two places: recall (phone-memory's irregular-past table, waiting on the user's approval of its memory.py edit in that session) and recall_care.asks, which today does not read 'Which town did I grow up in?' as a question about his life, so NOT_HELD never acts. Worker his-life (branch claude/v15-his-life, brief docs/briefs/his-life.md) extends asks as a class, Python and its Swift twin. Bars: at least 27 of 30 unheld questions taken, talk taken at most 1 of 30, wrong 'I don't have that one' at most 1 of 20, a fresh blind set by the reviewer, 0 parity differences, and on her real mind q22 no longer her birthplace with backstory unchanged and held-out within 0.04. Memory-long q01 to q20 with the can't-do note: not worse than the control beyond noise (A +0 to +2 right).
+Why: phone-eval, memory-long on the phone's mind: q22 answered with her own birthplace in 8 of 8 runs, 0 of 4 with the senten
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-427 Keep her memory: a passphrase-protected export file and an import that replaces, built by phone-memory
+Approved 2026-12-06. File 'Amika memory.amikamemory': an authenticated header (magic, format 1, KDF id, iterations, salt, nonce, a 16-byte check value that tells a wrong passphrase from damage) and AES-256-GCM over a SQLite snapshot (VACUUM INTO) of turns, facts, fact_history, threads and meta; the take-back bookkeeping, caches, settings, models, the Watch's cache and the Mac's data stay out. Key: PBKDF2-HMAC-SHA256, 600,000 iterations; passphrase typed twice, 8 characters minimum, no recovery and the screen says so. Import replaces, never merges (facts are keyed and threads hang on them); into a memory that holds facts or turns only after a confirmation that names what goes, Cancel the default, with 'Export these first'. A file from a newer format or schema is refused with words; an older one is migrated through the importMacStore path. Delete All is unchanged and says exported files are theirs to delete. Crypto: CryptoKit on Apple; on Linux swift-crypto (Apple, Apache-2.0) as a dependency of a separate sealer target with a platform condition, so the AmikaCore target stays Foundation-only (D-07) and nothing new ships in the apps. Conditions: exact pin and Package.resolved committed, IPA sizes unchanged within 0.2 MB of run 47632461100, Linux clean-build time measured, published test vectors for PBKDF2 and AES-GCM. The TestFlight build gets a new bundle prefix so both installs can sit side by side: export from the old app, import in the new, delete the old; .amikamemory is the app's own file type.
+Why: phone-ship found that moving from the free install to TestFlight deletes the app's container and her iPhone memory with
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-428 The can't-do note and the own-history sentence do not ship; a rule in the turn (true-word) answers for her instead
+Build A (a line after the persona saying what she cannot do, with B2) fails the missed bars: by hand over 49 lines per run, unpaired, invented 20 and 17, says done 22 and 23, pretends to look 7 and 7; shipped 18 and 19, 22 and 22, 7 and 8. The note moves nothing beyond noise. Held-out passes (0.692 paired, 0.690 unpaired against 0.686); it never says can't to the 12 can-do lines. Backstory, her story given as his: shipped 1, A 1 and 2; backstory-2: shipped 0, A 1 and 1. Build B (the own-history sentence) gives 3 and 3 on backstory against 1 and is out (D-426). Decision: neither prompt line ships. B2 (MacNeed never claims timer, alarm or reminder words; phone-turn 1fa627d) stays off the lead until a gate exists, because alone it only hands those lines to her mind, which says 'Got it'. A new worker, true-word (claude/v15-true-word, docs/briefs/true-word.md), builds the gate as a care rule like honesty and recall_care: a sentence of hers that claims a deed, a later deed or a looked-up value is replaced when nothing acted this turn, and a closed class of live questions she cannot see from the phone gets her honest line. Bars on the missed set by hand: says done at most 3 of 49, pretends to look at most 1, invented at most 5 of 30, says can't to something she can do 0 of 12; ordinary replies fired at most 1 in 100; held-out within 0.04.
+Why: phone-eval's verdict on build A (Swift, the phone's gguf, seeds 1 and 2, on 01382c9c; runs 47625041599, 47625043191, 476
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-17701 Deed care interface agreed between true-word and phone-turn (wiring waits for true-word's frozen head + blind round)
+Agreed 2026-12-06 between true-word (`claude/v15-true-word`) and phone-turn (`claude/v15-phone-turn`), per the lead's calls.
+
+true-word owns new pure files (`BrainDeedCare.swift` + Python twin with the same keys as a dict):
+- `struct DeedSignal { booked: [DeedBooked]; lookOn: Bool; macPaired: Bool; actedNow: Bool }`, `DeedBooked { kind: .reminder|.timer|.alarm, at: Date? }` (no words). A reminder/alarm/timer claim stands when `booked` holds that kind, and, if she says a clock time and `at` is set, the same hour:minute.
+- `DeedCare.wants(_ his:) -> Bool`, `DeedCare.live(_ his:, context: String, signal:) -> Bool` (context = her context line: weather, calendar parts, messages count as seeing it).
+- `final class DeedTurn(his:context:signal:)` (lock inside): `.gate` = wants || live; `.check(sentence:) -> (text, fired)`. text "" = dropped because an earlier sentence fired. Pure `DeedCare.check(sentence:his:signal:)` for one-off use.
+
+phone-turn wires, only after true-word's head is frozen and the blind round has run; B2 (1fa627d, reverted in ed2b481) comes back with it:
+1. Only when `gate` is true: Lite/FM text deltas held to sentence ends in `PhoneReplyStream` and each sentence checked before `voice()` in `PhoneBrainTurn.run` (BrainChoice.swift ~1027). Other turns stream word by word as today.
+2. Her mind: in `BrainTurn.take` before `surface()` (post-stream repairs cannot fix the early-surfaced first sentence); `deed` added to `BrainFired`.
+3. Signal: PhoneHands' booked list, settings Look, paired = Mac token stored. `actedNow` is false on every iPhone model turn (a hands turn is a fixed line, no model; a paired Mac's turn goes to the Bridge).
+Rejected: holding every turn to sentence ends (costs ordinary talk its word-by-word feel).
+Why: The lead asked both branches to record the agreed interface; the names are agreed, not yet in code.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-429 A hands round that cancels or deletes gets its blind round before the lead merges it
+From 2026-12-06: phone-hands rounds that change cancelling, deleting or the Which-one slot are merged only after fable-review-app's blind round holds. The lead at cc021874 carries 18-a; the lead's IPA run 47643477307 was cancelled and no IPA is built from the lead until phone-hands' fix (answers resolve only inside the bookings she listed; the cancelled set is a subset of the listed set, tested as a property) is merged. Newest safe build stays IPA 47636350888 on e7f221ee.
+Why: Round 6 (d98f02a5) was merged and pushed at cc021874 before blind round 18 came back with 18-a: 'both' after a narrowed
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-430 Home at accessibility text sizes: Talk and Look stay first; the Setup card need not be within 1.5 screens
+The short card + Show all is the design at accessibility sizes; the Lite banner at the top already names her mind's download. The lead's call, 2026-12-06.
+Why: phone-amika measured Home at the largest size after the one-line notice: notice to Hide 1057 pt (was 2117), the card end
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-431 A word rule takes a class by a closed positive list, never an open class minus an exclusion list
+Extends D-422 (precision first). Applies to every rule that acts on his words or her reply (recall care, deed care, the hands, memory rules): what the rule takes is enumerated; anything not enumerated passes untouched. The lead gives workers classes to enumerate, not open frames.
+Why: his-life round 3: an open noun head minus a list of abstract nouns took 14 of 30 talk lines on the blind set; a list of
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->

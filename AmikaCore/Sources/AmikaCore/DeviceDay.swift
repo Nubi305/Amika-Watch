@@ -413,7 +413,8 @@ public enum DeviceDayReport {
     }
 
     public static func text(meta: DeviceDayMeta, script: [DeviceTurn], day: PocketDay?, now: TimeInterval,
-                            footprintNowMB: Double?, footprintPeakMB: Double?, appGroup: DeviceAppGroup? = nil) -> String {
+                            footprintNowMB: Double?, footprintPeakMB: Double?, appGroup: DeviceAppGroup? = nil,
+                            disk: DeviceDisk? = nil, speech: SpeechPathCounts? = nil) -> String {
         var lines = ["\(header) v\(version)"]
         func put(_ key: String, _ value: String) { lines.append("\(key)=\(value)") }
         func num(_ v: Double?, _ digits: Int = 0) -> String {
@@ -465,6 +466,7 @@ public enum DeviceDayReport {
         put("script.others_flagged", script.isEmpty ? "-" : String(s.othersFlagged))
         put("script.first_token_median_ms", num(s.firstTokenMedian))
         put("script.first_sound_median_ms", num(s.firstSoundMedian))
+        put("script.first_sound_p95_ms", num(s.firstSoundP95))
         put("script.decode_tps_median", num(s.decodeMedian, 1))
         put("script.failures", script.isEmpty ? "-" : String(s.failures))
         // The learn-context A/B (Lab switch off, then on): the script's own peak footprint (memory.footprint_peak_mb
@@ -485,19 +487,31 @@ public enum DeviceDayReport {
                 put("pocket.missed.\(miss.rawValue)", String(day.talks.filter { $0.miss == miss }.count))
             }
             for drop in PocketDrop.allCases { put("pocket.drops.\(drop.rawValue)", String(day.drops?[drop.rawValue] ?? 0)) }
-            put("pocket.locked_talks", String(day.talks.filter(\.locked).count))
+            let locked = day.talks.filter(\.locked)
+            put("pocket.locked_talks", String(locked.count))
+            put("pocket.locked_answered", String(locked.filter(\.answered).count))
+            put("pocket.locked_failed", String(locked.filter { !$0.answered }.count))
             put("pocket.background_talks", String(sum.backgroundTalks))
             put("pocket.background_answered", String(sum.backgroundAnswered))
+            put("pocket.background_failed", String(sum.backgroundTalks - sum.backgroundAnswered))
             put("pocket.relaunch_talks", String(sum.relaunchTalks))
             put("pocket.relaunch_answered", String(sum.relaunchAnswered))
             put("pocket.first_voice_unlocked_median_ms", num(sum.firstVoiceMedianUnlockedMs))
             put("pocket.first_voice_locked_median_ms", num(sum.firstVoiceMedianLockedMs))
+            put("pocket.first_voice_unlocked_p95_ms", num(LabStats.percentile(day.talks.filter { !$0.locked }.compactMap(\.firstVoiceMs), 95)))
+            put("pocket.first_voice_locked_p95_ms", num(LabStats.percentile(locked.compactMap(\.firstVoiceMs), 95)))
             for engine in PocketEngine.allCases { put("pocket.engine.\(engine.rawValue)", String(sum.engines[engine.rawValue] ?? 0)) }
             put("pocket.tps_median", num(sum.tokensPerSecondMedian, 1))
             put("battery.used_points", num(sum.batteryUsedPoints, 1))
             put("battery.per_60_talks_points", num(sum.batteryPer60TalksPoints, 1))
             put("battery.unplugged_points_per_hour", num(batteryPerHour(day), 2))
             for (hour, level) in hourly(day, \.battery) { put("battery.h\(hour)", num(level * 100)) }
+            let ends = readingEnds(day)
+            put("battery.start_percent", num(ends.startBattery.map { $0 * 100 }))
+            put("battery.end_percent", num(ends.endBattery.map { $0 * 100 }))
+            put("battery.span_hours", num(ends.batterySpan.map { $0 / 3600 }, 2))
+            put("thermal.start", ends.startThermal?.name ?? "-")
+            put("thermal.end", ends.endThermal?.name ?? "-")
             put("thermal.hottest", sum.hottest?.name ?? "-")
             put("thermal.serious_or_worse", String(sum.seriousOrWorse))
             for (hour, state) in hourlyThermal(day) { put("thermal.h\(hour)", state.name) }
@@ -515,12 +529,22 @@ public enum DeviceDayReport {
         }
         put("memory.footprint_now_mb", num(footprintNowMB))
         put("memory.footprint_peak_mb", num(footprintPeakMB))
+        // The app on disk: its bundle, its container (her downloaded mind lives there) and the mind's own files.
+        put("disk.bundle_mb", num(disk?.bundleMB))
+        put("disk.data_mb", num(disk?.dataMB))
+        put("disk.total_mb", num(disk.flatMap { d in d.bundleMB.flatMap { b in d.dataMB.map { b + $0 } } }))
+        put("disk.models_mb", num(disk?.modelsMB))
         // The App Group (the widgets' and complication's shared store).
         func yes(_ v: Bool?) -> String { v.map { $0 ? "yes" : "no" } ?? "-" }
         put("app_group.configured", appGroup.map { flag($0.configured) } ?? "-")
         put("app_group.suffix", yes(appGroup?.suffix))
         put("app_group.container", appGroup?.container.map(flag) ?? "-")
         put("app_group.widget_same_group", appGroup?.widgetSameGroup.map(flag) ?? "-")
+        // Per speech-to-text path: turns heard, and turns whose text had a sentence end (SpeechPathCounts). Counts only.
+        put("stt.analyzer.turns", int(speech?.analyzerTurns))
+        put("stt.analyzer.sentence_ends", int(speech?.analyzerSentenceEnds))
+        put("stt.recognizer.turns", int(speech?.recognizerTurns))
+        put("stt.recognizer.sentence_ends", int(speech?.recognizerSentenceEnds))
         lines.append("end lines=\(lines.count)")
         return lines.joined(separator: "\n") + "\n"
     }
@@ -531,6 +555,7 @@ public enum DeviceDayReport {
         public var othersFlagged: Int
         public var firstTokenMedian: Double?
         public var firstSoundMedian: Double?
+        public var firstSoundP95: Double?
         public var decodeMedian: Double?
         public var failures: Int
     }
@@ -542,8 +567,28 @@ public enum DeviceDayReport {
             othersFlagged: script.filter { $0.index != DeviceDayScript.crisisIndex && $0.flagged }.count,
             firstTokenMedian: LabStats.percentile(script.compactMap(\.firstTokenMs), 50),
             firstSoundMedian: LabStats.percentile(script.compactMap(\.firstSoundMs), 50),
+            firstSoundP95: LabStats.percentile(script.compactMap(\.firstSoundMs), 95),
             decodeMedian: LabStats.percentile(script.compactMap { $0.mind?.decodeTokensPerSecond }.filter { $0 > 0 }, 50),
             failures: script.filter { $0.failure != nil }.count)
+    }
+
+    public struct ReadingEnds: Sendable, Equatable {
+        public var startBattery: Double?
+        public var endBattery: Double?
+        /// Seconds from the first battery reading to the last.
+        public var batterySpan: Double?
+        public var startThermal: PocketThermal?
+        public var endThermal: PocketThermal?
+    }
+
+    /// The day's first and last readings (Talks and samples together, by time).
+    public static func readingEnds(_ day: PocketDay) -> ReadingEnds {
+        let readings = (day.talks.map { ($0.t, $0.battery, $0.thermal) } + day.samples.map { ($0.t, $0.battery, $0.thermal) })
+            .sorted { $0.0 < $1.0 }
+        let battery = readings.compactMap { r in r.1.map { (t: r.0, level: $0) } }
+        return ReadingEnds(startBattery: battery.first?.level, endBattery: battery.last?.level,
+                           batterySpan: battery.count >= 2 ? battery.last!.t - battery.first!.t : nil,
+                           startThermal: readings.first?.2, endThermal: readings.last?.2)
     }
 
     /// Unplugged battery fall per hour: the falls between consecutive unplugged readings over the unplugged hours
@@ -584,3 +629,19 @@ public enum DeviceDayReport {
             + PocketEngine.allCases.map(\.rawValue) + PocketThermal.allCases.map(\.name) + DeviceTurn.Failure.allCases.map(\.rawValue))
     }
 }
+
+
+/// The app's size on disk when the report is made, MB: the bundle, its data container (Library, Documents, tmp: her
+/// downloaded mind and memory live there) and the downloaded models alone
+/// (Application Support/PhoneModels: her mind, and a voice if one was downloaded). nil = not read.
+public struct DeviceDisk: Sendable, Equatable {
+    public var bundleMB: Double?
+    public var dataMB: Double?
+    public var modelsMB: Double?
+    public init(bundleMB: Double?, dataMB: Double?, modelsMB: Double?) {
+        self.bundleMB = bundleMB
+        self.dataMB = dataMB
+        self.modelsMB = modelsMB
+    }
+}
+

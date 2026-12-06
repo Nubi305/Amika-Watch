@@ -169,7 +169,12 @@ public enum HandsReminder {
             // What to book may sit past a dash or the dot of "a.m.": read on to the end of what he said. The clause is
             // a reminder order, so a spelled-out hour after at/for/by is a clock time here.
             let tail = clockWords(([c] + parts[(i + 1)...]).joined(separator: " "))
-            if hasTime(tail) && (toBook.matches(tail) || thatBook.matches(tail) || timeOnly.matches(tail)) { return true }
+            // The time may come first (round 5): "In twenty minutes remind me to call the vet", "Tomorrow at nine,
+            // remind me about the dentist"; then the order may end there ("At six, remind me").
+            let before = Hands.timeBefore(parts, i, c)
+            guard hasTime(tail) || before != nil else { continue }
+            if toBook.matches(tail) || thatBook.matches(tail) || timeOnly.matches(tail) { return true }
+            if before != nil && orderEnds.matches(tail) { return true }
         }
         return false
     }
@@ -178,7 +183,7 @@ public enum HandsReminder {
         let timeWord = #"(?:at|in|on|by|for|this|next|tomorrow|tonight|today|morning|afternoon|evening|noon|midnight|midday|sometime|later|please|week|an?|hours?|hrs?|minutes?|mins?|half|monday|tuesday|wednesday|thursday|friday|saturday|sunday|a\.?m\.?|p\.?m\.?|o'?clock|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|thirteen|fourteen|sixteen|seventeen|eighteen|nineteen|(?:twenty|thirty|forty|fifty)-(?:one|two|three|four|five|six|seven|eight|nine)|quarter|past|oh|\d[\w:.]*)"#
         let order = #"\b(?:remind(?:ing)? me|set (?:a|an|me a) reminder|reminder)"#
         // Where a spelled-out time ends: "at nine tonight", "for seven.", "by eight to call"; not "for one thing".
-        let timeEnds = #"(?=\s*(?:$|[,.;!?]|a\.?m\b|p\.?m\b|o'?clock\b|tonight\b|tomorrow\b|today\b|this\b|in the\b|on\b|to\b|and\b|please\b|then\b|sharp\b))"#
+        let timeEnds = #"(?=\s*(?:$|[,.;!?]|a\.?m\b|p\.?m\b|o'?clock\b|tonight\b|tomorrow\b|today\b|this\b|in the\b|on\b|to\b|and\b|please\b|then\b|sharp\b|remind\b|wake\b))"#
         let hourWord = "(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve"
         // What is booked is a thing, not a time: "remind me about tonight" is not "remind me tonight about ...".
         let thing = #"\s+(?!(?:tomorrow|tonight|today|yesterday|noon|midnight|midday|last|next|this\s+(?:morning|afternoon|evening|week|weekend))\b)\w"#  // "about Sunday dinner" is a thing
@@ -196,6 +201,8 @@ public enum HandsReminder {
             #"\b(at|for|by)\s+(?:a\s+)?(quarter|half)\s+(past|after|to)\s+"# + hourWord + #"|\d{1,2})\b"# + timeEnds,
             // "six thirty", "7 fifteen", "nine oh five"
             #"\b(at|for|by)\s+"# + hourWord + #"|\d{1,2})\s+(oh\s+(?:"# + units + ")|" + numberWord + #")\b"# + timeEnds,
+            // the order with nothing after it, when its time came first: "At six, remind me."
+            order + #"[^\w]*$"#,
         ]
     }()
     static let toBook = HandsPattern(bookPatterns[0])
@@ -204,6 +211,7 @@ public enum HandsReminder {
     static let spelledHour = HandsPattern(bookPatterns[3])
     static let quarterHour = HandsPattern(bookPatterns[4])
     static let hourMinutes = HandsPattern(bookPatterns[5])
+    static let orderEnds = HandsPattern(bookPatterns[6])
     static let hourWords = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]
 
     /// A spelled-out clock time after at/for/by as digits, where the time ends: "at nine tonight" -> "at 9 tonight",

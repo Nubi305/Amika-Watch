@@ -30,19 +30,16 @@ final class OnboardingUITests: XCTestCase {
 
     private func audit(_ app: XCUIApplication, _ screen: String) throws {
         AuditRules.settle(app, timeout: 5)
-        add(AuditRules.evidence(app, "onboarding-\(screen)"))
         // The audit's failure stopped the test where it was (continueAfterFailure is false here), so in run
         // 47437996197 nothing after it ran: no AUDIT-SYSTEM, no screenshot after. Continue through the audit and
         // what describes it; the failure still fails the test, and it stops right after.
         continueAfterFailure = true
-        let failuresBefore = testRun?.totalFailureCount ?? 0
         // The Bridge address field keeps its height through the audit's own text-size change: it grew 20 pt in lead
         // run 47537418155 and moved 'Test Connection' and 'Skip Setup' mid-audit, which then failed contrast.
         let field = app.textFields["onboardingBridgeURL"].firstMatch
         let fieldBefore = field.exists ? field.frame : nil
-        let audited = Result { try app.performAccessibilityAudit { issue in
-            AuditRules.handle(issue, prefix: "AUDIT-ONBOARDING", screen: screen, tabBar: .zero)
-        } }
+        let audited = Result { try AuditRules.steadyAudit(app, prefix: "AUDIT-ONBOARDING", screen: screen, tabBar: .zero,
+                                                          in: self, evidence: "onboarding-\(screen)") }
         if let fieldBefore, field.exists {
             print("AUDIT-ONBOARDING [\(screen)] onboardingBridgeURL before=\(fieldBefore) after=\(field.frame)")
             XCTAssertEqual(field.frame.height, fieldBefore.height, accuracy: 1,
@@ -50,19 +47,8 @@ final class OnboardingUITests: XCTestCase {
             XCTAssertEqual(field.frame.minY, fieldBefore.minY, accuracy: 1,
                            "the Bridge address field moved during the audit of \(screen)")
         }
-        // Right after the audit: springboard, every shifted text and a full screenshot when an issue failed.
-        if let shot = AuditRules.describeElementless(app, prefix: "AUDIT-ONBOARDING", screen: screen) { add(shot) }
         continueAfterFailure = false
-        try audited.get()
-        if (testRun?.totalFailureCount ?? 0) > failuresBefore {
-            throw AuditFailed(screen: screen)
-        }
-    }
-
-    /// Stops the test after an audit failure already recorded above (the step's later taps would only add noise).
-    private struct AuditFailed: Error, CustomStringConvertible {
-        let screen: String
-        var description: String { "the audit of \(screen) failed (lines above); stopping here" }
+        _ = try audited.get()
     }
 
     /// At the largest text size: nothing clipped on this step (no ignore rules for this one).

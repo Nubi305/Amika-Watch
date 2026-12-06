@@ -34,6 +34,9 @@ targets:
     sources:
       - AmikaPhone
       - Shared
+      # Its privacy manifest (required-reason APIs; docs/TESTFLIGHT_RULES.md), copied to the bundle's root.
+      - path: Config/Privacy/AmikaPhone/PrivacyInfo.xcprivacy
+        buildPhase: resources
       # Her persona as amika-brain reads it (docs/briefs/phone-turn.md): the same files, copied whole into the app's
       # resources at build time as the folder "persona" (AmikaCore BrainPersona.bundled), never retyped.
       - path: amika-brain/amika_brain/persona
@@ -65,7 +68,12 @@ targets:
   AmikaWatch:
     type: application
     platform: watchOS
-    sources: [AmikaWatch, Shared]
+    sources:
+      - AmikaWatch
+      - Shared
+      # Its privacy manifest (required-reason APIs; docs/TESTFLIGHT_RULES.md), copied to the bundle's root.
+      - path: Config/Privacy/AmikaWatch/PrivacyInfo.xcprivacy
+        buildPhase: resources
     dependencies:
       - package: AmikaCore
       - target: AmikaComplication
@@ -111,6 +119,9 @@ targets:
       - AmikaComplication
       - Shared
       - AmikaWatch/Interaction/TalkIntent.swift  # the Talk control's intent (TalkControl.swift)
+      # Its privacy manifest (required-reason APIs; docs/TESTFLIGHT_RULES.md), copied to the bundle's root.
+      - path: Config/Privacy/AmikaComplication/PrivacyInfo.xcprivacy
+        buildPhase: resources
     dependencies:
       - package: AmikaCore
       - sdk: WidgetKit.framework
@@ -125,7 +136,12 @@ targets:
   AmikaWidgets:
     type: app-extension
     platform: iOS
-    sources: [AmikaWidgets, Shared]
+    sources:
+      - AmikaWidgets
+      - Shared
+      # Its privacy manifest (required-reason APIs; docs/TESTFLIGHT_RULES.md), copied to the bundle's root.
+      - path: Config/Privacy/AmikaWidgets/PrivacyInfo.xcprivacy
+        buildPhase: resources
     dependencies:
       - package: AmikaCore
       - sdk: WidgetKit.framework
