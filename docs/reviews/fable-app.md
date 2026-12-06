@@ -1997,21 +1997,21 @@ or 3 of 4 parts.
    `AlwaysListeningEngine.swift:63`, `CompanionMode.swift:113`, `HourlyVoiceClips.swift:74`,
    `WatchViewModel.swift:1601`. Also: every mic stop goes through `onQueue` (`WatchViewModel.swift:269`,
    `AudioManager.swift:226-228`), so a Stop during a slow Talk start holds the main thread until that start ends.
-   And two engines start on the main actor: the wake mic's (`AlwaysListeningEngine.swift:80-83`) and her voice's
+   And two engines start on the main actor: the wake mic's (`AlwaysListeningEngine.swift:83`) and her voice's
    (`AudioManager.swift:380`).
 
 ### Findings
 
 **30-1 (bug, reproduced). One failed send after her text is complete stops her voice.** `PhoneServices.swift:93-97`
 sends the whole text by transferUserInfo on any send error; the Watch, if awake, takes it, resets the player and
-ends the turn (`WatchViewModel.swift:1614-1630`), and every later voice part is a duplicate (`ReplyParts.swift:186`).
+ends the turn (`WatchViewModel.swift:1612-1629`), and every later voice part is a duplicate (`ReplyParts.swift:186`).
 9 of 9 such cases: 2 or 3 of 4 voice parts heard. The whole text was meant for a Watch that is away.
 
 **30-2 (bug, reproduced). A hole is asked for only after a 2 s tick gap or a reachability change.**
 (`WatchViewModel.swift:107`, `:428`, `askForMissedParts`.) A part lost with the Watch awake, or a wrist down under
 2 s, is never asked for: 8 of 14 cases end short, 4 of them with a piece of her text missing and shown as whole. The
 other 4 miss a voice part; the older chunk_missing path may cover those (not modelled here). By reading: text is
-appended in arrival order (`WatchViewModel.swift:570-571`), so a text part resent late lands after later text, or is
+appended in arrival order (`WatchViewModel.swift:571-572`), so a text part resent late lands after later text, or is
 dropped if the text is already final.
 
 **30-3 (bug, reproduced). Old voice is played.** `ReplyLedger.resend` has no age limit (`ReplyParts.swift:132-135`).
@@ -2055,7 +2055,7 @@ watchdog is nil after a stop, so nothing reports it. No such caller found.
   session reads are `outputLatency`).
 - `finishTalk` is called from one place, on the turn-end change (`WatchViewModel.swift:373`); the tick never
   reaches it (idle hour: 0).
-- The start haptic waits for the first real buffer (`WatchViewModel.swift:279-285`, `:944-951`), and both Talk
+- The start haptic waits for the first real buffer (`WatchViewModel.swift:273-279`, `:944-951`), and both Talk
   screens show "Starting the mic..." until then (`WatchViews.swift:157`, `HoldToTalk.swift:85`). In UI-test mode it
   plays at once.
 - Main actor work: listed under point 4.
