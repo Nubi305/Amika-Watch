@@ -1373,3 +1373,85 @@ marked as such. Made-up lines only.
 
 Not checked: any Apple build or device; the learn call with a model (the learned facts are mine); the whole suites
 (the author's gate); the author's own sets.
+
+## Round 20: Keep her memory's import against the final re-key, phone-memory feab1aee
+
+Read as code and run by test on Linux (Swift 6.2.0, swift-crypto 4.5.2). Tests:
+`docs/reviews/tests-on-phone-memory/FableRound20ImportTests.swift` (10 tests; copy into
+`AmikaCore/Tests/AmikaCoreTests`), the kill loop `round20/kill.sh`. Made-up text only.
+
+**Verdict: the import HOLDS.** No way found to leave her memory half re-keyed, under two keys, or short a fact.
+Two findings, neither in the re-key: 20-1 (medium, his words left unsealed on disk after a kill) and 20-2 (low).
+
+1. **Can an import leave a store half re-keyed, with rows under two keys, or lose a fact: no, in every case tried.**
+   - Killed at a random moment (`kill -9` of the process, 0.02 to 2.5 s in), then her file read by another
+     connection before anything opens it: **45 of 45 kills left one of the two whole memories** (30 on an old-key
+     file at the caps, 15 on the small old-key fixture), 0 rows under a temporary re-key key, the flag '2' there
+     every time, and opening it afterwards changed nothing. On the cap file 29 of 30 kills came back as the memory
+     from before the import, so most of them landed inside it.
+   - A file that fails at each table (turns, facts twice, fact_history, threads, meta twice: 7 files): 7 of 7
+     refused as "damaged", her rows, her take-back record and her owed turn as they were; she files and takes back
+     a new line afterwards.
+   - A fault after the re-key (their seam) on the cap file: all of it comes back out, rows, take-back and owed.
+   - Wrong passphrase, format 2 (a newer app), format 0, 0 rounds, 4,294,967,295 rounds, a byte more, the file
+     twice, an empty file, 127 cuts, 270 single-bit changes over every header byte, 60 body bytes and the tag:
+     **412 of 412 refused, her memory unchanged after each**, each with one of the four lines the screen says.
+   - At the caps (2,000 facts, 50,000 history rows, 60 threads, old keys; 2,301 turns, not 5,000): the import
+     leaves row for row what opening that store leaves (1,587 facts after the merges). Import 1,386 to 1,753 ms,
+     open 1,535 to 1,812 ms (debug build, here).
+   - An empty memory's export: refused without the OK; with it, nothing is left of what was here (facts, threads,
+     history, take-back, owed), the flag is '2', recall finds nothing of the old memory, and she files again.
+   - Their own tests at this sha: KeepMemoryReKeyTests, MemoryExportTests, CryptoMemorySealerTests and my round 15
+     tests (now in their tree), 33 tests, all pass. Round 15's `replacedWordsAreNotLeftOnDisk` passes now.
+2. **The export file.** It holds turns, facts, fact_history, threads, meta (`life`, `straight_keys`) and
+   sqlite_sequence; no take-back record, no owed turns, no view or trigger. His words are not readable in the sealed
+   bytes. The passphrase is in neither the file, the unsealed memory, nor any file in her folder after two exports;
+   nothing in AmikaCore or AmikaPhone logs or stores it (read: no print, Logger, UserDefaults or Keychain call near
+   it; iOS itself may offer to save it in Passwords, which the screen says). A fresh salt and nonce each export.
+   The key: PBKDF2-HMAC-SHA256, 600,000 rounds, 3,148 ms here (Linux, debug, swift-crypto); on the iPhone it is
+   CommonCrypto's, not measured. Eight characters is the only rule on the passphrase: the file is as strong as
+   what he types.
+3. **The seam.** `importFaultAfterRekey` is an internal stored property of AmikaCore. Nothing in AmikaCore's
+   sources, AmikaPhoneTurnKit, AmikaSeal, AmikaPhone or AmikaWatch sets it, and no app source has `@testable` (grep);
+   another module cannot name it. Holds.
+4. **The speed test.** Run in a release build here with slowdowns planted in `recall` (a scratch copy, nothing
+   pushed). Unchanged: recall p95 11.44 ms, best of 11.44, 12.33, 14.82 (bar 20).
+   - +10 ms on every recall: 22.06 (22.06, 23.17, 22.89): **fails**, as it should.
+   - +30 ms on every tenth recall: 35.67: **fails**.
+   - +15 ms on the first 150 recalls after the store is filled: passes read 27.32, 11.55, 11.20, best 11.20:
+     **passes**. The one-pass bar would have failed it. So best of three is honest for a slowdown that stays, and
+     blind to one that only the first pass sees (a cold start after a large fill, past the 10 warm-up rounds).
+5. **The screens' texts.** Read against the code (the app does not build here). True: the file goes only where he
+   puts it (the system's save sheet; nothing else sends it), no way to open it without the passphrase, Delete All
+   does not delete the file, "Nothing was changed/imported" on every refusal above. Two soft spots:
+   - "N conversations" (the replace question and "She remembers again") counts turns. A turn is one exchange, and
+     the Journal uses "conversations" for something else ("2 times in 2 conversations"). 5,000 turns read as 5,000
+     conversations.
+   - "That didn't work, and nothing was changed" is also what an error after the commit would say (the life-memory
+     fill and the checkpoint come after the transaction). Not reproduced; by reading only.
+
+### Findings
+
+- **20-1, medium (his words unsealed on disk).** `MemoryStore.importMemory(opened:)` writes the unsealed memory
+  with `.atomic` (MemoryStore.swift:1630). Foundation writes `.dat.nosyncXXXX.XXXXXX` beside the target first and
+  renames it. A kill in between leaves that file in her folder, and `sweepSnapshots` (:1653) only removes names
+  that start with `amika-keep-`. In the kill loop on the small file 14 of 15 checks found one: a whole SQLite file,
+  45,056 bytes, mode 0644, the imported file's memory in the clear. It is still there after every later open; only
+  Delete All takes it. Forget that does not reach it, and it can be a memory she never took in. Test:
+  `whatAKilledAtomicWriteLeavesIsSwept` (fails). Linux only; Apple's Foundation uses the same kind of temporary
+  file, its name and where it is put there are not measured. (The export's snapshot is made by VACUUM INTO under
+  the swept prefix: 30 of 30 killed imports' `amika-keep-import-…` files were swept at the next open.)
+- **20-2, low.** The import takes no notice of her caps: a file of 2,500 facts and 6,000 turns leaves her holding
+  2,500 and 6,000, and the screen says so; her next turn trims to 2,000 and 5,000. Only a file made by something
+  with other caps does this. Test: `overTheCaps` (fails).
+- By reading, not run: `backfill` (MemoryStore.swift:482) writes `life` before it learns from the turns, outside
+  one transaction. A file from before the life memory, killed during that fill, is marked filled with part
+  learned. Older than this commit, and the same at an open.
+- By reading: the format number is the only guard against a newer app's file. A format-1 file whose keys follow a
+  later rule (flag above '2') would be re-keyed back to today's rule and marked '2'. The next change to the keys
+  needs the format raised with it.
+
+Not checked: any Apple build or device (the screens, the save sheet, CommonCrypto's PBKDF2, data protection
+classes, what iOS leaves where on a kill); a kill by power loss rather than `kill -9`; Delete All started during an
+import (read: `bring` checks twice before it lets her mind go, and the sheet cannot be closed once it replaces;
+not run); phone-memory's memory.py edit (left out, as asked); the whole suites.
