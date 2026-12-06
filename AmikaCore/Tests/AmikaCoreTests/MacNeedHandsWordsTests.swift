@@ -14,6 +14,18 @@ import Testing
         #expect(MacNeed.of(words) == nil, "\(words)")
     }
 
+    /// The reviewer's blind set on c3ed22e2 (round 14, held out, not opened here): a line of talk that begins with
+    /// setting an alarm among evening worries, and the turn-off of a named alarm, went to the Mac before B2.
+    /// These are made-up lines of the same two shapes.
+    @Test(arguments: ["Setting an alarm for six again and lying here wondering if any of it matters",
+                      "Set my alarm, then I'll probably just lie awake worrying about the rent and Mom's tests",
+                      "Set an alarm for 6 and tell me tomorrow won't be as bad as today",
+                      "Turn off my gym alarm", "Turn off the alarm called school run",
+                      "Switch off my 6:30 wake-up alarm", "Cancel my medication reminder"])
+    func anAlarmAmongWorriesAndANamedAlarmOffAreNeverTheMacs(_ words: String) {
+        #expect(MacNeed.of(words) == nil, "\(words)")
+    }
+
     @Test(arguments: ["Add lunch with Dana to my calendar", "Move my dentist appointment to Friday",
                       "Cancel the meeting with Theo tomorrow", "Schedule a call with my landlord on Monday",
                       "Set a meeting with the dentist for next Tuesday afternoon",
