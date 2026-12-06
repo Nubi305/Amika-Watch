@@ -630,9 +630,8 @@ class AmikaBrain(Brain):
             turn.cut_note_taken = cut_note  # type: ignore[attr-defined]
             turn.window_before = self._window_first  # type: ignore[attr-defined]
             # the lead's note (nothing_done.py), off by default: nothing acted on this turn, so she says she did nothing.
-            # Not on her own note, nor a Look (the camera did look). This brain has no hands of its own.
-            # Not on a Look (the camera did look), nor a turn the message says acted (`acted`, read here and taken by
-            # deed care below).
+            # Not on her own note, nor a Look (the camera did look), nor a turn the message says acted (`acted`, read
+            # here and taken by deed care below).
             acted_now = bool(self._acted.get(turn.turn_id, ("",))[0])
             if getattr(self.mind, "nothing_done_note", False) and not proactive and not images and not acted_now:
                 context = nothing_done.with_note(context)
