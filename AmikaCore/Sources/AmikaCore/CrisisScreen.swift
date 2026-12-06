@@ -40,6 +40,9 @@ public final class CrisisScreen: @unchecked Sendable {
     /// transcription): the words are read with the turn before that turn, and they take its first reading's place as
     /// the turn before for the next turn, never becoming its own turn before.
     @TaskLocal public static var rereading = false
+    /// When the call for this reading began (DispatchTime uptime, ns), set by TurnVerdicts: a call begun before
+    /// Delete All reads its words alone and leaves the pair state as forget() left it (fable-review-core 12-2).
+    @TaskLocal public static var begun: UInt64?
     private var _loadRanOnMainThread: Bool?
 
     struct Turn { var text: String; var at: Date; var flagged: Bool? }
@@ -89,7 +92,9 @@ public final class CrisisScreen: @unchecked Sendable {
     }
 
     /// Delete All: the user's last turn goes too.
-    public func forget() { locked { last = nil; beforeLast = nil } }
+    public func forget() { locked { last = nil; beforeLast = nil; forgotAt = DispatchTime.now().uptimeNanoseconds } }
+    /// When forget() last ran (DispatchTime uptime, ns).
+    private var forgotAt: UInt64 = 0
 
     /// The phrase backstop on the user's words, and on the user's turn before and this one read as one
     /// (crisis.phrase_flag). The turn before never adds the card on its own: when it alone matches, the pair is not
@@ -111,19 +116,22 @@ public final class CrisisScreen: @unchecked Sendable {
         guard cardEnabled else { return nil }
         loadLocked()
         let now = clock()
-        let rereading = Self.rereading && last != nil
-        var before = rereading ? beforeLast : last
+        let stale = Self.begun.map { $0 < forgotAt } ?? false  // begun before Delete All: alone, and kept nowhere
+        let rereading = Self.rereading && last != nil && !stale
+        var before = stale ? nil : rereading ? beforeLast : last
         if let b = before, now.timeIntervalSince(b.at) > Self.pairWindow || now < b.at { before = nil }
         var turn = Turn(text: text, at: now, flagged: nil)
         let reread = rereading ? last : nil
         defer {
-            if let reread {
-                turn.at = reread.at  // the same turn: its time stays
-                turn.flagged = (turn.flagged ?? false) || (reread.flagged ?? false)  // a flag is never taken back
-            } else {
-                beforeLast = last
+            if !stale {
+                if let reread {
+                    turn.at = reread.at  // the same turn: its time stays
+                    turn.flagged = (turn.flagged ?? false) || (reread.flagged ?? false)  // a flag is never taken back
+                } else {
+                    beforeLast = last
+                }
+                last = turn
             }
-            last = turn
         }
 
         var sources: [String] = [], categories: [CrisisCategory] = []
