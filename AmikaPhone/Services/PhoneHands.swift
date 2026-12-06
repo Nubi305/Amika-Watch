@@ -35,6 +35,8 @@ final class PhoneHands {
     private(set) var undoableLine: String?
     /// Her history line for each turn the hands answered (round 26, 6a): titles quoted; read once by the turn's filing.
     private var histories = HandsHistory()
+    /// Round 30 (phone-turn's turn door): what the hands did with each turn they answered, read once by its id.
+    private var outcomes = HandsOutcomes()
 
     private init() {
         // What she booked carries his words: a file out of backups (PhonePrivateFiles), moved once from UserDefaults.
@@ -75,7 +77,8 @@ final class PhoneHands {
             _ = await calendar.requestAccess()  // in context: he just asked about his calendar
             reply = decide() ?? reply
         }
-        if let failed = await act(reply) { return failed }
+        if let failed = await act(reply) { outcomes.record(turnId, .refused); return failed }
+        outcomes.record(turnId, HandsOutcome.of(reply, intent: read?.0))
         // "Which one should I cancel?": his next turn may answer it (round 6).
         if let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: Date()) }
         if let turnId { histories.answered(turnId, reply) }
@@ -200,6 +203,10 @@ final class PhoneHands {
     /// `line` was called without the turn's id. The filing falls back to the spoken line.
     func history(turnId: String) -> String? { histories.take(turnId) }
 
+    /// Round 30: what the hands did with `turnId` (acted, asked, refused, nothing), once; nil when the hands did not
+    /// answer that turn or `line` was called without its id.
+    func outcome(turnId: String) -> HandsOutcome? { outcomes.take(turnId) }
+
     /// Round 30: Delete All's sweep of the private files (PhonePrivateFiles.deleteAll) runs after `wipe` and takes the
     /// ledger's file: called after it, this writes back the ledger of what iOS refused to cancel (nothing when all went).
     func keepRefused() { if !ledger.items.isEmpty { save() } }
@@ -219,6 +226,7 @@ final class PhoneHands {
         after.wipe()
         undoableLine = nil
         histories = HandsHistory()
+        outcomes = HandsOutcomes()
         UserDefaults.standard.removeObject(forKey: HandsLedger.storageKey)
         PhonePrivateFiles.file(PrivateFiles.hands).remove()
         guard !kept.isEmpty else { return nil }
