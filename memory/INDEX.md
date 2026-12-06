@@ -845,7 +845,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-95700 compile.yml runs on a push that changes docs/compile/REQUEST.md; ci.yml ignores docs and memory pushes
   - F-ci-1700 A merge commit without [skip ci] on top of a push starts CI even when the commits under it carry [skip ci]
   - F-ci-114 Lead probe on the merged tree (run 47624691203, 672cb778): the setup and Device day paths pass; the Lab audit fails only
-- `findings/crisis.md`: 19 findings
+- `findings/crisis.md`: 20 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
   - F-crisis-04 A leftover training loop can run a second copy and halve the speed
@@ -865,6 +865,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-crisis-18 Crisis pair screen never reads this turn after a long turn before (Swift and Bridge)
   - F-crisis-19 Crisis screen: a long turn before drowns a short crisis line (mean pooling); read this turn alone past 12 pieces
   - F-crisis-23601 Crisis screen round 6: fine-tuning the shipped adapter on long-turn copies (c1, c2) fails the bars
+  - F-crisis-20 Blind long-turn crisis set: today's screen catches 24 of 30, the 6 missed are all carded alone
 - `findings/device.md`: 3 findings
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)
