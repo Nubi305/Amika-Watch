@@ -695,3 +695,15 @@ Lead batch 5 at f820d8de. The six named tests passed: EasySetup short Setup card
 Lead batch 7. Six tests passed (PhoneHands reminder with no Bridge, EasySetup Later-on-Lite and the default path, both DeviceDay tests, DeleteAll wrong word); FirstEvening testHerFirstEvening started and skipped (by design without its switch); DeleteAllUITests testABusyAmikaOffersDeleteAnywayWithAWarning failed at app.launch() with 'Failed to launch ... Timed out while launching' (77.8 s), the first test of the run: the runner, the same class as easy-setup's 'Failed to get launch progress'. The new step printed 'probe: every named test started (6 name(s))'. Re-run as Compile 47654370905 on 3a8f5fd5 (batch 8, same probe line).
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-ci-120 Compile 47654370905 on 3a8f5fd5 is green: batch 8 builds, the probe's seven tests pass, the launch timeout did not repea
+BUILD SUCCEEDED and both test builds; passed: DeleteAllUITests (both, the one that timed out at launch in 47651313945 took 91 s), DeviceDayUITests (both), EasySetupUITests testLaterWithNoMacIsLiveOnLiteNotDemo and testTheDefaultPathReachesHomeWithNoMacAndNoSettings, PhoneHandsUITests testAReminderIsBookedWithNoBridgeAndSheConfirmsIt; FirstEveningUITests testHerFirstEvening skipped by design; the step 'Probe (every named test started)' printed 6 names started. So F-ci-119's red was the runner, not the code. Not run in a probe: the rest of the iPhone UI suite, the Watch, the audits.
+Why: The lead's job log, 6 Dec 2026.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-ci-121 IPA 47667049937 on 63c8f34c is the newest checked installable build: 170.8 MB, artifact 15995900320
+IPA run 47667049937 and Compile 47667047727 are green on the lead at 63c8f34c. check_ipa: .ipa 170.8 MB (limit 200); iPhone app 157.0 MB compressed, 198.9 MB installed (voice and VAD 81.5/95.9, crisis screen 61.1/66.6, llama.framework 4.2/14.0, the rest 10.2/22.4); Watch app 13.7 MB compressed, 30.3 MB installed; prefix com.amika26698; artifact Amika-unsigned-ipa id 15995900320, kept to 2027-01-05. It holds the hands' closed cancel grammar (D-434, blind round 24), the memory re-key on open, the guided setup and Device day. Known in it: a crisis card on plain I-don't-want-to lines (F-crisis-23), a name that is a time word can book the wrong time (24-a), calendar titles are read out verbatim on the hands route, the corrected-thread re-key (17-1). Not measured: anything on a real iPhone or Watch.
+Why: The quick start's line fetches the newest green build on the lead, so this is what the user installs next
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->

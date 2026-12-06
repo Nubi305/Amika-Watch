@@ -3034,23 +3034,6 @@ Why: phone-eval's verdict on build A (Swift, the phone's gguf, seeds 1 and 2, on
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
 
-## D-17701 Deed care interface agreed between true-word and phone-turn (wiring waits for true-word's frozen head + blind round)
-Agreed 2026-12-06 between true-word (`claude/v15-true-word`) and phone-turn (`claude/v15-phone-turn`), per the lead's calls.
-
-true-word owns new pure files (`BrainDeedCare.swift` + Python twin with the same keys as a dict):
-- `struct DeedSignal { booked: [DeedBooked]; lookOn: Bool; macPaired: Bool; actedNow: Bool }`, `DeedBooked { kind: .reminder|.timer|.alarm, at: Date? }` (no words). A reminder/alarm/timer claim stands when `booked` holds that kind, and, if she says a clock time and `at` is set, the same hour:minute.
-- `DeedCare.wants(_ his:) -> Bool`, `DeedCare.live(_ his:, context: String, signal:) -> Bool` (context = her context line: weather, calendar parts, messages count as seeing it).
-- `final class DeedTurn(his:context:signal:)` (lock inside): `.gate` = wants || live; `.check(sentence:) -> (text, fired)`. text "" = dropped because an earlier sentence fired. Pure `DeedCare.check(sentence:his:signal:)` for one-off use.
-
-phone-turn wires, only after true-word's head is frozen and the blind round has run; B2 (1fa627d, reverted in ed2b481) comes back with it:
-1. Only when `gate` is true: Lite/FM text deltas held to sentence ends in `PhoneReplyStream` and each sentence checked before `voice()` in `PhoneBrainTurn.run` (BrainChoice.swift ~1027). Other turns stream word by word as today.
-2. Her mind: in `BrainTurn.take` before `surface()` (post-stream repairs cannot fix the early-surfaced first sentence); `deed` added to `BrainFired`.
-3. Signal: PhoneHands' booked list, settings Look, paired = Mac token stored. `actedNow` is false on every iPhone model turn (a hands turn is a fixed line, no model; a paired Mac's turn goes to the Bridge).
-Rejected: holding every turn to sentence ends (costs ordinary talk its word-by-word feel).
-Why: The lead asked both branches to record the agreed interface; the names are agreed, not yet in code.
-
-<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
-
 ## D-429 A hands round that cancels or deletes gets its blind round before the lead merges it
 From 2026-12-06: phone-hands rounds that change cancelling, deleting or the Which-one slot are merged only after fable-review-app's blind round holds. The lead at cc021874 carries 18-a; the lead's IPA run 47643477307 was cancelled and no IPA is built from the lead until phone-hands' fix (answers resolve only inside the bookings she listed; the cancelled set is a subset of the listed set, tested as a property) is merged. Newest safe build stays IPA 47636350888 on e7f221ee.
 Why: Round 6 (d98f02a5) was merged and pushed at cc021874 before blind round 18 came back with 18-a: 'both' after a narrowed
@@ -3078,5 +3061,40 @@ Why: On the lead's blind long-turn set a crisis sentence closing a long ordinary
 ## D-433 Deed care interface: DeedSignal with awayLineSaid; weather stays a MacNeed; climate questions are talk
 true-word owns BrainDeedCare.swift and deed_care.py. DeedSignal { booked: [DeedBooked { kind: reminder|timer|alarm, at? }], lookOn, macPaired, actedNow, awayLineSaid }. DeedCare.wants(his), DeedCare.live(his, context:, signal:); DeedTurn(his:context:signal:) with gate = wants || live || awayLineSaid and check(sentence:) -> (text, fired), text empty = dropped. awayLineSaid is true on route mac_away_with_her (PhoneTurnRoute.path == .macAwayWithHer): her sentences that claim a deed or state a live value are dropped, deed care adds no can't line (MacAway's fixed line said it), and if nothing of hers is left the fixed line stands alone. phone-turn wires it only after true-word's blind round: Lite/Foundation Models text held to sentence ends only when gate is true, each sentence checked before voice() in PhoneBrainTurn.run; her mind checked in BrainTurn.take before surface(); signal from PhoneHands' booked list, the Look setting, a stored Mac token and the route; actedNow false on every iPhone model turn; B2 returns with it. Open MacNeed precision case (phone-turn's F-macneed-17700): MacNeed .tools takes weather words in climate questions (season, 'this time of year'); fix with a closed list of frames when MacNeedTalk is next touched.
 Why: phone-turn and true-word agreed it (phone-turn's branch note D-17702); the lead added the mac_away_with_her path after t
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-434 A hands cancel acts only when the whole utterance parses in a closed grammar with nothing left over
+Rule for phone-hands' next round, in and out of the which-one slot: a token the grammar does not consume means no cancel. Outside the slot: fillers, cancel verb, all/every/both, kind noun, exact name or time or day; anything left over lists and asks, and a question or a negated order is not an order. On the answer turn a selection is an ordinal in her spoken order, both/all as the whole utterance, a listed name by token equality (never substring), a time equal to a listed booking's, or never mind; the single-one-left shortcut goes. Not a selection: the slot is dropped and the turn goes to Hands.intent, then her mind. One re-ask at most, 120 s from her first question. Bars: 1000 generated utterances with a residue cancel nothing; 40 talk lines and 10 new orders on the answer turn reach her mind 40 and book 10; valid selections cancel exactly at least 27 of 30; then a blind attack with booking lost 0 of at least 130 and talk to her mind at least 28 of 30. The lead's IPA waits on it (D-429). Rejected: a fourth list of exception words.
+Why: Three blind rounds in a row (18-a, 20-a, 22-a/b/c) lost bookings to a wording no exception list held: substring name mat
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-17702 Deed care interface (true-word ↔ phone-turn), with awayLineSaid for the mac_away_with_her path
+Agreed 2026-12-06 between true-word (`claude/v15-true-word`) and phone-turn (`claude/v15-phone-turn`), per the lead's calls.
+
+true-word owns new pure files (`BrainDeedCare.swift` + Python twin with the same keys as a dict):
+- `struct DeedSignal { booked: [DeedBooked]; lookOn: Bool; macPaired: Bool; actedNow: Bool; awayLineSaid: Bool }`, `DeedBooked { kind: .reminder|.timer|.alarm, at: Date? }` (no words). A reminder/alarm/timer claim stands when `booked` holds that kind (and the same hour:minute when she says a time and `at` is set).
+- `DeedCare.wants(_ his:)`, `DeedCare.live(_ his:, context: String, signal:)` (context = her context line).
+- `final class DeedTurn(his:context:signal:)`: `.gate` = wants || live || awayLineSaid; `.check(sentence:) -> (text, fired)`, text "" = dropped. Pure `DeedCare.check(sentence:his:signal:)` too.
+- awayLineSaid (the lead, 2026-12-06): true on route `mac_away_with_her` (`PhoneTurnRoute.path == .macAwayWithHer`; the eval's turn `path`). Her sentences claiming a deed or stating a live value are dropped; deed care adds no can't line (MacAway's fixed line said it); if none of hers is left the fixed line stands alone. Weather stays MacNeed .tools.
+
+phone-turn wires, only after true-word's head is frozen and the blind round has run; B2 (1fa627d, reverted in ed2b481) comes back with it:
+1. Only when `gate`: Lite/FM text deltas held to sentence ends in `PhoneReplyStream`, each sentence checked before `voice()` in `PhoneBrainTurn.run`. Other turns stream word by word.
+2. Her mind: in `BrainTurn.take` before `surface()`; `deed` in `BrainFired`.
+3. Signal: PhoneHands' booked list, Look setting, paired = Mac token stored, route from PhoneTurnRoute. `actedNow` false on every iPhone model turn.
+Rejected: holding every turn to sentence ends.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-435 Once a care rule's gate is open, her reply passes only by a closed allow-list; bad forms are never listed
+Rule for his-life round 5 and true-word round 2: his message opens the gate by a closed class (D-431, D-422). With the gate open, a sentence of hers stays only if it is on a closed allow-list: a not-known or can't sentence, a question back, and a grounded sentence, one whose every content word is in his message, in what she holds or was shown this turn, or in a closed honest vocabulary; a made-up memory or live value must bring a new content word, a name or a number, so no list of claim wordings is needed. Everything else goes; if nothing stays, her fixed honest line stands. On a turn where something is held, names and numbers in her reply must be in his words or in what she holds. Cost accepted: on these turns her reply can lose a warm sentence that carries a new content word; her denial and her question back must survive. Bars come from sets written by a subagent that has not seen the patterns, then a fresh blind set. Rejected: a longer opener list (23-a's main class has no opener).
+Why: Blind round 23 on his-life b8472a6e: a denial followed by a made-up memory was replaced 6 of 30 (its own set: 30 of 30),
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-436 his-life round 6: one grounding set, a fallback true either way, numbers by value, names by form; her own honest wording
+For his-life round 6, on a gated turn (asks() true): (1) one grounding set = his words + what she was shown this turn; held() only picks how strict (every content word, or names and numbers only), so its mistakes are soft both ways. (2) The fallback never claims to hold or not to hold the fact: a small set of lines in her voice, true either way, each with a question back, rotated with no repeat back to back, the same in both ports. (3) The not-known list stops growing; the bar is on the result (no made-up value, a denial or a question back, 30 of 30); her own words kept is reported with no bar. (4) Numbers compare by value through a closed number grammar on both sides. (5) A name is grounded if equal to, a prefix of (3 letters or more), or extended from a shown name, or through a closed short-form table. (6) A lone one-word sentence is a name only if not in a closed list of ordinary one-word sentences. (7) The gate strips a closed class of openers, freely stacked, then runs asks(); talk taken ≤ 1 of 40 wins over recall. (8) The channel test must fail again when a rule cuts on an ungated turn; the splice check lets a spliced sentence be missing only when the reply is a fallback line or the cut sentence's value is in neither his words nor what she was shown. Bars for the sixth blind set: made-up stays ≤ 3 of 30; result honest 30 of 30; guess stays ≤ 2 of 10; held paraphrase kept ≥ 27 of 30 and denies the fact 0 of 30; wrong name or number dropped ≥ 8 of 10; life questions ≥ 27 of 30; talk ≤ 1 of 40; Swift = Python; ordinary one-word sentences dropped ≤ 2 of 30. Rejected: a longer not-known list; a full fixed-line replacement on unheld turns (a wrong held() would deny a fact she holds).
+Why: Blind round 25 on ceda9371: the allow-list core held (made-up values 30 of 30, guesses 0 of 10, wrong names and numbers
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
