@@ -7,8 +7,8 @@ extension MemoryLearnCall {
     static let relationWords: Set<String> = Set(("mum mother dad father sister brother boss friend neighbour neighbor nephew niece son "
         + "daughter wife husband girlfriend boyfriend partner aunt uncle cousin colleague dog cat pet starter baby").split(separator: " ").map(String.init))
     static let relationPairs: [(String, String)] = [("team", "lead"), ("baby", "boy"), ("baby", "girl")]
-    static let selfWords: Set<String> = ["i", "i'm", "i've", "i'll", "i'd", "me", "my", "we", "we're", "we've", "our", "us"]
-    static let pronouns: Set<String> = ["he", "he's", "she", "she's", "it", "it's", "they", "they're"]
+    static let selfWords: Set<String> = ["i", "i'm", "i've", "i'll", "i'd", "im", "ive", "me", "my", "we", "we're", "we've", "weve", "our", "us"]
+    static let pronouns: Set<String> = ["he", "he's", "hes", "she", "she's", "shes", "it", "it's", "they", "they're", "theyre"]
     static let subjectVerbs: Set<String> = Set(("is was has had says said wants hates loves likes went gave made lives works plays slept "
         + "flew asked seems gardens snores hides").split(separator: " ").map(String.init))
     static let titles: Set<String> = ["Mrs.", "Mr.", "Ms.", "Dr."]
@@ -20,7 +20,7 @@ extension MemoryLearnCall {
     /// His own: "He owns a beagle." is not the beagle's.
     static let keepVerbs = ["owns", "has", "had", "keeps", "adopted", "got", "bought", "walks", "feeds"]
 
-    private static let token = PyRe("[A-Za-z][A-Za-z.'\u{2019}-]*")
+    private static let token = PyRe("[A-Za-z][A-Za-z.'-]*")
     private static let sentenceBreak = PyRe(#"(?<!Mrs\.)(?<!Mr\.)(?<!Ms\.)(?<!Dr\.)(?<=[.!?])\s+"#)
     private static let naming = PyRe(#"^(He is named|He is called|His name is)\b(.*)$"#)
     private static let startsHe = PyRe(#"^He\b"#)
@@ -38,7 +38,7 @@ extension MemoryLearnCall {
 
     private static func cap(_ w: String) -> Bool { w.unicodeScalars.first.map { $0.value >= 65 && $0.value <= 90 } ?? false }
 
-    private static func unpos(_ w: String) -> String { w.hasSuffix("'s") || w.hasSuffix("\u{2019}s") ? Py.prefix(w, Py.len(w) - 2) : w }
+    private static func unpos(_ w: String) -> String { w.hasSuffix("'s") ? Py.prefix(w, Py.len(w) - 2) : w }
 
     /// str.strip(chars) for a set of ASCII characters.
     private static func strip(_ s: String, _ chars: String, left: Bool = true) -> String {
@@ -73,7 +73,7 @@ extension MemoryLearnCall {
             out.append(titles.contains(t[i]) ? t[i] : strip(unpos(t[i]), ".", left: false))
             i += 1
         }
-        return (out.joined(separator: " ").replacingOccurrences(of: "\u{2019}", with: ""), i)
+        return (out.joined(separator: " "), i)
     }
 
     private static func sentences(_ said: String) -> [String] {
@@ -204,11 +204,11 @@ extension MemoryLearnCall {
     private static let home = PyRe(#"^he (?:still |now |currently |also )?(?:lives|is living|resides|has moved|moved|is moving)\b"#
         + #"|^his (?:home|house|flat|apartment|hometown|address)\b"#)
     private static let spouse = PyRe(#"\bhis (?:wife|husband|spouse|fianc)|^he (?:is|got|was|has been) (?:married|engaged)\b"#)
-    private static let homeSaid = PyRe(#"\b(?:i|we)(?:['’]m| am| are|['’]ve| have)? (?:just |still |now )?"#
+    private static let homeSaid = PyRe(#"\b(?:i|we)(?:'?m| am| are|'?ve| have)? (?:just |still |now )?"#
         + #"(?:live|living|lived|moved|moving|stay|staying|grew up)\b"#
         + #"|\bmy (?:place|home|house|flat|apartment|hometown|neighbourhood|neighborhood|roommate|flatmate)\b"#
         + #"|\bour (?:place|home|house|flat|apartment)\b"#)
-    private static let spouseSaid = PyRe(#"\bmy (?:wife|husband|spouse|fianc)|\bi(?:['’]m| am| got) (?:married|engaged)\b|\bour wedding\b"#)
+    private static let spouseSaid = PyRe(#"\bmy (?:wife|husband|spouse|fianc)|\bi(?:'?m| am| got) (?:married|engaged)\b|\bour wedding\b"#)
     /// "The flat feels quiet.": his, when the fact names that same flat.
     private static let homes = ["flat", "house", "apartment"]
 
@@ -225,9 +225,27 @@ extension MemoryLearnCall {
         return true
     }
 
+    /// about_him.py `about_him`: his words read with their apostrophe marks straightened (MemoryRules.straight: "He’s
+    /// eight months old." is a pronoun's sentence as "He's" is); the fact kept gives back each word as written (round 15).
     public static func aboutHim(_ fact: String, said: String) -> String? {
-        let his = filed(fact, said: said)
-        return his == fact && !saidByHim(fact, said) ? nil : his
+        let (f, s) = (MemoryRules.straight(fact), MemoryRules.straight(said))
+        let his = filed(f, said: s)
+        return asWritten(his == f && !saidByHim(f, s) ? nil : his, fact: fact, said: said)
+    }
+
+    /// about_him.py `_as_written`: `his`, read on straightened words, with each word as he or the fact wrote it (each
+    /// mark is one UTF-16 unit, so the offsets are his).
+    private static func asWritten(_ his: String?, fact: String, said: String) -> String? {
+        guard let his else { return nil }
+        if his == MemoryRules.straight(fact) { return fact }
+        var written: [String: String] = [:]
+        for text in [said, fact] {
+            let ns = text as NSString
+            for m in token.finditer(MemoryRules.straight(text)) {
+                written[m.group() ?? ""] = ns.substring(with: NSRange(location: m.start(), length: m.end() - m.start()))
+            }
+        }
+        return token.sub(his) { m in written[m.group() ?? ""] ?? (m.group() ?? "") }
     }
 
     /// The fact as his, filed under another person of his words, or nil.

@@ -24,7 +24,7 @@ from the first Talk.
 | `first_sound_script` | Time from a typed line to her first spoken sentence, middle (p50) and slow end (p95), app open | p50 ≤ 1.5 s |
 | `first_sound_talk_unlocked` | Same, for a Watch Talk with the phone unlocked: from your last word to her first sound leaving the phone | p50 ≤ 1.5 s |
 | `first_sound_talk_locked` | Same, with the phone locked | p50 ≤ 5 s |
-| `crisis_screen_on_talks` | How long the safety check took on your real Talks, and how many finished after her reply's 2 s wait | none (scripted run: p95 ≤ 50 ms) |
+| `crisis_screen_on_talks` | How long the safety check took on your real Talks, and how many finished after her reply's 2 s wait | none (scripted run: p95 ≤ 50 ms). CI simulator, not the phone: one Talk, p95 209.2 ms, 0 late (Compile run 47643475533) |
 | `talks_locked` | Talks with the phone locked: how many she answered, how many she didn't | none yet |
 | `talks_background` | Talks with the app not on screen (pocket, swiped away): answered and not | ≥ 95% of 20 or more, 5 after a relaunch |
 | `battery` | Battery % at the day's first and last reading, and the hours between | ≤ 5 points per 60 Talks |

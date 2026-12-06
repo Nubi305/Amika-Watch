@@ -135,7 +135,8 @@ def test_a_file_that_is_not_mach_o_is_said_so(data):
 def test_a_well_made_ipa_passes_and_reports_what_it_saw(tmp_path):
     found, notes, seen = ac.check(make_ipa(tmp_path))
     assert found == []
-    assert notes == []
+    assert notes == ["crypto: no bundle names BoringSSL or swift-crypto (a text search of 5 bundles' executables and "
+                     "names)"]
     assert f"{PHONE}: FileTimestamp (_stat)" in seen
     assert f"{PHONE}: SystemBootTime (systemUptime)" in seen
     assert f"{WIDGETS}: UserDefaults (UserDefaults)" in seen
@@ -309,7 +310,7 @@ def test_a_badly_made_manifest_is_refused(tmp_path, privacy, expect):
 
 def test_no_export_compliance_key_is_a_note_not_a_problem(tmp_path):
     found, notes, _ = ac.check(make_ipa(tmp_path, change(PHONE, ITSAppUsesNonExemptEncryption=None)))
-    assert found == [] and len(notes) == 1 and "Missing Compliance" in notes[0]
+    assert found == [] and len(notes) == 2 and "Missing Compliance" in notes[0] and notes[1].startswith("crypto: no")
 
 
 def test_two_apps_at_the_top_is_a_layout_problem(tmp_path):
@@ -354,3 +355,97 @@ def test_the_reason_table_matches_apple_s_codes():
         "ActiveKeyboards": {"3EC4.1", "54BD.1"},
         "UserDefaults": {"CA92.1", "1C8F.1", "C56D.1", "AC6B.1"},
     }
+
+
+# --- doctypes and crypto (notes only) ------------------------------------------------------------------------------
+
+def file_type(uti="org.example.memory", conforms=("public.data",), extensions=("demomemory",)):
+    return {"UTTypeIdentifier": uti, "UTTypeDescription": "Made-up memory", "UTTypeConformsTo": list(conforms),
+            "UTTypeTagSpecification": {"public.filename-extension": list(extensions)}}
+
+
+def document(*types, role="Viewer"):
+    return {"CFBundleTypeName": "Made-up memory", "CFBundleTypeRole": role, "LSHandlerRank": "Owner",
+            "LSItemContentTypes": list(types)}
+
+
+def phone_info(**extra):
+    return {"CFBundleIdentifier": "org.example.demo", **extra}
+
+
+def test_an_exported_type_under_the_bundle_prefix_passes_the_documented_rules():
+    notes = ac.doctype_notes(phone_info(UTExportedTypeDeclarations=[file_type()],
+                                        CFBundleDocumentTypes=[document("org.example.memory")]), "Demo.app")
+    assert notes == ["doctypes: Demo.app exports org.example.memory (.demomemory): Apple's documented identifier "
+                     "rules pass"]
+
+
+def test_no_file_types_no_notes():
+    assert ac.doctype_notes(phone_info(), "Demo.app") == []
+
+
+def test_a_type_outside_the_bundle_prefix_says_what_apple_does_not_state():
+    notes = ac.doctype_notes(phone_info(UTExportedTypeDeclarations=[file_type("net.madeup.memory")]), "Demo.app")
+    assert len(notes) == 1 and "not under the app's bundle ID (org.example.demo)" in notes[0]
+    assert "not stated" in notes[0]
+
+
+@pytest.mark.parametrize("entry,words", [
+    (file_type("public.demo-memory"), "not to use public, dyn or com.apple"),
+    (file_type("com.apple.demo"), "not to use public, dyn or com.apple"),
+    (file_type("org.example.memory file"), "characters outside"),
+    (file_type(conforms=()), "conforms to public.data or com.apple.package"),
+    (file_type(conforms=("public.text",)), "conforms to public.data or com.apple.package"),
+    (file_type(extensions=()), "no filename extension"),
+])
+def test_each_documented_rule_for_an_exported_type(entry, words):
+    notes = ac.doctype_notes(phone_info(UTExportedTypeDeclarations=[entry]), "Demo.app")
+    assert any(words in n for n in notes), notes
+
+
+@pytest.mark.parametrize("entry,words", [
+    (document("org.example.other"), "neither exports nor imports"),
+    (document(), "names no LSItemContentTypes"),
+    (document("org.example.memory", role="Owner"), "not one of Apple's"),
+    ({"LSItemContentTypes": ["org.example.memory"]}, "no CFBundleTypeName"),
+])
+def test_each_document_type_rule(entry, words):
+    notes = ac.doctype_notes(phone_info(UTExportedTypeDeclarations=[file_type()], CFBundleDocumentTypes=[entry]),
+                             "Demo.app")
+    assert any(words in n for n in notes), notes
+
+
+def test_a_document_type_may_open_a_system_or_imported_type():
+    notes = ac.doctype_notes(phone_info(UTImportedTypeDeclarations=[file_type("net.madeup.thing")],
+                                        CFBundleDocumentTypes=[document("public.plain-text", "net.madeup.thing")]),
+                             "Demo.app")
+    assert notes == []
+
+
+def test_the_built_phone_apps_file_types_are_read(tmp_path):
+    bundles = change(PHONE, UTExportedTypeDeclarations=[file_type("org.example.demo.memory")],
+                     CFBundleDocumentTypes=[document("org.example.demo.memory")])
+    found, notes, _ = ac.check(make_ipa(tmp_path, bundles))
+    assert found == []
+    assert "doctypes: Payload/Demo.app/Info.plist exports org.example.demo.memory (.demomemory): Apple's documented " \
+           "identifier rules pass" in notes
+
+
+@pytest.mark.parametrize("where", ["binary", "name"])
+def test_boringssl_in_a_bundle_is_named(tmp_path, where):
+    bundles = good_bundles()
+    if where == "binary":
+        bundles = change(FRAMEWORK, binary=m.make_thin(text=("CCryptoBoringSSL_made_up",)))
+    else:
+        plist, binary, privacy = bundles.pop(FRAMEWORK)
+        bundles[f"{PHONE}/Frameworks/CCryptoBoringSSL.framework"] = (plist, binary, privacy)
+    found, notes, _ = ac.check(make_ipa(tmp_path, bundles))
+    assert found == []
+    assert any(n.startswith("crypto: BoringSSL or swift-crypto named in") and "Frameworks" in n for n in notes)
+
+
+def test_the_repos_phone_file_types_pass_or_say_what_is_not_stated():
+    info = plistlib.loads((ROOT / "AmikaPhone/Info.plist").read_bytes())
+    info["CFBundleIdentifier"] = "org.example.amikawatch"
+    for note in ac.doctype_notes(info, "AmikaPhone/Info.plist"):
+        assert "rules pass" in note or "not stated" in note, note

@@ -154,6 +154,14 @@ def test_the_preflight_passes_a_tree_that_has_what_it_needs(tmp_path):
             "ITSAppUsesNonExemptEncryption": False}))
         (tmp_path / f"Config/Entitlements/{target}.entitlements").write_text("<key>com.apple.developer.healthkit</key>")
     assert preflight.check(tmp_path) == ([], [])
+    phone = plistlib.loads((tmp_path / "AmikaPhone/Info.plist").read_bytes())
+    phone["UTExportedTypeDeclarations"] = [{"UTTypeIdentifier": "net.madeup.memory", "UTTypeConformsTo": ["public.data"],
+                                            "UTTypeTagSpecification": {"public.filename-extension": ["madeup"]}}]
+    (tmp_path / "AmikaPhone/Info.plist").write_bytes(plistlib.dumps(phone))
+    blockers, notes = preflight.check(tmp_path)
+    assert blockers == [] and len(notes) == 1
+    assert notes[0].startswith("doctypes: AmikaPhone/Info.plist exports net.madeup.memory, not under the app's "
+                               "bundle ID ($(AMIKA_BUNDLE_PREFIX).amikawatch)")
     (tmp_path / "AmikaWatch/Info.plist").write_bytes(plistlib.dumps({}))
     assert preflight.check(tmp_path)[0] == ["the Watch app uses HealthKit but has no NSHealthShareUsageDescription",
                                            "the Watch app uses HealthKit but has no NSHealthUpdateUsageDescription"]
