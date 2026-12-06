@@ -365,7 +365,7 @@ Under the facts it prints **the phone's numbers**, one line each (`answers` in `
 phone locked and with the app not in front; battery percent at the day's first and last reading and the hours
 between; heat state at both ends; peak memory; the app on disk (`disk.*`: bundle, data container, and of it the
 downloaded models, read when the report is copied); and the turns each speech path heard (`stt.analyzer.*`,
-`stt.recognizer.*`: heard, empty, failed, fell_back). Each is "not measured" when the report lacks it. All are
+`stt.recognizer.*`: turns and sentence ends, phone-turn's counts). Each is "not measured" when the report lacks it. All are
 numbers or fixed state codes, and Delete All clears them with the pocket day and the scripted run.
 
 **Not measured by it:** jetsam itself (iOS does not tell an app it was killed for memory: relaunches stand in

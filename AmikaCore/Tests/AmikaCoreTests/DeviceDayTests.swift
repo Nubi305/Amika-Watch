@@ -304,10 +304,8 @@ struct DeviceDayReportTests {
     /// The lead's list: p95 first sound, locked and background failures, battery and heat at both ends, disk, speech.
     @Test func theNumbersTheLeadCannotMeasureWithoutThePhone() {
         let disk = DeviceDisk(bundleMB: 210.4, dataMB: 2650.2, modelsMB: 2490.7)
-        let speech = ["stt.analyzer.heard": 12, "stt.analyzer.fell_back": 1, "stt.recognizer.heard": 3,
-                      "stt.recognizer.failed": -2, "stt.whisper.heard": 9, "stt.analyzer.text": 4, "note": 1]
         let text = DeviceDayReport.text(meta: meta, script: script(), day: day(), now: 3 * 3600, footprintNowMB: nil,
-                                        footprintPeakMB: nil, disk: disk, speech: speech)
+                                        footprintPeakMB: nil, disk: disk)
         let v = values(text)
         #expect(v["script.first_sound_p95_ms"] == String(format: "%.0f", LabStats.percentile((0..<10).map { 1200 + Double($0) * 10 }, 95)!))
         #expect(v["pocket.first_voice_unlocked_p95_ms"] == "1300" && v["pocket.first_voice_locked_p95_ms"] == "4200")
@@ -316,9 +314,6 @@ struct DeviceDayReportTests {
         #expect(v["battery.start_percent"] == "90" && v["battery.end_percent"] == "85" && v["battery.span_hours"] == "2.90")
         #expect(v["thermal.start"] == "nominal" && v["thermal.end"] == "nominal")
         #expect(v["disk.bundle_mb"] == "210" && v["disk.data_mb"] == "2650" && v["disk.total_mb"] == "2861" && v["disk.models_mb"] == "2491")
-        #expect(v["stt.analyzer.heard"] == "12" && v["stt.analyzer.fell_back"] == "1" && v["stt.recognizer.heard"] == "3")
-        #expect(v["stt.recognizer.failed"] == "0")
-        #expect(v["stt.whisper.heard"] == nil && v["stt.analyzer.text"] == nil && v["note"] == nil)
         let lines = text.split(separator: "\n").map(String.init)
         #expect(lines.last == "end lines=\(lines.count - 1)")
     }
@@ -332,7 +327,6 @@ struct DeviceDayReportTests {
             #expect(v[key] == "-", "\(key)")
         }
         #expect(v["pocket.locked_failed"] == "0" && v["pocket.background_failed"] == "0")
-        #expect(!v.keys.contains { $0.hasPrefix("stt.") })
     }
 
     /// The fall per unplugged hour: the charge in the middle is neither a fall nor time.

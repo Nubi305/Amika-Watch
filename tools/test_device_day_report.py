@@ -222,7 +222,8 @@ THE_PHONES_NUMBERS = {
     "pocket.background_failed": "1", "battery.start_percent": "100", "battery.end_percent": "71",
     "battery.span_hours": "13.50", "thermal.start": "nominal", "thermal.end": "fair",
     "disk.bundle_mb": "210", "disk.data_mb": "2650", "disk.total_mb": "2860", "disk.models_mb": "2490",
-    "stt.analyzer.heard": "50", "stt.analyzer.fell_back": "2", "stt.recognizer.heard": "12",
+    "stt.analyzer.turns": "50", "stt.analyzer.sentence_ends": "41", "stt.recognizer.turns": "12",
+    "stt.recognizer.sentence_ends": "-",
 }
 
 
@@ -238,7 +239,7 @@ def test_one_report_answers_each_number_the_lead_needs():
     assert a["heat"] == "heat nominal to fair"
     assert a["memory_peak"] == "3350 MB"
     assert a["disk"] == "2860 MB (bundle 210 MB, data 2650 MB, of it downloaded models 2490 MB)"
-    assert a["speech_paths"] == "analyzer: heard 50, fell_back 2; recognizer: heard 12"
+    assert a["speech_paths"] == "analyzer: turns 50, sentence_ends 41; recognizer: turns 12"
     b = {x.id: x.detail for x in ddr.bars(ddr.parse(report(**{k.replace(".", "__"): v for k, v in THE_PHONES_NUMBERS.items()})))}
     assert "p95 6100 ms" in b["B7-locked"] and "29/30 locked" in b["B8"]
     assert "100% to 71%" in b["B9-battery"] and "nominal to fair" in b["B9-heat"]

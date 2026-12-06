@@ -414,7 +414,7 @@ public enum DeviceDayReport {
 
     public static func text(meta: DeviceDayMeta, script: [DeviceTurn], day: PocketDay?, now: TimeInterval,
                             footprintNowMB: Double?, footprintPeakMB: Double?, appGroup: DeviceAppGroup? = nil,
-                            disk: DeviceDisk? = nil, speech: [String: Int] = [:]) -> String {
+                            disk: DeviceDisk? = nil) -> String {
         var lines = ["\(header) v\(version)"]
         func put(_ key: String, _ value: String) { lines.append("\(key)=\(value)") }
         func num(_ v: Double?, _ digits: Int = 0) -> String {
@@ -534,8 +534,6 @@ public enum DeviceDayReport {
         put("disk.data_mb", num(disk?.dataMB))
         put("disk.total_mb", num(disk.flatMap { d in d.bundleMB.flatMap { b in d.dataMB.map { b + $0 } } }))
         put("disk.models_mb", num(disk?.modelsMB))
-        // Turns each speech path heard (phone-turn's counts): only the fixed names, as integers.
-        for key in speech.keys.sorted() where DeviceSpeech.allowed(key) { put(key, String(max(0, speech[key]!))) }
         // The App Group (the widgets' and complication's shared store).
         func yes(_ v: Bool?) -> String { v.map { $0 ? "yes" : "no" } ?? "-" }
         put("app_group.configured", appGroup.map { flag($0.configured) } ?? "-")
@@ -642,12 +640,3 @@ public struct DeviceDisk: Sendable, Equatable {
     }
 }
 
-/// The speech paths' counts the report may carry (phone-turn keeps them): `stt.<path>.<count>`, nothing else.
-public enum DeviceSpeech {
-    public static let paths = ["analyzer", "recognizer"]
-    public static let counts = ["heard", "empty", "failed", "fell_back"]
-    public static func allowed(_ key: String) -> Bool {
-        let parts = key.split(separator: ".", omittingEmptySubsequences: false).map(String.init)
-        return parts.count == 3 && parts[0] == "stt" && paths.contains(parts[1]) && counts.contains(parts[2])
-    }
-}

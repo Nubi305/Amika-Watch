@@ -140,11 +140,11 @@ def thermal_ends(values: dict[str, str]) -> str:
 
 
 SPEECH_PATHS = ("analyzer", "recognizer")
-SPEECH_COUNTS = ("heard", "empty", "failed", "fell_back")
+SPEECH_COUNTS = ("turns", "sentence_ends")
 
 
 def speech(values: dict[str, str]) -> str:
-    """Turns each speech path handled (phone-turn's stt.<path>.<count>); not measured when the report has none."""
+    """Turns each speech path handled (phone-turn's stt.<path>.turns and .sentence_ends); not measured when the report has none."""
     parts = []
     for path in SPEECH_PATHS:
         got = [(c, count(values, f"stt.{path}.{c}")) for c in SPEECH_COUNTS]
