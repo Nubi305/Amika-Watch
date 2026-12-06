@@ -136,6 +136,7 @@ struct MemoryStoreTests {
             .appendingPathComponent("../../Sources/AmikaCore/MemoryStore.swift").standardizedFileURL, encoding: .utf8)
         #expect(source.contains("fileProtection = FileProtectionType.completeUntilFirstUserAuthentication"))
         #expect(source.contains("        do { try protecting(folder, files); pendingProtection = false } catch { pendingProtection = true }\n        try db.script(MemoryStore.changeLog)"))
+        #expect(source.contains("DispatchQueue.global(qos: .utility).async { store.retryProtection(force: true) }"))
         #expect(source.contains("protecting: MemoryStore.setProtection)"))
         #expect(source.contains("setAttributes([.protectionKey: MemoryStore.fileProtection], ofItemAtPath: folder.path)"))
         let home = try Self.folder()
@@ -156,29 +157,66 @@ struct MemoryStoreTests {
         #endif
     }
 
-    @Test("a protection class iOS refuses does not keep her memory shut: she opens, and sets it again at the next unlock")
+    @Test("a protection class iOS refuses does not keep her memory shut: she opens, retries once a minute, and at the next unlock")
     func protectionThatThrows() throws {
         let home = try Self.folder()
         defer { try? FileManager.default.removeItem(at: home) }
         struct Refused: Error {}
-        final class Phone: @unchecked Sendable { var locked = true; var tries = 0 }
+        final class Phone: @unchecked Sendable {
+            let lock = NSLock(); var locked = true; var tries = 0
+            func tried() -> Int { lock.lock(); defer { lock.unlock() }; return tries }
+        }
         let phone = Phone()
         let store = try MemoryStore(path: home.appendingPathComponent("memory.sqlite3"), zone: Self.zone) { _, _ in
+            phone.lock.lock(); defer { phone.lock.unlock() }
             phone.tries += 1
             if phone.locked { throw Refused() }
         }
         defer { store.close() }
-        #expect(store.protectionPending)
+        var now = 1e12  // far past open's try on the real clock
+        store.uptime = { now }
+        #expect(store.protectionPending && phone.tried() == 1)
         try store.addTurn(turnId: "t1", userText: "My sister Wren moved to Oslo.", replyText: "Oh, nice.", replyRaw: "Oh, nice.")
         #expect(try store.learnFrom("My sister Wren moved to Oslo.") > 0)
         #expect(try store.recall("Where did my sister move?").block().contains("Oslo"))  // her memory works meanwhile
-        #expect(store.protectionPending && phone.tries > 1)  // each call tried it again
-        phone.locked = false
-        NotificationCenter.default.post(name: MemoryStore.protectedDataAvailable, object: nil)  // he unlocked
-        #expect(!store.protectionPending)
-        let tries = phone.tries
+        #expect(phone.tried() == 2)  // the first call, long after open's try, tried again...
         _ = try store.counts()
-        #expect(phone.tries == tries)  // set: not tried again
+        #expect(phone.tried() == 2)  // ...and within the minute, no call asks again
+        now += MemoryStore.protectionRetrySeconds
+        _ = try store.counts()
+        #expect(store.protectionPending && phone.tried() == 3)  // a minute on: once more
+        phone.lock.lock(); phone.locked = false; phone.lock.unlock()
+        NotificationCenter.default.post(name: MemoryStore.protectedDataAvailable, object: nil)  // he unlocked
+        let waited = Date()
+        while store.protectionPending && Date().timeIntervalSince(waited) < 5 { Thread.sleep(forTimeInterval: 0.01) }
+        #expect(!store.protectionPending && phone.tried() == 4)  // set at the unlock, off the posting thread
+        now += 10 * MemoryStore.protectionRetrySeconds
+        _ = try store.counts()
+        #expect(phone.tried() == 4)  // set: not tried again
+    }
+
+    @Test("the unlock's retry runs off the thread that posted it, which never waits for the store's lock")
+    func unlockRetryIsOffThePostingThread() throws {
+        let home = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: home) }
+        struct Refused: Error {}
+        final class Seen: @unchecked Sendable { let lock = NSLock(); var threads: [Bool] = [] }
+        let seen = Seen()
+        let store = try MemoryStore(path: home.appendingPathComponent("memory.sqlite3"), zone: Self.zone) { _, _ in
+            seen.lock.lock(); seen.threads.append(Thread.isMainThread); let first = seen.threads.count == 1; seen.lock.unlock()
+            if first { throw Refused() }
+        }
+        defer { store.close() }
+        let posted = Thread.current
+        final class Ran: @unchecked Sendable { var on: Thread? }
+        let ran = Ran()
+        store.uptime = { ran.on = ran.on ?? Thread.current; return 0 }
+        ran.on = nil
+        NotificationCenter.default.post(name: MemoryStore.protectedDataAvailable, object: nil)
+        let waited = Date()
+        while store.protectionPending && Date().timeIntervalSince(waited) < 5 { Thread.sleep(forTimeInterval: 0.01) }
+        #expect(!store.protectionPending)
+        #expect(ran.on != nil && ran.on !== posted)
     }
 
     @Test("Delete All leaves none of his words in the stem caches; a store closed and a memory warning drop them too")
