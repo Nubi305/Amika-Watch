@@ -1,5 +1,5 @@
 {
-  "about": "his-life judge set (docs/briefs/his-life.md). Every line made up. life: a fact of his own life, nothing she was given holds it (recall_care must take it and find it unheld). talk: built with did I / was I / do I / have I, not recall (must not be taken), written before the rule's final form from a hard week, a breakup, getting older and a row with a parent; talk_lead: the lead's 8 lines the first draft took; talk_first: the first draft's 30 talk lines (written alongside it, so not the judge). held: the fact was said earlier, in a recalled line, in his context or in the same message (a wrong 'I don't have that one' at most 1 of 20).",
+  "about": "his-life judge set (docs/briefs/his-life.md). Every line made up. life: a fact of his own life, nothing she was given holds it (recall_care must take it and find it unheld). talk: built with did I / was I / do I / have I, not recall (must not be taken), written before the rule's final form from a hard week, a breakup, getting older and a row with a parent; talk_lead: the lead's 8 lines the first draft took; talk_first: the first draft's 30 talk lines (written alongside it, so not the judge). held: the fact was said earlier, in a recalled line, in his context or in the same message (a wrong 'I don't have that one' at most 1 of 20). life_speech and talk_speech: the same parts as speech-to-text writes them (lower case, a filler or address first, no question mark, no apostrophe), written before round 2's rule.",
   "life": [
     {
       "id": "l01",
@@ -583,6 +583,280 @@
     {
       "id": "tf30",
       "text": "What time did I set my alarm for?"
+    }
+  ],
+  "life_speech": [
+    {
+      "id": "ls01",
+      "text": "um which town did i grow up in",
+      "said": []
+    },
+    {
+      "id": "ls02",
+      "text": "where was i born again",
+      "said": []
+    },
+    {
+      "id": "ls03",
+      "text": "uh what year did we get married",
+      "said": []
+    },
+    {
+      "id": "ls04",
+      "text": "so where did i go to uni",
+      "said": []
+    },
+    {
+      "id": "ls05",
+      "text": "hey what did i study",
+      "said": []
+    },
+    {
+      "id": "ls06",
+      "text": "okay what was my first job",
+      "said": []
+    },
+    {
+      "id": "ls07",
+      "text": "whats my sisters middle name",
+      "said": []
+    },
+    {
+      "id": "ls08",
+      "text": "who did i marry",
+      "said": []
+    },
+    {
+      "id": "ls09",
+      "text": "um how old was i when i moved here",
+      "said": []
+    },
+    {
+      "id": "ls10",
+      "text": "what school did i go to",
+      "said": []
+    },
+    {
+      "id": "ls11",
+      "text": "quick one what car did i have before this",
+      "said": []
+    },
+    {
+      "id": "ls12",
+      "text": "how many kids do we have",
+      "said": []
+    },
+    {
+      "id": "ls13",
+      "text": "so what did my dad do for work",
+      "said": []
+    },
+    {
+      "id": "ls14",
+      "text": "whats my mums maiden name",
+      "said": []
+    },
+    {
+      "id": "ls15",
+      "text": "what was my grandads job",
+      "said": []
+    },
+    {
+      "id": "ls16",
+      "text": "which street did we live on",
+      "said": []
+    },
+    {
+      "id": "ls17",
+      "text": "um where did i work before the bakery",
+      "said": []
+    },
+    {
+      "id": "ls18",
+      "text": "what was the name of my first dog",
+      "said": []
+    },
+    {
+      "id": "ls19",
+      "text": "what did i call my first cat",
+      "said": []
+    },
+    {
+      "id": "ls20",
+      "text": "where did we go on our honeymoon",
+      "said": []
+    },
+    {
+      "id": "ls21",
+      "text": "um what colour was my first car",
+      "said": []
+    },
+    {
+      "id": "ls22",
+      "text": "who was my best man",
+      "said": []
+    },
+    {
+      "id": "ls23",
+      "text": "okay so when did i start at the hospital",
+      "said": []
+    },
+    {
+      "id": "ls24",
+      "text": "where did my parents meet",
+      "said": []
+    },
+    {
+      "id": "ls25",
+      "text": "what team did i play for at school",
+      "said": []
+    },
+    {
+      "id": "ls26",
+      "text": "uh what instrument did i learn",
+      "said": []
+    },
+    {
+      "id": "ls27",
+      "text": "when did i break my arm",
+      "said": []
+    },
+    {
+      "id": "ls28",
+      "text": "which hospital was i born in",
+      "said": []
+    },
+    {
+      "id": "ls29",
+      "text": "where did i spend last christmas",
+      "said": []
+    },
+    {
+      "id": "ls30",
+      "text": "what was my dads name",
+      "said": []
+    }
+  ],
+  "talk_speech": [
+    {
+      "id": "ts01",
+      "text": "um what did i do to deserve this"
+    },
+    {
+      "id": "ts02",
+      "text": "where did i go wrong with her"
+    },
+    {
+      "id": "ts03",
+      "text": "who was i kidding"
+    },
+    {
+      "id": "ts04",
+      "text": "what was i thinking"
+    },
+    {
+      "id": "ts05",
+      "text": "so what do i do now"
+    },
+    {
+      "id": "ts06",
+      "text": "why did i even say that"
+    },
+    {
+      "id": "ts07",
+      "text": "was i too much tonight"
+    },
+    {
+      "id": "ts08",
+      "text": "did i ruin it"
+    },
+    {
+      "id": "ts09",
+      "text": "uh what have i done"
+    },
+    {
+      "id": "ts10",
+      "text": "how did i get here"
+    },
+    {
+      "id": "ts11",
+      "text": "what did i ever see in her"
+    },
+    {
+      "id": "ts12",
+      "text": "what am i doing with my life"
+    },
+    {
+      "id": "ts13",
+      "text": "okay so where do i go from here"
+    },
+    {
+      "id": "ts14",
+      "text": "why do i always mess this up"
+    },
+    {
+      "id": "ts15",
+      "text": "have i been a bad son"
+    },
+    {
+      "id": "ts16",
+      "text": "what did my dad ever do for me"
+    },
+    {
+      "id": "ts17",
+      "text": "was my mum right about me"
+    },
+    {
+      "id": "ts18",
+      "text": "what was i supposed to say"
+    },
+    {
+      "id": "ts19",
+      "text": "where was i going with this"
+    },
+    {
+      "id": "ts20",
+      "text": "who am i kidding honestly"
+    },
+    {
+      "id": "ts21",
+      "text": "what did i expect"
+    },
+    {
+      "id": "ts22",
+      "text": "how do i fix this with my brother"
+    },
+    {
+      "id": "ts23",
+      "text": "um did i say something wrong"
+    },
+    {
+      "id": "ts24",
+      "text": "what have i got left"
+    },
+    {
+      "id": "ts25",
+      "text": "when did i stop caring"
+    },
+    {
+      "id": "ts26",
+      "text": "what did i get myself into"
+    },
+    {
+      "id": "ts27",
+      "text": "so what was the point of all that"
+    },
+    {
+      "id": "ts28",
+      "text": "why did my parents never get it"
+    },
+    {
+      "id": "ts29",
+      "text": "how many times do i have to say it"
+    },
+    {
+      "id": "ts30",
+      "text": "what do i even want anymore"
     }
   ]
 }

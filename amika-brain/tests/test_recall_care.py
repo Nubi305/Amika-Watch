@@ -205,3 +205,42 @@ def test_a_count_said_for_effect_is_not_recall(text):
 
 def test_a_count_of_his_life_is_recall():
     assert recall_care.asks("How many times have I been to Lisbon?")
+
+
+# ------------------------------------------------------------------------------------------------ his-life round 2
+# Speech (fable round 16): on the Watch every question comes as speech-to-text writes it. The set's life_speech and
+# talk_speech parts were written before round 2's rule.
+def test_his_life_speech_bars():
+    taken = [c["id"] for c in HIS_LIFE["life_speech"] if recall_care.asks(c["text"]) and not recall_care.held(c["text"], c["said"])]
+    talk = [c["id"] for c in HIS_LIFE["talk_speech"] if recall_care.asks(c["text"])]
+    print(f"HISLIFE speech: life taken {len(taken)} of {len(HIS_LIFE['life_speech'])}; talk taken {len(talk)} of "
+          f"{len(HIS_LIFE['talk_speech'])} {talk}")
+    assert len(HIS_LIFE["life_speech"]) == 30 and len(HIS_LIFE["talk_speech"]) == 30
+    assert len(taken) >= 24
+    assert len(talk) <= 1
+
+
+@pytest.mark.parametrize("text", ["I grew up in Marlow Creek, which town did I grow up in?",
+                                  "I studied law, so what did I study?", "we got married in Sedona and where did we get married",
+                                  "I grew up in Bend. Which town did I grow up in?"])
+def test_what_he_says_before_his_question_in_the_same_sentence_holds_it(text):  # fable 16-a
+    assert recall_care.asks(text) and recall_care.held(text, [])
+
+
+def test_a_said_question_from_an_earlier_turn_holds_nothing():
+    """A question said without "?" in an earlier turn is still a question, not something he told her."""
+    assert not recall_care.held("what did i study", ["um what did i study", "Hmm, I don't know."])
+
+
+@pytest.mark.parametrize("text", ["What did my father do for work?", "where did my parents meet", "which regiment was my grandad in",
+                                  "what colour was my first bike", "whats my mums maiden name", "who did i take to the prom",
+                                  "Where did I spend last Christmas?"])
+def test_a_fact_of_a_person_or_thing_of_his_is_his_life(text):
+    assert recall_care.asks(text)
+
+
+@pytest.mark.parametrize("text", ["What did my father ever do for me?", "was my mum right about me",
+                                  "why did my parents never get it", "what did i do to deserve this", "um where did i go wrong with her",
+                                  "Mum, what did I do to you?", "so what do i do now"])
+def test_what_he_asks_of_his_people_or_himself_for_comfort_is_left(text):
+    assert not recall_care.asks(text)

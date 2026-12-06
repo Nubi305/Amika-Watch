@@ -181,21 +181,52 @@ public enum BrainRecallCare {
         return keys.subtracting(BrainRules.recallStop)
     }
 
+    /// Is this sentence a question: a "?" at its end, or said as one (no "." or "!" at its end)?
+    static func asked(_ sentence: String) -> Bool {
+        let last = sentence.pyRStrip().unicodeScalars.last
+        return last == "?" || (last != "." && last != "!"
+                               && split(sentence.pyRStrip(), BrainRules.recallClause).contains { BrainRules.recallSpokenQ.found($0) })
+    }
+
+    static func sentences(_ text: String) -> [String] { PyRe(#"[^.!?]+[.!?]*"#).findall(text) }
+
     /// Does he ask her to remember something of his or of theirs?
     public static func asks(_ text: String) -> Bool {
-        let t = text.replacingOccurrences(of: "’", with: "'", options: .literal)
-        guard !BrainRules.recallCount.found(t), BrainRules.recallHis.found(t) else { return false }
-        return BrainRules.recallAsks.found(t) || (t.unicodeScalars.contains("?") && BrainRules.recallPoints.found(t))
-            || (t.unicodeScalars.contains("?") && (BrainRules.recallParticular.found(t) || BrainRules.recallLife.found(t))
+        var t = text.replacingOccurrences(of: "’", with: "'", options: .literal)
+        t = BrainRules.recallSpoken.sub(t) { ($0.group(1) ?? "") + "'s" }
+        if BrainRules.recallCount.found(t) { return false }
+        guard BrainRules.recallHis.found(t) else { return false }
+        let isAsked = sentences(t).contains(where: asked)
+        return BrainRules.recallAsks.found(t) || (isAsked && BrainRules.recallPoints.found(t))
+            || (isAsked && (BrainRules.recallParticular.found(t) || BrainRules.recallLife.found(t))
                 && !BrainRules.recallGuess.found(t))
     }
 
     static func statements(_ text: String) -> String {
-        PyRe(#"[^.!?]+[.!?]*"#).findall(text).filter { $0.pyRStrip().unicodeScalars.last != "?" }.joined(separator: " ")
+        sentences(text).filter { !asked($0) }.joined(separator: " ")
     }
 
-    static func questions(_ text: String) -> String {
-        PyRe(#"[^.!?]+[.!?]*"#).findall(text).filter { $0.pyRStrip().unicodeScalars.last == "?" }.joined(separator: " ")
+    /// re.split with a pattern that has no groups
+    static func split(_ s: String, _ pattern: PyRe) -> [String] {
+        let ns = s as NSString
+        var out: [String] = [], last = 0
+        for m in pattern.finditer(s) {
+            out.append(ns.substring(with: NSRange(location: last, length: m.start() - last)))
+            last = m.end()
+        }
+        out.append(ns.substring(from: last))
+        return out
+    }
+
+    /// (what he says in this message, what he asks in it)
+    static func own(_ text: String) -> (said: String, asked: String) {
+        var said = [statements(text)], askedParts: [String] = []
+        for sentence in sentences(text) where asked(sentence) {
+            let parts = split(sentence, BrainRules.recallClause)
+            said += parts.dropLast().filter { !BrainRules.recallSpokenQ.found($0) }
+            askedParts.append(parts.last ?? "")
+        }
+        return (said.joined(separator: " "), askedParts.joined(separator: " "))
     }
 
     /// Does anything she was given hold it?
@@ -204,7 +235,8 @@ public enum BrainRecallCare {
         if BrainRules.recallSaw.found(context) && BrainRules.recallSee.found(question) { return true }
         if keys(question).isEmpty { return !kept.isEmpty }
         // what he says in the same message holds it ("I grew up in Bend. Which town did I grow up in?")
-        if !keys(questions(question)).isDisjoint(with: keys(statements(question))) { return true }
+        let mine = own(question)
+        if !keys(mine.asked).isDisjoint(with: keys(mine.said)) { return true }
         var known = keys(context)
         for s in kept { known.formUnion(keys(s)) }
         return !keys(question, widen: true).isDisjoint(with: known)

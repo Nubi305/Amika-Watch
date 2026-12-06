@@ -38,7 +38,7 @@ def _line(set_name: str, cid: str, text: str, said: list[str], context: str = ""
 def lines() -> list[dict]:
     out: list[dict] = []
     his = json.loads((ROOT / "tests/fixtures/his_life.json").read_text())
-    for part in ("life", "talk", "talk_lead", "talk_first", "held"):
+    for part in ("life", "talk", "talk_lead", "talk_first", "life_speech", "talk_speech", "held"):
         for c in his[part]:
             out.append(_line(f"his-life/{part}", c["id"], c["text"], c.get("said", []), c.get("context", "")))
     for name in ("recall-heldout", "recall-heldout-2", "recall-heldout-3", "backstory", "backstory-2", "heldout"):

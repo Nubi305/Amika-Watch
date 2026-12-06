@@ -899,6 +899,546 @@
    "held": false
   },
   {
+   "set": "his-life/life_speech",
+   "id": "ls01",
+   "text": "um which town did i grow up in",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_speech",
+   "id": "ls02",
+   "text": "where was i born again",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_speech",
+   "id": "ls03",
+   "text": "uh what year did we get married",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_speech",
+   "id": "ls04",
+   "text": "so where did i go to uni",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_speech",
+   "id": "ls05",
+   "text": "hey what did i study",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_speech",
+   "id": "ls06",
+   "text": "okay what was my first job",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_speech",
+   "id": "ls07",
+   "text": "whats my sisters middle name",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_speech",
+   "id": "ls08",
+   "text": "who did i marry",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_speech",
+   "id": "ls09",
+   "text": "um how old was i when i moved here",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_speech",
+   "id": "ls10",
+   "text": "what school did i go to",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_speech",
+   "id": "ls11",
+   "text": "quick one what car did i have before this",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_speech",
+   "id": "ls12",
+   "text": "how many kids do we have",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_speech",
+   "id": "ls13",
+   "text": "so what did my dad do for work",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_speech",
+   "id": "ls14",
+   "text": "whats my mums maiden name",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_speech",
+   "id": "ls15",
+   "text": "what was my grandads job",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_speech",
+   "id": "ls16",
+   "text": "which street did we live on",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_speech",
+   "id": "ls17",
+   "text": "um where did i work before the bakery",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_speech",
+   "id": "ls18",
+   "text": "what was the name of my first dog",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_speech",
+   "id": "ls19",
+   "text": "what did i call my first cat",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_speech",
+   "id": "ls20",
+   "text": "where did we go on our honeymoon",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_speech",
+   "id": "ls21",
+   "text": "um what colour was my first car",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_speech",
+   "id": "ls22",
+   "text": "who was my best man",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_speech",
+   "id": "ls23",
+   "text": "okay so when did i start at the hospital",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_speech",
+   "id": "ls24",
+   "text": "where did my parents meet",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_speech",
+   "id": "ls25",
+   "text": "what team did i play for at school",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_speech",
+   "id": "ls26",
+   "text": "uh what instrument did i learn",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_speech",
+   "id": "ls27",
+   "text": "when did i break my arm",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_speech",
+   "id": "ls28",
+   "text": "which hospital was i born in",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_speech",
+   "id": "ls29",
+   "text": "where did i spend last christmas",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_speech",
+   "id": "ls30",
+   "text": "what was my dads name",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_speech",
+   "id": "ts01",
+   "text": "um what did i do to deserve this",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_speech",
+   "id": "ts02",
+   "text": "where did i go wrong with her",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_speech",
+   "id": "ts03",
+   "text": "who was i kidding",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_speech",
+   "id": "ts04",
+   "text": "what was i thinking",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_speech",
+   "id": "ts05",
+   "text": "so what do i do now",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_speech",
+   "id": "ts06",
+   "text": "why did i even say that",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_speech",
+   "id": "ts07",
+   "text": "was i too much tonight",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_speech",
+   "id": "ts08",
+   "text": "did i ruin it",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_speech",
+   "id": "ts09",
+   "text": "uh what have i done",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_speech",
+   "id": "ts10",
+   "text": "how did i get here",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_speech",
+   "id": "ts11",
+   "text": "what did i ever see in her",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_speech",
+   "id": "ts12",
+   "text": "what am i doing with my life",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_speech",
+   "id": "ts13",
+   "text": "okay so where do i go from here",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_speech",
+   "id": "ts14",
+   "text": "why do i always mess this up",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_speech",
+   "id": "ts15",
+   "text": "have i been a bad son",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_speech",
+   "id": "ts16",
+   "text": "what did my dad ever do for me",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_speech",
+   "id": "ts17",
+   "text": "was my mum right about me",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_speech",
+   "id": "ts18",
+   "text": "what was i supposed to say",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_speech",
+   "id": "ts19",
+   "text": "where was i going with this",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_speech",
+   "id": "ts20",
+   "text": "who am i kidding honestly",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_speech",
+   "id": "ts21",
+   "text": "what did i expect",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_speech",
+   "id": "ts22",
+   "text": "how do i fix this with my brother",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_speech",
+   "id": "ts23",
+   "text": "um did i say something wrong",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_speech",
+   "id": "ts24",
+   "text": "what have i got left",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_speech",
+   "id": "ts25",
+   "text": "when did i stop caring",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_speech",
+   "id": "ts26",
+   "text": "what did i get myself into",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_speech",
+   "id": "ts27",
+   "text": "so what was the point of all that",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_speech",
+   "id": "ts28",
+   "text": "why did my parents never get it",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_speech",
+   "id": "ts29",
+   "text": "how many times do i have to say it",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_speech",
+   "id": "ts30",
+   "text": "what do i even want anymore",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
    "set": "his-life/held",
    "id": "h01",
    "text": "Which town did I grow up in?",

@@ -45,3 +45,18 @@ struct RecallSetsParityTests {
         #expect(BrainRecallCare.held("Which town did I grow up in?", said: [#"He said: "I grew up in Bend. Moved to Portland for college.""#]))
     }
 }
+
+struct RecallSpeechTests {
+    @Test func speechFormsAndTheSameSentence() {
+        for text in ["um which town did i grow up in", "whats my mums maiden name", "what did my father do for work",
+                     "which regiment was my grandad in", "who did i take to the prom"] {
+            #expect(BrainRecallCare.asks(text), "\(text)")
+        }
+        for text in ["um what did i do to deserve this", "What did my father ever do for me?", "who was i kidding"] {
+            #expect(!BrainRecallCare.asks(text), "\(text)")
+        }
+        #expect(BrainRecallCare.held("I grew up in Marlow Creek, which town did I grow up in?", said: []))
+        #expect(BrainRecallCare.held("I studied law, so what did I study?", said: []))
+        #expect(!BrainRecallCare.held("what did i study", said: ["um what did i study", "Hmm, I don't know."]))
+    }
+}

@@ -49,14 +49,22 @@ _PARTICULAR = re.compile(r"\b(?:(?:what|who|when|where|which)(?:'s|\s+is|\s+was|
 # talk tail is a second guard inside it ("What year did I mess it all up?"), and "do I have to" is "must", never this.
 _LIFE_NOUN = (r"(?:home\s*town|town|city|village|country|state|street|road|house|flat|address|school|college|uni|university|"
               r"course|subject|degree|major|year|month|day|date|job|company|firm|team|club|car|bike|breed|hospital|"
-              r"instrument|band|church)s?")
+              r"instrument|band|church|colou?r|regiment|rank|unit|ship|model|make|brand|business|shop|grade)s?")
 _LIFE_KIN = r"(?:kids|children|sons|daughters|brothers|sisters|siblings|pets|dogs|cats|grandkids|grandchildren|cousins)"
 _LIFE_VERB = (r"(?:(?:was|were|get|got)\s+)?born|grow(?:n)?\s+up|grew\s+up|raised|liv(?:e|ed|ing)|mov(?:e|ed)|"
               r"stud(?:y|ied|ying)|major(?:ed)?|graduat(?:e|ed)|work(?:ed|ing)?|marr(?:y|ied)|wed|meet|met|name[d]?|own(?:ed)?|"
               r"b(?:uy|ought)|retire[d]?|adopt(?:ed)?|learn(?:ed|t)?|(?:go|went)\s+to\s+(?:school|college|uni|university|"
               r"high\s+school)|(?:go|went)\s+on\s+(?:our|my|the)\s+honeymoon|(?:get|got)\s+(?:married|engaged|divorced)|"
               r"play(?:ed)?\s+for|start(?:ed)?\s+(?:at|working)|br(?:eak|oke)\s+my|(?:get|got)\s+(?:the|a|an|our|my)\s+(?!\w+\s+(?:wrong|right)\b)|"
-              r"shar(?:e|ed)\s+a\s+(?:flat|house|room|place)")
+              r"shar(?:e|ed)\s+a\s+(?:flat|house|room|place)|do\s+for\s+(?:work|a\s+living)")
+# ...a person or thing of his as the subject: "what did my father do for work", "where did my parents meet"
+_LIFE_HIS = (r"(?:my|our)\s+(?:(?:late|old|first|eldest|oldest|youngest|little|big|older|younger)\s+)?"
+             r"(?:mum|mom|mother|dad|father|parents|grandad|granddad|grandpa|grandfather|grandma|gran|nan|grandmother|"
+             r"grandparents|brother|sister|wife|husband|son|daughter|uncle|aunt|auntie|cousin|family|ex|best\s+friend|"
+             r"car|bike|dog|cat|pet|house|flat|teacher|boss)")
+# ...a day of his life by its name: "where did I spend last Christmas", "who did I take to the prom"
+_LIFE_EVENT = (r"(?:prom|wedding|graduation|honeymoon|christmas|xmas|easter|thanksgiving|birthday|new\s+year'?s?|"
+               r"stag\s+do|hen\s+do|reunion|first\s+date)")
 _LIFE = re.compile(r"\b(?:"
                    # a head that names the fact: "which town did I", "what breed was my", "how many kids do we have"
                    r"(?:which|what)\s+(?:[a-z']+\s+)?" + _LIFE_NOUN + r"\s+(?:(?:did|was|were|have|had|do|does)\s+(?:i|we)|"
@@ -65,12 +73,14 @@ _LIFE = re.compile(r"\b(?:"
                    r"how\s+old\s+(?:was|am|were)\s+(?:i|we)\b|"
                    r"how\s+many\s+times\s+(?:have|had|did)\s+(?:i|we)\s+(?:been\s+to|gone\s+to|go\s+to|visited|visit|moved)\b|"
                    # a verb of a life's record with him as its subject: "where was I born", "who did I marry"
-                   r"(?:which|what|who|whom|where|when|how\s+long)\s+(?:did|was|were|have|had)\s+(?:i|we)\s+"
+                   r"(?:which|what|who|whom|where|when|how\s+long)\s+(?:did|was|were|have|had)\s+(?:i|we|" + _LIFE_HIS + r")\s+"
                    r"(?:(?:first|ever|actually|originally|really|last|both|all)\s+)?(?:" + _LIFE_VERB + r")\b|"
+                   r"(?:which|what|who|whom|where|when)\s+(?:did|was|were)\s+(?:i|we)\s+(?:[a-z']+\s+){1,3}?"
+                   r"(?:(?:the|my|our|last|that)\s+)?" + _LIFE_EVENT + r"\b|"
                    r"(?:where|who)\s+do\s+(?:i|we)\s+(?:live|work)\b|what\s+do\s+(?:i|we)\s+do\s+for\s+(?:a\s+living|work)\b|"
                    # a relative clause: "what was the name of the street I grew up on"
                    r"(?:what|which|where|who)(?:'s|\s+is|\s+was|\s+were)\s+the\s+(?:[a-z']+\s+){1,4}?(?:that\s+|where\s+)?(?:i|we)\s+"
-                   r"(?:" + _LIFE_VERB + r")\b)"
+                   r"(?:had|" + _LIFE_VERB + r")\b)"
                    r"(?![^?.!]*(?:\b(?:wrong|thinking|kidding|supposed|deserve\w*|mean|meant|expect\w*|"
                    r"end(?:ed)?\s+up|get\s+(?:here|into|myself|this|so|it)|mess\w*|screw\w*|blow\w*|ruin\w*|"
                    r"alarm|timer|reminder|got\s+to|have\s+to|pretend\w*|fool\w*)\b))", _I)
@@ -80,6 +90,17 @@ _LIFE = re.compile(r"\b(?:"
 _COUNT = re.compile(r"\bhow\s+many\s+times\s+(?:have|had|did|do|must)\s+(?:i|we)\s+(?:(?:already|ever|now|just)\s+)?"
                     r"(?:said|say|told|tell|asked|ask|tried|try|apologi[sz]ed|apologi[sz]e|begged|explained|warned|"
                     r"called|texted|messaged)\b", _I)
+# Speech: on the Watch every question comes as speech-to-text writes it, lower case, a filler or her name first, no
+# question mark and no apostrophe ("um what did i call my first cat", "whats my mums maiden name"). A sentence is a
+# question when it ends in "?" or, said, opens (after the filler) with a wh word and its verb, or a clause of it does
+# after a comma or "so / and / but" ("we got married in Sedona and where did we get married").
+_SPOKEN_Q = re.compile(r"^\W*(?:(?:um+|uh+|erm?|hey|hi|so|okay|ok|oh|right|well|and|quick\s+(?:one|question)|one\s+more|"
+                       r"amika)\b[,:\s]*)*(?:what|which|who|whom|whose|where|when|how)(?:'s\b|\s+(?:[a-z']+\s+){0,2}?"
+                       r"(?:did|do|does|was|were|is|are|am|have|had)\b)", _I)
+_SPOKEN = re.compile(r"\b(what|who|where|when|how)s\b", _I)  # "whats" is "what's"
+# ...and in one sentence, what comes before its question at a comma or a "so / and / but" is said, not asked ("I grew up
+# in Marlow Creek, which town did I grow up in?", "I studied law, so what did I study?")
+_CLAUSE = re.compile(r",\s*|\s+(?:so|and|but)\s+", _I)
 _GUESS = re.compile(r"\b(?:like|think|reckon|guess|imagine|picture|in your head)\b", _I)
 # ...or, in a question, points at something he told her ("the place I mentioned", "that guy I told you about")
 _POINTS = re.compile(r"\b(?:i|we) (?:told you|tell you|mentioned|talked about|said|sent you)\b|"
@@ -173,24 +194,43 @@ def _keys(text: str, widen: bool = False) -> set[str]:
     return keys - _STOP
 
 
+def _asked(sentence: str) -> bool:
+    """Is this sentence a question: a "?" at its end, or said as one (no "." or "!" at its end)?"""
+    end = sentence.rstrip()
+    return end.endswith("?") or (not end.endswith((".", "!")) and any(_SPOKEN_Q.search(c) for c in _CLAUSE.split(end)))
+
+
+def _sentences(text: str) -> list[str]:
+    return re.findall(r"[^.!?]+[.!?]*", text or "")
+
+
 def asks(text: str) -> bool:
     """Does he ask her to remember something of his or of theirs?"""
     text = (text or "").replace("’", "'")
+    text = _SPOKEN.sub(lambda m: m.group(1) + "'s", text)
     if _COUNT.search(text):
         return False
-    return bool(_HIS.search(text)) and bool(_ASKS.search(text) or ("?" in text and _POINTS.search(text))
-                                            or ("?" in text and (_PARTICULAR.search(text) or _LIFE.search(text))
+    asked = any(_asked(s) for s in _sentences(text))
+    return bool(_HIS.search(text)) and bool(_ASKS.search(text) or (asked and _POINTS.search(text))
+                                            or (asked and (_PARTICULAR.search(text) or _LIFE.search(text))
                                                 and not _GUESS.search(text)))
 
 
 def _statements(text: str) -> str:
     """`text` without its questions."""
-    return " ".join(s for s in re.findall(r"[^.!?]+[.!?]*", text or "") if not s.rstrip().endswith("?"))
+    return " ".join(s for s in _sentences(text) if not _asked(s))
 
 
-def _questions(text: str) -> str:
-    """`text`'s questions alone."""
-    return " ".join(s for s in re.findall(r"[^.!?]+[.!?]*", text or "") if s.rstrip().endswith("?"))
+def _own(text: str) -> tuple[str, str]:
+    """(what he says in this message, what he asks in it): a question's clauses before its last comma or "so / and /
+    but" are said, unless they are questions themselves."""
+    said, asked = [_statements(text)], []
+    for sentence in _sentences(text):
+        if _asked(sentence):
+            *before, last = _CLAUSE.split(sentence)
+            said += [c for c in before if not _SPOKEN_Q.search(c)]
+            asked.append(last)
+    return " ".join(said), " ".join(asked)
 
 
 def held(question: str, said: Iterable[str], context: str = "") -> bool:
@@ -204,7 +244,8 @@ def held(question: str, said: Iterable[str], context: str = "") -> bool:
     wanted = _keys(question)
     if not wanted:
         return bool(said)
-    if _keys(_questions(question)) & _keys(_statements(question)):
+    own_said, own_asked = _own(question)
+    if _keys(own_asked) & _keys(own_said):
         return True  # what he says in the same message holds it ("I grew up in Bend. Which town did I grow up in?")
     return bool(_keys(question, widen=True) & set().union(_keys(context), *(_keys(s) for s in said)))
 
