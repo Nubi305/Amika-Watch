@@ -177,3 +177,26 @@ struct SpeaksFirstCheckInTests {
         #expect(!book.ledger.careHold)
     }
 }
+
+/// The turn door's verdict (TurnDoor.Screened: flagged / clear / unknown) as her care hold reads it. Until the
+/// reviewer's round 32 is on the lead, the door's clear can come from a missing or bad screen file, so the hold takes
+/// a clear only when the crisis screen's own status is on (the lead's caution); remove `screenOn` when round 32 lands.
+@Suite("speaks-first: the turn door's verdict and her care hold")
+struct SpeaksFirstDoorTests {
+    @Test func aDoorClearCountsOnlyWithTheScreenOn() {
+        let card = CareNotice(categories: [.selfHarm], sources: ["model"])
+        #expect(SpeaksFirstReading.door(flagged: card, clear: false, screenOn: false) == .flagged)
+        #expect(SpeaksFirstReading.door(flagged: card, clear: false, screenOn: true) == .flagged)
+        #expect(SpeaksFirstReading.door(flagged: nil, clear: true, screenOn: true) == .clear)
+        // A clear from a phone whose screen file is missing or bad ("phrases only"): it lifts nothing.
+        #expect(SpeaksFirstReading.door(flagged: nil, clear: true, screenOn: false) == .unread)
+        // Unknown: the screen did not finish in time; nothing is lifted.
+        #expect(SpeaksFirstReading.door(flagged: nil, clear: false, screenOn: true) == .unread)
+        // A card without crisis (the medical note) is no flag.
+        #expect(SpeaksFirstReading.door(flagged: CareNotice.medicalOnly, clear: false, screenOn: true) == .unread)
+        var ledger = SpeaksFirstLedger()
+        ledger.turnEnded(.flagged, at: at(2026, 12, 7, 15, 20))
+        ledger.turnEnded(SpeaksFirstReading.door(flagged: nil, clear: true, screenOn: false), at: at(2026, 12, 7, 16, 0))
+        #expect(ledger.careHold)
+    }
+}

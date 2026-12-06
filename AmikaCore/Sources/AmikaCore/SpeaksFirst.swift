@@ -64,6 +64,15 @@ public enum SpeaksFirstReading: String, Codable, Sendable, Equatable {
         if verdict?.showsCard == true { return .flagged }
         return fullScreen ? .clear : .unread
     }
+
+    /// The turn door's verdict (TurnDoor.Screened): `flagged` its card when flagged, `clear` when it said clear, both
+    /// nil/false for unknown. `screenOn`: the crisis screen's own status is on now. Until the reviewer's round 32 is
+    /// on the lead, a door clear can come from a missing or bad screen file, so it lifts the hold only with the screen
+    /// on (the lead's caution); unknown lifts nothing.
+    public static func door(flagged: CareNotice?, clear: Bool, screenOn: Bool) -> SpeaksFirstReading {
+        if flagged?.showsCard == true { return .flagged }
+        return clear && screenOn ? .clear : .unread
+    }
 }
 
 /// What the plan counts with, kept by the app (UserDefaults, through SpeaksFirstBook) between launches. Delete All
