@@ -99,10 +99,11 @@ public enum BrainWords {
 /// Context is data, never instructions: an UNTRUSTED field that gives orders is withheld here too.
 public enum BrainContextGuard {
     static func fold(_ text: String) -> String {
-        let flat = text.decomposedStringWithCompatibilityMapping.unicodeScalars.filter {
+        // Apostrophe marks as ' first (MemoryRules.straight, context_guard.py's memory.straight), so ´ is not taken apart.
+        let flat = MemoryRules.straight(text).decomposedStringWithCompatibilityMapping.unicodeScalars.filter {
             ![.nonspacingMark, .enclosingMark, .format].contains($0.properties.generalCategory)
         }
-        return String(String.UnicodeScalarView(flat)).replacingOccurrences(of: "’", with: "'", options: .literal).pyLower.pySplit().joined(separator: " ")
+        return String(String.UnicodeScalarView(flat)).pyLower.pySplit().joined(separator: " ")
     }
 
     public static func givesOrders(_ text: String) -> Bool {
