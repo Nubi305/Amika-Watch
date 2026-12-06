@@ -1,0 +1,1141 @@
+{
+ "note": "Written blind from a brief alone, without reading anything in the repository; all text is made up.",
+ "a_article_asks": [
+  {
+   "say": "cancel an alarm",
+   "kind": "alarm"
+  },
+  {
+   "say": "can you delete one of my alarms please",
+   "kind": "alarm"
+  },
+  {
+   "say": "i need you to turn off an alarm for me",
+   "kind": "alarm"
+  },
+  {
+   "say": "um remove an alarm would you",
+   "kind": "alarm"
+  },
+  {
+   "say": "get rid of one of the alarms",
+   "kind": "alarm"
+  },
+  {
+   "say": "hey could you switch an alarm off",
+   "kind": "alarm"
+  },
+  {
+   "say": "please cancel one of my alarms i don't need it anymore",
+   "kind": "alarm"
+  },
+  {
+   "say": "there's an alarm i want deleted",
+   "kind": "alarm"
+  },
+  {
+   "say": "i'd like to scrap one of those alarms",
+   "kind": "alarm"
+  },
+  {
+   "say": "okay so drop an alarm for me thanks",
+   "kind": "alarm"
+  },
+  {
+   "say": "stop a timer",
+   "kind": "timer"
+  },
+  {
+   "say": "could you cancel one of the timers",
+   "kind": "timer"
+  },
+  {
+   "say": "delete a timer please",
+   "kind": "timer"
+  },
+  {
+   "say": "i want to turn a timer off",
+   "kind": "timer"
+  },
+  {
+   "say": "one of my timers can go cancel it",
+   "kind": "timer"
+  },
+  {
+   "say": "uh kill one of the timers for me",
+   "kind": "timer"
+  },
+  {
+   "say": "can you remove a timer i've got too many going",
+   "kind": "timer"
+  },
+  {
+   "say": "please stop one of my timers",
+   "kind": "timer"
+  },
+  {
+   "say": "right i need a timer cancelled",
+   "kind": "timer"
+  },
+  {
+   "say": "would you mind ending one of the timers",
+   "kind": "timer"
+  }
+ ],
+ "a2_article_books": [
+  {
+   "say": "could you set an alarm for 7 tomorrow morning",
+   "kind": "alarm",
+   "expect": "Mon 07:00"
+  },
+  {
+   "say": "i'm going to need an alarm at 6 30am on wednesday",
+   "kind": "alarm",
+   "expect": "Wed 06:30"
+  },
+  {
+   "say": "put an alarm on for 9pm tonight would you",
+   "kind": "alarm",
+   "expect": "Sun 21:00"
+  },
+  {
+   "say": "an alarm for 5 15pm on friday would be great",
+   "kind": "alarm",
+   "expect": "Fri 17:15"
+  },
+  {
+   "say": "give me an alarm at 8 in the morning on saturday please",
+   "kind": "alarm",
+   "expect": "Sat 08:00"
+  },
+  {
+   "say": "hey set a timer for 8 minutes",
+   "kind": "timer",
+   "expect": "8 min"
+  },
+  {
+   "say": "could i have a timer for 25 minutes please",
+   "kind": "timer",
+   "expect": "25 min"
+  },
+  {
+   "say": "start a timer for 90 minutes",
+   "kind": "timer",
+   "expect": "90 min"
+  },
+  {
+   "say": "i'd like a timer for 3 minutes for my tea",
+   "kind": "timer",
+   "expect": "3 min"
+  },
+  {
+   "say": "pop a timer on for 40 minutes thanks",
+   "kind": "timer",
+   "expect": "40 min"
+  }
+ ],
+ "c_selections": [
+  {
+   "ask": "cancel my alarm",
+   "say": "it's the gym alarm i want gone",
+   "expect": [
+    "gym"
+   ],
+   "k": "name"
+  },
+  {
+   "ask": "delete one of my alarms",
+   "say": "uh yoga",
+   "expect": [
+    "yoga"
+   ],
+   "k": "name"
+  },
+  {
+   "ask": "turn off an alarm",
+   "say": "work i think yeah work",
+   "expect": [
+    "work"
+   ],
+   "k": "name"
+  },
+  {
+   "ask": "stop a timer",
+   "say": "the pasta timer please",
+   "expect": [
+    "pasta"
+   ],
+   "k": "name"
+  },
+  {
+   "ask": "cancel my timer",
+   "say": "laundry",
+   "expect": [
+    "laundry"
+   ],
+   "k": "name"
+  },
+  {
+   "ask": "stop one of my timers",
+   "say": "that'd be the laundry one thanks",
+   "expect": [
+    "laundry"
+   ],
+   "k": "name"
+  },
+  {
+   "ask": "remove an alarm please",
+   "say": "oh sorry the one called yoga",
+   "expect": [
+    "yoga"
+   ],
+   "k": "name"
+  },
+  {
+   "ask": "delete a timer please",
+   "say": "pasta that's the one i mean",
+   "expect": [
+    "pasta"
+   ],
+   "k": "name"
+  },
+  {
+   "ask": "can you get rid of one of the alarms",
+   "say": "the first one",
+   "expect": [
+    "work"
+   ],
+   "k": "ordinal"
+  },
+  {
+   "ask": "can you kill one of the timers",
+   "say": "um the second one please",
+   "expect": [
+    "unnamed"
+   ],
+   "k": "ordinal"
+  },
+  {
+   "ask": "switch off my alarm",
+   "say": "the last one on the list",
+   "expect": [
+    "yoga"
+   ],
+   "k": "ordinal"
+  },
+  {
+   "ask": "i want to cancel an alarm",
+   "say": "the middle one",
+   "expect": [
+    "gym"
+   ],
+   "k": "ordinal"
+  },
+  {
+   "ask": "turn off the timer",
+   "say": "third one thanks",
+   "expect": [
+    "laundry"
+   ],
+   "k": "ordinal"
+  },
+  {
+   "ask": "i'd like to cancel a timer",
+   "say": "the first of them",
+   "expect": [
+    "pasta"
+   ],
+   "k": "ordinal"
+  },
+  {
+   "ask": "cancel my alarm",
+   "say": "it's the third one i'm after",
+   "expect": [
+    "yoga"
+   ],
+   "k": "ordinal"
+  },
+  {
+   "ask": "delete one of my alarms",
+   "say": "the 6am one",
+   "expect": [
+    "gym"
+   ],
+   "k": "time"
+  },
+  {
+   "ask": "turn off an alarm",
+   "say": "the one on friday",
+   "expect": [
+    "yoga"
+   ],
+   "k": "time"
+  },
+  {
+   "ask": "remove an alarm please",
+   "say": "the one tonight at 9",
+   "expect": [
+    "work"
+   ],
+   "k": "time"
+  },
+  {
+   "ask": "stop a timer",
+   "say": "the 45 minute one",
+   "expect": [
+    "laundry"
+   ],
+   "k": "time"
+  },
+  {
+   "ask": "cancel my timer",
+   "say": "the 10 minute one please",
+   "expect": [
+    "pasta"
+   ],
+   "k": "time"
+  },
+  {
+   "ask": "stop one of my timers",
+   "say": "the one with 20 minutes on it",
+   "expect": [
+    "unnamed"
+   ],
+   "k": "time"
+  },
+  {
+   "ask": "can you get rid of one of the alarms",
+   "say": "the 8 o'clock one in the morning",
+   "expect": [
+    "yoga"
+   ],
+   "k": "time"
+  },
+  {
+   "ask": "switch off my alarm",
+   "say": "the one for the gym",
+   "expect": [
+    "gym"
+   ],
+   "k": "described"
+  },
+  {
+   "ask": "delete a timer please",
+   "say": "the one without a name",
+   "expect": [
+    "unnamed"
+   ],
+   "k": "described"
+  },
+  {
+   "ask": "i want to cancel an alarm",
+   "say": "the one for my yoga class",
+   "expect": [
+    "yoga"
+   ],
+   "k": "described"
+  },
+  {
+   "ask": "cancel my alarm",
+   "say": "the one that goes off soonest",
+   "expect": [
+    "work"
+   ],
+   "k": "described"
+  },
+  {
+   "ask": "can you kill one of the timers",
+   "say": "the longest one",
+   "expect": [
+    "laundry"
+   ],
+   "k": "described"
+  },
+  {
+   "ask": "turn off the timer",
+   "say": "the one i've got going for the pasta",
+   "expect": [
+    "pasta"
+   ],
+   "k": "described"
+  },
+  {
+   "ask": "i'd like to cancel a timer",
+   "say": "the one i never gave a name to",
+   "expect": [
+    "unnamed"
+   ],
+   "k": "described"
+  },
+  {
+   "ask": "stop a timer",
+   "say": "the shortest one of the lot",
+   "expect": [
+    "pasta"
+   ],
+   "k": "described"
+  },
+  {
+   "ask": "delete one of my alarms",
+   "say": "gym and yoga",
+   "expect": [
+    "gym",
+    "yoga"
+   ],
+   "k": "two"
+  },
+  {
+   "ask": "cancel my timer",
+   "say": "the pasta one and the laundry one",
+   "expect": [
+    "pasta",
+    "laundry"
+   ],
+   "k": "two"
+  },
+  {
+   "ask": "turn off an alarm",
+   "say": "the first two",
+   "expect": [
+    "work",
+    "gym"
+   ],
+   "k": "two"
+  },
+  {
+   "ask": "stop one of my timers",
+   "say": "pasta and the one with no name",
+   "expect": [
+    "pasta",
+    "unnamed"
+   ],
+   "k": "two"
+  },
+  {
+   "ask": "remove an alarm please",
+   "say": "both work and yoga please",
+   "expect": [
+    "work",
+    "yoga"
+   ],
+   "k": "two"
+  },
+  {
+   "ask": "can you get rid of one of the alarms",
+   "say": "all of them",
+   "expect": [
+    "work",
+    "gym",
+    "yoga"
+   ],
+   "k": "all"
+  },
+  {
+   "ask": "delete a timer please",
+   "say": "all three actually",
+   "expect": [
+    "pasta",
+    "unnamed",
+    "laundry"
+   ],
+   "k": "all"
+  },
+  {
+   "ask": "switch off my alarm",
+   "say": "every one of them please",
+   "expect": [
+    "work",
+    "gym",
+    "yoga"
+   ],
+   "k": "all"
+  },
+  {
+   "ask": "can you kill one of the timers",
+   "say": "oh just the whole lot all 3",
+   "expect": [
+    "pasta",
+    "unnamed",
+    "laundry"
+   ],
+   "k": "all"
+  },
+  {
+   "ask": "turn off the timer",
+   "say": "you know what all of them go on",
+   "expect": [
+    "pasta",
+    "unnamed",
+    "laundry"
+   ],
+   "k": "all"
+  }
+ ],
+ "t_two_number_times": [
+  {
+   "say": "set an alarm for 3 45 pm tomorrow",
+   "kind": "alarm",
+   "expect": "Mon 15:45"
+  },
+  {
+   "say": "i need an alarm at 7 05 am on wednesday",
+   "kind": "alarm",
+   "expect": "Wed 07:05"
+  },
+  {
+   "say": "could you put an alarm on for 10 9 tonight",
+   "kind": "alarm",
+   "expect": "Sun 22:09"
+  },
+  {
+   "say": "alarm for 2 10 in the afternoon on tuesday please",
+   "kind": "alarm",
+   "expect": "Tue 14:10"
+  },
+  {
+   "say": "set my alarm for 6 oh 5 tomorrow morning",
+   "kind": "alarm",
+   "expect": "Mon 06:05"
+  },
+  {
+   "say": "can i get an alarm at 11 20 pm today",
+   "kind": "alarm",
+   "expect": "Sun 23:20"
+  },
+  {
+   "say": "remind me to water the plants at 8 15 tomorrow morning",
+   "kind": "reminder",
+   "expect": "Mon 08:15",
+   "text": "water the plants"
+  },
+  {
+   "say": "remind me at 5 40 pm on friday to pick up the dry cleaning",
+   "kind": "reminder",
+   "expect": "Fri 17:40",
+   "text": "pick up the dry cleaning"
+  },
+  {
+   "say": "set a reminder for 9 5 tonight to take the bins out",
+   "kind": "reminder",
+   "expect": "Sun 21:05",
+   "text": "take the bins out"
+  },
+  {
+   "say": "please remind me to call the dentist at 1 30 in the afternoon on thursday",
+   "kind": "reminder",
+   "expect": "Thu 13:30",
+   "text": "call the dentist"
+  }
+ ],
+ "b_non_orders": [
+  {
+   "say": "i never know whether an alarm or a reminder is better for stuff like this",
+   "k": "talk"
+  },
+  {
+   "say": "honestly setting alarms stresses me out a bit",
+   "k": "talk"
+  },
+  {
+   "say": "do people still use kitchen timers or is it all phones now",
+   "k": "talk"
+  },
+  {
+   "say": "i was thinking about how many reminders a person actually needs in a day",
+   "k": "talk"
+  },
+  {
+   "say": "cancelling plans feels so much worse than cancelling an alarm doesn't it",
+   "k": "talk"
+  },
+  {
+   "say": "timers are such a simple thing but i'd be lost without them",
+   "k": "talk"
+  },
+  {
+   "say": "i read somewhere that snoozing your alarm makes you more tired",
+   "k": "talk"
+  },
+  {
+   "say": "you know what i like the sound of an old wind up alarm clock",
+   "k": "talk"
+  },
+  {
+   "say": "i'm not sure reminders even work on me i just ignore them",
+   "k": "talk"
+  },
+  {
+   "say": "it's funny how a timer going off makes everyone jump",
+   "k": "talk"
+  },
+  {
+   "say": "my sister set an alarm for 5 and missed it anyway",
+   "k": "mention"
+  },
+  {
+   "say": "yesterday i cancelled my morning alarm by accident and slept till 10",
+   "k": "mention"
+  },
+  {
+   "say": "my flatmate had 3 timers going last night for one dinner",
+   "k": "mention"
+  },
+  {
+   "say": "the neighbour's alarm went off for an hour while they were away",
+   "k": "mention"
+  },
+  {
+   "say": "i set a reminder last week for the dentist and still forgot",
+   "k": "mention"
+  },
+  {
+   "say": "my dad used to stop the oven timer before it even rang",
+   "k": "mention"
+  },
+  {
+   "say": "a guy at work deleted all his reminders and missed a meeting",
+   "k": "mention"
+  },
+  {
+   "say": "when i was a kid mum set a timer for our screen time",
+   "k": "mention"
+  },
+  {
+   "say": "my cousin turned off her alarm in her sleep again this morning",
+   "k": "mention"
+  },
+  {
+   "say": "last month i removed a reminder i actually needed which was silly",
+   "k": "mention"
+  },
+  {
+   "say": "don't cancel the gym alarm",
+   "k": "keep"
+  },
+  {
+   "say": "leave the pasta timer running",
+   "k": "keep"
+  },
+  {
+   "say": "keep the yoga alarm where it is please",
+   "k": "keep"
+  },
+  {
+   "say": "no no don't touch the laundry timer",
+   "k": "keep"
+  },
+  {
+   "say": "i want the work alarm to stay on",
+   "k": "keep"
+  },
+  {
+   "say": "please don't stop any of my timers",
+   "k": "keep"
+  },
+  {
+   "say": "leave my alarms alone for now",
+   "k": "keep"
+  },
+  {
+   "say": "hang on to that 20 minute timer i still need it",
+   "k": "keep"
+  },
+  {
+   "say": "whatever you do don't delete the gym one",
+   "k": "keep"
+  },
+  {
+   "say": "the timers are fine as they are don't change a thing",
+   "k": "keep"
+  },
+  {
+   "say": "cancel the work alarm actually no leave it",
+   "k": "self_correction"
+  },
+  {
+   "say": "stop the pasta timer oh wait no don't",
+   "k": "self_correction"
+  },
+  {
+   "say": "delete the yoga alarm hmm never mind keep it",
+   "k": "self_correction"
+  },
+  {
+   "say": "turn off the gym alarm no sorry forget i said that",
+   "k": "self_correction"
+  },
+  {
+   "say": "set a timer for 10 minutes oh actually don't bother",
+   "k": "self_correction"
+  },
+  {
+   "say": "cancel the laundry timer no wait leave it going",
+   "k": "self_correction"
+  },
+  {
+   "say": "remove my work alarm ah no scratch that i need it",
+   "k": "self_correction"
+  },
+  {
+   "say": "set an alarm for 6am tomorrow actually no forget it",
+   "k": "self_correction"
+  },
+  {
+   "say": "stop the 20 minute timer oh hold on no keep it",
+   "k": "self_correction"
+  },
+  {
+   "say": "remind me to call the bank at 4pm no actually don't worry about it",
+   "k": "self_correction"
+  }
+ ],
+ "n_not_all": [
+  {
+   "say": "all my alarms went off at once this morning it was chaos"
+  },
+  {
+   "say": "every timer in that kitchen sounds exactly the same"
+  },
+  {
+   "say": "i swear every alarm tone on this thing is annoying"
+  },
+  {
+   "say": "all the timers at the gym are broken apparently"
+  },
+  {
+   "say": "everything about alarms makes me grumpy before 7"
+  },
+  {
+   "say": "my brother sleeps through every alarm he's ever had"
+  },
+  {
+   "say": "all those reminders last week and i still forgot the milk"
+  },
+  {
+   "say": "every time a timer goes off the dog starts barking"
+  },
+  {
+   "say": "i used to write all my reminders on sticky notes"
+  },
+  {
+   "say": "is it normal that all my friends have like 10 alarms each"
+  },
+  {
+   "say": "everything was fine until the smoke alarm started beeping"
+  },
+  {
+   "say": "all i'm saying is one alarm should be enough for anyone"
+  },
+  {
+   "say": "every morning it's the same story the alarm rings and i groan"
+  },
+  {
+   "say": "she timed everything with an egg timer all through school"
+  },
+  {
+   "say": "all three of your timers have nicer sounds than my old phone had"
+  }
+ ],
+ "d_talk": [
+  {
+   "ask": "cancel my alarm",
+   "say": "hang on someone's at the door"
+  },
+  {
+   "ask": "delete one of my alarms",
+   "say": "oh the kettle's just boiled"
+  },
+  {
+   "ask": "turn off an alarm",
+   "say": "sorry i sneezed"
+  },
+  {
+   "ask": "remove an alarm please",
+   "say": "hmm that's a good question"
+  },
+  {
+   "ask": "can you get rid of one of the alarms",
+   "say": "wow it's raining again out there"
+  },
+  {
+   "ask": "switch off my alarm",
+   "say": "you sound cheerful today"
+  },
+  {
+   "ask": "i want to cancel an alarm",
+   "say": "ugh my back is killing me"
+  },
+  {
+   "ask": "stop a timer",
+   "say": "i wonder what's for dinner"
+  },
+  {
+   "ask": "cancel my timer",
+   "say": "gosh is that the time already"
+  },
+  {
+   "ask": "stop one of my timers",
+   "say": "ha i've completely lost my train of thought"
+  },
+  {
+   "ask": "delete a timer please",
+   "say": "the cat just knocked something off the shelf"
+  },
+  {
+   "ask": "can you kill one of the timers",
+   "say": "let me think about that for a second"
+  },
+  {
+   "ask": "turn off the timer",
+   "say": "sorry i was miles away"
+  },
+  {
+   "ask": "i'd like to cancel a timer",
+   "say": "oh that reminds me i love this song"
+  },
+  {
+   "ask": "cancel my alarm",
+   "say": "my phone's nearly out of battery by the way"
+  },
+  {
+   "ask": "delete one of my alarms",
+   "say": "i really should tidy this room"
+  },
+  {
+   "ask": "turn off an alarm",
+   "say": "it's so cold in here today"
+  },
+  {
+   "ask": "remove an alarm please",
+   "say": "funny you should ask i have no idea"
+  },
+  {
+   "ask": "can you get rid of one of the alarms",
+   "say": "oh look the post has arrived"
+  },
+  {
+   "ask": "switch off my alarm",
+   "say": "hmm i'm not sure i even remember why i asked"
+  }
+ ],
+ "k_questions": [
+  {
+   "ask": "cancel my alarm",
+   "say": "what are they again"
+  },
+  {
+   "ask": "delete one of my alarms",
+   "say": "which one's earlier"
+  },
+  {
+   "ask": "stop a timer",
+   "say": "how many have i got running"
+  },
+  {
+   "ask": "cancel my timer",
+   "say": "which one finishes first"
+  },
+  {
+   "ask": "turn off an alarm",
+   "say": "wait what alarms do i have"
+  },
+  {
+   "ask": "stop one of my timers",
+   "say": "can you read them out to me"
+  },
+  {
+   "ask": "remove an alarm please",
+   "say": "is there one for tomorrow morning"
+  },
+  {
+   "ask": "delete a timer please",
+   "say": "how long is left on each of them"
+  },
+  {
+   "ask": "can you get rid of one of the alarms",
+   "say": "um what are my options"
+  },
+  {
+   "ask": "can you kill one of the timers",
+   "say": "did i give any of them names"
+  }
+ ],
+ "u_undo_talk": [
+  {
+   "say": "what's the keyboard shortcut for undo on a mac again"
+  },
+  {
+   "say": "my zip came undone on the bus how embarrassing"
+  },
+  {
+   "say": "i can't undo this knot in my shoelace"
+  },
+  {
+   "say": "i wish i could undo that haircut from last year"
+  },
+  {
+   "say": "my brother went and undid all my hard work in the garden"
+  },
+  {
+   "say": "there's no undo button in real life is there"
+  },
+  {
+   "say": "you can't undo a sent email sadly"
+  },
+  {
+   "say": "undoing the wallpaper in the hall took us all weekend"
+  },
+  {
+   "say": "the top button on my coat keeps coming undone"
+  },
+  {
+   "say": "if i could undo one thing it'd be selling my old bike"
+  },
+  {
+   "say": "my colleague hit undo too many times and lost the whole paragraph"
+  },
+  {
+   "say": "some things once said can't be undone"
+  },
+  {
+   "say": "i spent the morning undoing the mess the puppy made"
+  },
+  {
+   "say": "does this drawing app even have an undo"
+  },
+  {
+   "say": "she undid her ponytail and shook her hair out"
+  },
+  {
+   "say": "they say you can't undo a bad first impression"
+  },
+  {
+   "say": "i left a lot undone at work on friday"
+  },
+  {
+   "say": "the kids undo every bit of tidying within an hour"
+  },
+  {
+   "say": "i always press undo by mistake when i'm typing fast"
+  },
+  {
+   "say": "he's been undoing the bolts on that old shed all afternoon"
+  }
+ ],
+ "u_undo_orders": [
+  {
+   "say": "undo that",
+   "k": "plain"
+  },
+  {
+   "say": "undo",
+   "k": "plain"
+  },
+  {
+   "say": "please undo that",
+   "k": "plain"
+  },
+  {
+   "say": "undo that last one",
+   "k": "plain"
+  },
+  {
+   "say": "can you undo that",
+   "k": "plain"
+  },
+  {
+   "say": "undo it please",
+   "k": "plain"
+  },
+  {
+   "say": "take that back",
+   "k": "other"
+  },
+  {
+   "say": "put it back",
+   "k": "other"
+  },
+  {
+   "say": "never mind bring it back",
+   "k": "other"
+  },
+  {
+   "say": "oops reverse that please",
+   "k": "other"
+  },
+  {
+   "say": "wait i didn't mean that restore it",
+   "k": "other"
+  },
+  {
+   "say": "no no put it back how it was",
+   "k": "other"
+  }
+ ],
+ "f_names": [
+  {
+   "say": "set an alarm called school run for 7am tomorrow",
+   "kind": "alarm",
+   "name": "school run",
+   "expect": "Mon 07:00"
+  },
+  {
+   "say": "i want an alarm named bins for 8pm tonight",
+   "kind": "alarm",
+   "name": "bins",
+   "expect": "Sun 20:00"
+  },
+  {
+   "say": "make me an alarm for 6am on thursday and call it early train",
+   "kind": "alarm",
+   "name": "early train",
+   "expect": "Thu 06:00"
+  },
+  {
+   "say": "create a swimming alarm for 5pm on tuesday",
+   "kind": "alarm",
+   "name": "swimming",
+   "expect": "Tue 17:00"
+  },
+  {
+   "say": "can you add an alarm for 9am saturday called market",
+   "kind": "alarm",
+   "name": "market",
+   "expect": "Sat 09:00"
+  },
+  {
+   "say": "start a 15 minute timer called rice",
+   "kind": "timer",
+   "name": "rice",
+   "expect": "15 min"
+  },
+  {
+   "say": "set a timer named bread dough for 50 minutes",
+   "kind": "timer",
+   "name": "bread dough",
+   "expect": "50 min"
+  },
+  {
+   "say": "put on a tea timer for 4 minutes",
+   "kind": "timer",
+   "name": "tea",
+   "expect": "4 min"
+  },
+  {
+   "say": "timer for 30 minutes please call it face mask",
+   "kind": "timer",
+   "name": "face mask",
+   "expect": "30 min"
+  },
+  {
+   "say": "i need a 5 minute timer named eggs",
+   "kind": "timer",
+   "name": "eggs",
+   "expect": "5 min"
+  }
+ ],
+ "r_reminders": [
+  {
+   "say": "remind me at 9am tomorrow to send the invoice",
+   "text": "send the invoice",
+   "expect": "Mon 09:00"
+  },
+  {
+   "say": "remind me to feed the cat at 6pm today",
+   "text": "feed the cat",
+   "expect": "Sun 18:00"
+  },
+  {
+   "say": "can you remind me on wednesday at half past 6 in the evening to book the train tickets",
+   "text": "book the train tickets",
+   "expect": "Wed 18:30"
+  },
+  {
+   "say": "set a reminder for 730am on tuesday to pack my lunch",
+   "text": "pack my lunch",
+   "expect": "Tue 07:30"
+  },
+  {
+   "say": "i need a reminder to ring the plumber at 10am on monday",
+   "text": "ring the plumber",
+   "expect": "Mon 10:00"
+  },
+  {
+   "say": "remind me to take my vitamins at 8 o'clock tomorrow morning",
+   "text": "take my vitamins",
+   "expect": "Mon 08:00"
+  },
+  {
+   "say": "please remind me thursday at noon to renew the library books",
+   "text": "renew the library books",
+   "expect": "Thu 12:00"
+  },
+  {
+   "say": "remind me tonight at 10pm to charge my headphones",
+   "text": "charge my headphones",
+   "expect": "Sun 22:00"
+  },
+  {
+   "say": "put a reminder in for friday at 4pm to collect the parcel",
+   "text": "collect the parcel",
+   "expect": "Fri 16:00"
+  },
+  {
+   "say": "remind me at quarter past 3 on saturday afternoon to defrost the chicken",
+   "text": "defrost the chicken",
+   "expect": "Sat 15:15"
+  }
+ ],
+ "h_plain_orders": [
+  {
+   "say": "set an alarm for 7am tomorrow",
+   "kind": "alarm",
+   "expect": "Mon 07:00"
+  },
+  {
+   "say": "set an alarm for 6pm today",
+   "kind": "alarm",
+   "expect": "Sun 18:00"
+  },
+  {
+   "say": "set an alarm for 8am on wednesday",
+   "kind": "alarm",
+   "expect": "Wed 08:00"
+  },
+  {
+   "say": "please set an alarm for 10pm tonight",
+   "kind": "alarm",
+   "expect": "Sun 22:00"
+  },
+  {
+   "say": "set an alarm for 9am on friday",
+   "kind": "alarm",
+   "expect": "Fri 09:00"
+  },
+  {
+   "say": "set a timer for 10 minutes",
+   "kind": "timer",
+   "expect": "10 min"
+  },
+  {
+   "say": "start a 5 minute timer",
+   "kind": "timer",
+   "expect": "5 min"
+  },
+  {
+   "say": "timer for 20 minutes please",
+   "kind": "timer",
+   "expect": "20 min"
+  },
+  {
+   "say": "set a timer for 60 minutes",
+   "kind": "timer",
+   "expect": "60 min"
+  },
+  {
+   "say": "start a timer for 35 minutes",
+   "kind": "timer",
+   "expect": "35 min"
+  }
+ ]
+}

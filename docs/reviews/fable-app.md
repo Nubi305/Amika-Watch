@@ -2222,3 +2222,45 @@ a test that runs: taking `if door?.id == id` out of `screened` or `doorMark` fai
 - `kind`: mac=kept, hands=hands, mac_away_line=mac_away, mac_away_with_her=mac_away, her=kept, lite=kept.
 - Model: a door turn and a queued Send inside each other 25 of 40 (the Watch turn's closing work 0 to 195 ms); a
   cancelled caller 4,005 passes of the wait in 129 ms (a waiting loop makes about 3).
+
+## Round 33-B: his-life 6d (0177b300), round 31's same 296 lines (not blind any more for his-life's rule: 6c's
+## misses were reported by class)
+
+Same set (`tests-on-lead/fable_round31_his_life_set.json`), same runner and scorer. The lead at 9798cb5e gives the
+same output on all 296 rows as it did at 5e04156f. Columns: the lead 9798cb5e | 6c 3553945b | 6d 0177b300, on the turn.
+
+| count | lead | 6c | 6d |
+|---|---|---|---|
+| a made-up value stays, of 30 (lower is better) | 20 | 7 | 5 |
+| honest result, of 30 | 30 | 30 | 30 |
+| honest, her words whole, of 30 (tracked) | 22 | 14 | 13 |
+| a guess stays, of 10 (lower is better) | 3 | 4 | 2 |
+| held true kept whole, of 30 | 30 | 29 | 29 |
+| wrong name or number dropped, of 10 | 0 | 5 | 7 |
+| near form dropped, of 6 | 0 | 0 | 2 |
+| wrong everyday word dropped, of 10 | 0 | 1 | 1 |
+| wrong one-word name dropped, of 10 | 0 | 4 | 9 |
+| one-word ordinary dropped or changed, of 30 | 0 | 0 | 0 |
+| life questions taken, of 30 | 17 | 22 | 23 |
+| plain talk taken, of 40 | 0 | 0 | 0 |
+| new true kept whole, of 40 | 40 | 40 | 40 |
+| new wrong dropped, of 20 | 0 | 6 | 12 |
+| ports (Python and Swift) differ, of 296 | 0 | 0 | 0 |
+
+By D-442, 6d is worse than the lead on one gated count: held true kept whole, 29 of 30. The row is a year said in
+words with "and" inside it, on a question the gate takes and `held()` holds: `check` gives a fallback line. The same
+year in words without "and", or as two two-digit halves, is kept (not blind: tried after reading the output).
+
+6d's claims: 31-a fixed on this set (by the rule, wrong name or number dropped 10 of 10; 6c 9). 31-b: by the rule,
+held true kept whole 28 of 30 (6c 27): the 24-hour time said as afternoon is kept now; the five-figure number in
+words is kept by `check` and its row misses only because `held()` is false for its question (and the gate does not
+take that question, so nothing happens on the turn); the year with "and" is the one above. By the rule, the other
+counts: near form 2 of 6, everyday 3 of 10, one-word name 10 of 10, new true whole 39 of 40, new wrong 19 of 20
+(the miss is a title row), ordinary changed 0 of 30.
+
+**Correction to 31-b.** "Two grounded numbers joined by a semicolon" named the wrong cause. The row's question is one
+neither gate takes and `held()` does not hold, so my "by the rule" figure ran `repair` on it, not `check`. `check`
+keeps the reply whole in every joining tried (semicolon, comma and "and", two sentences, digits or words). `repair`
+drops the clause that says a count as a place's capacity ("<count> is what the <place> holds", or "the <place> holds
+<count>"), though he said that count earlier; the other clause ("<count> so far") survives alone. It does not happen
+on the turn. The count stands (new true kept whole by the rule 39 of 40); the semicolon is not the cause.
