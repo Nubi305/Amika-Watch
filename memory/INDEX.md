@@ -38,7 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
   - R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
   - R-013 Use the Opus model; Fable 5.2 is also available, to review work or for anything else it's needed for
-- `decisions.md`: 427 decisions
+- `decisions.md`: 428 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -466,6 +466,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-40312 Swift brain's turn runs her real BrainSession and MemoryStore through AmikaPhoneTurnKit's Core.swift; stubs retired
   - D-40313 llama-server is out of the Swift brain's CI path; GGUF runs on the phone's engine
   - D-75911 Cross-turn KV reuse by LCP, off by default, falling back to the prefix restore
+  - D-418 Easy install: a phone-first guided Setup in the app (easy-setup) and one pasted line on the Mac (easy-install, phone-shi
 - `findings/apps.md`: 35 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -508,7 +509,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 114 findings
+- `findings/build.md`: 115 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -623,6 +624,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-104 aStreamEndedEarlyStopsTheReply fails in full runs but passes alone
   - F-build-105 The Watch's Int is 32 bits (arm64_32): only a device build sees it
   - F-build-40302 Removing .build/x8664-unknown-linux-gnu/debug/MindLlama.build made swift test in…
+  - F-build-106 IPA builds for the first install on the user's iPhone and Watch: four green runs on 2026-12-05, newest 47581774171 on 2f
 - `findings/character.md`: 79 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -860,7 +862,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-general-03 Follow-up replies drift when any earlier prompt in the run differs
   - F-general-04 Run 47514814572: first CI run of the iPhone Settings groups failed in three jobs
   - F-general-05 A foreground until-loop wait with a 600 s timeout is moved to the background (again)
-  - F-general-07 day_care cuts "Did you eat yet?" on weekend nights: her scene's "eating properly" makes his ordinary question her day gi
+  - F-general-1400 day_care cut "Did you eat yet?" on weekend nights; fixed: everyday care words (eat, sleep, rest, drink) are not shared d
 - `findings/install-and-setup.md`: 5 findings
   - F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
   - F-installer-01 Bridge needs Python 3.12+, not 3.11
@@ -1113,4 +1115,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-13 Listen-ahead pause set: ears start 0.544 s after his last word (was 1.836 s), 0 early; the Watch's own 1.5 s end cuts 25
   - F-voice-14 Intel run 47483169948: reading a provisional turn in 16-token pieces missed the drop bars and slowed every new-round Tal
   - F-voice-15 Intel run 47489307714: her model server at niceness 10 did not keep a dropped read off his ears (6.34 s vs 0.54 s); roun
-- `ARCHIVE.md`: 93 superseded or retired entries
+- `ARCHIVE.md`: 94 superseded or retired entries
