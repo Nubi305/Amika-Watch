@@ -274,3 +274,10 @@ def test_the_report_header_names_what_ran_for_any_brain_but_todays():
     assert "turn: persona + recall (stub)" in lines[0] and "memory: json words (stub)" in lines[0]
     assert report._brain_lines({"brain": {"kind": "python"}}) == [] and report._brain_lines({}) == []
     assert report._brain_lines({"brain": {"kind": "swift"}}) == ["Her brain: swift (pieces not reported).", ""]
+
+
+def test_the_apps_route_is_carried_when_the_brain_ran_it_and_none_when_not():
+    assert brains.route_of({"segments": []}) is None
+    assert brains.route_of({"path": "hands", "acted": True, "acted_by": "hands", "actions": ["book:timer"]}) == {
+        "path": "hands", "acted": True, "acted_by": "hands", "actions": ["book:timer"]}
+    assert brains.route_of({"path": "her", "acted": False, "acted_by": "", "actions": []})["path"] == "her"

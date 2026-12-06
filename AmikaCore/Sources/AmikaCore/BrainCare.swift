@@ -50,7 +50,7 @@ public enum BrainWords {
     }
 
     private static func computeStem(_ word: String) -> String {
-        var w = word.pyLower.pyStrip("'")
+        var w = MemoryRules.straight(word).pyLower.pyStrip("'")
         w = PyRe(#"'s$|s'$"#).sub(w, "")
         if let irregular = BrainRules.memoryIrregular[w] { return irregular }
         let suffixes: [(String, String)] = [("ies", "y"), ("ied", "y"), ("sses", "ss"), ("ness", ""), ("ments", ""), ("ment", ""),
@@ -74,7 +74,7 @@ public enum BrainWords {
 
     /// memory.py `words`.
     static func words(_ text: String) -> Set<String> {
-        Set(PyRe(#"[a-z0-9']+"#).findall(text.pyLower).filter { !BrainRules.memoryStop.contains($0) && $0.pyLen > 1 })
+        Set(PyRe(#"[a-z0-9']+"#).findall(MemoryRules.straight(text).pyLower).filter { !BrainRules.memoryStop.contains($0) && $0.pyLen > 1 })
     }
 
     /// memory.py `stems`: the stems of the words that carry meaning.
