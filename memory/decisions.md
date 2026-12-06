@@ -3080,3 +3080,9 @@ true-word owns BrainDeedCare.swift and deed_care.py. DeedSignal { booked: [DeedB
 Why: phone-turn and true-word agreed it (phone-turn's branch note D-17702); the lead added the mac_away_with_her path after t
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-434 A hands cancel acts only when the whole utterance parses in a closed grammar with nothing left over
+Rule for phone-hands' next round, in and out of the which-one slot: a token the grammar does not consume means no cancel. Outside the slot: fillers, cancel verb, all/every/both, kind noun, exact name or time or day; anything left over lists and asks, and a question or a negated order is not an order. On the answer turn a selection is an ordinal in her spoken order, both/all as the whole utterance, a listed name by token equality (never substring), a time equal to a listed booking's, or never mind; the single-one-left shortcut goes. Not a selection: the slot is dropped and the turn goes to Hands.intent, then her mind. One re-ask at most, 120 s from her first question. Bars: 1000 generated utterances with a residue cancel nothing; 40 talk lines and 10 new orders on the answer turn reach her mind 40 and book 10; valid selections cancel exactly at least 27 of 30; then a blind attack with booking lost 0 of at least 130 and talk to her mind at least 28 of 30. The lead's IPA waits on it (D-429). Rejected: a fourth list of exception words.
+Why: Three blind rounds in a row (18-a, 20-a, 22-a/b/c) lost bookings to a wording no exception list held: substring name mat
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
