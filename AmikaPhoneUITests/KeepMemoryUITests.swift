@@ -26,7 +26,7 @@ final class KeepMemoryUITests: XCTestCase {
     func testOpenInAmikaWithTheExportSheetUpShowsTheFile() throws {
         let app = XCUIApplication()
         app.launchArguments += ["-AmikaUITestMemoryLink"]
-        app.launch()
+        launch(app)
         SettingsNav.open(.privacy, in: app)
         KeyboardTip.dismiss(app, wait: 1)
         let export = app.buttons["keepMemoryExport"]
@@ -42,10 +42,29 @@ final class KeepMemoryUITests: XCTestCase {
         XCTAssertTrue(waitGone(passphrase), "the export sheet gave way to the file")
     }
 
+    /// One retry on "Failed to get launch progress" only, as AliveBlinkUITests (D-170): this suite runs first in the
+    /// phone-memory probe and takes the cold simulator's launch (lead's Compile 47704716508, F-ci-119). XCTest records
+    /// that as a failure, so it is expected here (non-strict, matched on that text only) and the app launched again,
+    /// with the retry printed. Any other launch failure, or a second one, still fails the test.
+    private func launch(_ app: XCUIApplication) {
+        let options = XCTExpectedFailure.Options()
+        options.isStrict = false
+        options.issueMatcher = { $0.compactDescription.contains("Failed to get launch progress") }
+        var timedOut = false
+        XCTExpectFailure("cold simulator: launch progress timed out", options: options) {
+            app.launch()
+            timedOut = app.state != .runningForeground
+        }
+        if timedOut {
+            print("AUDIT-RETRY [launch] the app was not running after the first launch; launching again")
+            app.launch()
+        }
+    }
+
     private func auditBothSheets(arguments: [String], prefix: String) throws {
         let app = XCUIApplication()
         app.launchArguments += arguments
-        app.launch()
+        launch(app)
         SettingsNav.open(.privacy, in: app)
         KeyboardTip.dismiss(app, wait: 1)
 
