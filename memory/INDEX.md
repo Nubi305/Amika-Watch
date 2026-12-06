@@ -515,7 +515,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 116 findings
+- `findings/build.md`: 117 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -632,6 +632,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-40302 Removing .build/x8664-unknown-linux-gnu/debug/MindLlama.build made swift test in…
   - F-build-106 IPA builds for the first install on the user's iPhone and Watch: four green runs on 2026-12-05, newest 47581774171 on 2f
   - F-build-107 pyLower at 21 sites cost recall about a fifth; a fast path took most of it back; the debug speed tripwire now takes the
+  - F-build-80406 Adding a requirement to a protocol (MindEngine) needs a clean AmikaCore build: incremental swift test crashes other modu
 - `findings/character.md`: 79 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -712,7 +713,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-78 ollama.version() raises when Ollama is not running
   - F-character-79 Run 47490543858: python and python-pipe prompts match wherever their histories match
   - F-character-80 Phone-engine smoke test on stories260K overflows the 4,096-token context with the harness prompt; gemma3's tokenizer cou
-- `findings/ci.md`: 116 findings
+- `findings/ci.md`: 117 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -829,6 +830,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-110 Swift coverage needs python3 before swift test; parity vectors must agree on Python 3.12 and 3.13
   - F-ci-111 Element-less audit issues: probe 47582191431 shows a crossing text is not sufficient, and necessary is unshown
   - F-ci-112 The eval harness ran her memory on the real clock: brain_turns.json fell behind at midnight UTC and held-out memory case
+  - F-ci-80406 A merge pushed as the head commit carries no [skip ci]
 - `findings/crisis.md`: 18 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
@@ -1048,6 +1050,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - `findings/phone-hands.md`: 2 findings
   - F-phone-hands-01 reminders.py adds 'in N minutes' on the wall clock and reads 'next Friday at 7' as today's 7pm
   - F-phone-hands-02 On the phone with the Mac away, harm to others in a reminder is not flagged until crisis-reach's screen plugs into Hands
+- `findings/phone-mind.md`: 2 findings
+  - F-phone-mind-80401 Learn call in a side sequence on the M1 proxy: read tokens equal, peak RSS 1.0504x (bar 1.05x missed by 1.24 MB)
+  - F-phone-mind-80402 Learn call in a side context of its own (Linux preview): her replies and reads equal today's, peak RSS 1.031x vs 1.040x
 - `findings/safety.md`: 5 findings
   - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
   - F-safety-02 Crisis held-out set: phrase backstop scores 6 of 23 before the rule change, 13 of 23 after

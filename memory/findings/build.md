@@ -603,3 +603,8 @@ Parity round 5 (562db0a0) replaced 21 lowercased() calls in MemoryRules with pyL
 Why: Swift coverage 47591630288 on 562db0a0 failed MemoryStoreTests speed (debug recall p95 120.75 ms > 100)
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-build-80406 Adding a requirement to a protocol (MindEngine) needs a clean AmikaCore build: incremental swift test crashes other modu
+After MindEngine gained cancelLoad and clearCancel (requirements with default implementations), an incremental 'swift test' in AmikaCore left AmikaPhoneTurnTests' FakeEngine with a stale witness table: GovernorTests crashed in MindGovernor.reply with signal 4 or 11, and an earlier build failed to link on a stale MindCounts init symbol. 'rm -rf AmikaCore/.build' and a full rebuild: 80/80 passed. Clean the build after changing a public protocol's requirements or a public init's signature before reading a crash as a bug.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
