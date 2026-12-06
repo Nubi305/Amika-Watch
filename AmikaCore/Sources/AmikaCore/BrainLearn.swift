@@ -152,6 +152,9 @@ public actor BrainLearner {
     /// Out of the foreground: turns are still queued (and saved), none is asked until `resume`.
     private var paused = false
 
+    /// Turns taken back as the turn before a flagged one (round 11): their own end, if it comes later, learns nothing.
+    private var pairedOut: [String] = []
+
     /// Her turn ended and its reply went out: `kept` is the turn her session kept (nil when she said nothing), `verdict`
     /// the turn's one crisis verdict. A kept Talk that was not flagged is queued, and the learn call is asked after
     /// `idle` of quiet.
@@ -179,11 +182,21 @@ public actor BrainLearner {
                 counts.takenBack += (try? store.takeBack(turnId: kept.turnId)) ?? 0
             }
             if let before {
+                // Round 11 (fable-review-core 11-1): the turn before may still be owed (kept, its own end not yet
+                // come): owed no more, and never queued when its end comes later.
+                try? store.clearOwed(turnId: before.turnId)
                 counts.takenBack += (try? store.takeBack(turnId: before.turnId)) ?? 0
+                pairedOut = Array((pairedOut + [before.turnId]).suffix(16))
             }
             return
         }
         guard let kept, kept.kind == "talk" else { return }
+        // The turn before a flagged turn, whose own end came after that verdict: nothing of it is learned.
+        if pairedOut.contains(kept.turnId) {
+            try? store.clearOwed(turnId: kept.turnId)
+            counts.skippedCrisis += 1
+            return
+        }
         // `_archive` learns only after its writes: a turn her memory does not have (a full disk) is not learned from.
         guard ((try? store.recentTurns(8)) ?? []).contains(where: { $0.turnId == kept.turnId }) else {
             counts.skippedNotKept += 1
@@ -245,6 +258,7 @@ public actor BrainLearner {
     public func wipe() async {
         epoch += 1
         queue.removeAll()
+        pairedOut.removeAll()
         await stopLearning()
     }
 
