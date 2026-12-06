@@ -116,6 +116,10 @@ final class PhoneHands {
         PhonePrivateFiles.write(PrivateFiles.hands, ledger.items.isEmpty ? nil : try? JSONEncoder().encode(ledger))
     }
 
+    /// Every turn's entry, whichever path answers it (PhoneModel; round 4): the slot waits one turn only, so a turn the
+    /// Mac's path takes (it never reaches `line`) still uses up the slot's one turn.
+    func turnBegins() { slot.began() }
+
     /// Delete All: the AlarmKit alarms she set (notifications and the ledger go with the rest of the wipe).
     func wipe() {
         if let alarms = PhoneHandsAlarms.available {

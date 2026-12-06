@@ -136,6 +136,6 @@ struct HandsSlotTests {
         _ = slot.turn("Could you set a timer for me please", now: t0)
         let asked = Mirror(reflecting: slot.asked as Any).children.first.map { Mirror(reflecting: $0.value) }
         #expect(asked?.children.map(\.label) == ["kind", "at"])
-        #expect(Mirror(reflecting: slot).children.map(\.label) == ["asked"])
+        #expect(Mirror(reflecting: slot).children.map(\.label) == ["asked", "begun"])  // begun: a count of turns
     }
 }
