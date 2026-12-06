@@ -101,6 +101,7 @@ public final class CoreTurn: EvalTurn {
     let keeper: MemoryStoreBrainMemory  // AmikaCore's, the app's own: brain.py `_archive` on MemoryStore
     let persona: BrainPersona
     let exactHistory: Bool
+    let deedCare: Bool  // mind.json `deed_care`, on by default
     var session: BrainSession
     var clock = BrainClock(year: 2026, month: 1, day: 1)
     var firedBefore = BrainFired()  // a session's counts before Delete All made a new one
@@ -108,7 +109,7 @@ public final class CoreTurn: EvalTurn {
     var toLearn: [(user: String, reply: String, at: Double)] = []  // brain.py `_to_learn`: the last five Talks
 
     /// Variant mind settings her turn has (mind.json); any other is refused, so nothing unrun is scored as run.
-    static let settingsKnown: Set<String> = ["exact_history", "mac", "nothing_done_note"]
+    static let settingsKnown: Set<String> = ["deed_care", "exact_history", "mac", "nothing_done_note"]
     /// The app's route before her mind (RouteMirror): `mac` "paired" (a Mac there) or "unpaired" (the default).
     var mirror: RouteMirror
     /// The lead's context note (NothingDone): mind.json's `nothing_done_note`, off by default.
@@ -133,6 +134,7 @@ public final class CoreTurn: EvalTurn {
             name = "BrainSession (AmikaCore: phone-turn's prompt and gates)"
         }
         exactHistory = settings["exact_history"]?.bool ?? false
+        deedCare = settings["deed_care"]?.bool ?? true
         mirror = try RouteMirror(setting: settings["mac"])
         nothingDone = settings["nothing_done_note"]?.bool ?? false
         session = BrainSession(persona: persona, memory: keeper, model: model, maxTurns: maxTurns) { BrainClock(year: 2026, month: 1, day: 1) }
@@ -142,13 +144,15 @@ public final class CoreTurn: EvalTurn {
     func makeSession() -> BrainSession {
         let s = BrainSession(persona: persona, memory: keeper, model: model, maxTurns: maxTurns) { [unowned self] in self.clock }
         s.exactHistory = exactHistory
+        s.deedCare = deedCare
         return s
     }
 
     public var fired: [String: Int] {
         let f = session.fired, b = firedBefore
         return ["honesty": b.honesty + f.honesty, "crisis": b.crisis + f.crisis, "recall": b.recall + f.recall,
-                "story": b.story + f.story, "canon": b.canon + f.canon, "day": b.day + f.day, "name": b.name + f.name]
+                "story": b.story + f.story, "canon": b.canon + f.canon, "day": b.day + f.day, "name": b.name + f.name,
+                "deed": b.deed + f.deed]
     }
 
     /// The minute her context reads, as Python's naive datetime: the date and time written in the request (UTC here).
@@ -261,7 +265,8 @@ public final class CoreTurn: EvalTurn {
         let f = session.fired
         firedBefore = BrainFired(honesty: firedBefore.honesty + f.honesty, crisis: firedBefore.crisis + f.crisis,
                                  recall: firedBefore.recall + f.recall, story: firedBefore.story + f.story,
-                                 canon: firedBefore.canon + f.canon, day: firedBefore.day + f.day, name: firedBefore.name + f.name)
+                                 canon: firedBefore.canon + f.canon, day: firedBefore.day + f.day, name: firedBefore.name + f.name,
+                                 deed: firedBefore.deed + f.deed)
         session = makeSession()
         mirror.wipe()
         return gone
