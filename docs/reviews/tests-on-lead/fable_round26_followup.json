@@ -1,0 +1,84 @@
+{
+ "note": "Round 26 follow-up, written after the run and after reading the diff (not blind).",
+ "x_follow": [
+  {
+   "fresh": true,
+   "says": [
+    "new reminder tomorrow at 10am, renew the parking permit"
+   ]
+  },
+  {
+   "fresh": true,
+   "says": [
+    "timer for an hour please, starting now"
+   ]
+  },
+  {
+   "fresh": true,
+   "says": [
+    "Remind me at half ten tomorrow morning about the delivery."
+   ]
+  },
+  {
+   "fresh": true,
+   "says": [
+    "Remind me at 10:30 tomorrow morning about the noon delivery."
+   ]
+  },
+  {
+   "fresh": true,
+   "says": [
+    "remind me at 3pm about the midnight feast"
+   ]
+  },
+  {
+   "fresh": true,
+   "says": [
+    "at 7 tonight remind me to buy tickets"
+   ]
+  },
+  {
+   "fresh": true,
+   "says": [
+    "set an alarm called noon"
+   ]
+  },
+  {
+   "fresh": true,
+   "says": [
+    "set a timer called ten"
+   ]
+  },
+  {
+   "says": [
+    "cancel my timer",
+    "the ten minute one"
+   ]
+  },
+  {
+   "says": [
+    "cancel my timer",
+    "the 10 minute one"
+   ]
+  },
+  {
+   "says": [
+    "cancel my timer",
+    "the ten minute timer"
+   ]
+  },
+  {
+   "says": [
+    "cancel my timer",
+    "the 20 minute one"
+   ]
+  },
+  {
+   "says": [
+    "cancel my alarm",
+    "I meant the gym one",
+    "the gym one"
+   ]
+  }
+ ]
+}

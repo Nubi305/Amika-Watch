@@ -1,0 +1,91 @@
+import Testing
+import Foundation
+@testable import AmikaCore
+
+struct R26Rig {
+    var ledger = HandsLedger()
+    var slot = HandsSlot()
+    var now: Date
+    var n = 0
+    var log: [String] = []
+    var outside = 0, untrue = 0, cancels = 0
+    var cancelled: [String] = [], booked: [String] = [], armed = false, lastText = "", lastTaken = ""
+    var waitingListed: [String]? = nil
+    static let tz = TimeZone(identifier: "UTC")!
+    func fmt(_ b: HandsBooking) -> String {
+        let f = DateFormatter(); f.timeZone = Self.tz; f.locale = Locale(identifier: "en_GB"); f.dateFormat = "EEE HH:mm"
+        return "\(b.kind.rawValue)[\(b.name ?? "-")] \(f.string(from: Date(timeIntervalSince1970: b.fireAt)))\(b.kind == .reminder ? " '\(b.text)'" : "")"
+    }
+    mutating func op(_ s: String) {
+        if s.hasPrefix("@wait ") { now = now.addingTimeInterval(Double(s.dropFirst(6))!); log.append("   (\(s))"); return }
+        if s == "@began" { slot.began(); log.append("   (@began)"); return }
+        if s == "@wipe" { ledger = HandsLedger(); slot.forget(); waitingListed = nil; log.append("   (@wipe)"); return }
+        if s == "@relaunch" {
+            ledger = try! JSONDecoder().decode(HandsLedger.self, from: try! JSONEncoder().encode(ledger)); slot = HandsSlot(); log.append("   (@relaunch)"); return
+        }
+        say(s)
+    }
+    mutating func say(_ text: String) {
+        n += 1
+        now = now.addingTimeInterval(3)
+        let listedBefore = waitingListed
+        waitingListed = nil
+        slot.began()
+        armed = false; lastText = ""
+        guard let (intent, said, among) = slot.turn(text, now: now) else { lastTaken = "no"; log.append("   '\(text)' => NOT TAKEN"); return }
+        let clock = HandsClock(now: now, timeZone: Self.tz)
+        guard let reply = Hands.reply(to: said, intent: intent, clock: clock, ledger: ledger, id: "id\(n)", among: among) else {
+            slot.forget(); lastTaken = "nil"; log.append("   '\(text)' => \(intent.rawValue) FLAGGED"); return
+        }
+        var acts: [String] = []
+        for a in reply.actions {
+            switch a {
+            case .book(let b): ledger.add(b, now: now); booked.append(fmt(b)); acts.append("BOOK " + fmt(b))
+            case .cancel(let bs):
+                cancels += bs.count; cancelled += bs.map { $0.name ?? ($0.kind == .timer ? "twenty" : "-") }
+                let ids = Set(bs.map(\.id))
+                if let listedBefore, !ids.isSubset(of: Set(listedBefore)) { outside += 1; acts.append("!!OUTSIDE-LISTED!!") }
+                if bs.count > 1 {
+                    let ok = reply.text.contains("\(bs.count) ") && bs.allSatisfy { reply.text.contains(HandsTimer.item($0, clock: clock)) }
+                    if !ok { untrue += 1; acts.append("!!LINE-NOT-FULL!!") }
+                }
+                ledger.remove(ids: ids); acts.append("CANCEL " + bs.map(fmt).joined(separator: " + "))
+            case .askCalendar: acts.append("askCalendar")
+            }
+        }
+        lastTaken = "yes"; lastText = reply.text
+        if let kind = reply.asksWhich { armed = true; slot.askedWhich(kind, among: reply.listed, now: now); waitingListed = reply.listed }
+        log.append("   '\(text)'\(said == text ? "" : " [as '\(said)']") => \(intent.rawValue)\(among == nil ? "" : " among \(among!.ids.count)") | \(acts.isEmpty ? "no action" : acts.joined(separator: "; ")) | \(reply.text)\(reply.asksWhich == nil ? "" : " {listed \(reply.listed.count)}")")
+    }
+    func left() -> String { "   LEFT: " + ledger.pending(now: now).map(fmt).joined(separator: " | ") }
+}
+
+
+@Suite struct ProbeR26 {
+    @Test func probe() throws {
+        let env = ProcessInfo.processInfo.environment
+        guard let setPath = env["R26SET"], let outPath = env["R26OUT"] else { return }
+        var c = DateComponents(); c.year = 2026; c.month = 12; c.day = 6; c.hour = 14; c.minute = 0
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = R26Rig.tz
+        let start = cal.date(from: c)!
+        let d = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: setPath))) as! [String: Any]
+        var base = R26Rig(now: start)
+        for s in ["set an alarm called work for 9pm", "set an alarm called gym for Thursday at 6am", "set an alarm called yoga for Friday at 8am",
+                  "set a pasta timer for 10 minutes", "set a timer for 20 minutes", "set a laundry timer for 45 minutes"] { base.say(s) }
+        var out: [String: Any] = ["setup": base.log + [base.left()]]
+        func run(_ r0: R26Rig, _ says: [String]) -> [String: Any] {
+            var r = r0; r.log = []; r.cancels = 0; r.cancelled = []; r.booked = []
+            var first = ""
+            for (i, s) in says.enumerated() { r.say(s); if i == 0 && says.count > 1 { first = r.lastText } }
+            return ["cancelled": r.cancelled, "booked": r.booked, "armed": r.armed, "taken": r.lastTaken, "text": r.lastText, "first": first, "log": r.log]
+        }
+        func rows(_ k: String) -> [[String: Any]] { (d[k] as? [[String: Any]]) ?? [] }
+        out["b_non_orders"] = rows("b_non_orders").map { run(base, [$0["say"] as! String]) }
+        for k in ["c_selections", "d_talk", "e_new_orders"] { out[k] = rows(k).map { run(base, [$0["ask"] as! String, $0["say"] as! String]) } }
+        out["f_time_named"] = rows("f_time_named").map { run(R26Rig(now: start), [$0["say"] as! String]) }
+        out["h_plain_orders"] = rows("h_plain_orders").map { run(base, [$0["say"] as! String]) }
+        for k in ["g_calendar_orders", "g_calendar_ordinary"] { out[k] = rows(k).map { HandsCalendar.title($0["title"] as! String) } }
+        for (k, v) in d where k.hasPrefix("x_") { out[k] = (v as! [[String: Any]]).map { run(($0["fresh"] as? Bool) == true ? R26Rig(now: start) : base, $0["says"] as! [String]) } }
+        try JSONSerialization.data(withJSONObject: out, options: [.sortedKeys, .prettyPrinted]).write(to: URL(fileURLWithPath: outPath))
+    }
+}
