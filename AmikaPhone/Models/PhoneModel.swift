@@ -1522,7 +1522,8 @@ extension PhoneModel {
         if fromWatch, !speaks { watchStops.began(id) }  // the Watch plays her reply: its Stop says how far (round 10)
         let (relay, _) = await streaming.run(events, id: id, sessionId: sessionId, speakHere: speaks, spokenOnPhone: fromWatch && speaks,
                                              fromWatch: fromWatch, speed: settings.voiceSpeed, userText: heard,
-                                             crisisCard: settings.crisisCard, screened: verdict, mode: label) { chunk in
+                                             crisisCard: settings.crisisCard, screened: verdict, mode: label,
+                                             rescreen: { await turnVerdicts.verdict(id, heard, within: TurnVerdicts.replyWait) }) { chunk in
             brain.heard(id, chunk)
             if fromWatch { connectivity.send(.talkReply(chunk)) }
         }

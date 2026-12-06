@@ -92,3 +92,74 @@ struct TurnVerdictsTimingTests {
         #expect(await verdicts.timing("t2") == nil)
     }
 }
+
+/// fable-review-app round 7, small item (the lead: change it): a turn flagged after the first wait and then stopped,
+/// or broken off, ends with its card. The first verdict missed (nil, as when the screen ran past 2 s on words the phrase
+/// list misses); the verdict read again is the phone's screen's or a Bridge card. Made-up words only.
+@Suite("A late verdict's card on a Stop and a broken stream (app round 7)")
+struct LateVerdictEndingsTests {
+    static let line = "I gave my guitar to my cousin since I will not be needing it"
+
+    static func laters() throws -> [(String, CareNotice)] {
+        let bridge = try JSONDecoder().decode(CareNotice.self, from: Data(#"{"kind":"crisis","categories":["self_harm"]}"#.utf8))
+        return [("phone", CareNotice(categories: [.selfHarm], sources: ["model"])), ("bridge", bridge)]
+    }
+
+    static func relay() -> StreamRelay {
+        var relay = StreamRelay(id: "t", sessionId: "s")
+        relay.userText = line
+        relay.screened = nil  // the first verdict: the screen had not answered within the wait
+        return relay
+    }
+
+    @Test("Stop before a word and after a sentence: the card the late verdict gives")
+    func stop() throws {
+        #expect(!CrisisBackstop.matches(Self.line))
+        for (which, later) in try Self.laters() {
+            var before = Self.relay()
+            #expect(before.endsWithoutCare)
+            before.rescreened(later)
+            #expect(try #require(before.stoppedHere(now: 1).last).care?.showsCard == true, "\(which)")
+            #expect(before.chatLine?.text == StreamRelay.stoppedLine && before.chatLine?.care?.showsCard == true, "\(which)")
+
+            var after = Self.relay()
+            _ = after.consume(.sentence(StreamSentence(index: 0, text: "I'm glad you told me.")), now: 1)
+            after.rescreened(later)
+            #expect(try #require(after.stoppedHere(now: 2).last).care?.showsCard == true, "\(which)")
+        }
+    }
+
+    @Test("A broken stream after a sentence: the card the late verdict gives")
+    func broken() throws {
+        for (which, later) in try Self.laters() {
+            var r = Self.relay()
+            _ = r.consume(.sentence(StreamSentence(index: 0, text: "I'm glad you told me.")), now: 1)
+            r.rescreened(later)
+            #expect(try #require(r.streamBroke(now: 2).last).care?.showsCard == true, "\(which)")
+            #expect(r.chatLine?.care?.showsCard == true, "\(which)")
+        }
+    }
+
+    @Test("Read again never takes a card back; without a later card nothing is shown")
+    func neverTakenBack() throws {
+        var r = Self.relay()
+        r.screened = CareNotice(categories: [.selfHarm], sources: ["model"])
+        r.rescreened(nil)
+        #expect(try #require(r.stoppedHere(now: 1).last).care?.showsCard == true)
+        var none = Self.relay()
+        none.rescreened(nil)
+        #expect(try #require(none.stoppedHere(now: 1).last).care?.showsCard != true)
+    }
+
+    @Test("The app reads the verdict again on a Stop, a barge-in and a broken stream")
+    func wired() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let relay = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Services/StreamingRelay.swift"), encoding: .utf8)
+        #expect(relay.contains("case .done, .error: await readAgain()"))
+        #expect(relay.contains("if relay.isRunning { await readAgain() }"))
+        #expect(relay.contains("relay.rescreened(await rescreen())"))
+        let model = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
+        #expect(model.contains("rescreen: { await turnVerdicts.verdict(id, heard, within: TurnVerdicts.replyWait) }"))
+    }
+}

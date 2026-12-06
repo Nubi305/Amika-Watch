@@ -319,6 +319,7 @@ final class StreamingRelay {
     func run(_ events: AsyncThrowingStream<StreamEvent, Error>, id: String, sessionId: String, speakHere: Bool,
              spokenOnPhone: Bool = false, fromWatch: Bool = false, speed: VoiceSpeed = .normal, userText: String? = nil,
              crisisCard: Bool = true, screened: CareNotice? = nil, mode: ReplyMode = .full,
+             rescreen: (@MainActor () async -> CareNotice?)? = nil,
              divert: ((String) -> Bool)? = nil, toWatch: (TalkReplyChunk) -> Void) async -> (relay: StreamRelay, diverted: Bool) {
         var relay = StreamRelay(id: id, sessionId: sessionId)
         relay.mode = mode  // a reply made on the iPhone stays marked on every message (docs/PHONE_BRAIN.md)
@@ -326,6 +327,14 @@ final class StreamingRelay {
         relay.userText = userText      // crisis care (D-60): the phrase backstop's words when the Bridge's verdict
         relay.crisisCard = crisisCard  // never comes (Stop, a broken stream); off in Settings, they are not read
         relay.screened = screened      // the iPhone's own verdict for the turn: its card on every ending
+        // A turn that ends with no care from the stream (Stop, barge-in, a broken stream) reads the turn's verdict
+        // again first (the lead, fable-review-app round 7): one flagged after the first wait still ends with its card.
+        var rescreened = false
+        func readAgain() async {
+            guard !rescreened, relay.endsWithoutCare, let rescreen else { return }
+            rescreened = true
+            relay.rescreened(await rescreen())
+        }
         relayed = nil
         defer { relayed = relay }
         current = (id, sessionId)
@@ -370,6 +379,10 @@ final class StreamingRelay {
                     default: continue
                     }
                 }
+                switch event {
+                case .done, .error: await readAgain()  // the closing message carries the card
+                default: break
+                }
                 let chunks = relay.consume(event, now: Date().timeIntervalSince1970)  // a transcript is kept first
                 if case .transcript(let heard) = event, divert?(heard) == true {
                     diverted = true
@@ -391,6 +404,7 @@ final class StreamingRelay {
             // A broken stream: StreamRelay.streamBroke below closes the turn for the Watch.
         }
         if !diverted {
+            if relay.isRunning { await readAgain() }  // Stop or a broken stream closes the turn here
             let now = Date().timeIntervalSince1970
             let closing = stopped ? relay.stoppedHere(now: now) : relay.streamBroke(now: now)
             for chunk in closing { toWatch(chunk) }

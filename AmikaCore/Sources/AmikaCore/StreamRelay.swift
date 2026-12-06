@@ -55,6 +55,16 @@ public struct StreamRelay: Sendable {
     /// The turn's one crisis verdict on this iPhone (PhoneModel.turnVerdict: the ML screen once loaded), read with the
     /// card on. With the switch on, its card is shown however the turn ends (`careNotice`).
     public var screened: CareNotice?
+    /// The turn's verdict read again as the turn ends with no care from the stream (a Stop, a broken stream, a
+    /// barge-in): one that came after the first wait gives its card too (the lead, fable-review-app round 7), and a
+    /// card already given is never taken back (TurnVerdicts.stronger).
+    public mutating func rescreened(_ later: CareNotice?) {
+        screened = TurnVerdicts.stronger(screened, later)
+    }
+
+    /// The turn ends with no care event from the stream: what `rescreened` is for.
+    public var endsWithoutCare: Bool { care == nil }
+
     /// The line Chat shows when he stopped her before she said anything and a card is due (a card sits beside a line).
     public static let stoppedLine = "Stopped before I answered."
     private var held: Data?
