@@ -21,7 +21,11 @@ import Testing
                       "Set my alarm, then I'll probably just lie awake worrying about the rent and Mom's tests",
                       "Set an alarm for 6 and tell me tomorrow won't be as bad as today",
                       "Turn off my gym alarm", "Turn off the alarm called school run",
-                      "Switch off my 6:30 wake-up alarm", "Cancel my medication reminder"])
+                      "Switch off my 6:30 wake-up alarm", "Cancel my medication reminder",
+                      // phone-hands round 5: what neither the hands nor the Mac can do (no Clock-app API) stays her mind's
+                      "Turn off the alarm in the Clock app", "Stop the alarm that's ringing", "Snooze my alarm",
+                      "Pause the timer", "Resume my timer", "Add five minutes to the timer",
+                      "Make my 7am alarm repeat every weekday"])
     func anAlarmAmongWorriesAndANamedAlarmOffAreNeverTheMacs(_ words: String) {
         #expect(MacNeed.of(words) == nil, "\(words)")
     }
