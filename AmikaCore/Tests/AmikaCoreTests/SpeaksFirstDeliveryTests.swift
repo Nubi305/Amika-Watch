@@ -323,7 +323,7 @@ struct SpeaksFirstEveryPathTests {
         let model = try read("AmikaPhone/Models/PhoneModel.swift")
         // The one screen of his words on the iPhone reports every reading, by the card's test and the screen's state.
         let screen = try #require(model.range(of: "let verdicts = TurnVerdicts {").map { String(model[$0.lowerBound...].prefix(600)) })
-        #expect(screen.contains("SpeaksFirstPhone.turnRead(SpeaksFirstReading.of(care, fullScreen: full))"))
+        #expect(screen.contains("let began = Date()") && screen.contains("SpeaksFirstPhone.turnRead(SpeaksFirstReading.of(care, fullScreen: full), at: began)"))
         #expect(screen.contains("status == .on"))
         #expect(!model.contains("turnEnded(flagged:"))  // no string compare of a kind: the card's own test
         // No second TurnVerdicts anywhere in the app: every verdict is this one's.

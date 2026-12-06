@@ -805,10 +805,11 @@ final class PhoneModel {
     /// lifts it only when the full screen (its model) made it, never the phrase backstop alone (AmikaCore
     /// SpeaksFirstReading). A screen that never ends reports nothing: the hold stays.
     let verdicts = TurnVerdicts { text in
+        let began = Date()  // crisis-reach: a reading is timed by its turn, not by when a late verdict came
         let screen = CrisisScreenChoice.screen(PhoneCrisisScreen.shared, cardEnabled: true)
         let care = await screen.screen(text)
         let full = (screen as? CrisisScreen)?.status == .on
-        await SpeaksFirstPhone.turnRead(SpeaksFirstReading.of(care, fullScreen: full))
+        await SpeaksFirstPhone.turnRead(SpeaksFirstReading.of(care, fullScreen: full), at: began)
         return care
     }
 }

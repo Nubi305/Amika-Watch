@@ -89,6 +89,25 @@ struct SpeaksFirstCheckInTests {
         #expect(decide(book.ledger, now: at(2026, 12, 7, 18, 5)).slots.isEmpty)
     }
 
+    @Test func aLateFlagIsTimedByItsTurnAndALaterTurnMeansTheyTalkedSince() {
+        // crisis-reach (b): the flagged turn began at 15:20; its verdict came late, after a later turn (15:21) was read.
+        var ledger = SpeaksFirstLedger()
+        ledger.turnEnded(.unread, at: at(2026, 12, 7, 15, 21))
+        ledger.turnEnded(.flagged, at: at(2026, 12, 7, 15, 20))  // reported now, timed by its own turn
+        #expect(ledger.careHold, "the hold still starts")
+        #expect(run(&ledger, now: at(2026, 12, 7, 15, 30)).slots.isEmpty, "they talked since: no check-in")
+        // A later turn read clear by the full screen, reported before the late flag: it lifts the hold.
+        var lifted = SpeaksFirstLedger()
+        lifted.turnEnded(.clear, at: at(2026, 12, 7, 15, 21))
+        lifted.turnEnded(.flagged, at: at(2026, 12, 7, 15, 20))
+        #expect(!lifted.careHold)
+        // A clear turn from before the flagged one lifts nothing.
+        var before = SpeaksFirstLedger()
+        before.turnEnded(.clear, at: at(2026, 12, 7, 15, 19))
+        before.turnEnded(.flagged, at: at(2026, 12, 7, 15, 20))
+        #expect(before.careHold)
+    }
+
     @Test func notWithHerLinesOffOrTheMacCounting() {
         var ledger = SpeaksFirstLedger()
         ledger.turnEnded(.flagged, at: at(2026, 12, 7, 15, 20))
