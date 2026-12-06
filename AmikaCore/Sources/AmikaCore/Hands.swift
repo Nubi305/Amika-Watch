@@ -417,7 +417,7 @@ extension Hands {
         case .listReminders:
             return HandsReply(text: HandsTimer.list(ledger.pending(.reminder, now: clock.now), clock: clock))
         case .cancelReminders:
-            return HandsTimer.cancel(text, kind: .reminder, pending: pending(.reminder), clock: clock, answering: among != nil)
+            return HandsTimer.cancel(text, kind: .reminder, pending: pending(.reminder), clock: clock, spoken: among)
         case .timer:
             return HandsTimer.timer(text, clock: clock, id: id)
         case .listTimers:
@@ -427,11 +427,11 @@ extension Hands {
             let alarms = ledger.pending(.alarm, now: clock.now)
             return HandsReply(text: alarms.isEmpty ? HandsLine.noAlarms : HandsTimer.list(alarms, clock: clock))
         case .cancelTimer:
-            return HandsTimer.cancel(text, kind: .timer, pending: pending(.timer), clock: clock, answering: among != nil)
+            return HandsTimer.cancel(text, kind: .timer, pending: pending(.timer), clock: clock, spoken: among)
         case .alarm:
             return HandsTimer.alarm(text, clock: clock, id: id)
         case .cancelAlarm:
-            return HandsTimer.cancel(text, kind: .alarm, pending: pending(.alarm), clock: clock, answering: among != nil)
+            return HandsTimer.cancel(text, kind: .alarm, pending: pending(.alarm), clock: clock, spoken: among)
         case .calendar:
             return HandsCalendar.reply(source: calendar, clock: clock)
         }

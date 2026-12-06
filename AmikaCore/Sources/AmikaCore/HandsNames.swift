@@ -101,40 +101,72 @@ enum HandsNames {
         }
     }
 
-    /// His answer to "Which one should I cancel?": the cancel it asks for, or nil (never mind, or anything else).
+    /// The order an answer to "Which one should I cancel?" becomes when it is not a selection but speaks of what she
+    /// listed (round 20-a): HandsTimer.cancel cancels nothing and asks again.
+    static let askAgain = "ask which one again"
+
+    /// Words that keep, leave or except one rather than pick it: "keep the Thursday one", "not the first one", "all
+    /// except the run one", "leave the gym one", "the other one". A closed list (D-431).
+    static let keeping = HandsPattern(#"\b(?:keep|keeping|leave|leaving|except|excepting|but|not|no|nope|don'?t|do not|instead|other|others|apart|besides|save|saving|spare|without|excluding|exclude|skip|rather|nor|neither|never)\b|n'?t\b"#)
+    /// Words that point at one of what she listed: an ordinal, a day, a time, both, all, "one".
+    static let pointing = HandsPattern(#"\b(?:one|ones|first|second|third|fourth|fifth|last|both|all|everything|them|it|sunday|monday|tuesday|wednesday|thursday|friday|saturday|tomorrow|today|tonight|noon|midnight|alarms?|timers?|reminders?)\b|\d"#)
+
+    /// On the answer turn: his words keep, leave or except one and point at one (round 20-a): not a selection.
+    static func notASelection(_ text: String) -> Bool {
+        let flat = text.lowercased().replacingOccurrences(of: "\u{2019}", with: "'")
+        return keeping.matches(flat) && pointing.matches(flat)
+    }
+
+    /// Outside the answer turn: a cancel that keeps some ("cancel all my alarms except the Thursday one", "cancel the
+    /// alarms but leave the gym one"). She cancels nothing and asks which (round 20-a).
+    static let keepsSomePattern = HandsPattern(#"\b(?:except|excepting|apart from|other than|besides|excluding|but (?:not|keep|leave|the|my)|keep|leave|leaving|save|spare|not (?:the|my)|don'?t (?:cancel|delete|touch|turn)|instead)\b"#)
+    static func keepsSome(_ text: String) -> Bool { keepsSomePattern.matches(text.lowercased().replacingOccurrences(of: "\u{2019}", with: "'")) }
+
+    /// His answer to "Which one should I cancel?" (round 20-a, D-431): a selection only when the whole answer is
+    /// [a lead-in from a closed list] selector [a tail from a closed list]; the selector is both / all / an ordinal /
+    /// a day / a time / a name (the name is matched only against what she listed, HandsTimer.cancel). No catch-all.
+    /// An answer that keeps, leaves or excepts one, or that points at one but is not a selection: `askAgain`.
+    /// "never mind" and anything else: nil (she cancels nothing; the slot empties).
     static func which(_ said: String, kind: HandsBooking.Kind) -> String? {
         var flat = said.replacingOccurrences(of: "\u{2019}", with: "'").lowercased()
             .trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
-        flat = flat.replacingOccurrences(of: #"^(?:(?:um|uh|ok|okay|so|oh|hmm|well|er|just)\W+)+"#, with: "", options: .regularExpression)
-        flat = flat.replacingOccurrences(of: #"\W+(?:please|thanks|thank you)$"#, with: "", options: .regularExpression)
+        flat = flat.replacingOccurrences(of: #"[,;!?]"#, with: " ", options: .regularExpression)
+            .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression).trimmingCharacters(in: .whitespaces)
         let noun = kind.rawValue
-        // "both" stays "both": two of what she listed, or she asks again (HandsTimer.cancel, round 18-a).
-        if flat.range(of: #"^(?:cancel )?(?:both|both of them|both (?:the |my )?\w+s)$"#, options: .regularExpression) != nil {
-            return "cancel both my \(noun)s"
+        if flat.range(of: #"^(?:(?:oh |um |uh |ok |okay )*(?:never ?mind|forget it|nothing|none|neither|neither of them|no thanks|nevermind))(?: thanks| thank you)?$"#,
+                      options: .regularExpression) != nil { return nil }
+        if notASelection(flat) { return askAgain }
+        // Lead-ins and tails: closed lists.
+        let fillers = #"^(?:(?:um|uh|ok|okay|so|oh|hmm|well|er|yes|yeah|yep|right)\s+)+"#
+        let leadIns = #"^(?:(?:cancel|delete|remove|turn off|switch off|scrap|drop|just|only)\s+)*(?:the\s+|my\s+|that\s+)?"#
+        let tails = #"(?:\s+(?:please|thanks|thank you|thx))+$"#
+        flat = flat.replacingOccurrences(of: fillers, with: "", options: .regularExpression)
+            .replacingOccurrences(of: tails, with: "", options: .regularExpression)
+        let body = flat.replacingOccurrences(of: leadIns, with: "", options: .regularExpression)
+        let both = #"^both(?: of them| (?:the |my )?\#(noun)s)?$"#
+        let all = #"^(?:all(?: of them| (?:the |my )?\#(noun)s)?|everything|the lot|them all|all of it)$"#
+        if body.range(of: both, options: .regularExpression) != nil { return "cancel both my \(noun)s" }
+        if body.range(of: all, options: .regularExpression) != nil { return "cancel all my \(noun)s" }
+        // "<selector>", "<selector> one", "<selector> <noun>", "one (at|for|on|called) <selector>".
+        var core = body
+        var tailed = false
+        if let r = core.range(of: #"\s+(?:one|\#(noun))$"#, options: .regularExpression) { core.removeSubrange(r); tailed = true }
+        var called = false
+        if let r = core.range(of: #"^one (?:at|for|on|called|named)\s+"#, options: .regularExpression) {
+            called = core[r].contains("call") || core[r].contains("named")
+            core.removeSubrange(r); tailed = true
         }
-        if flat.range(of: #"^(?:all|everything|the lot|all of them|all (?:the |my )?\w+s|cancel (?:them all|all of them))$"#,
+        if core.range(of: #"^(?:first|second|third|fourth|fifth|last)$"#, options: .regularExpression) != nil {
+            return "cancel the \(core) \(noun)"
+        }
+        if core.range(of: #"^(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday|tomorrow|today|tonight)(?:'s)?$"#,
                       options: .regularExpression) != nil {
-            return "cancel all my \(noun)s"
+            return "cancel the \(core) \(noun)"
         }
-        if let r = flat.range(of: #"^(?:the )?(?:first|second|third|fourth|fifth|last)(?: one)?$"#, options: .regularExpression) {
-            let word = String(flat[r]).replacingOccurrences(of: #"^(?:the )|(?: one)$"#, with: "", options: .regularExpression)
-            return "cancel the \(word) \(noun)"
+        if core.range(of: #"^(?:\d{1,2}(?::\d{2})?\s*(?:[ap]\.?m\.?)?|noon|midnight)$"#, options: .regularExpression) != nil {
+            return "cancel the \(noun) at \(core)"
         }
-        if let r = flat.range(of: #"^(?:the |that |my )?one (?:at|for|on|from|about|to|called) (.{1,30})$"#, options: .regularExpression) {
-            let rest = String(flat[r]).replacingOccurrences(of: #"^(?:the |that |my )?one "#, with: "", options: .regularExpression)
-            return "cancel the \(noun) \(rest)"
-        }
-        if let r = flat.range(of: #"^(?:the |that |my )?(.{1,30}?) one$"#, options: .regularExpression) {
-            let what = String(flat[r]).replacingOccurrences(of: #"^(?:the |that |my )?"#, with: "", options: .regularExpression)
-                .replacingOccurrences(of: #" one$"#, with: "", options: .regularExpression)
-            guard !["which", "this", "that", "neither", "either", "no", "any"].contains(what) else { return nil }
-            return "cancel the \(what) \(noun)"
-        }
-        if flat.range(of: #"^(?:the |my )?(?:\d{1,2}(?::\d{2})?\s*(?:[ap]\.?m\.?)?|(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday|tomorrow|today|tonight)(?:'s)?)$"#,
-                      options: .regularExpression) != nil {
-            let what = flat.replacingOccurrences(of: #"^(?:the |my )"#, with: "", options: .regularExpression)
-            return "cancel the \(what) \(noun)"
-        }
-        return nil
+        if (tailed || called), let name = isName(core) { return "cancel the \(name) \(noun)" }
+        return pointing.matches(flat) ? askAgain : nil
     }
 }

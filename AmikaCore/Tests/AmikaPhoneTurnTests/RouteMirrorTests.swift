@@ -163,7 +163,7 @@ import Testing
         #expect(brain.contains("MacNeed.of($0, afterMail: mailTurns.afterMail(now: Date().timeIntervalSince1970))"))
         #expect(brain.contains("mailTurns.saw(need(text), at: Date().timeIntervalSince1970)"))
         let hands = try Self.body(of: "line", in: Self.source("AmikaPhone/Services/PhoneHands.swift"))
-        let handSteps = ["guard let (intent, said) = slot.turn(text, now: Date()) else { return nil }",
+        let handSteps = ["guard let (intent, said, among) = slot.turn(text, now: Date()) else { return nil }",
                          "guard Hands.onPhone(choice, macAway: macAway) else { slot.forget(); return nil }",
                          "Hands.reply(to: said, intent: intent, clock: HandsClock(now: Date(), timeZone: .current), ledger: ledger,",
                          "guard var reply = decide() else { slot.forget(); return nil }"]
@@ -177,7 +177,8 @@ import Testing
         let mirror = try Self.source("AmikaCore/Sources/AmikaPhoneTurnKit/RouteMirror.swift")
         for call in ["slot.began()", "MacNeed.of(text, afterMail: mailTurns.afterMail(now: t))", "TurnAnswerer.decide(",
                      "mailTurns.saw(need, at: t)", "slot.turn(text, now: now)", "Hands.onPhone(answerer.choice, macAway: macAway)",
-                     "Hands.reply(to: said, intent: intent", "PhoneTurnRoute.of(answerer, handsLine: handsLine"] {
+                     "Hands.reply(to: said, intent: intent", "PhoneTurnRoute.of(answerer, handsLine: handsLine",
+                     "id: \"hands-\\(Int(t * 1000))\", among: among)", "slot.askedWhich(kind, among: reply.listed, now: now)"] {
             #expect(mirror.contains(call), "\(call)")
         }
     }

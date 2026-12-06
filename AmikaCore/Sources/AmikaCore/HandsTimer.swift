@@ -188,28 +188,43 @@ public enum HandsTimer {
     /// Cancel: all of them when he says so (or names them in the plural); else the ones he names by time, day, name or
     /// part of the day (round 6) — those or none, never another because it is the only one; else the only one; else the
     /// one whose words he names ("cancel the reminder to call mom"); else she lists them and asks which.
-    /// `answering`: his answer to "Which one should I cancel?"; `pending` is then only what she listed, in her order
-    /// (Hands.reply's `among`), and nothing outside it is ever cancelled (round 18-a).
+    /// `spoken`: on his answer to "Which one should I cancel?", the ids she listed, in the order she said them;
+    /// `pending` is then only those still set, in that order, and nothing outside them is ever cancelled (round 18-a).
+    /// On that turn her lines speak of the ones she named only (round 20-b), an ordinal counts in the order she spoke
+    /// (20-c), and an answer that is not a selection (keep / leave / except / not ..., HandsNames.askAgain) cancels
+    /// nothing: she asks again (20-a).
     static func cancel(_ said: String, kind: HandsBooking.Kind, pending: [HandsBooking], clock: HandsClock,
-                       answering: Bool = false) -> HandsReply {
+                       spoken: [String]? = nil) -> HandsReply {
+        let answering = spoken != nil
         guard !pending.isEmpty else {
             return HandsReply(text: answering ? "Those are gone already, so I cancelled nothing." : none(kind))
         }
         let text = HandsNames.spelledBeforeNoun(said.replacingOccurrences(of: "\u{2019}", with: "'"))
         if asksAbout(text) && !Hands.cancel.matches(text) { return HandsReply(text: list(pending, clock: clock)) }
-        if answering {
-            // "both" is two: with another number listed she asks again and cancels nothing.
-            if HandsPattern(#"\bboth\b"#).matches(text) && pending.count != 2 {
-                return askWhich(pending, kind: kind, clock: clock, lead: "I listed \(pending.count), not two")
+        if let spoken {
+            if text == HandsNames.askAgain || HandsNames.notASelection(text) {
+                return askWhich(pending, kind: kind, clock: clock, lead: "I cancelled nothing. \(namedLead(pending.count))")
             }
-            // "the first one", "the second one", "the last one": in the order she said them.
+            // "both" is two of what she said: with another number she asks again and cancels nothing.
+            if HandsPattern(#"\bboth\b"#).matches(text) && spoken.count != 2 {
+                return askWhich(pending, kind: kind, clock: clock, lead: "I named \(spoken.count), not two, so I cancelled nothing. \(namedLead(pending.count))")
+            }
+            // "the first one", "the second one", "the last one": in the order she said them, even if one has gone off.
             if let m = HandsPattern(#"\b(first|second|third|fourth|fifth|last)\b"#).search(text), let word = m.group(1)?.lowercased() {
-                let index = word == "last" ? pending.count - 1 : ["first", "second", "third", "fourth", "fifth"].firstIndex(of: word) ?? -1
-                guard pending.indices.contains(index) else {
-                    return askWhich(pending, kind: kind, clock: clock, lead: "I listed only \(pending.count)")
+                let index = word == "last" ? spoken.count - 1 : ["first", "second", "third", "fourth", "fifth"].firstIndex(of: word) ?? -1
+                guard spoken.indices.contains(index) else {
+                    return askWhich(pending, kind: kind, clock: clock, lead: "I named only \(spoken.count), so I cancelled nothing. \(namedLead(pending.count))")
                 }
-                return cancelled([pending[index]], kind: kind, clock: clock)
+                guard let b = pending.first(where: { $0.id == spoken[index] }) else {
+                    let gone = kind == .timer ? "has finished" : "has gone off"
+                    return askWhich(pending, kind: kind, clock: clock,
+                                    lead: "The \(word) one I named \(gone) already, so I cancelled nothing. \(namedLead(pending.count, still: true))")
+                }
+                return cancelled([b], kind: kind, clock: clock, among: pending, sayWhich: true)
             }
+        } else if HandsNames.keepsSome(text) {
+            // "cancel all my alarms except the Thursday one": she does not guess which to keep (round 20-a).
+            return askWhich(pending, kind: kind, clock: clock, lead: "I cancelled nothing. You have \(pending.count) \(noun(kind, pending.count))")
         }
         let plural = HandsPattern(#"\b\#(kind.rawValue)s\b"#).matches(text)
         if all.matches(text) || plural { return cancelled(pending, kind: kind, clock: clock) }
@@ -255,18 +270,22 @@ public enum HandsTimer {
         let listed = "You have \(pending.count) \(noun(kind, pending.count)): \(joined(pending.map { item($0, clock: clock) }))."
         if !named.isEmpty {
             if chosen.isEmpty {
+                if answering {
+                    return askWhich(pending, kind: kind, clock: clock,
+                                    lead: "That's not one I named, so I cancelled nothing. \(namedLead(pending.count))")
+                }
                 let what = named.filter { !$0.hasPrefix("at ") && !$0.hasPrefix("on ") && $0 != "today" && $0 != "tomorrow" }
                 let when = named.filter { $0.hasPrefix("at ") || $0.hasPrefix("on ") || $0 == "today" || $0 == "tomorrow" }
                 let thing = (what + [kind.rawValue]).joined(separator: " ")
                 return HandsReply(text: "You have no \(([thing] + when).joined(separator: " ")). " + listed)
             }
-            if chosen.count == 1 { return cancelled(chosen, kind: kind, clock: clock) }
+            if chosen.count == 1 { return cancelled(chosen, kind: kind, clock: clock, among: pending) }
             return askWhich(chosen, kind: kind, clock: clock, lead: "You have \(chosen.count) \(noun(kind, chosen.count)) like that")
         }
         if pending.count == 1 { return cancelled(pending, kind: kind, clock: clock) }
         let asked = HandsReminder.askedFor(text).lowercased()
         let matches = asked == HandsReminder.defaultText ? [] : pending.filter { $0.text.lowercased().contains(asked) || asked.contains($0.text.lowercased()) }
-        if matches.count == 1 { return cancelled(matches, kind: kind, clock: clock) }
+        if matches.count == 1 { return cancelled(matches, kind: kind, clock: clock, among: pending) }
         return askWhich(pending, kind: kind, clock: clock, lead: "You have \(pending.count) \(noun(kind, pending.count))")
     }
 
@@ -278,13 +297,24 @@ public enum HandsTimer {
                           asksWhich: kind, listed: shown.map(\.id))
     }
 
-    static func cancelled(_ chosen: [HandsBooking], kind: HandsBooking.Kind, clock: HandsClock) -> HandsReply {
+    /// "The 2 I named" (or "The one I named"; `still`: "Still set from the ones I named"), before her list.
+    static func namedLead(_ n: Int, still: Bool = false) -> String {
+        still ? (n == 1 ? "This one is still set" : "These \(n) are still set") : (n == 1 ? "The one I named" : "The \(n) I named")
+    }
+
+    /// `among`: the others he could have meant; when one of them has the same name, her line also says the time
+    /// (round 20-c), so he knows which went; `sayWhich` (an answer by ordinal) always says it.
+    static func cancelled(_ chosen: [HandsBooking], kind: HandsBooking.Kind, clock: HandsClock, among: [HandsBooking] = [],
+                          sayWhich: Bool = false) -> HandsReply {
         let line: String
         if chosen.count == 1 {
             let at = Date(timeIntervalSince1970: chosen[0].fireAt)
             switch kind {
             case .reminder: line = "Okay. I cancelled your reminder \(spokenWhen(at, clock: clock))."
-            case .timer: line = "Okay. I cancelled your \(chosen[0].name.map { "\($0) " } ?? "")timer."
+            case .timer:
+                let twin = sayWhich || among.contains { $0.id != chosen[0].id && $0.name?.lowercased() == chosen[0].name?.lowercased() }
+                let left = twin ? " with \(item(HandsBooking(id: "", kind: .timer, fireAt: chosen[0].fireAt, text: ""), clock: clock))" : ""
+                line = "Okay. I cancelled your \(chosen[0].name.map { "\($0) " } ?? "")timer\(left)."
             case .alarm: line = "Okay. I cancelled your \(chosen[0].name.map { "\($0) " } ?? "")alarm \(spokenWhen(at, clock: clock))."
             }
         } else {

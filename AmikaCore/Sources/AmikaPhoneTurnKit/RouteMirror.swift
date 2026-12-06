@@ -65,11 +65,11 @@ public struct RouteMirror: Sendable, Equatable {
         var actions: [String] = []
         var handsLine: String?
         // PhoneHands.line: the slot, then whether the hands are the iPhone's this turn, then their reply.
-        if let (intent, said) = slot.turn(text, now: now) {
+        if let (intent, said, among) = slot.turn(text, now: now) {
             if Hands.onPhone(answerer.choice, macAway: macAway) {
                 let clock = HandsClock(now: now, timeZone: TimeZone(identifier: "UTC")!)
                 if let reply = Hands.reply(to: said, intent: intent, clock: clock, ledger: ledger, calendar: nil,
-                                           id: "hands-\(Int(t * 1000))") {
+                                           id: "hands-\(Int(t * 1000))", among: among) {
                     for action in reply.actions {
                         switch action {
                         case .book(let booking):
@@ -85,6 +85,8 @@ public struct RouteMirror: Sendable, Equatable {
                         }
                     }
                     handsLine = reply.text
+                    // "Which one should I cancel?": his next turn may answer it, within what she listed (PhoneHands).
+                    if let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: now) }
                 } else {
                     slot.forget()
                 }
