@@ -161,7 +161,7 @@ public enum HandsReminder {
     /// tonight, it was so bad" (a time is the object, not the when), "remind me that it gets better" are talk. Judged
     /// with the Bridge on one set (Fixtures/hands_talk_sets.json).
     public static func asks(_ text: String) -> Bool {
-        let flat = text.replacingOccurrences(of: "\u{2019}", with: "'")
+        let flat = MemoryRules.straight(text)
         let parts = Hands.clauses(flat)
         for (i, clause) in parts.enumerated() {
             guard let c = Hands.orderClause(clause) else { continue }
@@ -183,7 +183,7 @@ public enum HandsReminder {
         let timeWord = #"(?:at|in|on|by|for|this|next|tomorrow|tonight|today|morning|afternoon|evening|noon|midnight|midday|sometime|later|please|week|an?|hours?|hrs?|minutes?|mins?|half|monday|tuesday|wednesday|thursday|friday|saturday|sunday|a\.?m\.?|p\.?m\.?|o'?clock|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|thirteen|fourteen|sixteen|seventeen|eighteen|nineteen|(?:twenty|thirty|forty|fifty)-(?:one|two|three|four|five|six|seven|eight|nine)|quarter|past|oh|\d[\w:.]*)"#
         let order = #"\b(?:remind(?:ing)? me|set (?:a|an|me a) reminder|reminder)"#
         // Where a spelled-out time ends: "at nine tonight", "for seven.", "by eight to call"; not "for one thing".
-        let timeEnds = #"(?=\s*(?:$|[,.;!?]|a\.?m\b|p\.?m\b|o'?clock\b|tonight\b|tomorrow\b|today\b|this\b|in the\b|on\b|to\b|and\b|please\b|then\b|sharp\b|remind\b|wake\b))"#
+        let timeEnds = #"(?=\s*(?:$|[,.;!?]|a\.?m\b|p\.?m\b|o'?clock\b|tonight\b|tomorrow\b|today\b|this\b|in the\b|on\b|to\b|and\b|please\b|then\b|sharp\b|remind\b|wake\b|every\b|each\b|daily\b|for\b))"#
         let hourWord = "(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve"
         // What is booked is a thing, not a time: "remind me about tonight" is not "remind me tonight about ...".
         let thing = #"\s+(?!(?:tomorrow|tonight|today|yesterday|noon|midnight|midday|last|next|this\s+(?:morning|afternoon|evening|week|weekend))\b)\w"#  // "about Sunday dinner" is a thing

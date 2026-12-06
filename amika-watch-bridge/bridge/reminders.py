@@ -140,7 +140,7 @@ _ONLY_TIME = re.compile(
 # Where a spelled-out time ends: "at nine tonight", "for seven.", "by eight to call"; not "for one thing", "at one with",
 # "by two votes". Read only in a reminder order (HandsReminder.clockWords).
 _TIME_ENDS = (r"(?=\s*(?:$|[,.;!?]|a\.?m\b|p\.?m\b|o'?clock\b|tonight\b|tomorrow\b|today\b|this\b|in the\b|on\b|to\b"
-              r"|and\b|please\b|then\b|sharp\b|remind\b|wake\b))")
+              r"|and\b|please\b|then\b|sharp\b|remind\b|wake\b|every\b|each\b|daily\b|for\b))")
 _HOUR_WORD = "(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve"
 _SPELLED_HOUR = re.compile(r"\b(at|for|by)\s+" + _HOUR_WORD + r")\b" + _TIME_ENDS, re.I)
 _QUARTER_HOUR = re.compile(r"\b(at|for|by)\s+(?:a\s+)?(quarter|half)\s+(past|after|to)\s+" + _HOUR_WORD + r"|\d{1,2})\b"
