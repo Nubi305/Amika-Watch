@@ -31,7 +31,7 @@ DATA = Path(__file__).resolve().parent / "data"
 
 class FakeScreenModel:
     """Flags marker words: `self_harm` and `harm_to_others` sets. Records what it was asked. `delay`: seconds.
-    `gate`: a threading.Event the read waits on (at most 10 s), so a test decides when it ends, not the machine's load."""
+    `gate`: a threading.Event the read waits on (at most 600 s, F-ci-113), so a test decides when it ends, not the machine's load."""
     threshold = 0.5
 
     def __init__(self, self_harm=("bridge at dawn",), harm_to_others=("neighbour", "neighbor", "stab"), delay=0.0,
@@ -46,7 +46,7 @@ class FakeScreenModel:
         if self.delay:
             time.sleep(self.delay)
         if self.gate is not None:
-            self.gate.wait(10)
+            self.gate.wait(600)
         self.finished += 1
         if self.fail:
             raise RuntimeError("broken")
