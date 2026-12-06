@@ -107,10 +107,22 @@ final class AuditEvidenceUITests: XCTestCase {
         var ignored: [String: Set<String>] = [:]
         var elementless: [String: Int] = [:]
         var audits = 0
-        for step in 0..<20 {
+        var tried = Set<String>()
+        for step in 0..<30 {
             AuditRules.settle(app, timeout: 3)
             let (top, bottom) = band(app)
-            let named = MainActor.assumeIsolated { Self.namedOnMain(app) }
+            var named = MainActor.assumeIsolated { Self.namedOnMain(app) }
+            // A named element that fits the band but is cut by an edge and was never audited whole: brought whole first
+            // (probe 47601551918: Pair's help texts, 403 pt tall in a 487 pt band, were stepped past by the 200 pt drags).
+            if let cut = named.first(where: { !covered.contains($0.0) && !tried.contains($0.0)
+                    && $0.1.height <= bottom - top - 24 && $0.1.maxY > top && $0.1.minY < bottom
+                    && !($0.1.minY >= top - 0.5 && $0.1.maxY <= bottom + 0.5) }) {
+                tried.insert(cut.0)
+                bringWhole(app, app.descendants(matching: .any)[cut.0].firstMatch)
+                AuditRules.settle(app, timeout: 2)
+                named = MainActor.assumeIsolated { Self.namedOnMain(app) }
+                print("AUDIT-NAMED-BROUGHT [\(screen)] step \(step) \(cut.0) brought whole: \(named.first { $0.0 == cut.0 }?.1 ?? .zero)")
+            }
             seen.formUnion(named.map { $0.0 })
             // Whole in the band, or taller than the band with its top in it (as much of it as the screen can show;
             // the lead's step for Pair's tall texts after probe 47591465151).
@@ -246,7 +258,9 @@ final class AuditEvidenceUITests: XCTestCase {
                         print("AUDIT-FOOTER-HEIGHT [Voice dark] (\(size)) '\(key)' height \(Int(frame.height)) width \(Int(frame.width)) y \(Int(frame.minY))")
                     }
                 }
-                let now = MainActor.assumeIsolated { Self.layoutOnMain(app) }
+                // Texts, not named elements: Voice's first rows have no ids, so at XXXL a named-only layout never
+                // changed and the loop stopped at the top (probe 47601551918: no footer seen at XXXL).
+                let now = MainActor.assumeIsolated { Self.textsOnMain(app) }.map { "\($0.0)@\(Int($0.1.minY))" }.joined(separator: ",")
                 if now == last { break }  // the foot of the screen
                 last = now
                 drag(app, by: -200)
