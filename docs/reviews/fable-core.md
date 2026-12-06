@@ -1161,3 +1161,13 @@ is the lead's trade to accept or not; lower-case typing is the common one (4 + 3
 - The learn call's straightening (`about_him.py`, `MemoryLearnAboutHim.swift`) and `BrainWords` beyond the suites.
 - The 53,462-string corpus, the eval replay and the judge were not re-run.
 - An old store with curly keys opened by the new code.
+
+### Round 16, correction to item 2 (after parity-guard's measurement)
+
+parity-guard measured an old store read by the new code: "I’ve got my driving test on Friday." said before and
+after the update gives two life facts and two open threads; 72 of its 292 marked corpus strings change their `life:`
+key. That makes my "Forget that is not broken" too kind. `forgetThread` deletes the last thread's key
+(`MemoryStore.swift:883-939`), so with a duplicate it removes the new copy and the copy under the old key stays,
+words and open thread: forgotten words left in her memory, and she may ask about them. Reach: only a store written
+before cc219285, a sentence with a mark, said again after the update, then forgotten. Not run by me. A one-time
+re-key on open (parity-guard's offer) closes it; raised from low to medium.
