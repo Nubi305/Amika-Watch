@@ -92,4 +92,39 @@ struct HandsRound30bTests {
         #expect(callers.count == 2, "\(callers)")  // HandsTimer.cancelled (one only) and HandsAfter.reply(confirmed:)
         #expect(callers.contains { $0.hasPrefix("HandsAfter.swift: return HandsTimer.cancelNow(still") })
     }
+
+    // 33-9: PhoneHands.act tried the bookings in order and stopped at the first refused one; her line said nothing set.
+
+    /// One booking refused alone keeps its own line, word for word.
+    @Test func oneRefusedAloneKeepsItsLine() {
+        let a = alarm("a", 1, 7)
+        #expect(HandsLine.acted([(a, .refused)], cancelRefused: [], cancelledToo: 0, ifNotAllowed: nil, clock: tue) == HandsLine.notBooked)
+        #expect(HandsLine.acted([(a, .unconfirmed)], cancelRefused: [], cancelledToo: 0, ifNotAllowed: nil, clock: tue) == HandsLine.notConfirmed)
+        #expect(HandsLine.acted([(a, .notAllowed)], cancelRefused: [], cancelledToo: 0, ifNotAllowed: HandsLine.alarmNotAllowed, clock: tue) == HandsLine.alarmNotAllowed)
+        #expect(HandsLine.acted([(a, .booked)], cancelRefused: [], cancelledToo: 0, ifNotAllowed: nil, clock: tue) == nil)
+        #expect(HandsLine.acted([], cancelRefused: [], cancelledToo: 2, ifNotAllowed: nil, clock: tue) == nil)
+    }
+
+    /// Several: she names which are set and which are not, and why.
+    @Test func severalSayWhichCameBack() {
+        let a = alarm("a", 1, 7), b = alarm("b", 2, 8), c = alarm("c", 3, 9, name: "gym")
+        let line = HandsLine.acted([(a, .booked), (b, .refused), (c, .booked)], cancelRefused: [], cancelledToo: 0, ifNotAllowed: nil, clock: tue)
+        #expect(line == "I set 2: tomorrow at 7am; gym on Friday at 9am. I couldn't set this one: on Thursday at 8am: your iPhone didn't take it, so it isn't set. Please try again.")
+        let none = HandsLine.acted([(a, .unconfirmed), (b, .unconfirmed)], cancelRefused: [], cancelledToo: 0, ifNotAllowed: nil, clock: tue)
+        #expect(none == "I couldn't set these 2: tomorrow at 7am; on Thursday at 8am: your iPhone didn't confirm them in time, so they aren't set. Please try again.")
+        let mixed = HandsLine.acted([(a, .notAllowed), (b, .booked)], cancelRefused: [c], cancelledToo: 1, ifNotAllowed: nil, clock: tue)
+        #expect(mixed?.hasPrefix("I set one: on Thursday at 8am. I couldn't set this one: tomorrow at 7am: alarms are off for Amika.") == true, "\(mixed ?? "")")
+        #expect(mixed?.hasSuffix(HandsLine.notCancelled([c], cancelledToo: 1)) == true)
+    }
+
+    /// The app tries each: no return inside act's loop.
+    @Test func actTriesEach() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let s = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Services/PhoneHands.swift"), encoding: .utf8)
+        let start = try #require(s.range(of: "private func act(_ reply: HandsReply) async -> String? {"))
+        let end = try #require(s.range(of: "return HandsLine.acted(tried, cancelRefused: refusedCancels, cancelledToo: cancelledNow.count,", range: start.upperBound..<s.endIndex))
+        let body = s[start.upperBound..<end.lowerBound]
+        #expect(!body.contains("return "), "\(body)")
+        #expect(body.contains("tried.append((booking, result))"))
+    }
 }

@@ -91,26 +91,27 @@ final class PhoneHands {
     private func act(_ reply: HandsReply) async -> String? {
         var booked: [HandsBooking] = []
         var cancelledNow: [HandsBooking] = []
+        var tried: [(HandsBooking, HandsBookResult)] = []
+        var refusedCancels: [HandsBooking] = []
         defer { after.after(reply, booked: booked, cancelled: cancelledNow, now: Date()) }
+        // Round 30b (33-9): every action is tried, a refused one does not stop the rest; her line says which went.
         for action in reply.actions {
             switch action {
             case .book(let booking):
-                switch await book(booking) {
-                case .booked: booked.append(booking)
-                case .notAllowed: return reply.ifBookingFails ?? HandsLine.notAllowed
-                case .refused: return HandsLine.notBooked
-                case .unconfirmed: return HandsLine.notConfirmed
-                }
+                let result = await book(booking)
+                tried.append((booking, result))
+                if result == .booked { booked.append(booking) }
             case .cancel(let bookings):
                 // Round 28: "cancelled" only for what the system cancelled; the rest stays set and in her list.
                 let refused = await cancel(bookings)
                 cancelledNow += bookings.filter { b in !refused.contains { $0.id == b.id } }
-                if !refused.isEmpty { return HandsLine.notCancelled(refused, cancelledToo: bookings.count - refused.count) }
+                refusedCancels += refused
             case .askCalendar:
                 break
             }
         }
-        return nil
+        return HandsLine.acted(tried, cancelRefused: refusedCancels, cancelledToo: cancelledNow.count,
+                               ifNotAllowed: reply.ifBookingFails, clock: HandsClock(now: Date(), timeZone: .current))
     }
 
     /// Round 29 (talk-flow): something of the hands waits for his next words: "Which one should I cancel?", the
@@ -132,7 +133,7 @@ final class PhoneHands {
         return await act(reply) ?? reply.text
     }
 
-    enum Booked { case booked, notAllowed, refused, unconfirmed }
+    typealias Booked = HandsBookResult  // round 30b: AmikaCore's, for HandsLine.acted
 
     /// .booked once it is booked: never her "Okay" for something that will not ring.
     private func book(_ booking: HandsBooking) async -> Booked {

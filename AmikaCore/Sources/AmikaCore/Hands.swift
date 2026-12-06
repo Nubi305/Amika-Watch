@@ -452,6 +452,9 @@ public struct HandsReply: Sendable, Equatable {
     }
 }
 
+/// Round 30b (33-9): what the system said to one booking (PhoneHands.book).
+public enum HandsBookResult: Equatable, Sendable { case booked, notAllowed, refused, unconfirmed }
+
 public enum HandsLine {
     public static let notAllowed = "I couldn't set that: notifications are off for Amika. You can turn them on in the Settings app."
     public static let alarmNotAllowed = "I couldn't set that alarm: alarms are off for Amika. You can turn them on in the Settings app."
@@ -472,6 +475,44 @@ public enum HandsLine {
         let n = bookings.count
         if kinds.count > 1 { return "timers and alarms" }
         return (kinds.first ?? .alarm) == .timer ? (n == 1 ? "timer" : "timers") : (n == 1 ? "alarm" : "alarms")
+    }
+
+    /// Round 30b (33-9): her line once every action of a reply was tried (PhoneHands.act no longer stops at the first
+    /// refused booking). nil when all went through. One booking refused alone keeps its own line; otherwise she says
+    /// which are set and which are not, and why, and what of a cancel iOS refused.
+    public static func acted(_ tried: [(HandsBooking, HandsBookResult)], cancelRefused: [HandsBooking], cancelledToo: Int,
+                             ifNotAllowed: String?, clock: HandsClock) -> String? {
+        let failed = tried.filter { $0.1 != .booked }
+        if failed.isEmpty && cancelRefused.isEmpty { return nil }
+        if tried.count == 1, cancelRefused.isEmpty, let (_, result) = failed.first {
+            switch result {
+            case .notAllowed: return ifNotAllowed ?? notAllowed
+            case .refused: return notBooked
+            case .unconfirmed: return notConfirmed
+            case .booked: return nil
+            }
+        }
+        var said: [String] = []
+        let set = tried.filter { $0.1 == .booked }.map(\.0)
+        if !set.isEmpty { said.append("I set \(set.count == 1 ? "one" : "\(set.count)"): \(HandsTimer.joined(set.map { HandsTimer.item($0, clock: clock) })).") }
+        for why in [HandsBookResult.notAllowed, .refused, .unconfirmed] {
+            let these = failed.filter { $0.1 == why }.map(\.0)
+            guard !these.isEmpty else { continue }
+            let one = these.count == 1
+            let it = one ? "it" : "them", isnt = one ? "it isn't" : "they aren't"
+            let reason: String
+            switch why {
+            case .notAllowed:
+                let off = these.allSatisfy { $0.kind == .alarm } ? "alarms are off for Amika" : "notifications are off for Amika"
+                reason = "\(off). You can turn them on in the Settings app."
+            case .refused: reason = "your iPhone didn't take \(it), so \(isnt) set. Please try again."
+            case .unconfirmed: reason = "your iPhone didn't confirm \(it) in time, so \(isnt) set. Please try again."
+            case .booked: continue
+            }
+            said.append("I couldn't set \(one ? "this one" : "these \(these.count)"): \(HandsTimer.joined(these.map { HandsTimer.item($0, clock: clock) })): \(reason)")
+        }
+        if !cancelRefused.isEmpty { said.append(notCancelled(cancelRefused, cancelledToo: cancelledToo)) }
+        return said.joined(separator: " ")
     }
 
     /// Round 30 (the lead's code read): Delete All, when iOS refused to cancel some she set. They stay in her list.
