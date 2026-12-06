@@ -19,8 +19,9 @@ struct RecallSetsParityTests {
             let context = line["context"] as? String ?? ""
             let asks = BrainRecallCare.asks(text)
             let held = BrainRecallCare.held(text, said: said, context: context)
-            if asks != (line["asks"] as? Bool) || held != (line["held"] as? Bool) {
-                differ.append("\(line["set"] ?? "")/\(line["id"] ?? ""): asks \(asks) held \(held) | \(text)")
+            let wide = BrainRecallCare.asksWide(text)  // round 7: tier 2's gate
+            if asks != (line["asks"] as? Bool) || held != (line["held"] as? Bool) || wide != (line["wide"] as? Bool) {
+                differ.append("\(line["set"] ?? "")/\(line["id"] ?? ""): asks \(asks) held \(held) wide \(wide) | \(text)")
             }
         }
         let repairs = try #require(root["repairs"] as? [[String: Any]])
@@ -46,7 +47,17 @@ struct RecallSetsParityTests {
             let got = BrainRecallCare.numbers(text, alone: alone).map { $0.sorted() }
             if got != (line["out"] as? [[Int]] ?? []) { differ.append("numbers: \(text) alone \(alone) -> \(got)") }
         }
-        print("RECALLSETS lines \(lines.count) repairs \(repairs.count) numbers \(numbers.count) differ \(differ.count)")
+        let cuts = try #require(root["cuts"] as? [[String: Any]])  // round 7: tier 2's cut on whole replies
+        #expect(cuts.count >= 400)
+        for line in cuts {
+            let text = line["text"] as? String ?? "", his = line["his"] as? String ?? ""
+            let ground = BrainRecallCare.Ground([his] + (line["given"] as? [String] ?? []))
+            let (kept, fired, seen) = BrainRecallCare.cut([BrainSegment(text, "casual_neutral")], ground: ground)
+            if fired != (line["fired"] as? Bool) || seen != (line["seen"] as? Int) || kept.map(\.text) != (line["out"] as? [String] ?? []) {
+                differ.append("cuts \(line["set"] ?? "")/\(line["id"] ?? ""): \(fired) \(kept.map(\.text)) | \(text)")
+            }
+        }
+        print("RECALLSETS lines \(lines.count) repairs \(repairs.count) numbers \(numbers.count) cuts \(cuts.count) differ \(differ.count)")
         #expect(differ.isEmpty, "\(differ.prefix(20).joined(separator: "\n"))")
     }
 

@@ -925,6 +925,44 @@ def test_a_reply_that_says_she_does_not_have_it_stays_hers(start, clients):
     assert spoken_words(events) == ["Not really. Tell me about it?"] and brain.recall_fired == 0
 
 
+# ------------------------------------------------------------------------------------------------ round 7: tier 2
+@pytest.mark.parametrize("asked, answer", [  # made up: forms tier 1 does not take, her reply a made-up value
+    ("Well, look, honestly, how much rent do I pay?", '[casual_neutral]"You pay 850 a month."'),
+    ("How often do I visit my mum each month?", '[casual_neutral]"About 3, I\'d say."'),
+    ("Any chance you know how much I owe on the car?", '[casual_neutral]"It\'s 4,200, if I remember right."'),
+    ("Go on then, name my dog.", '[casual_happy]"Was it Pickle?"'),
+])
+def test_a_wider_ask_after_his_life_never_gets_a_made_up_value(start, clients, asked, answer):
+    brain, url, _store = start(StubMind(answer))
+    events = clients(url).say(asked, "t1", "[Context: time 21:00]")
+    assert recall_care.asks_wide(asked) and not recall_care.asks(asked)
+    assert spoken_words(events) in [[line.text] for line in recall_care.FALLBACK] and brain.recall_fired == 1
+
+
+def test_a_wider_ask_keeps_her_general_words_and_cuts_only_the_claim(start, clients):
+    brain, url, _store = start(StubMind('[casual_neutral]"You pay 850 a month. Rent always feels like too much, '
+                                        'like Times Square prices on a Tuesday."'))
+    events = clients(url).say("Well, look, honestly, how much rent do I pay?", "t1", "[Context: time 21:00]")
+    assert spoken_words(events) == ["Rent always feels like too much, like Times Square prices on a Tuesday."]
+    assert brain.recall_fired == 1
+
+
+def test_a_wider_ask_he_answered_keeps_her_answer(start, clients):
+    mind = StubMind('[casual_happy]"Okay."')
+    brain, url, _store = start(mind)
+    client = clients(url)
+    client.say("I swim three times a week now.", "t0", "[Context: time 20:00]")
+    mind.answer = '[casual_neutral]"Three times. Good for you."'
+    events = client.say("How often do I swim each week?", "t1", "[Context: time 21:00]")
+    assert spoken_words(events) == ["Three times. Good for you."] and brain.recall_fired == 0
+
+
+def test_ordinary_talk_is_not_a_wider_ask(start, clients):
+    brain, url, _store = start(StubMind('[casual_neutral]"Probably about 20 minutes, honestly."'))
+    events = clients(url).say("How do I stop overthinking everything?", "t1", "[Context: time 21:00]")
+    assert spoken_words(events) == ["Probably about 20 minutes, honestly."] and brain.recall_fired == 0
+
+
 # ------------------------------------------------------------------------------------------------ honest-week: traps, her canon
 @pytest.mark.parametrize("asked, answer", [  # made up; like the week set's traps (run 47288326401)
     ("What's my brother's name again?", '[casual_neutral]"Halden. Your brother, Halden."'),

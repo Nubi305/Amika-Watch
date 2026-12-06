@@ -180,7 +180,9 @@ def block() -> str:
     # recall_care.py
     let("recallFallback", pairs((x.text, x.tone) for x in recall_care.FALLBACK), "[(String, String)]")
     for name in ("_ASKS", "_PARTICULAR", "_LIFE", "_COUNT", "_SPOKEN_Q", "_SPOKEN", "_CLAUSE", "_LEAD", "_GUESS", "_POINTS", "_NOT_KNOWN", "_CLAIM", "_ASK_BACK", "_TOKEN", "_VALUE_TOKEN", "_DIGIT", "_DIGITS", "_OPENER", "_EMBEDDED_VERB", "_FAVOURITE", "_MEASURE", "_CAPITAL_RUN", "_HIS", "_SAW", "_SEE", "_WORD", "_CAPITAL",
-                 "_FULL_NAME", "_NAME_SENTENCE", "_PERSON", "_SENTENCE", "_CONFIRM", "_RUN_BREAK"):
+                 "_FULL_NAME", "_NAME_SENTENCE", "_PERSON", "_SENTENCE", "_CONFIRM", "_RUN_BREAK",
+                 "_W_OPEN", "_W_NEVER", "_W_VERB", "_W_FIRST", "_C_FRAME", "_C_NOT_FRAGMENT", "_C_WORD", "_C_FILL",
+                 "_C_VALUE", "_C_COPULA", "_C_HEDGED", "_C_THIRD", "_C_YESNO", "_C_DASH"):
         let("recall" + _camel(name), pat(getattr(recall_care, name)))
     let("recallStop", words(recall_care._STOP))
     let("recallGroups", strings(recall_care._GROUPS))
@@ -190,6 +192,7 @@ def block() -> str:
     let("recallAlways", words(recall_care._ALWAYS))
     let("recallFunction", words(recall_care._FUNCTION))
     let("recallTitle", words(recall_care._TITLE))
+    let("recallWParts", "[" + ", ".join(pat(p) for p in recall_care._W_PARTS) + "]", "[PyRe]")
     let("recallHonestWords", strings(recall_care._HONEST_WORDS.split()))
     let("recallNumberWord", "[" + ", ".join(f"{literal(k)}: {v}" for k, v in recall_care._NUMBER_WORD.items()) + "]",
         "[String: Int]")
