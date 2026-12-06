@@ -289,10 +289,13 @@ final class AppNavigator {
 
     func open(_ url: URL) {
         // UI tests only (KeepMemoryUITests, the lead's order: Open in Amika with a sheet already up): amika://memory-file
-        // writes a made-up file beside the app and opens it as iOS opens one, through the same path below.
+        // puts a made-up file in the Inbox iOS hands an opened file to and opens it through the same path below, which
+        // reads it and deletes it (DeleteAll.knownStoringCalls).
         if url.scheme == DeepLink.scheme, url.host == "memory-file",
            ProcessInfo.processInfo.arguments.contains("-AmikaUITestMemoryLink") {
-            let file = FileManager.default.temporaryDirectory.appendingPathComponent("made-up.\(KeepMemoryWords.fileExtension)")
+            let inbox = PhoneMemoryFiles.inbox()
+            try? FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+            let file = inbox.appendingPathComponent("made-up.\(KeepMemoryWords.fileExtension)")
             try? (Data("AMIKAMEM".utf8) + Data(repeating: 1, count: 96)).write(to: file)
             return open(file)
         }

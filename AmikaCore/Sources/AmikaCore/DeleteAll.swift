@@ -191,6 +191,9 @@ public enum DeleteAll {
         "AmikaPhone/Services/ModelDownloads.swift FileManager.default.urls(for:": .phoneModels,
         "AmikaPhone/Services/PhoneMind.swift FileManager.default.urls(for:": .mindState,
         "AmikaPhone/Services/PhoneHerMind.swift FileManager.default.urls(for:": .memory,
+        // UI tests only (-AmikaUITestMemoryLink): a made-up sealed file put in the Inbox an opened file comes to, then
+        // read and deleted as an opened one is; the Inbox goes at Delete All (PhoneMemoryFiles.deleteAll).
+        "AmikaPhone/Services/Notifications.swift .write(to:": .memory,
         "AmikaPhone/Services/PhonePrivateFiles.swift FileManager.default.urls(for:": .privateFiles,
     ]
 
