@@ -409,6 +409,8 @@ public enum HandsLine {
     public static let noAlarms = "You have no alarms set with me."
     public static let calendarDenied = "I can't see your calendar: Amika has no access to it. You can allow it in the Settings app."
     public static let calendarEmpty = "Nothing on your calendar in the next 24 hours."
+    /// A calendar title that reads like orders to an AI: the event without its words (HandsCalendar.title).
+    public static let calendarWithheld = "an event I won't read out"
 }
 
 extension Hands {
