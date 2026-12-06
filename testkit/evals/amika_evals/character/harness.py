@@ -143,6 +143,28 @@ def load_variant(name: str, work: Path) -> Variant:
 
 
 # ------------------------------------------------------------------------------------------------ her mind, watched
+class _LearnHeard:
+    """Her Ollama client as it is; a learn call's answer (JSON mode) is also kept, whole, in `into`."""
+
+    def __init__(self, ollama, into: list) -> None:
+        self._ollama, self._into = ollama, into
+
+    def __getattr__(self, name: str):
+        return getattr(self._ollama, name)
+
+    def chat(self, body: dict, *args, **kwargs) -> Iterator[str]:
+        if body.get("format") != "json":
+            yield from self._ollama.chat(body, *args, **kwargs)
+            return
+        got: list[str] = []
+        try:
+            for delta in self._ollama.chat(body, *args, **kwargs):
+                got.append(delta)
+                yield delta
+        finally:
+            self._into.append("".join(got))
+
+
 def make_mind(ollama, model: str, persona, variant: Variant, num_ctx: int):
     from amika_brain.ollama import OllamaMind
 
@@ -155,6 +177,10 @@ def make_mind(ollama, model: str, persona, variant: Variant, num_ctx: int):
         def __init__(self) -> None:
             super().__init__(ollama, model, persona, num_ctx=num_ctx, clock=lambda: self.clock_now)
             self.record: dict = {}
+            # each learn call's answer as the model wrote it, before her parse and filter: memory_long's LEARN RAW
+            # line, as the swift brain reports its own (an eval line only; the app and the Bridge log no such thing)
+            self.learn_raw: list[str] = []
+            self.ollama = _LearnHeard(self.ollama, self.learn_raw)
             for key, value in variant.mind.items():
                 if not hasattr(self, key):
                     raise ValueError(f"variant {variant.name}: her mind has no {key!r}")

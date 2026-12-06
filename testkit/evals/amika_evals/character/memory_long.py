@@ -83,7 +83,8 @@ async def seed(case: dict, opened, learn: bool, progress: Optional[Callable[[str
     await opened.start(learn=learn, learn_idle_s=0.0, preread=False, serve=False)
     brain = opened.brain
     learn_s: list[float] = []
-    learn_raw: list[dict] = []  # the swift brain's learn calls as answered (the Python's are not reported)
+    learn_raw: list[dict] = []  # each learn call as the model answered it, before the parse and filter (both brains)
+    heard = getattr(mind, "learn_raw", None)  # the Python brain's, kept by harness.WatchedMind
     added: list[dict] = []  # what each exchange left in her memory (rules and learn call), for reading a run afterwards
     try:
         for day in case["days"]:
@@ -96,11 +97,13 @@ async def seed(case: dict, opened, learn: bool, progress: Optional[Callable[[str
                 brain._archive(turn)
                 if learn and brain._learning is not None:
                     started = time.perf_counter()
+                    before_raw = len(heard) if isinstance(heard, list) else 0
                     learning = brain._learning
                     await learning
                     learn_s.append(time.perf_counter() - started)
                     told = getattr(learning, "result", None)  # the swift brain's account; a Python Task's is a method
-                    for raw in (told.get("raw") or [] if isinstance(told, dict) else []):
+                    raws = told.get("raw") or [] if isinstance(told, dict) else heard[before_raw:] if isinstance(heard, list) else []
+                    for raw in raws:
                         learn_raw.append({"date": day["date"], "said": index, "raw": raw})
                 for f in store.facts():
                     if before.get(f.key) != f.text:
