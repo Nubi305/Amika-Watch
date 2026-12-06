@@ -36,9 +36,20 @@ final class OnboardingUITests: XCTestCase {
         // what describes it; the failure still fails the test, and it stops right after.
         continueAfterFailure = true
         let failuresBefore = testRun?.totalFailureCount ?? 0
+        // The Bridge address field keeps its height through the audit's own text-size change: it grew 20 pt in lead
+        // run 47537418155 and moved 'Test Connection' and 'Skip Setup' mid-audit, which then failed contrast.
+        let field = app.textFields["onboardingBridgeURL"].firstMatch
+        let fieldBefore = field.exists ? field.frame : nil
         let audited = Result { try app.performAccessibilityAudit { issue in
             AuditRules.handle(issue, prefix: "AUDIT-ONBOARDING", screen: screen, tabBar: .zero)
         } }
+        if let fieldBefore, field.exists {
+            print("AUDIT-ONBOARDING [\(screen)] onboardingBridgeURL before=\(fieldBefore) after=\(field.frame)")
+            XCTAssertEqual(field.frame.height, fieldBefore.height, accuracy: 1,
+                           "the Bridge address field changed height during the audit of \(screen)")
+            XCTAssertEqual(field.frame.minY, fieldBefore.minY, accuracy: 1,
+                           "the Bridge address field moved during the audit of \(screen)")
+        }
         // Right after the audit: springboard, every shifted text and a full screenshot when an issue failed.
         if let shot = AuditRules.describeElementless(app, prefix: "AUDIT-ONBOARDING", screen: screen) { add(shot) }
         continueAfterFailure = false

@@ -4,7 +4,6 @@
 import SwiftUI
 import AmikaCore
 
-/// Settings > Her mind on this iPhone.
 /// Settings > Her Mind > "Her mind on this iPhone": the download card on a screen of its own. Inline, it sat in the
 /// middle of Her Mind's six sections; Apple's audit scrolled that page itself, left the card under the top bars
 /// ("Read the licence" and "Allow cellular" failed contrast there), and the test's swipes lost it at the largest size
@@ -41,6 +40,7 @@ struct MindDownloadLinkSection: View {
     }
 }
 
+/// Settings > Her mind on this iPhone.
 struct MindDownloadSection: View {
     @State private var allowCellular = false
     private var download: MindDownload { .shared }
@@ -52,9 +52,14 @@ struct MindDownloadSection: View {
                 Text(MindDownloadText.notChosen).font(.footnote).fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("mindDownloadStatus")
             case .ask(let bytes, let licence):
-                Text(MindDownloadText.ask(bytes: bytes, licence: licence)).font(.footnote)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("mindDownloadStatus")
+                // A row per paragraph: as one text it was 602 pt tall at the largest size, taller than the space
+                // between the bars, and Apple's audit called it clipped (probe run 47550242118).
+                ForEach(Array(MindDownloadText.askParagraphs(bytes: bytes, licence: licence).enumerated()),
+                        id: \.offset) { index, words in
+                    Text(words).font(.footnote)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier(index == 0 ? "mindDownloadStatus" : "mindDownloadStatus.\(index)")
+                }
                 if let link = download.mind.flatMap({ URL(string: $0.licenceURL) }) {
                     Link("Read the licence", destination: link)
                 }
