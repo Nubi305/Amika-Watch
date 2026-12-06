@@ -1004,3 +1004,91 @@ On the lead's tree 180 tests pass in `FableRound|ForgetThat|TakeBack|CrisisScree
   files a home. "I'm done.", "I've had it.", "I've moved on." file nothing.
 - Not checked: `planToday`, `cancel`, `ongoing`, `feelsRule` with the new spellings beyond the lines above (none of
   them is reached through `factsFrom`); the phone targets.
+
+## Round 15: "Keep her memory" at phone-memory f003add7 (security first)
+
+Read: `MemoryExport.swift`, `AmikaSeal/CryptoMemorySealer.swift`, `MemoryStore.swift:1463-1560`,
+`AmikaPhone/Views/KeepMemoryViews.swift`, `Notifications.swift:285`, `Info.plist`, `DeleteAll.swift:10-12`. Run on
+Linux with swift-crypto 3.15.1 (see 15-1). Attack files were made with Python's `cryptography`
+(`docs/reviews/tests-on-phone-memory/make_vectors.py`); tests in `FableRound15KeepTests.swift` beside it.
+
+Verdict: the format and the ciphers HOLD. One blocker for the merge that is not about security (15-1), and five
+smaller items.
+
+### What holds (checked)
+
+- Every header byte is under the GCM tag (`MemoryExport.swift:92,112`): all 59 header bytes with two bit flips each,
+  every body and tag byte, and every cut length of a file: none opens (0 of 400 or so tries).
+- Rounds: 0 and above 10,000,000 are refused before any work. A lowered count gives other keys, so the file says
+  "wrong passphrase"; it cannot be made to open.
+- Salt 16 bytes and nonce 12 bytes from `SystemRandomNumberGenerator` (the system CSPRNG on iOS and Linux), fresh per
+  export, so no key is used twice.
+- The check value costs a full PBKDF2 per guess, the same as testing a guess against the first cipher block (the
+  SQLite magic is known plaintext). The `==` at `MemoryExport.swift:110` compares against a value written in the
+  file, so its timing tells nothing.
+- Python reads it: a file made by `cryptography` with the same salt and nonce is byte for byte the Swift one, and
+  each opens the other's (`theSameBytesAsPythonsCryptography`). HKDF with no salt is the same in both.
+- REPLACE is one SQLite savepoint (`MemoryStore.swift:1530`): a crafted file with a NOT NULL break half way left the
+  old memory byte for byte as it was. Killing the process was not done; SQLite's own rollback covers it.
+- The decrypted SQLite: only `turns/facts/fact_history/threads/meta` rows are copied, by my column names. A trigger,
+  a view named `threads`, an extra table and a 60 MB pad table in the file did nothing (the view's row did not come in).
+- Neither the passphrase nor the key is logged or stored by this code (grep of the branch's diff: no print, Logger,
+  UserDefaults or diagnostics call near them).
+
+### 15-1 (blocker for the merge, build): swift-crypto 5.1.2 does not compile on Swift 6.2.0
+
+`AmikaCore/Package.swift:14` (`exact: "5.1.2"`). On this container (`/opt/swift`, swift-6.2-RELEASE) `swift test` in
+AmikaCore stops with `error: unknown attribute 'nonexhaustive'` in swift-crypto's sources. The dependency is in the
+package for Linux, so every AmikaCore test stops, not only AmikaSeal's. With `exact: "3.15.1"` the package builds
+and all 18 export and seal tests pass. CI's Linux jobs name Swift 6.2.4, where 5.1.2 may build (not checked here).
+
+### 15-2 (medium): the plain snapshot sits in tmp through the key derivation, and nothing sweeps tmp
+
+`MemoryStore.swift:1471-1484`: `VACUUM INTO` writes her whole memory unsealed to `tmp/amika-export-<uuid>.sqlite3`,
+and the `defer` removes it only after `MemoryExport.seal` returns, which is the PBKDF2 (5 to 6 s here in a debug
+build; the phone's time not measured). The app killed in that window (jetsam, a crash, the user swiping it away)
+leaves her memory in plain in tmp. The same for import between `:1503` and the end of `importTables`. Delete All
+removes nothing from tmp (`PhoneModel.wipeThisPhone`: no line for it). Read the bytes, remove the snapshot, then
+seal; and sweep `tmp/amika-export-*` / `amika-import-*` at launch and in Delete All.
+
+### 15-3 (medium, the words on the screen): "Replacing deletes them for good" is not true on disk
+
+After a replace the old memory's words are still in `memory.sqlite3-wal` (then in free pages) until SQLite reuses
+them or Delete All removes the files. Test: `replacedWordsAreNotLeftOnDisk` (fails: `["memory.sqlite3-wal"]`).
+The same holds for "Forget that" and is older than this branch.
+
+### 15-4 (medium, by reading): the app keeps stale state after an import, and import can run during Delete All
+
+- Nothing in the app is told an import happened (`KeepMemoryViews.swift:188-193`). Stale after it: her mind's
+  session (the last turns in its context), the chat on screen and the Watch's copy, the crisis screen's last turn
+  for the pair window, the learn queue on disk (`BrainLearn.swift:390` can file what it infers from the old
+  memory's last exchanges into the new one), the journal and the pet's digest. The store's own caches are cleared
+  (`forgetWords`), and `takeback`/`owed` are cleared.
+- A turn in flight when the import runs is kept afterwards into the imported memory.
+- No check of `isWipingAll`: a file opened and brought in while Delete All is waiting (up to 20 s for uploads, then
+  the Mac) puts a memory back after her store was wiped, and Delete All still reports all deleted.
+
+### 15-5 (low): unbounded reads on the main thread
+
+`KeepMemoryViews.swift:170` and `Notifications.swift:290` read the whole chosen file with `Data(contentsOf:)` on
+the main actor before the magic is looked at; `MemoryExport.open` then holds about three copies. A 2 GB file ends
+the app. Read the first 8 bytes and the size first, refuse above a bound. A file with rounds set to 10,000,000 takes
+17 times the normal wait with no Cancel (62 s here, debug build); the bound could be nearer the shipped count.
+
+### 15-6 (low)
+
+- "Open in Amika" with `LSSupportsOpeningDocumentsInPlace` false: iOS hands the app its own copy of the file in the
+  app's Inbox. Nothing deletes it, Delete All included, and he cannot reach it in Files, so `DeleteAll.exportedFiles`
+  ("delete them in Files") is not true of that copy. It is sealed. Not seen on a device: by the plist.
+- A crafted file that breaks a constraint is reported as "Her memory couldn't be reached just now. Unlock your
+  iPhone and try again." (`KeepMemoryWords.failed`), not as damaged.
+- The attached file is opened with SQLite's defaults (no defensive mode, `trusted_schema` on); only a holder of the
+  passphrase can make such a file.
+- `.textContentType(.newPassword)` lets iOS offer to save the passphrase to the keychain: fine, but then "there is
+  no way to open the file without this passphrase" has a second holder.
+
+### Not checked
+
+- Anything on a device or simulator: the pickers, the security-scoped URL, cold / warm / mid-turn opens, the Inbox copy.
+- The CryptoKit path (the Python vector test would pin it when run on Apple); swift-crypto 5.1.2 itself.
+- PBKDF2's time on the phone; a kill at each import step; a 2 GB file (60 MB was tried).
