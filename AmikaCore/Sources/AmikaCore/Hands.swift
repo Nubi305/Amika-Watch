@@ -101,7 +101,7 @@ public enum Hands {
     public static func intent(_ text: String) -> HandsIntent? {
         let flat = text.replacingOccurrences(of: "\u{2019}", with: "'")
         let asked = clauses(flat).filter { opensAsRequest.matches($0) }
-        if asked.contains(where: { HandsReminder.asks($0) && !notReminded.matches($0) }) { return .reminder }
+        if HandsReminder.asks(flat) { return .reminder }
         for clause in asked {
             if let found = clauseIntent(clause) { return found }
         }
@@ -134,7 +134,7 @@ public enum Hands {
 
     static let talkPatterns: [String] = [
         // Where a clause ends: , ; ! ? a full stop, a dash, or "and / then / so / but" (speech to text drops commas).
-        #"[,;!?]+|\.(?=\s|$)|\s[-\x{2013}\x{2014}]+\s|\s+(?:and then|and|then|so|but)\s+"#,
+        #"[,;!?]+|\.(?=\s|$)|\s[-–—]+\s|\s+(?:and then|and|then|so|but)\s+"#,
         // How an order or a question to her opens, after "hey / ok / so / please / Amika": a verb for her hands, a
         // question word, "can you", "I need you to", "I'd like a timer". "I/we" + the verb, "my ...", "the ..." do not.
         #"^\W*(?:(?:hey|hi|ok|okay|so|and|then|also|just|amika|um|uh|oh|well|now|alright|right)\b\W*)*"#
