@@ -1304,6 +1304,25 @@ extension PhoneModel {
         stopAmika()
     }
 
+    /// The iPhone's one door for a turn from outside the Talk button and Send (ways-in: App Intents), through the
+    /// same steps (phoneTurn: crisis screen, hands, her mind, care rules). Queued behind a running turn as Send is,
+    /// never dropped; the person's draft (`streaming.input`) is left alone. Returns her line for this turn as it went
+    /// to Chat (its `care` is the turn's crisis verdict: a flagged turn's caller gives the fixed crisis reply), or nil
+    /// when she said nothing or Delete All emptied Chat meanwhile (TurnDoor.reply).
+    func turn(text: String?, pcm: Data?, source: TurnDoor.Source) async -> ChatLine? {
+        while phoneTurnActive || streaming.isBusy { try? await Task.sleep(for: .milliseconds(100)) }
+        phoneTurnActive = true
+        let mark = chat.last?.id
+        await phoneTurn(text: text, pcm: pcm)
+        let line = TurnDoor.reply(chat, after: mark, id: \.id, hers: \.fromAmika)
+        phoneTurnActive = false
+        if streaming.queue.count > 0 {  // what Send queued meanwhile goes next, as after a Talk turn
+            phoneTurnActive = true
+            Task { await phoneTurns(text: nil, pcm: nil) }
+        }
+        return line
+    }
+
     /// One turn typed or spoken on the iPhone, then every message that was queued meanwhile, oldest first.
     private func phoneTurns(text: String?, pcm: Data?) async {
         phoneTurnActive = true
@@ -1491,7 +1510,7 @@ extension PhoneModel {
         // Her hands on this iPhone (docs/briefs/phone-hands.md): a reminder, timer, alarm or his calendar, booked or
         // read here, said with a fixed line like MacAway's. A turn the crisis screening flags books nothing (nil).
         let handsLine = await PhoneHands.shared.line(for: heard, choice: choice, macAway: macAway, bridge: macAway ? nil : (try? client()),
-                                                     screened: verdict)
+                                                     screened: verdict, turnId: id)
         // A flagged turn that also reads as a Mac request: with her mind ready she answers with care, no Mac line first.
         // Which path answers (PhoneTurnRoute): the one decision the eval's turn makes the same way.
         let route = PhoneTurnRoute.of(answerer, handsLine: handsLine, macAway: macAway, paired: paired,
@@ -1633,7 +1652,8 @@ extension PhoneModel {
         if let line = relay.chatLine {
             chat.append(ChatLine(fromAmika: true, text: line.text, at: Date(), mode: label, care: line.care))
             // Filed in her brain as her own turn (what he heard of it, after a Stop); queued while the Mac is away.
-            brain.file(PhoneTurn(turnId: id, sessionId: sessionId, user: heard, amika: line.text,
+            // The hands' line as her history keeps it (HandsHistory: titles quoted), else what was said.
+            brain.file(PhoneTurn(turnId: id, sessionId: sessionId, user: heard, amika: PhoneHands.shared.history(turnId: id) ?? line.text,
                                  at: ISO8601.string(Date(), timeZone: .current)))
         }
         brain.remember(heard, sessionId: sessionId)
