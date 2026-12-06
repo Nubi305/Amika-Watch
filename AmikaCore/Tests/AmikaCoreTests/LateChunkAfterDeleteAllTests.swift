@@ -39,7 +39,7 @@ struct LateChunkAfterDeleteAllTests {
                 "the chunk callback sends without the fence")
         #expect(model.contains("turnStops[id] = { producer.cancel() }"))
         #expect(model.contains("turnStops.values.forEach { $0() }"))
-        #expect(model.contains("streaming.stop()"))
+        #expect(model.contains("streaming.stopForDeleteAll()"))
     }
 
     @Test("The Watch's wipe clears its turn, so nothing after it is stored, shown, spoken or announced")

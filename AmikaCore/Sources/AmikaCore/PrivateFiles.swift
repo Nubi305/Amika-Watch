@@ -93,6 +93,9 @@ public struct WipeFence: Sendable, Equatable {
     /// False when Delete All came after this turn began.
     public func current(_ id: String) -> Bool { started[id].map { $0 == generation } ?? true }
 
+    /// Whether turn `id` was started (and is still remembered).
+    public func knows(_ id: String) -> Bool { started[id] != nil }
+
     /// A piece of turn `id` (a chunk of her streamed reply to the Watch) goes out only while the turn is current
     /// (fable-review-app round 11): after Delete All nothing more of a turn from before it is sent. Returns whether
     /// it was sent.
@@ -101,6 +104,52 @@ public struct WipeFence: Sendable, Equatable {
         guard current(id) else { return false }
         send(item)
         return true
+    }
+}
+
+/// Every reply the iPhone sends the Watch passes here (fable-review-core round 13, 13-2): her streamed reply from the
+/// Bridge, from her mind or Lite, a fixed line, a Look's answer, a lost chunk sent again. A reply of a turn that began
+/// before Delete All never goes out after it, whichever path made it. A turn begins when the Watch asks (Talk, Text,
+/// Look: `heard`), when the iPhone starts one (`began`), or at its first reply when neither was seen.
+public struct WatchReplyFence: Sendable, Equatable {
+    private var fence = WipeFence()
+
+    public init() {}
+
+    public mutating func began(_ id: String) {
+        guard !id.isEmpty, !fence.knows(id) else { return }
+        fence.start(id)
+    }
+
+    /// A message from the Watch: a Talk, Text or Look request begins its turn.
+    public mutating func heard(_ message: WCMessage) {
+        switch message {
+        case .talkRequest(let chunk): began(chunk.id)
+        case .textRequest(let request): began(request.id)
+        case .lookRequest(let ask): began(ask.id)
+        default: break
+        }
+    }
+
+    public mutating func wipe() { fence.wipe() }
+
+    /// False when Delete All came after turn `id` began (an id never seen counts as current).
+    public func current(_ id: String) -> Bool { fence.current(id) }
+
+    /// The turn a message to the Watch is a reply of (her words, voice or a Look's answer); nil for anything else.
+    public static func replyId(_ message: WCMessage) -> String? {
+        switch message {
+        case .talkReply(let chunk): chunk.id
+        case .lookReply(let answer): answer.id
+        default: nil
+        }
+    }
+
+    /// Whether `message` may go to the Watch now.
+    public mutating func allows(_ message: WCMessage) -> Bool {
+        guard let id = Self.replyId(message) else { return true }
+        began(id)  // first seen at its reply: it began after the last Delete All, or it would be known
+        return fence.current(id)
     }
 }
 
