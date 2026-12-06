@@ -170,6 +170,8 @@ final class PhoneSetup {
         // Remembered only once it went: with no Watch app yet nothing is sent, and it goes when the app appears (E3).
         if PhoneConnectivityManager.shared.pushSetup(.status(stage, timestamp: Date().timeIntervalSince1970)) {
             lastStage = stage
+        } else {
+            hello.stageNotSent()  // N4: the Watch row says it is not answering now, with Say hello again
         }
     }
 

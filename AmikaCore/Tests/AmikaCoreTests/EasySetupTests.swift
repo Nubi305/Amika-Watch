@@ -649,7 +649,7 @@ struct EasySetupReviewTests {
         let phone = Self.source("AmikaPhone/Models/PhoneModel.swift")
         #expect(phone.contains("DemoMode.shouldUse(skippedSetup: PhoneOnboarding.shared.skippedSetup,"))
         let onboarding = Self.source("AmikaPhone/Onboarding/PhoneOnboarding.swift")
-        #expect(onboarding.contains("endedLive = saved?.step == .done && saved?.mode == .live"))
+        #expect(onboarding.contains("endedLive = saved?.endsLive ?? false"))
         #expect(onboarding.contains("endedLive = next.mode == .live"))
         let setup = Self.source("AmikaPhone/Onboarding/PhoneSetup.swift")
         #expect(setup.contains("guard PhoneOnboarding.shared.endedLive, mac == .notPaired, case .notAsked = mind else { return false }"))
@@ -688,6 +688,62 @@ struct EasySetupReviewTests {
         var done = OnboardingFlow.saved(at: .done, from: OnboardingFlow())
         done.resumed()
         #expect(done.step == .done)
+    }
+
+    /// N3 (the lead): a first run that finished in Demo Mode before easy setup (recorded with the branch base fdf73bf:
+    /// Welcome, then "Skip Setup, Use Demo Mode") is live after the upgrade: no Demo Mode, no "Connect Bridge", the
+    /// Setup card with her mind's row first and the Lite line. Demo Mode taken now, after her mind's step, stays.
+    @Test func anOldDemoInstallIsUpgradedToTheIPhonePath() throws {
+        let old = try JSONDecoder().decode(OnboardingFlow.self,
+                                           from: try setupFixture("onboarding/saved_before_easy_setup_done_demo.json"))
+        #expect(old.step == .done && old.mode == .demo && old.mindChoice == nil)
+        #expect(old.endsLive, "an old Demo install is live now")
+        let skippedSetup = !old.endsLive  // PhoneOnboarding.skippedSetup
+        #expect(!DemoMode.shouldUse(skippedSetup: skippedSetup, bridgeConfigured: false, bridgeReachable: nil,
+                                    hasRealDigest: false), "no Demo Mode banner ('Connect Bridge in Settings')")
+        let status = SetupStatus(SetupInputs(mind: .notAsked(bytes: 2_489_757_856),
+                                             watch: WatchLink(supported: true, activated: true, paired: false,
+                                                              appInstalled: false, reachable: false)), now: Date(timeIntervalSince1970: 0))
+        #expect(status.rows.first?.id == .mind && status.rows.first?.action == .downloadMind, "her mind's row first")
+        #expect(!status.requiredDone, "the Setup card shows on Home")
+        for row in status.rows {
+            #expect(!row.line.contains("Bridge") && !row.line.contains("Demo"), "\(row.id): \(row.line)")
+        }
+        #expect(status.row(.mac)?.line == "Not added. Amika works without it.", "your Mac, optional")
+
+        // Demo Mode taken now (after her mind's step) stays Demo Mode.
+        var now = OnboardingFlow()
+        for _ in 0..<20 where now.step != .done {
+            if now.step == .mind { now.handle(.chooseMind(.later)); continue }
+            if now.handle(.useDemoMode) { continue }
+            _ = now.handle(.next)
+        }
+        #expect(now.step == .done && now.mode == .demo && now.mindChoice == .later && !now.endsLive)
+    }
+
+    /// N4 (the lead): a stage that could not be sent to a Watch that answered says "not answering now", with Say hello
+    /// again, as a hello that timed out does; with no Watch app the row keeps saying so.
+    @Test func aStageThatCouldNotBeSentSaysNotAnsweringNow() {
+        let link = WatchLink(supported: true, activated: true, paired: true, appInstalled: true, reachable: true)
+        let start = Date(timeIntervalSince1970: 1_000)
+        var hello = SetupHello()
+        _ = hello.send(link: link, id: "h1", now: start)
+        hello.received(ackFor: "h1", now: start.addingTimeInterval(1))
+        #expect(hello.connected)
+        hello.stageNotSent()
+        #expect(hello.state == .timedOut && !hello.connected)
+        let row = SetupStatus(SetupInputs(mind: .ready, watch: link, hello: hello.state), now: start).row(.watch)
+        #expect(row?.line == "Amika is on your Watch but not answering now. Open Amika on your Watch.")
+        #expect(row?.action == .helloAgain)
+        // Say hello again, answered: connected again.
+        _ = hello.send(link: link, id: "h2", now: start.addingTimeInterval(2), again: true)
+        #expect(hello.received(ackFor: "h2", now: start.addingTimeInterval(3)) && hello.connected)
+
+        var missing = SetupHello(state: .appMissing)
+        missing.stageNotSent()
+        #expect(missing.state == .appMissing)
+        let setup = Self.source("AmikaPhone/Onboarding/PhoneSetup.swift")
+        #expect(setup.contains("} else {\n            hello.stageNotSent()"))
     }
 
     /// E8: "Connected." is taken back when the Watch app goes away (or the Watch is unpaired).

@@ -62,7 +62,7 @@ final class PhoneOnboarding {
             defaults.removeObject(forKey: OnboardingGate.finishedKey)
         }
         var saved = Self.load()
-        endedLive = saved?.step == .done && saved?.mode == .live
+        endedLive = saved?.endsLive ?? false  // an old Demo install (before her mind's step) is live now (N3)
         // Finished is its own flag (a saved flow from an older version may not decode); an install that was paired
         // before first-run existed counts as finished (OnboardingGate.countsAsFinished).
         let finished = saved?.step == .done || OnboardingGate.countsAsFinished(

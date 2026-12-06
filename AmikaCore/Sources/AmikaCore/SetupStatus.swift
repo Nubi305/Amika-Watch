@@ -118,6 +118,16 @@ public struct SetupHello: Sendable, Equatable {
         if case .waiting(let waiting, _) = state, waiting == id { state = .timedOut }
     }
 
+    /// The setup stage could not be sent to a Watch that answered (or is being asked): it is not answering now, the
+    /// same line and "Say hello again" as a hello that timed out (the lead, fable-review-app N4). With no Watch app,
+    /// or none paired, the state already says so and is kept.
+    public mutating func stageNotSent() {
+        switch state {
+        case .answered, .waiting: state = .timedOut
+        case .idle, .timedOut, .appMissing: break
+        }
+    }
+
     /// Time passed: a hello without an answer after `timeout` has timed out.
     public mutating func tick(now: Date) {
         if case .waiting(_, let since) = state, now.timeIntervalSince(since) >= Self.timeout { state = .timedOut }

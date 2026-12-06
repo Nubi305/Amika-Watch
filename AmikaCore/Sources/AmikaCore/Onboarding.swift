@@ -290,6 +290,12 @@ public struct OnboardingFlow: Sendable, Equatable, Codable {
     /// Lite on this iPhone, labelled). Only "Use Demo Mode" finishes as Demo Mode (the lead's decision on review E1).
     public var isLive: Bool { connection?.bridgeOK == true || mindChoice != nil }
 
+    /// A saved first run that leaves the app live, not in Demo Mode (DemoMode.shouldUse's skippedSetup is its
+    /// opposite): it finished live, or it finished in Demo Mode before her mind's step existed (no mind choice). Those
+    /// older installs are upgraded to the iPhone-only path: the Setup card with her mind first and the Lite line, no
+    /// "Connect Bridge" (the lead, review N3). Demo Mode taken now, after her mind's step, stays Demo Mode.
+    public var endsLive: Bool { step == .done && (mode == .live || mindChoice == nil) }
+
     public var canSkip: Bool {
         if case .permission(let permission) = step { return permission.canSkip }
         return false

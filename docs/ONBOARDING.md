@@ -144,6 +144,11 @@ it has no digest and no Bridge: the mock digest and a canned line in the system 
   branch yet, so no audit result exists; a pass with VoiceOver itself is not done.
 - A reply to a mock thread ("Demo Mode - nothing was sent") has no UI test (the rule is tested in AmikaCore).
 - "Bridge moved? Re-scan" in Settings is not in this piece (SPEC_STATUS 2.6).
+- "Nothing is requested before the Download tap" rests on reading: the UI test counts what reaches the fake model
+  host (`FakeModelHost`), which proves the download was not started before the tap, not that nothing else on the
+  iPhone asked the network for her mind (fable-review-app N2).
+- An older install whose first run finished in Demo Mode but whose saved flow no longer decodes stays in Demo Mode
+  (no saved flow to tell an old Demo from a new one); one whose flow decodes is upgraded (review N3).
 
 ## The computer is a Mac (lead D-52)
 
