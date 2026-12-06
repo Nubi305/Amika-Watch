@@ -3160,3 +3160,9 @@ A turn of 8 words or fewer that holds a closer word from a closed list and no cr
 Why: Retraining the shipped adapter on closers costs dev/held (174 to 163 or 168); a single route for frames and closers lose
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-446 The iPhone app shows third-party licences (Settings, About, Licenses) and the bundle carries the notices file
+phone-ship builds it: THIRD_PARTY_NOTICES.md as an iPhone app resource, a plain-text Licenses screen that passes the audit at the largest size, check_ipa fails when the .ipa lacks the file or the Watch bundle lacks Silero's licence, and a Linux test fails when a bundled model or shipped package is not named in the file. The app's own licence line waits for the user's choice from docs/drafts/LICENSE_proposal.md.
+Why: MIT and Apache-2.0 make carrying the notice a condition of redistribution; the IPA ships llama.cpp, FluidAudio, Kokoro,
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
