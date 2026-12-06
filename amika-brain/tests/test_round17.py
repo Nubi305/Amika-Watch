@@ -72,6 +72,14 @@ def test_call_me_maybe_is_not_a_name():
     assert _count("callme", "talk", lambda i: i["got"]["name"])[0] == 0
 
 
+def test_after_call_me_only_a_name_typed_with_a_capital_is_his_name():
+    """Review 17b-2 (D-431): "Call me <adjective>." is not a name. The cost: a lower-case "call me tobin" gives none;
+    "my name is tobin" still does."""
+    from amika_brain import memory as M
+    assert M.stated_name("Call me surprised.") == "" and M.stated_name("call me tobin") == ""
+    assert M.stated_name("Call me Tobin.") == "Tobin" and M.stated_name("my name is tobin") == "Tobin"
+
+
 def test_the_recording_is_current():
     fresh = R.record(SETS)
     assert fresh == SETS
