@@ -20,16 +20,23 @@ NOW = datetime(2026, 12, 1, 15, 0, 0, tzinfo=ZoneInfo("America/New_York"))
 
 
 @pytest.fixture(scope="session", autouse=True)
-def _gc_frozen():
-    """The app's imports moved out of the garbage collector's full passes: in a full run those passes paused the test
-    process 0.3 to 0.9 s about 36 times (a gc.callbacks tracker, F-ci-112's round), against TALK_TIMEOUT_S = 1 s,
-    so a /talk test a pause landed in got 503 and failed (test_redteam_bodies, test_crisis). Nothing a test reads
-    changes: frozen objects are still freed by reference counting, only cycles among them are never collected."""
+def _gc_between_modules():
+    """No automatic garbage collection while tests run; a full collection between test modules instead
+    (_gc_collect_per_module). In a full run the collector's generation-2 passes paused the process 0.3 to 0.94 s,
+    36 times (26.8 s; a gc.callbacks tracker, crisis-reach round 6), against TALK_TIMEOUT_S = 1 s, so a /talk test a
+    pause landed in got 503 and failed (test_redteam_bodies, test_crisis). Tests see collection only at module
+    boundaries; reference counting still frees everything without a cycle at once. Cost, measured: peak RSS +0.46 GB
+    (to 3.6 GB), and the full run 425 s against 407 s (120 collections between modules, 57 s, all outside tests)."""
+    import gc
+    gc.disable()
+    yield
+    gc.enable()
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _gc_collect_per_module():
     import gc
     gc.collect()
-    gc.freeze()
-    yield
-    gc.unfreeze()
 
 
 class FakeClock:
