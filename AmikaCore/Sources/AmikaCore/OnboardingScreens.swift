@@ -231,6 +231,12 @@ public struct WatchFirstRun: Sendable, Equatable, Codable {
     public static let spokenGreeting = "Hi, I'm Amika. I'm happy to be on your wrist."
     public static let setupHint = "Finish setting up in the Amika app on your iPhone."
     public static let notNow = "Not now"
+    /// Easy setup: Health is not a first-run step (it is asked at first use), and stress moments are on by default, so
+    /// once the iPhone's settings arrive the Watch asks for Health from its Home. This line shows on the Watch first,
+    /// for a moment before watchOS's own prompt and behind it, so the ask never comes without her reason.
+    public static let healthReason = "Next, Health: so I can notice when a breathing minute might help. Not medical advice."
+    /// How long the reason is on screen before watchOS's prompt covers it.
+    public static let healthReasonSeconds: Double = 3
 
     public private(set) var step: Step = .welcome
     public private(set) var answers: [OnboardingPermission: PermissionAnswer] = [:]

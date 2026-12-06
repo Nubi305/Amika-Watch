@@ -16,8 +16,11 @@ trip into Settings. The Mac is an optional step near the end.
 4. The permissions the default path needs before Home: Notifications and Microphone. The others are asked at
    first use (`OnboardingPermission.inFirstRun`):
    - **Camera**: Look asks when access is undetermined (`CameraManager.authorization`, and the Home camera window).
-   - **Health**: Health Context is a switch in Settings, off by default (spec 2.7). The Watch asks HealthKit once a
-     Health switch is on, on the settings sync (`HealthKitManager.start`).
+   - **Health**: Health Context is a switch in Settings, off by default (spec 2.7); stress moments are on by
+     default. So once the iPhone's settings reach the Watch, the Watch asks HealthKit (`HealthKitManager.start`):
+     its Home first shows her one line, "Next, Health: so I can notice when a breathing minute might help. Not
+     medical advice." (`WatchFirstRun.healthReason`), for 3 seconds, then watchOS's prompt with the Info.plist's why.
+     It asks once, never again (spec 17.8).
    - **Mail**: asked only after "Add my Mac" (it is connected on the Mac).
    A flow saved on Health or Camera by an older version still shows that step, then goes on to the Watch.
 5. **Your Apple Watch**: one line and at most one action for each state (AmikaCore `SetupStatus`): no Watch paired,
@@ -50,7 +53,8 @@ under the `setup` key of the application context (`SetupWire`), merged with the 
 mind was chosen for this iPhone (`OnboardingFlow.isLive`). `.demo` means neither: the user tapped Later on her mind
 and added no Mac, or took "Skip Setup, Use Demo Mode". Finishing with no Mac is not Demo Mode once her mind is chosen
 (`DemoMode.shouldUse(mindChosen:)`), on the iPhone and the Watch. Look anywhere with her mind and no Mac paired
-answers `LookWithMe.needsMac` instead of a Bridge error. The Digest still shows the labelled made-up digest
+answers `LookWithMe.needsMac` instead of a Bridge error: on the iPhone, and from the Watch's Look button or "Amika,
+look" (no photo is taken; the Watch shows the line). The Digest still shows the labelled made-up digest
 with no Mac, because mail comes through the Mac.
 
 **Old saved flows** decode (new fields are optional). A flow saved at the Bridge step resumes at "Your Mac
@@ -76,13 +80,14 @@ notification.
 5. Try her out: Say hi, Look, Digest (the mock digest unless mail is connected).
 6. Pick your defaults, Finish.
 
-"Skip Setup, Use Demo Mode" is on every step after the disclaimer. The flow is saved after every step and resumes
+"Skip Setup, Use Demo Mode" is on every step after her mind (not on her mind's step: "Later" is the way on there). The flow is saved after every step and resumes
 where it stopped. Settings > About > "Show setup again" runs it again. After Delete All it starts again once the user
 leaves the result line (changes tab or comes back to the app).
 
 **Watch first run** (`AmikaWatch/Views/WatchFirstRunView.swift`): Amika says hi (avatar, "Hear Amika"), the
 disclaimer, then the two prompts watchOS shows on the Watch (notifications, microphone), each with its why and a
-"Not now". After Delete All it starts again.
+"Not now". After Delete All it starts again. Health is not one of its steps: the Watch asks it later from its Home,
+with her one-line reason first (above, step 4).
 
 **Demo Mode for real**: with no Bridge the iPhone's Digest tab shows AmikaCore's mock digest under a "Demo" label
 (a reply to one of its threads answers "Demo Mode - nothing was sent"), Home counts it, and Chat offers "Try it: say

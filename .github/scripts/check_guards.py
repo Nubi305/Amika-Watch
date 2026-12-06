@@ -376,12 +376,16 @@ def wc_channels(root: Path) -> list[str]:
 
     A statement line that builds the message and hands it to a WatchConnectivity send must use the given channel,
     and the iPhone must send each at least once that way (so the rule can't pass by the send moving out of sight).
-    The application context also carries easy setup's stage beside the settings (docs/briefs/easy-setup.md), built by
-    AmikaCore SetupWire.context, which keeps the settings already there: a send through it is allowed."""
+    The context may carry the settings, and one thing more: easy setup's stage (docs/briefs/easy-setup.md), merged
+    by AmikaCore SetupWire.context, which keeps the settings already there. Only that exact call is let through:
+    `updateApplicationContext(SetupWire.context(previous: previous, settings: nil, setup: wire))`. Any other payload
+    on an updateApplicationContext line still fails."""
     sends = re.compile(r"\b(sendMessage|sendMessageData|transferUserInfo|updateApplicationContext|transferFile|"
                        r"transferCurrentComplicationUserInfo|sendOrQueue|send)\(")
     rules = [("digest_push", re.compile(r"\.digestPush\("), "transferUserInfo", "22.1-d"),
              ("settings", re.compile(r"WCMessage\.settings\(|\(\s*\.settings\("), "updateApplicationContext", "22.1-e")]
+    setup_stage = re.compile(r"updateApplicationContext\(SetupWire\.context\(previous: previous, settings: nil, "
+                             r"setup: wire\)\)\s*$")
     problems = []
     used = {name: False for name, *_ in rules}
     for f in swift_files(root, APP_DIRS):
@@ -396,7 +400,7 @@ def wc_channels(root: Path) -> list[str]:
                                     f"spec {spec} says {channel}")
                 elif f.parts[len(root.parts)] == "AmikaPhone":
                     used[name] = True
-            if "updateApplicationContext(" in line and not rules[1][1].search(line) and "SetupWire.context(" not in line:
+            if "updateApplicationContext(" in line and not rules[1][1].search(line) and not setup_stage.search(line):
                 problems.append(f"{rel(root, f)}:{i}: updateApplicationContext carries settings only (22.1-e)")
     for name, _, channel, spec in rules:
         if not used[name]:

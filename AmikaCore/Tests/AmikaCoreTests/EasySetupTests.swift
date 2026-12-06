@@ -502,6 +502,72 @@ struct EasySetupSourceTests {
         #expect(!OnboardingPermission.health.inFirstRun(withMac: false) && !OnboardingPermission.health.inFirstRun(withMac: true))
     }
 
+    /// Stress moments are on by default, so the Watch asks for Health with no first-run step: its own one-line reason
+    /// shows on the Watch's Home first (WatchFirstRun.healthReason), for a few seconds, then watchOS's prompt with
+    /// the Info.plist's why.
+    @Test func theWatchSaysWhyBeforeItAsksForHealth() throws {
+        #expect(AmikaSettings().momentStress, "on by default: the reason the Watch may ask with no first-run step")
+        let reason = WatchFirstRun.healthReason
+        #expect(!reason.contains("\n") && reason.count <= 100 && reason.contains("Health") && reason.contains("Not medical advice"))
+        #expect(!reason.contains("Bridge") && !reason.contains("Demo"))
+        #expect(WatchFirstRun.healthReasonSeconds >= 2)
+        let health = Self.source("AmikaWatch/Services/HealthKitManager.swift")
+        let start = try #require(health.range(of: "    func start() {"))
+        let body = String(health[start.lowerBound...].prefix(600))
+        let said = try #require(body.range(of: "onWillAsk()"))
+        let waited = try #require(body.range(of: "try? await Task.sleep(for: .seconds(WatchFirstRun.healthReasonSeconds))"))
+        let asked = try #require(body.range(of: "await requestAuthorizationIfNeeded()"))
+        #expect(said.lowerBound < waited.lowerBound && waited.lowerBound < asked.lowerBound, "reason, a pause, then the prompt")
+        #expect(health.contains("private var willAsk: Bool { available && needed && !asked }"))
+        #expect(health.contains("guard willAsk else { return }"), "the reason shows exactly when the prompt would")
+        #expect(Self.source("AmikaWatch/ViewModels/WatchViewModel.swift")
+            .contains("health.onWillAsk = { [weak self] in self?.banner = WatchFirstRun.healthReason }"))
+        // watchOS's own prompt carries the Info.plist's why.
+        let plist = try String(contentsOf: DeleteAllTests.repo.appendingPathComponent("AmikaWatch/Info.plist"), encoding: .utf8)
+        let key = try #require(plist.range(of: "<key>NSHealthShareUsageDescription</key>"))
+        let why = plist[key.upperBound...].drop { $0 != ">" }.dropFirst().prefix { $0 != "<" }
+        #expect(why.contains("Not medical advice") && why.count > 40)
+    }
+
+    /// Her mind chosen and no Mac: a Look from the Watch gets LookWithMe.needsMac, the same plain line as on the iPhone,
+    /// not a timeout or "Bridge offline". Both Watch paths (the Look button's .lookRequest and "Amika, look" in Talk)
+    /// first try her turn, which needs a Bridge client (none: false, no photo), then lookNow, whose guard answers.
+    @Test func aWatchLookWithNoMacGetsTheNeedsMacLine() throws {
+        #expect(!BridgePairing.isPaired(saved: nil, apiKey: "") && !BridgePairing.isPaired(saved: "", apiKey: "made-up-key"))
+        #expect(throws: BridgeError.self) { try BridgePairing.client(saved: nil, apiKey: "", transport: URLSessionTransport()) }
+        #expect(LookWithMe.needsMac.contains("Mac") && !LookWithMe.needsMac.contains("Bridge"))
+        let phone = Self.source("AmikaPhone/Models/PhoneModel.swift")
+        // client() throws when not paired, so neither of her look turns takes a photo or answers.
+        #expect(phone.contains("guard let url = BridgePairing.address(saved: saved, apiKey: apiKey) else { throw BridgeError.unreachable(BridgePairing.notPaired) }"))
+        for turn in ["fileprivate func lookAsHerTurn(_ ask: LookAsk) async -> Bool {",
+                     "fileprivate func lookTurnForTalk(id: String, sessionId: String, camera side: CameraSide) async -> Bool {"] {
+            let at = try #require(phone.range(of: turn), "\(turn)")
+            let body = String(phone[at.upperBound...].prefix(400))
+            let bridge = try #require(body.range(of: "let bridge = try? client() else { return false }"))
+            let photo = try #require(body.range(of: "camera.takePhoto("))
+            #expect(bridge.lowerBound < photo.lowerBound, "no Mac: no photo, false")
+        }
+        // lookNow answers needsMac before any photo.
+        let look = try #require(phone.range(of: "    func lookNow(camera side: CameraSide = .back, source: LookSource = .phoneButton) async -> LookAnswer {"))
+        let body = String(phone[look.upperBound...].prefix(1200))
+        let guardLine = try #require(body.range(of: "description: LookWithMe.needsMac, timestamp: stamp, photoTaken: false, error: \"no_mac\")"))
+        let photo = try #require(body.range(of: "camera.takePhoto("))
+        #expect(guardLine.lowerBound < photo.lowerBound)
+        // The Look button: her turn first, then lookNow's answer goes back as the .lookReply.
+        #expect(phone.contains("""
+                        if await lookAsHerTurn(ask) { return }  // docs/LOOK.md: she answers, in her voice
+                        var answer = await lookNow(camera: ask.camera, source: ask.source)
+                        answer.id = ask.id
+                        connectivity.send(.lookReply(answer))
+        """))
+        // "Amika, look" in Talk: lookNow's description is the reply's text.
+        #expect(phone.contains("if await lookTurnForTalk(id: id, sessionId: sessionId, camera: side) { return }"))
+        #expect(phone.contains("relay(TalkResponse(text: answer.description, avatarState: answer.error.isEmpty ? \"talking\" : \"sad\""))
+        // The Watch shows a failed Look's description (needsMac), not its error code; a reply cancels the timeout.
+        #expect(Self.source("AmikaWatch/ViewModels/WatchViewModel.swift")
+            .contains("look = .failed(r.description.isEmpty ? r.error : r.description)"))
+    }
+
     @Test func notificationsAndMicrophoneStayAndMailOnlyWithTheMac() {
         #expect(OnboardingPermission.allCases.filter { $0.inFirstRun(withMac: false) } == [.notifications, .microphone])
         #expect(OnboardingPermission.allCases.filter { $0.inFirstRun(withMac: true) } == [.notifications, .microphone, .mail])
