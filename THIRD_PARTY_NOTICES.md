@@ -118,9 +118,10 @@ The iPhone app carries these model files (`PhoneModels/voice`, fetched at build 
 `AmikaCore/Sources/AmikaCore/Resources/given_names.txt` (in this repository and the apps; read by `memory.py` and
 `MemoryRules.swift`) is built by `tools/given_names.py` from:
 
-- US Census Bureau 1990 given names (`dist.male.first`, `dist.female.first`): a US Government work, public domain.
-  Taken from the copies in the PyPI package `names` 0.3.0 by Trey Hunner (https://pypi.org/project/names/0.3.0/, MIT
-  License).
+- US Census Bureau 1990 given names (`dist.male.first`, `dist.female.first`), taken from the copies in the PyPI
+  package `names` 0.3.0 by Trey Hunner (https://pypi.org/project/names/0.3.0/, MIT License). Its README says: "Data in
+  the following files are public domain (derived from 1990 Census data)". The Census Bureau's own page was not read
+  (census.gov is refused from here).
 - WordNet 3.1 by Princeton University (npm package `wordnet-db` 3.1.14, MIT License for the package), used only when
   the list is built, to take out common English words; no WordNet text is in the list or the apps. WordNet License:
   https://wordnet.princeton.edu/license-and-commercial-use ("WordNet 3.1 Copyright 2011 by Princeton University. All
