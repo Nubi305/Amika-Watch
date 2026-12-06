@@ -797,15 +797,26 @@ final class EasySetupUITests: XCTestCase {
                                   elements: noticeTexts)
             }
             try audit(app, "\(tag)-home-notice", measuredOn56: noticeMeasured)
-            // The id is on OK itself at accessibility sizes (one line) and on the whole banner otherwise.
-            let ok: XCUIElement = notice.elementType == .button ? notice
+            // The id is on OK itself at accessibility sizes (one line) and on the whole banner otherwise. At the largest
+            // size a static text carries the same id, so `notice` (any element) can be that text: OK is the id'd
+            // button when there is one (probes 47703472564 and 47712267071, light: the notice stayed up and no OK
+            // could be tapped again).
+            let idButton = app.buttons.matching(identifier: "mindReadyNoticeHome").firstMatch
+            let ok: XCUIElement = idButton.exists ? idButton
                 : (notice.buttons["OK"].firstMatch.exists ? notice.buttons["OK"].firstMatch : app.buttons["OK"].firstMatch)
+            print("AUDIT-EASYSETUP-PLACE [\(tag)-home-notice] OK: type \(ok.elementType.rawValue) '\(ok.label)' at \(ok.frame), hittable \(ok.isHittable)")
             ok.tap()
             // Probe 47703472564 (light, a slow runner: 15 s per pixel measure against about 1 s before) left the
             // notice up after one tap. One more tap, said, then the same bounded wait.
-            if !waitGone(notice, timeout: 10), ok.exists, ok.isHittable {
-                print("AUDIT-EASYSETUP-PLACE [\(tag)-home-notice] OK tapped again: the notice was still up after 10 s")
-                ok.tap()
+            if !waitGone(notice, timeout: 10) {
+                let left = app.descendants(matching: .any).matching(identifier: "mindReadyNoticeHome").allElementsBoundByIndex
+                for e in left where e.exists {
+                    print("AUDIT-EASYSETUP-PLACE [\(tag)-home-notice] still up after 10 s: type \(e.elementType.rawValue) '\(e.label)' at \(e.frame), hittable \(e.isHittable)")
+                }
+                if ok.exists, ok.isHittable {
+                    print("AUDIT-EASYSETUP-PLACE [\(tag)-home-notice] OK tapped again")
+                    ok.tap()
+                }
             }
             XCTAssertTrue(waitGone(notice, timeout: 10), "OK closes her mind's ready notice")
             XCTAssertTrue(reveal(app, hide), "the Setup card on Home, with Hide, after the notice")
@@ -852,7 +863,16 @@ final class EasySetupUITests: XCTestCase {
         }
         let addMac = app.buttons["setupAction-mac"].firstMatch
         XCTAssertTrue(reveal(app, addMac), "Add my Mac on the Setup card")
-        place(app, addMac, addMac, "\(tag)-settings-add-mac")  // run 42fa11c: tapped under the bar, no sheet
+        // Only a tap: Add my Mac must be clear of the tab bar (run 42fa11c: tapped under the bar, no sheet), not in the
+        // audit zone. It ends the list, so at the largest size it can't scroll above 708 (probe 47712267071: 684...755).
+        let bar: CGRect = AuditRules.tabBarFrame(app)
+        for _ in 0..<4 where !bar.isEmpty && addMac.frame.maxY > bar.minY - 8 {
+            drag(app, by: (bar.minY - 8) - addMac.frame.maxY)
+            waitStill(app, [addMac])
+        }
+        print("AUDIT-EASYSETUP-PLACE [\(tag)-settings-add-mac] Add my Mac at \(addMac.frame), tab bar \(bar)")
+        XCTAssertTrue(addMac.isHittable && (bar.isEmpty || addMac.frame.maxY <= bar.minY),
+                      "Add my Mac clear of the tab bar: \(addMac.frame), bar \(bar)")
         addMac.tap()
         XCTAssertTrue(app.buttons["setupSheetDone"].waitForExistence(timeout: 10))
         try check("settings-add-mac")
