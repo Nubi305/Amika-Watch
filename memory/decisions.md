@@ -2981,3 +2981,9 @@ phone-hands 80fa7d5c, merged at fd70ca51. Each clause (split at , ; ! ? a full s
 Why: fable app review round 8: the hands took 4 of the reviewer's 18 talk lines
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-422 Word rules are precision-first: talk taken outranks a request missed; missed requests go to her mind; a learned intent h
+Hands.intent and MacNeed.of take a turn from her mind only on a clear order. Bar on any fresh made-up set: talk taken at most 1 of 30; it outranks requests missed. A request the rules miss goes to her mind, which must say what she cannot do from the iPhone and never invent the answer (its own judge, to be built: phone-turn writes the note, phone-eval measures). We stop adding a pattern per example. Done on the lead (68a50949): round 9's MacNeed widening (phone-turn b4064ce: an ask is a request whatever its verb; will it, rain and snow as weather; let me know) is backed out; after it round 10's six talk lines read as a request 1 of 6 ('Would you send me away too' -> mail, as before round 9), round 9's four requests taken 0 of 4, round 8's set 0 of 18 and 1 of 30, phone-turn's held-out set 0 of 40 each way; WordRulesPrecisionFirstTests prints the two counts. phone-hands' own set 3 (30 talk lines that sound like bookings) shows the hands' rule at a9c8645 takes 20 of 30: its round 3 builds structural guards (something to book, a cancel's object is a booked thing, a read carries no outside word, negation first) instead of patterns. Long term: docs/briefs/intent-head.md, a small learned head on the encoder the phone already loads for the crisis screen, plan first, judged on sets it never saw.
+Why: app review rounds 9 and 10: each widening bought requests and cost talk on the next fresh set
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->

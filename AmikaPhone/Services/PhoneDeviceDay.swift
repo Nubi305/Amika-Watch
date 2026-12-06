@@ -89,13 +89,10 @@ final class PhoneDeviceDay {
                              learnContext: learnContextAtLaunch)
     }
 
-    /// The Lab's switch (phone-mind's MindLearnContext.defaultsKey): her learn call in a small context of its own.
-    /// PhoneMind reads it once when it makes her mind, so a change takes effect at the next launch.
-    static let learnContextKey = "lab.mind.learnInOwnContext"
-    /// Its own context's size (MindLearnContext.tokens).
-    static let learnContextTokens = 512
-    /// The switch as her mind was made at this launch: 0 (the learn call in her context) or its own context's tokens.
-    static let learnContextAtLaunch = UserDefaults.standard.bool(forKey: learnContextKey) ? learnContextTokens : 0
+    /// The switch as her mind was made at this launch (PhoneMind reads MindLearnContext.defaultsKey once, when it makes
+    /// her mind; a change takes effect at the next launch): 0 (the learn call in her context) or its own context's tokens.
+    static let learnContextAtLaunch =
+        Int(MindLearnContext.contextTokens(on: UserDefaults.standard.bool(forKey: MindLearnContext.defaultsKey)))
 
     /// The App Group as this app was signed with it (PetStore.groupID): whether the signer added a suffix to the built
     /// name, whether iOS gives the app its container, and whether the widget extension was signed with the same group
