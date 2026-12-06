@@ -1,5 +1,6 @@
 // Runs on the macOS CI runner (Compile probes); not compiled in the Linux container.
 import XCTest
+import AmikaCore  // AuditRules.measure returns ContrastMeter.Measurement
 
 /// Evidence only, no rule: does an element-less audit issue appear when a static text crosses the band's edge
 /// (the top bar's foot, or the list's end 6 pt above the tab bar), and not when none does? Each screen is audited at
@@ -111,7 +112,11 @@ final class AuditEvidenceUITests: XCTestCase {
             let (top, bottom) = band(app)
             let named = MainActor.assumeIsolated { Self.namedOnMain(app) }
             seen.formUnion(named.map { $0.0 })
-            let whole = named.filter { $0.1.minY >= top - 0.5 && $0.1.maxY <= bottom + 0.5 }.map { $0.0 }
+            // Whole in the band, or taller than the band with its top in it (as much of it as the screen can show;
+            // the lead's step for Pair's tall texts after probe 47591465151).
+            let tall = named.filter { $0.1.height > bottom - top && $0.1.minY >= top - 0.5 && $0.1.minY < bottom }.map { $0.0 }
+            let whole = named.filter { $0.1.minY >= top - 0.5 && $0.1.maxY <= bottom + 0.5 }.map { $0.0 } + tall
+            if !tall.isEmpty { print("AUDIT-NAMED-TALL [\(screen)] step \(step) taller than the band, top in it: \(tall.sorted().joined(separator: ", "))") }
             let fresh = Set(whole).subtracting(covered)
             if !fresh.isEmpty, Date().timeIntervalSince(started) < 9 * 60 {  // three screens inside the probe's 31-minute stop
                 audits += 1
@@ -130,11 +135,25 @@ final class AuditEvidenceUITests: XCTestCase {
                         let isIgnored = AuditRules.handle(issue, prefix: "AUDIT-NAMED-RULES", screen: screen, tabBar: tabBar)
                         box.items.append((type, name, isIgnored))
                         print("AUDIT-NAMED-ISSUE [\(screen)] step \(step) \(isIgnored ? "ignored by the rules" : "FAILS") \(name): \(issue.compactDescription) frame=\(element.frame)")
+                        if !isIgnored {
+                            // Everything the issue carries, and what lies under its frame, at the moment it is reported
+                            // (the lead's question: what did the audit sample on a text measured 20:1 or more?).
+                            Self.describe(issue, element, in: app, screen: screen, step: step)
+                            let shot = XCTAttachment(screenshot: element.screenshot())
+                            shot.name = "named-fails-\(screen)-\(step)-\(name)"
+                            shot.lifetime = .keepAlways
+                            box.shots.append(shot)
+                            let whole = XCTAttachment(screenshot: app.screenshot())
+                            whole.name = "named-fails-screen-\(screen)-\(step)-\(name)"
+                            whole.lifetime = .keepAlways
+                            box.shots.append(whole)
+                        }
                         return true  // evidence only: counted here, never failed
                     }
                 } catch {
                     print("AUDIT-NAMED-ISSUE [\(screen)] step \(step) the audit could not run: \(error)")
                 }
+                box.shots.forEach { add($0) }
                 for (type, name, isIgnored) in box.items {
                     if let name {
                         if isIgnored { ignored[type, default: []].insert(name) } else { failing[type, default: []].insert(name) }
@@ -178,6 +197,65 @@ final class AuditEvidenceUITests: XCTestCase {
 
     private final class Issues: @unchecked Sendable {  // only touched on the test's thread
         var items: [(String, String?, Bool)] = []
+        var shots: [XCTAttachment] = []
+    }
+
+    /// AUDIT-NAMED-DETAIL: the issue's type and both descriptions, the element's type, state and frame, the bars'
+    /// frames, every switch and text whose frame meets it, and the measured contrast of the element's own pixels.
+    private static func describe(_ issue: XCUIAccessibilityAuditIssue, _ element: XCUIElement, in app: XCUIApplication,
+                                 screen: String, step: Int) {
+        let f = element.frame
+        let head = "AUDIT-NAMED-DETAIL [\(screen)] step \(step)"
+        print("\(head) auditType=\(issue.auditType.rawValue) compact='\(issue.compactDescription)' detailed='\(issue.detailedDescription)'")
+        print("\(head) element type=\(element.elementType.rawValue) id='\(element.identifier)' label='\(element.label.prefix(80))' value='\(String(describing: element.value ?? ""))' enabled=\(element.isEnabled) selected=\(element.isSelected) hittable=\(element.isHittable) frame=\(f)")
+        let bar = app.navigationBars.firstMatch
+        let tab = app.tabBars.firstMatch
+        print("\(head) navigation bar=\(bar.exists ? bar.frame : .zero) tab bar=\(tab.exists ? tab.frame : .zero) window=\(app.windows.firstMatch.frame)")
+        for kind in [("switch", app.switches), ("text", app.staticTexts), ("button", app.buttons)] {
+            for other in kind.1.allElementsBoundByIndex where other.exists && other.frame.intersects(f) {
+                print("\(head) under its frame: \(kind.0) id='\(other.identifier)' label='\(other.label.prefix(60))' frame=\(other.frame)")
+            }
+        }
+        if let m = AuditRules.measure(element) {
+            print("\(head) " + String(format: "measured %.2f:1 over %d line(s), text L=%.3f on L=%.3f", m.ratio, m.lines, m.text, m.background))
+        } else {
+            print("\(head) not measured (ContrastMeter found no text lines in its frame)")
+        }
+    }
+
+    // The lead's check after probe 47591465151: Voice's Presence footer was named "Dynamic Type font sizes are
+    // unsupported". Its height and its neighbouring footers' heights at the default size and at accessibilityXXXL:
+    // grows, the text scales (the audit is wrong about it); does not grow, an app fault. Evidence only.
+    func testVoiceFooterHeightsAtTheDefaultAndTheLargestSize() {
+        var heights: [String: [String: CGFloat]] = [:]  // footer -> size -> height
+        for size in ["default", "UICTContentSizeCategoryAccessibilityXXXL"] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-AmikaScheme", "dark"]
+                + (size == "default" ? [] : ["-UIPreferredContentSizeCategoryName", size])
+            app.launch()
+            SettingsNav.open(.voice, in: app)
+            var last = ""
+            for _ in 0..<30 {
+                AuditRules.settle(app, timeout: 2)
+                for (label, frame) in MainActor.assumeIsolated({ Self.textsOnMain(app) }) where label.count >= 50 {
+                    let key = String(label.prefix(50))
+                    if heights[key]?[size] == nil {
+                        heights[key, default: [:]][size] = frame.height
+                        print("AUDIT-FOOTER-HEIGHT [Voice dark] (\(size)) '\(key)' height \(Int(frame.height)) width \(Int(frame.width)) y \(Int(frame.minY))")
+                    }
+                }
+                let now = MainActor.assumeIsolated { Self.layoutOnMain(app) }
+                if now == last { break }  // the foot of the screen
+                last = now
+                drag(app, by: -200)
+            }
+            app.terminate()
+        }
+        for key in heights.keys.sorted() {
+            let d = heights[key]?["default"], x = heights[key]?["UICTContentSizeCategoryAccessibilityXXXL"]
+            let verdict = (d != nil && x != nil) ? (x! > d! + 1 ? "grows" : "does NOT grow") : "seen at one size only"
+            print("AUDIT-FOOTER-SUM [Voice dark] '\(key)' default \(d.map { "\(Int($0))" } ?? "-") XXXL \(x.map { "\(Int($0))" } ?? "-"): \(verdict)")
+        }
     }
 
     /// The band, every static text with whether it is whole, crossing an edge or outside, then one full audit with
