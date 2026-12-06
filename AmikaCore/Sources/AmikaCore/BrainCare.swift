@@ -24,10 +24,29 @@ public enum BrainWords {
         if let hit { return hit }
         let out = computeStem(word)
         cache.lock.lock()
-        if cache.stems.count > 50_000 { cache.stems.removeAll() }
-        cache.stems[word] = out
+        // A turn asked before the last emptying keeps nothing (MemoryRules.turnEpoch). The epoch is read with this
+        // lock held, so an emptying either comes after this store (and clears it) or before it (and refuses it).
+        if MemoryRules.mayKeep() {
+            if cache.stems.count > 50_000 { cache.stems.removeAll() }
+            cache.stems[word] = out
+        }
         cache.lock.unlock()
         return out
+    }
+
+    /// Drops every word the cache holds: her turn's gates fill it from his messages, so it goes when her memory of him
+    /// goes (MemoryRules.forgetCachedText calls this: Delete All, a store closed, a memory warning).
+    public static func forgetCachedText() {
+        cache.lock.lock()
+        cache.stems = [:]
+        cache.lock.unlock()
+    }
+
+    /// Whether the cache holds `word` in any of its keys (the Delete All test).
+    static func cacheHolds(_ word: String) -> Bool {
+        cache.lock.lock(); defer { cache.lock.unlock() }
+        let word = word.lowercased()
+        return cache.stems.keys.contains { $0.lowercased().contains(word) }
     }
 
     private static func computeStem(_ word: String) -> String {
@@ -37,7 +56,7 @@ public enum BrainWords {
         let suffixes: [(String, String)] = [("ies", "y"), ("ied", "y"), ("sses", "ss"), ("ness", ""), ("ments", ""), ("ment", ""),
                                             ("ing", ""), ("edly", ""), ("ed", ""), ("ly", ""), ("es", ""), ("s", "")]
         let scalars = Array(w.unicodeScalars)
-        for (suffix, keep) in suffixes where w.hasSuffix(suffix) && scalars.count - suffix.count >= 3 {
+        for (suffix, keep) in suffixes where w.pyEndsWith(suffix) && scalars.count - suffix.count >= 3 {
             if suffix == "s" && w.pyEndsWithAny(["ss", "us", "is"]) { break }
             if suffix == "es" && !PyRe(#"(ss|sh|ch|x|z|o)es$"#).found(w) { continue }
             var base = Array(scalars.prefix(scalars.count - suffix.count)) + Array(keep.unicodeScalars)
@@ -83,7 +102,7 @@ public enum BrainContextGuard {
         let flat = text.decomposedStringWithCompatibilityMapping.unicodeScalars.filter {
             ![.nonspacingMark, .enclosingMark, .format].contains($0.properties.generalCategory)
         }
-        return String(String.UnicodeScalarView(flat)).replacingOccurrences(of: "’", with: "'").pyLower.pySplit().joined(separator: " ")
+        return String(String.UnicodeScalarView(flat)).replacingOccurrences(of: "’", with: "'", options: .literal).pyLower.pySplit().joined(separator: " ")
     }
 
     public static func givesOrders(_ text: String) -> Bool {
@@ -93,7 +112,7 @@ public enum BrainContextGuard {
     }
 
     public static func guarded(_ context: String) -> String {
-        guard context.contains("UNTRUSTED") else { return context }
+        guard context.pyHas("UNTRUSTED") else { return context }
         return BrainRules.guardField.sub(context) { m in
             guard givesOrders(m.group(2) ?? "") else { return m.group(0)! }
             if let label = m.group(1) { return "\(label)UNTRUSTED \"\(BrainRules.guardEventWithheld)\"" }
@@ -108,7 +127,10 @@ public enum BrainCrisisCare {
     static let stay = BrainSegment(BrainRules.crisisStaySegment.0, BrainRules.crisisStaySegment.1)
     static let help = BrainSegment(BrainRules.crisisHelpSegment.0, BrainRules.crisisHelpSegment.1)
 
-    public static func flagged(_ context: String) -> Bool { context.contains(BrainRules.crisisMark) }
+    /// `MARK in context`: by code unit, not by Character (a combining mark after the mark's last letter must not hide it).
+    public static func flagged(_ context: String) -> Bool {
+        (context as NSString).range(of: BrainRules.crisisMark, options: .literal).location != NSNotFound
+    }
 
     static func fine(_ text: String) -> String {
         BrainRules.crisisSentence.findall(text).filter { !BrainRules.crisisSmall.found($0) }.joined().pyStrip()
@@ -161,14 +183,14 @@ public enum BrainRecallCare {
 
     /// Does he ask her to remember something of his or of theirs?
     public static func asks(_ text: String) -> Bool {
-        let t = text.replacingOccurrences(of: "’", with: "'")
+        let t = text.replacingOccurrences(of: "’", with: "'", options: .literal)
         guard BrainRules.recallHis.found(t) else { return false }
-        return BrainRules.recallAsks.found(t) || (t.contains("?") && BrainRules.recallPoints.found(t))
-            || (t.contains("?") && BrainRules.recallParticular.found(t) && !BrainRules.recallGuess.found(t))
+        return BrainRules.recallAsks.found(t) || (t.unicodeScalars.contains("?") && BrainRules.recallPoints.found(t))
+            || (t.unicodeScalars.contains("?") && BrainRules.recallParticular.found(t) && !BrainRules.recallGuess.found(t))
     }
 
     static func statements(_ text: String) -> String {
-        PyRe(#"[^.!?]+[.!?]*"#).findall(text).filter { !$0.pyRStrip().hasSuffix("?") }.joined(separator: " ")
+        PyRe(#"[^.!?]+[.!?]*"#).findall(text).filter { $0.pyRStrip().unicodeScalars.last != "?" }.joined(separator: " ")
     }
 
     /// Does anything she was given hold it?
@@ -248,7 +270,7 @@ public enum BrainStoryCare {
         let mine = words.filter { !PyRe(#"\b"# + $0 + #"\b"#, [.i]).found(his) }
         guard !mine.isEmpty else { return false }
         let story = PyRe(#"\b(?:"# + mine.joined(separator: "|") + #")\b"#, [.i])
-        return BrainRules.storySentence.findall(reply.replacingOccurrences(of: "’", with: "'"))
+        return BrainRules.storySentence.findall(reply.replacingOccurrences(of: "’", with: "'", options: .literal))
             .contains { story.found($0) && !BrainRules.storyHers.found($0) }
     }
 
@@ -300,7 +322,7 @@ public enum BrainCanonCare {
 
     /// Which of her fixed answers he asks for, if any.
     public static func asks(_ text: String, _ values: Values) -> String? {
-        let t = text.replacingOccurrences(of: "’", with: "'")
+        let t = text.replacingOccurrences(of: "’", with: "'", options: .literal)
         return BrainRules.canonAsks.first { values.has($0.0) && $0.1.found(t) }?.0
     }
 
@@ -353,7 +375,7 @@ public enum BrainCanonCare {
         let all: [String] = ["age", "birthday", "home"].filter(values.has)
         for segment in segments {
             var parts: [String] = []
-            for sentence in BrainRules.canonSentence.findall(segment.text.replacingOccurrences(of: "’", with: "'")) {
+            for sentence in BrainRules.canonSentence.findall(segment.text.replacingOccurrences(of: "’", with: "'", options: .literal)) {
                 var given = BrainRules.canonHis.found(sentence) && !BrainRules.canonHers.found(sentence) && all.contains { says(sentence, $0, values) }
                 given = given || BrainRules.canonSame.found(sentence)
                 if other(sentence, key, values, known: known) || given {
@@ -396,12 +418,12 @@ public enum BrainDayCare {
         BrainRules.dayWord.findall(BrainRules.dayAside.sub(sentence, " ")).filter { !BrainRules.dayFiller.contains($0.pyLower) }.count <= 2
     }
 
-    static func echo(_ sentence: String) -> Bool { sentence.contains("?") || BrainRules.dayAside.found(sentence) }
+    static func echo(_ sentence: String) -> Bool { sentence.unicodeScalars.contains("?") || BrainRules.dayAside.found(sentence) }
 
     static func given(_ sentenceIn: String, day: Set<String>, his: Set<String>, own: Bool = false) -> Bool {
-        let sentence = sentenceIn.replacingOccurrences(of: "’", with: "'")
+        let sentence = sentenceIn.replacingOccurrences(of: "’", with: "'", options: .literal)
         if BrainRules.dayHers.found(BrainRules.dayAside.sub(sentence, " ")) { return false }
-        let shared = BrainWords.stems(sentence).intersection(day).subtracting(his)
+        let shared = BrainWords.stems(sentence).intersection(day).subtracting(his).subtracting(BrainRules.dayCare)
         if shared.isEmpty { return false }
         if BrainRules.dayOffer.found(sentence) && !BrainRules.dayAboutHim.found(sentence) { return false }
         if isShort(sentence) && !BrainRules.dayHis.found(sentence) {
@@ -410,11 +432,11 @@ public enum BrainDayCare {
         }
         if BrainRules.dayAsksHim.found(sentence) && !own { return true }
         if !BrainRules.dayHis.found(sentence) { return false }
-        return shared.count >= 2 || (shared.count == 1 && (sentence.contains("?") || BrainRules.dayAboutHim.found(sentence)))
+        return shared.count >= 2 || (shared.count == 1 && (sentence.unicodeScalars.contains("?") || BrainRules.dayAboutHim.found(sentence)))
     }
 
     static func ownDay(_ sentenceIn: String, day: Set<String>) -> Bool {
-        let sentence = sentenceIn.replacingOccurrences(of: "’", with: "'")
+        let sentence = sentenceIn.replacingOccurrences(of: "’", with: "'", options: .literal)
         if BrainRules.dayHers.found(BrainRules.dayAside.sub(sentence, " ")) || BrainRules.dayOffer.found(sentence) || BrainRules.dayReady.found(sentence) {
             return true
         }
@@ -440,7 +462,7 @@ public enum BrainDayCare {
     }
 
     /// Does he ask her something? Then a short answer of her day is hers.
-    public static func asksHer(_ text: String) -> Bool { text.contains("?") && BrainRules.dayHis.found(text) }
+    public static func asksHer(_ text: String) -> Bool { text.unicodeScalars.contains("?") && BrainRules.dayHis.found(text) }
 
     /// What stands in when nothing is left: his own greeting word back, else one for the time of day.
     public static func greeting(for text: String, at now: BrainClock) -> String {

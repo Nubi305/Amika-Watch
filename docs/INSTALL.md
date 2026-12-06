@@ -14,6 +14,9 @@ Five steps:
 4. [Her private art](#4-her-private-art-on-the-mac), made on the Mac, never uploaded.
 5. [Pairing](#5-pairing): scan one QR code.
 
+**A free Apple ID with an Intel Mac and iOS 27** (the setup Amika is built for now, D-402): CI builds the app and
+WatchBridge installs it, no Xcode and no Bridge needed: ["Free Apple ID with your Mac: WatchBridge"](#free-apple-id-with-your-mac-watchbridge).
+
 **What was checked, and what was not.** `setup-mac.sh` is tested on Linux against fakes of the Mac's tools
 (`amika-watch-bridge/tests/test_setup_mac_sh.py`: which setup it picks for each chip and memory size, that a second run
 changes nothing, that it refuses `sudo`, that her voice license is only ever typed by you, that nothing lands outside
@@ -728,6 +731,96 @@ AMIKA_BUNDLE_PREFIX=com.yourname tools/device_logs.py follow    # her live log l
 
 Checked here only with a stand-in for pymobiledevice3 (its 11.69.1 command line accepted every call the tool makes);
 not yet run against a real iPhone or Watch.
+
+## Free Apple ID with your Mac: WatchBridge
+
+**The quick way: [QUICKSTART.md](QUICKSTART.md).** One line pasted into Terminal (`install-amika.sh`) does steps 2
+and 5 below and opens WatchBridge with the app ready to choose; what is left is what Apple and WatchBridge require
+(sign in, Developer Mode, Trust). The steps below are the same path by hand, with the reasons.
+
+The path for the setup Amika is built for now (D-402: a free Apple ID first, a paid Apple Developer account later):
+an Intel Mac (2019 MacBook Pro, macOS Sequoia 15.4, Xcode 26.3 at most: F-mac-01), an iPhone 17 Pro Max on iOS 27.2.1
+and an Apple Watch. Xcode 27 runs only on Apple silicon, and whether Xcode 26.3 can install onto iOS 27.2.1 is
+**not measured**, so this path does not build on the Mac at all: CI builds the app, and WatchBridge signs it with
+your free Apple ID and installs the iPhone app and the Watch app. **The Mac Bridge stays optional:** Amika runs on
+the iPhone and Watch alone (her mind, voice and crisis screen are on the iPhone); pair a Mac later if you want her
+bigger brain.
+
+**Every step below is "not measured on iOS 27":** nobody has run it on iOS 27.2.1 yet. What was read, not measured:
+WatchBridge 0.1.8's README and releases, and its signing code (`vendor/isideload` at tag v0.1.8: it signs each part
+with what your free team's profile allows, not with the app's own list; see "What a free Apple ID leaves out" below).
+
+1. **A spare Apple ID, once.** Make a new Apple ID used only for this (not your main one): WatchBridge asks for its
+   password and is a third-party tool. Sign in with it once at <https://developer.apple.com/account> and accept the
+   Apple Developer Agreement: without that, signing fails with error **-22411**. It costs nothing; it never becomes a
+   paid account by itself.
+2. **WatchBridge on the Mac.** From <https://github.com/AdminZachary/WatchBridge/releases> (MIT, v0.1.8), download
+   **WatchBridge-0.1.8-x86_64.dmg** (Intel; macOS 11 or newer; no Xcode needed). It is signed ad hoc, not notarized,
+   so macOS refuses it the first time: System Settings > Privacy & Security > **Open Anyway**, once. Use only the
+   release you checked on that page.
+3. **Developer Mode on the iPhone.** Connect the iPhone to the Mac with a USB cable, unlock it, tap **Trust**. Then
+   Settings > Privacy & Security > **Developer Mode** > on; the iPhone restarts and asks once more. (The switch only
+   appears after a developer tool has seen the iPhone: if it is missing, let WatchBridge see the iPhone first.)
+4. **Developer Mode on the Watch.** WatchBridge's Watch preparation needs the USB cable to the iPhone and exactly one
+   paired Watch. On the Watch: Settings > Privacy & Security > **Developer Mode** > on (it restarts). After this
+   first USB setup WatchBridge works over Wi-Fi.
+5. **Get the app.** On GitHub: the repo > Actions > **IPA** > the newest green run (or **Run workflow**; the
+   repository's prefix `com.amika26698` is random and holds nothing of yours, and it stays the same every week so
+   your settings survive a re-sign). Under Artifacts, download **Amika-unsigned-ipa** (sign in to GitHub) and unzip
+   it: `Amika-unsigned.ipa`. It holds the iPhone app with the Watch app, widgets and complication inside, her voice,
+   and the crisis screen; the run checked every model file's SHA-256 and its size (the run's summary lists each
+   part). It never holds her private art (D-009).
+6. **Sign and install.** In WatchBridge: sign in with the spare Apple ID, choose `Amika-unsigned.ipa`. It checks
+   that the file holds the iPhone app and `Watch/*.app`, re-signs it, installs the iPhone app, then the Watch app.
+   If the Watch app does not appear: the Watch app on the iPhone > Available Apps > Amika > Install.
+7. **Trust it.** On the iPhone: Settings > General > **VPN & Device Management** > your spare Apple ID > **Trust**.
+   (The Watch app follows the iPhone's trust.)
+8. **First launch, no Mac Bridge.** Open Amika: she answers "lite" until her mind is on the iPhone. Settings > Her
+   Mind > **Her mind on this iPhone** shows its size (about 2.5 GB) and licence before anything downloads; it
+   downloads over Wi-Fi only unless you switch on cellular, once, and stays on the iPhone. Pairing a Mac Bridge is
+   not needed.
+9. **Every 7 days.** A free Apple ID's install lasts 7 days and 3 apps at once. Re-sign with WatchBridge a day
+   early: it renews before the 7 days when it runs (its "start at login" is Windows-only, so open it on the Mac at
+   least once a week). Use the same `.ipa` prefix every time: your settings and her memory stay.
+
+### What a free Apple ID leaves out
+
+WatchBridge signs every part with the entitlements your free team's profile grants and drops the rest (read in its
+code, not measured on a device). Apple's capability table (developer.apple.com/help/account/reference/
+supported-capabilities-ios, read 2026-12-05) lists App Groups and HealthKit for the free "Apple Developer"
+membership; it has no row for the increased memory limit, and "Increased Debugging Memory Limit" is paid only. So:
+
+- **The increased memory limit is probably missing.** The app does not depend on it (its pocket policy reads what
+  was signed; nothing it decides uses that one), but iOS then gives the app its default memory ceiling: whether her
+  2.5 GB mind fits under it on the iPhone 17 Pro Max is **not measured**. If she is closed by iOS while thinking, say
+  so: the fallback is her lite replies.
+- **If her mind can't load, she answers with Lite, and the Lab says why.** Nothing is lost; her memory and voice stay
+  on the phone either way.
+- **The App Group is renamed.** WatchBridge registers one group, `group.<the app's bundle ID>.<your team ID>`, not
+  the `group.com.amika26698.amikawatch` the app is built with. The app, the widgets, the Watch app and the
+  complication each read the granted name from their own signed profile (AmikaCore AppGroupResolver, through
+  PetStore.groupID), so they share the renamed group (tested on made-up profiles; **not measured** on your devices).
+  If a part's profile has no group, it keeps working with its own storage and the complication shows Amika with
+  "no digest yet".
+- **HealthKit** is in the free table; the apps do not read health data yet.
+
+### The one-hour checklist (Mac + WatchBridge)
+
+Until every box is ticked on your own iPhone and Watch, this path is "candidate":
+
+- [ ] The spare Apple ID accepted the agreement (no -22411).
+- [ ] WatchBridge opens after "Open Anyway"; note the macOS version.
+- [ ] Developer Mode is on, on the iPhone and on the Watch.
+- [ ] The `.ipa` came from a green IPA run (note its run id); never re-publish a signed `.ipa`.
+- [ ] WatchBridge installs the iPhone app, then the Watch app; the Watch app launches.
+- [ ] Trust in VPN & Device Management; the iPhone app opens with no Mac Bridge and answers "lite".
+- [ ] Her voice speaks with no Bridge (Settings > Her Mind > Lite Amika: "In the app").
+- [ ] Her mind's screen shows about 2.5 GB, its licence and Wi-Fi only; the download finishes (note how long) and
+      she answers with her mind; note whether iOS closes the app while she thinks.
+- [ ] The complication shows up on a watch face; note whether it shows counts or "no digest yet".
+- [ ] The expiry is 7 days (VPN & Device Management); a re-sign a day early keeps your settings and her mind.
+
+Tell the session that helps you which boxes passed; a failed box is the next thing to fix.
 
 ## Alternatives: without a Mac, or with a Windows PC
 

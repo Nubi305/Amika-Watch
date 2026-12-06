@@ -30,6 +30,9 @@ struct BrainLearnTests {
             return !prompts.isEmpty
         }
         var maxTokens: [Int] { lock.lock(); defer { lock.unlock() }; return _maxTokens }
+        private var _cuts = 0
+        var cuts: Int { lock.lock(); defer { lock.unlock() }; return _cuts }
+        func cut() { lock.lock(); _cuts += 1; lock.unlock() }
 
         func learn(prompt: String, maxTokens: Int, keepGoing: @escaping @Sendable () -> Bool) throws -> BrainLearnReply {
             lock.lock(); _prompts.append(prompt); _maxTokens.append(maxTokens); let first = _prompts.count == 1; lock.unlock()
@@ -129,6 +132,35 @@ struct BrainLearnTests {
         #expect(try store.facts() == before, "the stopped call stored nothing")
         #expect(await learner.counts.stopped == 1)
         #expect(await learner.queued == 1)
+        #expect(mind.cuts == 1, "cut too, for a call still reading its prompt")
+    }
+
+    @Test("A crisis turn takes the turn before it off the queue: neither half of a flagged pair is learned from")
+    func neitherHalfOfAPair() async throws {
+        let store = try BrainMemoryStoreTests.store()
+        let mind = FakeLearnMind { Self.answer($0) }
+        let learner = Self.learner(mind, store, idle: .seconds(30))  // both turns come within the quiet
+        await Self.talk(Self.sister, store, learner)
+        #expect(await learner.queued == 1)
+        await Self.talk(Self.work, store, learner, verdict: CareNotice(categories: [.selfHarm], sources: ["model"]))
+        #expect(await learner.queued == 0)
+        #expect(await learner.counts.skippedCrisis == 2)
+        // The Bridge's flag alone: the app passes the card it showed (PhoneModel answerOnIPhone).
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let model = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
+        #expect(model.contains("verdict: shown?.showsCard == true ? shown : verdict"))
+        #expect(mind.prompts.isEmpty)
+    }
+
+    @Test("No call running: his turn cuts nothing in the mind")
+    func nothingToCut() async throws {
+        let store = try BrainMemoryStoreTests.store()
+        let mind = FakeLearnMind { Self.answer($0) }
+        let learner = Self.learner(mind, store)
+        await learner.turnStarted()
+        await learner.wipe()
+        #expect(mind.cuts == 0)
     }
 
     @Test("After a stop, the same learner asks the waiting exchange again when the next turn ends")
@@ -241,9 +273,22 @@ struct MindGovernorLearnMindTests {
         var loaded: MindCompute? { lock.lock(); defer { lock.unlock() }; return _loaded }
         func load(compute: MindCompute, threads: Int) throws { lock.lock(); _loaded = compute; lock.unlock() }
         func unload() { lock.lock(); _loaded = nil; lock.unlock() }
-        func cancel() {}
+        private var _cancels = 0
+        var cancels: Int { lock.lock(); defer { lock.unlock() }; return _cancels }
+        func cancel() { lock.lock(); _cancels += 1; lock.unlock() }
+        /// Holds inside the engine until `release` (the learn call reading its prompt).
+        let held = LearnTestFlag(), release = LearnTestFlag()
+        var holding = false
         func reply(_ request: MindRequest, onToken: (String) -> Bool) throws -> (MindCounts, MindStop) {
             lock.lock(); _requests.append(request); lock.unlock()
+            if holding {
+                held.set()
+                // Until the test releases it. A cap only keeps a broken test from hanging forever: in a full run
+                // (about 1,800 tests on 4 cores) the test's task can wait over 30 s to resume, and a 30 s cap let the
+                // call leave before the test's cut, which then cut nothing (cancels 0: runs on 71117b8b and 80578096).
+                let end = Date().addingTimeInterval(600)
+                while !release.isSet, Date() < end { usleep(1000) }
+            }
             for piece in [#"{"facts": ["#, #""His sister Wren lives in Galway.""#, "]}"] where !onToken(piece) {
                 return (MindCounts(promptTokens: 312, generatedTokens: 1), .stopped)
             }
@@ -270,4 +315,33 @@ struct MindGovernorLearnMindTests {
         let reply = try mind.learn(prompt: "p", maxTokens: 200) { false }
         #expect(MemoryLearnCall.parseChecked(reply.text) == nil)
     }
+
+    @Test("Cut reaches the engine's abort only while the learn call is in the governor")
+    func cutWhileReading() async throws {
+        let engine = JSONEngine()
+        engine.holding = true
+        let mind = MindGovernorLearnMind(MindGovernor(engine: engine))
+        mind.cut()
+        #expect(engine.cancels == 0, "no learn call: nothing is cut")
+        // The blocking fake runs on a thread of its own, never the pool (F-ci-107: held on a pool thread, it waited
+        // for this test to resume on another one, and a full pool stalled every suite for its 30 s).
+        let returned = LearnTestFlag()
+        Thread { _ = try? mind.learn(prompt: "p", maxTokens: 200) { true }; returned.set() }.start()
+        let end = Date().addingTimeInterval(600)
+        while !engine.held.isSet, Date() < end { try await Task.sleep(for: .milliseconds(5)) }
+        try #require(engine.held.isSet, "the learn call never reached the engine")
+        mind.cut()
+        #expect(engine.cancels == 1, "cut while reading its prompt")
+        engine.release.set()
+        while !returned.isSet { try await Task.sleep(for: .milliseconds(5)) }
+        mind.cut()
+        #expect(engine.cancels == 1, "after the call: nothing is cut")
+    }
+}
+
+final class LearnTestFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var flag = false
+    var isSet: Bool { lock.lock(); defer { lock.unlock() }; return flag }
+    func set() { lock.lock(); flag = true; lock.unlock() }
 }

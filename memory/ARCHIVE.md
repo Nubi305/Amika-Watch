@@ -812,3 +812,26 @@ Run the work on the Opus model. User said: "Use opus" [L404].
 **Superseded 2026-12-05:** The user, 2026-12-05: 'fable 5.2 is available it can review work or anything u might need it for'; replaced by R-013
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-05","evidence":["e544daad:L404 person"],"missed":["2026-12-03 repeat"],"by":["claude-code","person","agent"]} -->
+
+## F-general-06 A SwiftPM incremental build on Linux can keep a test's MindEngine conformer stale: the full suite crashes in MindGoverno
+After phone-mind added MindEngine requirements with default implementations (cancelLoad, clearCancel, forget), swift build did not recompile Tests/AmikaPhoneTurnTests/GovernorTests.swift: its FakeEngine kept the old, shorter witness table, and the governor's call through it jumped to a data address. Reproduced with --filter AmikaPhoneTurnTests alone. Not a code bug; macOS CI builds clean. Fix here: rm -rf .build/debug/<module>.build for every module other than AmikaCore whose objects are older than the changed source, then rebuild. How to apply: a crash with a frame 0 at a non-code address right after a merge that changed a protocol: clean the dependent modules first, before chasing the code.
+Why: Both full runs after the phone-mind merge died with signal 11 (bad pointer at a data address, frame MindGovernor.reply v
+
+**Removed 2026-12-05:** deleted from findings/general.md by hand
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-phone-18 llama.cpp b13004 local test: gemma3 files write text; Gemma 4 files printed nothing
+Built llama.cpp at tag b13004 (commit a105b192467c08611c1a00aec4f322bb947275ee) on Linux x86, CPU only. llama-completion -m FILE -p ... -n 12 -no-cnv -t 4 --temp 0 (unverified) wrote text for gemma-3-4b-it-Q4_K_M.gguf, gemma-3-4b-it-qat-Q4_0.gguf and Qwen3.5-4B-Q4_K_M.gguf. For gemma-4-E2B-it-Q4_0.gguf and gemma-4-E4B-it-Q4_0.gguf the output was empty and no error was shown. Their load is not confirmed. The GGUF metadata reads correctly for all five.
+
+**Superseded 2026-12-05:** replaced by F-phone-1000 (from branch claude/v15-mind-next)
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["5426e97a:L201 agent","5426e97a:L202 tool","5426e97a:L209 agent","5426e97a:L199 tool"],"by":["claude-code"]} -->
+
+## F-general-07 day_care cuts "Did you eat yet?" on weekend nights: her scene's "eating properly" makes his ordinary question her day gi
+day_care.given('Did you eat yet?', day_words(scenes, Sat 21:00), {}) is True: the weekend/night 'today' line 'She asked three times whether I am eating properly.' puts 'eat' in her day words, and _ASKS_HIM matches, so repair() drops the sentence. Weekday 9am, 3pm and 9pm keep it. Her answer then loses its one caring question (for D-65's evasive and denying cases she says only the honest line). Tests now pin a weekday 9pm clock (8362dcd2); the rule itself is unchanged. A caring question to him that shares one word with her day is not her day given to him: the rule needs a narrower test (e.g. two shared words for an asks-him question, or a stoplist of everyday care words such as eat, sleep, rest). Not measured: how often this fires in real evenings; the brain's tests with no clock also depend on the weekday and hour.
+Why: Three D-65 honesty tests in amika-brain failed every Saturday/Sunday after 20:00 local (wall clock), found by check_all
+
+**Superseded 2026-12-05:** replaced by F-general-1400 (from branch claude/v15-parity-guard)
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent"]} -->

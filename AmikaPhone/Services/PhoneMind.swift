@@ -26,10 +26,27 @@ enum PhoneMindFiles {
         return folder
     }
 
-    /// Delete All: her prefix state goes (it is rebuilt from her persona at the next Talk).
+    /// Delete All: her prefix state goes (it is rebuilt from her persona at the next Talk). It holds the user's name
+    /// and city (her persona, as token ids), so every mind of hers alive also forgets her last prompt: a reply running
+    /// is stopped, and the files go again once it is out (MindGovernor.forget; review P-2).
     static func deleteAll() {
+        removeFolder()
+        lock.lock()
+        let alive = minds.compactMap { $0() }
+        lock.unlock()
+        alive.forEach { $0() }
+    }
+
+    static let removeFolder: @Sendable () -> Void = {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         try? FileManager.default.removeItem(at: base.appendingPathComponent("Mind", isDirectory: true))
+    }
+
+    /// Each PhoneMind's forget, held weakly (nil once that mind is gone).
+    private nonisolated(unsafe) static var minds: [() -> (() -> Void)?] = []
+    private static let lock = NSLock()
+    static func register(_ forget: @escaping () -> (() -> Void)?) {
+        lock.lock(); minds.append(forget); lock.unlock()
     }
 }
 
@@ -60,14 +77,22 @@ final class PhoneMind: @unchecked Sendable {
 
     @MainActor
     init(model: Model, policy: MindPolicy = MindPolicy(gpuAvailable: PhoneMind.gpuAvailable)) {
-        engine = MindLlamaEngine(config: MindLlamaConfig(modelPath: model.path, modelSHA256: model.sha256,
-                                                          stateFolder: PhoneMindFiles.stateFolder()))
+        var config = MindLlamaConfig(modelPath: model.path, modelSHA256: model.sha256, stateFolder: PhoneMindFiles.stateFolder())
+        // The Lab switch (off by default): the learn call in a context of its own, so her next turn reads only what is
+        // new. Read here, once: a change takes effect at the next launch.
+        let side = MindLearnContext.contextTokens(on: UserDefaults.standard.bool(forKey: MindLearnContext.defaultsKey))
+        config.sideSequence = side > 0
+        config.sideContextTokens = side
+        engine = MindLlamaEngine(config: config)
         MindLlamaEngine.onPrefixSaved = { url in
             try? FileManager.default.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
                                                    ofItemAtPath: url.path)
         }
         governor = MindGovernor(engine: engine, policy: policy,
                                 appActive: UIApplication.shared.applicationState == .active)
+        PhoneMindFiles.register { [weak governor] in
+            governor.map { g in { g.forget(files: PhoneMindFiles.removeFolder) } }
+        }
         governor.setThermal(Self.thermal(ProcessInfo.processInfo.thermalState))
         let center = NotificationCenter.default
         let governor = governor

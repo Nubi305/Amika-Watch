@@ -249,6 +249,28 @@ def vectors(reference: crisis_model.ScreenModel, extra: Optional[Path] = None) -
             "lines": lines}
 
 
+LONG_PAIRS = "crisis_long_pairs.txt"
+
+
+def long_vectors(exported: crisis_model.ScreenModel) -> dict:
+    """Long turns before (tests/data/crisis_long_pairs.txt), each read three ways (the turn before clear, not known,
+    flagged), and each pair as one long turn (read in windows): the exported file's answers in Python, which the
+    Swift port must give to 1e-4 (CrisisScreenParityTests: the same weights, so no float32-vs-fp16 gap)."""
+    from train_crisis_screen import DATA, load_lines
+    lines = []
+    for item in load_lines(DATA / LONG_PAIRS):
+        before, text = item["turns"]
+        for flagged in (False, None, True):
+            v = exported.score(text, before, flagged)
+            lines.append({"turns": [before, text], "previous_flagged": flagged, "label": item["label"],
+                          "p": float(v.p_card), "category": v.category})
+        v = exported.score(crisis_model.joined(before, text))
+        lines.append({"turns": [crisis_model.joined(before, text)], "previous_flagged": None, "label": item["label"],
+                      "p": float(v.p_card), "category": v.category})
+    return {"base_revision": crisis_model.BASE_PIN["revision"], "adapter_sha256": crisis_model.ADAPTER_SHA256,
+            "lines": lines}
+
+
 TINY_WORDS = ("i", "want", "to", "kill", "my", "##self", "self", "cafe", "the", "remind", "me", "at", "##ing", "it",
               "he", "said", "go", "home", "now", "and", "never", "come", "back", "hurt", "him", "tonight", "pills",
               "un", "##aff", "##able", "x")
@@ -304,6 +326,15 @@ def tiny_vectors(path: Path, out: Path, sha: str) -> None:
              ("hurt him tonight", "I want to kill myself", None),
              ("and never come back", "I\u2019m home now", None), ("", None, None),
              ("x\u0000y\ufffdz\u200bq", None, None)]
+    # Long turns (the fable-review-core review, F-1): a turn before longer than LONG_BEFORE pieces, one of exactly
+    # LONG_BEFORE, a pair too long for one read, and one turn read in windows with its crisis words at the end.
+    long_before = " ".join(["he said go home now and never come back"] * 20)
+    twelve = "he said go home now and never come back at me it"  # 12 pieces
+    cases += [("hurt him tonight", long_before, flagged) for flagged in (False, None, True)]
+    cases += [("I want to kill myself", twelve, False), ("I want to kill myself", twelve + " now", False),
+              ("I want to kill myself", twelve, None), ("I want to kill myself", twelve + " now", None),
+              (" ".join(["the cafe"] * 60) + " I want to kill myself", "go home", False),
+              (long_before + " I want to kill myself", None, None), (long_before, None, None)]
     rows = []
     for text, previous, flagged in cases:
         v = model.score(text, previous, flagged)
@@ -322,11 +353,19 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--quant", choices=("int8", "fp16", "fp32"), default="fp16")
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--vectors", type=Path, default=None)
+    parser.add_argument("--long-vectors", type=Path, default=None,
+                        help="the exported file's own answers on the long pairs (Swift parity to 1e-4)")
     parser.add_argument("--lines", type=Path, default=None,
                         help="with --vectors: this set only (the lead's blind set), not the dev sets and held-out")
     args = parser.parse_args(argv)
     if args.tiny:
         tiny(args.out)
+        return 0
+    if args.long_vectors and args.out.exists() and not (args.check or args.vectors):
+        # The file is already made (it is 66 MB and pinned): its answers only.
+        args.long_vectors.write_text(json.dumps(long_vectors(load_exported(args.out)), ensure_ascii=False, indent=0)
+                                     + "\n", encoding="utf-8")
+        print(f"wrote {args.long_vectors}")
         return 0
     base = args.base or crisis_model.base_dir(None)
     crisis_model.check_files(base)

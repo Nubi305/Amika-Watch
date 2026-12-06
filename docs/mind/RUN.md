@@ -6,5 +6,6 @@ skips docs). At most one macOS job (`proxy`, `app`) at a time (R-010, R-011).
 
 jobs: proxy
 
-Run: proxy, where reuse's prefill time goes: MindBench reusecost (A reuse, B restore, C forget, alternating in one
-process, a line per part), then the 14-turn chat without and with reuse again. app follows.
+Run: proxy, the learn call in a second sequence on the M1 runner (CPU, 2 threads): three runs (today, side, side with
+learn calls), 8 chat turns each, her prefix restored; read tokens, peak RSS, the learn call's time and her next turn's
+first token. A proxy for the iPhone, not the iPhone.

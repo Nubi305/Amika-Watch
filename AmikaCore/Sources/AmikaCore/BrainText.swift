@@ -16,12 +16,12 @@ struct PyRe: @unchecked Sendable {
     private static let lock = NSLock()
 
     init(_ pattern: String, _ flags: [Flag] = []) {
-        var options: NSRegularExpression.Options = []
+        var options = PyPattern.baseOptions
         if flags.contains(.i) { options.insert(.caseInsensitive) }
         if flags.contains(.s) { options.insert(.dotMatchesLineSeparators) }
         if flags.contains(.m) { options.insert(.anchorsMatchLines) }
         self.pattern = pattern
-        if let compiled = try? NSRegularExpression(pattern: pattern, options: options) {
+        if let compiled = try? NSRegularExpression(pattern: PyPattern.translate(pattern, ignoreCase: flags.contains(.i)), options: options) {
             regex = compiled
         } else {
             PyRe.lock.lock()
@@ -141,19 +141,61 @@ extension String {
         return String(String.UnicodeScalarView(scalars))
     }
 
-    /// `str.lower()`.
-    var pyLower: String { lowercased() }
+    /// `str.lower()`: each code point's full lower case, and CPython's final sigma (a capital sigma after a cased
+    /// letter and not before one, case-ignorable characters skipped, is "ς"); Swift's lowercased() gives "σ".
+    var pyLower: String {
+        // Swift's lowercased() is also each code point's full lower case; only the final sigma differs. A text with
+        // no capital sigma (0xCE is the lead byte of U+0380 to U+03BF) takes it: her memory lowers every word it
+        // reads, and the slow way cost recall a fifth of its time (F-build-107).
+        guard utf8.contains(0xCE), unicodeScalars.contains("\u{3A3}") else { return lowercased() }
+        let scalars = Array(unicodeScalars)
+        var out = String.UnicodeScalarView()
+        for i in scalars.indices { out.append(contentsOf: Self.pyLowered(scalars, i)) }
+        return String(out)
+    }
 
-    /// `str.capitalize()`: the first letter upper case, the rest lower.
+    /// `str.capitalize()` (Python 3.8+): the first code point in title case ("ß" to "Ss", "ﬁ" to "Fi", "ǅ" kept),
+    /// the rest in lower case, read in the whole string (final sigma).
     var pyCapitalize: String {
-        guard let first = unicodeScalars.first else { return self }
-        return String(first).uppercased() + String(String.UnicodeScalarView(unicodeScalars.dropFirst())).lowercased()
+        let scalars = Array(unicodeScalars)
+        guard let first = scalars.first else { return self }
+        var out = String.UnicodeScalarView(first.properties.titlecaseMapping.unicodeScalars)
+        for i in scalars.indices.dropFirst() { out.append(contentsOf: Self.pyLowered(scalars, i)) }
+        return String(out)
+    }
+
+    /// The lower case of `scalars[i]` as CPython's `lower_ucs4` gives it.
+    static func pyLowered(_ scalars: [Unicode.Scalar], _ i: Int) -> String.UnicodeScalarView {
+        let c = scalars[i]
+        if c == "\u{3A3}" {
+            var j = i - 1
+            while j >= 0, scalars[j].properties.isCaseIgnorable { j -= 1 }
+            var final = j >= 0 && scalars[j].properties.isCased
+            if final {
+                j = i + 1
+                while j < scalars.count, scalars[j].properties.isCaseIgnorable { j += 1 }
+                final = j == scalars.count || !scalars[j].properties.isCased
+            }
+            return String.UnicodeScalarView([final ? "\u{3C2}" : "\u{3C3}"])
+        }
+        return c.properties.lowercaseMapping.unicodeScalars
     }
 
     /// `str.isdigit()` for the ASCII and Unicode decimal digits.
     var pyIsDigit: Bool { !isEmpty && unicodeScalars.allSatisfy { $0.properties.numericType != nil && $0.properties.numericType != .numeric } }
 
-    func pyEndsWithAny(_ suffixes: [String]) -> Bool { suffixes.contains { hasSuffix($0) } }
+    func pyEndsWithAny(_ suffixes: [String]) -> Bool { suffixes.contains { pyEndsWith($0) } }
+
+    // Python compares code points; Swift's hasPrefix, hasSuffix, contains and dropFirst compare Characters, so a
+    // combining mark joins the character before it ("!" + U+0301 is not "!"; "polite_" + U+20E3 has no "polite_").
+    /// `str.startswith(p)`.
+    func pyStartsWith(_ p: String) -> Bool { unicodeScalars.starts(with: p.unicodeScalars) }
+    /// `str.endswith(s)`.
+    func pyEndsWith(_ s: String) -> Bool { unicodeScalars.reversed().starts(with: s.unicodeScalars.reversed()) }
+    /// `s in str`.
+    func pyHas(_ s: String) -> Bool { s.isEmpty || (self as NSString).range(of: s, options: .literal).location != NSNotFound }
+    /// `str[n:]`.
+    func pyDropFirst(_ n: Int) -> String { String(String.UnicodeScalarView(unicodeScalars.dropFirst(n))) }
 }
 
 enum PyStr {
@@ -210,17 +252,86 @@ public struct BrainClock: Equatable, Sendable, Codable {
     /// `strftime('%H:%M')`
     var hhmm: String { String(format: "%02d:%02d", hour, minute) }
 
-    /// Python's `datetime.fromisoformat` for the forms a context line carries: a date, then `T` or a space and a time
-    /// (hours and minutes, seconds and a fraction optional), then an offset or `Z` optional. Its wall clock as
-    /// written (an aware datetime prints its own local time). nil for anything else.
+    /// Python 3.13's `datetime.fromisoformat` (persona.py reads the context line's time with it), step for step as
+    /// CPython's `_pydatetime`: a date (YYYY-MM-DD, YYYYMMDD or an ISO week form), then any one character and a time
+    /// (HH, HH:MM or HHMM, seconds optional, then a fraction of any length after "." or ","), then "Z" or an offset
+    /// (+HH, +HHMM, +HH:MM, with seconds and a fraction optional, under a day). Its wall clock as written (an aware
+    /// datetime prints its own local time). nil where Python raises ValueError.
     public static func iso(_ text: String) -> BrainClock? {
-        let pattern = PyRe(#"^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2})(?::?(\d{2})(?::?(\d{2})(?:[.,]\d{1,6})?)?)?(?:Z|[+-]\d{2}(?::?\d{2}(?::?\d{2}(?:\.\d{1,6})?)?)?)?)?$"#)
-        guard let m = pattern.match(text) else { return nil }
-        let n = { (i: Int) in m.group(i).flatMap { Int($0) } }
-        guard let y = n(1), let mo = n(2), let d = n(3), (1...12).contains(mo), (1...31).contains(d) else { return nil }
-        let clock = BrainClock(year: y, month: mo, day: d, hour: n(4) ?? 0, minute: n(5) ?? 0, second: n(6) ?? 0)
-        guard clock.hour < 24, clock.minute < 60, clock.second < 60, d <= daysIn(y, mo) else { return nil }
-        return clock
+        let c = Array(text.unicodeScalars)
+        guard c.count >= 7 else { return nil }
+        guard let at = isoSeparator(c) else { return nil }
+        let dateText = String(String.UnicodeScalarView(c[0..<Swift.min(at, c.count)]))
+        guard [7, 8, 10].contains(dateText.unicodeScalars.count), dateText.unicodeScalars.allSatisfy(\.isASCII),
+              let day = MemoryDay.fromISO(dateText) else { return nil }
+        // a separator with no time after it: CPython's C parser refuses it (the pure-Python one does not)
+        if at == c.count - 1 { return nil }
+        let rest = at + 1 < c.count ? Array(c[(at + 1)...]) : []
+        var time = [0, 0, 0, 0]
+        if !rest.isEmpty {
+            guard rest.count >= 2, rest.allSatisfy(\.isASCII) else { return nil }
+            let tz = rest.firstIndex(of: "-") ?? rest.firstIndex(of: "+") ?? rest.firstIndex(of: "Z")
+            guard let parsed = hhmmssff(Array(rest[0..<(tz ?? rest.count)])) else { return nil }
+            time = parsed
+            if let tz, !(tz == rest.count - 1 && rest[tz] == "Z") {
+                let zone = Array(rest[(tz + 1)...])
+                guard ![0, 1, 3].contains(zone.count), let offset = hhmmssff(zone) else { return nil }
+                // Int64: the Watch's Int is 32 bits (arm64_32), where a day in microseconds does not fit (IPA run
+                // 47570501236 failed to archive on it).
+                let seconds = (Int64(offset[0]) * 60 + Int64(offset[1])) * 60 + Int64(offset[2])
+                let micro = seconds * 1_000_000 + Int64(offset[3])
+                guard micro < Int64(86_400) * 1_000_000 else { return nil }
+            }
+        }
+        guard time[0] < 24, time[1] < 60, time[2] < 60 else { return nil }
+        return BrainClock(year: day.year, month: day.month, day: day.day, hour: time[0], minute: time[1], second: time[2])
+    }
+
+    /// `_find_isoformat_datetime_separator`: where the date ends.
+    private static func isoSeparator(_ c: [Unicode.Scalar]) -> Int? {
+        let digit = { (i: Int) in i < c.count && ("0"..."9").contains(c[i]) }
+        if c.count == 7 { return 7 }
+        if c[4] == "-" {
+            guard c[5] == "W" else { return 10 }
+            if c.count > 8, c[8] == "-" {
+                if c.count == 9 { return nil }
+                return c.count > 10 && digit(10) ? 8 : 10
+            }
+            return 8
+        }
+        guard c[4] == "W" else { return 8 }
+        var idx = 7
+        while idx < c.count, digit(idx) { idx += 1 }
+        if idx < 9 { return idx }
+        return idx % 2 == 0 ? 7 : 8
+    }
+
+    /// `_parse_hh_mm_ss_ff`: HH[:?MM[:?SS[{.,}f+]]] as [hour, minute, second, microsecond].
+    private static func hhmmssff(_ t: [Unicode.Scalar]) -> [Int]? {
+        func two(_ at: Int) -> Int? {
+            guard at + 2 <= t.count, ("0"..."9").contains(t[at]), ("0"..."9").contains(t[at + 1]) else { return nil }
+            return Int(t[at].value - 48) * 10 + Int(t[at + 1].value - 48)
+        }
+        var comps = [0, 0, 0, 0], pos = 0, hasSep = false
+        for comp in 0..<3 {
+            guard let v = two(pos) else { return nil }
+            comps[comp] = v
+            pos += 2
+            let next: Unicode.Scalar? = pos < t.count ? t[pos] : nil
+            if comp == 0 { hasSep = next == ":" }
+            if next == nil || comp >= 2 { break }
+            if hasSep, next != ":" { return nil }
+            pos += hasSep ? 1 : 0
+        }
+        if pos < t.count {
+            guard t[pos] == "." || t[pos] == "," else { return nil }
+            pos += 1
+            let digits = t[pos...]
+            guard !digits.isEmpty, digits.allSatisfy({ ("0"..."9").contains($0) }) else { return nil }
+            let six = String(String.UnicodeScalarView(digits.prefix(6)))
+            comps[3] = Int(six)! * [100_000, 10_000, 1000, 100, 10, 1][six.count - 1]
+        }
+        return comps
     }
 
     static func daysIn(_ year: Int, _ month: Int) -> Int {

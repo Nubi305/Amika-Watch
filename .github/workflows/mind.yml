@@ -7,6 +7,7 @@
 #   new tokens after a restored prefix. A proxy for the iPhone, not the iPhone (F-phone-03): times x 0.59-0.63.
 # - app (macOS 15): tools/mind/fetch_llama_xcframework.sh with no cache (time and size), then AmikaPhone built with
 #   MindLlama linked, for the simulator (installed and launched) and for iOS devices unsigned (no tests).
+# - sim (macOS 15): MindBench built for the iOS simulator and run in it (simctl spawn): reuse on vs off, one process.
 # Runs only when docs/mind/ changes on the phone-mind branch: its `jobs:` line names the jobs. A docs-only
 # push does not start ci.yml (paths-ignore), and a workflow off the default branch cannot be dispatched. macOS
 # runners are shared (R-010, R-011): at most one macOS job of this workflow at a time, never with a push in flight.
@@ -139,49 +140,36 @@ jobs:
           swift --version
       - name: MindBench (the engine, CPU only), release
         run: cd AmikaCore/MindLlama && swift build -c release --product MindBench 2>&1 | tail -5
-      - name: Where reuse's prefill time goes; A reuse, B restore, C forget, alternating in one process (900 s limit)
-        shell: bash
-        run: |
-          cd AmikaCore/MindLlama
-          # Run 47528450478: with reuse, prefill 15-16 tok/s against 24-28 without, in two processes run one after
-          # the other. Here both paths alternate in one process, a line per part (keep+seq_rm, restore, prefill by
-          # wall clock and by llama.cpp's counter), so the runner's drift between processes cancels out.
-          log="$RUNNER_TEMP/chat-cost.log"
-          set +e
-          perl -e 'alarm shift; exec @ARGV' 900 .build/release/MindBench reusecost --model .models/gemma-3-4b-it-Q4_K_M.gguf \
-            --sha 882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863 \
-            --turns Tests/MindLlamaTests/Fixtures/eval_turns.json --warm 3 --trials 6 --threads 2 \
-            --out "$RUNNER_TEMP/chat-cost.json" 2>&1 >/dev/null | while IFS= read -r line; do
-              echo "$line" >> "$log"
-              case "$line" in "warm "*|"A "*|"B "*|"C "*) echo "$(date -u +%H:%M:%S): $line" | tee -a "$GITHUB_STEP_SUMMARY";; esac
-            done
-          code=${PIPESTATUS[0]}
-          set -e
-          [ "$code" = 0 ] || echo "reusecost: stopped with exit $code after the 900 s limit or an error; not measured. Last line printed: $(grep -Ev '^(llama|load|print_info)' "$log" | tail -1)" | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Cross-turn KV reuse, 2 threads, a made-up 14-turn chat without then with reuse; each with its own time limit
+      - name: The learn call beside her conversation; four runs (today, side, side with learn calls, a side context of 512 with learn calls), 900 s limit each
         shell: bash
         run: |
           sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
           cd AmikaCore/MindLlama
-          # One process per mode (each peak RSS its own), each under a limit (perl's alarm; macOS has no timeout). Repack 1
-          # is dropped: it ran past 600 s without a line in run 47519931896. Lines print as they come.
-          for reuse in 0 1; do
-            log="$RUNNER_TEMP/chat-reuse$reuse.log"
+          # The lead, after D-381: with reuse on, the learn call (prefixCount 0) cleared her KV, so her next turn read
+          # the whole conversation again. sideSequence runs it in seq 1 of the same (unified) KV. Earlier steps here
+          # (reusecost, the 14-turn chat without and with reuse) are in runs 47528450478 and 47532186464.
+          # One process per run (each peak RSS its own); her prefix file is built once, by the first, and shared.
+          state="$RUNNER_TEMP/her-prefix"; mkdir -p "$state"
+          # side-ctx-learn: the learn call in a 512-token context of its own, her context left with one sequence
+          # (llama.cpp b13004 cannot size one sequence apart from another; the lead, after run 47581414656).
+          for run in today:0:0:0 side:1:0:0 side-learn:1:1:0 side-ctx-learn:1:1:512; do
+            IFS=: read -r name side learn sidectx <<< "$run"
+            log="$RUNNER_TEMP/chat-learn-$name.log"
             set +e
-            perl -e 'alarm shift; exec @ARGV' 1200 .build/release/MindBench chat --model .models/gemma-3-4b-it-Q4_K_M.gguf \
+            perl -e 'alarm shift; exec @ARGV' 900 .build/release/MindBench chat --model .models/gemma-3-4b-it-Q4_K_M.gguf \
               --sha 882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863 \
-              --turns Tests/MindLlamaTests/Fixtures/eval_turns.json --chat-turns 14 --max 32 --threads 2 --reuse $reuse \
-              --out "$RUNNER_TEMP/chat-reuse$reuse.json" 2>&1 >/dev/null | while IFS= read -r line; do
+              --turns Tests/MindLlamaTests/Fixtures/eval_turns.json --chat-turns 8 --max 32 --threads 2 --reuse 1 \
+              --side $side --learn $learn --side-ctx $sidectx --state "$state" \
+              --out "$RUNNER_TEMP/chat-learn-$name.json" 2>&1 >/dev/null | while IFS= read -r line; do
                 echo "$line" >> "$log"
-                case "$line" in "turn "*) echo "reuse $reuse $(date -u +%H:%M:%S): $line" | tee -a "$GITHUB_STEP_SUMMARY";; esac
+                case "$line" in "turn "*|"learn "*|system_info*) echo "$name $(date -u +%H:%M:%S): $line" | tee -a "$GITHUB_STEP_SUMMARY";; esac
               done
             code=${PIPESTATUS[0]}
             set -e
-            if [ "$code" != 0 ]; then
-              echo "reuse $reuse: stopped with exit $code after the 1200 s limit or an error; not measured. Last line printed: $(grep -Ev '^(llama|load|print_info)' "$log" | tail -1)" | tee -a "$GITHUB_STEP_SUMMARY"
-            fi
+            [ "$code" = 0 ] || echo "$name: stopped with exit $code after the 900 s limit or an error; not measured. Last line printed: $(grep -Ev '^(llama|load|print_info)' "$log" | tail -1)" | tee -a "$GITHUB_STEP_SUMMARY"
           done
-          python3 ../../tools/mind/chat_reuse_report.py "$RUNNER_TEMP/chat-reuse0.json" "$RUNNER_TEMP/chat-reuse1.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 ../../tools/mind/learn_side_report.py "$RUNNER_TEMP/chat-learn-today.json" "$RUNNER_TEMP/chat-learn-side.json" \
+            "$RUNNER_TEMP/chat-learn-side-learn.json" "$RUNNER_TEMP/chat-learn-side-ctx-learn.json" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -260,6 +248,73 @@ jobs:
 
   # phone-eval (docs/briefs/phone-eval.md; appended by phone-eval, the lead's decision): AmikaCore/PhoneEval's tests, the
   # character eval's Swift brain on MindLlamaEngine through MindGovernor (a fake engine: no model needed).
+  # The iPhone simulator build path (the lead, after run 47532186464): MindBench built for the simulator against
+  # llama.xcframework's simulator slice (built from the pinned commit, as the app's), run inside a booted simulator
+  # with simctl spawn: reusecost, reuse on and off alternating in one process. The simulator runs on this Mac's CPU
+  # (llama.cpp CPU only there, F-phone-03): the phone's build path, not the phone. A step that cannot run says so.
+  sim:
+    needs: plan
+    if: contains(needs.plan.outputs.jobs, ',sim,')
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Her GGUF (pinned SHA-256)
+        run: |
+          mkdir -p AmikaCore/MindLlama/.models
+          curl -fsSL --retry 5 -o AmikaCore/MindLlama/.models/gemma-3-4b-it-Q4_K_M.gguf \
+            https://huggingface.co/ggml-org/gemma-3-4b-it-GGUF/resolve/d0976223747697cb51e056d85c532013931fe52e/gemma-3-4b-it-Q4_K_M.gguf
+          echo "882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863  AmikaCore/MindLlama/.models/gemma-3-4b-it-Q4_K_M.gguf" | shasum -a 256 -c
+      - name: Xcode 26 (Swift 6.2)
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+      - name: llama.xcframework (release slices + simulator slice from the pinned commit)
+        run: |
+          brew list cmake >/dev/null 2>&1 || brew install cmake
+          tools/mind/fetch_llama_xcframework.sh 2>&1 | tail -5
+      - name: MindBench for the iOS simulator (SwiftPM, arm64 simulator triple)
+        run: |
+          set -o pipefail
+          cd AmikaCore/MindLlama
+          SDK=$(xcrun --sdk iphonesimulator --show-sdk-path)
+          swift build -c release --product MindBench --triple arm64-apple-ios26.0-simulator --sdk "$SDK" 2>&1 | tail -15
+          bin=$(find .build -path "*simulator*" -name MindBench -type f -perm -u+x | head -1)
+          [ -n "$bin" ] || { echo "MindBench for the simulator: no binary built; not measured" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
+          dir=$(dirname "$bin")
+          ls "$dir" | head -20
+          file "$bin" && otool -l "$bin" | grep -A4 LC_BUILD_VERSION | head -6
+          # arm64 simulator code must carry a signature: ad hoc, the framework first.
+          for f in "$dir"/*.framework; do [ -e "$f" ] && codesign --force --sign - --timestamp=none "$f"; done
+          codesign --force --sign - --timestamp=none "$bin"
+          echo "BIN=$PWD/$bin" >> "$GITHUB_ENV"
+      - name: Reuse on vs off in the simulator, alternating in one process (reusecost, 2 threads, 1500 s limit)
+        shell: bash
+        run: |
+          cd AmikaCore/MindLlama
+          SIM=$(python3 ../../.github/scripts/pick_simulator.py iOS iPhone)
+          xcrun simctl boot "$SIM" || true
+          xcrun simctl bootstatus "$SIM" -b
+          log="$RUNNER_TEMP/sim-cost.log"
+          set +e
+          # The simulator's processes see this Mac's files: the GGUF and the output by absolute path.
+          perl -e 'alarm shift; exec @ARGV' 1500 xcrun simctl spawn "$SIM" "$BIN" reusecost \
+            --model "$PWD/.models/gemma-3-4b-it-Q4_K_M.gguf" --sha 882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863 \
+            --turns "$PWD/Tests/MindLlamaTests/Fixtures/eval_turns.json" --warm 3 --trials 6 --threads 2 \
+            --out "$RUNNER_TEMP/sim-cost.json" 2>&1 | while IFS= read -r line; do
+              echo "$line" >> "$log"
+              case "$line" in "warm "*|"A "*|"B "*|"C "*|"median "*|MindBench*|system_info*|*dyld*|*rror*) echo "$(date -u +%H:%M:%S): $line" | tee -a "$GITHUB_STEP_SUMMARY";; esac
+            done
+          code=${PIPESTATUS[0]}
+          set -e
+          if [ "$code" != 0 ]; then
+            echo "sim reusecost: stopped with exit $code (limit, launch or error); not measured. Last line printed: $(grep -Ev '^(llama|load|print_info)' "$log" | tail -1)" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          grep -m3 "buffer size\|system_info" "$log" | tee -a "$GITHUB_STEP_SUMMARY" || true
+          echo "Not measured here: the real phone, Metal, the phone's memory and battery." | tee -a "$GITHUB_STEP_SUMMARY"
+
   phone-eval:
     needs: plan
     if: contains(needs.plan.outputs.jobs, ',phone-eval,')

@@ -451,7 +451,7 @@ In run 47490543858 the report's `# her brain:` heading read `gemma3:4b` for both
 ## F-ci-89 The job log of a running job returns 404 BlobNotFound until the job ends
 `gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs` returned `<Error><Code>BlobNotFound</Code>` with HTTP 404 while app job 145606773267 of run 47498404082 was still running. Read the job's log after the job completes; the step statuses are readable during the run through gh api .../runs/<id>/jobs.
 
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1601 agent","fa7f166a:L1602 tool","fa7f166a:L1604 agent"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1601 agent","fa7f166a:L1602 tool","fa7f166a:L1604 agent"],"by":["agent"]} -->
 
 ## F-ci-90 The Watch app is also named Amika.app, so a find by name in the build folder can return the wrong app
 project.yml gives the Watch app PRODUCT_NAME Amika, the same as the phone app. `find build/dd-sim -name "Amika.app"` therefore can return the Watch app. In mind.yml, the simulator app is now set to build/dd-sim/Build/Products/Debug-iphonesimulator/Amika.app and the device app is found under build/dd-ios/Build/Products as *-iphoneos/Amika.app.
@@ -478,7 +478,11 @@ Rest shard: SettingsGroupsUITests light, Her Mind footer 'Amika's art downloads 
 ## F-ci-94 compile.yml runs on a push that changes docs/compile/REQUEST.md; ci.yml ignores docs and memory pushes
 compile.yml triggers on a push to claude/** that changes docs/compile/REQUEST.md (plus workflow_dispatch) and runs the apple and apple-watch compile of both apps. ci.yml's paths-ignore is docs/**, memory/**, **/*.md and AMIKA_WATCH_SPEC.md, so a push that only changes those does not start ci.yml. A push whose range includes code (such as a merged lead branch) starts ci.yml, so push the code merge alone with [skip ci] first. Run 47518887652 on c64d606 passed (apple job success).
 
-<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2795 tool","169e526f:L2801 tool","169e526f:L2804 agent","169e526f:L2810 tool","169e526f:L2818 tool","169e526f:L2821 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L2228 agent","722d2df1:L2229 tool","722d2df1:L2249 agent","722d2df1:L2250 tool","722d2df1:L2256 agent"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L2228 agent","722d2df1:L2229 tool","722d2df1:L2249 agent","722d2df1:L2250 tool","722d2df1:L2256 agent"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L2795 tool","169e526f:L2801 tool","169e526f:L2804 agent","169e526f:L2810 tool","169e526f:L2818 tool","169e526f:L2821 agent"],"by":["claude-code"]} -->
 
 ## F-ci-95 mind.yml's concurrency group is mind-${{ github.ref }} with cancel-in-progress: false
 mind.yml's concurrency group is `mind-${{ github.ref }}` with `cancel-in-progress: false`. A new run on the same branch waits for the running one to finish, so a Linux run in progress is not cancelled when the app job is triggered.
@@ -524,6 +528,56 @@ First probe (D-364), compile run 47522393927 on fb088c10: PairingUITests.testSet
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
+## F-ci-77900 A push that changes only docs/compile/REQUEST.md starts compile.yml, not ci.yml
+A push to a `claude/**` branch that changes only `docs/compile/REQUEST.md` starts compile.yml (its paths filter) and no ci.yml run; compile.yml's concurrency group is `compile-${{ github.ref }}` with cancel-in-progress. Run 47516591664 on a320a2e succeeded (apple job) this way.
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## F-ci-77901 A push that starts mind.yml and carries code changes also starts ci.yml and compile.yml
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## F-ci-77902 mind.yml's concurrency group is mind-${{ github.ref }} with cancel-in-progress: false
+mind.yml's concurrency group is `mind-${{ github.ref }}` with `cancel-in-progress: false`. A new run on the same branch waits for the running one to finish, so a Linux run in progress is not cancelled when the app job is triggered.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2184 tool","fa7f166a:L2189 tool"]} -->
+
+## F-ci-77903 mind.yml: phone-eval must stay the last job
+The phone-eval session appended a `phone-eval` job at the end of mind.yml on claude/v15-phone-eval (30c96e21). .github/scripts/test_mind_phone_eval.py pins the job, and it runs only when docs/mind/RUN.md's `jobs:` line names phone-eval. When mind.yml is next edited, keep phone-eval last, or tell phone-eval so the test is updated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2340 agent"]} -->
+
+## F-ci-77904 mind.yml: phone-eval must stay the last job
+The phone-eval session appended a `phone-eval` job at the end of mind.yml on claude/v15-phone-eval (30c96e21). .github/scripts/test_mind_phone_eval.py pins the job, and it runs only when docs/mind/RUN.md's `jobs:` line names phone-eval. When mind.yml is next edited, keep phone-eval last, or tell phone-eval so the test is updated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2228 agent","722d2df1:L2229 tool","722d2df1:L2249 agent","722d2df1:L2250 tool","722d2df1:L2256 agent"]} -->
+
+## F-ci-77905 A push that starts mind.yml and carries code changes also starts ci.yml and compile.yml
+On 0757177 a single push, which merged the lead's b797eff and changed MindLlama code and RUN.md, started five workflows: Mind 47519931896, CI 47519931862, Compile 47519931833, Swift coverage 47519931873 and amika-brain 47519931852. `[skip ci]` would have stopped Mind too, so it could not be used. CI and Compile are macOS runs, so they went against R-011 and the one-macOS-run rule; both were cancelled within a minute. Next time, push the code with `[skip ci]` first, then push a commit that changes only docs/mind/RUN.md (ci.yml's paths-ignore skips docs).
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## F-ci-77906 A push that changes only docs/compile/REQUEST.md starts compile.yml, not ci.yml
+A push to a `claude/**` branch that changes only `docs/compile/REQUEST.md` starts compile.yml (its paths filter) and no ci.yml run; compile.yml's concurrency group is `compile-${{ github.ref }}` with cancel-in-progress. Run 47516591664 on a320a2e succeeded (apple job) this way.
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## F-ci-77907 A push that starts mind.yml and carries code changes also starts ci.yml and compile.yml
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## F-ci-77908 mind.yml's concurrency group is mind-${{ github.ref }} with cancel-in-progress: false
+mind.yml's concurrency group is `mind-${{ github.ref }}` with `cancel-in-progress: false`. A new run on the same branch waits for the running one to finish, so a Linux run in progress is not cancelled when the app job is triggered.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2184 tool","fa7f166a:L2189 tool"]} -->
+
+## F-ci-77909 mind.yml: phone-eval must stay the last job
+The phone-eval session appended a `phone-eval` job at the end of mind.yml on claude/v15-phone-eval (30c96e21). .github/scripts/test_mind_phone_eval.py pins the job, and it runs only when docs/mind/RUN.md's `jobs:` line names phone-eval. When mind.yml is next edited, keep phone-eval last, or tell phone-eval so the test is updated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2340 agent"]} -->
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
 ## F-ci-103 A push that changes only docs/compile/REQUEST.md starts compile.yml, not ci.yml
 A push to a `claude/**` branch that changes only `docs/compile/REQUEST.md` starts compile.yml (its paths filter) and no ci.yml run; compile.yml's concurrency group is `compile-${{ github.ref }}` with cancel-in-progress. Run 47516591664 on a320a2e succeeded (apple job) this way.
 
@@ -549,5 +603,41 @@ Probe run 47531554516 on lead 3da3deaa (phone-amika round 5) named DT XXXL, Mind
 Fix on the lead: compile.yml's probe step stops xcodebuild with SIGINT at 31 minutes so it can end its bundle (watchdog output to a file, trap with "|| true" under the step's -e shell, checked with a fake xcodebuild: a short run ends at once with no leftover process, a long one is stopped at the limit). Whether the real xcodebuild writes a readable bundle on SIGINT is not measured until a probe runs long.
 A probe should hold about 25 minutes of tests; MindDownload alone took 14 minutes.
 Why: The probe's evidence and why it printed no screenshots; compile.yml now stops a long probe with SIGINT at 31 min
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-ci-107 phone-turn round 6's cutWhileReading test stalls the Swift test pool ~40 s and fails PhoneTurnRound4's main-actor test 3
+On the lead with phone-turn's 707c970 merged (Linux, 4 cores), full `swift test` failed 3 of 4 runs on PhoneTurnRound4Tests "While the screen holds its thread, the main actor keeps running" (41-44 s); the suite alone passes 3 of 3, and the full suite with `--skip cutWhileReading` passes 3 of 3. In failing runs about 30 unrelated tests each took 40.4 s: the cooperative pool stalled. Likely cause (not proven): MindGovernorLearnMindTests.cutWhileReading parks a pool thread in the fake engine's usleep loop and mind.cut() -> governor.stop() blocks another until the fake's 30 s timeout. Sent to phone-turn (cut never blocks; blocking fakes on a dedicated Thread; full suite 5 of 5). The lead's push waits for it (R-003).
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-ci-108 test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain still flakes under check_all load
+On 2026-12-05 (parity-guard, 2c2fa7d) check_all quick failed only in amika-brain pytest at tests/test_ollama.py:210 (assert any(line.startswith('persona read:') ...)); tests/test_ollama.py alone passed 3 of 3 right after, and the full amika-brain pytest passed earlier the same day (1116 passed). D-073's fix does not cover it under load.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-ci-109 Intel Mac nightly: test_context_vectors_are_current needs fastapi, and the job hit its 120-minute limit three nights run
+Scheduled run 47552362990 (head 73a7e5b1) failed the intel-mac step "amika-brain's tests on macOS x86_64" on one test: tests/test_brain_swift.py::test_context_vectors_are_current, ModuleNotFoundError 'fastapi' from bridge/moments.py via tools/record_context.py (1 failed, 1085 passed, 4 skipped). It is F-ci-105 on the Intel runner: that step installs amika-brain's set without the Bridge's. The fix deselects that one test there, as amika-brain.yml's tests job does; amika-brain.yml's with-the-bridge job runs it. Separately, the job was cancelled at timeout-minutes 120 on three nightly runs in a row (47285520640, 47394787733, 47552362990): the slot checks took 44 min (19:16 to 20:00) and the memory step was cut at 20:13, so the numbers step never ran. The job limit is now 180. The first-word job was already raised to 180 (D-224). test_intel_mac_workflow.py now holds both.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-ci-110 Swift coverage needs python3 before swift test; parity vectors must agree on Python 3.12 and 3.13
+Swift coverage runs 47567121440 (phone-pocket 108db53) and 47567173730 (phone-hands 79df00e) failed 'swift test with coverage' with exit 127: DeviceDayParserTests runs tools/device_day_report.py, and the swift:6.2 container had python3 only from the later Gate step. swift-coverage.yml now installs python3 first. amika-brain run 47567121463 failed test_parity_vectors_are_current in its tests job (Python 3.12, amika-brain/.python-version): parity_nonascii.json was recorded on 3.13. json.loads reads a learn reply nested 9,996 deep on 3.13 (C recursion limit 10,000) and raises RecursionError on 3.12, so two learn_parse cases differed. record_parity.py leaves out those two (just under PyJSON.maxDepth 9998) and keeps the two past it (nothing on both). Her learn reply is at most 200 tokens, so no real reply comes near either limit. Record parity vectors with amika-brain's target Python and check with both: 'record_parity.py --check' now passes on 3.12 and 3.13.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-ci-111 Element-less audit issues: probe 47582191431 shows a crossing text is not sufficient, and necessary is unshown
+phone-amika's AuditEvidenceUITests (run 47582191431, 7592948) audited Pair at accessibilityXXXL and Voice in dark at the default size, each at two scroll positions. Pair as opened: a text crosses the list's end and there is no element-less 'Text clipped'; with bonjourHelp.1 whole: element-less 'Text clipped' x1. Voice as opened: element-less 'Dynamic Type font sizes are unsupported' x1; with both footnotes whole: none of that type, but element-less 'Contrast failed' x2. No position on either screen had no crossing text, so 'absent when none crosses' was never observed. MindDownload ask: default size green; XXXL has element-less Text clipped and Dynamic Type unsupported (and the reach overshot: a test fault, fixed locally with slow drags). Reading (phone-amika's, the lead agrees): the element-less issues come with partly visible text at the list's edges but are not predictable from the starting frames; the coverage rule proposed in D-416 would rest on a correlation. D-210 stands until the user decides; asked for: named-element failures per screen with each element whole, and a table of every red audit test on phone-amika's head.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-ci-112 The eval harness ran her memory on the real clock: brain_turns.json fell behind at midnight UTC and held-out memory case
+At 2026-12-06 00:00 UTC amika-brain's test_turn_vectors_are_current began failing on every branch. Cause: testkit harness.run_case opened the brain with no store clock (week.py passes one) and seed_memory called store.learn_from(user) without at, so in the held-out, crisis and gate cases MemoryStore wrote and recalled on time.time. A recall block of a turn whose own clock said 18 November read '[Mon 7 Dec, in 2 days]' on 5 Dec and '[Mon 7 Dec, tomorrow]' on 6 Dec; 5 recorded turns changed (mem-h1, mem-h4, gate-recall-1, -4, -7) and for mem-h1 the replayed reply too. Fix on the lead: run_case passes store_clock = the turn's own now; seed_memory learns each seeded exchange at the time it was said; Fixtures/brain_turns.json re-recorded (131 dated recalls, all agreeing with their turn's clock); new test test_what_she_recalls_of_a_dated_event_follows_the_turns_clock_not_the_day_the_file_was_written checks that on the fixture, so a leak fails on any day. Gate: check_all all steps passed except evals pytest, which failed only because re-recording rewrote BrainRules.swift with the same bytes and the amika-phone-turn binary was then older than it (the stale check compares times); after a relink, evals pytest 380 passed. Still open: recall_check.py and diet_check.py build a MemoryStore on the real clock (phone-eval); held-out results for mem-h1, mem-h3, mem-h5 taken on different days were not on the same prompts (phone-eval re-takes the baseline); no check yet runs the suites under a shifted clock.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-ci-80406 A merge pushed as the head commit carries no [skip ci]
+GitHub reads [skip ci] from the head commit only. When the lead's merge is the newest commit and no notes commit goes on top, the push starts ci.yml (run 47576357415 on claude/v15-phone-mind, cancelled within a minute). Before pushing a merge, check `git log -1 --format=%s` has [skip ci]; if not, put an empty-free notes commit on top or amend the merge message.
+Why: push 46ace43a started ci.yml (run 47576357415, cancelled)
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

@@ -29,7 +29,10 @@ def test_started_by_hand_only_read_only_and_never_two_at_once():
 def test_one_macos_job_the_files_in_turn_and_linux_for_the_rest():
     jobs = load()["jobs"]
     mac = [name for name, job in jobs.items() if str(job["runs-on"]).startswith("macos")]
-    assert mac == ["speed"] and "strategy" not in jobs["speed"] and jobs["speed"]["runs-on"] == "macos-15"  # arm64 (M1)
+    assert mac == ["speed", "engine-speed"] and all("strategy" not in jobs[m] and jobs[m]["runs-on"] == "macos-15" for m in mac)  # arm64 (M1)
+    # one macOS job at a time: engine-speed waits for speed (or runs alone when speed is off), and is off unless asked
+    assert jobs["engine-speed"]["needs"] == "speed" and "!cancelled()" in jobs["engine-speed"]["if"]
+    assert load()["on"]["workflow_dispatch"]["inputs"]["engine_speed"]["default"] is False
     assert jobs["load"]["runs-on"].startswith("ubuntu")
 
 
@@ -53,3 +56,13 @@ def test_every_default_file_is_pinned_public_and_the_first_is_gemma3_4b_against_
 def test_llama_cpp_is_one_pinned_release_on_both_runners():
     assert load()["on"]["workflow_dispatch"]["inputs"]["llama_tag"]["default"] == "b13004"
     assert TEXT.count('amika-brain/tools/llama_release.py --tag "$LLAMA_TAG"') == 2
+
+
+def test_engine_speed_runs_the_phones_engine_on_each_file_cpu_two_threads_with_reuse():
+    step = [s for s in load()["jobs"]["engine-speed"]["steps"] if "MindBench chat" in str(s.get("name", ""))][0]["run"]
+    assert ".build/release/MindBench chat --model \"$file\" --sha \"$sha\"" in step
+    assert "--chat-turns 14 --max 32 --threads 2 --reuse 1" in step
+    assert "tools/mind/candidate_speed_report.py" in step and 'rm -f "$file"' in step
+    assert "perl -e 'alarm shift; exec @ARGV' 1500" in step  # each file under its own limit
+    fetch = [s for s in load()["jobs"]["engine-speed"]["steps"] if "xcframework" in str(s.get("name", ""))][0]["run"]
+    assert fetch == "tools/mind/fetch_llama_xcframework.sh --official"

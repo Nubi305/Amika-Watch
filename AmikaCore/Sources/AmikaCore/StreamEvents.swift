@@ -209,6 +209,10 @@ public enum StreamEvent: Sendable, Equatable {
     case approval(Approval)
     case done(StreamDone)
     case error(StreamFailure)
+    /// Crisis care for the turn without ending it: the iPhone's own turn sends it when her reply broke off after a
+    /// sentence (PhoneBrainTurn.run), so the closing message still carries the card. Made on the iPhone only; the
+    /// Bridge's stream never sends one.
+    case care(StreamCare)
 
     /// `done` and `error` end a stream.
     public var isLast: Bool {

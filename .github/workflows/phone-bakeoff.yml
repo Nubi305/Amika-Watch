@@ -7,6 +7,10 @@
 # - speed (GitHub's arm64 macOS runner, an M1): llama-bench and a turn-shaped test (tools/phone_speed.py), CPU only,
 #   2 threads, her persona prefix restored, 250 new tokens, 32 written; × 0.59-0.63 for the phone, labelled a proxy.
 #   One macOS job, the files in turn (macOS runners are shared: R-010, R-011).
+# - engine-speed (GitHub's arm64 macOS runner; mind-next): the phone's own engine, MindLlamaEngine through MindBench
+#   chat (a made-up 14-turn chat as BrainSession lays it out, greedy, 32 tokens, 2 threads, CPU, cross-turn reuse on),
+#   each file in turn, one process each: first token (median of turns 2-14), decode tok/s, peak RSS, load
+#   (tools/mind/candidate_speed_report.py; the first file is the base). Off unless asked.
 # Free models only (R-001); public Hugging Face files, no key. The iPhone itself: not measured here.
 name: Phone bake-off
 on:
@@ -26,6 +30,10 @@ on:
         description: "The arm64 macOS proxy speed (one macOS job, the files in turn)"
         type: boolean
         default: true
+      engine_speed:
+        description: "The phone's engine (MindBench chat) on the arm64 macOS proxy, the files in turn (one macOS job)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -193,5 +201,63 @@ jobs:
         with:
           name: phone-speed
           path: ${{ runner.temp }}/speed/
+          if-no-files-found: warn
+          retention-days: 90
+
+  engine-speed:
+    # after speed (or in its place): never two macOS jobs of this workflow at once (R-010, R-011)
+    needs: speed
+    if: ${{ !cancelled() && inputs.engine_speed }}
+    runs-on: macos-15
+    timeout-minutes: 180
+    env:
+      FILES: ${{ inputs.files }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: This machine
+        run: |
+          sw_vers
+          sysctl -n machdep.cpu.brand_string hw.physicalcpu hw.logicalcpu hw.memsize
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: amika-brain/requirements.txt
+      - run: pip install -q -r amika-brain/requirements.txt
+      - name: llama.xcframework (the release's macOS slice; no build)
+        run: tools/mind/fetch_llama_xcframework.sh --official
+      - name: Xcode 26 (Swift 6.2; the runner's default Xcode has Swift 6.1, run 47513930304)
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
+          swift --version
+      - name: MindBench (the engine, CPU only), release
+        run: cd AmikaCore/MindLlama && swift build -c release --product MindBench 2>&1 | tail -5
+      - name: Each file in turn - MindBench chat, 14 turns, reuse on, 2 threads (1500 s limit each)
+        timeout-minutes: 170
+        shell: bash
+        run: |
+          out="$RUNNER_TEMP/engine-speed"; mkdir -p "$out"
+          pairs=()
+          for entry in ${FILES//,/ }; do
+            name="${entry%%=*}"; rest="${entry#*=}"; IFS=@ read -r url sha like <<< "$rest"
+            file=$(python amika-brain/tools/gguf_model.py fetch "$entry" --dir "$RUNNER_TEMP/gguf") || { echo "::warning::$name: not fetched"; pairs+=("$name=$out/$name.json"); continue; }
+            set +e
+            (cd AmikaCore/MindLlama && perl -e 'alarm shift; exec @ARGV' 1500 .build/release/MindBench chat --model "$file" --sha "$sha" \
+              --turns Tests/MindLlamaTests/Fixtures/eval_turns.json --chat-turns 14 --max 32 --threads 2 --reuse 1 \
+              --out "$out/$name.json" 2> "$out/$name.log" > /dev/null)
+            code=$?
+            set -e
+            [ "$code" = 0 ] || echo "::warning::$name: MindBench chat stopped with exit $code (the 1500 s limit or an error): not measured"
+            grep -E "^turn " "$out/$name.log" | sed "s/^/$name: /" || true
+            pairs+=("$name=$out/$name.json")
+            rm -f "$file"
+          done
+          python3 tools/mind/candidate_speed_report.py "${pairs[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: engine-speed
+          path: ${{ runner.temp }}/engine-speed/
           if-no-files-found: warn
           retention-days: 90

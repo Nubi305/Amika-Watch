@@ -1,5 +1,7 @@
 # Amika Watch
 
+**Install it:** [docs/QUICKSTART.md](docs/QUICKSTART.md): one line on your Mac, then WatchBridge and your iPhone.
+
 Amika is an AI companion from [OpenAmika](https://github.com/zeekk0/OpenAmika). Amika Watch puts her on your Apple
 Watch and iPhone. You talk to her on your wrist. She answers in her own voice, tells you the time every hour, tells you
 which messages still need you, and looks through your iPhone camera when you ask.

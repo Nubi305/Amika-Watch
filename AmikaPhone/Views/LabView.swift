@@ -279,6 +279,8 @@ struct PhoneLabView: View {
     @State private var label = ""
     @State private var hours = 4.0
     @State private var manualPercent = 80
+    /// phone-mind's learn-context switch (MindLearnContext.defaultsKey); PhoneMind reads it at launch.
+    @AppStorage(PhoneDeviceDay.learnContextKey) private var learnInOwnContext = false
 
     /// "Title", then "Watch · not measured", then the numbers if measured: one string, one line each.
     static func rowText(_ result: LabResult) -> String {
@@ -314,7 +316,19 @@ struct PhoneLabView: View {
                 if !lab.status.isEmpty { Text(lab.status).font(.footnote) }
                 if !lab.storedRuns.isEmpty { Text("The Bridge holds \(lab.storedRuns.count) reports").font(.footnote) }
             }
-            Section("Pocket day") {  // phone-pocket: B7-B10 on his phone (docs/LAB.md, "Pocket day")
+            Section("On this phone") {  // phone-pocket: B6-B10 on the user's phone (docs/LAB.md, "Device day", "Pocket day")
+                NavigationLink { DeviceDayView() } label: {
+                    Text("Device day: her speed, battery, heat and memory").fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityIdentifier("deviceDayLink")
+                // phone-mind's learn-context switch (MindLearnContext): off by default; Device day runs it off, then on.
+                Toggle(isOn: $learnInOwnContext) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Learn call in its own context (512)").fixedSize(horizontal: false, vertical: true)
+                        Text("Takes effect at the next launch").font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+                .accessibilityIdentifier("learnContextToggle")
                 NavigationLink { PocketLabView() } label: {
                     Text("Pocket day: Talks with the phone in a pocket").fixedSize(horizontal: false, vertical: true)
                 }

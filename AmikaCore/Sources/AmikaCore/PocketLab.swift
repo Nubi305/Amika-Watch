@@ -6,6 +6,43 @@ import Foundation
 // memory. The day gives docs/PHONE_FIRST.md's B7-B10. The export is numbers and fixed codes only: never the user's words,
 // her replies, a turn id or anything else of theirs (PocketLabTests checks every string in it).
 
+/// Why a Watch Talk got no reply (Device day, B8): fixed codes only.
+public enum PocketMiss: String, Codable, Sendable, CaseIterable {
+    /// Her reply's last chunk carried an error.
+    case error
+    /// The Watch said it gave up waiting (talk_timeout) or the user stopped the Talk (talk_interrupted).
+    case watchGaveUp = "watch_gave_up"
+    case interrupted
+    /// The background task ended first: by PocketWake's rules or iOS's expiration.
+    case outOfTime = "out_of_time"
+    case expired
+    case idle
+    /// The turn closed with no reply and no reason seen (a later turn took its place).
+    case noReply = "no_reply"
+    /// Her reply's last chunk was made but WatchConnectivity did not take it, or reported it failed (PocketDrop).
+    case notDelivered = "not_delivered"
+}
+
+/// Why a message to the Watch did not go (fable-app review: B8 counts only what WatchConnectivity accepted).
+public enum PocketDrop: String, Codable, Sendable, CaseIterable {
+    /// The WatchConnectivity session was not activated.
+    case notActivated = "not_activated"
+    /// The Watch was not reachable: sendMessage was not called.
+    case notReachable = "not_reachable"
+    /// sendMessage was called and its error handler said it failed.
+    case sendFailed = "send_failed"
+}
+
+/// The iPhone's send path, as a rule the tests drive: a reply goes to the Watch only through an activated, reachable
+/// session; anything else is a drop with its reason, never counted as sent.
+public enum PocketDelivery {
+    public static func drop(activated: Bool, reachable: Bool) -> PocketDrop? {
+        if !activated { return .notActivated }
+        if !reachable { return .notReachable }
+        return nil
+    }
+}
+
 public struct PocketTalkRecord: Codable, Sendable, Equatable {
     /// Seconds since the pocket day started (not a wall-clock time).
     public var t: Double
@@ -32,11 +69,17 @@ public struct PocketTalkRecord: Codable, Sendable, Equatable {
     public var charging: Bool
     /// The app's peak memory footprint so far (task_vm_info phys_footprint), MB.
     public var peakFootprintMB: Double?
+    /// Not answered: why (nil when answered, and in days saved before this field).
+    public var miss: PocketMiss?
+    /// The phone's own crisis screen on the user's words for this Talk, in ms (phone-turn's turn path; nil: not timed).
+    public var screenMs: Double?
+    /// The turn's crisis verdict came after the 2 s it waits (PhoneCare, PhoneHands.screenWait): the reply went on without it.
+    public var screenLate: Bool?
 
     public init(t: Double, firstVoiceMs: Double?, locked: Bool, background: Bool, relaunched: Bool, engine: PocketEngine,
                 fellBack: Bool = false, loadMs: Double? = nil, answered: Bool, taskEnd: PocketWake.EndReason? = nil,
                 tokensPerSecond: Double? = nil, thermal: PocketThermal = .nominal, battery: Double? = nil,
-                charging: Bool = false, peakFootprintMB: Double? = nil) {
+                charging: Bool = false, peakFootprintMB: Double? = nil, miss: PocketMiss? = nil) {
         self.t = t
         self.firstVoiceMs = firstVoiceMs
         self.locked = locked
@@ -52,6 +95,14 @@ public struct PocketTalkRecord: Codable, Sendable, Equatable {
         self.battery = battery
         self.charging = charging
         self.peakFootprintMB = peakFootprintMB
+        self.miss = answered ? nil : (miss ?? .noReply)
+    }
+
+    /// The crisis screen's time and lateness (nil when not measured).
+    public func with(screenMs: Double?, screenLate: Bool?) -> PocketTalkRecord {
+        var r = self
+        (r.screenMs, r.screenLate) = (screenMs, screenLate)
+        return r
     }
 }
 
@@ -115,13 +166,47 @@ public struct PocketDay: Codable, Sendable, Equatable {
     public private(set) var samples: [PocketSample] = []
     /// The memory limit at each app launch while the day runs (and at its start), MB.
     public private(set) var limits: [PocketLimit] = []
+    /// iOS memory warnings seen while the day ran (nil in days saved before this field).
+    public private(set) var memoryWarnings: Int?
+
+    /// Messages to the Watch that did not go, by PocketDrop code (nil in days saved before this field).
+    public private(set) var drops: [String: Int]?
+    /// Records ever added (nil in older days): the serial `add` returns, so a late send failure finds its record.
+    private var added: Int?
 
     public init(startedAt: TimeInterval) { self.startedAt = startedAt }
 
-    public mutating func add(_ record: PocketTalkRecord) {
+    /// Adds the Talk's record and returns its serial (for `undelivered`).
+    @discardableResult
+    public mutating func add(_ record: PocketTalkRecord) -> Int {
         talks.append(record)
         if talks.count > Self.maxRecords { talks.removeFirst(talks.count - Self.maxRecords) }
+        let serial = (added ?? talks.count - 1) + 1
+        added = serial
+        return serial
     }
+
+    /// A message to the Watch did not go.
+    public mutating func dropped(_ reason: PocketDrop) {
+        var all = drops ?? [:]
+        all[reason.rawValue, default: 0] += 1
+        drops = all
+    }
+
+    /// The Talk recorded as answered (serial from `add`) turned out not delivered: its last chunk's send failed later.
+    public mutating func undelivered(_ serial: Int) {
+        guard let added else { return }
+        let index = talks.count - 1 - (added - serial)
+        guard talks.indices.contains(index), talks[index].answered else { return }
+        talks[index].answered = false
+        talks[index].miss = .notDelivered
+    }
+
+    /// UIApplication.didReceiveMemoryWarningNotification while the day runs.
+    public mutating func memoryWarning() { memoryWarnings = (memoryWarnings ?? 0) + 1 }
+
+    /// iOS launched the app again for a Talk this many times (an eviction before each: the jetsam reload path).
+    public var relaunches: Int { talks.filter(\.relaunched).count }
 
     public func sampleDue(now: TimeInterval) -> Bool {
         guard let last = samples.last else { return true }
@@ -205,7 +290,8 @@ public struct PocketDay: Codable, Sendable, Equatable {
     /// hold the export to it, so a field that carried text of theirs would fail them.
     public static var allowedStrings: Set<String> {
         Set(["amika_pocket_day"] + PocketEngine.allCases.map(\.rawValue) + PocketThermal.allCases.map(\.name)
-            + ["finished", "idle", "out_of_time", "expired"])
+            + PocketWake.EndReason.allCases.map(\.rawValue) + PocketMiss.allCases.map(\.rawValue)
+            + PocketDrop.allCases.map(\.rawValue))
     }
 }
 
