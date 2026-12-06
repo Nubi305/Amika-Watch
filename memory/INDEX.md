@@ -14,6 +14,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-phone-48002 Learn call: starting a fact with the other person's name did not stop other people's facts being filed as his (run 47579 (finding, phone, 2026-12-06)
 - F-install-1601 The apps have no asset catalog and no app icon: TestFlight's first upload would be refused (finding, install, 2026-12-06)
 - F-install-1600 WatchBridge 0.1.8 takes no file on its command line and has no URL scheme; its release files are pinned by our own downl (finding, install, 2026-12-06)
+- F-install-06 The installer's round-3 lines pass on a real macOS runner (run 47610241948 on 051e78f7) (finding, install, 2026-12-06)
 - F-install-05 Installer round 2 and the default bundle prefix checked on CI: pin run 47601668457 and IPA run 47601673607 on 4ec81a40 (finding, install, 2026-12-06)
 - F-install-04 install-amika.sh and WatchBridge's pinned files checked on a real macOS runner: both green (run 47597902918) (finding, install, 2026-12-06)
 - F-ci-113 A test's wait must end on the event and be bounded at 600 s: CI runners leave a task unscheduled for over a minute (finding, ci, 2026-12-06)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-build-108 Bridge test_hung_voice_on_a_spoken_turn missed its 2.0 s bound once (2.16 s) in a full gate; 5 of 5 alone and the suite (finding, build, 2026-12-06)
 - F-build-107 pyLower at 21 sites cost recall about a fifth; a fast path took most of it back; the debug speed tripwire now takes the (finding, build, 2026-12-06)
 - D-422 Word rules are precision-first: talk taken outranks a request missed; missed requests go to her mind; a learned intent h (decision, 2026-12-06)
-- D-421 Hands.intent reads who does the verb: talk that mentions an alarm, a timer or a meeting goes to her brain (decision, 2026-12-06)
 
 ## Every entry
 
@@ -879,11 +879,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-general-04 Run 47514814572: first CI run of the iPhone Settings groups failed in three jobs
   - F-general-05 A foreground until-loop wait with a 600 s timeout is moved to the background (again)
   - F-general-1400 day_care cut "Did you eat yet?" on weekend nights; fixed: everyday care words (eat, sleep, rest, drink) are not shared d
-- `findings/install.md`: 4 findings
+- `findings/install.md`: 5 findings
   - F-install-1600 WatchBridge 0.1.8 takes no file on its command line and has no URL scheme; its release files are pinned by our own downl
   - F-install-1601 The apps have no asset catalog and no app icon: TestFlight's first upload would be refused
   - F-install-04 install-amika.sh and WatchBridge's pinned files checked on a real macOS runner: both green (run 47597902918)
   - F-install-05 Installer round 2 and the default bundle prefix checked on CI: pin run 47601668457 and IPA run 47601673607 on 4ec81a40
+  - F-install-06 The installer's round-3 lines pass on a real macOS runner (run 47610241948 on 051e78f7)
 - `findings/install-and-setup.md`: 5 findings
   - F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
   - F-installer-01 Bridge needs Python 3.12+, not 3.11
