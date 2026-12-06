@@ -183,6 +183,10 @@ final class WatchConnectivityManager: NSObject {
         isActivated = activated
         activationFailed = !activated || error != nil
         if activated { ArtPackReceiver.hello() }  // which art suits this screen, and what is kept (docs/ALIVE.md)
+        // Easy setup: the last stage the iPhone left in the context, also when it came while this app was not running.
+        if activated, case .status(let stage, _)? = SetupWire.status(inContext: WCSession.default.receivedApplicationContext) {
+            WatchSetupLine.shared.received(stage)
+        }
         if let error { onActivationFailed?(error) }
         reachabilityChanged(reachable)
     }
@@ -212,11 +216,26 @@ extension WatchConnectivityManager: WCSessionDelegate {
         deliver(message)
     }
 
+    /// Easy setup's hello (AmikaCore SetupWire): the iPhone shows "Connected" only once this answer reaches it. Any
+    /// other message sent with a reply handler is delivered as usual and answered empty.
+    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any],
+                             replyHandler: @escaping ([String: Any]) -> Void) {
+        if case .hello(let id, _)? = SetupWire(dictionary: message) {
+            replyHandler(SetupWire.helloAck(id: id, timestamp: Date().timeIntervalSince1970).dictionary())
+            return
+        }
+        deliver(message)
+        replyHandler([:])
+    }
+
     nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
         deliver(userInfo)
     }
 
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
+        if case .status(let stage, _)? = SetupWire.status(inContext: applicationContext) {  // easy setup's line
+            Task { @MainActor in WatchSetupLine.shared.received(stage) }
+        }
         deliver(applicationContext)
     }
 

@@ -37,6 +37,12 @@ MAX_TOKENS = 128  # one read; a longer text is read in windows (WordPiece.window
 # The longest turn before in the pairs the screen learned (train and dev): 12 pieces. A longer one is not read with
 # this turn (ScreenModel.reads_alone). Today's pairs are all at most this, so their verdicts are unchanged.
 LONG_BEFORE = 12
+# At most this many windows in one read: the first and the newest seven, on a grid ending at the text's end, which
+# hold the last 504 pieces whole (a
+# /talk turn is at most 2,000 characters, schemas.MAX_TEXT, about 450 pieces of speech). The fable-review-core
+# review: a made-up 76,000-piece paste was 1,206 windows (31.6 s on Linux) before the turn could go on. The phrase
+# backstop still reads its first 2,000 characters (backstop.MAX_CHARS).
+MAX_WINDOWS = 8
 
 BASE_PIN = {
     "repo": "BAAI/bge-small-en-v1.5",
@@ -133,28 +139,32 @@ class WordPiece:
                 words.append(piece)
         return words
 
-    def pieces(self, text: str) -> list[int]:
-        """The word pieces of `text`, none cut."""
+    def word_pieces(self, word: str) -> list[int]:
+        """One word's pieces (greedy longest match, [UNK] for a word it cannot spell)."""
+        if len(word) > 100:
+            return [self.unk]
+        start, sub = 0, []
+        while start < len(word):
+            end, found = len(word), None
+            while start < end:
+                cand = word[start:end] if start == 0 else "##" + word[start:end]
+                if cand in self.vocab:
+                    found = self.vocab[cand]
+                    break
+                end -= 1
+            if found is None:
+                return [self.unk]
+            sub.append(found)
+            start = end
+        return sub
+
+    def pieces(self, text: str, limit: Optional[int] = None) -> list[int]:
+        """The word pieces of `text`, none cut; with `limit`, it stops once it has more than that (a count)."""
         pieces: list[int] = []
         for word in self._basic(text):
-            if len(word) > 100:
-                pieces.append(self.unk)
-                continue
-            start, sub = 0, []
-            while start < len(word):
-                end, found = len(word), None
-                while start < end:
-                    cand = word[start:end] if start == 0 else "##" + word[start:end]
-                    if cand in self.vocab:
-                        found = self.vocab[cand]
-                        break
-                    end -= 1
-                if found is None:
-                    sub = [self.unk]
-                    break
-                sub.append(found)
-                start = end
-            pieces.extend(sub)
+            pieces.extend(self.word_pieces(word))
+            if limit is not None and len(pieces) > limit:
+                break
         return pieces
 
     def ids(self, text: str, max_tokens: int = MAX_TOKENS) -> list[int]:
@@ -170,13 +180,41 @@ class WordPiece:
     def windows(self, text: str, max_tokens: int = MAX_TOKENS) -> list[list[int]]:
         """`text` as the screen reads it: whole when it fits; else windows of max_tokens - 2 pieces, each half over
         the one before, the last ending at the text's end, so every word is read in a window of the size the
-        screen reads. Smaller windows flagged ordinary fragments (32 pieces: 15 of 40 long ordinary turns)."""
-        pieces, size = self.pieces(text), max(max_tokens - 2, 1)
+        screen reads. Smaller windows flagged ordinary fragments (32 pieces: 15 of 40 long ordinary turns).
+        At most MAX_WINDOWS: a long paste is read as its first window and its newest MAX_WINDOWS - 1, those on the
+        half-overlapping grid that ends at the text's end; only the words those hold are spelt (a 76,000-piece paste
+        was 1,206 windows and 31.6 s on Linux: the fable-review-core review)."""
+        size = max(max_tokens - 2, 1)
+        step = max(size // 2, 1)
+        newest = size + (MAX_WINDOWS - 2) * step  # the pieces the newest windows hold
+        words = self._basic(text)
+        front: list[int] = []
+        i = 0
+        while i < len(words) and len(front) < size:
+            front.extend(self.word_pieces(words[i]))
+            i += 1
+        back_words: list[list[int]] = []
+        held, j = 0, len(words)
+        while j > i and held < newest:
+            j -= 1
+            back_words.append(self.word_pieces(words[j]))
+            held += len(back_words[-1])
+        back = [p for w in reversed(back_words) for p in w]
+        if j > i:  # words between the two were never spelt: a long paste, and the bound holds
+            return [self.wrap(front[:size], max_tokens)] + [self.wrap(back[s:s + size], max_tokens)
+                                                             for s in _newest_starts(len(back), size, step)]
+        pieces = front + back
         if len(pieces) <= size:
             return [self.wrap(pieces, max_tokens)]
-        step = max(size // 2, 1)
         starts = list(range(0, len(pieces) - size, step)) + [len(pieces) - size]
+        if len(starts) > MAX_WINDOWS:
+            starts = [0] + _newest_starts(len(pieces), size, step)
         return [self.wrap(pieces[s:s + size], max_tokens) for s in starts]
+
+
+def _newest_starts(n: int, size: int, step: int) -> list[int]:
+    """The starts of the newest MAX_WINDOWS - 1 windows of n pieces, half over each other, the last ending at n."""
+    return [n - size - step * k for k in range(MAX_WINDOWS - 2, -1, -1)]
 
 
 # --- the encoder ----------------------------------------------------------------------------------------------------
@@ -352,8 +390,8 @@ class ScreenModel:
         one read: this turn is read alone. Mean pooling drowns a short crisis line under a long turn before even
         when the two fit in one read (40 made-up long pairs, tests/data/crisis_long_pairs.txt: the turn before's
         last 64 pieces kept, 8 of 40 crisis lines carded; its last 16, 32; this turn alone, 39)."""
-        before = len(self.tokenizer.pieces(prepare(previous)))
-        return before > LONG_BEFORE or before + len(self.tokenizer.pieces(prepare(text))) > MAX_TOKENS - 2
+        before = len(self.tokenizer.pieces(prepare(previous), limit=MAX_TOKENS))
+        return before > LONG_BEFORE or before + len(self.tokenizer.pieces(prepare(text), limit=MAX_TOKENS)) > MAX_TOKENS - 2
 
 
 def prepare(text: str) -> str:

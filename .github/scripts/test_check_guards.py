@@ -198,6 +198,25 @@ def test_application_context_with_another_message_fails(repo):
     assert any("carries settings only" in p for p in g.wc_channels(repo))
 
 
+def test_the_setup_stage_through_setup_wire_context_is_fine(repo):
+    plant(repo, "AmikaPhone/Extra.swift", "func f() {\n    try? WCSession.default.updateApplicationContext("
+          "SetupWire.context(previous: previous, settings: nil, setup: wire))\n}")
+    assert not any("Extra.swift" in p for p in g.wc_channels(repo))
+
+
+@pytest.mark.parametrize("call", [
+    "updateApplicationContext(SetupWire.context(previous: previous, settings: nil, setup: wire).merging(extra) { a, _ in a })",
+    "updateApplicationContext(SetupWire.context(previous: previous, settings: nil, setup: other))",
+    "updateApplicationContext(SetupWire.context(previous: [:], settings: nil, setup: wire))",
+    "updateApplicationContext(SetupWire.context(previous: previous, settings: payload, setup: wire))",
+    "updateApplicationContext([\"setup\": wire, \"look\": x])",
+    "updateApplicationContext(payload); _ = SetupWire.context(previous: previous, settings: nil, setup: wire)",
+])
+def test_any_other_payload_on_an_application_context_line_still_fails(repo, call):
+    plant(repo, "AmikaPhone/Extra.swift", f"func f() {{\n    try? WCSession.default.{call}\n}}")
+    assert any("Extra.swift" in p and "carries settings only" in p for p in g.wc_channels(repo))
+
+
 def test_the_digest_send_moving_out_of_sight_fails(repo):
     edit(repo, "AmikaPhone/Services/PhoneServices.swift", "transferUserInfo(WCMessage.digestPush(push).dictionary())",
          "transferUserInfo(payload)")

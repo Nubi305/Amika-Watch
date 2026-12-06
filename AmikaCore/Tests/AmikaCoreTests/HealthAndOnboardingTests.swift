@@ -99,14 +99,16 @@ struct OnboardingFlowTests {
     @Test func theWholeFirstRunInTheSpecsOrder() {
         var flow = OnboardingFlow()
         #expect(flow.step == .checks && !flow.canUseDemoMode)
-        // The iPhone's flow: the microphone is the Watch's prompt, so its screen explains and goes on (.later).
-        let steps = drive(&flow, [.next, .next, .next, .answered(granted: true), .next, .answered(granted: true),
-                                  .skip, .skip, .tested(okTest), .next, .tried(.talk), .next, .next])
-        #expect(steps == [.welcome, .disclaimer, .permission(.notifications), .permission(.microphone), .permission(.health),
-                          .permission(.camera), .permission(.mail), .bridgeSetup, .bridgeSetup, .demo, .demo, .defaults, .done])
+        // The iPhone's flow: the microphone is the Watch's prompt, so its screen explains and goes on (.later). Her mind
+        // after the disclaimer; the Watch, then the Mac (added here, so the Bridge and then mail, which lives there).
+        // Health and Camera are asked at first use (easy setup), not here.
+        let steps = drive(&flow, [.next, .next, .next, .chooseMind(.later), .answered(granted: true), .next,
+                                  .next, .addMac, .tested(okTest), .next, .skip, .tried(.talk), .next, .next])
+        #expect(steps == [.welcome, .disclaimer, .mind, .permission(.notifications), .permission(.microphone),
+                          .watch, .mac, .bridgeSetup, .bridgeSetup, .permission(.mail), .demo, .demo, .defaults, .done])
         #expect(flow.mode == .live && flow.tried == [.talk])
-        #expect(flow.answers == [.notifications: .granted, .microphone: .later, .health: .granted, .camera: .skipped, .mail: .skipped])
-        #expect(flow.settings.healthContext, "allowing Health turns Health Context on")
+        #expect(flow.answers == [.notifications: .granted, .microphone: .later, .mail: .skipped])
+        #expect(!flow.settings.healthContext, "Health Context stays off (its default) until turned on in Settings")
     }
 
     @Test func permissionsAreAskedInOrderWithWhy() {
@@ -122,7 +124,7 @@ struct OnboardingFlowTests {
 
     @Test func notificationsAndMicrophoneHaveNoSkipButADenialMovesOn() {
         var flow = OnboardingFlow(device: .watch)
-        _ = drive(&flow, [.next, .next, .next])
+        _ = drive(&flow, [.next, .next, .next, .chooseMind(.later)])
         #expect(flow.step == .permission(.notifications) && !flow.asksHere(.notifications) && flow.canGoNext)
         _ = drive(&flow, [.next])
         #expect(flow.step == .permission(.microphone) && flow.answers[.notifications] == .later)
@@ -131,10 +133,10 @@ struct OnboardingFlowTests {
         let continued = flow.handle(.next)
         #expect(!continued && !flow.canGoNext && flow.step == .permission(.microphone), "Continue needs the prompt's answer")
         _ = drive(&flow, [.answered(granted: false)])
-        #expect(flow.step == .permission(.health) && flow.answers[.microphone] == .denied && flow.canSkip)
+        #expect(flow.step == .watch && flow.answers[.microphone] == .denied, "a denial moves on")
         // On the iPhone it is the notifications prompt that needs an answer, and the microphone that is explained.
         var phone = OnboardingFlow()
-        _ = drive(&phone, [.next, .next, .next])
+        _ = drive(&phone, [.next, .next, .next, .chooseMind(.later)])
         let phoneSkipped = phone.handle(.skip), phoneContinued = phone.handle(.next)
         #expect(!phoneSkipped && !phoneContinued && phone.step == .permission(.notifications))
         _ = drive(&phone, [.answered(granted: false)])
@@ -146,21 +148,23 @@ struct OnboardingFlowTests {
     @Test func demoModeFromAnyStepAfterWelcome() {
         var reached: [OnboardingStep] = []
         var probe = OnboardingFlow()
-        let events: [OnboardingEvent] = [.next, .next, .next, .answered(granted: true), .next, .skip, .skip, .skip,
-                                         .tested(okTest), .next, .next]
+        let events: [OnboardingEvent] = [.next, .next, .next, .chooseMind(.later), .answered(granted: true), .next, .next,
+                                         .addMac, .tested(okTest), .next, .skip, .next]
         for event in events {
             reached.append(probe.step)
             probe.handle(event)
         }
         reached.append(probe.step)
-        #expect(reached.count == 12 && reached.last == .defaults)
+        #expect(reached.count == 13 && reached.last == .defaults)
         for (i, _) in reached.enumerated() {
             var flow = OnboardingFlow()
             for event in events.prefix(i) { flow.handle(event) }
-            let before = flow.step
+            // Live here: a Mac answered or her mind is coming (Later is live too, as Lite, but Demo Mode stays offered).
+            let before = flow.step, live = flow.connection?.bridgeOK == true || flow.mindChoice == .download
             let accepted = flow.handle(.useDemoMode)
             // Once the Bridge answered there is nothing to skip (review of v15-onboarding): the flow ends live.
-            let allowed = before != .checks && before != .welcome && before != .disclaimer && flow.connection?.bridgeOK != true
+            // Her mind's step has Later instead (easy setup: "Demo" is not read before she is chosen).
+            let allowed = before != .checks && before != .welcome && before != .disclaimer && before != .mind && !live
             #expect(accepted == allowed, "\(before)")
             #expect(flow.step == (allowed ? .done : before) && flow.mode == (allowed ? .demo : nil))
         }
@@ -170,7 +174,7 @@ struct OnboardingFlowTests {
     @Test func bridgeSetupNeedsAPassingTestToContinue() {
         var flow = OnboardingFlow(known: [.notifications: .granted, .microphone: .granted, .health: .skipped, .camera: .skipped,
                                           .mail: .skipped])
-        _ = drive(&flow, [.next, .next, .next])
+        _ = drive(&flow, [.next, .next, .next, .chooseMind(.later), .next, .addMac])
         let untested = flow.handle(.next)
         #expect(flow.step == .bridgeSetup && !flow.canGoNext && !untested)
         let failed = ConnectionTest.evaluate(health: .failure(.unreachable("timed out")), keyCheck: .failure(.unreachable("timed out")))
@@ -196,15 +200,14 @@ struct OnboardingFlowTests {
 
     @Test func knownPermissionsAreNotAskedAgain() {
         var flow = OnboardingFlow(known: [.notifications: .granted, .microphone: .denied, .camera: .granted])
-        _ = drive(&flow, [.next, .next, .next])
-        #expect(flow.step == .permission(.health) && flow.shown == [.health, .mail])
-        _ = drive(&flow, [.skip])
-        #expect(flow.step == .permission(.mail))
+        _ = drive(&flow, [.next, .next, .next, .chooseMind(.later)])
+        #expect(flow.step == .watch && flow.shown == [.health, .mail],
+                "Health is asked at first use and mail lives on the Mac: neither is asked on the default path")
     }
 
     @Test func defaultsAreTheSpecsAndCanBeChanged() {
         var flow = OnboardingFlow(known: Dictionary(uniqueKeysWithValues: OnboardingPermission.allCases.map { ($0, .skipped) }))
-        _ = drive(&flow, [.next, .next, .next, .tested(okTest), .next, .next])
+        _ = drive(&flow, [.next, .next, .next, .chooseMind(.later), .next, .addMac, .tested(okTest), .next, .next])
         #expect(flow.step == .defaults)
         let s = flow.settings
         #expect(s.voice && s.hourlyTimeVoice && s.manualLook && !s.autoLook)
@@ -225,7 +228,7 @@ struct OnboardingFlowTests {
 
     @Test func resumesAfterTheAppIsKilled() throws {
         var flow = OnboardingFlow()
-        _ = drive(&flow, [.next, .next, .next, .answered(granted: true)])
+        _ = drive(&flow, [.next, .next, .next, .chooseMind(.download), .answered(granted: true)])
         let restored = try JSONDecoder().decode(OnboardingFlow.self, from: try JSONEncoder().encode(flow))
         #expect(restored == flow && restored.step == .permission(.microphone))
     }
@@ -296,8 +299,10 @@ struct ConnectionAndDemoTests {
     }
 
     @Test func demoModeWhenThereIsNothingRealToShow() {
-        #expect(DemoMode.shouldUse(bridgeConfigured: false, bridgeReachable: nil, hasRealDigest: false))
-        #expect(DemoMode.shouldUse(bridgeConfigured: true, bridgeReachable: false, hasRealDigest: false))
+        // Demo Mode only after "Skip Setup, Use Demo Mode" (or an install that never ran first run): easy setup review E1.
+        #expect(DemoMode.shouldUse(skippedSetup: true, bridgeConfigured: false, bridgeReachable: nil, hasRealDigest: false))
+        #expect(DemoMode.shouldUse(skippedSetup: true, bridgeConfigured: true, bridgeReachable: false, hasRealDigest: false))
+        #expect(!DemoMode.shouldUse(bridgeConfigured: false, bridgeReachable: nil, hasRealDigest: false), "finished live")
         #expect(!DemoMode.shouldUse(bridgeConfigured: true, bridgeReachable: false, hasRealDigest: true), "real digest + offline banner")
         #expect(!DemoMode.shouldUse(bridgeConfigured: true, bridgeReachable: nil, hasRealDigest: false))
         #expect(!DemoMode.shouldUse(bridgeConfigured: true, bridgeReachable: true, hasRealDigest: false))

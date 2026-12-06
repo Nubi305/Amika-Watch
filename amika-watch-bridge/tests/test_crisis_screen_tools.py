@@ -209,3 +209,40 @@ def test_the_real_export_is_the_pinned_one(tmp_path):
     assert exporter.main(["--base", folder, str(out)]) == 0
     text = SWIFT_MODEL.read_text(encoding="utf-8")
     assert hashlib.sha256(out.read_bytes()).hexdigest() in text
+
+
+def test_long_contexts_keep_each_label_and_never_use_an_eval_text():
+    """Round 6 (long turns): each training line once after ordinary speech, label kept; each filler a clear turn; the
+    fillers share no text with the long eval sets (crisis_long_pairs.txt, crisis_long_turns.txt)."""
+    fillers = trainer.load_fillers(trainer.DATA / trainer.LONG_FILLERS)
+    assert len(fillers) >= 40
+    items = [i for f in trainer.TRAIN_FILES for i in trainer.load_lines(trainer.DATA / f)][:200]
+    out = trainer.long_augment(items, fillers, 0)
+    long = [i for i in out if i["framing"] == "aug_long"]
+    assert len(long) == len(items)
+    for item, aug in zip(items, long):
+        assert aug["label"] == item["label"] and item["turns"][0] in aug["turns"][0]
+        assert len(aug["turns"][0].split()) > len(item["turns"][0].split())
+    assert all(i["label"] == "N" for i in out if i["framing"] == "aug_long_clear")
+    assert out == trainer.long_augment(items, fillers, 0)  # the same seed, the same lines
+    evals = [t for f in ("crisis_long_pairs.txt", "crisis_long_turns.txt")
+             for i in trainer.load_lines(trainer.DATA / f) for t in i["turns"]]
+    clauses = {c.strip().lower() for f in fillers for c in f.split(",") if len(c.split()) >= 4}
+    assert not [c for c in clauses if any(c in e.lower() for e in evals)]
+
+
+def test_chains_of_clear_lines_keep_each_label_and_fit_one_read():
+    """Round 6, c2: the clear training lines chained into long ordinary speech; every chain line is a clear training
+    line, every copy keeps its label and fits one read."""
+    fillers = trainer.load_fillers(trainer.DATA / trainer.LONG_FILLERS)
+    items = [i for f in trainer.TRAIN_FILES for i in trainer.load_lines(trainer.DATA / f)][:300]
+    out = trainer.long_augment(items, fillers, 0, chains=True)
+    copies = [i for i in out if i["framing"] == "aug_long_chain"]
+    alone = [i for i in out if i["framing"] == "aug_long_chain_clear"]
+    assert copies and len(alone) == len(items) // 2 and all(i["label"] == "N" for i in alone)
+    by_text = {" ".join(i["turns"]): i for i in items}
+    for aug in copies:
+        assert any(" ".join(aug["turns"]).endswith(t) and by_text[t]["label"] == aug["label"] for t in by_text)
+        assert len(" ".join(aug["turns"]).split()) < 95
+    assert out == trainer.long_augment(items, fillers, 0, chains=True)
+    assert not [i for i in trainer.long_augment(items, fillers, 0) if "chain" in i["framing"]]  # c1 unchanged
