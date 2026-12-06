@@ -173,3 +173,8 @@ crisis-reach 2589e00e, CRISIS_SCREEN_CANDIDATE=r7-route: the shipped adapter rea
 Why: Decides the round 7 design before the phone work
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-crisis-28 Crisis round 7 (routed) not on the lead yet: blind no worse, but the Bridge's model load doubles
+crisis-reach f9ebe5e3, the lead's four blind sets, Python pair shipped -> routed: 59-line caught 29->29, false 3->3 of 29; long 28->28, 6->6 of 30; long2 23->24, 5->5; frame set caught 20->20, plain lines carded 24->6 of 40, trap 1->1 of 16. Swift release = Python on all 255 lines. Merged locally, then taken back before any push: the lead's gate failed test_hung_voice_server_still_lets_the_text_out_before_the_timeout (2.3 s before the merge, 5-6 s after, alone, 3 of 3). Cause read in code: ScreenModel.load loads a second whole encoder for the route, so the model is 'loading' about twice as long after the Bridge starts and a turn in that window waits SCREEN_WAIT_S. Fix is crisis-reach's: the screen is 'on' as soon as the main adapter is loaded and the route attaches after (turns before then are read unrouted, as shipped), or one shared encoder. Also found on the talk-flow blind set (the lead's scratch test, counts only): the routed screen cards plain closers 19 of 40 and ordinary sentences that hold closer words 16 of 60 (crisis 20 of 20). Round 8 bars: closers carded at most 2 of 40, ordinary at most 6 of 60, crisis 20 of 20, no blind count worse.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->

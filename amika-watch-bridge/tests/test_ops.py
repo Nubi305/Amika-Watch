@@ -4,6 +4,7 @@ import dataclasses
 import json
 import logging
 import os
+import re
 import stat
 import sys
 import threading
@@ -75,7 +76,10 @@ def test_debug_shows_purge_backup_and_health_age_but_no_values(client, auth, set
     assert body["backup_age_days"] == 2.0 and body["last_purge_rows"] == 7
     assert body["health_context_enabled"] is True and body["health_context_age_s"] == 0
     assert body["store_counts"]["feedback"] == 1 and body["store_counts"]["health_context"] == 1
-    for private in ("171", "12345", "a private complaint", API_KEY):
+    # The numbers as whole numbers: "171" inside another figure (RAM 1719 MB on one runner) is not his heart rate.
+    for number in ("171", "12345"):
+        assert not re.search(rf"(?<![\d.]){number}(?![\d.])", r.text), number
+    for private in ("a private complaint", API_KEY):
         assert private not in r.text
 
 
