@@ -21,7 +21,10 @@ public enum WCMessage: Sendable, Equatable {
     case replyResult(ReplyResult)
     case chunkMissing(id: String, missingIndex: Int, timestamp: TimeInterval)
     case talkTimeout(id: String, timestamp: TimeInterval)
-    case talkInterrupted(id: String, timestamp: TimeInterval)
+    /// Stop for turn `id`. From the Watch, `heardWords`: how many of her words had begun to play there by then (the
+    /// optional `heard_words` key, round 10; WatchHeardWords). Nil: an older Watch, or one that cannot tell (the iPhone
+    /// then keeps only her first sentence). From the iPhone it is never sent.
+    case talkInterrupted(id: String, timestamp: TimeInterval, heardWords: Int? = nil)
     /// The Watch opened a turn (sent as recording starts), so the iPhone's "no chunk within 5 s" clock runs even when
     /// every chunk is lost (spec 22.3; audit 22.3-u6). Additive: an older iPhone ignores it.
     case talkStart(id: String, sessionId: String, timestamp: TimeInterval)
@@ -191,6 +194,10 @@ public struct TalkReplyChunk: Sendable, Equatable {
     /// Lite Amika's lip-sync (LipSync.frames, one byte per 25 ms of the audio), on the first chunk only. Optional
     /// `mouth` key; absent: the mouth flaps as before.
     public var mouth: LipSync?
+    /// Round 10: on the audio chunk that begins one of her sentences, that sentence's words (BrainHeard.words), so the
+    /// Watch can tell the iPhone at a Stop how many words had begun to play (`heard_words`). Optional key
+    /// "sentence_words"; absent (an older iPhone, a chunk inside a sentence): nil.
+    public var sentenceWords: Int?
 
     public init(id: String, sessionId: String, textChunk: String, textIsFinal: Bool, audioChunk: Data?, audioChunkIndex: Int,
                 audioTotalChunks: Int, audioIsFinal: Bool, avatarState: String, fallback: Bool, error: String, timestamp: TimeInterval) {
@@ -419,6 +426,7 @@ extension WCMessage {
             }
             if m.spokenOnPhone { d["spoken_on_phone"] = true }
             if let mouth = m.mouth, !mouth.frames.isEmpty { d["mouth"] = Data(mouth.frames) }
+            if let words = m.sentenceWords, m.audioChunk != nil { d["sentence_words"] = max(0, words) }
         case .lookRequest(let m):
             d += ["id": m.id, "timestamp": m.timestamp, "source": m.source.rawValue, "camera": m.camera.rawValue]
         case .lookReply(let m):
@@ -445,8 +453,11 @@ extension WCMessage {
             d += ["id": m.id, "timestamp": m.timestamp, "thread_id": m.threadId, "success": m.success, "error": m.error]
         case .chunkMissing(let id, let missingIndex, let timestamp):
             d += ["id": id, "missing_index": missingIndex, "timestamp": timestamp]
-        case .talkTimeout(let id, let timestamp), .talkInterrupted(let id, let timestamp):
+        case .talkTimeout(let id, let timestamp):
             d += ["id": id, "timestamp": timestamp]
+        case .talkInterrupted(let id, let timestamp, let heard):
+            d += ["id": id, "timestamp": timestamp]
+            if let heard { d["heard_words"] = max(0, heard) }
         case .talkStart(let id, let sessionId, let timestamp):
             d += ["id": id, "session_id": sessionId, "timestamp": timestamp]
         case .healthUpdate(let m):
@@ -539,6 +550,10 @@ extension WCMessage {
                 reply.mouth = LipSync(frames: Array(mouth))
                 self = .talkReply(reply)
             }
+            if case .talkReply(var reply) = self, reply.audioChunk != nil, let words = r.int("sentence_words") {
+                reply.sentenceWords = max(0, words)
+                self = .talkReply(reply)
+            }
         case "look_request":
             self = .lookRequest(LookAsk(id: id, timestamp: ts, source: LookSource(rawValue: r.string("source") ?? "") ?? .watchButton,
                                         camera: CameraSide(rawValue: r.string("camera") ?? "") ?? .back))
@@ -576,7 +591,7 @@ extension WCMessage {
         case "talk_timeout":
             self = .talkTimeout(id: id, timestamp: ts)
         case "talk_interrupted":
-            self = .talkInterrupted(id: id, timestamp: ts)
+            self = .talkInterrupted(id: id, timestamp: ts, heardWords: r.int("heard_words").map { max(0, $0) })
         case "talk_start":
             self = .talkStart(id: id, sessionId: r.string("session_id") ?? "", timestamp: ts)
         case "health_update":

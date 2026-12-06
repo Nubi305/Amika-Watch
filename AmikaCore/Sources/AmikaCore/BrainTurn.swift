@@ -51,6 +51,9 @@ public protocol BrainMemory: AnyObject {
     /// Keep a finished turn (brain.py `_archive`: `add_turn`, and for a Talk what his words tell). Returns the name
     /// he stated in it ("" when none): it fills her persona's name.
     func keep(_ turn: BrainKeptTurn) -> String
+    /// The same for a turn the crisis screen flagged (round 10): his words are kept (D-413), and nothing is learned
+    /// from them: no fact, no thread, no name. A memory that learns must implement it.
+    func keep(_ turn: BrainKeptTurn, flagged: Bool) -> String
     /// Barge-in or Stop (memory.py `cut_turn`): a kept reply he heard only part of keeps that part.
     func cut(_ turnId: String, reply: String, raw: String)
     /// Barge-in or Stop before he heard a word (memory.py `drop_turn`): the turn is not hers to remember.
@@ -58,6 +61,10 @@ public protocol BrainMemory: AnyObject {
 }
 
 extension BrainMemory {
+    public func keep(_ turn: BrainKeptTurn, flagged: Bool) -> String {
+        let name = keep(turn)
+        return flagged ? "" : name
+    }
     public func cut(_ turnId: String, reply: String, raw: String) {}
     public func drop(_ turnId: String) {}
 }
@@ -113,6 +120,8 @@ public final class BrainSession {
     public var exactHistory = false
     public private(set) var history: [BrainKeptTurn]
     var windowFirst: String?
+    /// The newest turns the screen flagged (D-413): a Stop leaves his words in her history and memory.
+    private var flaggedTurns: [String] = []
     /// Barge-in: where he cut her off, for the next message's context (barge.py `note`), set by the caller.
     public var cutNote = ""
     public private(set) var fired = BrainFired()
@@ -137,23 +146,38 @@ public final class BrainSession {
         let segments = BrainReply.parse(turn.raw).isEmpty ? [BrainSegment(turn.reply, "casual_smile")] : BrainReply.parse(turn.raw)
         let kept = BrainHeard.cut(segments, words: max(0, words))
         if kept == segments { return .whole }
-        if kept.isEmpty {
+        // D-413 (the lead, review round 2): a flagged turn he stopped keeps his words, in her history and her memory,
+        // as one she finished does; her part is cut to what reached him, which may be nothing. An unflagged turn he
+        // heard none of is forgotten, as before.
+        if kept.isEmpty && !flaggedTurns.contains(turnId) {
             history.remove(at: i)
             memory.drop(turnId)
             return .dropped
         }
         var cut = turn
         cut.reply = kept.map(\.text).joined(separator: " ")
-        cut.raw = BrainReply.tagged(kept)
+        cut.raw = kept.isEmpty ? "" : BrainReply.tagged(kept)
         cut.sent = nil
         history[i] = cut
         memory.cut(turnId, reply: cut.reply, raw: cut.raw)
         return .cut
     }
 
+    /// The words of her first sentence in turn `turnId` (0 when she has none): what a Stop from a Watch that sends no
+    /// count keeps (round 10; an older Watch build).
+    public func firstSentenceWords(_ turnId: String) -> Int {
+        guard let turn = history.last(where: { $0.turnId == turnId }) else { return 0 }
+        let segments = BrainReply.parse(turn.raw).isEmpty ? [BrainSegment(turn.reply, "casual_smile")] : BrainReply.parse(turn.raw)
+        return segments.first.map { BrainHeard.words($0.text) } ?? 0
+    }
+
+    /// Her history's turn `turnId` as it stands now (after a cut, as he heard it).
+    public func kept(_ turnId: String) -> BrainKeptTurn? { history.last { $0.turnId == turnId } }
+
     /// The turns the model is given (brain.py `_history_for`): (his message as the model reads it, her tagged reply).
     func historyFor() -> [(String, String)] {
-        let kept = history.filter { !$0.reply.isEmpty }
+        // A talk turn with nothing of hers is a flagged turn he stopped before she spoke (D-413): his words stay.
+        let kept = history.filter { !$0.reply.isEmpty || ($0.kind == "talk" && !$0.text.isEmpty) }
         let first = windowFirst.flatMap { id in kept.firstIndex { $0.turnId == id } }
         let (turns, _) = brainHistoryWindow(kept, first: first, maxTurns: maxTurns)
         windowFirst = turns.first?.turnId
@@ -193,6 +217,7 @@ public final class BrainSession {
         let said0 = proactive ? BrainRules.noteLead + text : text
         let asked = !proactive && Honesty.asks(text, earlier: history.filter { $0.kind == "talk" }.map(\.text))
         let crisis = !proactive && BrainCrisisCare.flagged(context)
+        if crisis { flaggedTurns = Array((flaggedTurns + [turnId]).suffix(16)) }
         let given = historyFor()
         let unheld = !proactive && !asked && !crisis && BrainRecallCare.asks(text)
             && !BrainRecallCare.held(text, said: given.map(\.0) + [recall.block], context: fullContext)
@@ -284,7 +309,7 @@ public final class BrainSession {
             }
             let kept = BrainKeptTurn(turnId: turnId, text: text, reply: said.map(\.text).joined(separator: " "), raw: raw, kind: kind, sent: sent)
             history.append(kept)
-            let name = memory.keep(kept)
+            let name = memory.keep(kept, flagged: crisis)  // a flagged turn teaches her nothing (round 10)
             if kind == "talk" && !name.isEmpty && BrainPersona.plainName(name) != persona.userName { persona.userName = BrainPersona.plainName(name) }
             result.kept = kept
             result.segments = said
