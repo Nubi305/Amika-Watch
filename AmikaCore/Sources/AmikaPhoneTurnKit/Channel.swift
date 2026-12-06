@@ -6,7 +6,7 @@ import Foundation
 /// arguments are brains.py's PROTOCOL; test_brains.py checks this file answers exactly those.
 public final class Channel {
     public static let protocolVersion = 1
-    public static let firedNames = ["honesty", "crisis", "recall", "story", "canon", "day", "name", "deed"]
+    public static let firedNames = ["honesty", "crisis", "recall", "story", "canon", "day", "name"]
 
     /// Builds the pieces at `open`/`start`; a test hands in its own.
     public struct Pieces {

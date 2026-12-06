@@ -152,7 +152,7 @@ struct StreamCareTests {
         // her turn (docs/LOOK.md: the Watch's button and "Amika, look"): five in all.
         #expect(model.components(separatedBy: "crisisCard: settings.crisisCard").count == 6)
         // The iPhone's own turn: an error line is screened too.
-        let turn = try DayContextWipeTests.body(of: "phoneTurn", in: model).joined(separator: "\n")
+        let turn = try DayContextWipeTests.body(of: "phoneTurnSteps", in: model).joined(separator: "\n")
         #expect(turn.components(separatedBy: "errorLine(").count == 3 && turn.contains("bridgeCare = relay.care?.notice"))
         let runner = try DayContextWipeTests.source("AmikaPhone/Services/StreamingRelay.swift")
         #expect(runner.contains("relay.userText = userText") && runner.contains("relay.crisisCard = crisisCard"))

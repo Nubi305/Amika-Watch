@@ -35,7 +35,7 @@ from typing import Any, Callable, Optional
 from . import harness
 
 KINDS = ("python", "python-pipe", "swift")
-FIRED = ("honesty", "crisis", "recall", "story", "canon", "day", "name", "deed")
+FIRED = ("honesty", "crisis", "recall", "story", "canon", "day", "name")
 # Every op, its arguments and what it answers. The Swift side's test reads this list (test_brains.py checks both).
 PROTOCOL = {
     "hello": "-> {brain, protocol, pieces}",
@@ -46,7 +46,7 @@ PROTOCOL = {
             "path, acted, acted_by, actions [...]}",
     "route": "text, mac|null, reset -> {path, acted, acted_by, actions [...], line|null} (the app's route, no model; it reads no calendar: a case's calendar reaches the hands only through `turn`'s context)",
     "recall": "text, max_turns, note, mark -> {block}",
-    "fired": "-> {honesty, crisis, recall, story, canon, day, name, deed}",
+    "fired": "-> {honesty, crisis, recall, story, canon, day, name}",
     "archive": "turn_id, user, reply, raw -> {learning}",
     "wait_learning": "-> {}",
     "add_turn": "turn_id, user, reply, raw, kind, at -> {}",
@@ -243,7 +243,6 @@ class PipeBrain:
     canon_fired = property(lambda self: self._count("canon"))
     day_fired = property(lambda self: self._count("day"))
     name_fired = property(lambda self: self._count("name"))
-    deed_fired = property(lambda self: self._count("deed"))
 
     def _archive(self, turn) -> None:
         self.stale()

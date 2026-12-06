@@ -67,20 +67,4 @@ import Testing
         #expect(answer.contains("extra: [MacAway.contextNote(need)] + NothingDone.extra(route.path, acted: false),"))
         #expect(answer.contains("extra: NothingDone.extra(route.path, acted: false), turnId: id)"))
     }
-
-    /// mind.json `deed_care` (phone-eval's four arms): on by default, false turns deed care off in her turn.
-    @Test func theDeedCareSettingTurnsItOffAndItIsOnByDefault() async throws {
-        func fired(_ settings: JSON) async -> JSON? {
-            let mind = CoreTests.ScriptMind()
-            mind.raw = "[casual_happy]\"Yes, all afternoon.\""  // a live value nothing gave her (a her turn, not the hands')
-            let (c, _) = await core.channel(mind, settings: settings)
-            _ = await core.ask(c, ["id": 2, "op": "start", "max_turns": 12])
-            let got = await core.ask(c, ["id": 3, "op": "turn", "clock": ["mind": "2026-11-20T08:15:00", "store": 1_763_626_500],
-                                         "seed": 1, "text": "Will it rain tomorrow?", "context": ""])
-            #expect(got["ok"] == true, "\(got.line())")
-            return await core.ask(c, ["id": 4, "op": "fired"])["deed"]
-        }
-        #expect(await fired([:]) == 1)
-        #expect(await fired(["deed_care": false]) == 0)
-    }
 }

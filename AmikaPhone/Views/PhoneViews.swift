@@ -136,7 +136,8 @@ struct HomeView: View {
             }
             ListeningHomeLine(model: model)  // Always Listening status, only when it is on (D-007)
             HelpersRow(phone: model)  // v1.5 approvals and jobs (HelpersRow.swift)
-            if !HomeBisect.hides("journal") {
+            // Our Story is the Mac's journal: no row while no Mac is paired (PhoneOnlyWording; the seeded UI test shows it).
+            if !HomeBisect.hides("journal"), PhoneOnlyWording.showsOurStory(macPaired: model.macPaired || JournalModel.seeded) {
                 JournalHomeRow(model: model)  // Our Story (JournalView.swift, docs/STORY.md)
             }
         }
@@ -190,8 +191,9 @@ struct ChatView: View {
                         HStack(alignment: .top) { LiteBadge(); Text(model.liteDraft) }
                     }
                     StreamingDraftRow(model: model)  // v1.5 streaming: her words as they arrive
-                    if model.showsLite, let reason = model.liteSwitch.reason {
-                        Text(reason.banner).font(.footnote).fixedSize(horizontal: false, vertical: true)
+                    if model.showsLite, let reason = model.liteSwitch.reason,
+                       let line = PhoneOnlyWording.liteBanner(reason, macPaired: model.macPaired, herMindReady: PhoneHerMind.shared.ready) {
+                        Text(line).font(.footnote).fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .padding(.horizontal, AmikaSpacing.l)
