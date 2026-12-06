@@ -789,3 +789,21 @@ the await was there at 4b91932). What should hold: a screen that began before `f
 
 Not checked: check_all at afce077; the `MacNeed` changes and the pocket-day wiring in the same range; anything on a
 phone.
+
+### Round 12, the lead's sweep: what still runs at Delete All and can write his words back (read at afce077)
+
+Read only, no tests; the app's side (`AmikaPhone`) does not build on Linux.
+
+- **Her learn queue**: no finding. `PhoneHerMind.wipe` (`PhoneHerMind.swift:169-177`) drops its learner and wipes
+  it on a task of its own, after `PhoneMemoryFiles.deleteAll()` is called. The queue saves itself on every change
+  (`BrainLearn.swift:96`), so between the file's delete and that task a learn call ending on the old learner can
+  write the queue file once more with the exchanges still waiting; the learner's `wipe` then saves it empty. A
+  window of one actor hop; what stays after is an empty queue. Not reproduced.
+- **The pocket day's records**: no finding. `PocketTalkRecord` holds times and flags, no words; `deleteAll` empties
+  `open` and stops the day, and `screened` after it writes into nothing.
+- **The screen's timing**: no finding. A screen that outlasts `forget()` adds a turn id and a time to `timed`, no words.
+- **The Watch's pending sends**: candidate, not checked. A reply still streaming at Delete All sends its chunks to
+  the Watch from the stream's callback (`PhoneModel.swift`, the closure given to `streaming.run`: `connectivity.send(
+  .talkReply(chunk))`) with no check of `brain.current(id)`; `sendDeleteAll` cancels only the queued transfers. Whether
+  the Watch keeps a chunk that arrives after its own wipe is in the Watch app, which I did not read. For
+  fable-review-app.
