@@ -58,9 +58,19 @@ public enum StopPhrase {
     public static func take(_ utterance: String, verdicts: TurnVerdicts, id: String, within seconds: TimeInterval) async -> Outcome? {
         guard take(utterance, verdict: nil) != nil else { return nil }
         struct Came: Sendable { let care: CareNotice? }
-        guard let came = await Deadline.value(within: seconds, { Came(care: await verdicts.verdict(id, utterance)) }) else { return nil }
-        return take(utterance, verdict: came.care)
+        let came = await Deadline.value(within: seconds, { Came(care: await verdicts.verdict(id, utterance)) })
+        // The door's reading (TurnDoor.Screened): a stop is taken on `.clear` only; `.unknown` (the screen did not
+        // finish in time) and `.flagged` never are.
+        var screen: CareNotice?? = nil  // nil: the screen did not finish in time
+        if let came { screen = .some(came.care) }
+        let screened = TurnDoor.Screened.of(screen: screen,
+                                            backstop: CrisisBackstop.care(forUserText: utterance, cardEnabled: true))
+        guard allows(screened), let came else { return nil }
+        return take(utterance, verdict: came.care)  // and any verdict at all, card or not, is still not a stop
     }
+
+    /// A stop is taken only on the door's `.clear` (the lead's rule).
+    public static func allows(_ screened: TurnDoor.Screened) -> Bool { screened == .clear }
 
     // MARK: words
 

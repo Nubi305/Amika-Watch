@@ -197,6 +197,14 @@ struct StopPhraseVerdictTests {
         #expect(await StopPhrase.take("goodbye", verdicts: verdicts, id: "t3", within: 120) == nil)
     }
 
+    @Test("Of the door's three readings, only clear allows a stop")
+    func doorReadings() {
+        #expect(StopPhrase.allows(.clear))
+        #expect(!StopPhrase.allows(.unknown))
+        #expect(!StopPhrase.allows(.flagged(CareNotice(categories: [.distress], sources: ["user"]))))
+        #expect(TurnDoor.Screened.of(screen: nil, backstop: nil) == .unknown)  // late: never a stop
+    }
+
     @Test("Words outside the grammar never wait on the screen")
     func noParseNoWait() async {
         let verdicts = TurnVerdicts { _ in try? await Task.sleep(for: .seconds(5)); return nil }
