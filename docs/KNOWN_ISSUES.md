@@ -200,6 +200,13 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   apps (docs/REUSE.md, "Fix first" 2; the fix is on the installer follow-up branch). The Bridge README's status line
   stops at M5, and its "Messages" section still says the daily purge and Delete All are not wired; they are
   (bridge/data_lifecycle.py).
+- **Her life memory's fill is not one transaction** (fable-review-core round 20, by reading; older than Keep her
+  memory). `MemoryStore.backfill` marks `life` in meta before it learns from the turns, and each learn is its own
+  write. A memory from before the life memory that is killed during that fill (at an open, or after an import's
+  commit) is marked filled with only part learned, and the rest is never learned. Not reproduced.
+- **Keep her memory: the format number is the only guard against a newer app's keys** (round 20, by reading). A
+  format-1 file whose keys follow a later rule (`straight_keys` above '2') would be re-keyed back to today's rule and
+  marked '2'. The next change to how facts are keyed must raise `MemoryExport`'s format with it.
 - **CI installs XcodeGen without a version pin** (`.github/workflows/ci.yml`; docs/REUSE.md, "Fix first" 3). The pin
   is on the Lab follow-up branch.
 

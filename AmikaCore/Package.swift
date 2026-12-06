@@ -7,10 +7,19 @@ let package = Package(
     name: "AmikaCore",
     platforms: [.iOS("26.0"), .watchOS("26.0"), .macOS("15.0")],
     products: [.library(name: "AmikaCore", targets: ["AmikaCore"]),
+               .library(name: "AmikaSeal", targets: ["AmikaSeal"]),  // the iPhone app: Keep her memory
                .library(name: "AmikaPhoneTurnKit", targets: ["AmikaPhoneTurnKit"])],  // phone-eval: PhoneEval/ builds on it
+    // swift-crypto (Apple, Apache-2.0): CryptoKit's API on Linux only, for AmikaSeal ("Keep her memory") to be built and
+    // tested here. On iOS, watchOS and macOS AmikaSeal uses the system's CryptoKit and links nothing of it.
+    dependencies: [.package(url: "https://github.com/apple/swift-crypto.git", exact: "4.5.2")],
     targets: [
         .target(name: "AmikaCore"),
-        .testTarget(name: "AmikaCoreTests", dependencies: ["AmikaCore"], resources: [.copy("Fixtures")]),
+        // The ciphers of "Keep her memory" (MemoryExport's MemorySealer): AmikaCore stays Foundation only (D-07).
+        .target(name: "AmikaSeal",
+                dependencies: ["AmikaCore", .product(name: "Crypto", package: "swift-crypto", condition: .when(platforms: [.linux]))]),
+        .testTarget(name: "AmikaSealTests", dependencies: ["AmikaSeal", "AmikaCore"]),
+        // AmikaSeal: the export round trips use the real ciphers.
+        .testTarget(name: "AmikaCoreTests", dependencies: ["AmikaCore", "AmikaSeal"], resources: [.copy("Fixtures")]),
         // Latency lab (docs/PERF.md): not shipped in the apps. `swift run AmikaSim` drives a real Bridge over HTTP.
         .target(name: "AmikaSimKit", dependencies: ["AmikaCore"]),
         .executableTarget(name: "AmikaSim", dependencies: ["AmikaSimKit", "AmikaCore"]),
