@@ -30,9 +30,18 @@ final class KeepMemoryUITests: XCTestCase {
         let export = app.buttons["keepMemoryExport"]
         XCTAssertTrue(reveal(app, export), "Export her memory is missing from Settings > Privacy")
         export.tap()
-        let passphrase = app.secureTextFields["keepMemoryPassphrase"]
-        XCTAssertTrue(passphrase.waitForExistence(timeout: 10), "the export sheet did not open")
-        XCTAssertFalse(app.buttons["keepMemoryExportConfirm"].isEnabled, "Export is off before a passphrase")
+        // Compile 47652487795: at the default size the field was not found in 10 s, at the largest the Export button
+        // was not found; that run printed no picture of either. Each step now leaves a named shot (printed by the
+        // probe) and, when something is missing, the sheet's buttons and fields as XCUITest sees them.
+        let passphrase = app.secureTextFields["keepMemoryPassphrase"].firstMatch
+        let opened = passphrase.waitForExistence(timeout: 15)
+        shot(app, "keep-memory-export-\(prefix.lowercased())")
+        if !opened { describe(app, "export sheet") }
+        XCTAssertTrue(opened, "the export sheet did not open")
+        let confirm = app.buttons["keepMemoryExportConfirm"].firstMatch
+        if !confirm.waitForExistence(timeout: 5) { describe(app, "export sheet's Export") }
+        XCTAssertTrue(confirm.exists, "no Export button on the export sheet")
+        XCTAssertFalse(confirm.isEnabled, "Export is off before a passphrase")
         try AuditRules.steadyAudit(app, prefix: prefix, screen: "export", tabBar: .zero, in: self)
         app.navigationBars.buttons["Cancel"].firstMatch.tap()
         XCTAssertTrue(waitGone(passphrase), "Cancel closes the export sheet")
@@ -40,8 +49,11 @@ final class KeepMemoryUITests: XCTestCase {
         let bring = app.buttons["keepMemoryImport"]
         XCTAssertTrue(reveal(app, bring), "Bring her memory from a file is missing from Settings > Privacy")
         bring.tap()
-        let choose = app.buttons["keepMemoryChoose"]
-        XCTAssertTrue(choose.waitForExistence(timeout: 10), "the import sheet did not open")
+        let choose = app.buttons["keepMemoryChoose"].firstMatch
+        let imported = choose.waitForExistence(timeout: 15)
+        shot(app, "keep-memory-import-\(prefix.lowercased())")
+        if !imported { describe(app, "import sheet") }
+        XCTAssertTrue(imported, "the import sheet did not open")
         XCTAssertFalse(app.secureTextFields["keepMemoryImportPassphrase"].exists, "no passphrase field before a file")
         try AuditRules.steadyAudit(app, prefix: prefix, screen: "import", tabBar: .zero, in: self)
         app.buttons["keepMemoryDone"].firstMatch.tap()
@@ -57,6 +69,22 @@ final class KeepMemoryUITests: XCTestCase {
             swipes += 1
         }
         return element.exists && element.isHittable
+    }
+
+    private func shot(_ app: XCUIApplication, _ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    /// What is on screen, by kind: printed into the log (KEEP-MEMORY-SEEN), as the run's pictures may not say.
+    private func describe(_ app: XCUIApplication, _ what: String) {
+        for (kind, query) in [("button", app.buttons), ("secure", app.secureTextFields), ("text", app.staticTexts)] {
+            for element in query.allElementsBoundByIndex.prefix(40) {
+                print("KEEP-MEMORY-SEEN [\(what)] \(kind) id='\(element.identifier)' label='\(element.label)' frame=\(element.frame)")
+            }
+        }
     }
 
     private func waitGone(_ element: XCUIElement, timeout: TimeInterval = 10) -> Bool {
