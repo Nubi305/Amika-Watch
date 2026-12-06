@@ -171,8 +171,39 @@ def _his_own(sentence: str, verb: str | None, obj: str | None) -> bool:
     return any(_same(k, w) for k in keys for w in sorted(words))
 
 
+# Where he lives, who he lives with, his spouse: kept only when his own words say it (F-phone-48005; memory-long kept
+# "He lives with Nora." of her visit, "He lives in Spokane." of "I'm driving up to Spokane" and "He is helping his wife
+# after surgery." of his mum). Folded text; the same patterns in MemoryLearnAboutHim.swift.
+_HOME = re.compile(r"^he (?:still |now |currently |also )?(?:lives|is living|resides|has moved|moved|is moving)\b"
+                   r"|^his (?:home|house|flat|apartment|hometown|address)\b")
+_SPOUSE = re.compile(r"\bhis (?:wife|husband|spouse|fianc)|^he (?:is|got|was|has been) (?:married|engaged)\b")
+_HOME_SAID = re.compile(r"\b(?:i|we)(?:['’]m| am| are|['’]ve| have)? (?:just |still |now )?"
+                        r"(?:live|living|lived|moved|moving|stay|staying|grew up)\b"
+                        r"|\bmy (?:place|home|house|flat|apartment|hometown|neighbourhood|neighborhood|roommate|flatmate)\b"
+                        r"|\bour (?:place|home|house|flat|apartment)\b")
+_SPOUSE_SAID = re.compile(r"\bmy (?:wife|husband|spouse|fianc)|\bi(?:['’]m| am| got) (?:married|engaged)\b|\bour wedding\b")
+_HOMES = ("flat", "house", "apartment")  # "The flat feels quiet.": his, when the fact names that same flat
+
+
+def _said_by_him(fact: str, said: str) -> bool:
+    """A fact of where he lives or of his spouse needs his own words for it; any other fact passes."""
+    f, s = fold(fact), fold(said)
+    if _HOME.search(f) and not _HOME_SAID.search(s):
+        if not any(re.search(r"\b" + n + r"\b", f) and re.search(r"\b(?:the|our|my) " + n + r"\b", s) for n in _HOMES):
+            return False
+    if _SPOUSE.search(f) and not _SPOUSE_SAID.search(s):
+        return False
+    return True
+
+
 def about_him(fact: str, said: str) -> str | None:
     """The fact as his, or None to drop it. Each step is from his words in that exchange alone."""
+    his = _filed(fact, said)
+    return None if his == fact and not _said_by_him(fact, said) else his
+
+
+def _filed(fact: str, said: str) -> str | None:
+    """The fact as his, filed under another person of his words, or None."""
     analysed = _analyse(said)
     names = {n for _s, _l, ns in analysed for n in ns if n}
     m = _NAMING.match(fact)

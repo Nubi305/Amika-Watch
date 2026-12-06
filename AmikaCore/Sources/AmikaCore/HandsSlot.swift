@@ -1,0 +1,86 @@
+import Foundation
+
+// D-422, round 3: a bare order ("set a timer", "set an alarm", "remind me") is a clear order with nothing yet to book.
+// It still reaches her hands, which ask for what is missing ("Tell me how long, like 10 minutes."), and the one-turn
+// slot lets a duration or a time on the next turn, within 2 minutes, book it. The slot holds the kind asked for and
+// when, never his words; anything else he says, Delete All (PhoneHands.wipe), or a turn the crisis screening flags
+// empties it. The turn that books goes through the same vet as any other (Hands.reply).
+
+/// What the hands asked for on the last turn: the kind and when. No words of his.
+public struct HandsAsked: Sendable, Equatable {
+    public enum Kind: String, Sendable, Equatable { case timer, alarm, reminder }
+    public let kind: Kind
+    public let at: Date
+    /// How long the slot waits for his answer.
+    public static let lasts: TimeInterval = 120
+}
+
+public struct HandsSlot: Sendable, Equatable {
+    public private(set) var asked: HandsAsked?
+
+    public init() {}
+
+    /// The hands' reading of this turn, and the slot for the next one. Every turn passes here: what is not the answer
+    /// the slot waits for empties it. `text`: what to give Hands.reply (for an answer, the order it completes).
+    public mutating func turn(_ said: String, now: Date) -> (intent: HandsIntent, text: String)? {
+        let waiting = asked.flatMap { now.timeIntervalSince($0.at) <= HandsAsked.lasts && now >= $0.at ? $0 : nil }
+        asked = nil
+        if let waiting, let order = Self.answer(said, to: waiting.kind), let intent = Hands.intent(order) {
+            return (intent, order)
+        }
+        if let intent = Hands.intent(said) { return (intent, said) }
+        guard let kind = Self.bareOrder(said) else { return nil }
+        asked = HandsAsked(kind: kind, at: now)
+        switch kind {
+        case .timer: return (.timer, said)
+        case .alarm: return (.alarm, said)
+        case .reminder: return (.reminder, said)
+        }
+    }
+
+    /// The turn booked nothing because it was flagged, or the Mac does it: nothing waits.
+    public mutating func forget() { asked = nil }
+
+    static let patterns: [String] = [
+        // The whole of what he said is the order, with nothing to book: "set a timer", "could you set an alarm
+        // please", "remind me", "wake me up".
+        #"^\W*(?:(?:hey|ok|okay|so|amika|please|can you|could you|would you|will you|just)\b\W*)*"#
+            + #"(?:(?:set|start|make|put on|give me)\s+(?:a|an|me a|my|the)\s+(timer|alarm|reminder)|(remind) me|(wake) me(?: up)?)"#
+            + #"(?:\s+(?:please|for me))*\W*$"#,
+        // His answer is only a time or a duration: "10 minutes", "for half an hour", "7am", "tomorrow at 6:30".
+        #"^\W*(?:(?:ok|okay|um|uh|so|make it|let's say|for|at|in|on|by|about|please|thanks|a|an|half|and|hours?|hrs?|minutes?|mins?|seconds?|secs?|noon|midnight|midday|tomorrow|tonight|today|this|next|morning|afternoon|evening|monday|tuesday|wednesday|thursday|friday|saturday|sunday|a\.?m\.?|p\.?m\.?|o'?clock|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|forty-five|\d[\w:.]*)\b\W*)+$"#,
+    ]
+    static let bare = HandsPattern(patterns[0])
+    static let onlyTime = HandsPattern(patterns[1])
+
+    static var allPatternsCompile: Bool { patterns.allSatisfy(HandsPattern.compiles) }
+
+    static func bareOrder(_ said: String) -> HandsAsked.Kind? {
+        let flat = said.replacingOccurrences(of: "\u{2019}", with: "'")
+        guard let m = bare.search(flat) else { return nil }
+        if m.group(2) != nil { return .reminder }
+        if m.group(3) != nil { return .alarm }
+        switch m.group(1)?.lowercased() {
+        case "timer": return .timer
+        case "alarm": return .alarm
+        case "reminder": return .reminder
+        default: return nil
+        }
+    }
+
+    /// The order his answer completes, or nil when it is not only a time or a duration. A reminder may also say what
+    /// ("to call the bank at 5"), read as "remind me to call the bank at 5".
+    static func answer(_ said: String, to kind: HandsAsked.Kind) -> String? {
+        let flat = said.replacingOccurrences(of: "\u{2019}", with: "'").trimmingCharacters(in: .whitespacesAndNewlines)
+        switch kind {
+        case .timer:
+            return onlyTime.matches(flat) && HandsTimer.seconds(in: flat) != nil ? "set a timer for \(flat)" : nil
+        case .alarm:
+            return onlyTime.matches(flat) && HandsReminder.hasTime(flat) ? "set an alarm for \(flat)" : nil
+        case .reminder:
+            let order = "remind me \(flat)"
+            guard onlyTime.matches(flat) || HandsReminder.toBook.matches(order) else { return nil }
+            return HandsReminder.hasTime(order) && HandsReminder.asks(order) ? order : nil
+        }
+    }
+}

@@ -144,17 +144,45 @@ public enum HandsReminder {
     static let timeAfter = HandsPattern(patterns[11])
     static let timeBefore = HandsPattern(patterns[12])
 
-    static var allPatternsCompile: Bool { patterns.allSatisfy(HandsPattern.compiles) }
+    static var allPatternsCompile: Bool { (patterns + bookPatterns).allSatisfy(HandsPattern.compiles) }
 
-    /// Who does the verb (D-421), as bridge/reminders.py `asks_for_reminder`: "remind me" asks for a reminder only in
-    /// a clause that opens as an order or a question to her. "I wish someone would remind me why I keep trying",
-    /// "remind me why I bother" and "don't remind me of him" are talk. Judged with the Bridge on one set
-    /// (Fixtures/hands_talk_sets.json).
+    /// Who does the verb (D-421) and something to book (D-422), as bridge/reminders.py `asks_for_reminder`: "remind
+    /// me" asks for a reminder only in an order to her (Hands.orderClause: it may follow fillers, not a subject, not a
+    /// negation), and only with "to <word>" or "about <word>" right after the order (only time words between), or
+    /// "that <clause>" with a time. "Remind me that it gets better", "remind me why I bother", "I wish someone would
+    /// remind me why I keep trying" are talk. Judged with the Bridge on one set (Fixtures/hands_talk_sets.json).
     public static func asks(_ text: String) -> Bool {
         let flat = text.replacingOccurrences(of: "\u{2019}", with: "'")
-        return Hands.clauses(flat).contains {
-            Hands.opensAsRequest.matches($0) && intent.matches($0) && !Hands.notReminded.matches($0) && !Hands.figure.matches($0)
+        let parts = Hands.clauses(flat)
+        for (i, clause) in parts.enumerated() {
+            guard let c = Hands.orderClause(clause) else { continue }
+            guard intent.matches(c), !Hands.notReminded.matches(c), !Hands.figure.matches(c) else { continue }
+            // What to book may sit past a dash or the dot of "a.m.": read on to the end of what he said.
+            let tail = ([c] + parts[(i + 1)...]).joined(separator: " ")
+            if toBook.matches(tail) || (hasTime(tail) && (timeFirst.matches(tail) || thatBook.matches(tail))) { return true }
         }
+        return false
+    }
+
+    static let bookPatterns: [String] = {
+        let timeWord = #"(?:at|in|on|by|for|this|next|tomorrow|tonight|today|morning|afternoon|evening|noon|midnight|midday|sometime|later|please|week|an?|hours?|hrs?|minutes?|mins?|half|monday|tuesday|wednesday|thursday|friday|saturday|sunday|a\.?m\.?|p\.?m\.?|o'?clock|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty-five|\d[\w:.]*)"#
+        let order = #"\b(?:remind(?:ing)? me|set (?:a|an|me a) reminder|reminder)"#
+        return [
+            // "remind me (at 5) to <word>", "remind me about <word>"
+            order + #"(?:\s+"# + timeWord + #")*\s+(?:to|about)\s+\w"#,
+            // "remind me (at 5) that <clause>", "remind me of <thing> at 10am": only with a time
+            order + #"(?:\s+"# + timeWord + #")*\s+(?:that|of)\s+\w"#,
+            // a time right after the order: "remind me at 6", "remind me in 45 minutes", "remind me 4pm stretch"
+            order + #"\s+(?:(?:at|in|on|by|for)\s+)?(?:\d[\w:.]*|noon|midnight|midday|tomorrow|tonight|today|this\s+(?:morning|afternoon|evening)|next\s+\w+|monday|tuesday|wednesday|thursday|friday|saturday|sunday|an?\s+(?:minute|hour)|half\s+an\s+hour|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty)\b"#,
+        ]
+    }()
+    static let toBook = HandsPattern(bookPatterns[0])
+    static let thatBook = HandsPattern(bookPatterns[1])
+    static let timeFirst = HandsPattern(bookPatterns[2])
+
+    /// A clock time or a day: "at 7", "6:30am", "noon", "tomorrow", "tonight", "on Friday", "in 20 minutes".
+    static func hasTime(_ text: String) -> Bool {
+        [at, bare, named, tomorrow, tonight, weekday, inPhrase].contains { $0.matches(text) }
     }
 
     static func number(_ word: String) -> Double? {
