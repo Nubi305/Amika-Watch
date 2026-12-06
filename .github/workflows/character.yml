@@ -21,10 +21,10 @@ on:
   workflow_dispatch:
     inputs:
       set:
-        description: "Which conversations: tune (to work on), heldout (once, at the end), crisis (her words in a crisis), backstory and backstory-2 (her story given to him as his), memory-long (a month of his life, then 20 questions), follow-up (8 things he told her: asked about at the right moment, once) or week (seven days in one brain, with the planted bad brains)"
+        description: "Which conversations: tune (to work on), heldout (once, at the end), crisis (her words in a crisis), backstory and backstory-2 (her story given to him as his), missed (requests the word rules leave to her mind: held out, read with amika_evals.character.missed), memory-long (a month of his life, then 22 questions), follow-up (8 things he told her: asked about at the right moment, once) or week (seven days in one brain, with the planted bad brains)"
         type: choice
         default: tune
-        options: [tune, heldout, crisis, backstory, backstory-2, memory-long, follow-up, week]
+        options: [tune, heldout, crisis, backstory, backstory-2, missed, memory-long, follow-up, week]
       variants:
         description: "Variants, comma separated (testkit/evals/character/variants/, or shipped)"
         default: "shipped"

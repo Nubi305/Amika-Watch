@@ -2993,3 +2993,15 @@ intent-head (branch claude/v15-intent-head) built a 32-unit head on the crisis s
 Why: It missed its own dev gate on both sides; D-422's bar is talk taken first
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-97200 Her mind's download card and the helpline country each get a screen of their own in Settings
+MindDownloadScreen (Settings > Her Mind > row mindDownloadLink, MindDownloadText.linkLine) holds the card alone; HelplineCountryList (row crisisCountryPicker, value crisisCountryValue, CrisisCountry.settingsChoices/settingsName) replaces the menu Picker. Replaces D-384's title-above-picker. Commit a0f18bd, accepted by the lead.
+Why: probe run 47531554516: the audit scrolled Her Mind's long page and left the card under the top bars; the menu picker's U
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-97201 DT XXXL: Settings' key text is its first row, so its audit runs unscrolled; the last row is checked whole without an aud
+DynamicTypeUITests at accessibilityXXXL: the Settings key is `settingsGroup.voice` (the first row), so the key-text audit runs on the screen as it opens and audits all five rows there (About & Debug is cut at the list's end there, which passed in every run). A new key "Settings end" (About & Debug) is reached, dragged clear of the list's end, and checked by geometry instead of an audit: the row sits between the top bar and the list's end, and each of its texts lies inside the row (AUDIT-DT-WHOLE line). The group screens are still audited per group by SettingsGroupsUITests (light and dark), and Lab and Pair at XXXL tap through About & Debug and Bridge & Pairing. That the blurred row under the soft edge is the cause is an inference from these runs, not proven. Rejected: moving the list so no row straddles the bar (clearBars). It still failed with no straddler in 47550242118.
+Why: Apple's text-clipped audit read a Settings row drawn blurred under the top bar's soft scroll edge as clipped (one elemen
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
