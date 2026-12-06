@@ -86,6 +86,11 @@ extension MemoryLearnCall {
         return pieces.map(Py.strip).filter { !$0.isEmpty }
     }
 
+    /// about_him.py `_his_own_name`: "called" or "named" right after his own I'm, I am or me names him (round 17).
+    private static func hisOwnName(_ low: [String], _ i: Int) -> Bool {
+        i > 0 && (["i'm", "im", "me"].contains(low[i - 1]) || (i > 1 && low[i - 2] == "i" && low[i - 1] == "am"))
+    }
+
     private static func analyse(_ said: String) -> [(sentence: String, label: String?, names: [String])] {
         var out: [(sentence: String, label: String?, names: [String])] = []
         var last: String?
@@ -93,7 +98,7 @@ extension MemoryLearnCall {
             let t = tokens(s), low = t.map(fold)
             var names: [String] = [], label: String?
             for (i, w) in low.enumerated() {
-                if (w == "called" || w == "named"), i + 1 < t.count, cap(t[i + 1]) { names.append(nameAt(t, i + 1).0) }
+                if (w == "called" || w == "named"), i + 1 < t.count, cap(t[i + 1]), !hisOwnName(low, i) { names.append(nameAt(t, i + 1).0) }
                 if w == "my" {
                     let (r, at) = relAt(t, i + 1)
                     var j = at

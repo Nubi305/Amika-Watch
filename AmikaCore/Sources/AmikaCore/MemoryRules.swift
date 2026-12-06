@@ -665,15 +665,23 @@ public enum MemoryRules {
     /// filed then has now, when it moves: only a key a rule made from the words it keeps, under the old reading, and
     /// only when the marks change it. nil: it stays (a correction keeps its key over new words; those are not moved).
     static func straightKey(_ key: String, _ text: String) -> String? {
+        guard let new = keyNow(key, text), new != key else { return nil }
+        return new
+    }
+
+    /// memory.py `_key_now`: the key `text` gives today when it is the words `key` was made from before cc219285 (each
+    /// mark a space), which may be `key` itself; nil when `key` was not made from these words or is not a rule's key.
+    /// A person's key is the name in lower case, straightened (round 17).
+    static func keyNow(_ key: String, _ text: String) -> String? {
         let prefix = key.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? key
-        guard rekeyed.contains(prefix), straight(text) != text else { return nil }
+        if prefix == "person" { return straight(key) }
+        guard rekeyed.contains(prefix) else { return nil }
         let words = prefix == "life" || prefix == "learned" ? text : keptWords.fullmatch(text)?.group(1)
         guard let words else { return nil }
         var spaced = String.UnicodeScalarView()
         for u in words.unicodeScalars { spaced.append(marks.contains(u) ? " " : u) }
         guard keyFor(String(spaced), prefix) == key else { return nil }
-        let new = keyFor(words, prefix)
-        return new == key ? nil : new
+        return keyFor(words, prefix)
     }
     static let rekeyed: Set<String> = ["life", "diet", "asked", "likes", "learned"]
     static let keptWords = PyRegex(#"(?:He said|He asked you to remember): "(.*)""#)
@@ -781,8 +789,13 @@ public enum MemoryRules {
     static let nameRule = PyRegex(#"\b(?:my name is|my name\s?'?s|call me|i am called|i\s?'?m called)\s+(?:((?-i:[A-Z])[\w'\-]{1,30})(?:\s+(?-i:[A-Z])[\w'\-]{1,30})?|([A-Z][\w'\-]{1,30}))(?=\s*(?:[^\w\s'\-]|$)|\s+(?:and|but|so|because|though|if|by the way|btw|please|too|now|from now on)\b)"#, ignoreCase: true)
     static let favorite = PyRegex(#"\bmy (?:favou?rite|fave)\s+([\w ]{2,30}?)\s+is\s+([^.!?]{1,60})"#, ignoreCase: true)
     static let named = PyRegex(#"\bmy\s+((?!(?:my|is|and|name)\b)[A-Za-z][\w\-]*(?:\s(?!(?:my|is|and|name)\b)[A-Za-z][\w\-]*){0,2})(?:'s name is| is called| is named)\s+([A-Z][\w'\-]{0,30}(?:\s(?!(?:and|but|who|she|he|is|was|because|so)\b)[\w'\-]{1,30})?)"#, ignoreCase: true)
-    static let home = PyRegex(#"\bi(?: live in| am from|\s?'?m from| come from)\s+((?:the\s+)?(?-i:[A-Z])[^.!?,]{1,40})"#, ignoreCase: true)
-    static let moved = PyRegex(#"\b(?i:i)(?:\s?'?ve| have)?\s+(?:just\s+)?moved\s+(?:house\s+)?to\s+([A-Z][^.!?,]{1,40})"#)
+    /// memory.py `_COMPASS`: a compass or "central" word before a capitalised place is part of it (round 17).
+    static let compass = #"(?i:(?:north-east|north-west|south-east|south-west|north|south|east|west|central|northern|southern|eastern|western|greater|inner|outer)\s+)?"#
+    static let home = PyRegex(#"\bi(?: live in| am from|\s?'?m from| come from)\s+((?:the\s+)?"# + compass + #"(?-i:[A-Z])[^.!?,]{1,40})"#, ignoreCase: true)
+    static let moved = PyRegex(#"\b(?i:i)(?:\s?'?ve| have)?\s+(?:just\s+)?moved\s+(?:house\s+)?to\s+("# + compass + #"[A-Z][^.!?,]{1,40})"#)
+    /// memory.py `_HOLIDAY_PLACE`: "Easter Island", "Christmas Common" are places after those verbs; "Easter Monday" is not.
+    static let holidayPlace = PyRegex(#"^(?:the\s+)?(?:easter|christmas|xmas|halloween|lent|ramadan|diwali|hanukkah|new year)\s+(?!(?:(?:mon|tues|wednes|thurs|fri|satur|sun)days?|days?|eve|nights?|morning|evening|afternoon|weekends?|weeks?|break|holidays?|time|season|period|term|vacation)\b)(?-i:[A-Z])"#, ignoreCase: true)
+    static func notAHome(_ at: String) -> Bool { notAPlace.test(at) && !holidayPlace.test(at) }
     static let birthday = PyRegex(#"\bmy birthday is\s+(?:on\s+)?([^.!?,]{3,30})"#, ignoreCase: true)
     static let work = PyRegex(#"\bi (?:work as|work at|work for|work in)\s+([^.!?]{2,60})"#, ignoreCase: true)
     static let newWork = PyRegex(#"\b(?i:i)(?:\s?'?m| am)?\s+(?:start(?:ing|ed)?|begin(?:ning)?|join(?:ing|ed)?)\s+(?:a new job\s+)?at\s+([A-Z][^.!?,]{1,50}?)(?=\s+(?:on|next|in|this|tomorrow)\b|[.!?,]|$)"#)
@@ -804,15 +817,18 @@ public enum MemoryRules {
     static let food = PyRegex(#"\b(?:food|meat|beef|pork|ham|bacon|chicken|lamb|fish|shellfish|seafood|prawns?|shrimp|crab|lobster|mussels?|egg|eggs|milk|dairy|cheese|butter|cream|yogh?urt|gluten|wheat|bread|pasta|rice|nuts?|peanuts?|almonds?|soy|tofu|sugar|sweets|chocolate|salt|spicy|chill?i|garlic|onions?|mushrooms?|olives?|tomato(?:es)?|peppers?|beans|lentils|coriander|cilantro|parsley|basil|mint|ginger|curry|sushi|avocado|banana|strawberr(?:y|ies)|fruit|vegetables?|coffee|caffeine|alcohol|beer|wine|liver|offal|kale|broccoli|cabbage|celery|sesame|mustard|tastes?|tasting)\b"#, ignoreCase: true)
     static let foodAsk = PyRegex(#"\b(?:eat|eating|ate|food|meal|dinner|lunch|breakfast|brunch|supper|dessert|pudding|snack|cook|cooking|bake|baking|recipe|takeaway|takeout|delivery|restaurant|caf[eé]|deli|menu|pizza|curry|sandwich|burger|barbecue|bbq|grill|salad|soup|pasta|sushi|tacos?|plate|latte|coffee|tea|\w*cakes?|chocolate|sweets|ice cream|bakery|grocer\w*|supermarket|seafood|steak\w*|hungry|starving|picnic|buffet|order(?:ing)? (?:food|in|out)|drinks?|platter|snacks?|satay|sausages?|kebabs?|noodles?|ramen|dumplings?|dish(?:es)?|starters?|dessert|canap\w*|brownies?|biscuits?|cookies?)\b"#, ignoreCase: true)
 
-    static let notNames: Set<String> = Set("called named a an the not so very really just here there fine good okay ok sorry tired happy sad going sometime later back anytime tomorrow tonight soon again now"
-        .split(separator: " ").map(String.init))
+    private static let notNameWords: [String] = "called named a an the not so very really just here there fine good okay ok sorry tired happy sad going sometime later back anytime tomorrow tonight soon again now".split(separator: " ").map(String.init)
+    // "Call me crazy": the words that follow "call me" as a saying, and the days (round 17)
+    private static let notNameSayings: [String] = "maybe crazy old-fashioned biased sentimental lucky silly mad naive paranoid picky cautious cynical whenever please first after daft weird stupid lazy soft selfish boring strange odd old-school".split(separator: " ").map(String.init)
+    static let notNames: Set<String> = Set(notNameWords).union(notNameSayings).union(weekdays)
     static let notAName: Set<String> = Set("""
         A Amika An And April August Back Big But Dad December February First Friday Good He I I'm I've Im Is It January July \
         June Just Long March May Mom Monday Mum My Night No November October Oh Okay Our Saturday September She So Sunday \
         That The Their There They This Thursday Tuesday We Wednesday Yes Your
         """.split(separator: " ").map(String.init))
     static let relation = #"best\ friend|grandmother|grandfather|girlfriend|team\ lead|stepfather|stepmother|boyfriend|neighbour|colleague|housemate|therapist|daughter|neighbor|flatmate|roommate|granddad|landlord|brother|husband|partner|manager|grandma|grandpa|stepdad|stepmum|stepmom|grandad|teacher|sister|mother|father|friend|cousin|nephew|doctor|uncle|niece|coach|wife|boss|aunt|gran|mum|mom|dad|son|nan|ex"#
-    static let nameWord = #"(?:(?:Mrs|Mr|Ms|Dr|Miss)\.?\s+)?[A-Z][a-z'\-]+"#
+    /// memory.py `_NAME_WORD`: one apostrophe inside only before a capital, after at most three letters (round 17).
+    static let nameWord = #"(?:(?:Mrs|Mr|Ms|Dr|Miss)\.?\s+)?[A-Z](?:[a-z]{0,2}'[A-Z])?[a-z\-]+"#
     static let person = PyRegex(#"(?i:\bmy\s+(?:(?:little|big|older|younger|old|new|lovely)\s+)?("# + relation + #"))(?:\s+(?i:there|here|at work|now))?(?:\s+(?i:is called|is named|'s name is|is|called|named),?)?\s+("# + nameWord + ")")
     static let personIs = PyRegex(#"\b("# + nameWord + #")\s+(?i:is|'s)\s+my\s+(?i:(?:little|big|older|younger|new)\s+)?("# + relation + #")\b"#)
     static let child = PyRegex(#"\b("# + nameWord + #")\s+(?i:has|had)\s+(?i:a\s+)?(?i:baby\s+|little\s+)?(?i:(boy|girl|son|daughter))\s+(?i:called|named)\s+("# + nameWord + ")")
@@ -914,7 +930,48 @@ public enum MemoryRules {
         return Py.capFirst(name)
     }
 
+    /// memory.py `_QUOTES`: double quotes; a single quote (any mark, read straightened) opens only after a space.
+    static let quoteMarks: Set<Unicode.Scalar> = ["\"", "\u{201C}", "\u{201D}"]
+
+    /// memory.py `_unquoted`: his words with what he quotes blanked, the same length in code points (round 17).
+    static func unquoted(_ text: String) -> String {
+        let s = Array(straight(text).unicodeScalars)
+        var out = Array(text.unicodeScalars), i = 0
+        while i < s.count {
+            var j = -1
+            if quoteMarks.contains(s[i]) {
+                j = (i + 1 ..< s.count).first { quoteMarks.contains(s[$0]) } ?? -1
+            } else if s[i] == "'", i == 0 || PyStr.isSpace(s[i - 1]) || "([{".unicodeScalars.contains(s[i - 1]),  // straightened above
+                      i + 1 < s.count, !PyStr.isSpace(s[i + 1]) {
+                j = (i + 1 ..< s.count).first { k in
+                    s[k] == "'" && !PyStr.isSpace(s[k - 1])  // straightened above
+                        && !(PyStr.isAlnum(s[k - 1]) && k + 1 < s.count && PyStr.isAlnum(s[k + 1]))
+                } ?? -1
+            }
+            if j > i {
+                for k in (i + 1) ..< j { out[k] = " " }
+                i = j
+            }
+            i += 1
+        }
+        return String(String.UnicodeScalarView(out))
+    }
+
+    /// memory.py `facts_from`: a fact is kept only when his words with the quotes blanked give one of the same kind.
     public static func factsFrom(_ userText: String) -> [(key: String, kind: String, text: String)] {
+        var found = factsRead(userText)
+        if !found.isEmpty, case let bare = unquoted(userText), bare != userText {
+            let kinds = Set(factsRead(bare).map { kindOf($0.key) })
+            found = found.filter { kinds.contains(kindOf($0.key)) }
+        }
+        return found
+    }
+
+    private static func kindOf(_ key: String) -> String {  // key.partition(":")[0], on code points
+        String(String.UnicodeScalarView(key.unicodeScalars.prefix { $0 != ":" }))
+    }
+
+    static func factsRead(_ userText: String) -> [(key: String, kind: String, text: String)] {
         var out: [(String, String, String)] = []
         for sentence in sentences(Py.prefix(userText, 600)) {
             let s = Py.strip(sentence)
@@ -928,9 +985,9 @@ public enum MemoryRules {
                 let thing = Py.strip(m.group(1) ?? "").pyLower
                 out.append(("named:\(thing)", "said", "His \(thing) is called \(Py.strip(m.group(2) ?? ""))."))
             }
-            if let m = moved.search(s), case let at = place(m.group(1) ?? ""), !notAPlace.test(at) {
+            if let m = moved.search(s), case let at = place(m.group(1) ?? ""), !notAHome(at) {
                 out.append(("home", "core", "He lives in \(at) (he moved there)."))
-            } else if let m = home.search(s), case let at = place(m.group(1) ?? ""), !notAPlace.test(at) {
+            } else if let m = home.search(s), case let at = place(m.group(1) ?? ""), !notAHome(at) {
                 out.append(("home", "core", "He said he lives in or comes from \(at)."))
             }
             if let m = birthday.search(s) {
@@ -1050,7 +1107,7 @@ public enum MemoryRules {
         }
         for m in child.finditer(text) {
             let parent = m.group(1) ?? "", kind = (m.group(2) ?? "").pyLower, kid = m.group(3) ?? ""
-            let relation = Py.split(known[parent.pyLower] ?? "").last ?? ""
+            let relation = Py.split(known[straight(parent).pyLower] ?? "").last ?? ""
             let boy = kind == "boy" || kind == "son"
             if relation == "sister" || relation == "brother" {
                 found.append((kid, boy ? "nephew" : "niece"))
@@ -1087,6 +1144,19 @@ public enum MemoryRules {
     }
 
     /// The names, numbers and days in `text` that `said` does not have.
+    static let wordIn = PyRegex(#"[A-Za-z0-9][A-Za-z0-9'\-]*"#)
+
+    /// memory.py `_one_name`: a learned fact whose one meaningful word is a name, capitalised after its first word
+    /// ("He is from Leeds."): it carries something, where "He is tired." does not (round 17).
+    static func oneName(_ text: String) -> Bool {
+        let meaning = words(text)
+        guard meaning.count == 1 else { return false }
+        return wordIn.finditer(text).enumerated().contains { i, m in
+            let w = m.group(0) ?? ""
+            return i > 0 && (w.unicodeScalars.first.map { ("A"..."Z").contains($0) } ?? false) && meaning.contains(straight(w).pyLower)
+        }
+    }
+
     public static func unsaid(_ text: String, said: String, initial: Bool = false) -> [String] {
         let lowered = said.pyLower
         var out: [String] = []
@@ -1123,7 +1193,14 @@ public enum MemoryRules {
     }
 
     /// His own name when this message states it ("My name is Sam"), else "". Questions don't count.
+    /// memory.py `stated_name`: nor a name he quotes someone else saying (round 17).
     public static func statedName(_ userText: String) -> String {
+        let name = stated(userText)
+        if !name.isEmpty, case let bare = unquoted(userText), bare != userText, stated(bare) != name { return "" }
+        return name
+    }
+
+    private static func stated(_ userText: String) -> String {
         for s in sentences(userText) {
             if Py.rstrip(s).pyEndsWith("?") { continue }
             let name = hisName(s)
