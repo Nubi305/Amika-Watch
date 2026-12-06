@@ -205,30 +205,56 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
         // Her hands on the iPhone (Hands.intent): a reminder, a timer, an alarm, a read of his calendar. Before mail:
         // "remind me at 5 to answer Dana's email" is a reminder.
         if Hands.intent(text) != nil { return nil }
-        // A word of ordinary talk counts only just after a request ("do I have a meeting", "check the weather"), not
-        // anywhere beside one ("do I have to go to this meeting, I feel sick about it": fable-review-app rounds 5-6).
-        let asked = afterRequests(flat)
-        func asks(_ talk: [String]) -> Bool { asked.contains { tail in talk.contains { tail.contains(" " + $0 + " ") } } }
+        // A word of ordinary talk counts only in the clause of a request, after it ("did I get anything from the bank in
+        // my email"), never across a comma, "and", "but" or a sentence's end ("do I have anyone, the news never stops"):
+        // fable-review-app rounds 5-7. A word count cut real requests whose thing came late.
+        let asked = afterRequests(text)
+        func asks(_ talk: [String], writing: Bool = true) -> Bool {
+            asked.contains { tail in (writing || !tail.writes) && talk.contains { tail.words.contains(" " + $0 + " ") } }
+        }
         if has(mailWords) || asks(mailTalkWords) { return .mail }
         if has(approvalWords) || asks(approvalTalkWords) { return .approvals }
-        if has(toolWords) || asks(toolTalkWords) { return .tools }
+        if has(toolWords) || asks(toolTalkWords, writing: false) { return .tools }
         return nil
     }
 
-    /// How many words after a request a word of ordinary talk still belongs to it ("do I have anything on my calendar").
-    static let requestReach = 4
+    /// Where a clause ends: a word of ordinary talk past one is not the request's.
+    static let clauseBreaks = [" and ", " but ", " so ", " then ", " because ", " though "]
 
-    /// For each request in `flat` (spaced, lowercased words): its own words ("what's the weather", "to my calendar")
-    /// and those that follow it, up to `requestReach`.
-    private static func afterRequests(_ flat: String) -> [String] {
-        let words = flat.split(separator: " ").map(String.init)
-        var tails: [String] = []
-        for phrase in requestWords {
-            let parts = phrase.split(separator: " ").map(String.init)
-            guard parts.count <= words.count else { continue }
-            for start in 0...(words.count - parts.count) where Array(words[start..<(start + parts.count)]) == parts {
-                let end = start + parts.count
-                tails.append(" " + words[start..<min(words.count, end + requestReach)].joined(separator: " ") + " ")
+    /// Requests that are talk with the word after them: "do I have to go", "tell me the truth", "find the words". Read as
+    /// a request still when the clause names his own thing ("my calendar", "my email": `ownThings`).
+    static let talkAfter: [String: [String]] = ["do i have": ["to"], "have i got": ["to"], "tell me the": ["truth"],
+                                                 "find the": ["words", "courage", "strength", "time", "energy"]]
+    static let ownThings = ["calendar", "schedule", "email", "emails", "inbox", "mail", "messages", "texts", "notes", "tasks"]
+
+    /// Writing asks for mail ("send a short note to my manager"), never for her tools: "write a letter to my dad
+    /// before the meeting" is not a request for the meeting.
+    static let writingWords: Set<String> = ["send", "write to", "write a", "draft a", "reply for me", "forward"]
+
+    /// For each request in his words: its own words ("what's the weather", "to my calendar") and those after it in its
+    /// clause, and whether it is a request to write.
+    private static func afterRequests(_ text: String) -> [(words: String, writes: Bool)] {
+        var lowered = " " + text.lowercased().replacingOccurrences(of: "’", with: "'") + " "
+        for mark in [",", ";", ":", ".", "!", "?", "\n", " - ", "—", "–"] { lowered = lowered.replacingOccurrences(of: mark, with: " | ") }
+        for word in clauseBreaks { lowered = lowered.replacingOccurrences(of: word, with: " | ") }
+        var tails: [(words: String, writes: Bool)] = []
+        for clause in lowered.components(separatedBy: "|") {
+            let words = clause.components(separatedBy: CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "'-")).inverted)
+                .filter { !$0.isEmpty }
+            for phrase in requestWords {
+                let parts = phrase.split(separator: " ").map(String.init)
+                guard parts.count <= words.count else { continue }
+                for start in 0...(words.count - parts.count) where Array(words[start..<(start + parts.count)]) == parts {
+                    let end = start + parts.count
+                    let rest = Array(words[start...])
+                    if let next = end < words.count ? words[end] : nil, talkAfter[phrase]?.contains(next) == true {
+                        // Talk, unless the clause names his own thing: then only that thing counts.
+                        let own = zip(rest, rest.dropFirst()).filter { $0.0 == "my" && ownThings.contains($0.1) }.map { "my " + $0.1 }
+                        if !own.isEmpty { tails.append((" " + own.joined(separator: " ") + " ", false)) }
+                        continue
+                    }
+                    tails.append((" " + rest.joined(separator: " ") + " ", writingWords.contains(phrase)))
+                }
             }
         }
         return tails
@@ -256,7 +282,7 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
                             "needs a reply", "need a reply", "waiting on me", "any messages", "any emails", "any email", "any mail",
                             "new messages", "new emails", "new email", "new mail"]
     /// Words of ordinary talk: mail only with a request.
-    static let mailTalkWords = ["mail", "mails", "email", "emails", "e-mail", "e-mails", "message", "messages", "text", "texts",
+    static let mailTalkWords = ["note", "mail", "mails", "email", "emails", "e-mail", "e-mails", "message", "messages", "text", "texts",
                                 "newsletter", "newsletters", "sender", "reply to", "respond to"]
     static let approvalWords = ["approvals", "approve it", "approve that", "approve the", "deny it", "reject it", "allow it",
                                 "go ahead with it", "confirm it", "pending approval"]
