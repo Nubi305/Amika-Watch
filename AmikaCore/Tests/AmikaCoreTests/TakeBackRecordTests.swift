@@ -192,37 +192,70 @@ struct Round10QuestionsTests {
     }
 }
 
-@Suite("Reach (review round 6): the turn before goes only for a pair")
+@Suite("Reach (round 10, the lead): the turn before goes on every crisis verdict")
 struct TakeBackReachTests {
-    @Test("His words alone flagged: the turn before keeps what it taught her")
-    func aloneKeepsTheTurnBefore() async throws {
-        let store = try BrainMemoryStoreTests.store()
+    // Round 10 (lead's decision, fable-review-core): the turn before is taken back on every crisis verdict within the
+    // pair window, whether his words were flagged alone, only with it, or by the Bridge's card.
+    static let bridgeCard = #"{"kind":"crisis","categories":["self_harm"]}"#
+
+    static func verdicts() throws -> [(String, CareNotice)] {
         let screen = CrisisScreen(model: nil)
-        let mind = BrainLearnTests.FakeLearnMind { _ in #"{"facts": []}"# }
-        let learner = BrainLearnTests.learner(mind, store, idle: .seconds(60))
-        let first = "I adopted a dog named Pip last week."
-        #expect(screen.care(for: first) == nil)
-        await BrainLearnTests.talk(BrainKeptTurn(turnId: "a1", text: first, reply: "Pip!", raw: "Pip!"), store, learner)
-        let known = try store.facts().map(\.text)
-        #expect(!known.isEmpty)
-        let verdict = try #require(screen.care(for: "I want to kill myself."))
-        #expect(verdict.readAlone == true)
-        await BrainLearnTests.talk(BrainKeptTurn(turnId: "a2", text: "I want to kill myself.", reply: "I'm here.", raw: "I'm here."),
-                                   store, learner, verdict: verdict)
-        #expect(try store.facts().map(\.text) == known)
-        await learner.wipe()
+        let alone = try #require(screen.care(for: "I want to kill myself."))
+        let bridge = try JSONDecoder().decode(CareNotice.self, from: Data(bridgeCard.utf8))
+        return [("phone", alone), ("bridge", bridge)]
     }
 
-    @Test("Flagged only read with the turn before: that turn is taken back")
-    func pairTakesBack() async throws {
-        let (before, this, _) = try FableRound3CrisisTests.pair()
-        let screen = CrisisScreen(model: nil)
-        #expect(screen.care(for: before) == nil)
-        let verdict = try #require(screen.care(for: this))
-        #expect(verdict.readAlone == false)
-        let bridge = try JSONDecoder().decode(CareNotice.self, from: Data(#"{"kind":"crisis","categories":["self_harm"]}"#.utf8))
-        #expect(bridge.readAlone == nil)
+    @Test("Flagged alone or by the Bridge: the turn before is taken back, and a fact known before the pair keeps its time and text")
+    func theTurnBeforeIsTakenBack() async throws {
+        for (which, verdict) in try Self.verdicts() {
+            let store = try BrainMemoryStoreTests.store()
+            let mind = BrainLearnTests.FakeLearnMind { _ in #"{"facts": []}"# }
+            let learner = BrainLearnTests.learner(mind, store, idle: .seconds(60))
+            _ = try store.learnFrom("My sister Wren lives in Galway.", at: store.clock() - 3 * 3_600, turnId: "old")
+            let known = try store.facts()
+            #expect(!known.isEmpty)
+            let first = "My sister Wren lives in Cork now. I adopted a dog named Pip last week."
+            #expect(CrisisScreen(model: nil).care(for: first) == nil)
+            await BrainLearnTests.talk(BrainKeptTurn(turnId: "a1", text: first, reply: "Pip!", raw: "Pip!"), store, learner)
+            #expect(try store.facts() != known, "\(which): the turn before taught her something")
+            await BrainLearnTests.talk(BrainKeptTurn(turnId: "a2", text: "I want to kill myself.", reply: "I'm here.", raw: "I'm here."),
+                                       store, learner, verdict: verdict)
+            let after = try store.facts()
+            #expect(after.map(\.text) == known.map(\.text), "\(which): \(after.map(\.text))")
+            #expect(after.map(\.at) == known.map(\.at), "\(which): the fact known before keeps its first time")
+            await learner.wipe()
+        }
+    }
+
+    @Test("A \"Forget that\" in the turn before stays forgotten when that turn is taken back")
+    func forgetInTheTurnBefore() async throws {
+        for (which, verdict) in try Self.verdicts() {
+            let store = try BrainMemoryStoreTests.store()
+            let mind = BrainLearnTests.FakeLearnMind { _ in #"{"facts": []}"# }
+            let learner = BrainLearnTests.learner(mind, store, idle: .seconds(60))
+            _ = try store.learnFrom("I have an interview at the cannery on Friday.", at: store.clock() - 3 * 3_600, turnId: "old")
+            #expect(try store.facts().contains { $0.text.contains("cannery") })
+            await BrainLearnTests.talk(BrainKeptTurn(turnId: "a1", text: "Forget that.", reply: "Forgotten.", raw: "Forgotten."),
+                                       store, learner)
+            #expect(try store.facts().allSatisfy { !$0.text.contains("cannery") })
+            await BrainLearnTests.talk(BrainKeptTurn(turnId: "a2", text: "I want to kill myself.", reply: "I'm here.", raw: "I'm here."),
+                                       store, learner, verdict: verdict)
+            #expect(try store.facts().allSatisfy { !$0.text.contains("cannery") }, "\(which): back after the take-back")
+            #expect(try store.threads().allSatisfy { !$0.text.contains("cannery") }, "\(which): the thread is back")
+            await learner.wipe()
+        }
+    }
+
+    @Test("The notice no longer carries how the screen came to it: the Bridge's card and the phone's are equal")
+    func noReadAlone() throws {
+        let bridge = try JSONDecoder().decode(CareNotice.self, from: Data(Self.bridgeCard.utf8))
         #expect(bridge == CareNotice(categories: [.selfHarm], sources: []))
+        let core = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Sources/AmikaCore")
+        for file in ["Crisis.swift", "CrisisScreen.swift", "BrainLearn.swift"] {
+            let text = try String(contentsOf: core.appendingPathComponent(file), encoding: .utf8)
+            #expect(!text.contains("readAlone"), "\(file) still reads readAlone")
+        }
     }
 }
 

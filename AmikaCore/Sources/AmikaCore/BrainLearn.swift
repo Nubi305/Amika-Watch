@@ -160,7 +160,7 @@ public actor BrainLearner {
         if verdict?.kind == "crisis" {
             // The screen reads the turn before with this one (fable-review-core C1): neither half of a flagged pair
             // is learned from, so the turn before leaves the queue too.
-            let before = verdict?.readAlone == true ? nil : turnBefore(kept?.turnId)
+            let before = turnBefore(kept?.turnId)
             let waiting = queue.count
             queue.removeAll { $0.turnId == kept?.turnId || $0.turnId == before?.turnId }
             counts.skippedCrisis += 1 + (waiting - queue.count)
@@ -170,13 +170,15 @@ public actor BrainLearner {
             // thread with its state before; kept in her memory file, so a relaunch between keeps it). A key written
             // over since by another turn is that turn's and stays. Round 10: the flagged turn itself teaches her
             // nothing; a verdict that came later than its keep (the Bridge's card) finds what that keep wrote.
-            // Round 6 (reach): the turn before only when the screen read it with this one (`pairedWith`), or when
-            // the verdict cannot tell (the Bridge's).
+            // Round 10 (lead's decision, fable-review-core): the turn before is taken back on every crisis verdict
+            // within the pair window, the phone's screen and the Bridge's card alike. A disclosure that builds over two
+            // turns, plain words last, would otherwise leave the first turn's words as a fact; the record restores
+            // what was there before, so a fact known before the pair keeps its first time and text.
             if let kept {
                 try? store.clearOwed(turnId: kept.turnId)  // flagged: owed no more, nothing learned
                 counts.takenBack += (try? store.takeBack(turnId: kept.turnId)) ?? 0
             }
-            if let before, verdict?.readAlone != true {
+            if let before {
                 counts.takenBack += (try? store.takeBack(turnId: before.turnId)) ?? 0
             }
             return
