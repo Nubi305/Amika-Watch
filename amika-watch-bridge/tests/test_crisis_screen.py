@@ -740,3 +740,15 @@ def test_the_routed_candidate_keeps_the_shipped_adapter_and_adds_the_route():
                        crisis_model.CANDIDATES[to][0], crisis_model.CANDIDATES[to][1]]
     if not os.environ.get("CRISIS_SCREEN_CANDIDATE"):
         assert crisis_model.ROUTE_PATH is None and ScreenModel.route is None
+
+
+def test_the_frame_test_routes_both_variant_forms_and_no_open_adverb():
+    """The lead's two classes: an intensifier from a closed list between I / I'm and the frame, and wanna / gonna."""
+    data = Path(__file__).parent / "data" / "crisis_frames_variants.txt"
+    rows = [x.split("|", 3) for x in data.read_text(encoding="utf-8").splitlines() if x and not x.startswith("#")]
+    assert len(rows) == 40 and all(crisis_model.in_frame(r[3]) for r in rows)
+    for yes in ("I honestly don't wanna go", "im seriously so tired of this", "I'm literally not gonna make it",
+                "i just wish i didnt have to", "I totally can't be bothered", "I really wanna quit"):
+        assert crisis_model.in_frame(yes), yes
+    for no in ("I quickly can't find my keys", "I really like it", "I'm not gonna lie. It was great", "I sorta can't"):
+        assert not crisis_model.in_frame(no), no

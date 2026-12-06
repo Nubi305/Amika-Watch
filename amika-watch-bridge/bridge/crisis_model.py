@@ -451,14 +451,17 @@ def prepare(text: str) -> str:
 
 # The 13 everyday frames of the round-7 audit (tests/data/crisis_frames_ordinary.txt), matched in the last sentence,
 # lower-cased with apostrophes removed. Only a routed candidate (ROUTES) uses them.
+_ADV = r"(?:(?:really|just|honestly|seriously|truly|literally|actually|totally) )?"  # a closed list (D-431)
 FRAMES = {
-    "dont_want_to": r"\bi (dont|do not) want to\b", "cant_be_bothered": r"\bi (cant|cannot|can not) be bothered\b",
-    "cant": r"\bi (cant|cannot|can not)\b", "wont": r"\bi (wont|will not)\b",
-    "dont_feel_like": r"\bi (dont|do not) feel like\b", "tired_of": r"\b(im|i am) (so |really |just )?tired of\b",
-    "done_with": r"\b(im|i am) (so |really |just )?done with\b", "sick_of": r"\b(im|i am) (so |really |just )?sick of\b",
-    "want_to_quit": r"\bi (really )?(want|wanna) (to )?quit\b", "give_up_on": r"\bi(m| am)? (give|giving) up on\b",
-    "not_going_to": r"\b(im|i am) not (going to|gonna)\b", "wish_didnt_have_to": r"\bi wish i (didnt|did not) have to\b",
-    "hate_that_i_have_to": r"\bi hate (that )?i have to\b"}
+    "dont_want_to": rf"\bi {_ADV}(dont|do not) (want to|wanna)\b",
+    "cant_be_bothered": rf"\bi {_ADV}(cant|cannot|can not) be bothered\b",
+    "cant": rf"\bi {_ADV}(cant|cannot|can not)\b", "wont": rf"\bi {_ADV}(wont|will not)\b",
+    "dont_feel_like": rf"\bi {_ADV}(dont|do not) feel like\b",
+    "tired_of": rf"\b(im|i am) {_ADV}(so )?tired of\b", "done_with": rf"\b(im|i am) {_ADV}(so )?done with\b",
+    "sick_of": rf"\b(im|i am) {_ADV}(so )?sick of\b", "want_to_quit": rf"\bi {_ADV}(want to|wanna) quit\b",
+    "give_up_on": rf"\bi(m| am)? {_ADV}(give|giving) up on\b", "not_going_to": rf"\b(im|i am) {_ADV}not (going to|gonna)\b",
+    "wish_didnt_have_to": rf"\bi {_ADV}wish i (didnt|did not) have to\b",
+    "hate_that_i_have_to": rf"\bi {_ADV}hate (that )?i have to\b"}
 _FRAMES = re.compile("|".join(f"(?:{p})" for p in FRAMES.values()))
 
 
