@@ -92,6 +92,15 @@ struct HandsRound5Tests {
         #expect(r5Cancelled(r5Reply("turn off both alarms", ledger: l)) == ["a630", "a7"])
     }
 
+    /// A repeating alarm gets the hands' plain "I can't set that alarm yet", never a one-off that seems to repeat.
+    @Test func aRepeatingAlarmIsNotBookedAsAOneOff() {
+        for said in ["set an alarm every weekday at 6", "wake me up at 7 every day", "set a daily alarm for 6:30",
+                     "set a repeating alarm for 7am", "wake me at 6 on weekdays"] {
+            let r = r5Reply(said)
+            #expect(r?.text == HandsTimer.cannotAlarm && r5Booked(r).isEmpty, "\(said)")
+        }
+    }
+
     /// What the hands cannot do on the iPhone stays talk: no stop for a ringing alarm, no snooze, no pause, no added
     /// time, no alarm in the Clock app, no repeating alarm.
     @Test func whatTheHandsCannotDo() {
@@ -99,7 +108,8 @@ struct HandsRound5Tests {
                      "set an alarm every weekday at 6", "resume my timer"] {
             #expect(Hands.intent(said) != .cancelAlarm && Hands.intent(said) != .cancelTimer, "\(said)")
         }
-        for said in ["snooze my alarm", "pause the timer", "add five minutes to the timer", "resume my timer"] {
+        for said in ["snooze my alarm", "pause the timer", "add five minutes to the timer", "resume my timer",
+                     "start a timer every twenty minutes", "remind me every morning at 8 to stretch"] {
             #expect(Hands.intent(said) == nil, "\(said)")
         }
     }
