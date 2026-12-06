@@ -41,8 +41,11 @@ final class EasySetupUITests: XCTestCase {
         add(AuditRules.evidence(app, "easy-setup-\(screen)"))
         continueAfterFailure = true
         let failuresBefore = testRun?.totalFailureCount ?? 0
+        let tabBar = AuditRules.tabBarFrame(app)  // read before the audit, not inside its handler
         let audited = Result { try app.performAccessibilityAudit { issue in
-            AuditRules.handle(issue, prefix: "AUDIT-EASYSETUP", screen: screen, tabBar: .zero)
+            // The floating tab bar on Home (D-25, D-74, D-75): a row under its glass is sampled against the glass.
+            // .zero left that rule off, and run 47601722382 failed the Setup card's buttons there (y 789 to 905).
+            AuditRules.handle(issue, prefix: "AUDIT-EASYSETUP", screen: screen, tabBar: tabBar)
         } }
         // Element-less issues (D-416): springboard, every shifted text with its frame, and a full screenshot.
         if let shot = AuditRules.describeElementless(app, prefix: "AUDIT-EASYSETUP", screen: screen) { add(shot) }
@@ -339,6 +342,14 @@ final class EasySetupUITests: XCTestCase {
         XCTAssertTrue(reveal(app, card), "the Setup card on Home")
         shot(app, "\(tag)-home-setup")
         try audit(app, "\(tag)-home-setup")
+        // Again with the card's buttons scrolled up off the tab bar, so they are judged on the palette, not skipped.
+        scrollUp(app)
+        let hide = app.buttons["setupCardHide"].firstMatch
+        XCTAssertTrue(hide.exists, "the Setup card's Hide")
+        let bar = AuditRules.tabBarFrame(app)
+        print("EASY-SETUP [\(tag)] Hide at \(hide.frame), tab bar at \(bar)")
+        shot(app, "\(tag)-home-setup-actions")
+        try audit(app, "\(tag)-home-setup-actions")
 
         SettingsNav.root(in: app)
         let row = app.buttons["settingsSetup"].firstMatch
