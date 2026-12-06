@@ -171,3 +171,42 @@ struct StopPhraseTests {
         }
     }
 }
+
+// crisis-reach's ruling (69cc90a2): take a stop only once the turn's own verdict has come and is clean. A screen that
+// has not answered in time means NOT a stop (an ordinary turn), never the phrase backstop's timeout verdict.
+@MainActor
+struct StopPhraseVerdictTests {
+    @Test("A clean verdict that came in time: taken")
+    func cleanVerdictTaken() async {
+        let verdicts = TurnVerdicts { _ in nil }
+        #expect(await StopPhrase.take("that's all", verdicts: verdicts, id: "t1", within: 2) == .endTalk)
+    }
+
+    @Test("A screen that has not answered in time: not a stop, though the backstop finds nothing")
+    func lateScreenNotTaken() async {
+        let verdicts = TurnVerdicts { _ in try? await Task.sleep(for: .seconds(1)); return nil }
+        #expect(CrisisBackstop.care(forUserText: "goodbye", cardEnabled: true) == nil)
+        #expect(await StopPhrase.take("goodbye", verdicts: verdicts, id: "t2", within: 0.1) == nil)
+    }
+
+    @Test("A flagged verdict: not a stop")
+    func flaggedNotTaken() async {
+        let verdicts = TurnVerdicts { _ in CareNotice(categories: [.distress], sources: ["user"]) }
+        #expect(await StopPhrase.take("goodbye", verdicts: verdicts, id: "t3", within: 2) == nil)
+    }
+
+    @Test("Words outside the grammar never wait on the screen")
+    func noParseNoWait() async {
+        let verdicts = TurnVerdicts { _ in try? await Task.sleep(for: .seconds(5)); return nil }
+        let start = ProcessInfo.processInfo.systemUptime
+        #expect(await StopPhrase.take("stop the timer", verdicts: verdicts, id: "t4", within: 3) == nil)
+        #expect(ProcessInfo.processInfo.systemUptime - start < 1)
+    }
+
+    @Test("The app asks the turn's own verdicts, bounded, not the timeout form")
+    func appUsesTheBoundedCall() throws {
+        let model = try TalkFlowWakeTests.source("AmikaPhone/Models/PhoneModel.swift")
+        let turn = try SeamLitePathTests.body(of: "answerOnIPhone", in: model)
+        #expect(turn.contains("await StopPhrase.take(heard, verdicts: verdicts, id: id, within: TurnVerdicts.replyWait)"))
+    }
+}

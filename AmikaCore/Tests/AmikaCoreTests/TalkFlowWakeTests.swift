@@ -60,7 +60,7 @@ struct TalkFlowWakeTests {
     @Test("The iPhone's made-here lines and error lines pass through NoMacText")
     func appCallsNoMacText() throws {
         let model = try Self.source("AmikaPhone/Models/PhoneModel.swift")
-        #expect(try SeamLitePathTests.body(of: "onPhone", in: model).contains("NoMacText.shown(reply.text, paired: macPaired)"))
+        #expect(try SeamLitePathTests.body(of: "onPhone", in: model).contains("NoMacText.shown(reply, original: original, paired: macPaired)"))
         #expect(try SeamLitePathTests.body(of: "errorLine", in: model).contains("NoMacText.shown(message, paired: macPaired)"))
     }
 
@@ -77,7 +77,7 @@ struct TalkFlowWakeTests {
         let turn = try SeamLitePathTests.body(of: "answerOnIPhone", in: model)
         let screen = try #require(turn.range(of: "let verdict = await verdicts.verdict("))
         let hands = try #require(turn.range(of: "PhoneHands.shared.line("))
-        let stop = try #require(turn.range(of: "StopPhrase.take(heard, verdict: verdict)"))
+        let stop = try #require(turn.range(of: "StopPhrase.take(heard, verdicts: verdicts"))
         let mind = try #require(turn.range(of: "PhoneTurnRoute.of("))
         #expect(screen.lowerBound < hands.lowerBound && hands.lowerBound < stop.lowerBound && stop.lowerBound < mind.lowerBound)
         let end = try SeamLitePathTests.body(of: "endTalkQuietly", in: model)
@@ -98,5 +98,49 @@ struct NoMacTextFireTests {
         let before = NoMacText.fires
         _ = NoMacText.shown(BridgeError.unreachable("").userMessage, paired: false)
         #expect(NoMacText.fires >= before + 1)
+    }
+}
+
+// The lead's ruling on 7368574: the net is for lines the app made, never for a model's words (D-431). A phone-only
+// person talking to Amika Lite about a bridge or a Big Mac gets her answer, not "I can't answer just now".
+struct NoMacTextModelWordsTests {
+    @Test("A Lite answer naming a bridge and a Mac comes through unchanged with no Mac paired, and nothing fires")
+    func liteAnswerUntouched() {
+        let answer = TalkResponse.lite("The Brooklyn Bridge opened in 1883, and a Big Mac has two patties. Your Mac question next?")
+        // Not an app-made line, so the net never looks at its words and never fires (fires is global and other
+        // suites swap lines in parallel, so the guard is pinned rather than an exact count).
+        #expect(!NoMacText.appMade(answer, original: nil))
+        #expect(NoMacText.shown(answer, original: nil, paired: false) == answer)
+        #expect(NoMacText.mentionsMac(answer.text))  // the words are there: only the guard keeps them
+    }
+
+    @Test("App-made lines are still swapped: an error line, and the Bridge's own fallback carried as original")
+    func appMadeLinesSwapped() {
+        let error = TalkResponse(text: BridgeError.unreachable("").userMessage, avatarState: "sad", fallback: true, error: "bridge")
+        #expect(NoMacText.shown(error, original: nil, paired: false).text == NoMacText.line)
+        let bridgeFallback = TalkResponse(text: "Your Mac is asleep.", avatarState: "sad", fallback: true, error: "")
+        #expect(NoMacText.shown(bridgeFallback, original: bridgeFallback, paired: false).text == NoMacText.line)
+        #expect(NoMacText.shown(error, original: nil, paired: true) == error)
+    }
+
+    @Test("onPhone calls the reply-level net, never the bare text swap")
+    func onPhoneGuard() throws {
+        let model = try TalkFlowWakeTests.source("AmikaPhone/Models/PhoneModel.swift")
+        let body = try SeamLitePathTests.body(of: "onPhone", in: model)
+        #expect(body.contains("NoMacText.shown(reply, original: original, paired: macPaired)"))
+        #expect(!body.contains("NoMacText.shown(reply.text"))
+    }
+}
+
+struct WakeWaitTests {
+    @Test("A wake waits at most the turn's own budget for the turn before it, then ends quietly")
+    func bounded() throws {
+        #expect(WakeWait.limit == BridgeClient.turnTimeout)
+        #expect(!WakeWait.givesUp(waited: 0) && !WakeWait.givesUp(waited: WakeWait.limit - 0.1))
+        #expect(WakeWait.givesUp(waited: WakeWait.limit))
+        let wake = try SeamLitePathTests.body(of: "answerWakeOnPhone",
+                                              in: TalkFlowWakeTests.source("AmikaPhone/Models/PhoneModel.swift"))
+        #expect(wake.contains("WakeWait.givesUp(waited:"))
+        #expect(!wake.contains("while phoneTurnActive { try? await Task.sleep"))
     }
 }

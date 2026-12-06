@@ -144,7 +144,9 @@ Settings keys (settings sync, and the Bridge's `/settings` mirror — settings o
   `PhoneModel.answerWakeOnPhone` → `phoneTurns`): her mind on the iPhone first, the Mac only where that path asks it
   (a Look, mail, her tools, or the "Bigger brain (Mac)" setting with a Mac paired). The Home Talk button takes the same
   route. A person who never paired a Mac is never shown or told a Mac or Bridge line on that turn (AmikaCore
-  `NoMacText`). Rejected: the Bridge first with the phone only on its error (the old route: "Check Mac is on" reached
+  `NoMacText`, on lines the app made only: an error line or the Bridge's own fallback; never Lite's or her mind's
+  words, so "the Brooklyn Bridge" in an answer stays). A wake waits at most the turn's own budget (`WakeWait`, 35 s)
+  for an iPhone turn already running, then ends quietly. Rejected: the Bridge first with the phone only on its error (the old route: "Check Mac is on" reached
   people with no Mac). Words said in the same breath as "Hey Amika" are
   not part of the request (the snippet is only for the check): say the phrase, then the request.
 - **Stop phrases end a talk with no touch** (talk-flow item 2, AmikaCore `StopPhrase`): "stop", "shh", "that's all",
@@ -154,7 +156,8 @@ Settings keys (settings sync, and the Bridge's `/settings` mirror — settings o
   enough ("stop the timer", "don't stop" leave words no list holds), and a question is not taken unless it opens as a
   polite order ("could you stop?") or ends in a tag ("stop, okay?"). Round 1's flat list reached 11 of 40 on the lead's
   blind set (16 of 40 with nothing flagged by the screen); the grammar's dev set (180 lines by a fresh subagent) went
-  from quiet 26/60, end 34/60 to 59/60 and 60/60, ordinary 0/60 both times. Order on every spoken iPhone-answered turn: the crisis screen (any verdict and the rule takes nothing), her
+  from quiet 26/60, end 34/60 to 59/60 and 60/60, ordinary 0/60 both times. Order on every spoken iPhone-answered turn: the crisis screen (any verdict and the rule takes nothing; a screen that
+  has not answered within 2 s means not a stop, never the backstop's timeout verdict), her
   hands (a line from them means they took it: "cancel" with a booking pending, "never mind" on the which-one slot),
   the stop rule, her mind. Taken: her voice stops, a short haptic, nothing goes to her mind, nothing is learned, no
   turn is kept; a Watch turn gets the end of a stopped turn (error "interrupted"), as for Stop. Turns the Mac answers

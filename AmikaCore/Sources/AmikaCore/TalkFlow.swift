@@ -22,6 +22,22 @@ public enum NoMacText {
         return line
     }
 
+    /// A reply the app made, the only kind the net reads (the lead's ruling on 7368574, D-431): an error line (a
+    /// non-empty `error`: "bridge", "busy", "speech_off", LiteReason.fallbackText), or the Bridge's own fallback reply
+    /// carried as `original`. Never Amika Lite's answer or her mind's words (`.lite(answer)`, error ""): a model that
+    /// repeats "the Brooklyn Bridge" or "a Big Mac" keeps its answer.
+    public static func appMade(_ reply: TalkResponse, original: TalkResponse?) -> Bool {
+        !reply.error.isEmpty || (original != nil && reply == original)
+    }
+
+    /// `reply` with `shown` applied to its text when it is an app-made line; a model's words unchanged.
+    public static func shown(_ reply: TalkResponse, original: TalkResponse?, paired: Bool) -> TalkResponse {
+        guard appMade(reply, original: original) else { return reply }
+        var reply = reply
+        reply.text = shown(reply.text, paired: paired)
+        return reply
+    }
+
     /// How many lines were swapped since launch (or since `resetFires`).
     public static var fires: Int { fired.value }
     public static func resetFires() { fired.reset() }
@@ -49,4 +65,15 @@ public enum StopEnding {
                        audioTotalChunks: 0, audioIsFinal: true, avatarState: "idle", fallback: false, error: "interrupted",
                        timestamp: timestamp)
     }
+}
+
+public enum WakeWait {
+    /// How long a wake request waits for another iPhone turn to end before it ends quietly itself (the lead's review
+    /// of 7368574): the turn's own budget, BridgeClient.turnTimeout. A wake never hangs the mic owner.
+    public static let limit: TimeInterval = BridgeClient.turnTimeout
+    /// The poll step of that wait.
+    public static let step: TimeInterval = 0.1
+
+    /// Whether a wake that has waited `waited` seconds for the turn before it gives up.
+    public static func givesUp(waited: TimeInterval) -> Bool { waited >= limit }
 }

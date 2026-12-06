@@ -49,6 +49,19 @@ public enum StopPhrase {
         return parse(w)
     }
 
+    /// The app's call (crisis-reach's ruling, 69cc90a2): the turn's own verdict from `verdicts`, the same instance and
+    /// turn id the turn uses (cached per turn and words: the utterance is not screened twice). Taken only when the
+    /// words parse whole AND that verdict came within `seconds` AND it is clean. A screen that has not answered in
+    /// time means NOT a stop, the turn goes on as an ordinary one: the phrase backstop's timeout verdict never decides
+    /// a stop. Words outside the grammar return at once, without waiting on the screen.
+    @MainActor
+    public static func take(_ utterance: String, verdicts: TurnVerdicts, id: String, within seconds: TimeInterval) async -> Outcome? {
+        guard take(utterance, verdict: nil) != nil else { return nil }
+        struct Came: Sendable { let care: CareNotice? }
+        guard let came = await Deadline.value(within: seconds, { Came(care: await verdicts.verdict(id, utterance)) }) else { return nil }
+        return take(utterance, verdict: came.care)
+    }
+
     // MARK: words
 
     /// Lower case, straight apostrophes, hyphens as spaces, punctuation off. "Okay—STOP!!" -> ["okay", "stop"].

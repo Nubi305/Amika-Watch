@@ -647,8 +647,8 @@ final class PhoneModel {
         } else if userText?.isEmpty == false, verdicts.timing(id) != nil {
             await Self.recordScreenTiming(id, verdicts)  // screened earlier on this path (liteText): its time is the one
         }
-        var reply = reply
-        reply.text = NoMacText.shown(reply.text, paired: macPaired)  // talk-flow: never paired, never a Mac line
+        // talk-flow: never paired, never a Mac line, on lines the app made only (a model's words are never swapped)
+        let reply = NoMacText.shown(reply, original: original, paired: macPaired)
         return CrisisBackstop.screened(reply, userText: userText, original: original, verdict: verdict, settings: settings)
     }
 
@@ -1153,7 +1153,15 @@ extension PhoneModel {
     /// the Mac only where that path asks it, and the stop phrases (StopPhrase) on the way. The turn shows and says
     /// her reply itself, so nil comes back: the caller says nothing a second time.
     func answerWakeOnPhone(pcm: Data) async -> TalkResponse? {
-        while phoneTurnActive { try? await Task.sleep(for: .milliseconds(100)) }  // one iPhone turn at a time
+        // One iPhone turn at a time, bounded (WakeWait): a turn before it that never ends costs this wake, quietly.
+        let began = ProcessInfo.processInfo.systemUptime
+        while phoneTurnActive {
+            if WakeWait.givesUp(waited: ProcessInfo.processInfo.systemUptime - began) {
+                UINotificationFeedbackGenerator().notificationOccurred(.warning)
+                return nil
+            }
+            try? await Task.sleep(for: .seconds(WakeWait.step))
+        }
         await phoneTurns(text: nil, pcm: pcm)
         return nil
     }
@@ -1514,7 +1522,8 @@ extension PhoneModel {
         // talk-flow item 2: a spoken stop phrase ("that's all", "stop", "never mind"), after the crisis screen (any
         // verdict and the rule takes nothing) and after the hands (a line from them means they took it). Taken: the talk
         // ends quietly, nothing goes to her mind, nothing is learned, no turn is kept.
-        if text == nil, handsLine == nil, let stop = StopPhrase.take(heard, verdict: verdict) {
+        // crisis-reach's ruling: only a verdict that came and is clean; a screen still running means not a stop.
+        if text == nil, handsLine == nil, let stop = await StopPhrase.take(heard, verdicts: verdicts, id: id, within: TurnVerdicts.replyWait) {
             endTalkQuietly(stop, id: id, sessionId: sessionId, fromWatch: fromWatch)
             return true
         }
