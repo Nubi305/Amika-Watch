@@ -180,11 +180,17 @@ private struct MindProgressBar: View {
 struct SetupHomeCard: View {
     let model: PhoneModel
     private var setup: PhoneSetup { .shared }
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         if setup.mindReadyNotice {
-            Banner(.success, title: OnboardingText.mindReadyNotice, message: OnboardingText.mindReadyBody,
+            // At accessibility sizes the title and OK only: with her sentence the notice and the Setup card spanned
+            // 2117 pt at the largest size (run 47627209142), about four screens before Home's card ends. VoiceOver
+            // hears the sentence as the notice's hint.
+            Banner(.success, title: OnboardingText.mindReadyNotice,
+                   message: typeSize.isAccessibilitySize ? nil : OnboardingText.mindReadyBody,
                    actionTitle: "OK") { setup.mindReadyNotice = false }
+                .accessibilityHint(typeSize.isAccessibilitySize ? OnboardingText.mindReadyBody : "")
                 .accessibilityIdentifier("mindReadyNoticeHome")
         }
         if setup.showsOnHome {

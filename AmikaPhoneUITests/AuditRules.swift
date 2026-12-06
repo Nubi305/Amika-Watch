@@ -58,6 +58,8 @@ enum AuditRules {
         var framesAtEvidence: [String: CGRect] = [:]  // label -> frame when `evidence` took its screenshot
         var evidenceAt: Date?
         var screen: Measured?  // the element-less contrast measure of the screen the current audit looks at (D-167)
+        var deferring = false  // inside `steadyAudit`: failures are kept until the content is known to have held still
+        var deferred: [String] = []  // the failures of the current attempt, by name
     }
     private static let flag = Flag()
 
@@ -283,9 +285,9 @@ enum AuditRules {
             if !m.low.isEmpty {
                 let names = m.low.map { String(format: "'%@' %.2f:1", $0.label, $0.ratio) }.joined(separator: "; ")
                 print("\(prefix) (contrast measured under 4.5:1: \(names)) " + line)
-                XCTFail("[\(screen)] text under 4.5:1 (fix its colour in the app): \(names)")
+                record("[\(screen)] text under 4.5:1 (fix its colour in the app): \(names)")
                 flag.failed = true
-                return false
+                return flag.deferring
             }
             if m.judged > 0, m.unmeasured.isEmpty {
                 print("AUDIT-IGNORED (element-less contrast; every text measured 4.5:1 or more, lowest \(lowest); straddlers: \(straddlers); D-167) \(prefix) " + line)
@@ -297,6 +299,168 @@ enum AuditRules {
         flag.failed = true
         print("\(prefix) " + line)
         printShift(element, frame: frame, prefix: prefix, screen: screen)
-        return false
+        guard flag.deferring else { return false }
+        record("\(prefix) [\(screen)] \(issue.compactDescription) | label='\(element?.label ?? "")' id='\(element?.identifier ?? "")' frame=\(frame)")
+        return true
+    }
+
+    /// A failure now, or kept for `steadyAudit` to fail by name once it knows whether the content held still.
+    private static func record(_ failure: String) {
+        if flag.deferring { flag.deferred.append(failure) } else { XCTFail(failure) }
+    }
+
+    // MARK: - The steady audit (the lead, after run 47632254030)
+
+    /// What the content did through an audit: held still, moved and then held still on a later attempt, or moved on
+    /// every attempt. Run 47632254030 (Home's Setup card at the largest size): every element was 839 pt lower after
+    /// the audit than at the evidence screenshot, and texts measured at 17.00 to 21.00:1 failed contrast.
+    enum Steadiness: String { case still = "still", settled = "moved and settled", moving = "still moving" }
+
+    struct Outcome {
+        var steadiness: Steadiness
+        var attempts: Int
+        var failures: [String]  // by name, from the last attempt: each one still fails
+    }
+
+    /// Runs Apple's audit with `handle` (or `judge`, which returns a failure's words or nil), reading every labelled
+    /// text's and button's frame before and after it. When the content moved, it is scrolled back to where it was
+    /// before the audit and the audit runs again, up to twice more. Nothing is widened: every failure of the last
+    /// attempt fails the test by name, with the case printed beside it (AUDIT-STEADY). Settle and evidence first,
+    /// as every suite did, and the element-less description after.
+    @discardableResult
+    static func steadyAudit(_ app: XCUIApplication, for types: XCUIAccessibilityAuditType = .all, prefix: String,
+                            screen: String, tabBar: CGRect, in test: XCTestCase, evidence name: String? = nil,
+                            judge: (@Sendable (XCUIAccessibilityAuditIssue) -> String?)? = nil,
+                            failNow: Bool = true) throws -> Outcome {
+        // Through the audit's failures to what describes them, then stop: the suite's own setting comes back after.
+        let continues = test.continueAfterFailure
+        test.continueAfterFailure = true
+        defer { test.continueAfterFailure = continues }
+        settle(app)
+        test.add(evidence(app, name ?? "\(prefix)-\(screen)".lowercased()))
+        var outcome = Outcome(steadiness: .still, attempts: 0, failures: [])
+        var everMoved = false
+        var thrown: Error?
+        for attempt in 1...3 {
+            outcome.attempts = attempt
+            let before = frames(app)
+            flag.screen = nil  // measure the screen where this attempt finds it
+            flag.deferred = []
+            flag.deferring = true
+            do {
+                try app.performAccessibilityAudit(for: types) { issue in
+                    guard let judge else {
+                        return AuditRules.handle(issue, prefix: prefix, screen: screen, tabBar: tabBar)
+                    }
+                    if let failure = judge(issue) { AuditRules.keep(failure) }
+                    return true
+                }
+                thrown = nil
+            } catch {
+                thrown = error
+            }
+            flag.deferring = false
+            let failures = flag.deferred
+            let after = frames(app)
+            let move = movement(from: before, to: after)
+            print("AUDIT-STEADY \(prefix) [\(screen)] attempt \(attempt): \(failures.count) failure(s); " + (move.moved
+                ? "moved, median dy=\(Int(move.dy.rounded())) over \(move.count) labels" : "held still over \(move.count) labels"))
+            outcome.failures = failures
+            if !move.moved {
+                outcome.steadiness = everMoved ? .settled : .still
+                break
+            }
+            everMoved = true
+            outcome.steadiness = .moving
+            if failures.isEmpty || attempt == 3 { break }  // nothing to re-judge, or no attempt left
+            scrollBack(app, by: move.dy, to: before)
+        }
+        print("AUDIT-STEADY \(prefix) [\(screen)] \(outcome.steadiness.rawValue) after \(outcome.attempts) attempt(s), \(outcome.failures.count) failure(s)")
+        if failNow {
+            for failure in outcome.failures { XCTFail("\(failure) (content \(outcome.steadiness.rawValue))") }
+        }
+        if let shot = describeElementless(app, prefix: prefix, screen: screen) { test.add(shot) }
+        if let thrown { throw thrown }
+        if failNow, !outcome.failures.isEmpty { throw Failed(screen: screen, outcome: outcome) }
+        return outcome
+    }
+
+    struct Failed: Error, CustomStringConvertible {
+        let screen: String
+        let outcome: Outcome
+        var description: String {
+            "the audit of \(screen) failed (\(outcome.failures.count), content \(outcome.steadiness.rawValue) after \(outcome.attempts) attempt(s)); stopping"
+        }
+    }
+
+    /// Kept by a `judge` closure: the closure runs inside the audit, where the outcome is not built yet.
+    static func keep(_ failure: String) { flag.deferred.append(failure) }
+
+    /// Every labelled text and button by label (the first of each), from one snapshot of the app.
+    static func frames(_ app: XCUIApplication) -> [String: CGRect] {
+        MainActor.assumeIsolated { framesOnMain(app) }
+    }
+
+    @MainActor
+    private static func framesOnMain(_ app: XCUIApplication) -> [String: CGRect] {
+        guard let root = try? app.snapshot() else { return [:] }
+        var out: [String: CGRect] = [:]
+        var stack = [root]
+        while let node = stack.popLast() {
+            if node.elementType == .staticText || node.elementType == .button, !node.label.isEmpty, !node.frame.isEmpty,
+               out[node.label] == nil {
+                out[node.label] = node.frame
+            }
+            stack.append(contentsOf: node.children)
+        }
+        return out
+    }
+
+    /// Whether any label in both reads moved or changed height by more than a point, and the median vertical move.
+    static func movement(from before: [String: CGRect], to after: [String: CGRect]) -> (moved: Bool, dy: CGFloat, count: Int) {
+        var moves: [CGFloat] = []
+        var moved = false
+        for (label, then) in before {
+            guard let now = after[label] else { continue }
+            moves.append(now.minY - then.minY)
+            if abs(now.minY - then.minY) > 1 || abs(now.height - then.height) > 1 { moved = true }
+        }
+        moves.sort()
+        return (moved, moves.isEmpty ? 0 : moves[moves.count / 2], moves.count)
+    }
+
+    /// Until two reads half a second apart agree; gives up at 600 s (F-ci-113).
+    static func waitStill(_ app: XCUIApplication) {
+        var last = frames(app)
+        let started = Date()
+        while Date().timeIntervalSince(started) < 600 {
+            Thread.sleep(forTimeInterval: 0.5)
+            let now = frames(app)
+            if !movement(from: last, to: now).moved { return }
+            last = now
+        }
+        print("AUDIT-STEADY the screen was still moving after 600 s")
+    }
+
+    /// Drags the content back by `dy` (positive: it moved down, so it goes up), slow and held so it does not fling,
+    /// in steps that fit between the bars, until the labels sit within 2 pt of `before` (at most 12 drags).
+    private static func scrollBack(_ app: XCUIApplication, by dy: CGFloat, to before: [String: CGRect]) {
+        var remaining = -dy  // the content's move still to make; negative is up
+        for _ in 0..<12 {
+            guard abs(remaining) > 2 else { break }
+            let window = app.windows.firstMatch.exists ? app.windows.firstMatch.frame : app.frame
+            let nav = app.navigationBars.firstMatch
+            let top = max(window.minY + 100, nav.exists ? nav.frame.maxY : 0) + 30
+            let bar = tabBarFrame(app)
+            let bottom = (bar.isEmpty ? window.maxY - 100 : bar.minY) - 30
+            let step = max(-(bottom - top), min(bottom - top, max(-300, min(300, remaining))))
+            let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: step < 0 ? bottom : top))
+            start.press(forDuration: 0.2, thenDragTo: start.withOffset(CGVector(dx: 0, dy: step + (step < 0 ? -12 : 12))),
+                        withVelocity: .slow, thenHoldForDuration: 0.5)
+            waitStill(app)
+            remaining = -movement(from: before, to: frames(app)).dy
+        }
+        print("AUDIT-STEADY scrolled back by \(Int(dy.rounded())) pt; \(Int(abs(remaining).rounded())) pt off where the audit began")
+        settle(app, timeout: 5)
     }
 }
