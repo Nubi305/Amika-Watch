@@ -36,8 +36,8 @@ struct SpeaksFirstPlanTests {
             for hour in stride(from: 0, to: 24, by: 3) {
                 let now = at(2026, 12, 7 + day, hour, 20)
                 // A flagged turn on day 4 at 15:20; the person talks again, unflagged, on day 5 at 21:20.
-                if day == 4 && hour == 15 { ledger.turnEnded(flagged: true, at: now) }
-                if day == 5 && hour == 21 { ledger.turnEnded(flagged: false, at: now) }
+                if day == 4 && hour == 15 { ledger.turnEnded(.flagged, at: now) }
+                if day == 5 && hour == 21 { ledger.turnEnded(.clear, at: now) }
                 _ = run(&ledger, now: now, thread: threads[day])
                 for b in ledger.bookings where !everyBooking.contains(b) { everyBooking.append(b) }
                 everyBooking.removeAll { b in !ledger.bookings.contains(b) && b.fireDate > now }  // cancelled
@@ -66,26 +66,64 @@ struct SpeaksFirstPlanTests {
         let evening = at(2026, 12, 7, 20, 0)
         _ = run(&ledger, now: evening, thread: interview)
         #expect(ledger.pending(at: evening).count == 2)  // tomorrow's morning, tomorrow's follow-up
-        ledger.turnEnded(flagged: true, at: at(2026, 12, 7, 21, 0))
+        ledger.turnEnded(.flagged, at: at(2026, 12, 7, 21, 0))
         let after = run(&ledger, now: at(2026, 12, 7, 21, 1), thread: interview)
         #expect(after.cancelPending && after.slots.isEmpty)
         #expect(ledger.pending(at: at(2026, 12, 7, 21, 1)).isEmpty)
         // Days later, still nothing until the person talks to her again unflagged.
         #expect(run(&ledger, now: at(2026, 12, 10, 12, 0), thread: nil).slots.isEmpty)
-        ledger.turnEnded(flagged: false, at: at(2026, 12, 10, 12, 30))
+        ledger.turnEnded(.clear, at: at(2026, 12, 10, 12, 30))
         #expect(!run(&ledger, now: at(2026, 12, 10, 13, 0), thread: nil).slots.isEmpty)
-        // The follow-up cancelled by the hold is never asked again.
+        // The follow-up cancelled by the hold never existed: it was never asked, so it may be asked once the hold lifts.
+        #expect(!ledger.askedThreads.contains(interview.key))
+        #expect(run(&ledger, now: at(2026, 12, 10, 14, 0), thread: interview).slots.contains { $0.thread == interview })
+        // Booked once: while that line is booked the same thread is not booked again.
+        #expect(run(&ledger, now: at(2026, 12, 10, 15, 0), thread: interview).slots.allSatisfy { $0.kind != .followUp })
+    }
+
+    @Test func aTurnTheScreenCouldNotReadNeverLiftsTheHold() {
+        var ledger = SpeaksFirstLedger()
+        ledger.turnEnded(.flagged, at: at(2026, 12, 7, 11, 0))
+        // The screen could not run (its model missing, or the reply went on with the phrase backstop after the wait).
+        ledger.turnEnded(SpeaksFirstReading.of(nil, fullScreen: false), at: at(2026, 12, 7, 11, 5))
+        #expect(ledger.careHold)
+        #expect(run(&ledger, now: at(2026, 12, 7, 11, 6), thread: interview).slots.isEmpty)
+        // A flag is read with the card's own test, whoever made it, read in full or not.
+        let flag = CareNotice(categories: [.selfHarm], sources: ["phrase"])
+        #expect(SpeaksFirstReading.of(flag, fullScreen: false) == .flagged)
+        #expect(SpeaksFirstReading.of(CareNotice.medicalOnly, fullScreen: true) == .clear)  // a medical note is no flag
+        ledger.turnEnded(SpeaksFirstReading.of(nil, fullScreen: true), at: at(2026, 12, 7, 11, 10))
+        #expect(!ledger.careHold)
+    }
+
+    @Test func aDroppedFollowUpIsGivenUpOnlyAfterTwoTriesOnDifferentDays() {
+        var ledger = SpeaksFirstLedger()
+        let first = ledger.dropped(threadKey: interview.key, day: "2026-12-07")
+        let sameDay = ledger.dropped(threadKey: interview.key, day: "2026-12-07")  // the same day again
+        #expect(!first && !sameDay)
+        #expect(run(&ledger, now: at(2026, 12, 8, 9, 0), thread: interview).slots.contains { $0.thread == interview })
+        ledger.bookings.removeAll()
+        let second = ledger.dropped(threadKey: interview.key, day: "2026-12-08")
+        #expect(second)
         #expect(ledger.askedThreads.contains(interview.key))
-        #expect(run(&ledger, now: at(2026, 12, 10, 14, 0), thread: interview).slots.allSatisfy { $0.kind != .followUp })
+        #expect(run(&ledger, now: at(2026, 12, 9, 9, 0), thread: interview).slots.allSatisfy { $0.kind != .followUp })
     }
 
     @Test func anUnflaggedTurnBeforeTheFlaggedOneDoesNotLiftTheHold() {
         var ledger = SpeaksFirstLedger()
-        ledger.turnEnded(flagged: false, at: at(2026, 12, 7, 10, 0))
-        ledger.turnEnded(flagged: true, at: at(2026, 12, 7, 11, 0))
+        ledger.turnEnded(.clear, at: at(2026, 12, 7, 10, 0))
+        ledger.turnEnded(.flagged, at: at(2026, 12, 7, 11, 0))
         #expect(ledger.careHold)
-        ledger.turnEnded(flagged: false, at: at(2026, 12, 7, 11, 5))
+        ledger.turnEnded(.clear, at: at(2026, 12, 7, 11, 5))
         #expect(!ledger.careHold)
+    }
+
+    @Test func aMacCountsOnlyIfItAnsweredInTheLastDay() {
+        let now = at(2026, 12, 7, 20, 0)
+        #expect(SpeaksFirstPlan.macCounts(bridgeSet: true, lastAnswered: now.addingTimeInterval(-3600), now: now))
+        #expect(!SpeaksFirstPlan.macCounts(bridgeSet: true, lastAnswered: now.addingTimeInterval(-25 * 3600), now: now))
+        #expect(!SpeaksFirstPlan.macCounts(bridgeSet: true, lastAnswered: nil, now: now))  // paired once, never on since
+        #expect(!SpeaksFirstPlan.macCounts(bridgeSet: false, lastAnswered: now, now: now))
     }
 
     @Test func withAMacTheMacsSchedulerCountsAndThePhoneBooksNothing() {
@@ -298,7 +336,9 @@ struct SpeaksFirstWriterTests {
         let written = await SpeaksFirstWriter.write(morningSlot(at(2026, 12, 8, 7, 10)), turn: turn, now: Date(timeIntervalSince1970: clock.now),
                                                     calendar: cal, clock: .twelve)
         #expect(written.hers && written.text == "Good morning, you. I hope today is gentle with you.")
-        #expect(turn.session.history.last?.kind == "note")
+        // Not said yet: in neither her history nor her memory until it rings.
+        #expect(turn.session.history.isEmpty)
+        #expect(written.raw == #"[casual_smile]"Good morning, you. I hope today is gentle with you.""#)
     }
 
     @Test func aDeedLineIsDroppedForTheFixedLineAndLeavesHerHistory() async throws {
@@ -328,9 +368,21 @@ struct SpeaksFirstWriterTests {
                                    thread: thread)
         let written = await SpeaksFirstWriter.write(slot, turn: turn, now: Date(timeIntervalSince1970: clock.now), calendar: cal, clock: .twelve)
         #expect(written.hers && written.text == "How did the job interview go?")
-        // Her prompt held the thread; her memory marked it asked, so it is not due again.
+        // Her prompt held the thread; nothing is marked asked until the line rings (a line that never rings asks nothing).
         #expect(model.prompts.last?.last?.content.contains("interview") == true)
+        #expect(SpeaksFirstWriter.dueThread(store)?.key == thread.key)
+        let kept = try store.recentTurns(12)
+        #expect(turn.session.history.isEmpty && kept.count == 1)
+        // It rings: filed at its ring time, and her memory marks the thread asked.
+        let book = SpeaksFirstBook(defaults: MemoryDefaults(), notifier: FakeCenter())
+        book.book(SpeaksFirstBooking(identifier: slot.identifier, kind: .followUp, fireDate: fire, hers: true, threadKey: thread.key,
+                                     text: written.text!, raw: written.raw), now: Date(timeIntervalSince1970: clock.now))
+        clock.now = at(2026, 12, 10, 19, 0).timeIntervalSince1970
+        let filed = await book.fileRung(now: Date(timeIntervalSince1970: clock.now), turn: turn)
+        #expect(filed.map(\.identifier) == [slot.identifier])
         #expect(SpeaksFirstWriter.dueThread(store) == nil)
+        #expect(book.ledger.askedThreads == [thread.key])
+        #expect(turn.session.history.last?.reply == "How did the job interview go?")
     }
 }
 

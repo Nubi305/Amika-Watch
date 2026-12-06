@@ -151,6 +151,7 @@ final class PhoneModel {
             bridgeStatus = "Connected (Bridge \(health.version))"
             openAmikaStatus = health.openamika
             if liteSwitch.recordHealth(reachable: true, openamika: health.openamika, now: nowStamp) { liteCameBack() }
+            SpeaksFirstPhone.macAnswered()  // speaks-first: the Mac's scheduler counts again (its first words, not the phone's)
             await refreshPersona()
             bridgeUp = true
             // Amika's art from the PC: download a changed pack in the background (docs/ALIVE.md).
@@ -647,6 +648,10 @@ final class PhoneModel {
         } else if userText?.isEmpty == false, verdicts.timing(id) != nil {
             await Self.recordScreenTiming(id, verdicts)  // screened earlier on this path (liteText): its time is the one
         }
+        // speaks-first: with the card switched off nothing above screened his words: a phrase flag still holds her first words.
+        if !settings.crisisCard, CrisisBackstop.care(forUserText: userText, cardEnabled: true)?.showsCard == true {
+            SpeaksFirstPhone.turnRead(.flagged)
+        }
         return CrisisBackstop.screened(reply, userText: userText, original: original, verdict: verdict, settings: settings)
     }
 
@@ -674,6 +679,7 @@ final class PhoneModel {
         // A turn from before Delete All: none of its reply is shown, booked, said or sent (review round 13, 13-2).
         guard connectivity.isCurrent(id) else { return }
         chat.append(ChatLine(fromAmika: true, text: reply.text, at: Date(), mode: mode, care: reply.care))
+        if reply.care?.showsCard == true { SpeaksFirstPhone.turnRead(.flagged) }  // speaks-first: the Bridge's flag or one made here
         bookReminder(reply.reminder)  // wrist part 4
         lab.talkMark(id, "reply_sent")
         defer { lab.talkRelayed(id) }
@@ -779,7 +785,17 @@ final class PhoneModel {
     @ObservationIgnored var phoneTurnActive = false
     /// Each turn's one crisis verdict (turnVerdict), by turn id, screened off the main actor: a turn the iPhone's
     /// mind passes on to Lite is not screened twice. The newest few only.
-    let verdicts = TurnVerdicts { text in await CrisisScreenChoice.screen(PhoneCrisisScreen.shared, cardEnabled: true).screen(text) }
+    /// speaks-first: every reading of the person's words on this iPhone passes here, whichever path the turn took (typed,
+    /// Talk, the Watch's turn, wake, a notification's Reply), and reaches her care hold: a flag sets it; a clear reading
+    /// lifts it only when the full screen (its model) made it, never the phrase backstop alone (AmikaCore
+    /// SpeaksFirstReading). A screen that never ends reports nothing: the hold stays.
+    let verdicts = TurnVerdicts { text in
+        let screen = CrisisScreenChoice.screen(PhoneCrisisScreen.shared, cardEnabled: true)
+        let care = await screen.screen(text)
+        let full = (screen as? CrisisScreen)?.status == .on
+        await SpeaksFirstPhone.turnRead(SpeaksFirstReading.of(care, fullScreen: full))
+        return care
+    }
 }
 
 // MARK: - Lite Amika (docs/LITE.md)
@@ -796,6 +812,7 @@ extension PhoneModel {
         guard case .probeHealthFirst(let timeout) = route else { return route }
         let health = try? await client().withTimeout(timeout).health()
         if liteSwitch.recordHealth(reachable: health != nil, openamika: health?.openamika, now: nowStamp) { liteCameBack() }
+        if health != nil { SpeaksFirstPhone.macAnswered() }  // speaks-first: the Mac counts again
         return liteSwitch.route(now: nowStamp, liteCanRun: canRun)
     }
 
@@ -1136,6 +1153,10 @@ extension PhoneModel {
                                                                  sampleRate: PhoneWakeCapture.sampleRate))
             if !response.transcript.isEmpty { chat.append(ChatLine(fromAmika: false, text: response.transcript, at: Date())) }
             chat.append(ChatLine(fromAmika: true, text: response.reply.text, at: Date(), care: response.reply.care))
+            // speaks-first: a wake turn the Bridge (or the phrase backstop on its transcript) flagged holds her first words.
+            if CrisisBackstop.care(forUserText: response.transcript, bridge: response.reply.care, cardEnabled: true)?.showsCard == true {
+                SpeaksFirstPhone.turnRead(.flagged)
+            }
             return response.reply
         } catch let error as BridgeError {
             let reply = await wakeErrorReply(error.userMessage, pcm: pcm)
@@ -1254,19 +1275,29 @@ extension PhoneModel {
         }
         // Her line and the crisis card beside it (D-31, D-60): StreamRelay.chatLine decides, tested in AmikaCore.
         if let line = relay.chatLine { chat.append(ChatLine(fromAmika: true, text: line.text, at: Date(), care: line.care)) }
+        // speaks-first: a turn the Bridge's screen (or the phrase backstop on his words) flagged holds her first words
+        // too, whatever the card switch says; a Bridge "clear" lifts nothing.
+        let words = relay.userText ?? (relay.transcript.isEmpty ? nil : relay.transcript)
+        if CrisisBackstop.care(forUserText: words, bridge: relay.care?.notice, screened: relay.screened, cardEnabled: true)?.showsCard == true {
+            SpeaksFirstPhone.turnRead(.flagged)
+        }
         if answered, case .useBridgeReply(true) = liteSwitch.record(.answered, now: nowStamp) { liteCameBack() }
     }
 
     /// The composer's Send. While she is busy the message waits in the queue (the status bar counts it).
     func sendTyped() {
         guard let text = ChatQueue.clean(streaming.input) else { return }
-        if streaming.isBusy || phoneTurnActive {
-            if streaming.enqueue(text) { streaming.input = "" }
-            return
-        }
-        streaming.input = ""
+        if send(text) { streaming.input = "" }
+    }
+
+    /// His words as a turn of his, as the composer's Send, without touching what is in the composer (a notification's
+    /// Reply sends its own text and leaves his draft as it was). False: the queue was full, nothing was sent.
+    @discardableResult
+    func send(_ text: String) -> Bool {
+        if streaming.isBusy || phoneTurnActive { return streaming.enqueue(text) }
         phoneTurnActive = true  // set before the Task starts, so a second Send right behind it queues
         Task { await phoneTurns(text: text, pcm: nil) }
+        return true
     }
 
     /// The iPhone's own Talk button: one spoken turn, answered on the iPhone. A tap while recording cancels it.
@@ -1384,6 +1415,8 @@ extension PhoneModel {
     /// with its failure, else the phrase backstop on what he typed (a spoken turn was never heard: nothing to read).
     private func errorLine(_ message: String, userText: String?, bridgeCare: CareNotice?) -> ChatLine {
         let care = CrisisBackstop.care(forUserText: userText, bridge: bridgeCare, cardEnabled: settings.crisisCard)
+        // speaks-first: the Bridge failed and the phone did not screen this turn: a flag here holds her first words too.
+        if CrisisBackstop.care(forUserText: userText, bridge: bridgeCare, cardEnabled: true)?.showsCard == true { SpeaksFirstPhone.turnRead(.flagged) }
         return ChatLine(fromAmika: true, text: message, at: Date(), care: care)
     }
 
@@ -1649,10 +1682,7 @@ extension PhoneModel {
     /// Off the main actor (AmikaCore TurnVerdicts, tested on Linux): until the screen's warm-up has read its model, the
     /// first turn's screen reads it.
     func turnVerdict(_ id: String, _ text: String) async -> CareNotice? {
-        let verdict = await verdicts.verdict(id, text)
-        // speaks-first: a crisis-flagged turn holds her first words (and cancels what is booked) until an unflagged one.
-        SpeaksFirstPhone.turnEnded(flagged: verdict?.kind == "crisis")
-        return verdict
+        await verdicts.verdict(id, text)  // speaks-first: the screen itself reports to her care hold (`verdicts`)
     }
 
     /// After every turn: the turns waiting for her brain go to the Mac, and the Mac is timed when it is due.

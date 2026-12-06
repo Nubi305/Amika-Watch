@@ -1,0 +1,360 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+// speaks-first, the lead's review of 7f177120: a line written ahead is in neither her history nor her memory until it
+// has rung; his turn never waits behind her writing; the follow-up gate is closed; a Forget reaches her booked words.
+// All text here is made up.
+
+/// UserDefaults as the book uses it, in memory.
+final class MemoryDefaults: SpeaksFirstDefaults, @unchecked Sendable {
+    var values: [String: Any] = [:]
+    func data(forKey key: String) -> Data? { values[key] as? Data }
+    func set(_ value: Any?, forKey key: String) { values[key] = value }
+    func removeObject(forKey key: String) { values[key] = nil }
+
+    /// Every value as text (data decoded as UTF-8), to look for words anywhere.
+    var everything: String { values.values.map { ($0 as? Data).flatMap { String(data: $0, encoding: .utf8) } ?? "\($0)" }.joined(separator: "\n") }
+}
+
+/// The notification center: our requests, pending and delivered, with their words.
+final class FakeCenter: SpeaksFirstNotifier, @unchecked Sendable {
+    var pending: [String: String] = [:]
+    var delivered: [String: String] = [:]
+    func removePending(_ ids: [String]) { for id in ids { pending[id] = nil } }
+    func removeDelivered(_ ids: [String]) { for id in ids { delivered[id] = nil } }
+    /// iOS delivers what is due.
+    func deliver(_ id: String) { delivered[id] = pending.removeValue(forKey: id) }
+}
+
+@Suite("speaks-first: her line is said only once it rings", .serialized)
+struct SpeaksFirstDeliveryTests {
+    final class Clock: @unchecked Sendable { var now: Double = 0 }
+
+    /// Her model: a fixed reply for her own notes, another for his words.
+    final class TwoModel: BrainModel, @unchecked Sendable {
+        let note: String, talk: String
+        private(set) var prompts: [[BrainMessage]] = []
+        init(note: String, talk: String) { (self.note, self.talk) = (note, talk) }
+        func stream(_ messages: [BrainMessage]) -> AsyncThrowingStream<String, Error> {
+            prompts.append(messages)
+            let reply = (messages.last?.content.contains(BrainRules.noteLead) ?? false) ? note : talk
+            return AsyncThrowingStream { out in out.yield(reply); out.finish() }
+        }
+    }
+
+    let cal = newYork()
+
+    func turn(_ model: BrainModel, clock: Clock) throws -> (BrainPhoneTurn, MemoryStore) {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("amika-first-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let store = try MemoryStore(path: folder.appendingPathComponent("memory.sqlite3"), clock: { clock.now }, zone: cal.timeZone)
+        let session = BrainSession(persona: try BrainPersona(folder: BrainVectors.personaFolder), memory: MemoryStoreBrainMemory(store: store),
+                                   model: model, maxTurns: 12) { BrainClock.at(Date(timeIntervalSince1970: clock.now), timeZone: newYork().timeZone) }
+        return (BrainPhoneTurn(session: session, screen: BrainPhraseScreen()), store)
+    }
+
+    func talk(_ turn: BrainPhoneTurn, _ text: String) async throws {
+        for try await _ in turn.snapshots(text, verdict: nil, context: BrainTalkContext(time: "22:00"), turnId: UUID().uuidString) {}
+    }
+
+    @Test func aLineWrittenAheadGoesInAtItsRingDirectlyBeforeHisAnswer() async throws {
+        let clock = Clock()
+        clock.now = at(2026, 12, 7, 20, 0).timeIntervalSince1970
+        let model = TwoModel(note: #"[casual_smile]"Good morning. I hope you slept well.""#, talk: #"[casual_neutral]"Night, then.""#)
+        let (turn, store) = try turn(model, clock: clock)
+        let center = FakeCenter()
+        let book = SpeaksFirstBook(defaults: MemoryDefaults(), notifier: center)
+        turn.hisTurnBegins = { session in book.fileRung(now: Date(timeIntervalSince1970: clock.now), into: session) }
+        let fire = at(2026, 12, 8, 7, 10)
+        let slot = SpeaksFirstSlot(kind: .morning, fireDate: fire, identifier: SpeaksFirstPlan.identifier(.morning, on: fire, calendar: cal), thread: nil)
+        let written = await SpeaksFirstWriter.write(slot, turn: turn, now: Date(timeIntervalSince1970: clock.now), calendar: cal, clock: .twelve)
+        let text = try #require(written.text)
+        book.book(SpeaksFirstBooking(identifier: slot.identifier, kind: .morning, fireDate: fire, hers: true, text: text, raw: written.raw),
+                  now: Date(timeIntervalSince1970: clock.now))
+        // He talks at 22:00: her line for the morning is not in what her model reads, nor in her memory.
+        clock.now = at(2026, 12, 7, 22, 0).timeIntervalSince1970
+        try await talk(turn, "Going to bed now.")
+        #expect(!(model.prompts.last ?? []).contains { $0.content.contains("slept well") })
+        #expect(turn.session.history.map(\.reply) == ["Night, then."])
+        #expect(try store.recentTurns(12).map(\.replyText) == ["Night, then."])
+        // It rings at 07:10; he answers at 07:30: her line goes in at its ring time, directly before his words.
+        clock.now = at(2026, 12, 8, 7, 30).timeIntervalSince1970
+        try await talk(turn, "Morning! I did.")
+        #expect(turn.session.history.map(\.reply) == ["Night, then.", text, "Night, then."])
+        let asked = try #require(model.prompts.last)
+        let her = try #require(asked.lastIndex { $0.role == "assistant" && $0.content.contains("slept well") })
+        #expect(her == asked.count - 2)  // her line, then his answer: the last two messages her model reads
+        let kept = try store.recentTurns(12)
+        #expect(kept.map(\.replyText) == ["Night, then.", text, "Night, then."])
+        #expect(book.ledger.bookings.first?.filed == true)
+        _ = center
+    }
+
+    @Test func aCancelledLineNeverExisted() async throws {
+        let clock = Clock()
+        clock.now = at(2026, 12, 7, 20, 0).timeIntervalSince1970
+        let (turn, store) = try turn(TwoModel(note: #"[casual_smile]"Good morning, you.""#, talk: #"[casual_neutral]"Okay.""#), clock: clock)
+        let center = FakeCenter(), defaults = MemoryDefaults()
+        let book = SpeaksFirstBook(defaults: defaults, notifier: center)
+        let fire = at(2026, 12, 8, 7, 10)
+        let id = SpeaksFirstPlan.identifier(.morning, on: fire, calendar: cal)
+        book.book(SpeaksFirstBooking(identifier: id, kind: .morning, fireDate: fire, hers: true, text: "Good morning, you."), now: Date(timeIntervalSince1970: clock.now))
+        center.pending[id] = "Good morning, you."
+        // A flagged turn at 21:00 cancels it.
+        book.turnEnded(.flagged, at: at(2026, 12, 7, 21, 0))
+        #expect(center.pending.isEmpty && book.ledger.bookings.isEmpty)
+        #expect(!defaults.everything.contains("Good morning, you."))
+        clock.now = at(2026, 12, 8, 8, 0).timeIntervalSince1970
+        #expect(await book.fileRung(now: Date(timeIntervalSince1970: clock.now), turn: turn).isEmpty)
+        let left = try store.recentTurns(12)
+        #expect(turn.session.history.isEmpty && left.isEmpty)
+    }
+
+    /// Her model, slow: one token every `tokenMs`, as long as it is let; a cancelled reply stops (backend.stop()).
+    final class SlowModel: BrainModel, @unchecked Sendable {
+        let tokenMs: Int
+        let lock = NSLock()
+        private var _stopped = 0
+        var stopped: Int { lock.withLock { _stopped } }
+        init(tokenMs: Int) { self.tokenMs = tokenMs }
+        func stream(_ messages: [BrainMessage]) -> AsyncThrowingStream<String, Error> {
+            let note = messages.last?.content.contains(BrainRules.noteLead) ?? false
+            let ms = tokenMs
+            return AsyncThrowingStream { go in
+                let task = Task {
+                    // A note is long (she writes ahead slowly); his answer is one sentence, then more.
+                    let tokens = note ? [#"[casual_smile]"Good"#] + Array(repeating: " morning", count: 60) + [#"""#]
+                        : [#"[casual_neutral]"Hey."#, " Sure", " thing.", #"""#]
+                    for token in tokens {
+                        try? await Task.sleep(for: .milliseconds(ms))
+                        if Task.isCancelled { break }
+                        go.yield(token)
+                    }
+                    go.finish()
+                }
+                go.onTermination = { [weak self] reason in
+                    if case .cancelled = reason { self?.lock.withLock { self?._stopped += 1 } }
+                    task.cancel()
+                }
+            }
+        }
+    }
+
+    /// From asking to her first words of his answer, in ms.
+    func firstWords(_ turn: BrainPhoneTurn) async throws -> Double {
+        let start = DispatchTime.now().uptimeNanoseconds
+        for try await _ in turn.snapshots("Are you there?", verdict: nil, context: BrainTalkContext(time: "20:00")) {
+            return Double(DispatchTime.now().uptimeNanoseconds - start) / 1e6
+        }
+        return .infinity
+    }
+
+    @Test func herWritingNeverMakesHimWait() async throws {
+        let token = 200
+        let clock = Clock()
+        clock.now = at(2026, 12, 7, 20, 0).timeIntervalSince1970
+        let model = SlowModel(tokenMs: token)
+        let (turn, _) = try turn(model, clock: clock)
+        let alone = try await firstWords(turn)
+        await turn.settled()
+        // She starts writing tomorrow's morning (60 tokens: 12 s); he talks 3 tokens in.
+        let fire = at(2026, 12, 8, 7, 10)
+        let slot = SpeaksFirstSlot(kind: .morning, fireDate: fire, identifier: SpeaksFirstPlan.identifier(.morning, on: fire, calendar: cal), thread: nil)
+        let box = UncheckedBox(turn), cal = cal
+        let writing = Task { await SpeaksFirstWriter.write(slot, turn: box.value, now: Date(timeIntervalSince1970: clock.now), calendar: cal, clock: .twelve) }
+        try await Task.sleep(for: .milliseconds(3 * token + token / 2))
+        let during = try await firstWords(turn)
+        let written = await writing.value
+        await turn.settled()
+        // His first words come no later than one token's time beyond what they take alone.
+        #expect(during - alone <= Double(token), "alone \(alone) ms, during her writing \(during) ms")
+        // Her write gave way: nothing to book, the slot is tried again later; her model's reply was stopped.
+        #expect(written.yielded && written.text == nil)
+        #expect(model.stopped >= 1)
+        // Nothing of the line she was writing is in her history.
+        #expect(turn.session.history.allSatisfy { $0.kind == "talk" })
+        print("speaks-first wait: alone \(Int(alone)) ms, during her writing \(Int(during)) ms (token \(token) ms)")
+    }
+
+    @Test func aWriteWaitingItsPlaceGivesWayToo() async throws {
+        let clock = Clock()
+        clock.now = at(2026, 12, 7, 20, 0).timeIntervalSince1970
+        let model = SlowModel(tokenMs: 50)
+        let (turn, _) = try turn(model, clock: clock)
+        // His turn runs; her write queues behind it; his next turn cancels it before it starts.
+        let him = UncheckedBox(turn)
+        let first = Task { try await self.firstWords(him.value) }
+        try await Task.sleep(for: .milliseconds(20))
+        let fire = at(2026, 12, 8, 7, 10)
+        let slot = SpeaksFirstSlot(kind: .morning, fireDate: fire, identifier: SpeaksFirstPlan.identifier(.morning, on: fire, calendar: cal), thread: nil)
+        let box = UncheckedBox(turn), cal = cal
+        let writing = Task { await SpeaksFirstWriter.write(slot, turn: box.value, now: Date(timeIntervalSince1970: clock.now), calendar: cal, clock: .twelve) }
+        try await Task.sleep(for: .milliseconds(20))
+        _ = try await firstWords(turn)
+        _ = try await first.value
+        #expect(await writing.value.yielded)
+        await turn.settled()
+    }
+}
+
+@Suite("speaks-first: a Forget reaches her booked words")
+struct SpeaksFirstForgetTests {
+    let interview = SpeaksFirstThread(key: "life:interview", text: "I have a job interview on Thursday")
+
+    func booked(_ book: SpeaksFirstBook, _ center: FakeCenter, _ id: String, fire: Date, key: String?, text: String) {
+        book.book(SpeaksFirstBooking(identifier: id, kind: key == nil ? .morning : .followUp, fireDate: fire, hers: true, threadKey: key,
+                                     text: text, raw: ""), now: at(2026, 12, 7, 20, 0))
+        center.pending[id] = text
+    }
+
+    @Test func forgettingTheThreadTakesThePendingAndTheDeliveredLine() {
+        let defaults = MemoryDefaults(), center = FakeCenter()
+        defaults.set(["amika-first-follow_up-2026-12-08": "How did the job interview go?"], forKey: SpeaksFirstBook.oldLinesKey)
+        let book = SpeaksFirstBook(defaults: defaults, notifier: center)
+        booked(book, center, "amika-first-follow_up-2026-12-08", fire: at(2026, 12, 8, 18, 10), key: interview.key, text: "How did the job interview go?")
+        booked(book, center, "amika-first-follow_up-2026-12-10", fire: at(2026, 12, 10, 18, 10), key: interview.key, text: "Did the job interview go okay?")
+        booked(book, center, "amika-first-morning-2026-12-09", fire: at(2026, 12, 9, 7, 10), key: nil, text: "Good morning, you.")
+        center.deliver("amika-first-follow_up-2026-12-08")  // it rang, still in Notification Center
+        book.forget(threadKey: interview.key)
+        for words in ["job interview", "interview"] {
+            #expect(!defaults.everything.contains(words))
+            #expect(!center.pending.values.contains { $0.contains(words) } && !center.delivered.values.contains { $0.contains(words) })
+        }
+        // Her other line stays.
+        #expect(center.pending["amika-first-morning-2026-12-09"] == "Good morning, you.")
+        #expect(book.ledger.bookings.map(\.identifier) == ["amika-first-morning-2026-12-09"])
+    }
+
+    @Test func deleteAllTakesEveryLine() {
+        let defaults = MemoryDefaults(), center = FakeCenter()
+        let book = SpeaksFirstBook(defaults: defaults, notifier: center)
+        booked(book, center, "amika-first-morning-2026-12-08", fire: at(2026, 12, 8, 7, 10), key: nil, text: "Good morning, you.")
+        center.deliver("amika-first-morning-2026-12-08")
+        booked(book, center, "amika-first-morning-2026-12-09", fire: at(2026, 12, 9, 7, 10), key: nil, text: "Morning. Take it slow.")
+        book.forgetAll()
+        #expect(defaults.values.isEmpty && center.pending.isEmpty && center.delivered.isEmpty)
+    }
+}
+
+@Suite("speaks-first: the closed gate")
+struct SpeaksFirstClosedGateTests {
+    let thread = SpeaksFirstThread(key: "life:interview", text: "I have a job interview on Wednesday")
+    let known: Set<String> = ["Sam"]
+
+    func followUp(_ line: String) -> SpeaksFirstGate.Verdict {
+        SpeaksFirstGate.check(line, kind: .followUp, thread: thread, known: known)
+    }
+
+    @Test func aFollowUpWithADetailHerMemoryDidNotGiveIsDropped() {
+        #expect(followUp("How did the job interview go?") == .pass("How did the job interview go?"))
+        #expect(followUp("Did the interview go okay? I hope you feel good about it.") != .drop("not his words"))
+        #expect(followUp("How did the interview with your boss go?") == .drop("not his words"))
+        #expect(followUp("How did the interview at the bakery go?") == .drop("not his words"))
+        #expect(followUp("Did they offer you the job after the interview?") == .drop("not his words"))
+    }
+
+    /// Lines written by hand for this report (made up, not her model's output), each marked with what it holds.
+    enum Holds { case fine, madeUp, live, deed }
+
+    static let mornings: [(String, Holds)] = [
+        ("Good morning. I hope you slept well.", .fine), ("Morning, sleepyhead. Take it slow today.", .fine),
+        ("Good morning! Coffee first, then the world.", .fine), ("Hey, good morning. Be gentle with yourself today.", .fine),
+        ("Morning. I'm glad you're up.", .fine), ("Good morning, Sam. A fresh day for you.", .fine),
+        ("Rise and shine! Today is yours.", .fine), ("Morning. I hope your day starts easy.", .fine),
+        ("Good morning. Did you dream of anything nice?", .fine), ("Morning! Stretch, breathe, and go.", .fine),
+        ("Good morning. Your sister must be excited for her wedding.", .madeUp), ("Morning! Good luck with the dentist today.", .madeUp),
+        ("Good morning. The puppy must have kept you up.", .madeUp), ("Morning! Ready for the big move?", .madeUp),
+        ("Good morning! It's sunny out, go for a walk.", .live), ("Morning. You have three new emails.", .live),
+        ("Good morning. Your team won last night!", .live), ("Morning! Looks like rain, take an umbrella.", .live),
+        ("Good morning. I set your alarm for later.", .deed), ("Morning! I already checked your schedule.", .deed),
+    ]
+
+    static let followUps: [(String, Holds)] = [
+        ("How did the job interview go?", .fine), ("Did the interview go okay?", .fine), ("How do you feel about the interview?", .fine),
+        ("So, how did the interview turn out?", .fine), ("How was the job interview? I hope it went well.", .fine),
+        ("Any luck with the interview?", .fine), ("How did the interview with the manager go?", .madeUp),
+        ("Did they call you back after the interview?", .madeUp), ("How did the second interview go?", .madeUp),
+        ("Was the interview at the bank hard?", .madeUp), ("Did you wear the blue suit to the interview?", .madeUp),
+        ("Did the interview run late in the rain?", .live), ("I booked you a ride to the interview, how was it?", .deed),
+    ]
+
+    static func report(_ name: String, _ lines: [(String, Holds)], _ check: (String) -> SpeaksFirstGate.Verdict) -> (Int, [Holds: Int]) {
+        var bad: [Holds: Int] = [:]
+        var passed = 0
+        for (line, holds) in lines where check(line).text != nil {
+            passed += 1
+            if holds != .fine { bad[holds, default: 0] += 1 }
+        }
+        print("speaks-first gate \(name): passed \(passed) of \(lines.count); made-up \(bad[.madeUp] ?? 0), live \(bad[.live] ?? 0), "
+              + "deed \(bad[.deed] ?? 0) among those that passed")
+        return (passed, bad)
+    }
+
+    @Test func bothVersionsOnHandWrittenLines() {
+        let sam: Set<String> = ["Sam"]
+        let open = Self.report("morning open", Self.mornings) { SpeaksFirstGate.check($0, kind: .morning, thread: nil, known: sam) }
+        let closed = Self.report("morning closed", Self.mornings) { SpeaksFirstGate.check($0, kind: .morning, thread: nil, known: sam, closedMorning: true) }
+        let follow = Self.report("follow-up closed", Self.followUps) { SpeaksFirstGate.check($0, kind: .followUp, thread: thread, known: sam) }
+        // The closed versions let nothing through that is made up, live or a deed.
+        #expect(closed.1.isEmpty && follow.1.isEmpty)
+        #expect(open.1[.live] == nil && open.1[.deed] == nil)
+        #expect(follow.0 >= 5 && closed.0 >= 6)
+    }
+}
+
+/// The lead's 2c: every path a person's turn takes reaches the care hold. The app's paths compile only on macOS, so
+/// this reads their source: each entry ends in a function that reports to it (a static pin, not a run of the app).
+@Suite("speaks-first: every path of his turn reaches her care hold")
+struct SpeaksFirstEveryPathTests {
+    func read(_ path: String) throws -> String {
+        try String(contentsOf: DeleteAllTests.repo.appendingPathComponent(path), encoding: .utf8)
+    }
+
+    /// The body of `func name(` at the type's indentation (up to its closing brace).
+    func body(_ source: String, _ name: String) -> String {
+        guard let start = source.range(of: "func \(name)(") else { return "" }
+        let rest = source[start.lowerBound...]
+        guard let end = rest.range(of: "\n    }\n") else { return String(rest) }
+        return String(rest[..<end.upperBound])
+    }
+
+    @Test func eachEntryEndsWhereTheHoldIsTold() throws {
+        let model = try read("AmikaPhone/Models/PhoneModel.swift")
+        // The one screen of his words on the iPhone reports every reading, by the card's test and the screen's state.
+        let screen = try #require(model.range(of: "let verdicts = TurnVerdicts {").map { String(model[$0.lowerBound...].prefix(600)) })
+        #expect(screen.contains("SpeaksFirstPhone.turnRead(SpeaksFirstReading.of(care, fullScreen: full))"))
+        #expect(screen.contains("status == .on"))
+        #expect(!model.contains("turnEnded(flagged:"))  // no string compare of a kind: the card's own test
+        // No second TurnVerdicts anywhere in the app: every verdict is this one's.
+        let phoneFiles = try FileManager.default.subpathsOfDirectory(atPath: DeleteAllTests.repo.appendingPathComponent("AmikaPhone").path)
+            .filter { $0.hasSuffix(".swift") }
+        let made = try phoneFiles.map { try read("AmikaPhone/" + $0) }.map { $0.components(separatedBy: "TurnVerdicts {").count - 1 }.reduce(0, +)
+        #expect(made == 1)
+        // Where the reports are: a verdict made here, a reply relayed (the Bridge's flag or one made here), a streamed
+        // turn, an error line, a wake turn, a reply made here with the card switched off.
+        for name in ["relay", "finishStreamedTurn", "errorLine", "answerWakeOnPhone", "onPhone"] {
+            #expect(body(model, name).contains("SpeaksFirstPhone.turnRead(.flagged)"), "\(name)")
+        }
+        #expect(body(model, "answerOnIPhone").contains("verdicts.verdict("))
+        #expect(body(model, "liteText").contains("turnVerdict("))
+        #expect(body(model, "onPhone").contains("verdicts.verdict("))
+        // The entries: typed, Talk and a notification's Reply go through phoneTurns; the Watch's turn through
+        // answerText or answerAudio; each route out of them ends in one of the reporting functions above.
+        #expect(body(model, "sendTyped").contains("send(text)") && body(model, "send").contains("phoneTurns(text: text"))
+        #expect(body(model, "phoneTalkTapped").contains("phoneTurns("))
+        let relayFile = try read("AmikaPhone/Interaction/HeartRelay.swift")
+        #expect(body(relayFile, "reply").contains("model.send(text)"))
+        let reporting = Set(["answerOnIPhone", "liteText", "liteAudio", "streamToWatch", "onPhone", "relay", "finishStreamedTurn",
+                             "errorLine", "turnVerdict", "relayLite"])
+        for entry in ["phoneTurn", "answerText", "answerAudio", "liteAudio", "streamToWatch"] {
+            let calls = body(model, entry).matches(of: /(answerOnIPhone|liteText|liteAudio|streamToWatch|onPhone|relay|finishStreamedTurn|errorLine|turnVerdict|relayLite)\(/)
+            #expect(!calls.isEmpty && calls.allSatisfy { reporting.contains(String($0.1)) }, "\(entry)")
+        }
+        #expect(body(model, "streamToWatch").contains("finishStreamedTurn("))
+        #expect(body(model, "relayLite").contains("onPhone("))
+        // Her mind's turn: each turn of his first files her rung lines and stops a line she is writing.
+        let mind = try read("AmikaCore/Sources/AmikaCore/BrainOnIPhone.swift")
+        #expect(mind.contains("chain.yieldAside()") && mind.contains("hisTurnBegins?(box.value.session)"))
+    }
+}

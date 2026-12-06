@@ -135,6 +135,18 @@ public final class BrainSession {
         storyWords = BrainStoryCare.storyWords(persona)
     }
 
+    /// speaks-first: her line written ahead, filed once it has rung (never before he could see it): her history
+    /// gets it now, directly before his next words, and her memory keeps it at `at` (its ring time, the store's clock).
+    public func file(_ kept: BrainKeptTurn, at: Double? = nil) {
+        guard !history.contains(where: { $0.turnId == kept.turnId }) else { return }
+        history.append(kept)
+        if let store = memory as? MemoryStoreBrainMemory {
+            _ = try? store.keepOrThrow(kept, at: at)
+        } else {
+            _ = memory.keep(kept)
+        }
+    }
+
     /// What he heard of her reply `turnId` after a Stop or a barge-in (brain.py `_barge`, the barge-in work): her
     /// history and her memory keep the first `words` words of it, so the next prompt and her memory hold only what he
     /// heard; none heard, the turn is forgotten. More than she wrote: nothing changes. No cut note (barge.py `note`):

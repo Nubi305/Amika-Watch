@@ -45,6 +45,29 @@ final class BrainTurnChain: @unchecked Sendable {
         return task
     }
 
+    /// speaks-first: her line written ahead, queued as any turn but given way to: the next turn of his cancels it
+    /// (`yieldAside`), whether it is running or still waiting its place, so he never waits behind it.
+    private var aside: Task<Void, Never>?
+
+    @discardableResult
+    func thenAside(_ work: @escaping @Sendable () async -> Void) -> Task<Void, Never> {
+        lock.lock(); defer { lock.unlock() }
+        let before = tail
+        let task = Task {
+            await before?.value
+            await work()
+        }
+        tail = task
+        aside = task
+        return task
+    }
+
+    /// His turn begins: her line written ahead (if one runs or waits) stops now; its model reply is cancelled.
+    func yieldAside() {
+        let running = lock.withLock { () -> Task<Void, Never>? in defer { aside = nil }; return aside }
+        running?.cancel()
+    }
+
     /// For tests and Delete All: everything queued so far has run.
     func settled() async {
         let last = lock.withLock { tail }

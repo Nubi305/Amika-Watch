@@ -17,7 +17,8 @@ public enum SpeaksFirstKind: String, Codable, Sendable, CaseIterable {
 }
 
 /// One booked line as the ledger keeps it. `hers` false: the fixed morning line with the time (her line failed the
-/// gate or none was written); it is not counted as hers.
+/// gate or none was written); it is not counted as hers. Her words stay here until the line has rung and been filed
+/// (then her history and memory hold them) and go with a cancel, a Forget of its thread, or Delete All.
 public struct SpeaksFirstBooking: Codable, Sendable, Equatable {
     public var identifier: String
     public var kind: SpeaksFirstKind
@@ -25,21 +26,47 @@ public struct SpeaksFirstBooking: Codable, Sendable, Equatable {
     public var hers: Bool
     /// The memory thread a follow-up asks about (its key); nil for a morning line.
     public var threadKey: String?
+    /// Her words as booked (what the notification says), and their tagged form for her history.
+    public var text: String
+    public var raw: String
+    /// It has rung and is in her history and memory (SpeaksFirstBook.fileRung).
+    public var filed: Bool
 
-    public init(identifier: String, kind: SpeaksFirstKind, fireDate: Date, hers: Bool, threadKey: String? = nil) {
+    public init(identifier: String, kind: SpeaksFirstKind, fireDate: Date, hers: Bool, threadKey: String? = nil,
+                text: String = "", raw: String = "", filed: Bool = false) {
         (self.identifier, self.kind, self.fireDate, self.hers, self.threadKey) = (identifier, kind, fireDate, hers, threadKey)
+        (self.text, self.raw, self.filed) = (text, raw, filed)
     }
 }
 
-/// What the plan counts with, kept by the app (UserDefaults) between launches. Delete All clears it.
+/// How the crisis screen read one of the person's turns. Only a turn read by the full screen and found clear lifts
+/// the care hold: a turn it could not read (the model missing, a reply that went on with the phrase backstop after
+/// the wait) leaves the hold as it is, and a flag sets it, whoever made it (the phone's screen or the Bridge's).
+public enum SpeaksFirstReading: String, Codable, Sendable, Equatable {
+    case flagged
+    case clear
+    case unread
+
+    /// `verdict`: the turn's one verdict. `fullScreen`: it was made by the full screen (its model, in time), not the
+    /// phrase backstop alone. The card's own test (CareNotice.showsCard) says flagged, never a kind string here.
+    public static func of(_ verdict: CareNotice?, fullScreen: Bool) -> SpeaksFirstReading {
+        if verdict?.showsCard == true { return .flagged }
+        return fullScreen ? .clear : .unread
+    }
+}
+
+/// What the plan counts with, kept by the app (UserDefaults, through SpeaksFirstBook) between launches. Delete All
+/// clears it.
 public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
-    /// Every line booked, delivered or still pending (pending ones that were cancelled are removed).
+    /// Every line booked, delivered or still pending (a cancelled or forgotten one is removed: it never existed).
     public var bookings: [SpeaksFirstBooking] = []
-    /// Thread keys a follow-up was booked for, ever (a cancelled one stays: asked once, never repeated).
+    /// Thread keys she has asked about: a follow-up that rang and was filed, or one given up after two dropped tries.
     public var askedThreads: [String] = []
-    /// The newest turn the crisis screen flagged, and the newest turn it did not.
+    /// Per thread key, the days a follow-up for it was written and dropped by the gate.
+    public var droppedTries: [String: [String]] = [:]
+    /// The newest turn the crisis screen flagged, and the newest turn it read in full and found clear.
     public var lastFlaggedAt: Date?
-    public var lastUnflaggedAt: Date?
+    public var lastClearAt: Date?
 
     public init() {}
 
@@ -49,30 +76,85 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
         return bookings.filter { $0.hers && HourlyMute.dayKey($0.fireDate, calendar: calendar) == day }.count
     }
 
-    /// A turn of the person's ended: flagged by the crisis screen or not.
-    public mutating func turnEnded(flagged: Bool, at date: Date) {
-        if flagged { lastFlaggedAt = max(lastFlaggedAt ?? date, date) } else { lastUnflaggedAt = max(lastUnflaggedAt ?? date, date) }
+    /// A turn of the person's ended, as the screen read it.
+    public mutating func turnEnded(_ reading: SpeaksFirstReading, at date: Date) {
+        switch reading {
+        case .flagged: lastFlaggedAt = max(lastFlaggedAt ?? date, date)
+        case .clear: lastClearAt = max(lastClearAt ?? date, date)
+        case .unread: break
+        }
     }
 
-    /// After a flagged turn and until an unflagged one: the care hold.
+    /// After a flagged turn and until one read in full and clear: the care hold.
     public var careHold: Bool {
         guard let flagged = lastFlaggedAt else { return false }
-        guard let unflagged = lastUnflaggedAt else { return true }
-        return unflagged <= flagged
+        guard let clear = lastClearAt else { return true }
+        return clear <= flagged
     }
 
     /// Booked and not yet due at `now`: what a cancel removes.
     public func pending(at now: Date) -> [SpeaksFirstBooking] { bookings.filter { $0.fireDate > now } }
 
-    /// Drops what is pending at `now` (it was cancelled) and old entries (older than 8 days).
-    public mutating func cancelPending(at now: Date) {
+    /// Drops what is pending at `now` (it was cancelled: it never existed). Returns their identifiers.
+    @discardableResult
+    public mutating func cancelPending(at now: Date) -> [String] {
+        let ids = pending(at: now).map(\.identifier)
         bookings.removeAll { $0.fireDate > now }
+        return ids
     }
 
+    /// Books a line (old entries, older than 8 days, go). Asking is counted when it rings and is filed, not here.
     public mutating func book(_ booking: SpeaksFirstBooking, now: Date) {
         bookings.removeAll { $0.identifier == booking.identifier || $0.fireDate < now.addingTimeInterval(-8 * 86400) }
         bookings.append(booking)
-        if let key = booking.threadKey, !askedThreads.contains(key) { askedThreads = Array((askedThreads + [key]).suffix(200)) }
+    }
+
+    /// Lines that have rung by `now` and are not filed yet, oldest first.
+    public func rung(at now: Date) -> [SpeaksFirstBooking] {
+        bookings.filter { $0.fireDate <= now && !$0.filed }.sorted { $0.fireDate < $1.fireDate }
+    }
+
+    /// The line `identifier` is in her history and memory now; a follow-up's thread is asked.
+    public mutating func filed(_ identifier: String) {
+        guard let i = bookings.firstIndex(where: { $0.identifier == identifier }) else { return }
+        bookings[i].filed = true
+        if let key = bookings[i].threadKey { asked(key) }
+    }
+
+    mutating func asked(_ key: String) {
+        if !askedThreads.contains(key) { askedThreads = Array((askedThreads + [key]).suffix(200)) }
+    }
+
+    /// The gate dropped a follow-up for `key` on `day`: the thread is given up (asked) after two dropped tries on
+    /// different days. Returns true when it is given up now.
+    @discardableResult
+    public mutating func dropped(threadKey key: String, day: String) -> Bool {
+        var days = droppedTries[key] ?? []
+        if !days.contains(day) { days.append(day) }
+        droppedTries[key] = Array(days.suffix(4))
+        if days.count >= 2 {
+            asked(key)
+            droppedTries[key] = nil
+            return true
+        }
+        return false
+    }
+
+    /// A Forget of the thread `key` (memory-see): every line about it goes, pending, rung or filed, with its words.
+    /// Returns the identifiers removed.
+    @discardableResult
+    public mutating func forget(threadKey key: String) -> [String] {
+        let ids = bookings.filter { $0.threadKey == key }.map(\.identifier)
+        bookings.removeAll { $0.threadKey == key }
+        droppedTries[key] = nil
+        return ids
+    }
+
+    /// Her line for the day of `now` that has rung (the newest), for the Morning view.
+    public func todaysLine(now: Date, calendar: Calendar) -> String? {
+        let today = HourlyMute.dayKey(now, calendar: calendar)
+        return bookings.filter { $0.fireDate <= now && HourlyMute.dayKey($0.fireDate, calendar: calendar) == today && !$0.text.isEmpty }
+            .max { $0.fireDate < $1.fireDate }?.text
     }
 }
 
@@ -139,6 +221,19 @@ public enum SpeaksFirstPlan {
         identifierPrefix + kind.rawValue + "-" + HourlyMute.dayKey(date, calendar: calendar)
     }
 
+    /// How long a Mac's last answer counts: a Mac that answered within this holds the count (its scheduler speaks
+    /// first); a Mac paired once and kept off does not, and the phone speaks.
+    public static let macWindow: TimeInterval = 24 * 3600
+
+    /// The Mac counts when a Bridge is set up and it answered (health or a turn) within `macWindow`. The one day that
+    /// can hold more than the phone's 2: the phone's lines that rang before the Mac answered again, plus what the
+    /// Mac's own scheduler sends that day (it does not know the phone's; MomentText.limitFooter: at most 3 moments).
+    /// When it answers again, the phone's pending lines are cancelled (SpeaksFirstPhone.macAnswered).
+    public static func macCounts(bridgeSet: Bool, lastAnswered: Date?, now: Date) -> Bool {
+        guard bridgeSet, let lastAnswered else { return false }
+        return now.timeIntervalSince(lastAnswered) <= macWindow && lastAnswered <= now.addingTimeInterval(60)
+    }
+
     /// Ours among pending notification ids (Delete All and a cancel remove them).
     public static func ours(_ ids: [String]) -> [String] { ids.filter { $0.hasPrefix(identifierPrefix) } }
 
@@ -173,7 +268,8 @@ public enum SpeaksFirstPlan {
                 take(SpeaksFirstSlot(kind: .morning, fireDate: date, identifier: id, thread: nil))
             }
         }
-        if followUpsOn, let thread, !ledger.askedThreads.contains(thread.key) {
+        if followUpsOn, let thread, !ledger.askedThreads.contains(thread.key),
+           !ledger.bookings.contains(where: { $0.threadKey == thread.key }) {
             if let date = next(followUpAt, after: now, calendar: calendar), !settings.quietHours.contains(date, calendar: calendar) {
                 let id = identifier(.followUp, on: date, calendar: calendar)
                 if ledger.bookings.contains(where: { $0.identifier == id }) {
@@ -293,9 +389,25 @@ public enum SpeaksFirstGate {
         return out
     }
 
+    /// The closed list of a follow-up's own words besides the thread's (D-431): how a friend asks how a thing went.
+    public static let askWords = BrainWords.stems("""
+        how go goes going went gone feel feels felt feeling turn turns turned out hope hoping hoped luck lucky wish nervous \
+        excited ready glad happy proud sound sounds sure doing done ask asking curious wonder wondering hear heard end ended \
+        finally all okay alright first big today tonight wait waiting tell yet over again still did does do was were is are
+        """)
+
+    /// The closed list of a morning line's words (the closed version, built for phone-eval's comparison).
+    public static let greetingWords = BrainWords.stems("""
+        good morning hope slept sleep well rest rested day ahead gentle easy kind slow wake woke awake up sunshine bright \
+        fresh start coffee tea breakfast stretch smile hi hey hello glad here wish lovely nice soft cozy warm quiet calm \
+        peaceful ready take breath deep sleepyhead dream dreams sweet today new okay be yourself go thinking think
+        """)
+
     /// The gate. `thread`: what a follow-up asks about (her memory's thread); `known`: the names she was given
-    /// (BrainRecallCare.knownNames of her persona and the thread).
-    public static func check(_ line: String, kind: SpeaksFirstKind, thread: SpeaksFirstThread?, known: Set<String>) -> Verdict {
+    /// (BrainRecallCare.knownNames of her persona and the thread). `closedMorning`: the morning line's closed version
+    /// (every content word a greeting word or a known name), for phone-eval to compare; off, the open lists apply.
+    public static func check(_ line: String, kind: SpeaksFirstKind, thread: SpeaksFirstThread?, known: Set<String>,
+                             closedMorning: Bool = false) -> Verdict {
         var text = clean(line)
         if text.isEmpty { return .drop("empty") }
         if text.count > SpeaksFirstPlan.maxCharacters {
@@ -321,15 +433,22 @@ public enum SpeaksFirstGate {
                 return .drop("unknown name")
             }
         }
+        let nameStems = Set(names.flatMap { BrainWords.stems($0) })
+        let said = BrainWords.stems(text)
         switch kind {
         case .morning:
             if found(memory, text) { return .drop("memory in a morning line") }
+            if closedMorning && !said.subtracting(greetingWords).subtracting(nameStems).isEmpty { return .drop("not a greeting word") }
         case .followUp:
             guard let thread else { return .drop("no thread") }
             guard text.contains("?") else { return .drop("no question") }
             // It names the thing he told her: one of its content words (stemmed) is in her line.
-            let his = BrainWords.stems(thread.text).subtracting(MemoryRules.saidWords).subtracting(plainWords)
-            if BrainWords.stems(text).isDisjoint(with: his) { return .drop("not his thing") }
+            let theirs = BrainWords.stems(thread.text)
+            let his = theirs.subtracting(MemoryRules.saidWords).subtracting(plainWords)
+            if said.isDisjoint(with: his) { return .drop("not his thing") }
+            // Closed and positive (D-431): every other content word is an ask word or a known name, or the line is
+            // dropped; a detail her memory did not give ("the Tuesday one", "with your boss") never passes.
+            if !said.subtracting(theirs).subtracting(askWords).subtracting(nameStems).isEmpty { return .drop("not his words") }
         }
         return .pass(text)
     }
@@ -354,11 +473,15 @@ public enum LockScreenWords {
 /// A line written for a slot: her words that passed the gate, or the fixed morning line (not hers), or nothing.
 public struct SpeaksFirstWritten: Sendable, Equatable {
     public var slot: SpeaksFirstSlot
-    /// nil: nothing to book (a follow-up that failed the gate is dropped, not replaced).
+    /// nil: nothing to book (a follow-up that failed the gate is dropped, not replaced; a write that gave way).
     public var text: String?
+    /// The tagged form of `text`, for her history when it rings ("" for the fixed line: it is filed as said plainly).
+    public var raw: String = ""
     public var hers: Bool
     /// Why her line was dropped ("" when it passed), for the log: never her words or his.
     public var dropped: String
+    /// His turn came while she wrote: nothing is booked, the slot is tried again later.
+    public var yielded = false
     /// Her line before the gate, and the prompt her turn had (phone-eval's speaks_first op reports them; the app logs
     /// neither).
     public var said: [BrainSegment] = []
@@ -374,32 +497,41 @@ public enum SpeaksFirstWriter {
         return SpeaksFirstThread(key: thread.key, text: thread.text)
     }
 
-    /// Her proactive turn for `slot` on her session, queued behind any Talk (her turn chain), then the gate. A line
-    /// that fails is dropped from her history and memory (she never said it); a morning falls back to the fixed line.
-    /// A follow-up's thread is marked asked by her memory when the turn runs (asked once, even if it is dropped).
+    static let yieldedReason = "his turn came"
+
+    /// Her proactive turn for `slot` on her session, queued on her turn chain as a line that gives way: a turn of his
+    /// that begins meanwhile cancels it (running or waiting), and nothing is booked. Then the gate. The line is in
+    /// neither her history nor her memory afterwards, whatever the gate says: it is filed only once it has rung
+    /// (SpeaksFirstBook.fileRung). Her memory marks no thread asked (a provisional turn); the ledger does, when it
+    /// rings. A morning that fails the gate falls back to the fixed line.
     nonisolated(nonsending)
     public static func write(_ slot: SpeaksFirstSlot, turn: BrainPhoneTurn, now: Date, calendar: Calendar,
                              clock: HourClock) async -> SpeaksFirstWritten {
         let box = UncheckedBox(turn)
         let out = WrittenBox()
         let asked = MemoryRules.turnEpoch ?? MemoryRules.forgets
-        await turn.chain.then {
+        let yielded = SpeaksFirstWritten(slot: slot, text: nil, hers: false, dropped: yieldedReason, yielded: true)
+        await turn.chain.thenAside {
             await MemoryRules.forgettingAgainIfEmptied(since: asked) { () async -> Void in
                 guard !box.value.memoryClosed else { return }
+                if Task.isCancelled { out.set(yielded); return }  // he came while it waited its place
                 let session = box.value.session
                 let id = "first-" + UUID().uuidString
                 let result = await session.turn(SpeaksFirstNotes.note(slot.kind),
                                                 context: SpeaksFirstNotes.contextLine(writtenAt: now, for: slot.fireDate, calendar: calendar),
-                                                proactive: true, turnId: id)
+                                                proactive: true, provisional: true, turnId: id)
+                session.heard(id, words: 0)  // not said yet: out of her history and memory until it rings
+                if Task.isCancelled { out.set(yielded); return }  // he came while she wrote: his turn goes first
                 let line = result.segments.map(\.text).joined(separator: " ")
                 let known = Set(session.persona.texts()).union(session.persona.userName.isEmpty ? [] : [session.persona.userName])
                 let verdict = SpeaksFirstGate.check(line, kind: slot.kind, thread: slot.thread, known: known)
                 switch verdict {
                 case .pass(let text):
-                    out.set(SpeaksFirstWritten(slot: slot, text: text, hers: true, dropped: "", said: result.segments,
+                    let raw = text == line ? BrainReply.tagged(result.segments)
+                        : BrainReply.tagged([BrainSegment(text, result.segments.first?.tone ?? BrainRules.defaultEmotion)])
+                    out.set(SpeaksFirstWritten(slot: slot, text: text, raw: raw, hers: true, dropped: "", said: result.segments,
                                                prompt: result.messages))
                 case .drop(let why):
-                    session.heard(id, words: 0)  // never said: out of her history and memory
                     out.set(SpeaksFirstWritten(slot: slot, text: slot.kind == .morning
                                                 ? SpeaksFirstGate.fixedMorning(at: slot.fireDate, calendar: calendar, clock: clock) : nil,
                                                hers: false, dropped: why, said: result.segments, prompt: result.messages))
@@ -415,6 +547,128 @@ private final class WrittenBox: @unchecked Sendable {
     private var written: SpeaksFirstWritten?
     var value: SpeaksFirstWritten? { lock.lock(); defer { lock.unlock() }; return written }
     func set(_ w: SpeaksFirstWritten) { lock.lock(); written = w; lock.unlock() }
+}
+
+// MARK: - the book: her booked words, kept, filed when they ring, forgotten
+
+/// Where the app keeps the ledger (UserDefaults conforms).
+public protocol SpeaksFirstDefaults: AnyObject {
+    func data(forKey key: String) -> Data?
+    func set(_ value: Any?, forKey key: String)
+    func removeObject(forKey key: String)
+}
+
+extension UserDefaults: SpeaksFirstDefaults {}
+
+/// The notification center as the book uses it: our requests, pending and delivered, removed by identifier.
+public protocol SpeaksFirstNotifier: AnyObject {
+    func removePending(_ ids: [String])
+    func removeDelivered(_ ids: [String])
+}
+
+/// Her booked words: the ledger behind a lock (the app's main actor and her turn chain both reach it), and every way
+/// they leave: a cancel (care hold), a Forget of the thread, Delete All. Her words are kept in this one key only;
+/// the notification holds them too until it is removed.
+public final class SpeaksFirstBook: @unchecked Sendable {
+    public static let ledgerKey = "amika.speaksFirst.ledger"
+    /// The key the first build kept her words under; swept by every forget.
+    public static let oldLinesKey = "amika.speaksFirst.lines"
+
+    private let lock = NSLock()
+    private let defaults: SpeaksFirstDefaults
+    private let notifier: SpeaksFirstNotifier
+
+    public init(defaults: SpeaksFirstDefaults, notifier: SpeaksFirstNotifier) {
+        (self.defaults, self.notifier) = (defaults, notifier)
+    }
+
+    public var ledger: SpeaksFirstLedger { lock.withLock { readLocked() } }
+
+    private func readLocked() -> SpeaksFirstLedger {
+        defaults.data(forKey: Self.ledgerKey).flatMap { try? JSONDecoder().decode(SpeaksFirstLedger.self, from: $0) } ?? SpeaksFirstLedger()
+    }
+
+    @discardableResult
+    public func update<T>(_ change: (inout SpeaksFirstLedger) -> T) -> T {
+        lock.withLock {
+            var ledger = readLocked()
+            let out = change(&ledger)
+            if let data = try? JSONEncoder().encode(ledger) { defaults.set(data, forKey: Self.ledgerKey) }
+            return out
+        }
+    }
+
+    /// A turn of the person's ended. A flag cancels every pending line of hers at once.
+    public func turnEnded(_ reading: SpeaksFirstReading, at date: Date) {
+        update { $0.turnEnded(reading, at: date) }
+        if reading == .flagged { cancelPending(now: date) }
+    }
+
+    /// Every pending line goes: its request and its words (it never existed).
+    public func cancelPending(now: Date) {
+        let ids = update { $0.cancelPending(at: now) }
+        notifier.removePending(ids)
+    }
+
+    public func book(_ booking: SpeaksFirstBooking, now: Date) { update { $0.book(booking, now: now) } }
+
+    /// A Forget of the thread `key` (memory-see's Forget calls this with the thread's key): the pending request, the
+    /// delivered notification still on screen, and her words in the ledger. A line already filed is in her memory as a
+    /// note turn: the Forget of her memory takes that.
+    public func forget(threadKey key: String) {
+        let ids = update { $0.forget(threadKey: key) }
+        notifier.removePending(ids)
+        notifier.removeDelivered(ids)
+        defaults.removeObject(forKey: Self.oldLinesKey)
+    }
+
+    /// Delete All (the app also removes every notification and sweeps every key; this is the same, said here).
+    public func forgetAll(identifiers: [String] = []) {
+        let ids = lock.withLock { () -> [String] in
+            let ids = readLocked().bookings.map(\.identifier)
+            defaults.removeObject(forKey: Self.ledgerKey)
+            defaults.removeObject(forKey: Self.oldLinesKey)
+            return ids
+        }
+        notifier.removePending(ids + identifiers)
+        notifier.removeDelivered(ids + identifiers)
+    }
+
+    /// The lines that have rung by `now` go into her history and memory, at their ring time, oldest first; a follow-up's
+    /// thread is marked asked in her memory and the ledger. Run on her turn chain (BrainPhoneTurn.hisTurnBegins, or
+    /// `fileRung(turn:)`). Returns what was filed, for Chat.
+    @discardableResult
+    public func fileRung(now: Date, into session: BrainSession) -> [SpeaksFirstBooking] {
+        let rung = ledger.rung(at: now)
+        let store = (session.memory as? MemoryStoreBrainMemory)?.store
+        for booking in rung {
+            let raw = booking.raw.isEmpty ? BrainReply.tagged([BrainSegment(booking.text, BrainRules.defaultEmotion)]) : booking.raw
+            session.file(BrainKeptTurn(turnId: booking.identifier, text: SpeaksFirstNotes.note(booking.kind), reply: booking.text,
+                                       raw: raw, kind: "note"), at: booking.fireDate.timeIntervalSince1970)
+            if let key = booking.threadKey { try? store?.markAsked(key: key, at: booking.fireDate.timeIntervalSince1970) }
+            update { $0.filed(booking.identifier) }
+        }
+        return rung
+    }
+
+    /// `fileRung` on her turn chain, after whatever runs there now (the app: on coming to the front, on a Reply).
+    nonisolated(nonsending)
+    public func fileRung(now: Date, turn: BrainPhoneTurn) async -> [SpeaksFirstBooking] {
+        let box = UncheckedBox(turn)
+        let out = FiledBox()
+        await turn.chain.then { [self] in
+            guard !box.value.memoryClosed else { return }
+            out.set(self.fileRung(now: now, into: box.value.session))
+        }.value
+        return out.value
+    }
+}
+
+private final class FiledBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var filed: [SpeaksFirstBooking] = []
+    var value: [SpeaksFirstBooking] { lock.withLock { filed } }
+    func set(_ f: [SpeaksFirstBooking]) { lock.withLock { filed = f } }
 }
 
 // MARK: - Morning with no Mac (brief item 4)

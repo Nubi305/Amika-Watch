@@ -160,6 +160,7 @@ extension BrainPhoneTurn {
             // His Stop or barge-in ends the stream: what had reached him by then is what he heard (D-2).
             let heard = HeardWords()
             // After the turn before has ended on her session (B-4): it may still be keeping its words.
+            chain.yieldAside()  // speaks-first: a line she writes ahead gives way to him at once
             let task = chain.then { await MemoryRules.forgettingAgainIfEmptied(since: asked) {
                 // Stopped while it waited its place (review round 2, B-4): it reads nothing of her memory and asks
                 // her model nothing.
@@ -173,6 +174,7 @@ extension BrainPhoneTurn {
                     go.finish(throwing: BrainTurnFailed(reason: BrainTurnFailed.deleted))
                     return
                 }
+                box.value.hisTurnBegins?(box.value.session)  // speaks-first: her rung lines go before his words
                 var result = await box.value.talk(text, verdict: verdict, context: context, includeHealth: includeHealth,
                                                   extra: extra, turnId: turnId) { event in
                     if let grown = spoken.take(event) { go.yield(grown) }

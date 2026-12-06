@@ -48,7 +48,10 @@ struct AmikaPhoneApp: App {
                     await AlertsFetcher.shared.fetch()
                 }
                 Task { await DayContextRelay.shared.refresh() }  // next events, weather, home (docs/CONTEXT.md)
-                Task { await SpeaksFirstPhone.writeAhead(model: model) }  // speaks-first: her lines written ahead
+                Task {  // speaks-first: her lines that rang go into Chat and her history; then the next ones are written
+                    await SpeaksFirstPhone.fileRung(model: model)
+                    await SpeaksFirstPhone.writeAhead(model: model)
+                }
             }
         }
         .backgroundTask(.appRefresh(HourlyClipRenderer.refreshIdentifier)) {

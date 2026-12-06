@@ -111,7 +111,9 @@ struct TurnVerdictsTests {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
         let model = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
-        #expect(model.contains("TurnVerdicts { text in await CrisisScreenChoice.screen(PhoneCrisisScreen.shared, cardEnabled: true).screen(text) }"))
+        // speaks-first wraps the one screen to report each reading to her care hold; the screen is the same one.
+        let made = try #require(model.range(of: "let verdicts = TurnVerdicts { text in").map { String(model[$0.lowerBound...].prefix(400)) })
+        #expect(made.contains("CrisisScreenChoice.screen(PhoneCrisisScreen.shared, cardEnabled: true)") && made.contains("await screen.screen(text)"))
         #expect(model.contains("await verdicts.verdict(id, text)"))
         #expect(model.contains("verdicts.forget()"))
         #expect(!model.contains("Task.detached(priority: .userInitiated)"), "one way to screen: TurnVerdicts")

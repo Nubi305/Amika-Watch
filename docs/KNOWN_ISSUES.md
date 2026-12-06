@@ -184,11 +184,18 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   Amika is open and idle, at most every 30 minutes, and booked as local notifications. If the app is not opened, nothing
   of hers is booked: the hourly's "Good morning" still comes. A line written ahead may be a day old when it rings, so it
   must still be true then: the gate drops a line that names the weather, a score, mail, news, the clock time, a deed
-  ("I set", "I checked") or a memory a morning line was not given (AmikaCore SpeaksFirstGate). How often iOS really
-  gives her the chance: not measured. A follow-up her memory marked asked and then cancelled (a crisis-flagged turn) is
-  never asked again: the safe way round. While she writes, a Talk that starts waits behind her (one turn at a time);
-  its delay is not measured. With a Bridge set up the Mac's scheduler counts her moments and the iPhone books nothing
-  of hers. True-word's deed care is not called on these lines yet (it is on its own branch and skips proactive turns).
+  ("I set", "I checked") or a memory a morning line was not given, and a follow-up with any word that is not the
+  thing's own, an ask word or a known name (AmikaCore SpeaksFirstGate). How often iOS really gives her the chance: not
+  measured. A line is in neither her history nor her memory until it has rung: it goes in when the app comes to the
+  front after its time, when it rings with the app open, on its Reply, or before his next turn (whichever is first).
+  A line that rang while the app stayed closed and he never answered is filed only then. A turn of his that starts
+  while she writes cancels her writing (her model's reply is stopped); in the Linux test the added wait was 0 ms with
+  a 200 ms token, on a phone not measured. The care hold is lifted only by a turn the full crisis screen read clear;
+  a screen that never ends lifts nothing. A follow-up the gate drops is tried again on another day and given up after
+  two dropped days. With a Bridge that answered within a day the Mac's scheduler counts and the iPhone books nothing;
+  the one day that can hold more than 2: the phone's lines that rang before the Mac answered again, plus the Mac's
+  own (at most 3 moments a day). True-word's deed care is not called on these lines yet (it is on its own branch and
+  skips proactive turns).
 
 ## Limits of a free Apple ID
 

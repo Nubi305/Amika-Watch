@@ -182,10 +182,10 @@ final class AmikaNotifications: NSObject {
         case .look(let id):
             await answerPendingLook(tappedId: id)
         case .talk(let text):
-            // speaks-first: his answer to her first word, sent as a turn with her (the app is in front: `.foreground`).
+            // speaks-first: his answer to her first word (the app is in front: `.foreground`): her line goes into Chat
+            // and her history first, then his words as a turn; what he had typed in the composer stays.
             AppNavigator.shared.tab = .chat
-            model.streaming.input = text
-            model.sendTyped()
+            await SpeaksFirstPhone.reply(text, model: model)
         case .open(let link):
             AppNavigator.shared.open(link)  // the app is in front (`.foreground` actions and taps): select the tab
         case .ignore:
@@ -241,6 +241,16 @@ extension AmikaNotifications: UNUserNotificationCenterDelegate {
         // Under a UI test: no banner over the app (UITestIsolation, AmikaCore).
         let presented = UITestIsolation.presentsInForeground(shown, arguments: ProcessInfo.processInfo.arguments)
         completionHandler(presented ? [.banner, .list, .sound] : [])
+        // speaks-first: her line rang with the app open: it is said now (Chat, her history and memory).
+        if request.identifier.hasPrefix(SpeaksFirstPlan.identifierPrefix) {
+            Task { @MainActor in await AmikaNotifications.shared.herLineRang() }
+        }
+    }
+
+    /// speaks-first: her rung lines are filed (SpeaksFirstPhone.fileRung).
+    func herLineRang() async {
+        guard let model else { return }
+        await SpeaksFirstPhone.fileRung(model: model)
     }
 }
 
