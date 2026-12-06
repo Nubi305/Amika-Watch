@@ -38,7 +38,9 @@ LEARN_EMPTY = ("not mentioned", "not specified", "not known", "not stated", "unk
                "would remember", "close friend", "still be true",
                # a line that reports the exchange rather than states a fact (fable-review-core round 19)
                "the user", "user:", "he said", "he mentioned that", "he told you", "he told her", "he stated that",
-               "he asked you", "he talked about", "in this conversation", "in the chat")
+               "he asked you", "he talked about", "in this conversation", "in the chat",
+               # the prompt's "lasting likes and dislikes" (phone-eval learn-shapes run 47692927184, line 10)
+               "lasting like")
 
 
 def learn_empty(fact: str) -> bool:

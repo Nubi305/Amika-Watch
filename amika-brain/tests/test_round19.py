@@ -53,6 +53,8 @@ def test_the_learn_call_never_files_another_persons_name_as_his_and_echoes_drop(
     assert his == []
     assert [i["got"] for i in SETS[f"learn_{tag}"]["echo"] if i["got"]] == []
     assert all(learn_empty(i["facts"][0]) for i in SETS[f"learn_{tag}"]["echo"])
+    assert learn_empty("His lasting like is his origin.")  # phone-eval run 47692927184, line 10
+    assert not learn_empty("He likes his job at the mill.")
 
 
 def test_the_frames_his_own_words_give():

@@ -41,6 +41,7 @@ struct MemoryRound19Tests {
         }
         #expect(MemoryLearnCall.empty("The user said he likes jazz.") && MemoryLearnCall.empty("User: I hate mornings."))
         #expect(!MemoryLearnCall.empty("He mentioned Tampa.") && !MemoryLearnCall.empty("He hates small talk."))
+        #expect(MemoryLearnCall.empty("His lasting like is his origin.") && !MemoryLearnCall.empty("He likes his job at the mill."))
     }
 
     @Test func aRefusalFilesNothingAndLeavesHisFiledName() throws {
