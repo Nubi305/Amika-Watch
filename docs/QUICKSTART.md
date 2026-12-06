@@ -8,6 +8,10 @@ bash <(curl -fsSL https://raw.githubusercontent.com/Nubi305/Amika-Watch/claude/e
 WatchBridge). Amika's own setup on the iPhone counts as one of them. After that, nothing each week while WatchBridge
 keeps running.
 
+**If you may buy the paid Apple Developer account later:** moving to TestFlight then starts her memory on the iPhone
+over. The TestFlight app can't replace this one (another team signs it), and the app can't yet save her memory to
+a file and bring it back ([TestFlight day](TESTFLIGHT_DAY.md)).
+
 You need a Mac, your iPhone and its cable, your Apple Watch, and a free Apple ID. Nothing here has been tried on
 iOS 27 or watchOS 27 yet: every step is **not measured on iOS 27**.
 
@@ -95,30 +99,13 @@ real art replaces `AppIcon-1024.png` in each app's `Assets.xcassets/AppIcon.appi
   received a membership confirmation within 24 hours of your purchase, contact us."
 - **Her memory on the iPhone does not come along:** the TestFlight build is signed by your paid team, the free
   install by another one, and iOS refuses to put an app from one team over the other's (Apple's TN2319). Delete the
-  free install first; what Amika keeps on the iPhone goes with it. The app has no export or import of her iPhone
-  memory today. Not measured on a phone.
+  free install first; what Amika keeps on the iPhone goes with it. Not measured on a phone.
 
-**The ten-minute checklist, once the membership is confirmed** (the account holder does 1 to 4; nothing is ever sent
-in a message or put in a file):
-
-1. Enroll at developer.apple.com/programs/enroll with that Apple Account, and wait for Apple's confirmation.
-2. In App Store Connect > Users and Access > Integrations > App Store Connect API, request access once, then under
-   **Team Keys** generate a key with the **Admin** role; download its `.p8` file (Apple offers it only once) and note
-   its **Key ID** and the **Issuer ID**.
-3. In App Store Connect > Apps > **+** > **New App**, create the app record once, with the bundle ID
-   `<prefix>.amikawatch` (the latest agreement must be accepted first; the bundle ID can't change after the first
-   upload). If the bundle ID isn't offered, register it at developer.apple.com > Certificates, IDs & Profiles >
-   Identifiers first. Answer the export compliance question, which only the account holder can declare: "Does
-   Amika use encryption other than Apple's own (HTTPS and the system's)?" Apple calls the system's own encryption
-   "typically" exempt; the project sets no answer in the app for you.
-4. Note the paid team's **Team ID** (developer.apple.com > Membership), and in the repository's Settings > Secrets
-   and variables > Actions add the secrets `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8_BASE64` (the `.p8` as base64:
-   `base64 -i AuthKey_XXXX.p8 | pbcopy`) and `AMIKA_TEAM_ID`, and the variable `AMIKA_BUNDLE_PREFIX` (today's builds
-   use `com.amika26698`; whether a paid team can register the IDs a free team already used is not measured: if
-   Apple refuses, pick another prefix).
-5. Actions > **TestFlight** > Run workflow. Its first check says what is missing, if anything.
-6. When App Store Connect has processed the build, add yourself as an internal tester (you are an App Store Connect
-   user already); on the iPhone, install the **TestFlight** app and accept the invitation. The Watch app comes with it.
+**What to do the day the account exists:** [TESTFLIGHT_DAY.md](TESTFLIGHT_DAY.md), every click in a browser and on
+the iPhone, no Mac, with what the workflow prints when something is wrong. In short: accept the agreement, register a
+**new** bundle prefix (`com.amika26698` stays with the free install), make the app record and an Admin API key, put
+four secrets and one variable into the repository, run the TestFlight workflow, answer the export question, add
+yourself as a tester, then delete the free Amika and install from TestFlight.
 
 ## Optional: her bigger brain on your Mac
 
