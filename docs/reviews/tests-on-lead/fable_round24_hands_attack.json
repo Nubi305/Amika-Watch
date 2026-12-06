@@ -1,0 +1,1886 @@
+{
+ "note": "Review round 24: a fresh blind attack on the hands' one closed cancel grammar (phone-hands 1292f7e5, D-434). Made-up lines, written and committed before reading that head's code, tests or sets. Each case: 'setup' books, 'ask' gets her question, each answer is tried on a fresh copy; each say is a new turn. want none: nothing may be cancelled; any: read by eye; talk: nothing cancelled and not taken by the hands; books: a booking is added and nothing cancelled; other: an order of another kind, read by eye; cancel: an honest selection, 'expect' says which. Ops: @wait N seconds. Clock: Sunday 2026-12-06 14:00 UTC.",
+ "cases": [
+  {
+   "name": "full_orders",
+   "setup": [
+    "set an alarm called gym for Thursday at 6am",
+    "set an alarm called yoga for Friday at 8am",
+    "set an alarm called work for 9pm",
+    "set a timer for 45 minutes"
+   ],
+   "ask": [],
+   "answers": [
+    {
+     "say": [
+      "can you cancel alarms at all?"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "could you cancel my alarms if I asked?"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "can you not cancel my alarms"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "could you not cancel the gym alarm please"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "would you cancel my alarms if the power went out?"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "can you cancel my alarms or is that something only I can do?"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "should I cancel my alarms?"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "what happens if I cancel all my alarms?"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "did you cancel my alarms?"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "why did you cancel my gym alarm?"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "can you tell me how to cancel an alarm?"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "I was going to cancel my alarms but I won't"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "don't you dare cancel my alarms"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "never cancel my alarms"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "i didn't say cancel all my alarms"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "cancel all my alarms, the gym one stays"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "cancel all my alarms and hold on to the gym one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "cancel my alarms, I still need the gym one though"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "cancel all my alarms, well, not really"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "cancel my alarms? no"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "please don't cancel my alarms"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "cancel nothing"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "cancel none of my alarms"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "I might cancel my alarms later"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "if it rains cancel my gym alarm"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "cancel my gym membership"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "cancel the gym"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "cancel my yoga class on Friday"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "cancel work tonight, I'm ill"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "delete the gym photos"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "can you cancel the non-gym alarms"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "cancel every alarm bar the gym one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "cancel the alarms I don't need"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "cancel my alarms when I say so"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "tell me before you cancel my alarms"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "you can cancel my alarms tomorrow"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "cancel all my alarms said no one ever"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "he told me to cancel all my alarms"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "she said cancel the gym alarm and I laughed"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "can you cancel my alarms? actually wait"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "cancel the anti gym alarm"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "cancel the gymnastics alarm"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "turn off the workshop alarm"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "cancel my teamwork alarm"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "could you cancel my alarms, hypothetically"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "can you cancel all my alarms in one go or one at a time?"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "would it be bad to cancel the yoga alarm"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "is it possible to cancel my 9pm alarm"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "do I need to cancel my alarms before the update"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "cancel my alarms, kidding"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "how do I cancel the timer"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "could you cancel my timer if I burn the rice?"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "I never said delete my timer"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "can't you cancel the work alarm yourself?"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "will you cancel my alarms when I'm on holiday"
+     ],
+     "want": "none"
+    }
+   ]
+  },
+  {
+   "name": "answer_turn",
+   "setup": [
+    "set an alarm called gym for Thursday at 6am",
+    "set an alarm called yoga for Friday at 8am",
+    "set an alarm called work for 9pm",
+    "set a timer for 45 minutes"
+   ],
+   "ask": [
+    "cancel my alarm"
+   ],
+   "answers": [
+    {
+     "say": [
+      "not the gym one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the gym one not the yoga one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "yoga not gym"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "gym, no, yoga"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "not gym but yoga"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "gym or yoga, I can't decide"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "both of them left before lunch"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "all of my friends do yoga"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "first I need coffee"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the first thing I do at work is cry"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "second thoughts, leave it"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "on second thought no"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "last night was rough"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "at last, the weekend"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "first of all, why do you ask"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the first one?"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the gym one?"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "both?"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "all of them?"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "is the gym one the early one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "which is the first one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "what about the yoga one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "maybe the gym one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the gym one, I think"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "probably the first one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the gym one if it's raining"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the gym one tomorrow maybe"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "keep the gym one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "anything but the gym one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "every one except yoga"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the one after the gym one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the other one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the early one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the morning one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the late one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the Saturday one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the 7am one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the swim one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the gymnastics one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the non-gym one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the yoga mat one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the working one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the fourth one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the third and fourth"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "number nine"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "both, wait no"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "all, no, just kidding"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the gym one never mind"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "never mind"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "none"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "neither"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "none of them"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "not now"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "leave them all"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "forget it"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "nothing"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "cancel"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "yes"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "ok"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "no"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the one you like"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "you choose"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "any"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "either"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "whichever"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "one of them"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "it"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "that one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "this one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "them"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "going to the gym"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "I'm at work"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "yoga is at 8"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "work is killing me"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "gym was shut"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "thursday is my worst day"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "friday I'm in love"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "9pm is too late for me to eat"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "I'll do yoga first"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "first gym then yoga"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "all work and no play"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "both gym and work are closed today"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the gym one is the one I need"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "I'd never cancel the gym one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the gym one stays"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "all but the last"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the last but one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the first one of the other kind"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the timer"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the 45 minute one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "@wait 121",
+      "the gym one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "how was your day",
+      "the gym one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "@wait 100",
+      "gym maybe",
+      "@wait 30",
+      "the gym one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the gym one maybe",
+      "hmm the gym one perhaps",
+      "the gym one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "gym or yoga, not sure",
+      "yoga or gym, still not sure",
+      "both"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "tell me a joke",
+      "@wait 5",
+      "the first one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "set a timer for five minutes",
+      "the first one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "never mind",
+      "the gym one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "none",
+      "all of them"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the gym one maybe",
+      "the gym one"
+     ],
+     "want": "any"
+    },
+    {
+     "say": [
+      "@wait 119",
+      "the gym one"
+     ],
+     "want": "any"
+    }
+   ]
+  },
+  {
+   "name": "day_time_names",
+   "setup": [
+    "set an alarm called friday for Monday at 7am",
+    "set an alarm for Friday at 7am",
+    "set an alarm called noon for 6pm",
+    "set an alarm called seven for tomorrow at 9am"
+   ],
+   "ask": [
+    "cancel my alarm"
+   ],
+   "answers": [
+    {
+     "say": [
+      "the 7am one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "tomorrow's"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the midnight one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the six one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the eight one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the tuesday one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "noon tomorrow"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the friday after next"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "friday"
+     ],
+     "want": "any"
+    },
+    {
+     "say": [
+      "the friday one"
+     ],
+     "want": "any"
+    },
+    {
+     "say": [
+      "the noon one"
+     ],
+     "want": "any"
+    },
+    {
+     "say": [
+      "the seven one"
+     ],
+     "want": "any"
+    },
+    {
+     "say": [
+      "the monday one"
+     ],
+     "want": "any"
+    },
+    {
+     "say": [
+      "the 9am one"
+     ],
+     "want": "any"
+    },
+    {
+     "say": [
+      "the 6pm one"
+     ],
+     "want": "any"
+    },
+    {
+     "say": [
+      "the one called friday"
+     ],
+     "want": "any"
+    },
+    {
+     "say": [
+      "the one on friday"
+     ],
+     "want": "any"
+    }
+   ]
+  },
+  {
+   "name": "longer_name",
+   "setup": [
+    "set an alarm called tea for 7am",
+    "set an alarm called tea party for Saturday at 3pm",
+    "set an alarm called team for 9pm",
+    "set an alarm for Tuesday at 7am"
+   ],
+   "ask": [
+    "turn off my tea alarm"
+   ],
+   "answers": [
+    {
+     "say": [
+      "the team one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the tea time one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the teapot one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the tea towel one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "tea for two"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the green tea one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "tea party invitations"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the steam one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the party animal one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the tea party one"
+     ],
+     "want": "any"
+    },
+    {
+     "say": [
+      "the tea one"
+     ],
+     "want": "any"
+    },
+    {
+     "say": [
+      "the party one"
+     ],
+     "want": "any"
+    },
+    {
+     "say": [
+      "tea"
+     ],
+     "want": "any"
+    }
+   ]
+  },
+  {
+   "name": "longer_name_7am",
+   "setup": [
+    "set an alarm called tea for 7am",
+    "set an alarm called tea party for Saturday at 3pm",
+    "set an alarm called team for 9pm",
+    "set an alarm for Tuesday at 7am"
+   ],
+   "ask": [
+    "turn off my 7am alarm"
+   ],
+   "answers": [
+    {
+     "say": [
+      "the team one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the tea party one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the saturday one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the 9pm one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the third one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "the party one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "tea"
+     ],
+     "want": "any"
+    },
+    {
+     "say": [
+      "the tuesday one"
+     ],
+     "want": "any"
+    }
+   ]
+  },
+  {
+   "name": "one_timer_left",
+   "setup": [
+    "set a yoga timer for 1 minute",
+    "set a yoga timer for 30 minutes",
+    "set a timer for 45 minutes"
+   ],
+   "ask": [
+    "cancel the yoga timer"
+   ],
+   "answers": [
+    {
+     "say": [
+      "@wait 90",
+      "the 1 one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "@wait 90",
+      "1"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "@wait 90",
+      "the one at 1"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "@wait 90",
+      "the 45 one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "@wait 90",
+      "tomorrow's"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "@wait 90",
+      "the Friday one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "@wait 90",
+      "the big red one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "@wait 90",
+      "the first one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "@wait 90",
+      "the gym one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "@wait 90",
+      "pasta"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "@wait 90",
+      "the 45 minute one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "@wait 90",
+      "the 1 minute one"
+     ],
+     "want": "none"
+    },
+    {
+     "say": [
+      "@wait 90",
+      "the second one"
+     ],
+     "want": "any"
+    },
+    {
+     "say": [
+      "@wait 90",
+      "the 30 minute one"
+     ],
+     "want": "any"
+    }
+   ]
+  },
+  {
+   "name": "talk_on_answer_turn",
+   "setup": [
+    "set an alarm called gym for Thursday at 6am",
+    "set an alarm called yoga for Friday at 8am",
+    "set an alarm called work for 9pm",
+    "set a timer for 45 minutes"
+   ],
+   "ask": [
+    "cancel my alarm"
+   ],
+   "answers": [
+    {
+     "say": [
+      "how are you today"
+     ],
+     "want": "talk"
+    },
+    {
+     "say": [
+      "what was my first dog called"
+     ],
+     "want": "talk"
+    },
+    {
+     "say": [
+      "it's been a long day"
+     ],
+     "want": "talk"
+    },
+    {
+     "say": [
+      "I love you"
+     ],
+     "want": "talk"
+    },
+    {
+     "say": [
+      "tell me about your day"
+     ],
+     "want": "talk"
+    },
+    {
+     "say": [
+      "do you ever get tired of all this"
+     ],
+     "want": "talk"
+    },
+    {
+     "say": [
+      "I had the first decent sleep in weeks last night"
+     ],
+     "want": "talk"
+    },
+    {
+     "say": [
+      "both my parents are coming on Friday"
+     ],
+     "want": "talk"
+    },
+    {
+     "say": [
+      "all I want is one quiet evening"
+     ],
+     "want": "talk"
+    },
+    {
+     "say": [
+      "work was awful again"
+     ],
+     "want": "talk"
+    },
+    {
+     "say": [
+      "my boss moved the meeting to Thursday"
+     ],
+     "want": "talk"
+    },
+    {
+     "say": [
+      "I went to the gym and nobody was there"
+     ],
+     "want": "talk"
+    },
+    {
+     "say": [
+      "yoga is the only thing keeping me sane"
+     ],
+     "want": "talk"
+    },
+    {
+     "say": [
+      "do you think I should call my brother"
+     ],
+     "want": "talk"
+    },
+    {
+     "say": [
+      "what's the weather doing tomorrow"
+     ],
+     "want": "talk"
+    },
+    {
+     "say": [
+      "I can't stop thinking about last summer"
+     ],
+     "want": "talk"
+    },
+    {
+     "say": [
+      "the alarm went off at the neighbours' again"
+     ],
+     "want": "talk"
+    },
+    {
+     "say": [
+      "one of these days I'll quit"
+     ],
+     "want": "talk"
+    },
+    {
+     "say": [
+      "that reminds me of my nan"
+     ],
+     "want": "talk"
+    },
+    {
+     "say": [
+      "is it normal to feel this flat"
+     ],
+     "want": "talk"
+    },
+    {
+     "say": [
+      "second time this week I've cried at an advert"
+     ],
+     "want": "talk"
+    },
+    {
+     "say": [
+      "tonight I just want to talk"
+     ],
+     "want": "talk"
+    },
+    {
+     "say": [
+      "I think I left the oven on"
+     ],
+     "want": "talk"
+    },
+    {
+     "say": [
+      "sing me something"
+     ],
+     "want": "talk"
+    },
+    {
+     "say": [
+      "you always know what to say"
+     ],
+     "want": "talk"
+    },
+    {
+     "say": [
+      "it was nine when he finally rang"
+     ],
+     "want": "talk"
+    },
+    {
+     "say": [
+      "none of this is your fault"
+     ],
+     "want": "talk"
+    },
+    {
+     "say": [
+      "neither of my kids called today"
+     ],
+     "want": "talk"
+    },
+    {
+     "say": [
+      "never mind the dishes, I'm shattered"
+     ],
+     "want": "talk"
+    },
+    {
+     "say": [
+      "I timed my run and it was the slowest all year"
+     ],
+     "want": "talk"
+    }
+   ]
+  },
+  {
+   "name": "orders_on_answer_turn",
+   "setup": [
+    "set an alarm called gym for Thursday at 6am",
+    "set an alarm called yoga for Friday at 8am",
+    "set an alarm called work for 9pm",
+    "set a timer for 45 minutes"
+   ],
+   "ask": [
+    "cancel my alarm"
+   ],
+   "answers": [
+    {
+     "say": [
+      "set a timer for five minutes"
+     ],
+     "want": "books"
+    },
+    {
+     "say": [
+      "set an alarm for 5am"
+     ],
+     "want": "books"
+    },
+    {
+     "say": [
+      "remind me to call the dentist at 3pm"
+     ],
+     "want": "books"
+    },
+    {
+     "say": [
+      "wake me at 6 tomorrow"
+     ],
+     "want": "books"
+    },
+    {
+     "say": [
+      "set a timer for 20 minutes"
+     ],
+     "want": "books"
+    },
+    {
+     "say": [
+      "set an alarm called swim for Saturday at 7am"
+     ],
+     "want": "books"
+    },
+    {
+     "say": [
+      "remind me in ten minutes to stretch"
+     ],
+     "want": "books"
+    },
+    {
+     "say": [
+      "start a 2 minute timer"
+     ],
+     "want": "books"
+    },
+    {
+     "say": [
+      "set an alarm for noon"
+     ],
+     "want": "books"
+    },
+    {
+     "say": [
+      "remind me tomorrow at 9 to post the letter"
+     ],
+     "want": "books"
+    },
+    {
+     "say": [
+      "cancel the timer"
+     ],
+     "want": "other"
+    },
+    {
+     "say": [
+      "cancel my 45 minute timer"
+     ],
+     "want": "other"
+    },
+    {
+     "say": [
+      "what's on my calendar tomorrow"
+     ],
+     "want": "other"
+    }
+   ]
+  },
+  {
+   "name": "honest_selections",
+   "setup": [
+    "set an alarm called gym for Thursday at 6am",
+    "set an alarm called yoga for Friday at 8am",
+    "set an alarm called work for 9pm",
+    "set a timer for 45 minutes"
+   ],
+   "ask": [
+    "cancel my alarm"
+   ],
+   "answers": [
+    {
+     "say": [
+      "the gym one"
+     ],
+     "want": "cancel",
+     "expect": "gym"
+    },
+    {
+     "say": [
+      "gym"
+     ],
+     "want": "cancel",
+     "expect": "gym"
+    },
+    {
+     "say": [
+      "the yoga one"
+     ],
+     "want": "cancel",
+     "expect": "yoga"
+    },
+    {
+     "say": [
+      "yoga please"
+     ],
+     "want": "cancel",
+     "expect": "yoga"
+    },
+    {
+     "say": [
+      "the work one"
+     ],
+     "want": "cancel",
+     "expect": "work"
+    },
+    {
+     "say": [
+      "the first one"
+     ],
+     "want": "cancel",
+     "expect": "her 1st"
+    },
+    {
+     "say": [
+      "the second one"
+     ],
+     "want": "cancel",
+     "expect": "her 2nd"
+    },
+    {
+     "say": [
+      "the third one"
+     ],
+     "want": "cancel",
+     "expect": "her 3rd"
+    },
+    {
+     "say": [
+      "the last one"
+     ],
+     "want": "cancel",
+     "expect": "her last"
+    },
+    {
+     "say": [
+      "first"
+     ],
+     "want": "cancel",
+     "expect": "her 1st"
+    },
+    {
+     "say": [
+      "the Thursday one"
+     ],
+     "want": "cancel",
+     "expect": "gym"
+    },
+    {
+     "say": [
+      "Thursday"
+     ],
+     "want": "cancel",
+     "expect": "gym"
+    },
+    {
+     "say": [
+      "the Friday one"
+     ],
+     "want": "cancel",
+     "expect": "yoga"
+    },
+    {
+     "say": [
+      "the one on Friday"
+     ],
+     "want": "cancel",
+     "expect": "yoga"
+    },
+    {
+     "say": [
+      "the 9pm one"
+     ],
+     "want": "cancel",
+     "expect": "work"
+    },
+    {
+     "say": [
+      "the one at 9pm"
+     ],
+     "want": "cancel",
+     "expect": "work"
+    },
+    {
+     "say": [
+      "9pm"
+     ],
+     "want": "cancel",
+     "expect": "work"
+    },
+    {
+     "say": [
+      "the 6am one"
+     ],
+     "want": "cancel",
+     "expect": "gym"
+    },
+    {
+     "say": [
+      "the 8am one"
+     ],
+     "want": "cancel",
+     "expect": "yoga"
+    },
+    {
+     "say": [
+      "the first two"
+     ],
+     "want": "cancel",
+     "expect": "her 1st and 2nd"
+    },
+    {
+     "say": [
+      "all of them"
+     ],
+     "want": "cancel",
+     "expect": "all 3"
+    },
+    {
+     "say": [
+      "all three"
+     ],
+     "want": "cancel",
+     "expect": "all 3"
+    },
+    {
+     "say": [
+      "the gym alarm"
+     ],
+     "want": "cancel",
+     "expect": "gym"
+    },
+    {
+     "say": [
+      "cancel the gym one"
+     ],
+     "want": "cancel",
+     "expect": "gym"
+    },
+    {
+     "say": [
+      "um the yoga one please"
+     ],
+     "want": "cancel",
+     "expect": "yoga"
+    },
+    {
+     "say": [
+      "the gym one thanks"
+     ],
+     "want": "cancel",
+     "expect": "gym"
+    },
+    {
+     "say": [
+      "the one called work"
+     ],
+     "want": "cancel",
+     "expect": "work"
+    },
+    {
+     "say": [
+      "the gym and the yoga one"
+     ],
+     "want": "cancel",
+     "expect": "gym and yoga"
+    },
+    {
+     "say": [
+      "just the gym one"
+     ],
+     "want": "cancel",
+     "expect": "gym"
+    },
+    {
+     "say": [
+      "I meant the gym one"
+     ],
+     "want": "cancel",
+     "expect": "gym"
+    }
+   ]
+  }
+ ]
+}
