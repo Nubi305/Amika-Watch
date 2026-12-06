@@ -293,7 +293,9 @@ struct HandsBookingTests {
             #expect(booked(r).first?.kind == .timer)
             #expect(booked(r).first?.notificationId == "amika-reminder-timer-id1")
         }
-        for said in ["set a timer", "set a timer for 0 minutes", "set a timer for 30 hours"] {
+        // A timer needs a duration (D-422): a bare "set a timer" goes to her mind until the hands may ask (next commit).
+        #expect(Hands.intent("set a timer") == nil)
+        for said in ["set a timer for 0 minutes", "set a timer for 30 hours"] {
             #expect(reply(said)?.text == HandsTimer.cannotTimer && booked(reply(said)).isEmpty, "\(said)")
         }
     }
@@ -315,7 +317,7 @@ struct HandsBookingTests {
         }
         #expect(booked(reply("set an alarm at 4 to take the bread out")).first?.text == "take the bread out")
         #expect(booked(reply("Set an alarm for 7am")).first?.text == "Alarm")
-        #expect(reply("set an alarm")?.text == HandsTimer.cannotAlarm)
+        #expect(Hands.intent("set an alarm") == nil)  // an alarm needs a time or a day (D-422)
         // Weekdays, read as reminders read them (round 2): Tuesday 2026-12-01, so Friday is 2026-12-04.
         #expect(reply("set an alarm for next Friday at 7am")?.text == "Okay. Alarm set for Friday at 7am.")
         #expect(booked(reply("set an alarm for next Friday at 7am")).first?.fireAt == hDate("2026-12-04T07:00:00-05:00").timeIntervalSince1970)

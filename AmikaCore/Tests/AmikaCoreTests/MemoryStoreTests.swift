@@ -34,7 +34,7 @@ struct MemoryStoreTests {
     struct LearnVectors: Decodable {
         struct Prompt: Decodable { let user: String; let reply: String; let now: Double; let tz: String; let prompt: String
                                    let num_predict: Int; let json: Bool }
-        struct Parse: Decodable { let raw: String; let facts: [String] }
+        struct Parse: Decodable { let raw: String; let said: String; let facts: [String] }
         struct Empty: Decodable { struct Case: Decodable { let fact: String; let empty: Bool }
                                   let phrases: [String]; let cases: [Case] }
         let learn_tokens: Int
@@ -58,7 +58,8 @@ struct MemoryStoreTests {
             #expect(p.num_predict == MemoryLearnCall.maxTokens && p.json && MemoryLearnCall.format == "json")
         }
         for p in v.parses {
-            #expect(MemoryLearnCall.parse(p.raw) == p.facts, "parse of \(p.raw.prefix(60))")
+            // ollama.py `facts`: the parse, then each fact through about_him with his words (as BrainLearn and phone-turn)
+            #expect(MemoryLearnCall.his(MemoryLearnCall.parse(p.raw), said: p.said) == p.facts, "parse of \(p.raw.prefix(60))")
         }
         // ollama.py LEARN_EMPTY and learn_empty: the same phrases, and the same verdict on every made-up fact
         #expect(v.learn_empty.phrases == MemoryLearnCall.emptyPhrases)

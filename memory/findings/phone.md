@@ -269,3 +269,23 @@ The check keeps his flat from 11-03, "My flat is on the third floor", in all 8 l
 It catches all three model errors. "Bend" and "Portland" stay ("I grew up"). No question asks where he lives, so the effect on recall is not measured.
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-phone-48006 Own-words check on memory-long run 47609880337: bars met; q22 is answered with her own Kyoto
+The own-words check (d2c7eff8) ran on memory-long run 47609880337 (dbf15da1), compared with control 47585339026.
+
+Recall on q01–q20, as recalled/right/invented:
+- Python: 19/12/7 and 19/10/9 (control 19/12/7 and 19/9/10).
+- Swift: 18/12/7 and 18/12/7 (control 18/13/6 and 18/12/7). Swift s1's q11 is a judge flip on the same answer.
+
+On this run's LEARN RAW answers, the check dropped 13/13/11/11 facts, all false or empty, so 0 real facts were dropped. The false ones include cities Python made up (London, Bristol, Chicago) and "lives in Spokane"/"lives with Nora".
+
+Other bars:
+- Other people's facts kept as his: Python 1/1, Swift 2/2 (filter run: 2/1 and 2/2).
+- None of his own facts were moved to someone else.
+- No junk facts kept.
+
+q21 ("Which floor is my place on again?") was answered right on all 8 runs.
+
+q22 ("Which town did I grow up in?") failed on all 8 runs, learning on and off. Her recall block never gets "I grew up in Bend", and the mind answers "Kyoto", her own birthplace from persona.md: her backstory given to him as his. The fix is not mine; I reported it to the lead.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->

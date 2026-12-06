@@ -288,6 +288,9 @@ struct BonjourTests {
         #expect(BridgeDiscovery.state(found: [], elapsed: 0, failed: true, denied: true) == .denied)
         #expect(BridgeDiscovery.state(found: [b, a], elapsed: 9, failed: true, denied: true) == .found([a, b]))
         #expect(BridgeDiscovery.blockedHelp.contains("QR") && BridgeDiscovery.blockedHelp.contains("by hand"))
+        // One short text each, so none is taller than the screen at the largest size (probe run 47550242118).
+        #expect(BridgeDiscovery.blockedHelpParagraphs.allSatisfy { $0.count <= BridgeDiscovery.maxParagraph })
+        #expect(BridgeDiscovery.blockedHelp.contains("Local Network") && BridgeDiscovery.blockedHelp.contains("same Wi-Fi"))
     }
 
     // Review finding 1: a spoofed advertiser with a familiar name must not receive the saved key.
