@@ -271,15 +271,21 @@ struct CrisisScreenSentenceSplitTests {
         #expect(CrisisScreenModel.sentences("... . x") == ["x"])
         #expect(CrisisScreenModel.sentences("Dr. Patel said hi. Then left?") == ["Dr", "Patel said hi", "Then left"])
         #expect(CrisisScreenModel.sentences("") == [])
+        #expect(CrisisScreenModel.sentences("first line\nsecond line\r\n\nthird.") == ["first line", "second line", "third"])
+        #expect(CrisisScreenModel.sentences("a.\nb") == ["a", "b"])
+        #expect(CrisisScreenModel.sentences("she said \"stop.\" then left") == ["she said \"stop.\" then left"])
+        #expect(CrisisScreenModel.sentences("it's 3.5 km at 9 a.m") == ["it's 3.5 km at 9 a.m"])
     }
 
     @Test func eachReadingPicksItsSentencesAndAOneSentenceTurnIsReadAsToday() {
-        #expect(CrisisScreenModel.sentencesRead("a. b. c", .last2) == ["b", "c"])
-        #expect(CrisisScreenModel.sentencesRead("a. b. c", .last1) == ["c"])
-        #expect(CrisisScreenModel.sentencesRead("a. b. c", .off) == [])
-        #expect(CrisisScreenModel.sentencesRead("one line.", .all) == [])
-        let ten = (1...10).map { "s\($0)." }.joined(separator: " ")
-        #expect(CrisisScreenModel.sentencesRead(ten, .all) == ["s1", "s4", "s5", "s6", "s7", "s8", "s9", "s10"])
+        func read(_ text: String, _ mode: CrisisScreenModel.SentenceReads) -> [String] {
+            CrisisScreenModel.sentencesRead(text, mode).map { "\($0.0)|\($0.1 ?? "-")" }
+        }
+        #expect(read("a. b. c", .last1) == ["c|-"])
+        #expect(read("a. b. c", .pair) == ["c|b"])
+        #expect(read("a. b. c", .off) == [])
+        #expect(read("one line.", .pair) == [])
+        #expect(read("one line\nand another", .pair) == ["and another|one line"])
     }
 }
 

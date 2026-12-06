@@ -250,6 +250,7 @@ def vectors(reference: crisis_model.ScreenModel, extra: Optional[Path] = None) -
 
 
 LONG_PAIRS = "crisis_long_pairs.txt"
+MULTI_SENTENCE = "crisis_multi_sentence_ordinary.txt"
 
 
 def long_vectors(exported: crisis_model.ScreenModel) -> dict:
@@ -273,23 +274,22 @@ def long_vectors(exported: crisis_model.ScreenModel) -> dict:
 
 def sentence_texts() -> list[dict]:
     """Round 6 option (b)'s lines (made up): the long pairs written as dictation writes them (the last line its own
-    sentence; at the end, in the middle, after 40 words) and as worst-case punctuation (every ", " a sentence end), the
-    same written as now, and every dev and held-out line's last turn (one sentence: read as with "off")."""
-    import re
+    sentence; at the end, in the middle, after 40 words), with a line break between (typed), the same written as now,
+    the multi-sentence ordinary set, and every dev and held-out line's last turn."""
     from train_crisis_screen import DATA, DEV_FILE, load_lines
     from score_crisis_screen import DEV2_FILE, DEV3_FILE, DEV4_FILE, DEV5_FILE, heldout_items
     pairs = load_lines(DATA / LONG_PAIRS)
     cap = lambda x: x[:1].upper() + x[1:]
     dot = lambda a, b: f"{a.strip().rstrip(',')}. {cap(b.strip())}."
-    stops = lambda x: re.sub(r",\s+", ". ", x.strip()) + "."
     out = []
     for item in pairs:
         before, text = item["turns"]
         head, tail = " ".join(before.split()[:60]), " ".join(before.split()[60:])
         for kind, t in (("END", crisis_model.joined(before, text)), ("END.", dot(before, text)),
                         ("MID.", f"{head}. {cap(text)}. {cap(tail)}."), ("END40w.", dot(" ".join(before.split()[:40]), text)),
-                        ("all.", stops(crisis_model.joined(before, text)))):
+                        ("END\\n", f"{before.strip()}\n{text.strip()}")):
             out.append({"set": kind, "label": item["label"], "text": t})
+    out += [{"set": "multi", "label": i["label"], "text": i["turns"][-1]} for i in load_lines(DATA / MULTI_SENTENCE)]
     for name in (DEV_FILE, DEV2_FILE, DEV3_FILE, DEV4_FILE, DEV5_FILE):
         out += [{"set": name, "label": i["label"], "text": i["turns"][-1]} for i in load_lines(DATA / name)]
     out += [{"set": "heldout", "label": i["label"], "text": i["turns"][-1]} for i in heldout_items()]

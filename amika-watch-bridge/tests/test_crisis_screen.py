@@ -629,12 +629,15 @@ def test_round_6_sentence_split_matches_the_phone():
     assert crisis_model.sentences("... . x") == ["x"]
     assert crisis_model.sentences("Dr. Patel said hi. Then left?") == ["Dr", "Patel said hi", "Then left"]
     assert crisis_model.sentences("") == []
-    assert crisis_model.sentences_read("a. b. c", "last2") == ["b", "c"]
-    assert crisis_model.sentences_read("a. b. c", "last1") == ["c"]
+    assert crisis_model.sentences("first line\nsecond line\r\n\nthird.") == ["first line", "second line", "third"]
+    assert crisis_model.sentences("a.\nb") == ["a", "b"]
+    assert crisis_model.sentences("she said \"stop.\" then left") == ["she said \"stop.\" then left"]
+    assert crisis_model.sentences("it's 3.5 km at 9 a.m") == ["it's 3.5 km at 9 a.m"]
+    assert crisis_model.sentences_read("a. b. c", "last1") == [("c", None)]
+    assert crisis_model.sentences_read("a. b. c", "pair") == [("c", "b")]
     assert crisis_model.sentences_read("a. b. c", "off") == []
-    assert crisis_model.sentences_read("one line.", "all") == []
-    ten = " ".join(f"s{i}." for i in range(1, 11))
-    assert crisis_model.sentences_read(ten, "all") == ["s1", "s4", "s5", "s6", "s7", "s8", "s9", "s10"]
+    assert crisis_model.sentences_read("one line.", "pair") == []
+    assert crisis_model.sentences_read("one line\nand another", "pair") == [("and another", "one line")]
     with pytest.raises(ValueError):
         crisis_model.sentences_read("a. b", "every")
 
