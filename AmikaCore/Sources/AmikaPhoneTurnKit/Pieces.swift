@@ -79,9 +79,13 @@ public struct TurnResult: Sendable {
     public var raw: String
     public var prompt: [Message]
     public var stats: [String: JSON]
+    /// The app's route for the turn (RouteMirror): nil for a turn that has none (a note of hers, the stub turn), read
+    /// as her mind's.
+    public var routed: RoutedTurn?
     public init(segments: [(text: String, tone: String)] = [], error: String = "", raw: String = "", prompt: [Message] = [],
-                stats: [String: JSON] = [:]) {
+                stats: [String: JSON] = [:], routed: RoutedTurn? = nil) {
         self.segments = segments; self.error = error; self.raw = raw; self.prompt = prompt; self.stats = stats
+        self.routed = routed
     }
 }
 
