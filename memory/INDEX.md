@@ -38,7 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
   - R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
   - R-013 Use the Opus model; Fable 5.2 is also available, to review work or for anything else it's needed for
-- `decisions.md`: 448 decisions
+- `decisions.md`: 449 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -487,6 +487,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-429 A hands round that cancels or deletes gets its blind round before the lead merges it
   - D-430 Home at accessibility text sizes: Talk and Look stay first; the Setup card need not be within 1.5 screens
   - D-431 A word rule takes a class by a closed positive list, never an open class minus an exclusion list
+  - D-432 Crisis screen reads the last sentence with the one before (pair), default on in both ports
 - `findings/apps.md`: 35 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
