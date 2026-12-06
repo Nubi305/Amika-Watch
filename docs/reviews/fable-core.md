@@ -901,3 +901,83 @@ reading only.
 
 Not checked: the Compile's outcome; anything on a device or simulator; the other commits in 94973fd..100d715 (the
 can't-do note, MacNeed B2, the merges).
+
+## Round 14: the lead at 672cb778, and parity-guard's b330410
+
+Read on the lead's tree at 672cb778 (`MemoryStore.swift` against `amika-brain/amika_brain/memory.py`), tests run on
+Linux (Swift 6.2). Failing tests: `docs/reviews/tests-on-lead/FableRound14Tests.swift` (4 failures at 672cb778) and
+`docs/reviews/tests-on-parity-guard/FableRound14PlaceTests.swift` (5 failures at b330410).
+
+### The lead's questions on "Forget that" with restore (012311c) and the take-back fix (904ca1e)
+
+| Question | Answer |
+| --- | --- |
+| Can a restore bring back a fact Delete All removed? | No. `deleteAll` (MemoryStore.swift:1398) removes the file and the caches; a restore reads `fact_history` of the same file only. |
+| Can a restore bring back something forgotten earlier? | Not through `unlearnChange` itself: it takes one history row of the same key whose `replaced_at` is the forgotten fact's time, and `forgetKey` leaves no history. **Yes through the take-back record: 14-1.** |
+| Does a forget leave the old value readable in `fact_history` or the take-back rows? | `fact_history`: no (checked by `ForgetThatTests` and my probes). Take-back rows: **yes in one branch, 14-1.** |
+| Is anything of the forgotten words left in the fact index or FTS? | The index is fed by TEMP triggers on `facts` (:158-164), so the forget's raw deletes and updates reach it. The Swift store has no FTS table. `saidCache`, `meaningCache` and `bareCache` keep the forgotten text as a key in process memory until 20,000 or 40,000 entries or Delete All; nothing reads it back out. Not a finding. |
+| Can the trigger fix drop a real second write? | No. `WHERE NOT EXISTS` keeps the first state before the write per key, which is the one a take-back must restore; the second write still lands in `facts`. History rows are recorded by their own id, so both go at a take-back. `TakeBackTwiceInOneWriteTests` passes. |
+
+### 14-1 (medium): a forgotten job comes back when the newer job's turn is taken back
+
+`MemoryStore.swift:964-968` (`unlearnChange`, the branch where something newer replaced the forgotten job): only the
+history rows with the forgotten text go. The take-back record of the newer job's turn still holds the forgotten job
+as that turn's state before (`takeback`, tbl `facts`, key `work`).
+
+Failure: he said the new job at Halden yesterday, "I work at Quill Press." a minute ago, then "Forget that." with
+words the screen flags after the turn was kept. `BrainLearn.swift:182,188` takes back the flagged turn and the turn
+before. Her memory then holds `He works at Halden now (a new job).` as a fact. Test:
+`aForgottenJobAndALaterTakeBack` (2 cases). Python has no take-back, so this is the Swift port's alone. The reach is
+narrow (forget in a turn flagged after its keep, the newer job in the turn before, inside the pair window).
+
+### 14-2 (medium, both ports): the new job said twice, then forgotten, leaves him with no job
+
+`MemoryStore.swift:972` and `memory.py:1073`: the restore looks for `replaced_at = when`, where `when` is the fact's
+time. Saying the new job again moves the fact's time; the old job's history row keeps the first time.
+
+Failure: "I work at Harbor Books. My boss there is Priya.", then the new job at Halden, then "I'm starting at Halden
+next Monday." again, then "Forget that.". Result: no `work` fact, `Priya is his old boss.` stays, the old job sits in
+history only. Test: `theNewJobSaidTwiceThenForgotten`; the same result from memory.py run directly.
+
+### 14-3 (low): a sentence about another event is deleted with the forgotten thread
+
+`MemoryStore.swift:897-900` (`movesIt`): a change word plus two shared topic words. "Actually my brother's
+appointment with the dentist went fine." goes when the thread "I have a dentist appointment on Friday morning." is
+forgotten. It errs toward forgetting. Test: `wordsAboutAnotherEventStay`.
+
+### 14-4 (medium, both ports), parity-guard b330410: a name that holds "and" or "on the" is cut
+
+`MemoryRules.placeEnd` and `memory.py _PLACE`: "and" and "on the" end the capture, case-insensitively.
+
+| Said | Filed at b330410 | Filed before |
+| --- | --- | --- |
+| I've moved to Brighton and Hove. | He lives in Brighton (he moved there). | Brighton and Hove |
+| I moved to Stow on the Wold last week. | He lives in Stow (he moved there). | (ran on into "last week") |
+| I live in Trinidad and Tobago. | He said he lives in or comes from Trinidad. | Trinidad and Tobago |
+| I'm starting at Marks and Spencer next Monday. | He works at Marks now (a new job). | Marks and Spencer |
+| I'm starting at Bed Bath and Beyond in two weeks. | He works at Bed Bath now (a new job). | Bed Bath and Beyond |
+
+Test: `FableRound14PlaceTests.wholeName` (5 cases). The commit's own case (Leeds) holds, and the pattern text is the
+same in both ports (compared as strings). One way through: "and" and "on the" end the capture only when the next
+word starts lower-case.
+
+Also from b330410, not a test: a fact filed under the old capture ("He lives in Leeds last week and ... (he moved
+there).") no longer matches the text `forgetThread` derives from the same sentence, so "Forget that" leaves that
+older fact in place on a phone that learned it before the change.
+
+### Item 2: the cherry-pick (1f5294e4)
+
+Holds: the picked tree is the one I read. Against phone-turn 100d715: `TurnVerdicts.swift`, `PrivateFiles.swift`,
+`StreamingRelay.swift`, `BrainLearn.swift` identical; `CrisisScreen.swift` one comment line; `WatchViewModel.swift`,
+`PhoneServices.swift`, `PhoneModel.swift` differ by easy-setup work and the can't-do note's lines only. The fix
+lines are there (`replies.allows`, `connectivity.isCurrent`, `wipeReplies`, `stopForDeleteAll`, `began`, `forward`).
+On the lead's tree 180 tests pass in `FableRound|ForgetThat|TakeBack|CrisisScreen|WatchReplyFence|LateChunk|TurnVerdict|Seam|DeleteAll`
+(my four round 14 tests aside). `forgetAfterAMove` (11-2's judge) passes: 11-2 holds.
+
+### Not checked
+
+- AmikaPhone and AmikaWatch are read, not built or run (no Xcode here).
+- `BrainLearner` was not driven end to end for 14-1; the test calls the store's `takeBack` in the order
+  `BrainLearn.swift` does.
+- The "mind" source of take-back with a forget between.
+- b330410's re-recorded `brain.json` and the eval replay were not re-run.
