@@ -434,3 +434,11 @@ def test_round_2c_her_echo_of_his_time_goes_with_her_acceptance_and_stays_withou
     assert "12 minutes" not in said("pasta needs 12 minutes", "12 minutes. Got it.")
     assert said("dinner is at 7 tonight", "7 tonight. Sounds lovely!") == "7 tonight. Sounds lovely!"
     assert said("It is 3 pm. Tell him the time.", "Three o'clock.") == "Three o'clock."
+
+
+def test_her_echo_held_to_the_end_of_her_turn_is_still_said_with_nothing_fired(start, clients):
+    """finish() can give back her own held echo with fired false (round 2c): a call site that says finish()'s text only
+    when it fired would drop her words. brain.py says it whenever it is non-empty (BrainTurn.swift: DeedTurnWiringTests)."""
+    brain, url, _store = start(StubMind('[casual_happy]"12 minutes."'))
+    events = say(clients(url), "pasta needs 12 minutes", "t1")
+    assert spoken_words(events) == ["12 minutes."] and brain.deed_fired == 0
