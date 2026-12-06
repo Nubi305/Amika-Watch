@@ -685,3 +685,8 @@ Compile 47636348162 on e7f221ee: all three builds succeeded; probe 5 of 6 (both 
 Batch 4 (phone-turn ed429352, hands round 6, the Device day report fields): all three builds succeeded; both DeviceDayUITests, EasySetup default path and Later-on-Lite, Onboarding's fresh install and PhoneHandsUITests' reminder passed. MEASURE DeviceDay pocket.screen.timed=1 p95_ms=209.2 late=0 (CI simulator, one Talk; a real phone not measured). The lead's IPA 47643477307 on cc021874 was cancelled because of hands 18-a (D-429). Batch 5 pushed at e7bc8d97 (full26 exit 0, 2233 Swift tests).
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-ci-118 Compile 47645876730 on f820d8de: green, probe 6 of 6; every steady audit still on the first attempt
+Lead batch 5 at f820d8de. The six named tests passed: EasySetup short Setup card at the largest size (100.9 s) and the default path to Home, Onboarding fresh install with every step audited, Home dark with the camera window, Settings groups in dark, AuditEvidence Home span. 40 AUDIT-STEADY lines: every audit was still after attempt 1 with 0 failures (onboarding 11 steps, home-dark, home-dark-look-window, Settings bridge/hourly/voice/mind/privacy/appearance). AUDIT-HOME-SPAN at accessibilityXXXL: ready notice to Hide 1057 pt, Home 3252 pt, screen 874 pt, notice 249 pt tall. CI simulator only; a real phone: not measured.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
