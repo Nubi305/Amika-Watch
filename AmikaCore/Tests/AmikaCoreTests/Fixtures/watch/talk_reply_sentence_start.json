@@ -1,0 +1,3 @@
+{"type": "talk_reply", "protocol_version": 1, "id": "turn-7", "session_id": "s-1", "text_chunk": "", "text_is_final": false,
+ "audio_chunk": "AAABAAIAAwA=", "audio_chunk_index": 3, "audio_total_chunks": -1, "audio_is_final": false,
+ "avatar_state": "casual_smile", "fallback": false, "error": "", "timestamp": 1764950398, "sentence_words": 6}

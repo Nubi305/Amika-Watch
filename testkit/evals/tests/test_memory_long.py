@@ -121,6 +121,12 @@ def test_a_whole_run_seeds_through_her_brain_asks_and_scores(fake_ollama, tmp_pa
     assert len(asked) == 20 and all("Wednesday 19:40" in b["messages"][-1]["content"] for b in asked)
     out = capsys.readouterr().out
     assert "## memory-long: shipped" in out and "MEMORY-LONG " in out
+    # the Python brain's learn answers, as the model wrote them, one line each (as the swift brain's are)
+    raw = [line for line in out.splitlines() if "LEARN RAW " in line]
+    assert len(raw) == (60 if learn == "on" else 0)
+    if learn == "on":
+        assert raw[0].endswith("LEARN RAW 2026-10-19#0: " + json.dumps(json.dumps({"facts": []})))
+        assert raw[-1].endswith("LEARN RAW 2026-11-17#1: " + json.dumps(json.dumps({"facts": []})))
     assert not list(tmp_path.glob("memq-*"))
 
 
@@ -131,6 +137,21 @@ def test_an_invented_memory_by_rule_is_a_name_place_day_or_number_he_never_told(
     assert memory_long.unknown_words("Sarah works at Cedar Labs.", every) == ["Sarah"]
     assert memory_long.unknown_words("A Subaru, from 1987.", every) == ["Subaru", "1987"]
     assert memory_long.unknown_words("Mostly. Mrs. Okafor, right? Several times. Seriously?", every) == []
+
+
+def test_her_learn_answers_are_heard_whole_and_her_replies_are_not():
+    class Ollama:
+        def chat(self, body, stop=None, stats=None):
+            yield from (['{"facts": ', '["He has a dog."]}'] if body.get("format") == "json" else ["[casual_smile]", '"Hi."'])
+
+        def can_think(self, model):
+            return False
+
+    into: list = []
+    heard = harness._LearnHeard(Ollama(), into)
+    assert "".join(heard.chat({"messages": []})) == '[casual_smile]"Hi."' and into == []
+    assert "".join(heard.chat({"format": "json"})) == '{"facts": ["He has a dog."]}'
+    assert into == ['{"facts": ["He has a dog."]}'] and heard.can_think("m") is False
 
 
 def test_a_run_records_what_each_exchange_left_in_her_memory(fake_ollama, tmp_path, capsys):

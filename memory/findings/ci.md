@@ -647,3 +647,8 @@ swift-testing runs tests in parallel on a few cooperative threads; long synchron
 Why: Swift coverage runs 47597904829 and 47601670118 failed on waits of 60 s and 30 s
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-ci-17700 After a merge that changes MindGovernor, an incremental AmikaCore build crashes swift test (signal 11); a clean .build p
+On claude/v15-phone-turn at 23a5b37 (merge of phone-mind's MindGovernor ticket API) and 17133f9, every full AmikaCore `swift test` on the incremental .build crashed with signal 11: check_all (check12) and 4 more full runs, 5 of 5. All three backtraces read: "Bad pointer dereference", a jump to a non-code address from MindGovernor.reply(_:onToken:) (MindGovernor.swift:135) or reply(_:ticket:onToken:) :183, called from BrainMindModel.stream and AmikaPhoneTurnKit GovernorModel.learnCall. After `rm -rf .build` in AmikaCore (543 MB), 2 of 2 full runs passed (1846 tests, 69.8 s and 68.0 s, Linux 4 cores). Cause, inferred and not proven: objects built against the old MindGovernor layout were linked with the new one. After merging a branch that changes a public type's members, clear AmikaCore's .build before check_all. Also seen in that run: swift-testing on Linux resumes @MainActor code on the cooperative pool (a main-actor resume after a 0.05 s GCD timer took 3.95 s with the pool held), so wall-clock bounds in @MainActor tests fail under a full run.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

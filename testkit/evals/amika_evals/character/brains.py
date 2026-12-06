@@ -558,6 +558,7 @@ _OUT = sys.stdout
 
 def main(argv: list[str]) -> int:
     global _OUT
+    harness.in_utc()  # a python brain behind the pipe: the same days as the harness that started it
     if argv[:1] != ["serve"]:
         print("usage: python -m amika_evals.character.brains serve", file=sys.stderr)
         return 2

@@ -30,6 +30,8 @@ RELAUNCH_ANSWERED = 5
 TALKS_FOR_BATTERY = 60
 BATTERY_PER_60_TALKS = 5.0
 PEAK_FOOTPRINT_MB = 4608.0
+# A Talk waits this long for the crisis screen's verdict before her reply goes on (phone-turn's replyWait).
+SCREEN_WAIT_MS = 2000.0
 # The learn call in its own context may cost at most this much more peak memory in the scripted run (phone-mind).
 LEARN_CONTEXT_PEAK_RATIO = 1.05
 
@@ -102,6 +104,27 @@ def fmt(v: float | None, unit: str = "") -> str:
     return f"{v:.0f}{unit}" if abs(v) >= 10 else f"{v:.1f}{unit}"
 
 
+def screen_on_talks(values: dict[str, str]) -> str:
+    """The crisis screen on real Watch Talks (phone-turn's PhonePocket.screened): p95 and the verdicts that came after
+    the wait. Not measured when no Talk was timed."""
+    timed = count(values, "pocket.screen.timed")
+    if not timed:
+        return "not measured"
+    return (f"p95 {fmt(number(values, 'pocket.screen.p95_ms'), ' ms')}, max {fmt(number(values, 'pocket.screen.max_ms'), ' ms')}, "
+            f"late {count(values, 'pocket.screen.late') or 0} of {timed} (after the {SCREEN_WAIT_MS / 1000:.0f} s wait)")
+
+
+def screen_on_script(values: dict[str, str]) -> str:
+    """The crisis screen on the scripted turns: p95 and how many took longer than a Talk's wait."""
+    turns = count(values, "script.turns") or 0
+    times = [v for i in range(1, turns + 1) if (v := number(values, f"script.t{i}.screen_ms")) is not None]
+    if not times:
+        return "not measured"
+    late = sum(t > SCREEN_WAIT_MS for t in times)
+    return (f"p95 {fmt(number(values, 'script.screen_p95_ms'), ' ms')}, "
+            f"late {late} of {len(times)} (over the {SCREEN_WAIT_MS / 1000:.0f} s wait)")
+
+
 def bars(values: dict[str, str]) -> list[Bar]:
     out: list[Bar] = []
     sim = values.get("where") != "phone"
@@ -131,7 +154,8 @@ def bars(values: dict[str, str]) -> list[Bar]:
     run = number(values, "script.first_sound_median_ms")
     out.append(Bar("B7-run", "First sound, scripted turns (in front, unlocked)",
                    NOT_MEASURED if run is None else (PASS if run <= FIRST_SOUND_UNLOCKED_MS else FAIL),
-                   f"median {fmt(run, ' ms')} from the line to her first sentence's audio (bar {FIRST_SOUND_UNLOCKED_MS:.0f} ms)"))
+                   f"median {fmt(run, ' ms')} from the line to her first sentence's audio (bar {FIRST_SOUND_UNLOCKED_MS:.0f} ms); "
+                   f"crisis screen: {screen_on_script(values)}"))
 
     for key, bar_id, name, limit in [
         ("pocket.first_voice_unlocked_median_ms", "B7-unlocked", "First sound, Watch Talk, phone unlocked", FIRST_SOUND_UNLOCKED_MS),
@@ -139,7 +163,8 @@ def bars(values: dict[str, str]) -> list[Bar]:
     ]:
         v = number(values, key)
         out.append(Bar(bar_id, name, NOT_MEASURED if v is None else (PASS if v <= limit else FAIL),
-                       f"median {fmt(v, ' ms')} from the last word to her first voice chunk (bar {limit:.0f} ms)"))
+                       f"median {fmt(v, ' ms')} from the last word to her first voice chunk (bar {limit:.0f} ms); "
+                       f"crisis screen on Talks: {screen_on_talks(values)}"))
 
     # B8: at least 19 of 20 Watch Talks answered with the app not in front, 5 of them after an eviction.
     bg = count(values, "pocket.background_talks")
@@ -235,8 +260,7 @@ def facts(values: dict[str, str]) -> dict[str, str]:
         "metal_turns": f"{metal}/{turns}" + (f", {unknown} unknown" if unknown else ""),
         "script_failures": values.get("script.failures", "-"),
         "pocket_hours": values.get("pocket.hours", "-"),
-        "screen_on_talks": (f"p95 {values.get('pocket.screen.p95_ms', '-')} ms, max {values.get('pocket.screen.max_ms', '-')} ms, "
-                            f"late {values.get('pocket.screen.late', '-')} of {values.get('pocket.screen.timed', '-')}"),
+        "screen_on_talks": screen_on_talks(values),
     }
 
 

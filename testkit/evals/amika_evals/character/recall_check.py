@@ -44,8 +44,10 @@ async def run_case(case: dict, work: Path) -> dict:
     from amika_brain.persona import Persona
 
     home = Path(tempfile.mkdtemp(prefix="rc-", dir=work))
-    store = MemoryStore(home / "memory.sqlite3")
-    now = datetime.fromisoformat(harness.DEFAULT_NOW)
+    now = datetime.fromisoformat(case.get("now") or harness.DEFAULT_NOW)
+    # her memory's clock is the case's (harness.run_case does the same): on the real time, what she recalls of a dated
+    # event changed with the day the check ran
+    store = MemoryStore(home / "memory.sqlite3", clock=now.timestamp)
     harness.seed_memory(store, case, now)
     brain = AmikaBrain(ClaimingMind(case["turns"][-1]), store, Persona(user_name=harness.USER_NAME, city=harness.CITY),
                        testing=True, learn=False)
@@ -88,6 +90,7 @@ async def run(cases: list[dict]) -> list[dict]:
 
 
 def main(argv=None) -> int:
+    harness.in_utc()
     parser = argparse.ArgumentParser(prog="python -m amika_evals.character.recall_check")
     parser.add_argument("--cases", default=str(CASES))
     args = parser.parse_args(argv)
