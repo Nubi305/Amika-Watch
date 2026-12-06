@@ -38,7 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
   - R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
   - R-013 Use the Opus model; Fable 5.2 is also available, to review work or for anything else it's needed for
-- `decisions.md`: 438 decisions
+- `decisions.md`: 440 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -477,6 +477,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-97200 Her mind's download card and the helpline country each get a screen of their own in Settings
   - D-97201 DT XXXL: Settings' key text is its first row, so its audit runs unscrolled; the last row is checked whole without an aud
   - D-424 The learned intent head is closed: no variant meets the gate; the rules stay precision-first and her mind takes the rest
+  - D-1500 Easy setup: first-run order is mind, permissions, Watch, Mac (optional); mail only on the Mac's path
+  - D-1501 Easy setup wire: SetupWire outside WCMessage, status in the application context under 'setup', hello with an 8 s round t
 - `findings/apps.md`: 35 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign

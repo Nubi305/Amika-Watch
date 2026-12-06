@@ -74,10 +74,56 @@ final class PhoneConnectivityManager: NSObject {
         WCSession.default.transferUserInfo(WCMessage.digestPush(push).dictionary())
     }
 
-    /// Spec 22.2 / D-14: settings go with updateApplicationContext (latest wins).
+    /// Spec 22.2 / D-14: settings go with updateApplicationContext (latest wins). The context is one dictionary:
+    /// the setup stage rides in it under `setup` (AmikaCore SetupWire.context), kept when settings change.
     func pushSettings(_ sync: SettingsSync) {
         guard WCSession.default.activationState == .activated else { return }
-        try? WCSession.default.updateApplicationContext(WCMessage.settings(sync).dictionary())
+        let previous = WCSession.default.applicationContext
+        // One line, so check_guards' wc_channels sees the settings go by updateApplicationContext (22.1-e).
+        try? WCSession.default.updateApplicationContext(SetupWire.context(previous: previous, settings: WCMessage.settings(sync).dictionary(), setup: nil))
+    }
+
+    /// Easy setup: the Watch's one status line (SetupStage), in the application context beside the settings.
+    /// False when there was no Watch app to send it to (the caller sends it again later).
+    @discardableResult
+    func pushSetup(_ wire: SetupWire) -> Bool {
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated, WCSession.default.isPaired,
+              WCSession.default.isWatchAppInstalled else { return false }
+        let previous = WCSession.default.applicationContext
+        // fable-review-app N4: a throw is not sent, so the stage is not recorded as sent (review E3).
+        do {
+            try WCSession.default.updateApplicationContext(SetupWire.context(previous: previous, settings: nil, setup: wire))
+        } catch {
+            return false
+        }
+        return true
+    }
+
+    /// Easy setup's hello: sendMessage with a reply handler, so "connected" means the Watch app answered (a round
+    /// trip). Not reachable: WatchConnectivity calls the error handler at once.
+    func sendSetupHello(_ wire: SetupWire, answered: @escaping @MainActor @Sendable (String) -> Void,
+                        failed: @escaping @MainActor @Sendable () -> Void) {
+        let session = WCSession.default
+        guard session.activationState == .activated else {
+            failed()
+            return
+        }
+        session.sendMessage(wire.dictionary(), replyHandler: Self.setupHelloReply(answered),
+                            errorHandler: AmikaLog.sendFailed("setup_hello", then: Self.setupHelloError(failed)))
+    }
+
+    /// Built outside the main actor: WatchConnectivity calls these on its own queue (a closure written inside a
+    /// main-actor method would be main-actor isolated and trap there).
+    nonisolated private static func setupHelloReply(_ answered: @escaping @MainActor @Sendable (String) -> Void)
+        -> @Sendable ([String: Any]) -> Void {
+        { reply in
+            guard case .helloAck(let id, _)? = SetupWire(dictionary: reply) else { return }
+            Task { @MainActor in answered(id) }
+        }
+    }
+
+    nonisolated private static func setupHelloError(_ failed: @escaping @MainActor @Sendable () -> Void) -> @Sendable (Error) -> Void {
+        { _ in Task { @MainActor in failed() } }
     }
 
     /// Replies that must arrive even if the Watch is away.

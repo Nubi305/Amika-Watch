@@ -173,8 +173,12 @@ final class PhoneModel {
         liteAvailability = lite.availability
         bridgeSettings.health(reachable: bridgeUp)
         pushSettings()
-        connectivity.sendOrQueue(.bridgeStatus(BridgeStatus(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970,
-                                                            bridgeConnected: bridgeUp, openAmikaConnected: brainUp)))
+        // Easy setup (review E1): with no Mac paired there is no Bridge to report, so the Watch is never told
+        // "Bridge offline - Check Mac is on" on the iPhone-only path.
+        if !apiKey.isEmpty {
+            connectivity.sendOrQueue(.bridgeStatus(BridgeStatus(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970,
+                                                                bridgeConnected: bridgeUp, openAmikaConnected: brainUp)))
+        }
         await flushIdeas()  // Quick Ideas that waited for the Bridge
     }
 
@@ -322,6 +326,10 @@ final class PhoneModel {
         let stamp = Date().timeIntervalSince1970
         guard settings.manualLook else {
             return LookAnswer(id: id, description: "Look is off in Settings", timestamp: stamp, photoTaken: false, error: "look_off")
+        }
+        // Easy setup: her mind with no Mac paired; looking needs the Mac, so no photo is taken and she says so.
+        guard PhoneWiring.uiTestBridge != nil || BridgePairing.isPaired(saved: UserDefaults.standard.string(forKey: "amika.bridgeURL"), apiKey: apiKey) else {
+            return LookAnswer(id: id, description: LookWithMe.needsMac, timestamp: stamp, photoTaken: false, error: "no_mac")
         }
         do {
             let photo = try await camera.takePhoto(camera: side)
@@ -1067,7 +1075,9 @@ extension PhoneModel {
     /// Spec 16.2, AmikaCore DemoMode: no key yet, or the Bridge can't be reached and there is no real digest.
     var isDemoMode: Bool {
         let reachable: Bool? = bridgeStatus == "Not checked" ? nil : bridgeStatus.hasPrefix("Connected")
-        return DemoMode.shouldUse(bridgeConfigured: !apiKey.isEmpty, bridgeReachable: reachable, hasRealDigest: digest != nil)
+        return DemoMode.shouldUse(skippedSetup: PhoneOnboarding.shared.skippedSetup,  // review E1: only after Skip
+                                  bridgeConfigured: !apiKey.isEmpty, bridgeReachable: reachable, hasRealDigest: digest != nil,
+                                  mindChosen: PhoneSetup.shared.mind.chosen)  // easy setup: her mind chosen is live
     }
 
     /// Demo Mode's "say hi" in Chat: a mock exchange from AmikaCore's Demo data. Returns her line (spoken by the view).
