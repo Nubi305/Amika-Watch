@@ -10,6 +10,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 - F-install-1601 The apps have no asset catalog and no app icon: TestFlight's first upload would be refused (finding, install, 2026-12-06)
 - F-install-1600 WatchBridge 0.1.8 takes no file on its command line and has no URL scheme; its release files are pinned by our own downl (finding, install, 2026-12-06)
+- F-install-04 install-amika.sh and WatchBridge's pinned files checked on a real macOS runner: both green (run 47597902918) (finding, install, 2026-12-06)
 - F-ci-112 The eval harness ran her memory on the real clock: brain_turns.json fell behind at midnight UTC and held-out memory case (finding, ci, 2026-12-06)
 - F-ci-111 Element-less audit issues: probe 47582191431 shows a crossing text is not sufficient, and necessary is unshown (finding, ci, 2026-12-06)
 - F-build-107 pyLower at 21 sites cost recall about a fifth; a fast path took most of it back; the debug speed tripwire now takes the (finding, build, 2026-12-06)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-61 The auto-mode classifier refused a workflow dispatch and a compile-request push from this session (finding, tools, 2026-12-05)
 - F-tools-60 A check's exit code read through a pipe is tail's, not the check's (finding, tools, 2026-12-05)
 - F-tools-59 A foreground until-wait past 600 s is moved to the background (again) (finding, tools, 2026-12-05)
-- F-tools-58 A foreground until-wait with a 600 s timeout is moved to the background again (repeat of F-tools-50) (finding, tools, 2026-12-05)
 
 ## Every entry
 
@@ -874,9 +874,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-general-04 Run 47514814572: first CI run of the iPhone Settings groups failed in three jobs
   - F-general-05 A foreground until-loop wait with a 600 s timeout is moved to the background (again)
   - F-general-1400 day_care cut "Did you eat yet?" on weekend nights; fixed: everyday care words (eat, sleep, rest, drink) are not shared d
-- `findings/install.md`: 2 findings
+- `findings/install.md`: 3 findings
   - F-install-1600 WatchBridge 0.1.8 takes no file on its command line and has no URL scheme; its release files are pinned by our own downl
   - F-install-1601 The apps have no asset catalog and no app icon: TestFlight's first upload would be refused
+  - F-install-04 install-amika.sh and WatchBridge's pinned files checked on a real macOS runner: both green (run 47597902918)
 - `findings/install-and-setup.md`: 5 findings
   - F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
   - F-installer-01 Bridge needs Python 3.12+, not 3.11

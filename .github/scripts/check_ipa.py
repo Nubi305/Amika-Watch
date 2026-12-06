@@ -12,6 +12,7 @@ It fails (exit 1, one line per problem) unless the .ipa has:
 - bundle IDs that nest: the Watch app's and every extension's ID start with their parent app's ID and a dot, and the
   Watch app's WKCompanionAppBundleIdentifier is the iPhone app's ID (otherwise iOS will not pair them);
 - no unfilled build variable such as $(PRODUCT_BUNDLE_IDENTIFIER) in any of those Info.plists;
+- a real bundle prefix: not Config/Base.xcconfig's placeholder (com.yourname), which a build made without one keeps;
 - an app icon in the iPhone app and in the Watch app: the asset catalog's compiler writes CFBundleIconName (or
   CFBundleIcons / CFBundleIconFiles) into the built Info.plist only when the app has one (project.yml
   ASSETCATALOG_COMPILER_APPICON_NAME, Assets.xcassets/AppIcon.appiconset); which key a real watchOS build writes is
@@ -81,6 +82,8 @@ def check_bundle(archive: zipfile.ZipFile, names: set[str], bundle: str, what: s
 
 
 ICON_KEYS = ("CFBundleIconName", "CFBundleIcons", "CFBundleIconFiles")
+# Config/Base.xcconfig's placeholder prefix: a build that still has it was made without a bundle prefix.
+PLACEHOLDER_PREFIX = "com.yourname."
 
 
 def check_icon(info: dict, bundle: str, what: str, problems: list[str]) -> None:
@@ -194,6 +197,10 @@ def check_ipa(path: str, manifest: dict | None = None, limit: int = LIMIT_BYTES)
             check_models(archive, app, manifest, problems)
         info = check_bundle(archive, names, app, "iPhone app", problems)
         phone_id = str(info.get("CFBundleIdentifier") or "") if info is not None else None
+        if phone_id and phone_id.startswith(PLACEHOLDER_PREFIX):
+            problems.append(f"iPhone app: bundle ID {phone_id!r} still has the placeholder prefix "
+                            f"({PLACEHOLDER_PREFIX[:-1]}): build it with a bundle prefix (ipa.yml bundle_prefix), or the "
+                            "iPhone takes it for a different app than the one installed")
         if info is not None:
             check_icon(info, app, "iPhone app", problems)
             packed, unpacked = sizes(archive, app, exclude=f"{app}/Watch")

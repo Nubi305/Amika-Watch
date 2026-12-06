@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       bundle_prefix:
-        description: "Bundle ID prefix, e.g. com.yourname (empty: the repository variable AMIKA_BUNDLE_PREFIX, else Config/Base.xcconfig's)"
+        description: "Bundle ID prefix, e.g. com.yourname (empty: the repository variable AMIKA_BUNDLE_PREFIX, else the free builds' com.amika26698)"
         required: false
         default: ""
       xcode:
@@ -31,7 +31,10 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 60
     env:
-      PREFIX: ${{ inputs.bundle_prefix || vars.AMIKA_BUNDLE_PREFIX || '' }}
+      # No input and no repository variable: the free builds' own prefix (D-402: random, nothing personal), never
+      # Config/Base.xcconfig's placeholder. A build with the placeholder is a different app to the iPhone than the
+      # one already installed, and install-amika.sh takes the newest green run (IPA run 47597983703 was one).
+      PREFIX: ${{ inputs.bundle_prefix || vars.AMIKA_BUNDLE_PREFIX || 'com.amika26698' }}
     steps:
       - uses: actions/checkout@v4
       - name: Toolchain

@@ -330,7 +330,13 @@ fetch_in_browser() {
     show "$page"
     found="" waited=0
     while [ "$waited" -lt "$WAIT_SECONDS" ]; do
-        found=$(downloads | grep -Fxv -f "$before" | head -n 1 || true)
+        # Nothing there before (the usual first time): every file is new. An empty pattern file is not asked of
+        # grep, whose answer to it differs between versions.
+        if [ -s "$before" ]; then
+            found=$(downloads | grep -Fxv -f "$before" | head -n 1 || true)
+        else
+            found=$(downloads | head -n 1 || true)
+        fi
         if [ -n "$found" ]; then
             # Still being written (or unzipped)? Take it once its size holds for one poll.
             size1=$(wc -c < "$found" | tr -d ' ')
