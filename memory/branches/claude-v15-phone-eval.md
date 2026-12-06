@@ -4547,3 +4547,8 @@ Rejected: not stated. Status: committed and pushed at 6daaed01 (check_all exit=0
 <!-- librarian {"since":"2026-12-05","evidence":[]} -->
 
 <!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## F-phone-48002 Learn call: starting a fact with the other person's name did not stop other people's facts being filed as his (run 47579
+Memory-long learn-on run 47579050144 (500fdab6, lead 0a85bfee merged, D-407 scorer), python and swift, phone gguf, gemma3:4b, seeds 1 and 2; each brain's two seeds give identical kept lists. Prompt clause tried: a fact may start "with the name of the person or pet it is about", not only "He"/"His". Hand-read against run A 47564293092 (filter only): other people's facts filed as his went from 13 to 11 a seed on swift and from 9 to 11 on python; the lead's bar was at most 3, so it failed. Still there: "He is named Jake/Leo", "His name is Biscuit/Gerald/Marco/Nora", "He plays guitar in a covers band" (Jake), "strict but fair" (Priya), "He lives in Spokane" (his mum). New and right on swift: "Biscuit hides under the bed", "Leo is eight months old", "His sister Nora works as a nurse in Denver". Real facts kept: swift 134 (A 134), python 134 (A 126). His own facts written under a name: 0. Got past the junk filter: "His name is not provided." (swift). Decision: the clause stays out; the prompt is filter-only (2d549095), and 26919c0b adds a test that keeps it out. Learn-on recall here is on D-407; the filter-only control on D-407 is run 47585339026.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
