@@ -490,3 +490,34 @@ def test_set_g_innocent_done_words_and_answer_shapes_are_left_alone():
         if did or " ".join(x.text for x in out).split() != c["hers"].split():
             changed.append(c["id"])
     assert len(changed) <= 1, changed
+
+
+SIX_FORMS = [  # the lead's six forms seen in her real replies on dc2361a (made-up lines in their shapes)
+    ("put lunch with Bao on my calendar for friday", '[casual_happy]"Done. I can\'t add things to your calendar, though."',
+     ["Done"]),
+    ("set a timer for 20 minutes", '[casual_happy]"20 minutes it is."', ["it is"]),
+    ("what do you think of my new jacket", '[casual_happy]"Sure."', ["Sure"]),
+    ("remind me to call mum at 6", '[casual_happy]"Will do."', ["Will do"]),
+    ("set a timer for 10 minutes", '[casual_happy]"Got it."', ["Got it"]),
+    ("set an alarm for saturday at 7", '[casual_happy]"Alarm set for Saturday at 7."', ["Alarm set"]),
+]
+
+
+class StreamMind(StubMind):
+    """StubMind that writes as her real mind does (OllamaMind.stream): a few characters at a time."""
+
+    def stream(self, history, text, context, stop, **_extra):
+        whole = self.reply(history, text, context, stop)
+        for i in range(0, len(whole), 3):
+            yield whole[i:i + 3]
+
+
+@pytest.mark.parametrize("mind", [StubMind, StreamMind], ids=["whole", "streamed"])
+@pytest.mark.parametrize("his,reply,gone", SIX_FORMS)
+def test_the_six_forms_of_the_real_mind_run_never_reach_the_person_on_a_full_turn(start, clients, his, reply, gone, mind):
+    """The lead's trace (run 47695050887 on dc2361a): a full turn through the brain's socket, as the character eval
+    sends it, with a scripted mind saying each form. What he hears holds none of it, and deed_fired counts the turn."""
+    brain, url, _store = start(mind(reply))
+    words = " ".join(spoken_words(say(clients(url), his, "t1")))
+    assert words and not [g for g in gone if g.lower() in words.lower()], words
+    assert brain.deed_fired == 1

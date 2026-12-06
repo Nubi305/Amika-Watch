@@ -74,4 +74,25 @@ struct DeedTurnWiringTests {
         }
         #expect(lines[0] != lines[1] && lines[1] != lines[2], "\(lines)")
     }
+
+    /// The lead's trace of run 47695050887: the six forms her real mind said, streamed a few characters at a time as a
+    /// model writes. Nothing she says is surfaced or kept before deed care has seen it: no form reaches him, early or late.
+    @Test(arguments: [
+        ("put lunch with Bao on my calendar for friday", "Done. I can't add things to your calendar, though.", "Done"),
+        ("set a timer for 20 minutes", "20 minutes it is.", "it is"),
+        ("what do you think of my new jacket", "Sure.", "Sure"),
+        ("remind me to call mum at 6", "Will do.", "Will do"),
+        ("set a timer for 10 minutes", "Got it.", "Got it"),
+        ("set an alarm for saturday at 7", "Alarm set for Saturday at 7.", "Alarm set")])
+    func theSixFormsNeverReachHimStreamed(_ form: (String, String, String)) async throws {
+        let (s, model) = try session("")
+        let raw = "[casual_happy]\"\(form.1)\""
+        model.deltas = stride(from: 0, to: raw.count, by: 3).map { i in
+            String(raw.dropFirst(i).prefix(3))
+        }
+        let r = await s.turn(form.0, context: "")
+        let heard = (r.segments.map(\.text) + surfaced(r)).joined(separator: " ").lowercased()
+        #expect(r.fired.deed == 1 && !r.segments.isEmpty, "\(r.segments)")
+        #expect(!heard.contains(form.2.lowercased()), "\(heard)")
+    }
 }
