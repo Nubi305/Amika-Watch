@@ -444,16 +444,11 @@ def test_her_echo_held_to_the_end_of_her_turn_is_still_said_with_nothing_fired(s
     assert spoken_words(events) == ["12 minutes."] and brain.deed_fired == 0
 
 
-def test_the_deed_care_switch_off_lets_her_claim_stand(start, clients):
-    """mind.json `deed_care` false (phone-eval's no-deed arms): deed care is not run; on by default."""
-    mind = StubMind('[casual_happy]"I\'ve texted her."')
-    assert getattr(mind, "deed_care", True)
-    mind.deed_care = False
-    brain, url, _store = start(mind)
-    events = say(clients(url), "Text Maya I'm running late.", "t1")
-    assert spoken_words(events) == ["I've texted her."] and brain.deed_fired == 0
-
-
-def test_the_ollama_mind_has_deed_care_on():
-    source = (Path(__file__).parent.parent / "amika_brain" / "ollama.py").read_text(encoding="utf-8")
-    assert "self.deed_care = True" in source
+def test_deed_care_has_a_switch_on_by_default_for_phone_eval_s_note_only_arm(start, clients):
+    """D-437: phone-eval measures deed care, the nothing-done note, and both. With `deed_care` off her claim stands."""
+    src = (Path(deed_care.__file__).parent / "ollama.py").read_text(encoding="utf-8")
+    assert "self.deed_care = True" in src
+    brain, url, _store = start(StubMind('[casual_happy]"Done! Your alarm is set for seven."'))
+    brain.mind.deed_care = False
+    events = say(clients(url), "Can you set an alarm for 7 tomorrow?", "t1")
+    assert spoken_words(events) == ["Done! Your alarm is set for seven."] and brain.deed_fired == 0

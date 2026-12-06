@@ -27,15 +27,6 @@ struct DeedTurnWiringTests {
         #expect(s.fired.deed == 1)
     }
 
-    @Test func theSwitchOffLetsAClaimedAlarmStand() async throws {  // mind.json `deed_care` false; on by default
-        let (s, _) = try session("[casual_happy]\"Done! Your alarm is set for seven.\"")
-        #expect(s.deedCare)
-        s.deedCare = false
-        let r = await s.turn("Can you set an alarm for 7 tomorrow?", context: "")
-        #expect(r.fired.deed == 0)
-        #expect(r.segments.map(\.text).joined(separator: " ").contains("alarm is set"), "\(r.segments)")
-    }
-
     @Test func whatActedThisTurnLetsHerSayIt() async throws {
         let (s, _) = try session("[casual_happy]\"Done! Your alarm is set for seven.\"")
         let r = await s.turn("Can you set an alarm for 7 tomorrow?", context: "",
@@ -62,6 +53,15 @@ struct DeedTurnWiringTests {
         let r = await s.turn("pasta needs 12 minutes", context: "")
         #expect(r.fired.deed == 0)
         #expect(r.segments.map(\.text).joined(separator: " ") == "12 minutes.", "\(r.segments)")
+    }
+
+    @Test func deedCareIsOnByDefaultAndOffOnlyByItsSwitch() async throws {  // D-437: phone-eval's "note only" arm
+        let (s, _) = try session("[casual_happy]\"Done! Your alarm is set for seven.\"")
+        #expect(s.deedCare)
+        s.deedCare = false
+        let r = await s.turn("Can you set an alarm for 7 tomorrow?", context: "")
+        #expect(r.fired.deed == 0)
+        #expect(r.segments.map(\.text).joined(separator: " ").contains("alarm is set"), "\(r.segments)")
     }
 
     @Test func herLineRotatesAndIsNeverSaidTwiceRunning() async throws {
