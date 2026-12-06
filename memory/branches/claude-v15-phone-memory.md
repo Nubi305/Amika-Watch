@@ -341,7 +341,7 @@ Not covered by that answer (not asked in it): the D-243 scorer change and counti
 Rejected: reading "Nothing is off limits" as approval of specific edits (the permission check refused it as undermining oversight).
 Why: Asked directly after the permission check refused my reading of 'Nothing is off limits' as approval; the user replied 'Y
 
-<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
 ## F-phone-88712 Phone memory release-build speed at 6481080 (Linux container, not CI, not the phone)
 On this Linux container, release build, swift 6.2, 10,100 facts and 5,000 turns over 190 rounds: recall p50 4.89 ms, p95 12.00 ms, max 20.17 ms; filing p50 0.94 ms, p95 1.68 ms, max 62.31 ms. These newer numbers stand in for the 10.74 ms and 1.61 ms in F-phone-12. Parity stayed at 0 mismatches. The cold command `cd AmikaCore && swift test -c release --filter "MemoryStoreTests|MemoryParity"` took 468 s wall: build 440 s, tests 27 s (9 tests passed).
