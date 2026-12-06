@@ -146,7 +146,16 @@ public enum HandsReminder {
 
     static var allPatternsCompile: Bool { patterns.allSatisfy(HandsPattern.compiles) }
 
-    public static func asks(_ text: String) -> Bool { intent.matches(text) }
+    /// Who does the verb (D-421), as bridge/reminders.py `asks_for_reminder`: "remind me" asks for a reminder only in
+    /// a clause that opens as an order or a question to her. "I wish someone would remind me why I keep trying",
+    /// "remind me why I bother" and "don't remind me of him" are talk. Judged with the Bridge on one set
+    /// (Fixtures/hands_talk_sets.json).
+    public static func asks(_ text: String) -> Bool {
+        let flat = text.replacingOccurrences(of: "\u{2019}", with: "'")
+        return Hands.clauses(flat).contains {
+            Hands.opensAsRequest.matches($0) && intent.matches($0) && !Hands.notReminded.matches($0) && !Hands.figure.matches($0)
+        }
+    }
 
     static func number(_ word: String) -> Double? {
         let w = word.lowercased()

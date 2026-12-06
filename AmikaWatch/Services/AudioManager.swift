@@ -149,6 +149,7 @@ final class VoicePlayer: NSObject {
         speech.stopSpeaking(at: .immediate)
         speakTurn += 1
         scheduled = 0
+        framesAtPause = 0
         finishedScheduling = false
         VoiceMouth.shared.stop()  // alive (D-27): her mouth closes with her voice
     }
@@ -217,9 +218,27 @@ final class VoicePlayer: NSObject {
 
     // Voice at :00 follow-up (spec 16.4-e): AirPods lost mid-reply pause her until the user picks the Watch speaker.
     var isSpeaking: Bool { node.isPlaying || speech.isSpeaking }
+    /// The system voice is reading her text (no voice of hers came).
+    var readsText: Bool { speech.isSpeaking }
+    /// Samples of her voice the node has played since it started (round 10, WatchHeardWords); while a route change
+    /// holds her paused (AirPods lost mid-reply), what had played when she paused (fable-review-app round 6: a Stop
+    /// then counted 0 and a partly heard turn was forgotten); 0 when nothing played. Read before `stop()`/`reset()`: stopping the node loses it. The node's clock also runs while it waits
+    /// for a late chunk, so this may count a little ahead (not measured on a Watch).
+    /// Int64 (AVAudioFramePosition): `Int` is 32 bits on the Watch (arm64_32), and a Double past it would trap.
+    var playedFrames: Int64 {
+        guard node.isPlaying else { return framesAtPause }
+        guard let nodeTime = node.lastRenderTime, let playerTime = node.playerTime(forNodeTime: nodeTime),
+              playerTime.sampleRate > 0 else { return 0 }
+        let frames = Double(playerTime.sampleTime) / playerTime.sampleRate * Double(AudioFormat.replySampleRate)
+        guard frames.isFinite, frames > 0 else { return 0 }
+        return frames >= Double(Int64.max / 2) ? Int64.max / 2 : Int64(frames)
+    }
+
+    /// What had played when a route change paused her (`playedFrames` while paused); reset with the turn.
+    private var framesAtPause: Int64 = 0
 
     func pauseForRoute() {
-        if node.isPlaying { node.pause() }
+        if node.isPlaying { framesAtPause = playedFrames; node.pause() }
         if speech.isSpeaking { speech.pauseSpeaking(at: .word) }
     }
 

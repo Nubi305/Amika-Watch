@@ -30,6 +30,10 @@ public struct ReplyVoiceQueue: Sendable {
     /// A chunk of her voice came for this reply.
     public private(set) var hasAudio = false
     private var playedAny = false
+    /// Round 10: the `sentence_words` that came on each chunk, by index, until it is handed to the player.
+    private var marks: [Int: Int] = [:]
+    /// Her voice handed to the player, with where its sentences begin, for `heard_words` at a Stop.
+    public private(set) var heard = WatchHeardWords()
     private let bytesPerSecond: Int
 
     public init(bytesPerSecond: Int = AudioFormat.replyBytesPerSecond) {
@@ -39,8 +43,11 @@ public struct ReplyVoiceQueue: Sendable {
     public var isFinished: Bool { buffer.isFinished }
 
     /// A chunk of her voice arrived (`talk_reply`). `total`: the message's `audio_total_chunks` (-1 or 0 = unknown).
-    public mutating func receive(index: Int, data: Data, isFinal: Bool, total: Int, at now: TimeInterval) {
+    /// `sentenceWords`: its `sentence_words` (round 10), on the chunk that begins one of her sentences.
+    public mutating func receive(index: Int, data: Data, isFinal: Bool, sentenceWords: Int? = nil, total: Int,
+                                 at now: TimeInterval) {
         hasAudio = true
+        if let sentenceWords, index >= buffer.next { marks[index] = sentenceWords }
         buffer.add(index: index, data: data, isFinal: isFinal, total: total, at: now)
     }
 
@@ -49,7 +56,16 @@ public struct ReplyVoiceQueue: Sendable {
     public mutating func drain(at now: TimeInterval) -> Step {
         var step = Step()
         let wasFinished = buffer.isFinished
+        let from = buffer.next
+        let skippedBefore = buffer.skipped.count
         step.play = buffer.takePlayable(at: now, playsUntil: playsUntil, bytesPerSecond: bytesPerSecond)
+        // The chunks handed over, by index: from where the buffer stood to where it stands now, less those it skipped.
+        let skippedNow = Set(buffer.skipped.dropFirst(skippedBefore))
+        let indices = (from..<max(from, buffer.next)).filter { !skippedNow.contains($0) }
+        for (i, chunk) in step.play.enumerated() {
+            let index = i < indices.count ? indices[i] : nil
+            heard.played(chunk, sentenceWords: index.flatMap { marks.removeValue(forKey: $0) })
+        }
         if !step.play.isEmpty {
             playsUntil = max(playsUntil, now) + Double(step.play.reduce(0) { $0 + $1.count }) / Double(bytesPerSecond)
             step.isFirstVoice = !playedAny

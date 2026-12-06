@@ -4,7 +4,9 @@ measured here. The macOS job runs --check and a dry run against a fake server (c
 import hashlib
 import http.server
 import os
+import plistlib
 import re
+import sys
 import shutil
 import subprocess
 import threading
@@ -27,9 +29,9 @@ def fake(bin_dir, name, body):
     path.chmod(0o755)
 
 
-def make_ipa(path, watch=True, widgets=True, complication=True):
+def make_ipa(path, watch=True, widgets=True, complication=True, bundle_id="com.example.amikawatch"):
     with zipfile.ZipFile(path, "w") as z:
-        z.writestr("Payload/Amika.app/Info.plist", "<plist/>")
+        z.writestr("Payload/Amika.app/Info.plist", plistlib.dumps({"CFBundleIdentifier": bundle_id}, fmt=plistlib.FMT_BINARY))
         if widgets:
             z.writestr("Payload/Amika.app/PlugIns/AmikaWidgets.appex/Info.plist", "<plist/>")
         if watch:
@@ -90,6 +92,13 @@ case "$1 $2" in
   "api repos/Nubi305/Amika-Watch/actions/runs/"*) run=$(echo "$2" | sed 's|.*/runs/\\([0-9]*\\)/.*|\\1|'); cat "{state}/alive_$run" 2>/dev/null || true ;;
   "run download") while [ $# -gt 0 ]; do [ "$1" = -D ] && d="$2"; shift; done; mkdir -p "$d"; cp "{state}/gh_ipa" "$d/Amika-unsigned.ipa" ;;
 esac''')
+    # PlistBuddy stands in as plistlib: `PlistBuddy -c "Print :Key" file`.
+    buddy = bin_dir / "PlistBuddy"
+    buddy.write_text(f"#!{sys.executable}\nimport plistlib, sys\n"
+                     "key = sys.argv[2].split(':', 1)[1]\n"
+                     "try:\n    print(plistlib.load(open(sys.argv[3], 'rb'))[key])\n"
+                     "except Exception:\n    sys.exit(1)\n")
+    buddy.chmod(0o755)
     home = tmp_path / "home"
     (home / "Downloads").mkdir(parents=True)
     apps = tmp_path / "Applications"
@@ -97,13 +106,14 @@ esac''')
     env = {**os.environ, "HOME": str(home), "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
            "AMIKA_TEST_BASE": f"http://127.0.0.1:{server.server_port}", "AMIKA_TEST_OS": "Darwin",
            "AMIKA_TEST_APPLICATIONS": str(apps), "AMIKA_TEST_WB_SHA": hashlib.sha256(DMG).hexdigest(),
-           "AMIKA_TEST_WAIT": "6", "TMPDIR": str(tmp_path)}
+           "AMIKA_TEST_WAIT": "600", "TMPDIR": str(tmp_path), "AMIKA_TEST_PLISTBUDDY": str(buddy)}
     yield {"env": env, "log": log, "state": state, "home": home, "apps": apps, "web": web, "tmp": tmp_path}
     server.shutdown()
 
 
 def run(mac, *args, stdin=""):
-    return subprocess.run(["bash", str(SCRIPT), *args], env=mac["env"], input=stdin, capture_output=True, text=True, timeout=60)
+    return subprocess.run(["bash", str(SCRIPT), *args], env=mac["env"], input=stdin, capture_output=True, text=True,
+                          timeout=660)
 
 
 def tree(path):
@@ -185,9 +195,9 @@ def test_an_account_that_cannot_write_applications_stops_before_the_download(mac
 def test_help_works_from_the_pasted_line_too(mac):
     from_file = run(mac, "--help")
     pasted = subprocess.run(["bash", "-c", f'bash <(cat "{SCRIPT}") --help'], env=mac["env"], capture_output=True,
-                            text=True, timeout=30)
+                            text=True, timeout=600)
     piped = subprocess.run(["bash", "-s", "--", "--help"], input=SCRIPT.read_text(), env=mac["env"],
-                           capture_output=True, text=True, timeout=30)
+                           capture_output=True, text=True, timeout=600)
     for r in (from_file, pasted, piped):
         assert r.returncode == 0 and "--check" in r.stdout and "--mac-brain-only" in r.stdout, r.stderr
 
@@ -338,8 +348,14 @@ def test_else_the_browser_and_the_zip_in_downloads(mac):
     assert "open http://127.0.0.1" in calls(mac) and "actions/workflows/ipa.yml" in calls(mac)
 
 
+# Waits for something that comes are bounded at 600 s and end when it comes (F-ci-113). Only a test of nothing coming
+# shortens the wait, since that test waits it out whole.
+NOTHING_COMES = "4"
+
+
 def test_the_browser_wait_ends_with_a_plain_line(mac):
     installed(mac)
+    mac["env"]["AMIKA_TEST_WAIT"] = NOTHING_COMES
     r = run(mac)
     assert r.returncode == 1 and "No new Amika-unsigned-ipa.zip or Amika-unsigned.ipa arrived in Downloads" in r.stderr
 
@@ -382,6 +398,7 @@ def test_the_browser_takes_the_first_new_download_in_any_of_its_forms(mac, name,
 
 def test_an_old_download_alone_is_not_taken(mac):
     installed(mac)
+    mac["env"]["AMIKA_TEST_WAIT"] = NOTHING_COMES
     shutil.copy(make_ipa(mac["tmp"] / "a.ipa"), mac["home"] / "Downloads/Amika-unsigned.ipa")
     r = run(mac)
     assert r.returncode == 1 and "No new" in r.stderr
@@ -487,7 +504,7 @@ def test_mac_brain_runs_setup_mac_from_the_clone(mac, tmp_path):
     (clone / "setup-mac.sh").write_text(f'#!/bin/sh\necho "setup-mac ran in $PWD" >> "{mac["log"]}"\necho "Pairing code: 123456"\n')
     (clone / "setup-mac.sh").chmod(0o755)
     r = subprocess.run(["bash", str(clone / "install-amika.sh"), "--ipa", str(make_ipa(tmp_path / "a.ipa")), "--mac-brain"],
-                       env=mac["env"], capture_output=True, text=True, timeout=60)
+                       env=mac["env"], capture_output=True, text=True, timeout=600)
     assert r.returncode == 0, r.stderr
     assert f"setup-mac ran in {clone}" in calls(mac)
     assert r.stdout.rstrip().splitlines()[-1] == "Pairing code: 123456"
@@ -500,7 +517,7 @@ def test_mac_brain_only_skips_watchbridge_and_the_app(mac, tmp_path):
     (clone / "setup-mac.sh").write_text('#!/bin/sh\necho "Pairing code: 654321"\n')
     (clone / "setup-mac.sh").chmod(0o755)
     r = subprocess.run(["bash", str(clone / "install-amika.sh"), "--mac-brain-only"], env=mac["env"],
-                       capture_output=True, text=True, timeout=60)
+                       capture_output=True, text=True, timeout=600)
     assert r.returncode == 0, r.stderr
     assert r.stdout.strip().splitlines()[-1] == "Pairing code: 654321"
     assert "WatchBridge" not in r.stdout and tree(mac["apps"]) == [] and calls(mac) == ""
@@ -577,3 +594,66 @@ def test_the_macos_check_script_runs_the_macs_own_bash_and_passes_shellcheck():
     assert text.count('/bin/bash "$S"') >= 5 and "hdiutil create" in text
     if shutil.which("shellcheck"):
         assert subprocess.run(["shellcheck", "-s", "bash", str(check)]).returncode == 0
+
+
+# --- the bundle prefix ----------------------------------------------------------------------------------------------
+
+def test_the_bundle_id_is_read_and_shown(mac):
+    installed(mac)
+    r = run(mac, "--ipa", str(make_ipa(mac["tmp"] / "a.ipa", bundle_id="com.amika26698.amikawatch")))
+    assert r.returncode == 0, r.stderr
+    assert "(bundle ID com.amika26698.amikawatch)." in r.stdout
+
+
+def placeholder_refused(r):
+    return r.returncode == 1 and r.stderr.strip() == (
+        "This build has the placeholder bundle ID com.yourname.amikawatch (it was built without a bundle prefix), "
+        "so it can't install. Use a newer build, or ask for one.")
+
+
+def test_a_placeholder_build_given_with_ipa_is_refused(mac):
+    installed(mac)
+    r = run(mac, "--ipa", str(make_ipa(mac["tmp"] / "a.ipa", bundle_id="com.yourname.amikawatch")))
+    assert placeholder_refused(r), r.stderr
+    assert "open " not in calls(mac) and not (mac["home"] / "Library/Application Support/Amika/last-install").exists()
+
+
+def test_a_placeholder_build_from_gh_or_the_browser_is_refused(mac):
+    installed(mac)
+    (mac["state"] / "gh_ok").write_text("")
+    (mac["state"] / "gh_runs").write_text("300\n")
+    (mac["state"] / "alive_300").write_text("9\n")
+    make_ipa(mac["state"] / "gh_ipa", bundle_id="com.yourname.amikawatch")
+    assert placeholder_refused(run(mac))
+    (mac["state"] / "gh_ok").unlink()
+    browser_drops(mac, "Amika-unsigned.ipa", make_ipa(mac["tmp"] / "b.ipa", bundle_id="com.yourname.amikawatch").read_bytes())
+    assert placeholder_refused(run(mac))
+
+
+def test_an_unreadable_bundle_id_is_not_a_refusal(mac):
+    installed(mac)
+    ipa = mac["tmp"] / "a.ipa"
+    make_ipa(ipa)
+    files = {n: zipfile.ZipFile(ipa).read(n) for n in zipfile.ZipFile(ipa).namelist()}
+    files["Payload/Amika.app/Info.plist"] = b"<plist/>"
+    with zipfile.ZipFile(ipa, "w") as z:
+        for n, d in files.items():
+            z.writestr(n, d)
+    r = run(mac, "--ipa", str(ipa))
+    assert r.returncode == 0 and "bundle ID" not in r.stdout, r.stderr
+
+
+def test_an_empty_downloads_folder_still_finds_the_new_download(mac):
+    installed(mac)
+    assert list((mac["home"] / "Downloads").iterdir()) == []
+    browser_drops(mac, "Amika-unsigned-ipa.zip", zipped_ipa(mac))
+    r = run(mac)
+    assert r.returncode == 0, r.stderr
+    assert "Found in Downloads: Amika-unsigned-ipa.zip" in r.stdout
+
+
+def test_the_installer_and_check_ipa_name_the_same_placeholder():
+    import check_ipa
+    assert check_ipa.PLACEHOLDER_PREFIX == "com.yourname."
+    assert "com.yourname.*)" in SCRIPT.read_text()
+    assert "AMIKA_BUNDLE_PREFIX = com.yourname" in (ROOT / "Config/Base.xcconfig").read_text()

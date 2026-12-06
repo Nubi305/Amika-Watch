@@ -45,6 +45,10 @@ final class LockFaithfulLearnEngine: MindEngine, @unchecked Sendable {
         statLock.lock(); _cancels += 1; statLock.unlock()
         flagLock.lock(); abort = true; flagLock.unlock()
     }
+    /// As MindLlamaEngine.clearCancel (MindLlamaEngine.swift:371, abortFlag.clear()): the governor clears a cancel
+    /// no reply took once its reply is out (phone-mind B-1). Without it this fake kept a stale abort the real engine
+    /// does not (round 2's testTheWatchersStopDoesNotCutHerNextReply).
+    func clearCancel() { flagLock.lock(); abort = false; flagLock.unlock() }
 
     func reply(_ request: MindRequest, onToken: (String) -> Bool) throws -> (MindCounts, MindStop) {
         lock.lock(); defer { lock.unlock() }
