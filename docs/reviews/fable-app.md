@@ -494,3 +494,44 @@ branch's copy of my round 5 file had that test taken out, with a comment saying 
 ### Not checked
 The core changes in this range (BrainLearn, MemoryStore take-back, parity work); the Watch's count against real
 playback (the node's clock runs ahead while it waits for a late chunk; the code says so); anything on a device.
+
+## Round 7: phone-turn d1bc04f (head 3b991e7), round 6's fixes, 01:25 UTC, 6 Dec
+
+Run on Linux against that tree: my round 5 and round 6 tests as written all pass (72 tests in 23 suites with the
+branch's own; the only failures were my new probe). The app and Watch diffs are read only; Compile 47591978161 was
+queued, so they are not compiled as far as I know, and nothing ran on a device. New failing test:
+`docs/reviews/tests-on-lead/FableAppReviewRound7Tests.swift` (2 tests, 7 issues).
+
+### Closed
+- **Round 6 New 1 (crisis):** the `care` closure reads the turn's verdict again beside the Bridge's screen wait,
+  and `replied` gets a verdict read again; `TurnVerdicts.stronger` never takes back a card. A verdict that comes
+  after the first 2 s now gives the card at the reply's end and stops the learn call. By the lead's decision the
+  hands and the crisis note keep the first verdict.
+- **Round 6 New 2:** `heardAtStop` is read as `streaming.run` returns, before any await.
+- **Round 6 New 3:** `pauseForRoute` keeps the frames played; `playedFrames` gives them while paused; reset with
+  the turn.
+- **Round 5's five MacNeed sentences:** pass.
+
+### Open
+- **New (bug; test fails): the 4-word window drops real requests.** Of 30 made-up requests for the Mac's tools,
+  d1bc04f reads 12 as talk; 7 of those were talk before too (calendar and weather reads with no tool word near),
+  and 5 are new misses that 2537017 sent to the Mac, each with its thing more than four words after the request
+  phrase: "Can you check if I have a free hour before my 3 o'clock meeting", "Send a short note to my manager
+  saying I will miss the meeting", "Did I get anything from the bank in my email", "Find my notes from the last
+  time I talked to the doctor about the appointment", "Do I have to bring anything to the meeting on my calendar
+  tomorrow". With the Mac there, her mind on the iPhone answers a request it has no tools for. A count of words is
+  the wrong measure; the clause is (no comma, "and", "but" or sentence end between the request phrase and the
+  word).
+- **Still (bug, smaller; test fails):** 2 of 10 new talk sentences still read as `.tools` (it was 6 of 10):
+  "Tell me the truth about the meeting, was I wrong", "Do I have anyone, the news never stops".
+- **Small (read only):** on a Stop or a broken stream the card comes from `relay.screened`, which is the first
+  verdict; a turn flagged after the first 2 s and then stopped ends with no card. The re-read covers only the
+  reply that runs to its end.
+- **Not measured:** after `resumeAfterRoute` the count reads the node's clock again; if the route change stopped
+  the engine, whether that clock carries on from where it paused is not known.
+- Deferred by the lead to `docs/KNOWN_ISSUES.md`: `settled()` with no bound and the talk-over ordering. I found no
+  path likely on a phone where that wait holds her for good; a Stop during a cold load delays the next turn until
+  the load ends.
+
+### Not checked
+Core rounds 9-10 in this range (readAlone removed, the take-back on every crisis verdict); anything on a device.
