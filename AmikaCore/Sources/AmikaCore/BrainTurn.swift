@@ -219,11 +219,15 @@ public final class BrainSession {
         let crisis = !proactive && BrainCrisisCare.flagged(context)
         if crisis { flaggedTurns = Array((flaggedTurns + [turnId]).suffix(16)) }
         let given = historyFor()
-        // Round 5 (D-435): on any recall question her reply is held until whole; held, a name or number nobody gave her
-        // is left out (BrainRecallCare.check); unheld, only what brings nothing new stays (BrainRecallCare.repair).
+        // Round 5 (D-435): on a recall question, held, each sentence as it streams loses a name or number that is in
+        // neither his words nor what she was shown this turn (BrainRecallCare.trim, in take()); unheld, her reply is
+        // held until whole and only what brings nothing new stays (BrainRecallCare.repair).
         let recallGiven = given.map(\.0) + [recall.block]
         let recalled = !proactive && !asked && !crisis && BrainRecallCare.asks(text)
         let unheld = recalled && !BrainRecallCare.held(text, said: recallGiven, context: fullContext)
+        // what she was shown this turn: his earlier turns in her prompt, her recall block, her context
+        let shown = recalled && !unheld ? BrainRecallCare.checkWords(his: text, given: recallGiven + [fullContext]) : nil
+        var trimmed = false
         let story = !proactive && !asked && !crisis && !unheld && BrainStoryCare.asksHisLife(text)
         let canon = proactive || asked || crisis || unheld || story ? nil : BrainCanonCare.asks(text, canonValues)
         let now = clock()
@@ -235,10 +239,10 @@ public final class BrainSession {
         let names = BrainRecallCare.knownNames(hisLines + persona.texts())
         let persons = BrainRecallCare.people(hisLines)
         let sent = exactHistory ? userContent(said0, context: fullContext) : nil
-        let early = !proactive && !asked && !crisis && !recalled && !story && canon == nil
+        let early = !proactive && !asked && !crisis && !unheld && !story && canon == nil
         let prompt = messages(history: given, text: said0, context: fullContext, sent: sent)
         var held: [String: String] = [:]
-        for (name, on) in [("asked", asked), ("crisis", crisis), ("unheld", unheld), ("recalled", recalled), ("story", story), ("early", early)] where on {
+        for (name, on) in [("asked", asked), ("crisis", crisis), ("unheld", unheld), ("story", story), ("early", early)] where on {
             held[name] = "1"
         }
         if let canon { held["canon"] = canon }
@@ -263,6 +267,11 @@ public final class BrainSession {
                 let (out, didFire) = BrainRecallCare.trimNames(fresh, known: names, persons: persons)
                 fresh = out
                 if didFire { fired.name += 1 }
+            }
+            if let shown {
+                let (out, didFire) = BrainRecallCare.trim(fresh, words: shown)
+                fresh = out
+                trimmed = trimmed || didFire
             }
             said += fresh
             if !said.isEmpty && (more || said.count > 1) && !surfaced && early { surface("say+think") }
@@ -289,7 +298,7 @@ public final class BrainSession {
             }
             if recalled {
                 let (out, didFire) = unheld ? BrainRecallCare.repair(said, his: text)
-                    : BrainRecallCare.check(said, his: text, given: recallGiven + [fullContext])
+                    : said.isEmpty ? ([BrainRecallCare.notHeld], true) : (said, trimmed)  // every sentence went: NOT_HELD
                 said = out
                 if didFire { fired.recall += 1 }
             }

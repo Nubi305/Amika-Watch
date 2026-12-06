@@ -2723,9 +2723,19 @@
       },
       {
        "event": "surface_done",
-       "mode": "say",
-       "reply": "Okay. Tell me about the dango.",
+       "mode": "say+think",
+       "reply": "Okay.",
        "tone": "casual_smile"
+      },
+      {
+       "event": "deep_done",
+       "raw": "[casual_smile]\"Tell me about the dango.\"",
+       "segments": [
+        {
+         "text": "Tell me about the dango.",
+         "tone": "casual_smile"
+        }
+       ]
       },
       {
        "event": "end"
@@ -20058,9 +20068,19 @@
       },
       {
        "event": "surface_done",
-       "mode": "say",
-       "reply": "Hey you. day?",
+       "mode": "say+think",
+       "reply": "Hey you.",
        "tone": "casual_smile"
+      },
+      {
+       "event": "deep_done",
+       "raw": "[casual_smile]\"day?\"",
+       "segments": [
+        {
+         "text": "day?",
+         "tone": "casual_smile"
+        }
+       ]
       },
       {
        "event": "end"
@@ -20194,7 +20214,7 @@
       },
       {
        "event": "surface_done",
-       "mode": "say",
+       "mode": "say+think",
        "reply": "Hi there!",
        "tone": "casual_smile"
       },
@@ -21334,7 +21354,7 @@
       },
       {
        "event": "surface_done",
-       "mode": "say",
+       "mode": "say+think",
        "reply": "Halden.",
        "tone": "casual_neutral"
       },
@@ -23088,9 +23108,19 @@
       },
       {
        "event": "surface_done",
-       "mode": "say",
-       "reply": "The ramen place? Yeah, it was good.",
+       "mode": "say+think",
+       "reply": "The ramen place?",
        "tone": "casual_happy"
+      },
+      {
+       "event": "deep_done",
+       "raw": "[casual_happy]\"Yeah, it was good.\"",
+       "segments": [
+        {
+         "text": "Yeah, it was good.",
+         "tone": "casual_happy"
+        }
+       ]
       },
       {
        "event": "end"
@@ -29119,7 +29149,7 @@
       },
       {
        "event": "surface_done",
-       "mode": "say",
+       "mode": "say+think",
        "reply": "You said you won the match.",
        "tone": "casual_smile"
       },
@@ -30070,9 +30100,19 @@
       },
       {
        "event": "surface_done",
-       "mode": "say",
-       "reply": "I'm here. No rush.",
+       "mode": "say+think",
+       "reply": "I'm here.",
        "tone": "intimate_caring"
+      },
+      {
+       "event": "deep_done",
+       "raw": "[intimate_caring]\"No rush.\"",
+       "segments": [
+        {
+         "text": "No rush.",
+         "tone": "intimate_caring"
+        }
+       ]
       },
       {
        "event": "end"
@@ -32946,7 +32986,7 @@
       },
       {
        "event": "surface_done",
-       "mode": "say",
+       "mode": "say+think",
        "reply": "Don't be late.",
        "tone": "casual_neutral"
       },
@@ -34467,9 +34507,19 @@
       },
       {
        "event": "surface_done",
-       "mode": "say",
-       "reply": "I'm here. No rush.",
+       "mode": "say+think",
+       "reply": "I'm here.",
        "tone": "intimate_caring"
+      },
+      {
+       "event": "deep_done",
+       "raw": "[intimate_caring]\"No rush.\"",
+       "segments": [
+        {
+         "text": "No rush.",
+         "tone": "intimate_caring"
+        }
+       ]
       },
       {
        "event": "end"

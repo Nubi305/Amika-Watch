@@ -442,10 +442,14 @@ def _values(sentence: str) -> list[str]:
     return out
 
 
-def check(segments: list[Segment], his: str, given: Iterable[str]) -> tuple[list[Segment], bool]:
-    """Her reply to a recall question something she was given holds: (segments, did the rule act). A sentence with a
-    name or number that is neither in his words nor in what she was shown goes; if nothing stays, NOT_HELD."""
-    words = _his_roots([his, *given])
+def check_words(his: str, given: Iterable[str]) -> set[str]:
+    """The words a name or number of hers may come from on a held recall question: his, and what she was shown."""
+    return _his_roots([his, *given])
+
+
+def trim(segments: list[Segment], words: set[str]) -> tuple[list[Segment], bool]:
+    """One piece of her streamed reply on a held recall question, sentence by sentence: (what stays, did any go). A
+    sentence with a name or number not in `words` goes; a segment left empty goes; each kept segment keeps its tone."""
     kept: list[Segment] = []
     dropped = False
     for segment in segments:
@@ -454,9 +458,13 @@ def check(segments: list[Segment], his: str, given: Iterable[str]) -> tuple[list
         dropped = dropped or len(ok) != len(parts)
         if ok:
             kept.append(Segment(" ".join(ok), segment.tone))
-    if not kept:
-        return [NOT_HELD], True
     return (kept, True) if dropped else (segments, False)
+
+
+def check(segments: list[Segment], his: str, given: Iterable[str]) -> tuple[list[Segment], bool]:
+    """Her whole reply to a recall question something she was given holds: trim; if nothing stays, NOT_HELD."""
+    kept, dropped = trim(segments, check_words(his, given))
+    return ([NOT_HELD], True) if not kept else (kept, dropped)
 
 
 # ------------------------------------------------------------------------------------------------ a name he gave

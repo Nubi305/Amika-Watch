@@ -325,13 +325,20 @@ public enum BrainRecallCare {
         return out
     }
 
-    /// Her reply to a recall question something she was given holds: a sentence with a name or number that is in
-    /// neither his words nor what she was shown goes; if nothing stays, NOT_HELD.
-    public static func check(_ segments: [BrainSegment], his: String, given: [String]) -> ([BrainSegment], Bool) {
-        let words = hisRoots([his] + given)
+    /// The words a name or number of hers may come from on a held recall question: his, and what she was shown.
+    public static func checkWords(his: String, given: [String]) -> Set<String> { hisRoots([his] + given) }
+
+    /// One piece of her streamed reply on a held recall question, sentence by sentence: a sentence with a name or
+    /// number not in `words` goes; a segment left empty goes; each kept segment keeps its tone.
+    public static func trim(_ segments: [BrainSegment], words: Set<String>) -> ([BrainSegment], Bool) {
         let (kept, dropped) = keep(segments) { values($0).allSatisfy { words.contains($0) || words.contains(root($0)) } }
-        if kept.isEmpty { return ([notHeld], true) }
         return dropped ? (kept, true) : (segments, false)
+    }
+
+    /// Her whole reply to a recall question something she was given holds: trim; if nothing stays, NOT_HELD.
+    public static func check(_ segments: [BrainSegment], his: String, given: [String]) -> ([BrainSegment], Bool) {
+        let (kept, dropped) = trim(segments, words: checkWords(his: his, given: given))
+        return kept.isEmpty ? ([notHeld], true) : (kept, dropped)
     }
 
     /// The people (and pets) he named.

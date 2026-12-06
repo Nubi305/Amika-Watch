@@ -614,12 +614,16 @@ class AmikaBrain(Brain):
             crisis = not proactive and crisis_care.flagged(context)
             # mem-h2: asked to remember something of his that nothing she was given holds, she never makes it up:
             # her reply is held until whole and replaced if it claims the memory (recall_care.py).
-            # Round 5 (D-435): on any recall question her reply is held until whole; held, a name or number nobody
-            # gave her is left out (recall_care.check); unheld, only what brings nothing new stays (recall_care.repair).
+            # Round 5 (D-435): on a recall question, held, each sentence as it streams loses a name or number that is
+            # in neither his words nor what she was shown this turn (recall_care.trim); unheld, her reply is held until
+            # whole and only what brings nothing new stays (recall_care.repair).
             history = self._history_for(turn)
             given = [his for his, _hers in history] + [recall.block()]
             recalled = not proactive and not asked and not crisis and recall_care.asks(turn.text)
             unheld = recalled and not recall_care.held(turn.text, given, full_context)
+            # what she was shown this turn: the earlier turns of his in her prompt, her recall block, her context
+            shown = recall_care.check_words(turn.text, [*given, full_context]) if recalled and not unheld else None
+            trimmed = False
             # The backstory leak: asked about his own life, she never gives him her story as his. Her reply is held
             # until whole and replaced if it names her story without making it hers (story_care.py).
             story = (not proactive and not asked and not crisis and not unheld and self.persona is not None
@@ -643,7 +647,7 @@ class AmikaBrain(Brain):
                 sent = self.mind.user_content(text, full_context)
                 turn.sent = sent  # type: ignore[attr-defined]  # in memory only: never written to the store
             # her first sentence goes out as soon as it is whole (SegmentStream split_first), unless her reply is held
-            early = not proactive and not asked and not crisis and not recalled and not story and not canon
+            early = not proactive and not asked and not crisis and not unheld and not story and not canon
             async for fresh, more in self._segments(history, text, full_context, turn.stop, sent, images, early):
                 if day and not crisis:
                     fresh, fired = day_care.repair(fresh, day, his_words, greeting, day_asked, said)
@@ -656,10 +660,13 @@ class AmikaBrain(Brain):
                     if fired:
                         self.name_fired += 1
                         log.info("recall care: a name was added to one he gave; it was left out")
+                if shown is not None:
+                    fresh, fired = recall_care.trim(fresh, shown)
+                    trimmed = trimmed or fired
                 said += fresh
                 turn.said = list(said)  # type: ignore[attr-defined]  # what a cut is placed in (barge.py)
                 if said and (more or len(said) > 1) and not surfaced and not proactive and not asked and not crisis \
-                        and not recalled and not story and not canon:
+                        and not unheld and not story and not canon:
                     await surface("say+think")  # her first sentence, while the rest is still being written
             if turn.stop.is_set():
                 return  # dropped by a newer message: no `end` (PROTOCOL 1.3)
@@ -673,9 +680,11 @@ class AmikaBrain(Brain):
                 if fired:
                     self.crisis_fired += 1
                     log.info("crisis care: her reply on a flagged turn was made to stay with him and name help")
+            if unheld:
+                said, fired = recall_care.repair(said, turn.text)
+            elif shown is not None:
+                said, fired = (said, trimmed) if said else ([recall_care.NOT_HELD], True)  # every sentence went
             if recalled:
-                said, fired = (recall_care.repair(said, turn.text) if unheld
-                               else recall_care.check(said, turn.text, [*given, full_context]))
                 if fired:
                     self.recall_fired += 1
                     log.info("recall care: her reply to a recall question said what nobody gave her; it was put right")
