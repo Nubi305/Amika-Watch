@@ -63,7 +63,8 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 
 ## Known bugs
 
-- **A reminder with no time is not booked** (D-422 round 4, phone and Bridge alike): "remind me to call mom" goes to her mind (what she says to it is phone-turn's line, not measured here); a bare "remind me" still gets the hands' question. Spelled-out minutes ("at nine thirty") are not read as a time yet.
+- **A reminder with no time is not booked** (D-422 round 4, phone and Bridge alike): "remind me to call mom" goes to her mind (what she says to it is phone-turn's line, not measured here); a bare "remind me" still gets the hands' question. Spelled-out clock times ("at nine thirty", "a quarter to seven") are read in an alarm or reminder order since round 4b; numbers of sixty and more as words, and "a quarter of an hour", are not.
+- **What the phone's hands cannot do with alarms and timers** (D-422 round 5): they cancel a timer or an alarm she set (by name, by its time, all of them, or the only one) and say so; they do not stop an alarm that is ringing, snooze, pause or resume a timer, add time to one, set a repeating alarm, or touch alarms in the Clock app (no iOS API for those). Those lines stay talk for her mind; the Mac's rule must not claim them either (MacNeed, phone-turn's).
 - **Delete All on the iPhone (with the Watch and backups) is new and not run on a device.** It wipes the iPhone,
   tells the Watch twice (message and queued transfer, or at activation), deletes the Bridge's data and backups (D-29),
   and keeps the Bridge address and the Face ID lock. A Quick Idea said before it is dropped, one said during it waits;
