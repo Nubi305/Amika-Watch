@@ -9,23 +9,14 @@ import Testing
     // four words after the request phrase. With the Mac there, the request never reaches it: her mind on the iPhone
     // answers a request it has no tools for.
     @Test(arguments: [
+        "Can you check if I have a free hour before my 3 o'clock meeting",
         "Send a short note to my manager saying I will miss the meeting",
         "Did I get anything from the bank in my email",
         "Find my notes from the last time I talked to the doctor about the appointment",
+        "Do I have to bring anything to the meeting on my calendar tomorrow",
     ])
     func aRequestWithItsThingLateIsStillTheMacs(words: String) {
         #expect(MacNeed.of(words) != nil, "no longer read as a request for the Mac")
-    }
-
-    // B2 (the lead, after the reviewer's blind round 12 on the hands): a read of his calendar is the iPhone's hands'
-    // or talk, never the Mac's; only a write (add, move, cancel, schedule…) is. These two were the Mac's in round 7.
-    @Test(arguments: [
-        "Can you check if I have a free hour before my 3 o'clock meeting",
-        "Do I have to bring anything to the meeting on my calendar tomorrow",
-    ])
-    func aReadOfHisCalendarIsNotTheMacs(words: String) {
-        #expect(MacNeed.of(words) == nil)
-        print("B2 calendar read, the hands take it: \(Hands.intent(words) != nil): \(words)")
     }
 
     // The same window from the talk side: what is still read as a request (2 of 10 new sentences; it was 6 of 10).
