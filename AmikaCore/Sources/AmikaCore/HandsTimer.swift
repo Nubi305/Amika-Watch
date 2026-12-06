@@ -15,7 +15,7 @@ public enum HandsTimer {
     static let patterns: [String] = [
         #"\b(set|start|put on|make|give me|run|begin)\b[^.?!]*\btimers?\b"#,
         #"\btimers?\s+(for|of|on)\b"#,
-        #"\b(seconds?|secs?|minutes?|mins?|hours?|hrs?)\s+timers?\b"#,
+        #"\b(seconds?|secs?|minutes?|mins?|hours?|hrs?)\s+(?:[a-z][\w'-]*\s+){0,2}timers?\b"#,
         #"^\W*timers?\b"#,
         HandsReminder.num.replacingOccurrences(of: "|half an)", with: "|half an|half a)") + #"\s*(?:-\s*)?(seconds?|secs?|minutes?|mins?|hours?|hrs?)\b(\s+and\s+a\s+half)?"#,
         #"\b(set|make|put|create|add|need|want|start)\b[^.?!]*\balarms?\b|\bwake me(?: up)?\b|\balarms?\s+(for|at)\b"#,
@@ -106,7 +106,9 @@ public enum HandsTimer {
     static let saysHalfDay = HandsPattern(#"\d\s*[ap]\.?m\b|\b(?:[ap]\.m\.?|tonight|evening|afternoon|night|noon|midnight|midday|morning)\b|\b(?:1[3-9]|2[0-3]):\d{2}\b|\bin\s+\S+(?:\s+\S+)?\s+(?:hours?|hrs?|minutes?|mins?)\b"#)
     public static let cannotRepeat = "I can't set a repeating alarm yet. I can set one for a single time, like tomorrow at 6am."
 
-    static func alarm(_ text: String, clock: HandsClock, id: String) -> HandsReply {
+    static func alarm(_ said: String, clock: HandsClock, id: String) -> HandsReply {
+        // "get me up at seven", "set a wake-up for five" (round 18): as "wake me up at ...".
+        let text = HandsNames.wakeOrder(said) ?? said
         // A repeating alarm she cannot set (round 5): never a one-off that seems to repeat.
         guard !repeats.matches(text) else { return HandsReply(text: cannotRepeat) }
         // A day she cannot book ("next week at 7"): not tonight's 7pm instead. Weekdays she can.
@@ -260,7 +262,7 @@ public enum HandsTimer {
         // By the part of the day: "my morning alarm".
         if kind != .timer, let hours = HandsNames.hours(ofPartIn: text) {
             chosen = chosen.filter { hours.contains(clock.hourMinute(Date(timeIntervalSince1970: $0.fireAt)).hour) }
-            named.append(HandsNames.partOfDay.search(text)?.group(1)?.lowercased() ?? "")
+            named.append(HandsNames.part(in: text) ?? "")
         }
         // By his name for it: "the gym alarm", "the pasta timer".
         if kind != .reminder, let name = HandsNames.name(in: text) {
