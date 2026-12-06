@@ -74,3 +74,44 @@ def test_testflight_bundles_the_same_model_files_and_checks_them_before_upload()
         assert text.index(step) < archive, step
     check = text.index("check_ipa.py build/check.ipa --models PhoneModels/phone_models.json")
     assert archive < check < text.index("xcodebuild -exportArchive")
+
+
+# --- the preflight (easy-install item 5) ----------------------------------------------------------------------------
+
+def test_the_upload_job_runs_the_preflight_before_the_toolchain():
+    steps = load()["jobs"]["upload"]["steps"]
+    names = [s.get("name", s.get("uses", "")) for s in steps]
+    assert names.index("TestFlight preflight (app icons, HealthKit purpose strings, export compliance)") == 1
+    # Without `shell:`, GitHub runs `bash -e {0}` (no pipefail): set it, or the tee hides the preflight's exit 1.
+    assert steps[1]["run"].startswith("set -o pipefail; python3 .github/scripts/testflight_preflight.py")
+
+
+def test_the_preflight_names_todays_blockers_in_the_repo(capsys):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("preflight", ROOT / ".github/scripts/testflight_preflight.py")
+    preflight = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(preflight)
+    blockers, notes = preflight.check(ROOT)
+    # Read 2026-12-06: no asset catalogs at all. When the app gets its icons this list shrinks: update it.
+    assert [b.split(" (")[0] for b in blockers] == ["the iPhone app", "the Watch app"]
+    assert any("ITSAppUsesNonExemptEncryption" in n for n in notes)
+    assert preflight.main(["x", str(ROOT)]) == 1
+
+
+def test_the_preflight_passes_a_tree_that_has_what_it_needs(tmp_path):
+    import importlib.util
+    import plistlib
+    spec = importlib.util.spec_from_file_location("preflight", ROOT / ".github/scripts/testflight_preflight.py")
+    preflight = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(preflight)
+    (tmp_path / "Config/Entitlements").mkdir(parents=True)
+    for target in ("AmikaPhone", "AmikaWatch"):
+        (tmp_path / target / "Assets.xcassets/AppIcon.appiconset").mkdir(parents=True)
+        (tmp_path / target / "Info.plist").write_bytes(plistlib.dumps({
+            "NSHealthShareUsageDescription": "made up", "NSHealthUpdateUsageDescription": "made up",
+            "ITSAppUsesNonExemptEncryption": False}))
+        (tmp_path / f"Config/Entitlements/{target}.entitlements").write_text("<key>com.apple.developer.healthkit</key>")
+    assert preflight.check(tmp_path) == ([], [])
+    (tmp_path / "AmikaWatch/Info.plist").write_bytes(plistlib.dumps({}))
+    assert preflight.check(tmp_path)[0] == ["the Watch app uses HealthKit but has no NSHealthShareUsageDescription",
+                                           "the Watch app uses HealthKit but has no NSHealthUpdateUsageDescription"]

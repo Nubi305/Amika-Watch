@@ -158,7 +158,7 @@ def test_ipa_workflow_archives_unsigned_checks_and_uploads_for_7_days():
     assert "-destination 'generic/platform=iOS'" in WORKFLOW and "CODE_SIGNING_ALLOWED=NO" in WORKFLOW
     assert "Payload" in WORKFLOW and "Amika-unsigned.ipa" in WORKFLOW and "unzip -l Amika-unsigned.ipa" in WORKFLOW
     assert WORKFLOW.index("check_ipa.py Amika-unsigned.ipa") < WORKFLOW.index("actions/upload-artifact")
-    assert "retention-days: 7" in WORKFLOW and "if-no-files-found: error" in WORKFLOW
+    assert "retention-days: 30" in WORKFLOW and "if-no-files-found: error" in WORKFLOW
     # the prefix comes from the input, then the repository variable; it reaches the script as an env var only
     assert "inputs.bundle_prefix || vars.AMIKA_BUNDLE_PREFIX" in WORKFLOW
     assert "${{ inputs.bundle_prefix }}" not in WORKFLOW.split("env:", 1)[1]
@@ -175,7 +175,7 @@ def test_ipa_workflow_is_valid_yaml_with_the_expected_jobs():
     # A YAML error makes GitHub fail the run with no jobs at all (it happened: a ": " in a plain `run:` scalar).
     yaml = pytest.importorskip("yaml")
     data = yaml.safe_load(WORKFLOW)
-    assert set(data["jobs"]) == {"ipa"}
+    assert set(data["jobs"]) == {"ipa", "publish"}  # publish: the public download, off by default (test_ipa_publish.py)
     on = data[True] if True in data else data["on"]  # YAML 1.1 reads the key `on` as True
     assert "workflow_dispatch" in on and "push" in on
     for step in data["jobs"]["ipa"]["steps"]:

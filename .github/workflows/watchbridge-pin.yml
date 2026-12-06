@@ -1,0 +1,55 @@
+# WatchBridge's pinned release files on a real Mac (easy-install): the only evidence that install-amika.sh's mount,
+# copy and unmount work on the real disk images. Downloads both files named in install-amika.sh (its one place for the
+# tag, sizes and hashes), checks size and SHA-256, attaches each read-only, confirms WatchBridge.app is inside with the
+# expected bundle id and version, copies it to a temporary folder and detaches. It never launches the app.
+# Only by hand (the lead dispatches it): Actions > WatchBridge pin > Run workflow.
+name: WatchBridge pin
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pin:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download, check, mount, inspect, copy, unmount (both files; nothing launched)
+        run: |
+          set -euo pipefail
+          pin() { sed -n "s/^$1=\"\{0,1\}\([^\"]*\)\"\{0,1\}$/\1/p" install-amika.sh; }
+          VERSION=$(pin WB_VERSION)
+          BASE="https://github.com/AdminZachary/WatchBridge/releases/download/v$VERSION"
+          WORK="$RUNNER_TEMP/wb"
+          mkdir -p "$WORK"
+          for arch in x86_64 arm64; do
+            up=$(echo "$arch" | tr '[:lower:]' '[:upper:]')
+            FILE="WatchBridge-$VERSION-$arch.dmg"
+            SHA=$(pin "WB_SHA_$up"); SIZE=$(pin "WB_SIZE_$up")
+            curl -fsSL --proto '=https' --tlsv1.2 -o "$WORK/$FILE" "$BASE/$FILE"
+            got_size=$(wc -c < "$WORK/$FILE" | tr -d ' ')
+            got_sha=$(shasum -a 256 "$WORK/$FILE" | cut -d' ' -f1)
+            echo "$FILE: $got_size bytes, sha256 $got_sha"
+            test "$got_size" = "$SIZE"
+            test "$got_sha" = "$SHA"
+            hdiutil attach -nobrowse -readonly -mountpoint "$WORK/mnt-$arch" "$WORK/$FILE" > /dev/null
+            APP="$WORK/mnt-$arch/WatchBridge.app"
+            test -d "$APP"
+            id=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Contents/Info.plist")
+            ver=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Contents/Info.plist")
+            echo "$FILE: $id $ver"
+            test "$id" = io.github.adminzachary.watchbridge
+            test "$ver" = "$VERSION"
+            # The script reads the version from the Info.plist as XML text; check that works on the real one.
+            plist_ver=$(sed -n '/<key>CFBundleShortVersionString<\/key>/{n;s/.*<string>\(.*\)<\/string>.*/\1/p;}' "$APP/Contents/Info.plist" | head -n 1)
+            echo "the script's reading: ${plist_ver:-unknown (binary plist)}"
+            cp -R "$APP" "$WORK/copy-$arch.app"
+            test -f "$WORK/copy-$arch.app/Contents/Info.plist"
+            codesign -dv "$WORK/copy-$arch.app" 2>&1 | grep -E "^(Identifier|Authority|TeamIdentifier|Signature)" || true
+            spctl -a -vv "$WORK/copy-$arch.app" 2>&1 || true
+            hdiutil detach "$WORK/mnt-$arch" > /dev/null
+          done
+          if hdiutil info | grep -q "$WORK"; then echo "a disk image is still attached"; exit 1; fi
+          echo "WatchBridge $VERSION: both pinned files checked, mounted, inspected, copied and unmounted"
