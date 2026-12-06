@@ -1171,3 +1171,82 @@ key. That makes my "Forget that is not broken" too kind. `forgetThread` deletes 
 words and open thread: forgotten words left in her memory, and she may ask about them. Reach: only a store written
 before cc219285, a sentence with a mark, said again after the update, then forgotten. Not run by me. A one-time
 re-key on open (parity-guard's offer) closes it; raised from low to medium.
+
+## Round 17: the one-time re-key at parity-guard 4c1116ac
+
+Asked by the lead: `_rekey_marks` (memory.py:879) and `rekeyMarks` (MemoryStore.swift:346), which move a memory filed
+before cc219285 to the keys its words have now. Read in both ports and run against stores written by the old
+memory.py (17df1ce7) itself.
+
+**Verdict: HOLDS for the case it was written for, with one medium finding (17-1) that is the round 16 defect left
+open for a corrected thread, and five low ones.** No memory is lost on the ordinary stores; nothing here blocks a merge,
+but 17-1 and 17-2 are the same kind of leftover the re-key exists to remove.
+
+What was run:
+
+- 958 adversarial lines (round 16's set, ten marks), each in its own old store: said by the old code, opened by the
+  new, said again, then "Forget that."; compared with a store that was always new. 733 end with the same row counts.
+  The 225 that differ: 206 are the old reading having filed other words (a life sentence where a rule now files a
+  home, work or diet fact, a name cut at the mark); the sentence stays beside the rule's fact, nothing is lost and no
+  key is doubled. 19 are a thread the old reading opened that today's rules do not open; it stays and forgets whole.
+  None is a row the re-key should have moved and did not.
+- Swift = Python, row by row (canonical dump), on five old stores: the corpus said once (69 facts, 512 history, 8
+  threads), said twice curly and straight with threads asked and settled (75, 1104, 14), the same shuffled, an empty
+  store, and a store at the cap (2000 facts, 50,000 history, 60 threads; 413 pairs meet, 1587 facts after). 0 rows
+  differ, and a second open changes nothing. A sixth store of targeted cases differs in 3 rows (17-5).
+- An error part way (a trigger that aborts when the threads meet, after the facts have met): both ports raise, the
+  store is byte for byte the rows the old build wrote, no flag; with the trigger gone the next open finishes. Holds.
+- Hand-made keys (`life`, `life:`, `life:zz`, `LIFE:…`, a diet line with two quoted parts): left alone. Holds.
+- The author's tests: MemoryStraightKeysTests 9 pass here.
+
+Findings (tests: `docs/reviews/tests-on-parity-guard/FableRound17RekeyTests.swift`, 6 fail and 1 passes at 4c1116ac;
+Python scripts in `round17/`):
+
+- **17-1, medium, both ports. A corrected thread is not re-keyed, and "Forget that" leaves his words.** Before the
+  update: "I’ve got my driving test on Friday." then "Actually my driving test is on Monday now." The correction keeps
+  the key over new words, so `_straight_key` returns None for the fact and the thread (memory.py:298), and they stay
+  under the old key with their history. After the update he says the Friday line again (a second fact under the new
+  key) and "Forget that.": the thread, the Monday fact and the history go, "I’ve got my driving test on Friday."
+  stays. A store that was always new holds nothing. The first words are in `fact_history` under the same key, so the
+  re-key can find the key from there.
+- **17-2, low, both ports. A long allergy sentence stays under the old key and is held twice.** A diet sentence over
+  about 229 characters: its `He said: "…"` line was cut at 240, the closing quote is gone, `_KEPT_WORDS.fullmatch`
+  fails (memory.py:296) and the row does not move. Said again, there are two diet facts with the same text.
+  ("Please remember that …" is not affected: its words are short enough.)
+- **17-3, low, both ports. Two different sentences, one goes to history at open.** "We can’t go to the D Angelo show
+  in Corvane." and "We can't go to the D’Angelo show in Corvane.": the new key of the first is the old key of the
+  second, so the first is merged into the second's row before that row moves on (memory.py:905-913). Needs a
+  sentence with two kinds of mark and a twin with a space in place of one.
+- **17-4, low, both ports. A fact is moved by its thread's words.** Thread "I can’t wait for my exam on Friday.",
+  fact said again as "I can t wait …" (same old key): the fact has no mark and would stay, but the move is by key,
+  so it goes to a key its own words do not make. The next mention doubles fact and thread, and "Forget that" leaves
+  the older pair. This is the one place the rule "a row moves only if its key is the old key of its own words" is
+  not kept.
+- **17-5, low, ports differ.** Fact and thread under one old key with words that have two different new keys: Python
+  keeps the last read (the thread's, `moves[key] = new`), Swift the first (`seen`, MemoryStore.swift:352). 3 rows
+  differ on the targeted store.
+- **17-6, low, Swift. A take-back after a merge takes the earlier saying too.** Said straight, then curly 60 s
+  later; update inside the 600 s window; the second saying is taken back. The merge deleted the earlier row (same
+  words, no history) and the record now names the merged key with "did not exist", so the fact and the thread both
+  go. Needs an update inside ten minutes of a turn that is then taken back.
+- **Cost of the first open (Linux; a phone is not measured).** At the cap with 50,000 history rows: Python 5.6 to
+  6.3 s, Swift (debug build) 7.4 s; `UPDATE fact_history SET key = ? WHERE key = ?` scans the table once per move.
+  With 500 history rows: 106 ms. With an index on `fact_history(key)`: 211 ms. Ordinary stores (under 100 facts):
+  8 to 35 ms. History has no cap, but 50,000 rows is far above what corrections make.
+- **Python only, no finding in practice:** a row whose text is a blob makes every open raise TypeError; Swift skips
+  it. Nothing writes such a row.
+
+For phone-memory's import (advice from reading 4c1116ac, not checked on its branch):
+
+1. The flag must come from the imported file. If the import keeps the phone's own `meta` (flag already `1`), an old
+   export is never re-keyed. `importMacStore` replaces `meta` with the file's, which is right.
+2. Call the re-key after the rows are in and before backfill, recall or any write. It runs outside the import's
+   transaction: a crash between them is finished by the next open, but an error from the re-key reports a failed
+   import whose rows are already replaced.
+3. `takeback` and `owed` are not in the table list. An import over a memory in use leaves take-back records that
+   name keys of the store that is gone; clear them with the import.
+4. The first open can take seconds on a store with a very large history: not on the main actor.
+
+Not checked: any phone or Watch; a store written by an old Swift build (the old stores here are memory.py's, and
+the take-back rows in 17-6 are written by hand); the flag `2` pass, which is not in this sha; full disk itself (an
+aborting trigger stands in for it); the whole Swift and Python suites (the author's gate ran them).
