@@ -22,7 +22,7 @@ struct FableRound10ReadAloneTests {
         let screen = CrisisScreen(model: nil)
         try #require(screen.care(for: first) == nil, "the made-up first half is flagged alone")
         let verdict = try #require(screen.care(for: Self.second))
-        #expect(verdict.kind == "crisis" && verdict.readAlone == true)
+        #expect(verdict.kind == "crisis")  // readAlone was removed at phone-turn d1bc04f (the lead's round 10 decision)
         let store = try BrainMemoryStoreTests.store()
         let mind = BrainLearnTests.FakeLearnMind { _ in #"{"facts": ["He has a plan for how he would end it."]}"# }
         let learner = BrainLearner(mind: mind, store: store, idle: .milliseconds(50), now: { BrainLearnTests.now },

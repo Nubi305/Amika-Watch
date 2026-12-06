@@ -674,3 +674,72 @@ says.** Why:
   lost for one turn is not.
 `readAlone` can stay on the notice for anything else that wants it; the learner should not read it. The test states
 this: nothing learned from the turn before stays.
+
+## Round 11: phone-turn d1bc04f, re-read (the lead's five items)
+
+Run at d1bc04f on Linux (Swift 6.2), filter `FableRound|TakeBack|BrainLearn|TurnVerdict|AppReviewRound6`: 82 tests,
+4 fail, all four mine and new (below). My round 6, 8, 9 and 10 tests pass there (round 10 without the `readAlone`
+expectation; the field is gone). New tests: `docs/reviews/tests-on-phone-turn/FableRound11Tests.swift` (7 tests).
+
+| Item | Verdict |
+| --- | --- |
+| (a) A forget is never taken back; no older record row restores it | holds |
+| (b) learnOwed learns earlier owed turns first, in one transaction | holds as written; opens finding 11-1 |
+| (c) The app reads the verdict again (`TurnVerdicts.stronger`) | holds by reading and by the table test; not run on a phone |
+| (d) The wider take-back: restated, corrected, retired, "Forget that" | holds |
+| (e) The Bridge's card behaves as the phone's screen | holds for (d); fails the same way as the screen in 11-1 |
+
+**(a) holds.** `forgetThread` (`MemoryStore.swift:864-868`) deletes unrecorded and drops the key's `facts` and
+`threads` record rows. `forgottenThenSaidAgainThenTakenBack`: said, said again (so an older row held the text), "Forget
+that", said once more by turn d, d taken back, then a, b and c taken back as well: nothing of it in facts, threads or
+history. Passes.
+
+**(d) and (e) hold.** `theWiderTakeBack`, once with the phone's screen verdict and once with a card decoded from the
+Bridge's JSON: three facts known before the pair; the turn before restates one, corrects one (retiring it), and says
+"Forget that" about the third; the next turn is flagged. After: the restated fact has its first time and text, the
+retired fact is back, the correction's words are gone from every table, the forgotten event stays forgotten. Both
+cases pass.
+
+**(b) holds as written.** `owedAtOneTime`: three turns owed at one clock time are learned in the order kept, in one
+call, and a "Forget that" between them forgets the one before it. Passes. Read, not tested: a mark written twice
+(`INSERT OR REPLACE`) gets a new rowid, so a turn kept twice at one time moves to the end of its tie.
+
+**(c) by reading.** `PhoneModel.swift:1510` and `:1568` ask the turn's verdict again with the 2 s bound and take
+`stronger(first, later)`: a card from either is kept, else the later reading. `strongerTable` passes. Two costs, read
+only: a screen still stalled at the reply's end makes each of the two extra calls wait its own 2 s (the first runs
+beside the Bridge wait; the second delays her learner, not her reply), and each counts in `timedOut`.
+
+### 11-1 (crisis, low odds): a turn before that is still owed when the flagged turn's verdict comes is learned later
+
+`BrainLearn.swift:163-183`. On a crisis verdict the learner clears the flagged turn's owed mark and takes back the
+turn before. If the turn before is still owed (kept, its `turnEnded` not yet come), the take-back finds nothing and
+its mark stays. Then:
+- `owedWhenTheVerdictCame` (fails under the screen and under the Bridge's card): the next unflagged turn's
+  `learnOwed` learns it, oldest first (`MemoryStore.swift:439`). Left in her memory: "Thessaly is his cousin.", "My
+  cousin Thessaly keeps the pills in the boathouse." This path is new at d1bc04f; before it only a relaunch learned
+  an earlier owed turn.
+- `endedAfterTheVerdict` (fails): the turn before's own `turnEnded` comes after the flagged turn's, with no crisis
+  verdict of its own: its words are learned (`:194`) and it is queued for her learn call, whose fact is stored too.
+  Not compared at 2537017e (the test file does not compile there); by reading, this order failed there as well.
+
+When it can happen: the turn before's end must come after the flagged turn's end. In the app `replied` for a turn runs
+before the next turn's model has answered, so it needs a talk-over whose first turn is slow to settle, or a first turn
+whose `replied` never runs in this launch. I did not reproduce it in the app. What should hold is stated by the two
+tests: on a crisis verdict the turn before is owed no more and is not queued when its own end comes later.
+
+### 11-2 (privacy, also in memory.py): "Forget that" after a moved event leaves its words
+
+`forgetAfterAMove` (fails). "I have an interview at the cannery on Friday.", then "Actually the interview at the
+cannery is on Monday now.", then "Forget that." Left: the fact "Actually the interview at the cannery is on Monday
+now." (its own key, in her prompt) and the history row "I have an interview at the cannery on Friday." (never in her
+prompt, but in the file). `forgetThread` deletes one key; memory.py's `forget_thread` (`memory.py:1006-1018`) does the
+same, so this is the same in both and older than this head. A fix has to be made in both or the parity vectors move.
+
+### Not checked
+
+- The app-side lines on a phone or simulator; only read.
+- A second verdict call for turn N made after turn N+1's first screen started, while N's first screen never came
+  back: by reading `TurnVerdicts.verdict`, it is then taken as a first reading and becomes the screen's newest turn.
+  Needs a screen stalled across two turns; not tested.
+- Whether 11-1's second case failed at 2537017e (read only).
+- `TakeBackRecordTests` and the rest of phone-turn's own tests beyond the filter above; check_all was not run here.
