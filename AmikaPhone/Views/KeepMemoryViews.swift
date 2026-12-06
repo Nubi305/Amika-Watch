@@ -194,7 +194,6 @@ struct KeepMemoryImportScreen: View {
     @State private var job: Task<Void, Never>?
     @State private var line: String?
     @State private var replace: (facts: Int, turns: Int)?
-    @Environment(\.amikaPalette) private var palette
 
     private enum Stage { case idle, opening, replacing }
 
@@ -213,10 +212,15 @@ struct KeepMemoryImportScreen: View {
                     .disabled(stage != .idle || reading)
                     .accessibilityIdentifier("keepMemoryChoose")
                 if file != nil {
-                    SecureField("Passphrase", text: $passphrase,
-                                prompt: Text("Passphrase").foregroundStyle(Color(palette.textSecondary)))
-                        .textContentType(.password)
-                        .accessibilityIdentifier("keepMemoryImportPassphrase")
+                    // As the export sheet's fields: its name above it, no grey placeholder (Compile 47663893395).
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Passphrase").font(.subheadline).foregroundStyle(.amikaText)
+                            .fixedSize(horizontal: false, vertical: true).accessibilityHidden(true)
+                        SecureField("Passphrase", text: $passphrase, prompt: Text(""))
+                            .textContentType(.password).foregroundStyle(.amikaText)
+                            .frame(minHeight: AmikaSpacing.minTap)
+                            .accessibilityIdentifier("keepMemoryImportPassphrase")
+                    }
                     Button("Bring her memory") { bring(replacing: false) }
                         .disabled(stage != .idle || passphrase.isEmpty)
                         .accessibilityIdentifier("keepMemoryBring")
@@ -315,7 +319,6 @@ struct KeepMemoryExportSheet: View {
     @State private var saving = false
     @State private var failure: String?
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.amikaPalette) private var palette
 
     var body: some View {
         NavigationStack {
@@ -327,14 +330,11 @@ struct KeepMemoryExportSheet: View {
                         .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
                 }
                 Section {
-                    // Short placeholders, each field at least a tap high, as onboarding's key field: "Passphrase again"
-                    // was cut off in its 21 pt row (same run); the field's label still says which one it is.
-                    SecureField("Passphrase", text: $passphrase, prompt: prompt("Passphrase")).textContentType(.newPassword)
-                        .foregroundStyle(.amikaText).frame(minHeight: AmikaSpacing.minTap)
-                        .accessibilityIdentifier("keepMemoryPassphrase")
-                    SecureField("Passphrase again", text: $again, prompt: prompt("Again")).textContentType(.newPassword)
-                        .foregroundStyle(.amikaText).frame(minHeight: AmikaSpacing.minTap)
-                        .accessibilityIdentifier("keepMemoryPassphraseAgain")
+                    // Each field's name above it in the text colour, and no placeholder: a grey placeholder on the white
+                    // row measured 2.21:1 (Compile 47663893395) and "Passphrase again" was cut off in its 21 pt row
+                    // (47661727192). The field keeps its name for VoiceOver.
+                    field("Passphrase", $passphrase, id: "keepMemoryPassphrase")
+                    field("Passphrase again", $again, id: "keepMemoryPassphraseAgain")
                 } footer: {
                     // The note until they type; never "too short" before they have typed anything (phone-amika).
                     Text(KeepMemoryWords.exportFooter(passphrase: passphrase, again: again)).foregroundStyle(.amikaText)
@@ -376,8 +376,16 @@ struct KeepMemoryExportSheet: View {
         }
     }
 
-    /// A placeholder in the palette's secondary text colour, as Settings' own fields (the audit reads its contrast).
-    private func prompt(_ words: String) -> Text { Text(words).foregroundStyle(Color(palette.textSecondary)) }
+    private func field(_ name: String, _ text: Binding<String>, id: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(name).font(.subheadline).foregroundStyle(.amikaText).fixedSize(horizontal: false, vertical: true)
+                .accessibilityHidden(true)  // the field says its own name
+            SecureField(name, text: text, prompt: Text(""))
+                .textContentType(.newPassword).foregroundStyle(.amikaText)
+                .frame(minHeight: AmikaSpacing.minTap)
+                .accessibilityIdentifier(id)
+        }
+    }
 
     private func fail(_ words: String) {
         failure = words
