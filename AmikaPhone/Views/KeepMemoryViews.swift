@@ -346,6 +346,13 @@ struct KeepMemoryExportSheet: View {
                     }
                     .disabled(working || KeepMemoryWords.problem(passphrase: passphrase, again: again) != nil)
                     .accessibilityIdentifier("keepMemoryExportConfirm")
+                    // Cancel in the form in the text colour, not in the bar: the bar's pink Cancel on its glass failed
+                    // contrast at the largest size (Compile 47677600093).
+                    Button { dismiss() } label: {
+                        Text(KeepMemoryWords.cancel).foregroundStyle(.amikaText)
+                            .frame(maxWidth: .infinity, minHeight: AmikaSpacing.minTap)
+                    }
+                    .accessibilityIdentifier("keepMemoryExportCancel")
                 }
                 if working {
                     ProgressView(KeepMemoryWords.sealing).accessibilityIdentifier("keepMemoryExportWorking")
@@ -355,10 +362,7 @@ struct KeepMemoryExportSheet: View {
                 }
             }
             .amikaScreenBackground()
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(KeepMemoryWords.cancel) { dismiss() } }
-            }
+            .toolbar(.hidden, for: .navigationBar)
             .fileExporter(isPresented: $saving, document: file, contentType: .amikaMemory,
                           defaultFilename: KeepMemoryWords.fileName) { result in
                 file = nil

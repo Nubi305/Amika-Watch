@@ -71,7 +71,13 @@ final class KeepMemoryUITests: XCTestCase {
         XCTAssertTrue(confirm.exists, "no Export button on the export sheet")
         XCTAssertFalse(confirm.isEnabled, "Export is off before a passphrase")
         try AuditRules.steadyAudit(app, prefix: prefix, screen: "export", tabBar: .zero, in: self)
-        app.navigationBars.buttons["Cancel"].firstMatch.tap()
+        let cancel = app.buttons["keepMemoryExportCancel"].firstMatch  // the form's last row, under Export
+        swipes = 0
+        while !(cancel.exists && cancel.isHittable) && swipes < 6 {
+            app.swipeUp()
+            swipes += 1
+        }
+        cancel.tap()
         XCTAssertTrue(waitGone(passphrase), "Cancel closes the export sheet")
 
         let bring = app.buttons["keepMemoryImport"]
