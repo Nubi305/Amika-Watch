@@ -465,9 +465,12 @@ final class EasySetupUITests: XCTestCase {
         // not hittable under Show all), so the copy that can be tapped is the sheet's.
         guard let mindAction = inSheet(app, "setupAction-mind") else { return XCTFail("her mind's action inside Show all") }
         mindAction.tap()
-        XCTAssertTrue(app.buttons["mindDownloadStart"].firstMatch.waitForExistence(timeout: 10), "her mind's card replaces Show all")
+        // Her card's first row: at this size its Download button is below the fold of a lazy Form, so it is not in the
+        // element tree at all (run 47635913604: waitForExistence on mindDownloadStart timed out).
+        let mindCard = element(app, "mindDownloadStatus")
+        XCTAssertTrue(mindCard.waitForExistence(timeout: 10), "her mind's card replaces Show all")
         app.buttons["setupSheetDone"].firstMatch.tap()
-        XCTAssertTrue(waitGone(app.buttons["mindDownloadStart"].firstMatch), "her mind's card closed")
+        XCTAssertTrue(waitGone(mindCard), "her mind's card closed")
         XCTAssertFalse(app.staticTexts["setupLine-watch"].firstMatch.exists, "Show all's sheet not left open: one row on Home")
         XCTAssertTrue(hostRequests(app, are: 0, timeout: 2), "opening her mind's card from Show all requests nothing")
         XCTAssertTrue(reveal(app, showAll))
