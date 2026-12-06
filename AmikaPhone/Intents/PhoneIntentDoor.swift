@@ -42,38 +42,41 @@ extension PhoneModel {
     static let intentTurnWait: Duration = .seconds(25)
 
     /// Needs the turn door (TurnDoor.swift and PhoneModel.turn, phone-turn's), which the lead brings onto its branch.
-    /// One turn through the iPhone's one door (phone-turn's `turn(text:pcm:source:onScreened:)`: the steps the Talk
-    /// button and Send take), source `.intent`. The turn's crisis screen comes back as soon as it has run, before her
-    /// mind answers; her line (this turn's own, by ChatLine.turnId) and its kind come after. `unknown` is not clear:
-    /// IntentDoor then waits for her line, whose care still flags.
+    /// One turn through the iPhone's one door (`turn(text:pcm:source:onScreened:)`: the steps the Talk button and Send
+    /// take), source `.intent`. The turn's crisis screen comes back as soon as it has run, before her mind answers; her
+    /// line (this turn's own, by ChatLine.turnId) and its kind come after. IntentDoor waits for her line only on `clear`.
+    /// nil when the door took no turn (it returned nil before any screen, as for a caller past its time): the intent
+    /// says so once and never retries. The intent's cancellation reaches the turn's task.
     func intentTurn(_ text: String) async -> IntentTurnStart? {
         guard let words = ChatQueue.clean(text) else { return nil }
         let box = IntentTurnBox()
-        Task { @MainActor [weak self] in
+        let task = Task { @MainActor [weak self] in
             let done = await self?.turn(text: words, pcm: nil, source: .intent, onScreened: { box.screened($0) })
             box.finished(done.map { IntentTurnLine(text: $0.line.text, care: $0.line.care, lineId: $0.line.turnId,
                                                    kept: $0.kind == .kept) })
         }
-        let screened = await box.firstScreen()
-        return IntentTurnStart(verdict: screened.care) {
+        let screened = await withTaskCancellationHandler { await box.firstScreen() } onCancel: { task.cancel() }
+        guard let screened else { return nil }
+        return IntentTurnStart(screen: screened) {
             let clock = ContinuousClock(), deadline = clock.now + Self.intentTurnWait
-            while !box.done, clock.now < deadline { try? await Task.sleep(for: .milliseconds(100)) }
+            while !box.done, clock.now < deadline, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(100)) }
             return box.line
         }
     }
 }
 
-/// One intent turn's results as the door hands them over: its screen once (or `unknown` if the turn ended without
-/// one), then its line.
+/// One intent turn's results as the door hands them over: its screen once, then its line. A turn that ended with no
+/// screen told: `unknown` if it left a line, nil (no turn ran) if it left none.
 @MainActor
 final class IntentTurnBox {
     private var screen: TurnDoor.Screened?
-    private var waiting: CheckedContinuation<TurnDoor.Screened, Never>?
+    private var ended = false
+    private var waiting: CheckedContinuation<TurnDoor.Screened?, Never>?
     private(set) var done = false
     private(set) var line: IntentTurnLine?
 
     func screened(_ result: TurnDoor.Screened) {
-        guard screen == nil else { return }  // told once
+        guard screen == nil, !ended else { return }  // told once
         screen = result
         waiting?.resume(returning: result)
         waiting = nil
@@ -82,11 +85,14 @@ final class IntentTurnBox {
     func finished(_ line: IntentTurnLine?) {
         self.line = line
         done = true
-        screened(.unknown)  // a turn that never reported its screen: not clear
+        if screen == nil, line != nil { screened(.unknown) }  // a turn that never reported its screen: not clear
+        ended = true
+        waiting?.resume(returning: screen)  // nil: the door took no turn
+        waiting = nil
     }
 
-    func firstScreen() async -> TurnDoor.Screened {
-        if let screen { return screen }
+    func firstScreen() async -> TurnDoor.Screened? {
+        if screen != nil || ended { return screen }
         return await withCheckedContinuation { waiting = $0 }
     }
 }

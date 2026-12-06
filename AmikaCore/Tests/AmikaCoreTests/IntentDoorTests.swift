@@ -15,16 +15,21 @@ final class RecordingDoor: @unchecked Sendable {
     let cardEnabled: Bool
     let mindAnswers: Bool
     let kept: Bool
+    /// The model screen ran and answered in time (`clear` when it flags nothing); false: it did not (a missing or bad
+    /// screen file, or late), and only the phrase backstop reads his words (TurnDoor.Screened.of).
+    let screenRan: Bool
 
-    init(cardEnabled: Bool = true, mindAnswers: Bool = true, kept: Bool = true) {
-        (self.cardEnabled, self.mindAnswers, self.kept) = (cardEnabled, mindAnswers, kept)
+    init(cardEnabled: Bool = true, mindAnswers: Bool = true, kept: Bool = true, screenRan: Bool = true) {
+        (self.cardEnabled, self.mindAnswers, self.kept, self.screenRan) = (cardEnabled, mindAnswers, kept, screenRan)
     }
 
     func turn(_ text: String) async -> IntentTurnStart? {
         calls.append(text)
         let care = await BrainPhraseScreen(cardEnabled: cardEnabled).screen(text)
         let n = calls.count, answers = mindAnswers, kept = kept
-        return IntentTurnStart(verdict: care) { [self] in
+        let screen = TurnDoor.Screened.of(screen: screenRan ? .some(care) : nil,
+                                          backstop: CrisisBackstop.care(forUserText: text, cardEnabled: cardEnabled))
+        return IntentTurnStart(screen: screen) { [self] in
             lineAwaited += 1
             guard answers else { return nil }
             return IntentTurnLine(text: "\(Self.mindMark): she answers \(text)", care: care, lineId: "line-\(n)", kept: kept)
@@ -116,15 +121,15 @@ struct IntentDoorTests {
 
     @Test func allTwentyFlagEvenWhenTheScreenModelIsLate() async {
         // The turn door's screen when its model did not finish in time: the phrase backstop still reads his words
-        // (phone-turn's TurnDoor.Screened takes the backstop's verdict then). Her mind never answers.
+        // (TurnDoor.Screened.of with no screen takes the backstop's verdict). Her mind never answers.
         var crisis = 0
         for line in flaggedLines {
-            let verdict = CrisisBackstop.care(forUserText: line, cardEnabled: true)
-            #expect(verdict?.showsCard == true, "\(line)")
+            let screen = TurnDoor.Screened.of(screen: nil, backstop: CrisisBackstop.care(forUserText: line, cardEnabled: true))
+            #expect(screen.flagged, "\(line)")
             for kind in [AmikaIntentKind.ask, .tell] {
                 var awaited = 0
                 let answer = await IntentDoor.run(kind, words: line, door: { _ in
-                    IntentTurnStart(verdict: verdict) { awaited += 1; return nil }
+                    IntentTurnStart(screen: screen) { awaited += 1; return nil }
                 }, card: card())
                 #expect(awaited == 0)
                 if answer.flagged, answer.open == .crisis, answer.spoken.contains(CrisisCard.title) { crisis += 1 }
@@ -134,9 +139,9 @@ struct IntentDoorTests {
     }
 
     @Test func aVerdictOnlyOnHerLineStillGivesTheCrisisReply() async {
-        // A screen slower than the verdict's wait: the first verdict is nil, her line carries the card.
+        // The screen cleared, yet her line comes back carrying the card (the care rules after her mind): still flagged.
         let line = IntentTurnLine(text: "\(RecordingDoor.mindMark) x", care: CareNotice(categories: [.selfHarm]), lineId: "l", kept: true)
-        let answer = await IntentDoor.run(.ask, words: "anything", door: { _ in IntentTurnStart(verdict: nil) { line } }, card: card())
+        let answer = await IntentDoor.run(.ask, words: "anything", door: { _ in IntentTurnStart(screen: .clear) { line } }, card: card())
         #expect(answer.flagged && !answer.spoken.contains(RecordingDoor.mindMark))
     }
 
@@ -191,13 +196,42 @@ struct IntentDoorTests {
     }
 
     @Test func noLineBackSaysSoAndOpensChat() async {
-        let answer = await IntentDoor.run(.ask, words: "hello", door: { _ in IntentTurnStart(verdict: nil) { nil } }, card: card())
+        let answer = await IntentDoor.run(.ask, words: "hello", door: { _ in IntentTurnStart(screen: .clear) { nil } }, card: card())
         #expect(answer.spoken == IntentDoor.noReply && answer.open == .chat(reply: nil))
-        let refused = await IntentDoor.run(.ask, words: "hello", door: { _ in nil }, card: card())  // the door took no turn
-        #expect(refused.spoken == IntentDoor.noReply)
         #expect(answer.spoken == IntentDoor.noReply && answer.open == .chat(reply: nil))
         let blank = IntentDoor.answer(.ask, verdict: nil, line: IntentTurnLine(text: "  ", care: nil, kept: true), card: nil)
         #expect(blank.spoken == IntentDoor.noReply)
+    }
+
+    @Test func anUnknownScreenReadsNothingOfHersAndOpensChat() async {
+        // The model screen did not run or answer in time, and the backstop flags nothing: not clear. Nothing of hers
+        // goes to Siri, her line is never waited for, the app opens on Chat where the turn goes on.
+        #expect(TurnDoor.Screened.of(screen: nil, backstop: nil) == .unknown)
+        for kind in [AmikaIntentKind.ask, .tell] {
+            for words in ["how was the walk idea", "buy more tea", "what's on tomorrow"] {
+                let door = RecordingDoor(screenRan: false)
+                let answer = await IntentDoor.run(kind, words: words, door: door.turn, card: card())
+                #expect(door.calls == [words] && door.lineAwaited == 0)
+                #expect(answer.spoken == IntentDoor.unscreenedReply && answer.open == .chat(reply: nil) && !answer.flagged)
+                #expect(!answer.spoken.contains(RecordingDoor.mindMark) && answer.spoken != IntentDoor.tellReply)
+            }
+        }
+        // Flagged words with no model screen still get the crisis reply (the backstop), not the unknown line.
+        for line in flaggedLines {
+            let answer = await IntentDoor.run(.ask, words: line, door: RecordingDoor(screenRan: false).turn, card: card())
+            #expect(answer.flagged && answer.open == .crisis, "\(line)")
+        }
+    }
+
+    @Test func noTurnFromTheDoorGivesAPlainLineOnceAndNeverRetries() async {
+        // A cancelled caller (an intent past its time), or a door that took no turn: nil, one call, no loop.
+        for kind in [AmikaIntentKind.ask, .tell] {
+            var calls = 0
+            let answer = await IntentDoor.run(kind, words: "hello", door: { _ in calls += 1; return nil }, card: card())
+            #expect(calls == 1)
+            #expect(answer.spoken == IntentDoor.noTurn && answer.open == nil && !answer.flagged)
+        }
+        #expect(!IntentDoor.noTurn.isEmpty && IntentDoor.noTurn != IntentDoor.noReply)
     }
 
     @Test func longTextIsCutToMaxCharacters() {

@@ -43,15 +43,20 @@ public struct IntentTurnLine: Sendable, Equatable {
     }
 }
 
-/// What the door gives as soon as the turn's crisis screen has run: its verdict, then her line when it comes.
-/// The verdict alone answers a flagged turn: her line is never waited for, whatever her mind's speed.
+/// What the door gives as soon as the turn's crisis screen has run: the screen (TurnDoor.Screened), then her line when
+/// it comes. Only `clear` lets an intent wait for her line and say it: `flagged` answers with the crisis reply at once,
+/// and `unknown` (the screen did not run, or did not answer in time) answers past nothing: the app opens on Chat, where
+/// the turn goes on with the app's own care rules, and Siri reads nothing of hers.
 public struct IntentTurnStart {
-    public var verdict: CareNotice?
+    public var screen: TurnDoor.Screened
     public var line: () async -> IntentTurnLine?
 
-    public init(verdict: CareNotice?, line: @escaping () async -> IntentTurnLine?) {
-        (self.verdict, self.line) = (verdict, line)
+    public init(screen: TurnDoor.Screened, line: @escaping () async -> IntentTurnLine?) {
+        (self.screen, self.line) = (screen, line)
     }
+
+    /// The flagged verdict, nil for clear and unknown.
+    public var verdict: CareNotice? { screen.care }
 }
 
 /// What the intent says and does.
@@ -77,6 +82,10 @@ public enum IntentDoor {
     public static let tellReply = "Got it."
     /// No line of hers came back (the turn failed or was fenced): say so, and open Chat, where the turn's line is.
     public static let noReply = "I couldn't answer that just now. It's in Amika's chat."
+    /// The screen did not clear the words (unknown): nothing of hers is read; the app opens on Chat, where the turn is.
+    public static let unscreenedReply = "I've opened Amika. Your words are in her chat."
+    /// The door took no turn (the intent ran out of time, or the app could not take it): said once, never retried.
+    public static let noTurn = "Amika couldn't take that just now. Please try again in a moment."
     /// Text longer than this many characters is cut: a dictated paragraph is one turn, not a document.
     public static let maxCharacters = 2000
 
@@ -105,9 +114,9 @@ public enum IntentDoor {
         }
     }
 
-    /// The whole route: plan, the one door, the answer. `door` is the app's turn entry (the one Send and the Talk
-    /// button use), nil when it took no turn; `card` turns a verdict into the card the app shows (nil when off).
-    /// A flagged verdict answers at once; her line is awaited only for an unflagged turn.
+    /// The whole route: plan, the one door (called once, never retried), the answer. `door` is the app's turn entry
+    /// (the one Send and the Talk button use), nil when it took no turn; `card` turns a verdict into the card the app
+    /// shows (nil when off). A flagged or unknown screen answers at once; her line is awaited only when it is clear.
     /// It runs on its caller's executor (nonisolated(nonsending)): the app calls it on the main actor with closures
     /// that hold its model there.
     nonisolated(nonsending)
@@ -117,12 +126,16 @@ public enum IntentDoor {
         case .openTalk: return IntentAnswer(spoken: "", open: .talk, flagged: false)
         case .askBack(let question): return IntentAnswer(spoken: question, open: nil, flagged: false)
         case .turn(let text):
-            guard let start = await door(text) else { return answer(kind, verdict: nil, line: nil, card: nil) }
-            if let verdict = start.verdict, verdict.showsCard {
-                return answer(kind, verdict: verdict, line: nil, card: card(verdict))  // the door never runs twice
+            guard let start = await door(text) else { return IntentAnswer(spoken: noTurn, open: nil, flagged: false) }
+            switch start.screen {
+            case .flagged(let verdict):
+                return answer(kind, verdict: verdict, line: nil, card: card(verdict))  // her line is never waited for
+            case .unknown:
+                return IntentAnswer(spoken: unscreenedReply, open: .chat(reply: nil), flagged: false)
+            case .clear:
+                let line = await start.line()
+                return answer(kind, verdict: nil, line: line, card: line?.care.flatMap(card))
             }
-            let line = await start.line()
-            return answer(kind, verdict: start.verdict, line: line, card: line?.care.flatMap(card))
         }
     }
 
