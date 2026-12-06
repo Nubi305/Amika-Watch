@@ -141,13 +141,18 @@ final class EasySetupUITests: XCTestCase {
         for _ in 0..<3 {
             waitStill(app, [first])
             let zone = clearZone(app)
-            let edge = app.windows.firstMatch.frame.minY
-            let cut = (app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex)
-                .map { $0.frame }
-                .filter { $0.height > 0 && $0.maxY <= first.frame.minY + 0.5 && $0.minY < edge && $0.maxY > edge }
-            guard let lowest = cut.max(by: { $0.maxY < $1.maxY }) else { return }
-            let down = zone.top - lowest.minY  // the cut element wholly inside the zone, the group moving down with it
-            let up = lowest.maxY - edge + 1    // or wholly off screen, the group moving up
+            let edge: CGFloat = app.windows.firstMatch.frame.minY
+            let groupTop: CGFloat = first.frame.minY + 0.5
+            let items: [XCUIElement] = app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex
+            var lowest: CGRect?
+            for item in items {
+                let f: CGRect = item.frame
+                let isCut: Bool = f.height > 0 && f.maxY <= groupTop && f.minY < edge && f.maxY > edge
+                if isCut, f.maxY > (lowest?.maxY ?? -CGFloat.infinity) { lowest = f }
+            }
+            guard let lowest else { return }
+            let down: CGFloat = zone.top - lowest.minY  // the cut element wholly inside the zone, the group moving down
+            let up: CGFloat = lowest.maxY - edge + 1    // or wholly off screen, the group moving up
             if end() + down <= zone.bottom {
                 print("EASY-SETUP [\(name)] element at \(lowest) cut by the top edge: moved down \(down) into the zone")
                 drag(app, by: down)
