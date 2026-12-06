@@ -15,6 +15,13 @@ a file and bring it back ([TestFlight day](TESTFLIGHT_DAY.md)).
 You need a Mac, your iPhone and its cable, your Apple Watch, and a free Apple ID. Nothing here has been tried on
 iOS 27 or watchOS 27 yet: every step is **not measured on iOS 27**.
 
+**Room on the iPhone.** The app is about 171 MB to download (the .ipa of IPA run 47690350070). Her mind comes
+later, inside the app, as a **2.5 GB** download on Wi-Fi. Before it starts, Amika asks for **3.5 GB** free: the
+2.5 GB file and 1.0 GB to spare. While she thinks, her mind took about **3.0 GB** of memory on a test computer
+(run 47581414656). On an iPhone that is not measured, so Amika warns when the iPhone gives her less and never blocks.
+Without her mind she still answers as Lite: shorter replies, on this iPhone. (The same numbers as the app's own
+checks and the .ipa's size report; `.github/scripts/test_check_ipa.py` holds them together.)
+
 ## The steps, in order
 
 1. Make a spare Apple ID at account.apple.com, used only for this.
