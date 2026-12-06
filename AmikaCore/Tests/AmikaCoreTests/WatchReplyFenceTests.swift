@@ -49,8 +49,9 @@ import Testing
 
     /// Every line of the iPhone app that makes a talk_reply or look_reply to send goes through the manager's send.
     static let senders = [
-        "AmikaPhone/Models/PhoneModel.swift": 10,  // resend x2, Look answer, relay(), Bridge stream, her mind/Lite,
-                                                   // Look note, Look stream x2, Look answer
+        "AmikaPhone/Models/PhoneModel.swift": 11,  // resend x2, Look answer, relay(), Bridge stream, her mind/Lite,
+                                                   // Look note, Look stream x2, Look answer, a stop phrase's end
+                                                   // (endTalkQuietly, talk-flow)
         "AmikaPhone/Services/Notifications.swift": 2,
     ]
 
