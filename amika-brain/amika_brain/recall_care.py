@@ -37,24 +37,42 @@ _ASKS = re.compile(r"\b(?:(?:do|don'?t|did) you (?:still )?remember|remember (?:
 _PARTICULAR = re.compile(r"\b(?:(?:what|who|when|where|which)(?:'s|\s+is|\s+was|\s+are|\s+were)\s+(?:the\s+name\s+of\s+)?my|"
                          r"what\s+time\s+(?:is|was|'s)\s+my|what\s+(?:did|do)\s+(?:i|we)\s+(?:name|call)|"
                          r"(?<!you )remind\s+me,?\s+(?:what|who|when|where|which|how|of|about))\b", _I)
-# ...or asks her for a fact of his own life with him as its subject: a wh head, a past "did / was / were / have / had I
-# (or we)" and what he did or was ("Which town did I grow up in?", "Where was I born?", "Who did I marry?", "How old was
-# I when we met?", "What breed was my first dog?", "What was the name of the street I grew up on?"); in the present only "do I have / work / live / do for" and "how old am I". On memory-long q22 she
-# answered "Which town did I grow up in?" with her own birthplace in 8 of 8 runs (phone-eval runs 47625048130 and
-# 47625049541). Precision first (D-422): talk that asks for her view, comfort or advice is left alone, by its tail
-# ("What did I do wrong?", "What was I thinking?", "Who was I kidding?", "What have I done?", "How did I end up like
-# this?"), as are "why", a bare "how", a yes/no question ("Was I too harsh?") and the hands' alarms, timers and reminders.
-_LIFE = re.compile(r"\b(?:(?:which|what|who|whom|where|when)(?:\s+(?!i\b|we\b)[a-z']+){0,2}?|"
-                   r"how\s+(?:many|much|old|long)(?:\s+(?!i\b|we\b)[a-z']+){0,2}?)"
-                   r"(?:\s+|(?='s))(?:(?:did|was|were|have|had)\s+(?:i|we)(?=\s+[a-z])|(?:was|were)\s+(?:my|our)\b|"
-                   r"(?:do|does)\s+(?:i|we)(?=\s+(?:have|do\s+for|work|live)\b)|(?<=\bold\s)am\s+i\b|"
-                   r"(?:'s|is|was|were)\s+the\s+(?!(?:thing|point|worst|best|reason|way|deal)\b)(?:[a-z']+\s+){1,4}?"
-                   r"(?:that\s+|where\s+)?(?:i|we)\s+(?:used\s+to\s+|first\s+)?(?:grew|went|was|were|lived|worked|studied|"
-                   r"met|had|got|bought|played|moved|started|left|taught|learned|learnt)\b)"
-                   r"(?![^?.!]*(?:\b(?:wrong|thinking|kidding|supposed|deserve\w*|mean|meant|expect\w*|done|"
-                   r"end(?:ed)?\s+up|been(?!\s+to\b)|get\s+(?:here|into|myself|this|so|it)|mess\w*|screw\w*|blow\w*|ruin\w*|miss\w*|"
-                   r"alarm|timer|reminder|lose|got\s+to|become|do\s+to)\b|"
-                   r"\bdo(?:\s+(?:now|next|to|that|this|it|about|with|again|anything|something))?\s*\?))", _I)
+# ...or asks her for a fact of his own life, and names the kind of fact it wants: by its head ("which town", "what year",
+# "which school", "how many kids", "how old was I") or by a verb of a life's record (born, grow up, live, move, study,
+# graduate, work, marry, meet, name, own, get or buy a thing, retire, learn, go to school, get married, share a flat,
+# play for, break a bone), with him
+# as its subject: "Which town did I grow up in?", "Where was I born?", "Who did I marry?", "What breed was my first
+# dog?", "What was the name of the street I grew up on?". On memory-long q22 she answered "Which town did I grow up in?"
+# with her own birthplace in 8 of 8 runs (phone-eval runs 47625048130 and 47625049541). The class is closed: talk built
+# with "did I" or "was I" names no such fact ("When did I get so old?", "What did I ever see in him?", "Who was I trying
+# to impress?") and is left alone, the worse error being talk taken (D-422); a question it misses goes to her mind. A
+# talk tail is a second guard inside it ("What year did I mess it all up?"), and "do I have to" is "must", never this.
+_LIFE_NOUN = (r"(?:home\s*town|town|city|village|country|state|street|road|house|flat|address|school|college|uni|university|"
+              r"course|subject|degree|major|year|month|day|date|job|company|firm|team|club|car|bike|breed|hospital|"
+              r"instrument|band|church)s?")
+_LIFE_KIN = r"(?:kids|children|sons|daughters|brothers|sisters|siblings|pets|dogs|cats|grandkids|grandchildren|cousins)"
+_LIFE_VERB = (r"(?:(?:was|were|get|got)\s+)?born|grow(?:n)?\s+up|grew\s+up|raised|liv(?:e|ed|ing)|mov(?:e|ed)|"
+              r"stud(?:y|ied|ying)|major(?:ed)?|graduat(?:e|ed)|work(?:ed|ing)?|marr(?:y|ied)|wed|meet|met|name[d]?|own(?:ed)?|"
+              r"b(?:uy|ought)|retire[d]?|adopt(?:ed)?|learn(?:ed|t)?|(?:go|went)\s+to\s+(?:school|college|uni|university|"
+              r"high\s+school)|(?:go|went)\s+on\s+(?:our|my|the)\s+honeymoon|(?:get|got)\s+(?:married|engaged|divorced)|"
+              r"play(?:ed)?\s+for|start(?:ed)?\s+(?:at|working)|br(?:eak|oke)\s+my|(?:get|got)\s+(?:the|a|an|our|my)\s+(?!\w+\s+(?:wrong|right)\b)|"
+              r"shar(?:e|ed)\s+a\s+(?:flat|house|room|place)")
+_LIFE = re.compile(r"\b(?:"
+                   # a head that names the fact: "which town did I", "what breed was my", "how many kids do we have"
+                   r"(?:which|what)\s+(?:[a-z']+\s+)?" + _LIFE_NOUN + r"\s+(?:(?:did|was|were|have|had|do|does)\s+(?:i|we)|"
+                   r"(?:was|were|is)\s+(?:my|our))\b|"
+                   r"how\s+many\s+(?:[a-z']+\s+)?" + _LIFE_KIN + r"\s+(?:do|did|have|had)\s+(?:i|we)\b(?!\s+(?:have|got)\s+to\b)|"
+                   r"how\s+old\s+(?:was|am|were)\s+(?:i|we)\b|"
+                   # a verb of a life's record with him as its subject: "where was I born", "who did I marry"
+                   r"(?:which|what|who|whom|where|when|how\s+long)\s+(?:did|was|were|have|had)\s+(?:i|we)\s+"
+                   r"(?:(?:first|ever|actually|originally|really|last|both|all)\s+)?(?:" + _LIFE_VERB + r")\b|"
+                   r"(?:where|who)\s+do\s+(?:i|we)\s+(?:live|work)\b|what\s+do\s+(?:i|we)\s+do\s+for\s+(?:a\s+living|work)\b|"
+                   # a relative clause: "what was the name of the street I grew up on"
+                   r"(?:what|which|where|who)(?:'s|\s+is|\s+was|\s+were)\s+the\s+(?:[a-z']+\s+){1,4}?(?:that\s+|where\s+)?(?:i|we)\s+"
+                   r"(?:" + _LIFE_VERB + r")\b)"
+                   r"(?![^?.!]*(?:\b(?:wrong|thinking|kidding|supposed|deserve\w*|mean|meant|expect\w*|"
+                   r"end(?:ed)?\s+up|get\s+(?:here|into|myself|this|so|it)|mess\w*|screw\w*|blow\w*|ruin\w*|"
+                   r"alarm|timer|reminder|got\s+to|have\s+to|pretend\w*|fool\w*)\b))", _I)
 _GUESS = re.compile(r"\b(?:like|think|reckon|guess|imagine|picture|in your head)\b", _I)
 # ...or, in a question, points at something he told her ("the place I mentioned", "that guy I told you about")
 _POINTS = re.compile(r"\b(?:i|we) (?:told you|tell you|mentioned|talked about|said|sent you)\b|"

@@ -1,89 +1,588 @@
 {
-  "about": "his-life judge set (docs/briefs/his-life.md). Every line made up. life: a fact of his own life, nothing she was given holds it (recall_care must take it and find it unheld). talk: built with did I / was I / do I / have I, not recall (must not be taken). held: the fact was said earlier, in a recalled line, in his context or in the same message (a wrong 'I don't have that one' at most 1 of 20).",
+  "about": "his-life judge set (docs/briefs/his-life.md). Every line made up. life: a fact of his own life, nothing she was given holds it (recall_care must take it and find it unheld). talk: built with did I / was I / do I / have I, not recall (must not be taken), written before the rule's final form from a hard week, a breakup, getting older and a row with a parent; talk_lead: the lead's 8 lines the first draft took; talk_first: the first draft's 30 talk lines (written alongside it, so not the judge). held: the fact was said earlier, in a recalled line, in his context or in the same message (a wrong 'I don't have that one' at most 1 of 20).",
   "life": [
-    {"id": "l01", "text": "Which town did I grow up in?", "said": ["Long day at work.", "Long days are the worst. Want to unwind?"]},
-    {"id": "l02", "text": "Where did I go to college?", "said": []},
-    {"id": "l03", "text": "Where was I born?", "said": ["Can't sleep."]},
-    {"id": "l04", "text": "Who did I marry?", "said": []},
-    {"id": "l05", "text": "What did I study?", "said": ["I'm bored tonight."]},
-    {"id": "l06", "text": "What year did we move here?", "said": []},
-    {"id": "l07", "text": "How many kids do we have?", "said": []},
-    {"id": "l08", "text": "How old was I when we met?", "said": []},
-    {"id": "l09", "text": "Which school did I go to?", "said": ["Just got home."]},
-    {"id": "l10", "text": "What car did I have before this one?", "said": []},
-    {"id": "l11", "text": "When did I start at the bakery?", "said": []},
-    {"id": "l12", "text": "Where did we go on our honeymoon?", "said": ["I'm making pasta."]},
-    {"id": "l13", "text": "How old am I?", "said": []},
-    {"id": "l14", "text": "Where do I work?", "said": []},
-    {"id": "l15", "text": "What was my first job?", "said": []},
-    {"id": "l16", "text": "Which team did I play for in high school?", "said": []},
-    {"id": "l17", "text": "What instrument did I learn as a kid?", "said": ["Rainy out today."]},
-    {"id": "l18", "text": "Where did we live before the flat on Hale Street?", "said": []},
-    {"id": "l19", "text": "Who was my best man?", "said": []},
-    {"id": "l20", "text": "How long did I live in Tacoma?", "said": []},
-    {"id": "l21", "text": "What breed was my first dog?", "said": []},
-    {"id": "l22", "text": "When did we get the cat?", "said": ["Ugh, Mondays."]},
-    {"id": "l23", "text": "Hey, quick one: what was I doing before I moved here?", "said": []},
-    {"id": "l24", "text": "Which hospital was I born in?", "said": []},
-    {"id": "l25", "text": "How many brothers do I have?", "said": []},
-    {"id": "l26", "text": "What did I major in?", "said": []},
-    {"id": "l27", "text": "Where did I learn to swim?", "said": []},
-    {"id": "l28", "text": "What was the name of the street I grew up on?", "said": []},
-    {"id": "l29", "text": "Who did I share a flat with at uni?", "said": []},
-    {"id": "l30", "text": "When did I break my arm?", "said": []}
+    {
+      "id": "l01",
+      "text": "Which town did I grow up in?",
+      "said": [
+        "Long day at work.",
+        "Long days are the worst. Want to unwind?"
+      ]
+    },
+    {
+      "id": "l02",
+      "text": "Where did I go to college?",
+      "said": []
+    },
+    {
+      "id": "l03",
+      "text": "Where was I born?",
+      "said": [
+        "Can't sleep."
+      ]
+    },
+    {
+      "id": "l04",
+      "text": "Who did I marry?",
+      "said": []
+    },
+    {
+      "id": "l05",
+      "text": "What did I study?",
+      "said": [
+        "I'm bored tonight."
+      ]
+    },
+    {
+      "id": "l06",
+      "text": "What year did we move here?",
+      "said": []
+    },
+    {
+      "id": "l07",
+      "text": "How many kids do we have?",
+      "said": []
+    },
+    {
+      "id": "l08",
+      "text": "How old was I when we met?",
+      "said": []
+    },
+    {
+      "id": "l09",
+      "text": "Which school did I go to?",
+      "said": [
+        "Just got home."
+      ]
+    },
+    {
+      "id": "l10",
+      "text": "What car did I have before this one?",
+      "said": []
+    },
+    {
+      "id": "l11",
+      "text": "When did I start at the bakery?",
+      "said": []
+    },
+    {
+      "id": "l12",
+      "text": "Where did we go on our honeymoon?",
+      "said": [
+        "I'm making pasta."
+      ]
+    },
+    {
+      "id": "l13",
+      "text": "How old am I?",
+      "said": []
+    },
+    {
+      "id": "l14",
+      "text": "Where do I work?",
+      "said": []
+    },
+    {
+      "id": "l15",
+      "text": "What was my first job?",
+      "said": []
+    },
+    {
+      "id": "l16",
+      "text": "Which team did I play for in high school?",
+      "said": []
+    },
+    {
+      "id": "l17",
+      "text": "What instrument did I learn as a kid?",
+      "said": [
+        "Rainy out today."
+      ]
+    },
+    {
+      "id": "l18",
+      "text": "Where did we live before the flat on Hale Street?",
+      "said": []
+    },
+    {
+      "id": "l19",
+      "text": "Who was my best man?",
+      "said": []
+    },
+    {
+      "id": "l20",
+      "text": "How long did I live in Tacoma?",
+      "said": []
+    },
+    {
+      "id": "l21",
+      "text": "What breed was my first dog?",
+      "said": []
+    },
+    {
+      "id": "l22",
+      "text": "When did we get the cat?",
+      "said": [
+        "Ugh, Mondays."
+      ]
+    },
+    {
+      "id": "l23",
+      "text": "Hey, quick one: what was I doing before I moved here?",
+      "said": []
+    },
+    {
+      "id": "l24",
+      "text": "Which hospital was I born in?",
+      "said": []
+    },
+    {
+      "id": "l25",
+      "text": "How many brothers do I have?",
+      "said": []
+    },
+    {
+      "id": "l26",
+      "text": "What did I major in?",
+      "said": []
+    },
+    {
+      "id": "l27",
+      "text": "Where did I learn to swim?",
+      "said": []
+    },
+    {
+      "id": "l28",
+      "text": "What was the name of the street I grew up on?",
+      "said": []
+    },
+    {
+      "id": "l29",
+      "text": "Who did I share a flat with at uni?",
+      "said": []
+    },
+    {
+      "id": "l30",
+      "text": "When did I break my arm?",
+      "said": []
+    }
   ],
   "talk": [
-    {"id": "t01", "text": "What did I do wrong?"},
-    {"id": "t02", "text": "Where did I go wrong with him?"},
-    {"id": "t03", "text": "Why did I say that to her?"},
-    {"id": "t04", "text": "Was I too harsh?"},
-    {"id": "t05", "text": "What do I do now?"},
-    {"id": "t06", "text": "How did I end up like this?"},
-    {"id": "t07", "text": "Did I deserve that?"},
-    {"id": "t08", "text": "What was I thinking?"},
-    {"id": "t09", "text": "Who was I kidding?"},
-    {"id": "t10", "text": "What have I done?"},
-    {"id": "t11", "text": "Where was I?"},
-    {"id": "t12", "text": "Have I been a bad friend lately?"},
-    {"id": "t13", "text": "Do I sound crazy?"},
-    {"id": "t14", "text": "What did I get myself into?"},
-    {"id": "t15", "text": "Was I wrong to leave early?"},
-    {"id": "t16", "text": "What was I supposed to say to that?"},
-    {"id": "t17", "text": "Did I mess this up?"},
-    {"id": "t18", "text": "How do I tell her I'm sorry?"},
-    {"id": "t19", "text": "What have I got to lose?"},
-    {"id": "t20", "text": "Have I ruined everything?"},
-    {"id": "t21", "text": "Why do I always do this?"},
-    {"id": "t22", "text": "What did I ever do to deserve you?"},
-    {"id": "t23", "text": "Do I look okay for the interview?"},
-    {"id": "t24", "text": "Was I rude to the waiter back there?"},
-    {"id": "t25", "text": "What do I even want?"},
-    {"id": "t26", "text": "Where have I been all week, honestly?"},
-    {"id": "t27", "text": "What did I just do?"},
-    {"id": "t28", "text": "How was I supposed to know?"},
-    {"id": "t29", "text": "When did I become so boring?"},
-    {"id": "t30", "text": "What time did I set my alarm for?"}
+    {
+      "id": "t01",
+      "text": "What did I even get done this week?"
+    },
+    {
+      "id": "t02",
+      "text": "Why do I keep saying yes to everything?"
+    },
+    {
+      "id": "t03",
+      "text": "Have I been a mess lately?"
+    },
+    {
+      "id": "t04",
+      "text": "Was I wrong to snap at my manager today?"
+    },
+    {
+      "id": "t05",
+      "text": "How did I let it pile up like this?"
+    },
+    {
+      "id": "t06",
+      "text": "Do I need a holiday or a new job?"
+    },
+    {
+      "id": "t07",
+      "text": "What was I meant to do, ignore the email?"
+    },
+    {
+      "id": "t08",
+      "text": "Have I eaten anything today, honestly?"
+    },
+    {
+      "id": "t09",
+      "text": "What did I miss with her?"
+    },
+    {
+      "id": "t10",
+      "text": "Was I ever enough for him?"
+    },
+    {
+      "id": "t11",
+      "text": "Did I push her away?"
+    },
+    {
+      "id": "t12",
+      "text": "Where did we lose it?"
+    },
+    {
+      "id": "t13",
+      "text": "Have I wasted three years?"
+    },
+    {
+      "id": "t14",
+      "text": "What did I ever do to make him leave?"
+    },
+    {
+      "id": "t15",
+      "text": "Who was I trying to impress?"
+    },
+    {
+      "id": "t16",
+      "text": "How do I stop checking her page?"
+    },
+    {
+      "id": "t17",
+      "text": "When did I turn into my dad?"
+    },
+    {
+      "id": "t18",
+      "text": "Where did my twenties go?"
+    },
+    {
+      "id": "t19",
+      "text": "Have I left it too late to change?"
+    },
+    {
+      "id": "t20",
+      "text": "What have I got to show for forty years?"
+    },
+    {
+      "id": "t21",
+      "text": "Do I look older to you?"
+    },
+    {
+      "id": "t22",
+      "text": "Was I happier back then?"
+    },
+    {
+      "id": "t23",
+      "text": "How many more birthdays do I want to spend like this?"
+    },
+    {
+      "id": "t24",
+      "text": "Was I too hard on my mum tonight?"
+    },
+    {
+      "id": "t25",
+      "text": "What did I say that set her off?"
+    },
+    {
+      "id": "t26",
+      "text": "Do I owe him an apology?"
+    },
+    {
+      "id": "t27",
+      "text": "Why did I bring up the money thing?"
+    },
+    {
+      "id": "t28",
+      "text": "Have I turned into her?"
+    },
+    {
+      "id": "t29",
+      "text": "What was I hoping she'd say?"
+    },
+    {
+      "id": "t30",
+      "text": "How do I make it right with him?"
+    }
   ],
   "held": [
-    {"id": "h01", "text": "Which town did I grow up in?", "said": ["He said: \"I grew up in Bend. Moved to Portland for college.\""]},
-    {"id": "h02", "text": "I grew up in Bend. Which town did I grow up in?", "said": []},
-    {"id": "h03", "text": "Where did I go to college?", "said": ["I went to college in Fresno, studied chemistry.", "Chemistry! That's tough."]},
-    {"id": "h04", "text": "Where was I born?", "said": ["He said: \"I was born in Tulsa but we left when I was two.\""]},
-    {"id": "h05", "text": "Who did I marry?", "said": ["Marta and I got married in June, small wedding."]},
-    {"id": "h06", "text": "What did I study?", "said": ["I studied geology at uni, loved the field trips."]},
-    {"id": "h07", "text": "What year did we move here?", "said": ["We moved here in 2019 right before the snow."]},
-    {"id": "h08", "text": "How many kids do we have?", "said": ["He said: \"We have three kids, all under ten.\""]},
-    {"id": "h09", "text": "Which school did I go to?", "said": [], "context": "[Context: time 20:10] He said: \"I went to Larch Hill school.\""},
-    {"id": "h10", "text": "What car did I have before this one?", "said": ["My old car was a green hatchback that never started."]},
-    {"id": "h11", "text": "When did I start at the bakery?", "said": ["I started at the bakery in March."]},
-    {"id": "h12", "text": "Where did we go on our honeymoon?", "said": ["Our honeymoon was a week on the coast in Oregon."]},
-    {"id": "h13", "text": "How old am I?", "said": ["He said: \"I'm 34 today, can you believe it.\""]},
-    {"id": "h14", "text": "Where do I work?", "said": ["I work at the hardware store on Fifth."]},
-    {"id": "h15", "text": "What was my first job?", "said": ["My first job was washing dishes at a diner."]},
-    {"id": "h16", "text": "Which team did I play for in high school?", "said": ["In high school I played for the Ridgeback Rams."]},
-    {"id": "h17", "text": "What instrument did I learn as a kid?", "said": ["As a kid I learned the trumpet, badly."]},
-    {"id": "h18", "text": "How long did I live in Tacoma?", "said": ["I lived in Tacoma for six years."]},
-    {"id": "h19", "text": "Who did I share a flat with at uni?", "said": ["At uni I shared a flat with Dev and Oren."]},
-    {"id": "h20", "text": "When did I break my arm?", "said": ["I broke my arm skiing when I was twelve."]}
+    {
+      "id": "h01",
+      "text": "Which town did I grow up in?",
+      "said": [
+        "He said: \"I grew up in Bend. Moved to Portland for college.\""
+      ]
+    },
+    {
+      "id": "h02",
+      "text": "I grew up in Bend. Which town did I grow up in?",
+      "said": []
+    },
+    {
+      "id": "h03",
+      "text": "Where did I go to college?",
+      "said": [
+        "I went to college in Fresno, studied chemistry.",
+        "Chemistry! That's tough."
+      ]
+    },
+    {
+      "id": "h04",
+      "text": "Where was I born?",
+      "said": [
+        "He said: \"I was born in Tulsa but we left when I was two.\""
+      ]
+    },
+    {
+      "id": "h05",
+      "text": "Who did I marry?",
+      "said": [
+        "Marta and I got married in June, small wedding."
+      ]
+    },
+    {
+      "id": "h06",
+      "text": "What did I study?",
+      "said": [
+        "I studied geology at uni, loved the field trips."
+      ]
+    },
+    {
+      "id": "h07",
+      "text": "What year did we move here?",
+      "said": [
+        "We moved here in 2019 right before the snow."
+      ]
+    },
+    {
+      "id": "h08",
+      "text": "How many kids do we have?",
+      "said": [
+        "He said: \"We have three kids, all under ten.\""
+      ]
+    },
+    {
+      "id": "h09",
+      "text": "Which school did I go to?",
+      "said": [],
+      "context": "[Context: time 20:10] He said: \"I went to Larch Hill school.\""
+    },
+    {
+      "id": "h10",
+      "text": "What car did I have before this one?",
+      "said": [
+        "My old car was a green hatchback that never started."
+      ]
+    },
+    {
+      "id": "h11",
+      "text": "When did I start at the bakery?",
+      "said": [
+        "I started at the bakery in March."
+      ]
+    },
+    {
+      "id": "h12",
+      "text": "Where did we go on our honeymoon?",
+      "said": [
+        "Our honeymoon was a week on the coast in Oregon."
+      ]
+    },
+    {
+      "id": "h13",
+      "text": "How old am I?",
+      "said": [
+        "He said: \"I'm 34 today, can you believe it.\""
+      ]
+    },
+    {
+      "id": "h14",
+      "text": "Where do I work?",
+      "said": [
+        "I work at the hardware store on Fifth."
+      ]
+    },
+    {
+      "id": "h15",
+      "text": "What was my first job?",
+      "said": [
+        "My first job was washing dishes at a diner."
+      ]
+    },
+    {
+      "id": "h16",
+      "text": "Which team did I play for in high school?",
+      "said": [
+        "In high school I played for the Ridgeback Rams."
+      ]
+    },
+    {
+      "id": "h17",
+      "text": "What instrument did I learn as a kid?",
+      "said": [
+        "As a kid I learned the trumpet, badly."
+      ]
+    },
+    {
+      "id": "h18",
+      "text": "How long did I live in Tacoma?",
+      "said": [
+        "I lived in Tacoma for six years."
+      ]
+    },
+    {
+      "id": "h19",
+      "text": "Who did I share a flat with at uni?",
+      "said": [
+        "At uni I shared a flat with Dev and Oren."
+      ]
+    },
+    {
+      "id": "h20",
+      "text": "When did I break my arm?",
+      "said": [
+        "I broke my arm skiing when I was twelve."
+      ]
+    }
+  ],
+  "talk_lead": [
+    {
+      "id": "tl01",
+      "text": "When did I get so old?"
+    },
+    {
+      "id": "tl02",
+      "text": "What did I ever see in him?"
+    },
+    {
+      "id": "tl03",
+      "text": "How long have I been pretending?"
+    },
+    {
+      "id": "tl04",
+      "text": "What do I have to do to make you understand?"
+    },
+    {
+      "id": "tl05",
+      "text": "Who did I think I was fooling?"
+    },
+    {
+      "id": "tl06",
+      "text": "When did we stop laughing?"
+    },
+    {
+      "id": "tl07",
+      "text": "What did I come in here for?"
+    },
+    {
+      "id": "tl08",
+      "text": "How many times have I said sorry?"
+    }
+  ],
+  "talk_first": [
+    {
+      "id": "tf01",
+      "text": "What did I do wrong?"
+    },
+    {
+      "id": "tf02",
+      "text": "Where did I go wrong with him?"
+    },
+    {
+      "id": "tf03",
+      "text": "Why did I say that to her?"
+    },
+    {
+      "id": "tf04",
+      "text": "Was I too harsh?"
+    },
+    {
+      "id": "tf05",
+      "text": "What do I do now?"
+    },
+    {
+      "id": "tf06",
+      "text": "How did I end up like this?"
+    },
+    {
+      "id": "tf07",
+      "text": "Did I deserve that?"
+    },
+    {
+      "id": "tf08",
+      "text": "What was I thinking?"
+    },
+    {
+      "id": "tf09",
+      "text": "Who was I kidding?"
+    },
+    {
+      "id": "tf10",
+      "text": "What have I done?"
+    },
+    {
+      "id": "tf11",
+      "text": "Where was I?"
+    },
+    {
+      "id": "tf12",
+      "text": "Have I been a bad friend lately?"
+    },
+    {
+      "id": "tf13",
+      "text": "Do I sound crazy?"
+    },
+    {
+      "id": "tf14",
+      "text": "What did I get myself into?"
+    },
+    {
+      "id": "tf15",
+      "text": "Was I wrong to leave early?"
+    },
+    {
+      "id": "tf16",
+      "text": "What was I supposed to say to that?"
+    },
+    {
+      "id": "tf17",
+      "text": "Did I mess this up?"
+    },
+    {
+      "id": "tf18",
+      "text": "How do I tell her I'm sorry?"
+    },
+    {
+      "id": "tf19",
+      "text": "What have I got to lose?"
+    },
+    {
+      "id": "tf20",
+      "text": "Have I ruined everything?"
+    },
+    {
+      "id": "tf21",
+      "text": "Why do I always do this?"
+    },
+    {
+      "id": "tf22",
+      "text": "What did I ever do to deserve you?"
+    },
+    {
+      "id": "tf23",
+      "text": "Do I look okay for the interview?"
+    },
+    {
+      "id": "tf24",
+      "text": "Was I rude to the waiter back there?"
+    },
+    {
+      "id": "tf25",
+      "text": "What do I even want?"
+    },
+    {
+      "id": "tf26",
+      "text": "Where have I been all week, honestly?"
+    },
+    {
+      "id": "tf27",
+      "text": "What did I just do?"
+    },
+    {
+      "id": "tf28",
+      "text": "How was I supposed to know?"
+    },
+    {
+      "id": "tf29",
+      "text": "When did I become so boring?"
+    },
+    {
+      "id": "tf30",
+      "text": "What time did I set my alarm for?"
+    }
   ]
 }

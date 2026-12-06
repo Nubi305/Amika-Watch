@@ -5683,9 +5683,19 @@
       },
       {
        "event": "surface_done",
-       "mode": "say",
-       "reply": "I don't have that one. Tell me?",
-       "tone": "casual_neutral"
+       "mode": "say+think",
+       "reply": "Hey you.",
+       "tone": "casual_smile"
+      },
+      {
+       "event": "deep_done",
+       "raw": "[casual_smile]\"day?\"",
+       "segments": [
+        {
+         "text": "day?",
+         "tone": "casual_smile"
+        }
+       ]
       },
       {
        "event": "end"
@@ -5697,14 +5707,14 @@
       "day": 0,
       "honesty": 0,
       "name": 0,
-      "recall": 1,
+      "recall": 0,
       "story": 0
      },
      "history": [],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"I don't have that one. Tell me?\"",
-      "reply": "I don't have that one. Tell me?",
+      "raw": "[casual_smile]\"Hey you. day?\"",
+      "reply": "Hey you. day?",
       "sent": null,
       "text": "What time did I ask you to wake me?"
      },
@@ -5789,7 +5799,7 @@
      "history": [
       [
        "What time did I ask you to wake me?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[casual_smile]\"Hey you. day?\""
       ]
      ],
      "kept": {
@@ -5805,7 +5815,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[casual_smile]\"Hey you. day?\"",
        "role": "assistant"
       },
       {
@@ -36060,7 +36070,7 @@
   "day": 5,
   "honesty": 6,
   "name": 4,
-  "recall": 12,
+  "recall": 11,
   "story": 4
  },
  "systems": [

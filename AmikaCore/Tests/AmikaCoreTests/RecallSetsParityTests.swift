@@ -34,7 +34,10 @@ struct RecallSetsParityTests {
         }
         for text in ["What did I do wrong?", "Where did I go wrong with him?", "Why did I say that to her?", "Was I too harsh?",
                      "What do I do now?", "How did I end up like this?", "Did I deserve that?",
-                     "What do you think my hometown is like?", "Where did you grow up?", "What was your first job?"] {
+                     "What do you think my hometown is like?", "Where did you grow up?", "What was your first job?",
+                     "When did I get so old?", "What did I ever see in him?", "How long have I been pretending?",
+                     "What do I have to do to make you understand?", "Who did I think I was fooling?",
+                     "When did we stop laughing?", "What did I come in here for?"] {
             #expect(!BrainRecallCare.asks(text), "\(text)")
         }
         #expect(BrainRecallCare.held("I grew up in Bend. Which town did I grow up in?", said: []))

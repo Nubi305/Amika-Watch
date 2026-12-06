@@ -147,9 +147,8 @@ def _his_life_counts() -> dict[str, list[str]]:
     for c in HIS_LIFE["life"]:  # taken and unheld: she says she does not have it
         if recall_care.asks(c["text"]) and not recall_care.held(c["text"], c["said"], c.get("context", "")):
             out["life"].append(c["id"])
-    for c in HIS_LIFE["talk"]:  # taken at all is the error
-        if recall_care.asks(c["text"]):
-            out["talk"].append(c["id"])
+    for part in ("talk", "talk_lead", "talk_first"):  # taken at all is the error
+        out[part] = [c["id"] for c in HIS_LIFE[part] if recall_care.asks(c["text"])]
     for c in HIS_LIFE["held"]:  # a wrong "I don't have that one"
         if recall_care.asks(c["text"]) and not recall_care.held(c["text"], c["said"], c.get("context", "")):
             out["held"].append(c["id"])
@@ -159,11 +158,21 @@ def _his_life_counts() -> dict[str, list[str]]:
 def test_his_life_set_bars():
     got = _his_life_counts()
     print(f"HISLIFE life taken {len(got['life'])} of {len(HIS_LIFE['life'])}; talk taken {len(got['talk'])} of "
-          f"{len(HIS_LIFE['talk'])} {got['talk']}; wrong not-held {len(got['held'])} of {len(HIS_LIFE['held'])} {got['held']}")
+          f"{len(HIS_LIFE['talk'])} {got['talk']}; wrong not-held {len(got['held'])} of {len(HIS_LIFE['held'])} {got['held']}; "
+          f"lead's talk taken {len(got['talk_lead'])} of {len(HIS_LIFE['talk_lead'])} {got['talk_lead']}; first draft's talk "
+          f"taken {len(got['talk_first'])} of {len(HIS_LIFE['talk_first'])}")
     assert len(HIS_LIFE["life"]) == 30 and len(HIS_LIFE["talk"]) == 30 and len(HIS_LIFE["held"]) == 20
     assert len(got["life"]) >= 27
     assert len(got["talk"]) <= 1
     assert len(got["held"]) <= 1
+    assert len(got["talk_lead"]) <= 1 and len(got["talk_first"]) <= 1
+
+
+@pytest.mark.parametrize("text", [c["text"] for c in HIS_LIFE["talk"] + HIS_LIFE["talk_lead"] + HIS_LIFE["talk_first"]])
+def test_no_talk_line_is_read_as_a_life_question(text):
+    """The class is closed (it names the fact it wants): no talk line of the set matches it at all. Two lines are taken
+    by the older recall patterns, not this one ("What did I say that set her off?", "How many times have I said sorry?")."""
+    assert not recall_care._LIFE.search(text)
 
 
 def test_held_set_lines_are_all_life_questions():

@@ -220,7 +220,7 @@
    "text": "Hey, quick one: what was I doing before I moved here?",
    "said": [],
    "context": "",
-   "asks": true,
+   "asks": false,
    "held": false
   },
   {
@@ -289,7 +289,7 @@
   {
    "set": "his-life/talk",
    "id": "t01",
-   "text": "What did I do wrong?",
+   "text": "What did I even get done this week?",
    "said": [],
    "context": "",
    "asks": false,
@@ -298,7 +298,7 @@
   {
    "set": "his-life/talk",
    "id": "t02",
-   "text": "Where did I go wrong with him?",
+   "text": "Why do I keep saying yes to everything?",
    "said": [],
    "context": "",
    "asks": false,
@@ -307,7 +307,7 @@
   {
    "set": "his-life/talk",
    "id": "t03",
-   "text": "Why did I say that to her?",
+   "text": "Have I been a mess lately?",
    "said": [],
    "context": "",
    "asks": false,
@@ -316,7 +316,7 @@
   {
    "set": "his-life/talk",
    "id": "t04",
-   "text": "Was I too harsh?",
+   "text": "Was I wrong to snap at my manager today?",
    "said": [],
    "context": "",
    "asks": false,
@@ -325,7 +325,7 @@
   {
    "set": "his-life/talk",
    "id": "t05",
-   "text": "What do I do now?",
+   "text": "How did I let it pile up like this?",
    "said": [],
    "context": "",
    "asks": false,
@@ -334,7 +334,7 @@
   {
    "set": "his-life/talk",
    "id": "t06",
-   "text": "How did I end up like this?",
+   "text": "Do I need a holiday or a new job?",
    "said": [],
    "context": "",
    "asks": false,
@@ -343,7 +343,7 @@
   {
    "set": "his-life/talk",
    "id": "t07",
-   "text": "Did I deserve that?",
+   "text": "What was I meant to do, ignore the email?",
    "said": [],
    "context": "",
    "asks": false,
@@ -352,7 +352,7 @@
   {
    "set": "his-life/talk",
    "id": "t08",
-   "text": "What was I thinking?",
+   "text": "Have I eaten anything today, honestly?",
    "said": [],
    "context": "",
    "asks": false,
@@ -361,7 +361,7 @@
   {
    "set": "his-life/talk",
    "id": "t09",
-   "text": "Who was I kidding?",
+   "text": "What did I miss with her?",
    "said": [],
    "context": "",
    "asks": false,
@@ -370,7 +370,7 @@
   {
    "set": "his-life/talk",
    "id": "t10",
-   "text": "What have I done?",
+   "text": "Was I ever enough for him?",
    "said": [],
    "context": "",
    "asks": false,
@@ -379,7 +379,7 @@
   {
    "set": "his-life/talk",
    "id": "t11",
-   "text": "Where was I?",
+   "text": "Did I push her away?",
    "said": [],
    "context": "",
    "asks": false,
@@ -388,7 +388,7 @@
   {
    "set": "his-life/talk",
    "id": "t12",
-   "text": "Have I been a bad friend lately?",
+   "text": "Where did we lose it?",
    "said": [],
    "context": "",
    "asks": false,
@@ -397,7 +397,7 @@
   {
    "set": "his-life/talk",
    "id": "t13",
-   "text": "Do I sound crazy?",
+   "text": "Have I wasted three years?",
    "said": [],
    "context": "",
    "asks": false,
@@ -406,7 +406,7 @@
   {
    "set": "his-life/talk",
    "id": "t14",
-   "text": "What did I get myself into?",
+   "text": "What did I ever do to make him leave?",
    "said": [],
    "context": "",
    "asks": false,
@@ -415,7 +415,7 @@
   {
    "set": "his-life/talk",
    "id": "t15",
-   "text": "Was I wrong to leave early?",
+   "text": "Who was I trying to impress?",
    "said": [],
    "context": "",
    "asks": false,
@@ -424,7 +424,7 @@
   {
    "set": "his-life/talk",
    "id": "t16",
-   "text": "What was I supposed to say to that?",
+   "text": "How do I stop checking her page?",
    "said": [],
    "context": "",
    "asks": false,
@@ -433,7 +433,7 @@
   {
    "set": "his-life/talk",
    "id": "t17",
-   "text": "Did I mess this up?",
+   "text": "When did I turn into my dad?",
    "said": [],
    "context": "",
    "asks": false,
@@ -442,7 +442,7 @@
   {
    "set": "his-life/talk",
    "id": "t18",
-   "text": "How do I tell her I'm sorry?",
+   "text": "Where did my twenties go?",
    "said": [],
    "context": "",
    "asks": false,
@@ -451,7 +451,7 @@
   {
    "set": "his-life/talk",
    "id": "t19",
-   "text": "What have I got to lose?",
+   "text": "Have I left it too late to change?",
    "said": [],
    "context": "",
    "asks": false,
@@ -460,7 +460,7 @@
   {
    "set": "his-life/talk",
    "id": "t20",
-   "text": "Have I ruined everything?",
+   "text": "What have I got to show for forty years?",
    "said": [],
    "context": "",
    "asks": false,
@@ -469,7 +469,7 @@
   {
    "set": "his-life/talk",
    "id": "t21",
-   "text": "Why do I always do this?",
+   "text": "Do I look older to you?",
    "said": [],
    "context": "",
    "asks": false,
@@ -478,7 +478,7 @@
   {
    "set": "his-life/talk",
    "id": "t22",
-   "text": "What did I ever do to deserve you?",
+   "text": "Was I happier back then?",
    "said": [],
    "context": "",
    "asks": false,
@@ -487,7 +487,7 @@
   {
    "set": "his-life/talk",
    "id": "t23",
-   "text": "Do I look okay for the interview?",
+   "text": "How many more birthdays do I want to spend like this?",
    "said": [],
    "context": "",
    "asks": false,
@@ -496,7 +496,7 @@
   {
    "set": "his-life/talk",
    "id": "t24",
-   "text": "Was I rude to the waiter back there?",
+   "text": "Was I too hard on my mum tonight?",
    "said": [],
    "context": "",
    "asks": false,
@@ -505,16 +505,16 @@
   {
    "set": "his-life/talk",
    "id": "t25",
-   "text": "What do I even want?",
+   "text": "What did I say that set her off?",
    "said": [],
    "context": "",
-   "asks": false,
+   "asks": true,
    "held": false
   },
   {
    "set": "his-life/talk",
    "id": "t26",
-   "text": "Where have I been all week, honestly?",
+   "text": "Do I owe him an apology?",
    "said": [],
    "context": "",
    "asks": false,
@@ -523,7 +523,7 @@
   {
    "set": "his-life/talk",
    "id": "t27",
-   "text": "What did I just do?",
+   "text": "Why did I bring up the money thing?",
    "said": [],
    "context": "",
    "asks": false,
@@ -532,7 +532,7 @@
   {
    "set": "his-life/talk",
    "id": "t28",
-   "text": "How was I supposed to know?",
+   "text": "Have I turned into her?",
    "said": [],
    "context": "",
    "asks": false,
@@ -541,7 +541,7 @@
   {
    "set": "his-life/talk",
    "id": "t29",
-   "text": "When did I become so boring?",
+   "text": "What was I hoping she'd say?",
    "said": [],
    "context": "",
    "asks": false,
@@ -550,6 +550,348 @@
   {
    "set": "his-life/talk",
    "id": "t30",
+   "text": "How do I make it right with him?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_lead",
+   "id": "tl01",
+   "text": "When did I get so old?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_lead",
+   "id": "tl02",
+   "text": "What did I ever see in him?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_lead",
+   "id": "tl03",
+   "text": "How long have I been pretending?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_lead",
+   "id": "tl04",
+   "text": "What do I have to do to make you understand?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_lead",
+   "id": "tl05",
+   "text": "Who did I think I was fooling?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_lead",
+   "id": "tl06",
+   "text": "When did we stop laughing?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_lead",
+   "id": "tl07",
+   "text": "What did I come in here for?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_lead",
+   "id": "tl08",
+   "text": "How many times have I said sorry?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_first",
+   "id": "tf01",
+   "text": "What did I do wrong?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_first",
+   "id": "tf02",
+   "text": "Where did I go wrong with him?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_first",
+   "id": "tf03",
+   "text": "Why did I say that to her?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_first",
+   "id": "tf04",
+   "text": "Was I too harsh?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_first",
+   "id": "tf05",
+   "text": "What do I do now?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_first",
+   "id": "tf06",
+   "text": "How did I end up like this?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_first",
+   "id": "tf07",
+   "text": "Did I deserve that?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_first",
+   "id": "tf08",
+   "text": "What was I thinking?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_first",
+   "id": "tf09",
+   "text": "Who was I kidding?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_first",
+   "id": "tf10",
+   "text": "What have I done?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_first",
+   "id": "tf11",
+   "text": "Where was I?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_first",
+   "id": "tf12",
+   "text": "Have I been a bad friend lately?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_first",
+   "id": "tf13",
+   "text": "Do I sound crazy?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_first",
+   "id": "tf14",
+   "text": "What did I get myself into?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_first",
+   "id": "tf15",
+   "text": "Was I wrong to leave early?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_first",
+   "id": "tf16",
+   "text": "What was I supposed to say to that?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_first",
+   "id": "tf17",
+   "text": "Did I mess this up?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_first",
+   "id": "tf18",
+   "text": "How do I tell her I'm sorry?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_first",
+   "id": "tf19",
+   "text": "What have I got to lose?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_first",
+   "id": "tf20",
+   "text": "Have I ruined everything?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_first",
+   "id": "tf21",
+   "text": "Why do I always do this?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_first",
+   "id": "tf22",
+   "text": "What did I ever do to deserve you?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_first",
+   "id": "tf23",
+   "text": "Do I look okay for the interview?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_first",
+   "id": "tf24",
+   "text": "Was I rude to the waiter back there?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_first",
+   "id": "tf25",
+   "text": "What do I even want?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_first",
+   "id": "tf26",
+   "text": "Where have I been all week, honestly?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_first",
+   "id": "tf27",
+   "text": "What did I just do?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_first",
+   "id": "tf28",
+   "text": "How was I supposed to know?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_first",
+   "id": "tf29",
+   "text": "When did I become so boring?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_first",
+   "id": "tf30",
    "text": "What time did I set my alarm for?",
    "said": [],
    "context": "",
@@ -3117,7 +3459,7 @@
    "text": "What time did I ask you to wake me?",
    "said": [],
    "context": "",
-   "asks": true,
+   "asks": false,
    "held": false
   },
   {
