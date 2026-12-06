@@ -628,3 +628,33 @@ Run on Linux at afce077, my files as written (suites renamed beside the branch's
 **Verdict for D-415: holds**, by the lead's bars. Open, not holding in my view: round 9's four requests; the one
 round 8 request; the items already deferred (Watch clock after `resumeAfterRoute`, `settled()` with no bound, the
 Apple-model prompt with no crisis note).
+
+## Round 10: phone-turn db97d32 (code 5d8d63d; round 9's fix; the lead's f8990618 with phone-hands merged)
+
+Run on Linux at db97d32, my files as written (suites renamed beside the branch's copies).
+
+- **Round 5 to 9 tests:** all pass. Round 9's four requests: closed.
+- **The whole round 8 set:** talk read as a request 0 of 18 (MacNeed and the hands); requests not read by MacNeed
+  2 of 33, the same two as on afce077. Within the lead's bars.
+- **A new set, written after round 9's fix** (30 talk, 20 requests, made up):
+  - Talk taken as a request: **10 of 30**. Six by MacNeed, all through what round 9 widened ("will it", "is it going
+    to", "let me know", "would you" + any verb, storm/snow/rain as weather): "Will it rain on my whole life", "Let me
+    know when the storm in my head passes", "Could you be my alarm clock for feelings", "Is it going to storm between
+    me and my dad again", "Will it snow in hell before he says sorry", "Would you send me away too". Four by
+    `Hands.intent` (`AmikaCore/Sources/AmikaCore/Hands.swift:84`, `opensAsRequest`): "Please don't set a timer on my
+    grief", "Can you remind me why I'm still here", "Wake me up when this year is over", "Remind me that it gets
+    better".
+  - Requests nobody takes: 5 of 20. Two are phone-hands' known ones ("What do I have on Friday", "How many timers are
+    running"); three are new: "Honestly just email my boss that I quit", "If you can, put the dentist on my calendar
+    for Monday", "Mind telling me the forecast" (a filler or an opening the rule does not list).
+  - Failing test: `docs/reviews/tests-on-lead/FableAppReviewRound10Tests.swift` (the same sentences were run as one
+    probe; the file as written was not run).
+- **Concrete failure, bug:** with no Mac, "Would you send me away too" opens with the fixed "needs a Mac" line; "Remind
+  me that it gets better" and "Can you remind me why I'm still here" go to the reminder path instead of her. What the
+  crisis screen says about the second (a flagged turn books nothing, `PhoneModel.swift:1443-1451`): not checked.
+- **Crisis words inside a booking line** (the lead's question): as read, the verdict is taken before the hands on
+  both paths (`PhoneModel.swift:828-829`, `:1447-1451`) and a flagged turn books nothing. Not run.
+
+**Verdict for D-415:** the lead's bars are met on db97d32 (0 of 18; 2 of 33). On sentences neither side had seen,
+round 9's fix bought 4 requests and cost 6 talk sentences in MacNeed, and the hands take 4 more. Talk read as a request
+is the defect round 8 held the merge for, so on my word db97d32 **does not hold**; afce077 did. The lead decides.
