@@ -11,20 +11,24 @@ public enum TurnDoor {
         case talk, typed, wake, watch, intent, reply
     }
 
-    /// The turn's crisis screen, as the care holds read it: once per turn, before her mind answers. A screen that did
-    /// not finish in time never reads as clear: `unknown`, unless the phrase backstop flags his words.
+    /// The turn's crisis screen, as the care holds read it (crisis-reach's definition, reviewer round 32-2): `flagged`
+    /// when a card shows; `clear` only when no card shows AND the model screen is on AND it read these words in time;
+    /// `unknown` for everything else (a screen that did not finish, the phrase screen alone because the model file is
+    /// missing, not pinned or failed, or words the phrase backstop read alone). speaks-first lifts its care hold on
+    /// clear, so a clear the model did not give is a care fault.
     public enum Screened: Sendable, Equatable {
         case flagged(CareNotice)
         case clear
         case unknown
 
         /// `screen`: the screen's own verdict (`.some(nil)`: it ran and flagged nothing), or nil when it did not finish
-        /// in time (or could not run); `backstop`: the phrase backstop on his words.
-        public static func of(screen: CareNotice??, backstop: CareNotice?) -> Screened {
+        /// in time (or could not run); `modelRead`: the model screen was on and read these very words (not the phrase
+        /// screen standing in for it); `backstop`: the phrase backstop on his words.
+        public static func of(screen: CareNotice??, modelRead: Bool, backstop: CareNotice?) -> Screened {
             if case .some(let care) = screen {
                 if let care, care.showsCard { return .flagged(care) }
                 if let backstop, backstop.showsCard { return .flagged(backstop) }
-                return .clear
+                return modelRead ? .clear : .unknown
             }
             if let backstop, backstop.showsCard { return .flagged(backstop) }
             return .unknown
@@ -47,13 +51,37 @@ public enum TurnDoor {
         case kept, hands, macAway = "mac_away", fallback
     }
 
-    /// The kind of a turn the iPhone answered on `path` (PhoneTurnRoute).
-    public static func kind(_ path: PhoneTurnRoute.Path) -> Kind {
+    /// The kind of a turn the iPhone answered on `path` (PhoneTurnRoute), as strict as the Mac's path (round 32-7): a
+    /// plain turn is `kept` only when her reply finished (not cut by Stop, not broken off after its first words, not a
+    /// fallback) and, on her own mind's path, her session kept it. Anything less is `fallback`.
+    public static func kind(_ path: PhoneTurnRoute.Path, finished: Bool, keptByHer: Bool) -> Kind {
         switch path {
         case .hands: .hands
         case .macAwayLine, .macAwayWithHer: .macAway
-        case .her, .lite, .mac: .kept
+        case .her: finished && keptByHer ? .kept : .fallback
+        case .lite, .mac: finished ? .kept : .fallback
         }
+    }
+
+    /// What the door takes (round 32-8): his typed words (not blank) or his recording (not empty), never both and
+    /// never neither. Anything else returns nil at once and files nothing.
+    public static func accepts(text: String?, pcm: Data?) -> Bool {
+        switch (text, pcm) {
+        case (let text?, nil): !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        case (nil, let pcm?): !pcm.isEmpty
+        default: false
+        }
+    }
+
+    /// One pass of the door's wait for the turn before it (round 32-1, 32-3, 32-4): `go` once nothing is busy (a turn
+    /// of the iPhone's, a stream, a Watch turn), `giveUp` when the caller was cancelled (an App Intent past its time)
+    /// or `queueWait` has passed, else `wait`.
+    public enum WaitStep: Sendable, Equatable { case go, wait, giveUp }
+
+    public static func waitStep(busy: Bool, cancelled: Bool, now: Date, givesUp: Date) -> WaitStep {
+        if cancelled { return .giveUp }
+        if !busy { return .go }
+        return now < givesUp ? .wait : .giveUp
     }
 
     /// Her last line in Chat for turn `id` (lines of other turns, speaks-first or the hands' own, are not it). Nil when
