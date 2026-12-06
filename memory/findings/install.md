@@ -19,3 +19,8 @@ Pin job: WatchBridge-0.1.8-x86_64.dmg (14,177,008 bytes) and -arm64.dmg (13,127,
 Why: WatchBridge pin run 47597902918 on 40cb9b5f, macOS 26.7.2 arm64 runner, /bin/bash 3.2.57
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-install-05 Installer round 2 and the default bundle prefix checked on CI: pin run 47601668457 and IPA run 47601673607 on 4ec81a40
+On the lead at 4ec81a40. WatchBridge pin run 47601668457: pin job green (both pinned files still match their size and SHA-256), installer job green on the macOS runner; its log shows round 2's lines: the standard-account refusal (This account can't add apps to .../Applications), '(test) would open' for WatchBridge and for the .ipa shown in Finder, and the browser download found under Application Support/Amika/ipa/browser. IPA run 47601673607, dispatched with no bundle_prefix input: PREFIX com.amika26698 (the new default), check_ipa 'ok (iPhone app, Watch app, extensions, nested IDs, app icons; ...)', .ipa 169.4 MB (limit 200), artifact 15967905490, publish job skipped (AMIKA_PUBLISH_IPA not set). This is the newest installable build until easy-setup and phone-turn merge. Not measured: the script on the user's Mac, WatchBridge's own behaviour, anything on the iPhone or Watch.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
