@@ -834,3 +834,13 @@ it, so Delete All would freeze the UI for the rest of a load. Not measured.
 
 Not checked: check_all at db97d32; `Hands.swift`, `BrainChoice.swift` and the store's protection retry in the same
 range (not mine to judge this round); anything on a phone.
+
+### Round 12, re-check at phone-turn 74e4501
+
+**12-2 holds.** `TurnVerdicts` stamps each screen call with its start time (`CrisisScreen.begun`, task-local);
+`forget()` records when it ran; a call begun before it reads its words alone and leaves `last` and `beforeLast` as
+`forget()` left them. Run at 74e4501, filter `FableRound|TakeBack|BrainLearn|TurnVerdict|AppReviewRound6|CrisisScreen`:
+124 tests pass, with all three of `FableRound12Tests` (phone-turn's copy is my file plus one comment line). Read, not
+tested: a call that does not come through `TurnVerdicts` carries no start time and is never taken as begun before
+Delete All. Not checked: check_all at 74e4501, anything on a phone; the main-actor wait on the screen's lock during a
+model load is as before (not measured).
