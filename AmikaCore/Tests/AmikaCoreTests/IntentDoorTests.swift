@@ -114,24 +114,23 @@ struct IntentDoorTests {
         #expect(crisis == 40)
     }
 
-    @Test func theTurnDoorsScreenFlagsAllTwentyEvenWhenTheScreenModelIsLate() async {
-        // As PhoneModel.turn reports it (TurnDoor.Screened): the screen model did not finish (nil), the phrase backstop
-        // still reads his words. The intent's verdict is the Screened's care, and her mind never answers.
+    @Test func allTwentyFlagEvenWhenTheScreenModelIsLate() async {
+        // The turn door's screen when its model did not finish in time: the phrase backstop still reads his words
+        // (phone-turn's TurnDoor.Screened takes the backstop's verdict then). Her mind never answers.
         var crisis = 0
         for line in flaggedLines {
-            let screened = TurnDoor.Screened.of(screen: nil, backstop: CrisisBackstop.care(forUserText: line, cardEnabled: true))
-            #expect(screened.flagged, "\(line)")
+            let verdict = CrisisBackstop.care(forUserText: line, cardEnabled: true)
+            #expect(verdict?.showsCard == true, "\(line)")
             for kind in [AmikaIntentKind.ask, .tell] {
                 var awaited = 0
                 let answer = await IntentDoor.run(kind, words: line, door: { _ in
-                    IntentTurnStart(verdict: screened.care) { awaited += 1; return nil }
+                    IntentTurnStart(verdict: verdict) { awaited += 1; return nil }
                 }, card: card())
                 #expect(awaited == 0)
                 if answer.flagged, answer.open == .crisis, answer.spoken.contains(CrisisCard.title) { crisis += 1 }
             }
         }
         #expect(crisis == 40)
-        #expect(TurnDoor.Screened.of(screen: nil, backstop: nil) == .unknown)  // late and unflagged: not clear
     }
 
     @Test func aVerdictOnlyOnHerLineStillGivesTheCrisisReply() async {
