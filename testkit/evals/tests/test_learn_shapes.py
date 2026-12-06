@@ -50,3 +50,23 @@ def test_a_run_prints_one_line_per_shape_and_the_rules_count(monkeypatch):
     assert [r["n"] for r in rows] == [2, 3] and rows[0]["filed"] == ["He lives in Leeds."] and rows[0]["rule_match"]
     assert got["rule_filed"] == sum(r["rule_match"] for r in rows)
     assert printed[-1].startswith("learn-shapes: gemma3:4b")
+
+
+def test_the_learn_path_is_read_from_the_folder_asked_for_or_refused(tmp_path):
+    import subprocess
+    import sys
+
+    brain = tmp_path / "amika-brain" / "amika_brain"
+    brain.mkdir(parents=True)
+    (brain / "__init__.py").write_text("")
+    code = ("from pathlib import Path; from amika_evals.character import learn_shapes; "
+            f"print(learn_shapes.use_brain(Path({str(tmp_path / 'amika-brain')!r})))")
+    got = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=harness.EVALS, check=True)
+    assert got.stdout.strip() == str((tmp_path / "amika-brain").resolve())
+    import amika_brain  # this checkout's, already read here: asking for another is refused
+    try:
+        learn_shapes.use_brain(tmp_path / "amika-brain")
+    except RuntimeError as e:
+        assert "already read" in str(e)
+    else:
+        raise AssertionError("a second amika_brain was not refused")

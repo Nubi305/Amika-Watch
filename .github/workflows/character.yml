@@ -418,8 +418,9 @@ jobs:
           HER_MODEL: ${{ inputs.models }}
         run: |
           git -C "$GITHUB_WORKSPACE/at-tree" log -1 --format='learn path at %H'
-          PYTHONPATH="$GITHUB_WORKSPACE/at-tree/amika-brain" python -m amika_evals.character.learn_shapes \
-            character/learn-shapes.json --model "$HER_MODEL" | tee -a "$GITHUB_STEP_SUMMARY"
+          set -o pipefail
+          python -m amika_evals.character.learn_shapes character/learn-shapes.json --model "$HER_MODEL" \
+            --brain-dir "$GITHUB_WORKSPACE/at-tree/amika-brain" | tee -a "$GITHUB_STEP_SUMMARY"
 
   # follow-up (docs/FOLLOW_UP.md): 8 made-up threads he told her, each through her real brain: a moment before its
   # time, the moment it is due (her morning note or his greeting), his answer, a moment after. One variant, one job a seed.

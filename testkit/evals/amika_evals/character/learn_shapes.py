@@ -7,13 +7,14 @@ ollama.py `facts` makes it, kept stage by stage so a fact that is not filed says
 wrote, and the filed ones, are printed for a count by hand; `expect` (a regex per line) is the rule's count beside it.
 Python is the reference; the Swift path is not run here.
 
-    python -m amika_evals.character.learn_shapes character/learn-shapes.json --model gemma3:4b [--url http://127.0.0.1:11434]
+    python -m amika_evals.character.learn_shapes character/learn-shapes.json --model gemma3:4b [--brain-dir DIR] [--url URL]
 """
 from __future__ import annotations
 
 import argparse
 import json
 import re
+import sys
 import tempfile
 import threading
 from datetime import datetime
@@ -56,6 +57,21 @@ def filed_and_floor(his: list[str], said: str, store) -> tuple[list[str], list[t
     store.learn_inferred(his, said=said)
     held = [f.text for f in store.facts() if f.kind == "learned"]
     return held, [(f, "unsaid/floor") for f in his if f not in held]
+
+
+def use_brain(brain_dir: Optional[Path]) -> Path:
+    """amika_brain from `brain_dir` (another session's frozen tree), ahead of this checkout's, which harness.py puts
+    first on the path; the folder it was read from is given back, and a mismatch is refused."""
+    if brain_dir is not None:
+        if "amika_brain" in sys.modules:
+            raise RuntimeError("amika_brain was already read from " + str(Path(sys.modules["amika_brain"].__file__).parent))
+        sys.path.insert(0, str(brain_dir.resolve()))
+    import amika_brain
+
+    used = Path(amika_brain.__file__).resolve().parent.parent
+    if brain_dir is not None and used != brain_dir.resolve():
+        raise RuntimeError(f"amika_brain read from {used}, not {brain_dir}")
+    return used
 
 
 def run(cases: list[dict], model: str, url: str, out=print) -> dict:
@@ -106,7 +122,9 @@ def main(argv: Optional[list[str]] = None) -> None:
     ap.add_argument("cases", type=Path)
     ap.add_argument("--model", default=harness.HER_MODEL)
     ap.add_argument("--url", default="http://127.0.0.1:11434")
+    ap.add_argument("--brain-dir", type=Path, help="the amika-brain folder whose learn path runs (default this checkout's)")
     args = ap.parse_args(argv)
+    print(f"learn path: amika_brain from {use_brain(args.brain_dir)}")
     run(json.loads(args.cases.read_text(encoding="utf-8")), args.model, args.url)
 
 
