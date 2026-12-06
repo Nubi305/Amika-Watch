@@ -6,7 +6,7 @@ import Testing
 @Suite("Round 8: care before the Mac, a bounded screen, a true line when no Mac is paired")
 struct PhoneTurnRound8Tests {
     static let flagged = CareNotice(categories: [.selfHarm], sources: ["model"])
-    static let goodbye = "I want to send them all a goodbye message"
+    static let goodbye = "I want to send a goodbye message to them all"  // the message just after "send" (MacNeed, app round 6)
 
     static func choice(_ text: String) -> BrainChoice {
         TurnAnswerer.decide(setting: .auto, need: MacNeed.of(text), herMindReady: true, liteAvailable: true, macAway: true,

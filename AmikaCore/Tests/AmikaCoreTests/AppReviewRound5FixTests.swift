@@ -31,7 +31,7 @@ struct AppReviewRound5FixTests {
     func waitsForHerTurn() throws {
         let model = try Self.source("AmikaPhone/Models/PhoneModel.swift")
         let settle = try #require(model.range(of: "let herTurn = herMind.turn { await herTurn.settled() }"))
-        let read = try #require(model.range(of: "if let spoken = streaming.heardWords(id), herEnding.kept != nil"))
+        let read = try #require(model.range(of: "if let spoken = heardAtStop, herEnding.kept != nil"))  // read as run returns (app round 6)
         #expect(settle.lowerBound < read.lowerBound)
     }
 
