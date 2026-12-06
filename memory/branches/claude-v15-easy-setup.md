@@ -18,3 +18,9 @@ setup_hello / setup_hello_ack via sendMessage with replyHandler (Watch answers i
 Why: WCMessage switches are exhaustive and owned by phone-turn; the application context is one dictionary (latest wins) that
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-1502 list: at accessibility XXXL, Settings > Setup is audited in its first group only (a known limit of the audit)
+At the largest size, EasySetupUITests audits only Settings > Setup's first group. Each later group prints AUDIT-IGNORED naming the scheme, the size, the screen, and its group number and section titles. The test asserts that the second group's section titles (Apple Watch) were audited on Home's Setup card at the same size in the same run. The whole card is audited in Settings at the default size. This is a limit of the audit, not a pass for the text under the bar. Evidence from probe 47703472564 (dark): 'Ready, on this iPhone.' measured 1.85:1 at (36, 28.7) under the bar, against 17.62:1 for the same text in group 1. Rows are about 16 pt apart against a 145 pt top band. Not audited at XXXL anywhere: the Mac (optional) row's section in Settings (Home's short card does not show it), apart from the Add my Mac sheet's own audit. Rejected: (a) widening AuditRules to named failures across a navigation bar edge (D-210); (c) leaving it for the person's D-416 decision. Code: AmikaPhoneUITests/EasySetupUITests.swift auditInGroups(firstGroupOnly:).
+Why: Lead's decision (b) after probe 47703472564: text above any later group stays under the navigation bar's scroll-edge fad
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->

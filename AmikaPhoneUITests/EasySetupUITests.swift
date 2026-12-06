@@ -21,6 +21,9 @@ final class EasySetupUITests: XCTestCase {
     private static let tapsToHome = 11  // the helpline country screen added one, after the first reply
 
     private var taps = 0
+    /// The section titles each audited group began with, by screen (the lead's condition on (b): Settings > Setup's
+    /// later groups at the largest size are skipped only while Home audits the same sections in the same run).
+    private var auditedTitles: [String: [String]] = [:]
 
     override func setUp() {
         continueAfterFailure = false
@@ -298,8 +301,9 @@ final class EasySetupUITests: XCTestCase {
     }
 
     private func auditInGroups(_ app: XCUIApplication, _ anchors: [XCUIElement], through end: XCUIElement,
-                               _ name: String, measuredContrast: String? = nil) throws {
-        guard !anchors.isEmpty else { return XCTFail("\(name): nothing to audit") }
+                               _ name: String, measuredContrast: String? = nil,
+                               firstGroupOnly: String? = nil) throws -> [[String]] {
+        guard !anchors.isEmpty else { XCTFail("\(name): nothing to audit"); return [] }
         waitStill(app, anchors + [end])
         let zone = clearZone(app)
         // Groups are sized with 24 pt to spare: a drag lands within a few points (run 453d68d: a group sized to the
@@ -377,8 +381,17 @@ final class EasySetupUITests: XCTestCase {
             start = to
         }
         print("AUDIT-EASYSETUP-PLACE [\(name)] sections at \(edges), zone \(zone.top)...\(zone.bottom), groups \(groups.map { ($0.from, $0.to, $0.lead.frame.minY) })")
+        var skipped: [[String]] = []
         for (n, group) in groups.enumerated() {
             let screen = groups.count == 1 ? name : "\(name)-\(n + 1)"
+            let titles: [String] = anchors[group.from..<group.to].map { $0.label }
+            if n > 0, let why = firstGroupOnly {
+                // The lead's decision (b), probe 47703472564: named, never a wildcard; AuditRules untouched (D-210).
+                print("AUDIT-IGNORED (not audited at this size: \(why)) AUDIT-EASYSETUP [\(screen)] group \(n + 1) of \(groups.count), sections \(titles)")
+                skipped.append(titles)
+                continue
+            }
+            auditedTitles[screen] = titles
             let last = group.to < anchors.count ? anchors[group.to] : end
             place(app, group.lead, last, screen, upToLastsTop: group.to < anchors.count)
             shot(app, screen)
@@ -387,6 +400,7 @@ final class EasySetupUITests: XCTestCase {
             try audit(app, screen, measuredOn56: measured)
             print("AUDIT-EASYSETUP-PLACE [\(screen)] after the audit: first \(anchors[group.from].frame), tab bar \(AuditRules.tabBarFrame(app))")
         }
+        return skipped
     }
 
     /// The copy of button `id` that can be tapped now (a sheet's, not Home's behind it), scrolling up to find it.
@@ -803,7 +817,7 @@ final class EasySetupUITests: XCTestCase {
         }
         // At the largest size Apple's contrast audit did not complete on the card either (probe 47693731443, light:
         // -56 three times, 0 failures each time): measured instead, and in AmikaCore's SetupCardContrastTests.
-        try auditInGroups(app, anchors, through: hide, "\(tag)-home-setup",
+        _ = try auditInGroups(app, anchors, through: hide, "\(tag)-home-setup",
                           measuredContrast: largest ? "-56 on 3 of 3 tries in probe 47693731443; measured below and in SetupCardContrastTests" : nil)
 
         SettingsNav.root(in: app)
@@ -815,7 +829,27 @@ final class EasySetupUITests: XCTestCase {
         // The whole card, in groups that each fit (at the largest size about 2100 pt against a 563 pt zone, run
         // 1035cf2), each cut at a row's title; the last ends at Add my Mac.
         let titles = ["Her mind", "Apple Watch", "Mac (optional)"].map { app.staticTexts[$0].firstMatch }.filter { $0.exists }
-        try auditInGroups(app, titles, through: app.buttons["setupAction-mac"].firstMatch, "\(tag)-settings-setup-card")
+        // At the largest size only the first group (the lead's decision (b), probe 47703472564): the text just above
+        // any later group sits under the navigation bar's scroll-edge fade (rows about 16 pt apart against a 145 pt top
+        // band), so no placement puts it in the zone. A known limit of the audit (D-416's list), not a pass of that
+        // text. The sections Home shows are audited there at this size in this run (asserted below).
+        let why = "\(scheme), accessibility XXXL, Settings > Setup: the text above this group stays under the navigation "
+            + "bar's scroll-edge fade, which no placement clears; Home's card is audited at this size in this run, and the "
+            + "whole card in Settings at the default size"
+        let skipped = try auditInGroups(app, titles, through: app.buttons["setupAction-mac"].firstMatch,
+                                        "\(tag)-settings-setup-card", firstGroupOnly: largest ? why : nil)
+        if largest {
+            let onHome: Set<String> = Set(auditedTitles.filter { $0.key.hasPrefix("\(tag)-home-setup") }.flatMap { $0.value })
+            let cardTitles: Set<String> = ["Her mind", "Apple Watch", "Mac (optional)"]
+            let skippedTitles: Set<String> = Set(skipped.flatMap { $0 }).intersection(cardTitles)
+            let homeShows: Set<String> = Set(anchors.map { $0.label }).intersection(cardTitles)
+            print("AUDIT-EASYSETUP-PLACE [\(tag)-settings-setup-card] skipped sections \(skippedTitles.sorted()); audited on Home \(onHome.sorted()); Home shows \(homeShows.sorted())")
+            // The second group's section titles (its first skipped group) must each have been audited on Home.
+            let second: Set<String> = Set(skipped.first ?? []).intersection(cardTitles)
+            XCTAssertFalse(second.isEmpty, "Settings > Setup's second group starts at a section title")
+            XCTAssertTrue(second.isSubset(of: onHome),
+                          "Settings > Setup's second group is skipped at this size only while Home audits it: \(second.sorted()) vs Home \(onHome.sorted())")
+        }
         let addMac = app.buttons["setupAction-mac"].firstMatch
         XCTAssertTrue(reveal(app, addMac), "Add my Mac on the Setup card")
         place(app, addMac, addMac, "\(tag)-settings-add-mac")  // run 42fa11c: tapped under the bar, no sheet
