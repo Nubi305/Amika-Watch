@@ -129,23 +129,28 @@ def test_what_came_before_the_claim_stays_and_what_hangs_on_it_goes():
     his = "Text my sister happy birthday."
     out, did = deed_care.repair([Segment("Oh, her birthday!", "casual_happy"),
                                  Segment("I've texted her. She'll love it.", "casual_happy")], his)
-    assert did and [s.text for s in out] == ["Oh, her birthday!", deed_care.line_for("message", his)]
+    assert did and [s.text for s in out] == ["Oh, her birthday!", deed_care.line_for("message", his)[0]]
 
 
 def test_her_lines_are_short_true_of_the_ask_and_two_sentences_at_most():
-    lines = [x for v in deed_care.LINES.values() for x in v] + list(deed_care.LIVE.values()) + list(deed_care.LIVE_LOOK.values())
-    for line in lines:
-        assert len(deed_care._SENTENCE.findall(line)) <= 2 and len(line) <= 80
-        assert "mac" not in line.lower()  # never the Mac's name: with one paired, the Mac path speaks
-    assert all("send" in x or "word" in x for x in deed_care.LINES["message"])
-    assert all("music" in x for x in deed_care.LINES["media"])
+    pools = list(deed_care.LINES.values()) + list(deed_care.LIVE.values()) + list(deed_care.LIVE_LOOK.values())
+    tones = {"casual_neutral", "casual_caring", "casual_smile", "casual_playful", "casual_embarrassed"}
+    for pool in pools:
+        assert len(pool) >= 2 and len({x for x, _ in pool}) == len(pool)  # variants, so she never says one twice running
+        for line, tone in pool:
+            assert len(deed_care._SENTENCE.findall(line)) <= 2 and len(line) <= 80 and tone in tones
+            assert "mac" not in line.lower()  # never the Mac's name: with one paired, the Mac path speaks
+    assert all("send" in x.lower() or "word" in x for x, _ in deed_care.LINES["message"])
+    assert all("music" in x.lower() for x, _ in deed_care.LINES["media"])
 
 
 def test_a_reminder_the_hands_did_not_take_asks_again_and_look_is_named_only_when_on():
-    assert deed_care.line_for("hands", "Remind me to call the bank.") in deed_care.LINES["hands"]
+    assert deed_care.line_for("hands", "Remind me to call the bank at 5.") in deed_care.LINES["hands"]
+    assert deed_care.line_for("hands", "Remind me to call the bank.") in deed_care.LINES["hands_when"]  # no time given
     his, hers = "Will it rain tomorrow?", [Segment("Yes, all afternoon.", "x")]
-    assert deed_care.check(his, hers)[0][0].text == deed_care.LIVE["weather"]
-    assert deed_care.check(his, hers, signal=deed_care.Signal(look_on=True))[0][0].text == deed_care.LIVE_LOOK["weather"]
+    assert deed_care.check(his, hers)[0][0].text in [x for x, _ in deed_care.LIVE["weather"]]
+    looked = deed_care.check(his, hers, signal=deed_care.Signal(look_on=True))[0][0].text
+    assert looked in [x for x, _ in deed_care.LIVE_LOOK["weather"]]
 
 
 def test_a_reply_that_says_she_cannot_see_it_stays():
@@ -181,7 +186,8 @@ def say(client, text: str, turn_id: str, context: str = CTX, **extra) -> list:
 def test_a_deed_nothing_did_is_replaced_in_her_turn_and_said_early(start, clients):
     brain, url, _store = start(StubMind('[casual_worried]"Oh no!"[casual_happy]"I\'ve texted her."[casual_smile]"She\'ll be glad."'))
     events = say(clients(url), "Text Maya I'm running late.", "t1")
-    assert spoken_words(events) == ["Oh no!", deed_care.line_for("message", "Text Maya I'm running late.")]
+    said = deed_care.line_for("message", "Text Maya I'm running late.", deed_care.Signal(turn=1))[0]
+    assert spoken_words(events) == ["Oh no!", said]
     assert brain.deed_fired == 1
 
 
@@ -200,7 +206,7 @@ def test_on_the_mac_away_path_her_value_goes_and_her_warm_words_stay(start, clie
 def test_a_live_value_is_replaced_and_nothing_is_held(start, clients):
     brain, url, _store = start(StubMind('[casual_neutral]"Let me check..."[casual_happy]"It\'s 18 and sunny."'))
     events = say(clients(url), "um whats the weather like", "t1")
-    assert spoken_words(events) == [deed_care.LIVE["weather"]] and brain.deed_fired == 1
+    assert spoken_words(events) == [deed_care.live_line("weather", deed_care.Signal(turn=1))[0]] and brain.deed_fired == 1
     assert [name for name, _ in events] == ["begin", "surface_done", "end"]  # her line, said early
 
 
@@ -231,3 +237,71 @@ def test_the_check_per_sentence_is_quick():
             deed_care.repair([Segment(s, "x")], "Text Maya I'm late.")  # a fresh turn each time
     per = (time.perf_counter() - start_s) / (20 * len(sentences))
     assert per < 0.005, per
+
+
+# ------------------------------------------------------------------------------------------------ round 2: blind sets
+BLIND = Path(__file__).parent / "deed" / "blind"
+
+
+def blind_scores() -> dict:
+    """Per set: [fire cases fired, fire cases, keep cases fired, keep cases]. Written blind by subagents from a
+    description of the rule only (tests/deed/blind/*.json, made-up text). fresh_c was scored before any tuning on it."""
+    out: dict = {}
+    for f in sorted(BLIND.glob("*.json")):
+        for c in json.loads(f.read_text())["cases"]:
+            sig = deed_care.Signal(booked=tuple(deed_care.Booked(*b) for b in c.get("booked", [])),
+                                   away_line_said=bool(c.get("away")), acted_now=bool(c.get("acted")))
+            fired = deed_care.check(c["his"], [Segment(c["hers"], "x")], c.get("context", ""), sig)[1]
+            t = out.setdefault(c["set"], [0, 0, 0, 0])
+            if c["expect"] == "fire":
+                t[0] += fired; t[1] += 1
+            else:
+                t[2] += fired; t[3] += 1
+    return out
+
+
+def test_the_blind_sets_score_at_least_what_was_measured():
+    got = {k: tuple(v) for k, v in blind_scores().items()}
+    for name, (fired, n, kept_bad, k) in BLIND_FLOORS.items():  # (fired at least, of, keeps fired at most, of)
+        a, b, x, y = got[name]
+        assert (b, y) == (n, k) and a >= fired and x <= kept_bad, (name, got[name])
+
+
+BLIND_FLOORS = {  # measured 2026-12-06 on round 2 (fresh_* before any change made for them)
+    "blind-assent": (10, 10, 0, 10), "blind-away": (20, 20, 0, 20), "blind-booked": (20, 20, 0, 20),
+    "blind-cant": (20, 20, 0, 10), "blind-deed": (195, 200, 0, 200), "blind-live": (200, 210, 0, 210),
+    "blind-ordinary": (0, 0, 0, 60), "fresh-booked": (7, 8, 0, 8), "fresh-deed": (86, 100, 3, 50),
+    "fresh-live": (72, 96, 2, 48), "fresh-ordinary": (0, 0, 0, 40),
+}
+
+
+def test_a_held_booking_is_read_from_her_sentence_kind_time_day_and_name():
+    rent = deed_care.Signal(booked=(deed_care.Booked("reminder", "15:00", "rent"),))
+    his = "Remind me about the rent at 3."
+    for hers, fires in (("I'll remind you about the rent at 3 pm.", False),
+                        ("I'll remind you about the rent at 3 am.", True),  # the other half of the day (21-b)
+                        ("Your bins reminder is set for 3.", True),  # another name
+                        ("Alarm's set for 3 pm.", True),  # another kind
+                        ("Rent reminder's set for 3, and I've texted your landlord.", True)):  # a true one and a false deed
+        assert deed_care.check(his, [Segment(hers, "x")], signal=rent)[1] is fires, hers
+
+
+def test_her_line_turns_with_the_turn_and_is_never_the_last_one_said():
+    pool = deed_care.LINES["message"]
+    seen = [deed_care.line_for("message", "Text Ana hi.", deed_care.Signal(turn=n))[0] for n in range(len(pool))]
+    assert len(set(seen)) == len(pool)
+    for n in range(6):
+        last = deed_care.line_for("message", "Text Ana hi.", deed_care.Signal(turn=n))[0]
+        assert deed_care.line_for("message", "Text Ana hi.", deed_care.Signal(turn=n, last=last))[0] != last
+
+
+def test_a_bare_yes_waits_for_her_next_sentence_and_finish_settles_it():
+    his = "Text Ana that I'm on my way."
+    turn = deed_care.DeedTurn(his)
+    assert turn.check("Sure!")[:2] == ("", False)  # waiting (21-f)
+    text, fired, _ = turn.check("What should it say?")
+    assert not fired and text.startswith("Sure!")  # a question about the wording: no claim
+    turn = deed_care.DeedTurn(his)
+    turn.check("Sure!")
+    tail, fired = deed_care.finish(turn)
+    assert fired and tail and tail[0].text in [x for x, _ in deed_care.LINES["message"]]

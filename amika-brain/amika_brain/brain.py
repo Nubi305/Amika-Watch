@@ -74,6 +74,18 @@ class _Unkept(list):
         return None
 
 
+def _bookings(raw) -> tuple:
+    """The message's `booked` list (what the hands hold now) as deed_care.Booked; anything malformed is left out."""
+    out = []
+    for b in raw if isinstance(raw, list) else []:
+        if isinstance(b, dict) and b.get("kind") in ("reminder", "alarm", "timer"):
+            at = b.get("at") if isinstance(b.get("at"), str) and len(str(b.get("at"))) == 5 else None
+            out.append(deed_care.Booked(b["kind"], at, str(b["name"]) if b.get("name") else None,
+                                        b.get("days") if isinstance(b.get("days"), int) else None,
+                                        b.get("weekday") if isinstance(b.get("weekday"), int) else None))
+    return tuple(out[:32])
+
+
 def history_window(kept: list, first, max_turns: int) -> list:
     """The turns the model is given, from `kept` (oldest first), starting at `first` (the oldest given last time).
     Not a window that slides by one each turn: that would change the beginning of the prompt every time, and a model
@@ -139,8 +151,11 @@ class AmikaBrain(Brain):
         self._provisional: set[str] = set()
         # true-word: what took his request before her brain ran ("hands", "mac"), and whether Look is on, as the
         # message says (`acted`, `look_on`), and `away` (route mac_away_with_her: MacAway's fixed line was said);
-        # nothing said is nothing acted (deed_care.py)
-        self._acted: dict[str, tuple[str, bool, bool]] = {}
+        # nothing said is nothing acted (deed_care.py). `booked`: what the hands hold now, as the message lists it
+        # ([{"kind", "at" "HH:MM", "name"}]); the Bridge does not send it yet, so a claim of an older booking is a claim.
+        self._acted: dict[str, tuple[str, bool, bool, tuple]] = {}
+        self._deed_turn = 0  # her lines rotate on it (deed_care.Signal.turn)
+        self._deed_last = ""  # the line deed care said last, never said twice running
         self.app.router.add_get("/standin/history", self._history_seen)
         base_message = self.sio.handlers["/"]["message"]
 
@@ -154,9 +169,9 @@ class AmikaBrain(Brain):
             if isinstance(data, dict) and data.get("provisional") is True and data.get("turn_id"):
                 self._provisional.add(str(data["turn_id"]))
             if isinstance(data, dict) and data.get("turn_id") and (data.get("acted") or data.get("look_on")
-                                                                       or data.get("away")):
+                                                                       or data.get("away") or data.get("booked")):
                 self._acted[str(data["turn_id"])] = (str(data.get("acted") or ""), data.get("look_on") is True,
-                                                     data.get("away") is True)
+                                                     data.get("away") is True, _bookings(data.get("booked")))
                 while len(self._acted) > 64:
                     self._acted.pop(next(iter(self._acted)))
             return await base_message(sid, data)
@@ -639,11 +654,13 @@ class AmikaBrain(Brain):
                      else canon_care.asks(turn.text, self._canon))
             # true-word (deed_care.py): she never claims a deed or a live value nothing gave her this turn. Never on a
             # turn the rules above took, nor a Look. Checked sentence by sentence as she speaks, so nothing waits.
-            acted, look_on, away = self._acted.pop(turn.turn_id, ("", False, False))
+            acted, look_on, away, booked = self._acted.pop(turn.turn_id, ("", False, False, ()))
             taken = proactive or asked or crisis or unheld or story or bool(canon) or bool(images)
+            self._deed_turn += 1
             deed = None if taken else deed_care.DeedTurn(turn.text, full_context,
-                                                         deed_care.Signal(look_on=look_on, acted_now=bool(acted),
-                                                                          away_line_said=away))
+                                                         deed_care.Signal(booked=booked, look_on=look_on,
+                                                                          acted_now=bool(acted), away_line_said=away,
+                                                                          turn=self._deed_turn, last=self._deed_last))
             # her own day stays hers (day_care.py): what her scene holds, said to him as his, is left out. A sentence
             # is checked when whole, before it is said, so nothing waits for it.
             day = self._day_words()
@@ -676,6 +693,7 @@ class AmikaBrain(Brain):
                     fresh, fired = deed_care.repair(fresh, turn.text, turn=deed)  # what hangs on her line goes too
                     if fired:
                         self.deed_fired += 1
+                        self._deed_last = deed.said or self._deed_last
                         log.info("deed care: her reply claimed a deed or a live value nothing gave her; it was replaced")
                 said += fresh
                 turn.said = list(said)  # type: ignore[attr-defined]  # what a cut is placed in (barge.py)
@@ -684,6 +702,13 @@ class AmikaBrain(Brain):
                     await surface("say+think")  # her first sentence, while the rest is still being written
             if turn.stop.is_set():
                 return  # dropped by a newer message: no `end` (PROTOCOL 1.3)
+            if deed is not None and deed.gate:  # her reply ended: a bare "Sure!" still waiting is her line, or nothing
+                tail, fired = deed_care.finish(deed)
+                said += tail
+                if fired:
+                    self.deed_fired += 1
+                    self._deed_last = deed.said or self._deed_last
+                    log.info("deed care: her reply was a bare yes to a deed nothing did; it was replaced")
             if asked:
                 said, fired = honesty.repair(said, turn.text)  # the line answers his question as he asked it
                 if fired:
