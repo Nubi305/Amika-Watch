@@ -99,6 +99,18 @@ public enum Hands {
     /// its own and counts only when it opens as an order or a question to her (`opensAsRequest`), and a question
     /// that lists or reads his things carries at most one word that is not about them (`plainAsk`).
     public static func intent(_ text: String) -> HandsIntent? {
+        // Round 30 (29-b): a whole cancel order in the parser's own grammar is a cancel: the gate and the parser read
+        // one verb list, one set of openers and tails (HandsCancelParse.verbs, openers, politeTail).
+        let whole: HandsIntent? = HandsCancelParse.wholeOrder(text).map {
+            switch $0 {
+            case .timer: .cancelTimer
+            case .alarm: .cancelAlarm
+            case .reminder: .cancelReminders
+            }
+        }
+        // A whole order of the grammar is an order (it holds no negation, report or question opener), but a bare
+        // question mark still makes it a question (D-434 rule 4).
+        if let whole, !HandsCancelParse.isQuestion(text) { return whole }
         let found = read(text)
         // A question, a negation or reported speech is never a cancel order (D-434 rule 4, round 24-b): "should I
         // cancel my alarm?", "I almost cancelled my alarm" are talk. A yes / no question about what is set ("did I
@@ -449,12 +461,29 @@ public enum HandsLine {
     public static let notConfirmed = "I couldn't set that: your iPhone didn't confirm it in time, so nothing is set. Please try again."
     /// Round 28: the system refused to cancel an alarm or a timer: it is still set, and still in her list.
     public static func notCancelled(_ bookings: [HandsBooking], cancelledToo: Int) -> String {
-        let kind = bookings.first?.kind == .timer ? "timer" : "alarm"
-        let what = bookings.count == 1 ? "that \(kind)" : "\(bookings.count) of those \(kind)s"
+        let what = bookings.count == 1 ? "that \(noun(bookings))" : "\(bookings.count) of those \(noun(bookings))"
         let still = bookings.count == 1 ? "It's still set and may still go off." : "They're still set and may still go off."
         let rest = cancelledToo > 0 ? " The other\(cancelledToo == 1 ? " one is" : "s are") cancelled." : ""
         return "I couldn't cancel \(what): your iPhone refused. \(still)\(rest)"
     }
+    /// Round 30 (nit): each kind named as it is, "timer", "alarms", "timers and alarms" (it took the first one's).
+    static func noun(_ bookings: [HandsBooking]) -> String {
+        let kinds = Set(bookings.map(\.kind))
+        let n = bookings.count
+        if kinds.count > 1 { return "timers and alarms" }
+        return (kinds.first ?? .alarm) == .timer ? (n == 1 ? "timer" : "timers") : (n == 1 ? "alarm" : "alarms")
+    }
+
+    /// Round 30 (the lead's code read): Delete All, when iOS refused to cancel some she set. They stay in her list.
+    public static func notWiped(_ bookings: [HandsBooking], clock: HandsClock) -> String {
+        let one = bookings.count == 1
+        let named = HandsTimer.joined(bookings.map { HandsTimer.item($0, clock: clock) })
+        return "Everything else is deleted, but your iPhone refused to cancel \(one ? "one" : "\(bookings.count)") \(noun(bookings)): \(named). "
+            + (one ? "It's still set and may still go off; I kept it in my list so you can cancel it." :
+                     "They're still set and may still go off; I kept them in my list so you can cancel them.")
+    }
+    /// Round 30 (29-a): "at 10 9": the minutes cannot be read, so nothing is set.
+    public static let unreadableMinutes = "I couldn't tell the minutes in that time, so I didn't set anything. Say it like 10:09 or ten oh nine."
     public static let noReminders = "You have no reminders set with me."
     public static let noTimers = "There's no timer running."
     public static let noAlarms = "You have no alarms set with me."
@@ -482,6 +511,11 @@ extension Hands {
             let all = ledger.pending(kind, now: clock.now)
             guard let among else { return all }
             return among.ids.compactMap { id in all.first { $0.id == id } }
+        }
+        // Round 30 (29-a): a time said as two numbers whose minutes cannot be read ("at 10 9"): she asks, she books
+        // nothing (never the hour alone).
+        if intent == .reminder || intent == .alarm, HandsReminder.unreadableMinutes(text) {
+            return HandsReply(text: HandsLine.unreadableMinutes)
         }
         switch intent {
         case .reminder:

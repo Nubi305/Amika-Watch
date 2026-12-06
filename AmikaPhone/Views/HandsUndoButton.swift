@@ -1,0 +1,23 @@
+// Round 30 (the lead's Undo bars): the Undo button on her reply line in Chat, for the 10 s after her hands booked or
+// cancelled something (PhoneHands.canUndo). Shown only beside the line that reported that act (PhoneHands.undoableLine),
+// and gone when the 10 s end or his next turn begins. Its one call is PhoneModel.undoHands, which calls
+// PhoneHands.undo() and shows her line. Checked: AmikaPhoneUITests/PhoneHandsUITests (macOS CI). Not compiled on Linux.
+import SwiftUI
+
+struct HandsUndoButton: View {
+    let model: PhoneModel
+    let line: String
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            if PhoneHands.shared.undoableLine == line, PhoneHands.shared.canUndo(now: context.date) {
+                Button("Undo") { Task { await model.undoHands() } }
+                    .buttonStyle(.bordered)
+                    .frame(minHeight: AmikaSpacing.minTap)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityLabel("Undo what Amika just did")
+                    .accessibilityIdentifier("handsUndo")
+            }
+        }
+    }
+}

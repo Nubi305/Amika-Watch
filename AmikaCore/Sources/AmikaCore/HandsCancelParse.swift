@@ -54,7 +54,9 @@ enum HandsCancelParse {
                                        ["supposed", "to"], ["used", "to"], ["remember", "to"], ["need", "to", "remember"]]
 
     static let pastForms: Set<String> = ["cancelled", "canceled", "cancelling", "canceling", "deleted", "deleting", "removed",
-                                         "removing", "stopped", "stopping", "turned", "turning", "switched", "switching"]
+                                         "removing", "stopped", "stopping", "turned", "turning", "switched", "switching",
+                                         "ditched", "dropped", "erased", "disabled", "deactivated", "ended", "ending", "called",
+                                         "killed", "dismissed", "scrapped", "scratched", "wiped", "binned", "nixed", "axed"]
 
     /// Where the cancel verb starts (a verb of the grammar, or a past or ongoing form), or the end.
     static func verbStart(_ w: [String]) -> Int {
@@ -93,7 +95,36 @@ enum HandsCancelParse {
     static let fillers: Set<String> = ["hey", "hi", "ok", "okay", "so", "um", "uh", "umm", "uhh", "oh", "well", "yeah", "yes", "yep",
                                        "right", "hmm", "er", "alright", "amika", "now", "just", "also", "then", "and"]
     static let politeTail: [[String]] = [["please"], ["thanks"], ["thank", "you"], ["thx"], ["now"], ["too"], ["for", "me"],
-                                         ["anymore"], ["then"]]
+                                         ["anymore"], ["then"],
+                                         // Round 30 (29-b): closed polite tails a stranger puts after a whole order.
+                                         ["if", "you", "can"], ["if", "you", "could"], ["if", "you", "don't", "mind"], ["cheers"],
+                                         // ...and "every timer I have", "the alarm you set": whose they are, said again.
+                                         ["i", "have"], ["i've", "got"], ["i", "have", "got"], ["i've", "set"], ["i", "set"],
+                                         ["you", "set"], ["you", "set", "for", "me"], ["that", "i", "have"], ["that", "you", "set"],
+                                         ["on", "my", "phone"], ["on", "this", "phone"], ["going"], ["running"], ["i've", "got", "going"],
+                                         ["amika"], ["right", "now"], ["asap"], ["when", "you", "can"], ["for", "today"], ["no", "longer"],
+                                         ["any", "more"], ["any", "longer"], ["anymore", "please"], ["thanks", "a", "lot"], ["ta"],
+                                         ["when", "you", "get", "a", "sec"], ["when", "you", "get", "a", "second"],
+                                         ["when", "you", "get", "a", "chance"], ["when", "you", "get", "a", "minute"], ["if", "possible"],
+                                         ["if", "that's", "ok"], ["if", "that's", "okay"], ["if", "thats", "ok"], ["if", "that's", "alright"],
+                                         ["if", "that's", "fine"], ["if", "you", "would"], ["would", "you"], ["could", "you"]]
+    /// Round 30 (29-b): closed openers before a whole order's verb ("I'd like to cancel …", "go ahead and delete …").
+    static let openers: [[String]] = [["i", "want", "to"], ["i", "wanna"], ["i'd", "like", "to"], ["i", "would", "like", "to"],
+                                      ["i", "need", "to"], ["i", "need", "you", "to"], ["i", "want", "you", "to"],
+                                      ["i'd", "like", "you", "to"], ["i", "would", "like", "you", "to"], ["go", "ahead", "and"],
+                                      ["let's"], ["lets"], ["you", "can"], ["help", "me"], ["please", "help", "me"]]
+    /// Round 30 (29-b): an order with no verb before the thing, said of it after: "my 6am alarm can go", "the pasta
+    /// timer needs cancelling". Closed list; only after "the / my / that / a / an / all my / both my" and the noun.
+    static let passiveTails: [[String]] = [["can", "go"], ["can", "be", "cancelled"], ["can", "be", "canceled"], ["can", "be", "deleted"],
+                                           ["can", "be", "removed"], ["needs", "cancelling"], ["needs", "canceling"],
+                                           ["needs", "to", "be", "cancelled"], ["needs", "to", "be", "canceled"], ["needs", "to", "go"],
+                                           ["should", "be", "cancelled"], ["should", "be", "canceled"], ["should", "go"],
+                                           ["has", "to", "go"], ["must", "go"], ["needs", "deleting"], ["needs", "to", "be", "deleted"],
+                                           ["can", "be", "turned", "off"], ["can", "be", "switched", "off"],
+                                           ["has", "to", "be", "removed"], ["has", "to", "be", "cancelled"], ["has", "to", "be", "canceled"],
+                                           ["has", "to", "be", "deleted"], ["should", "get", "deleted"], ["should", "get", "cancelled"],
+                                           ["should", "be", "removed"], ["should", "be", "deleted"], ["should", "be", "stopped"],
+                                           ["needs", "to", "be", "stopped"], ["needs", "to", "be", "removed"], ["can", "be", "stopped"]]
     static let ordinals = ["first", "second", "third", "fourth", "fifth"]
     static let numberWords = ["one", "two", "three", "four", "five"]
     static let parts: [String: ClosedRange<Int>] = ["morning": 0...11, "early": 0...11, "wake-up": 0...11, "wakeup": 0...11,
@@ -231,12 +262,26 @@ enum HandsCancelParse {
 
     // MARK: an order (outside the slot)
 
+    /// The one list of cancel verbs (round 30, 29-b): the gate (Hands.intent, wholeOrder) and the parser read this.
     static let verbs: [[String]] = [["turn", "off"], ["switch", "off"], ["shut", "off"], ["get", "rid", "of"], ["forget", "about"],
-                                    ["cancel"], ["delete"], ["remove"], ["clear"], ["stop"], ["kill"], ["dismiss"], ["scrap"], ["forget"]]
+                                    ["cancel"], ["delete"], ["remove"], ["clear"], ["stop"], ["kill"], ["dismiss"], ["scrap"], ["forget"],
+                                    ["ditch"], ["drop"], ["nix"], ["axe"], ["erase"], ["disable"], ["deactivate"], ["abort"], ["end"],
+                                    ["call", "off"], ["scratch"], ["bin"], ["undo"], ["unset"], ["wipe"]]
 
     static let ingVerbs: [[String]] = [["turning", "off"], ["switching", "off"], ["shutting", "off"], ["getting", "rid", "of"],
                                        ["cancelling"], ["canceling"], ["deleting"], ["removing"], ["clearing"], ["stopping"],
                                        ["dismissing"], ["scrapping"]]
+
+    /// Round 30 (29-b): the gate. The kind his whole words cancel in this grammar, before anything is known of what is
+    /// set (no names: at most two words before the noun it does not know, as the old gate). nil: not a whole order.
+    static func wholeOrder(_ said: String) -> HandsBooking.Kind? {
+        let w = words(said)
+        let clock = HandsClock(now: Date(timeIntervalSince1970: 1_800_000_000), timeZone: TimeZone(identifier: "UTC")!)
+        for kind in [HandsBooking.Kind.timer, .alarm, .reminder] {
+            if let p = order(w, kind: kind, known: [], clock: clock), p.unknown.count + p.names.count <= 2 { return kind }
+        }
+        return nil
+    }
 
     /// His whole words as one cancel order of `kind`, or nil (anything left over, or not an order).
     static func order(_ w: [String], kind: HandsBooking.Kind, known: [HandsBooking], clock: HandsClock) -> Pick? {
@@ -248,15 +293,18 @@ enum HandsCancelParse {
         let mind = c.take(["would", "you", "mind"]) || c.take(["do", "you", "mind"]) || c.take(["could", "you", "mind"])
         if !mind { _ = c.take(["can", "you"]) || c.take(["could", "you"]) || c.take(["would", "you"]) || c.take(["will", "you"]) }
         _ = c.take(["please"])
+        if !mind { _ = openers.contains(where: { c.take($0) }) }
         var offAfter = false
+        var passive = false
         if mind {
             if !ingVerbs.contains(where: { c.take($0) }) {
                 guard c.takeOne(["turning", "switching", "shutting"]) != nil else { return nil }
                 offAfter = true
             }
         } else if !verbs.contains(where: { c.take($0) }) {
-            guard c.takeOne(["turn", "switch", "shut"]) != nil else { return nil }
-            offAfter = true
+            if c.takeOne(["turn", "switch", "shut", "call"]) != nil { offAfter = true }
+            else if let d = c.peek, ["the", "my", "that", "this", "a", "an", "all", "both", "one"].contains(d) { passive = true }
+            else { return nil }
         }
         var p = Pick()
         if c.take(["all", "of", "my"]) || c.take(["all", "of", "the"]) || c.take(["all", "my"]) || c.take(["all", "the"])
@@ -281,6 +329,8 @@ enum HandsCancelParse {
         guard let said = c.takeOne(noun) else { return nil }
         if p.one, !said.hasSuffix("s") { return nil }  // "one of my timer": not the grammar
         if offAfter { guard c.take(["off"]) else { return nil } }
+        // The passive frame: the tail is the order, right after the noun, and nothing he did not say of a booked thing.
+        if passive { guard p.unknown.isEmpty, passiveTails.contains(where: { c.take($0) }) else { return nil } }
         // After the noun.
         while !c.done {
             if politeTail.contains(where: { c.take($0) }) { continue }
@@ -387,6 +437,8 @@ enum HandsCancelParse {
     }
 
     static let hedgeLeads: [[String]] = [["i", "guess"], ["i", "think"], ["go", "with"], ["let's", "do"], ["lets", "do"],
+                                         // Round 30: "whichever is earliest".
+                                         ["whichever", "is"], ["whichever", "one", "is"], ["whichever", "one's"], ["whichever's"],
                                          ["let's", "go", "with"], ["make", "it"], ["make", "that"],
                                          // Round 26: other ways to open an answer (closed; the answer turn only). Not
                                          // "probably" or "actually": the residue keeps those as words that cancel nothing.
@@ -446,7 +498,10 @@ enum HandsCancelParse {
         let both: [[String]] = [["both"], ["both", "of", "them"], ["both", "of", "those"], ["them", "both"]]
         let all: [[String]] = [["all"], ["all", "of", "them"], ["all", "of", "those"], ["everything"], ["them", "all"], ["the", "lot"],
                                ["every", "one"], ["every", "one", "of", "them"], ["every", "single", "one"], ["each", "one"],
-                               ["the", "whole", "lot"], ["the", "whole", "lot", "of", "them"], ["whole", "lot"], ["all", "of", "em"], ["all", "em"], ["the", "lot", "of", "them"]]
+                               ["the", "whole", "lot"], ["the", "whole", "lot", "of", "them"], ["whole", "lot"], ["all", "of", "em"], ["all", "em"], ["the", "lot", "of", "them"],
+                               // Round 30: "each of them", "every single one of them".
+                               ["each", "of", "them"], ["each", "one", "of", "them"], ["every", "single", "one", "of", "them"],
+                               ["each", "of", "those"], ["every", "one", "of", "those"]]
         if both.contains(body) { return spoken.count == 2 ? .pick(listed) : .again("I named \(spoken.count), not two") }
         if all.contains(body) { return .pick(listed) }
         func asWord(_ n: Int) -> String { numberWords.indices.contains(n - 1) ? numberWords[n - 1] : String(n) }
@@ -497,6 +552,16 @@ enum HandsCancelParse {
             let values = listed.compactMap(key)
             guard values.count == listed.count, let best = most ? values.max() : values.min() else { return .unclear }
             let wins = listed.filter { key($0) == best }
+            // Round 30: "the earliest" of alarms on different days may mean the soonest or the earliest hour. Only when
+            // both read the same one does it pick; else she asks again.
+            if kind != .timer, sup != "soonest", wins.count == 1 {
+                let hours = listed.map { b -> Int in let (h, m) = clock.hourMinute(Date(timeIntervalSince1970: b.fireAt)); return h * 60 + m }
+                let hourBest = most ? hours.max()! : hours.min()!
+                let byHour = listed.indices.filter { hours[$0] == hourBest }.map { listed[$0] }
+                guard byHour.count == 1, byHour[0].id == wins[0].id else {
+                    return .again("\"the \(sup)\" could mean by the hour or by the day, and those are different ones")
+                }
+            }
             return wins.count == 1 ? .pick(wins) : .again("\(wins.count) of the ones I named are the \(sup)")
         }
         // NAME: "the one without a name": the only one she listed with none.

@@ -151,6 +151,13 @@ REMINDERS = [
     "At seven, remind me.",
     "At six I remembered to feed the dog",
     "In ten minutes I have to leave, remind me why I agreed to this",
+    # Round 30 (29-a): a time said as two numbers.
+    "remind me at 3 45 to take the bins out",
+    "remind me at 6 05 tomorrow to water the tomatoes",
+    "remind me at 11 30 pm to lock the shed",
+    "remind me at 2 10 in the afternoon to stretch",
+    "remind me at 7 in the morning to take my pills",
+    "remind me at 6:45 in the evening to call dad",
 ]
 
 # Sentences for asked_for and words_flag only (some are not reminder requests at all).

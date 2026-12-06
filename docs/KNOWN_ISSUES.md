@@ -106,8 +106,26 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   the very next turn, inside 2 minutes, answers it. The last booking or cancel can be undone on the next turn inside
   10 s ("undo that", or the Undo button, PhoneHands.undo()); right after a booking, a whole "cancel" / "never mind" /
   "scratch that" takes it back (next turn, 2 minutes). A cancelled booking whose time has passed is not put back, and
-  she says so. An undo cannot itself be undone. The Mac's path (bridge/reminders.py) is not changed by this round. The Undo button needs the chat view's owner to show it (not wired here); a real
+  she says so. An undo cannot itself be undone. The Mac's path (bridge/reminders.py) is not changed by this round. A real
   re-book on a phone is not measured.
+- **Undo after 10 s, and the button (round 30):** a whole "undo that" after the 10 s (within 10 minutes of her last
+  act) changes nothing and says so ("It's too late to undo that: …"); later, or after an undo, it is her mind's. The
+  Undo button shows beside her reply in Chat for the 10 s (HandsUndoButton; UI test PhoneHandsUITests, macOS CI only).
+  Measured through RouteMirror on made-up sets: exact restore 20/20, removal 20/20, a cancel of more than one asks
+  first 20/20, talk holding "undo" acted on 0/30. Not measured on a phone.
+- **Cancel gate (round 30):** one verb list for the gate and the parser; closed polite tails ("when you get a sec",
+  "if that's ok", "I have") and openers ("I'd like to", "go ahead and"); passive orders ("an alarm can go", "a timer
+  needs to be stopped") only with a closed tail. On the set it was built with (not blind): article asks 39/40,
+  non-orders acted 0/40. "One of my reminders isn't needed anymore, it can go" still goes to her mind.
+- **Superlatives over days (round 30):** "the earliest"/"the latest" among alarms or reminders on different days picks
+  only when the soonest and the earliest hour agree; otherwise she asks again. Synonyms she was never told ("the
+  workout one" for "gym") are asked again, never guessed. "The one on Tuesday" when Tuesday is today and the alarm is
+  next Tuesday says it is not one she named.
+- **Times as two numbers (round 30, Swift and the Bridge):** "at 3 45" is 3:45; "at 10 9" (minutes she can't read)
+  books nothing and she asks for the time again. "2:10 in the afternoon" / "7 in the morning" read as pm / am.
+- **Delete All and a refused alarm cancel (round 30):** an alarm iOS refused to cancel stays in her list and her line
+  names it (PhoneHands.wipe). Keeping it across a relaunch needs PhoneHands.keepRefused() after the private-file sweep
+  (phone-turn's Delete All flow; told). What AlarmKit throws for an unknown id is not on Apple's page; not checked on a phone.
 - **"that's all" on the answer turn (round 29, measured for talk-flow):** it used to cancel every one she listed (read
   as "all"); it, "that's it" and a bare "cancel" now cancel nothing.
 - **Plain orders the hands never read (as classes, round 26):** these go to her mind, on any turn and on the answer

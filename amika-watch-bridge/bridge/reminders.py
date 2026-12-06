@@ -145,8 +145,9 @@ _HOUR_WORD = "(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve"
 _SPELLED_HOUR = re.compile(r"\b(at|for|by)\s+" + _HOUR_WORD + r")\b" + _TIME_ENDS, re.I)
 _QUARTER_HOUR = re.compile(r"\b(at|for|by)\s+(?:a\s+)?(quarter|half)\s+(past|after|to)\s+" + _HOUR_WORD + r"|\d{1,2})\b"
                            + _TIME_ENDS, re.I)
+# Round 30 (29-a): two numbers, "3 45", "6 05", read as 3:45 and 6:05.
 _HOUR_MINUTES = re.compile(r"\b(at|for|by)\s+" + _HOUR_WORD + r"|\d{1,2})\s+(oh\s+(?:" + _UNITS + ")|" + _NUMBER_WORD
-                           + r")\b" + _TIME_ENDS, re.I)
+                           + r"|[0-5]\d)\b" + _TIME_ENDS, re.I)
 _HOUR_WORDS = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]
 
 
@@ -169,6 +170,8 @@ def _quarter(m) -> str:
 
 def _hour_minutes(m) -> str:
     hour, raw = _hour(m.group(2)), m.group(3).lower()
+    if hour is not None and len(raw) == 2 and raw.isdigit():
+        return f"{m.group(1)} {hour}:{int(raw):02d}"
     oh = raw.startswith("oh")
     minute = _number(raw[2:].strip() if oh else raw)
     if hour is None or minute is None or not 1 <= minute <= 59 or oh != (minute < 10):
@@ -181,7 +184,18 @@ def clock_words(text: str) -> str:
     "at six thirty" -> "at 6:30", "a quarter to seven" -> "6:45"), for a reminder order only (HandsReminder.clockWords)."""
     text = _QUARTER_HOUR.sub(_quarter, text)
     text = _HOUR_MINUTES.sub(_hour_minutes, text)
-    return _SPELLED_HOUR.sub(lambda m: f"{m.group(1)} {_hour(m.group(2))}", text)
+    text = _SPELLED_HOUR.sub(lambda m: f"{m.group(1)} {_hour(m.group(2))}", text)
+    return _PART_OF_DAY.sub(_part_of_day, text)
+
+
+# Round 30: "2:10 in the afternoon", "7 in the morning": the part of the day as am/pm, for a 1-12 hour.
+_PART_OF_DAY = re.compile(r"\b((\d{1,2})(:[0-5]\d)?)\s+in\s+the\s+(morning|afternoon|evening)\b", re.I)
+
+
+def _part_of_day(m: re.Match) -> str:
+    if not 1 <= int(m.group(2)) <= 12:
+        return m.group(0)
+    return m.group(2) + (m.group(3) or "") + ("am" if m.group(4).lower() == "morning" else "pm")
 
 
 def clauses(text: str) -> list[str]:

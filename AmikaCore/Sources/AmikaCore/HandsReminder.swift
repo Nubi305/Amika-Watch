@@ -151,7 +151,7 @@ public enum HandsReminder {
     static let timeAfter = HandsPattern(patterns[11])
     static let timeBefore = HandsPattern(patterns[12])
 
-    static var allPatternsCompile: Bool { (patterns + bookPatterns).allSatisfy(HandsPattern.compiles) && joinWord.regex != nil && tail.regex != nil }
+    static var allPatternsCompile: Bool { (patterns + bookPatterns).allSatisfy(HandsPattern.compiles) && joinWord.regex != nil && tail.regex != nil && partOfDay.regex != nil && unreadable.regex != nil }
 
     /// Who does the verb (D-421) and something to book (D-422, round 4): "remind me" asks for a reminder only in an
     /// order to her (Hands.orderClause: it may follow fillers, not a subject, not a negation), and only with a time AND
@@ -209,7 +209,8 @@ public enum HandsReminder {
             // "a quarter past six", "half past 5", "a quarter to seven"
             #"\b(at|for|by)\s+(?:a\s+)?(quarter|half)\s+(past|after|to)\s+"# + hourWord + #"|\d{1,2})\b"# + timeEnds,
             // "six thirty", "7 fifteen", "nine oh five"
-            #"\b(at|for|by)\s+"# + hourWord + #"|\d{1,2})\s+(oh\s+(?:"# + units + ")|" + numberWord + #")\b"# + timeEnds,
+            // Round 30 (29-a): two numbers, "3 45", "6 05", read as 3:45 and 6:05.
+            #"\b(at|for|by)\s+"# + hourWord + #"|\d{1,2})\s+(oh\s+(?:"# + units + ")|" + numberWord + #"|[0-5]\d)\b"# + timeEnds,
             // the order with nothing after it, when its time came first: "At six, remind me."
             order + #"[^\w]*$"#,
         ]
@@ -240,6 +241,9 @@ public enum HandsReminder {
         // "<hour> <minutes>": "six thirty", "7 fifteen", "nine oh five"
         out = rewrite(out, hourMinutes) { m in
             guard let hour = Self.hour(m.group(2)), let raw = m.group(3)?.lowercased() else { return nil }
+            if raw.count == 2, raw.allSatisfy(\.isNumber), let minute = Int(raw) {
+                return "\(m.group(1)!) \(hour):\(String(format: "%02d", minute))"
+            }
             let oh = raw.hasPrefix("oh")
             let word = oh ? raw.dropFirst(2).trimmingCharacters(in: .whitespaces) : raw
             guard let minute = number(word).map({ Int($0) }), (1...59).contains(minute), oh == (minute < 10) else { return nil }
@@ -247,7 +251,23 @@ public enum HandsReminder {
         }
         // "<hour>": "nine tonight", "for seven"
         out = rewrite(out, spelledHour) { m in Self.hour(m.group(2)).map { "\(m.group(1)!) \($0)" } }
+        // Round 30: "2:10 in the afternoon", "7 in the morning": the part of the day as am/pm, for a 1-12 hour.
+        out = rewrite(out, partOfDay) { m in
+            guard let hour = Int(m.group(2) ?? ""), (1...12).contains(hour) else { return nil }
+            let am = (m.group(4) ?? "").lowercased() == "morning"
+            return "\(m.group(2)!)\(m.group(3) ?? "")\(am ? "am" : "pm")"
+        }
         return out
+    }
+
+    static let partOfDay = HandsPattern(#"\b((\d{1,2})(:[0-5]\d)?)\s+in\s+the\s+(morning|afternoon|evening)\b"#)
+
+    /// Round 30 (29-a): an hour and then a number that is not its minutes ("at 10 9", "for 6 75"), after the
+    /// readable ones are read (clockWords): not a time she can set. A length after it ("for 2 5 minutes") is not this.
+    static let unreadable = HandsPattern(#"\b(?:at|for|by)\s+\d{1,2}\s+(?:\d|[6-9]\d)\b(?!\s*(?:[:.]\d|minutes?|mins?|hours?|hrs?|seconds?|secs?|days?|weeks?|times?))"#)
+
+    static func unreadableMinutes(_ text: String) -> Bool {
+        unreadable.search(clockWords(MemoryRules.straight(text).lowercased())) != nil
     }
 
     static func hour(_ word: String?) -> Int? {

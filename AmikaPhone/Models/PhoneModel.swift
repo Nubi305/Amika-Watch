@@ -669,6 +669,12 @@ final class PhoneModel {
         }
     }
 
+    /// Round 30: the Undo button's one call (HandsUndoButton): her hands take back their last act; her line is shown.
+    func undoHands() async {
+        guard let said = await PhoneHands.shared.undo() else { return }
+        chat.append(ChatLine(fromAmika: true, text: said, at: Date(), mode: .lite))
+    }
+
     /// AmikaCore ReplyRelay builds the messages and keeps them for one resend each.
     private func relay(_ reply: TalkResponse, id: String, sessionId: String, mode: ReplyMode = .full, mouth: LipSync? = nil) {
         // A turn from before Delete All: none of its reply is shown, booked, said or sent (review round 13, 13-2).

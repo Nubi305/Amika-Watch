@@ -31,6 +31,8 @@ final class PhoneHands {
     private(set) var slot = HandsSlot()
     /// Round 29: what the hands did last, for the 10 s undo, or the confirm she asked before a cancel of more than one.
     private(set) var after = HandsAfter()
+    /// Round 30: her line that reported the act the Undo button takes back (HandsUndoButton shows beside that line only).
+    private(set) var undoableLine: String?
     /// Her history line for each turn the hands answered (round 26, 6a): titles quoted; read once by the turn's filing.
     private var histories = HandsHistory()
 
@@ -77,6 +79,7 @@ final class PhoneHands {
         // "Which one should I cancel?": his next turn may answer it (round 6).
         if let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: Date()) }
         if let turnId { histories.answered(turnId, reply) }
+        undoableLine = after.canUndo(now: Date()) ? reply.text : nil
         return reply.text
     }
 
@@ -117,10 +120,11 @@ final class PhoneHands {
     func canUndo(now: Date) -> Bool { after.canUndo(now: now) }
 
     /// Round 29: the Undo button. Her line for what was taken back (cancelled what was booked, booked again what was
-    /// cancelled), or nil when nothing can be undone now. The ChatLine's owner shows the line as her reply.
+    /// cancelled); round 30: after the 10 s, her line that it is too late; nil when she did nothing lately. The ChatLine's owner shows the line as her reply.
     func undo() async -> String? {
-        guard let last = after.undo(now: Date()) else { return nil }
+        guard let last = after.undo(now: Date()) else { return after.lateLine(now: Date()) }  // round 30: too late, said so
         slot.forget()
+        undoableLine = nil
         let reply = HandsAfter.reply(undoing: last, clock: HandsClock(now: Date(), timeZone: .current))
         return await act(reply) ?? reply.text
     }
@@ -131,7 +135,11 @@ final class PhoneHands {
     private func book(_ booking: HandsBooking) async -> Booked {
         let booked: Booked
         if booking.kind != .reminder, let alarms = PhoneHandsAlarms.available {
-            booked = await alarms.schedule(booking) ? .booked : .notAllowed
+            switch await alarms.schedule(booking) {
+            case true?: booked = .booked
+            case false?: booked = .notAllowed
+            case nil: booked = .unconfirmed  // round 30: no answer from AlarmKit within bookWait; withdrawn
+            }
         } else {
             booked = await notify(booking)
         }
@@ -191,16 +199,29 @@ final class PhoneHands {
     /// `line` was called without the turn's id. The filing falls back to the spoken line.
     func history(turnId: String) -> String? { histories.take(turnId) }
 
-    /// Delete All: the AlarmKit alarms she set (notifications and the ledger go with the rest of the wipe).
-    func wipe() {
+    /// Round 30: Delete All's sweep of the private files (PhonePrivateFiles.deleteAll) runs after `wipe` and takes the
+    /// ledger's file: called after it, this writes back the ledger of what iOS refused to cancel (nothing when all went).
+    func keepRefused() { if !ledger.items.isEmpty { save() } }
+
+    /// Delete All: the AlarmKit alarms she set (notifications and the ledger go with the rest of the wipe). Round 30:
+    /// those iOS refused to cancel stay set, so they stay in her list (the ledger keeps only them); her line names them
+    /// (HandsLine.notWiped), nil when all went. The Delete All flow shows the line.
+    @discardableResult
+    func wipe() -> String? {
+        var kept: [HandsBooking] = []
         if let alarms = PhoneHandsAlarms.available {
-            for booking in ledger.items where booking.kind != .reminder { _ = alarms.cancel(booking) }
+            for booking in ledger.items where booking.kind != .reminder && !alarms.cancel(booking) { kept.append(booking) }
         }
         ledger = HandsLedger()
+        for booking in kept { ledger.add(booking, now: Date()) }
         slot.forget()
-        after.forget()
+        after.wipe()
+        undoableLine = nil
         histories = HandsHistory()
         UserDefaults.standard.removeObject(forKey: HandsLedger.storageKey)
         PhonePrivateFiles.file(PrivateFiles.hands).remove()
+        guard !kept.isEmpty else { return nil }
+        save()
+        return HandsLine.notWiped(kept, clock: HandsClock(now: Date(), timeZone: .current))
     }
 }

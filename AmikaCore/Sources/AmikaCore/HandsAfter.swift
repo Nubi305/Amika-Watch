@@ -30,17 +30,24 @@ public struct HandsAfter: Sendable, Equatable {
         case confirmed([HandsBooking])
         /// He said no to the confirm.
         case declined
+        /// Round 30: "undo that" after the 10 s: nothing is undone, and she says so.
+        case tooLate(Act)
     }
 
     public private(set) var act: Act?
     public private(set) var confirm: Confirm?
     /// Turns begun since the act or the confirm: each waits for the very next turn only.
     public private(set) var begun = 0
+    /// Round 30: the last act, kept past the turn and the 10 s (not his words) so a late "undo that" is told it is too
+    /// late rather than handed to her mind. Gone after `lateFor`, after an undo, and on Delete All (`wipe`).
+    public private(set) var lastAct: Act?
 
     /// An undo by word or button, inside this long from the act.
     public static let undoFor: TimeInterval = 10
     /// A whole "cancel" / "never mind" right after a booking, and a confirm: inside this long (as the which-one slot).
     public static let answerFor: TimeInterval = 120
+    /// A whole "undo that" this long after her last act is told it is too late (round 30); after it, her mind's.
+    public static let lateFor: TimeInterval = 600
 
     public init() {}
 
@@ -52,6 +59,7 @@ public struct HandsAfter: Sendable, Equatable {
     public mutating func did(booked: [HandsBooking], cancelled: [HandsBooking], now: Date) {
         confirm = nil
         act = booked.isEmpty && cancelled.isEmpty ? nil : Act(booked: booked, cancelled: cancelled, at: now)
+        if let act { lastAct = act }
         begun = 0
     }
 
@@ -63,11 +71,17 @@ public struct HandsAfter: Sendable, Equatable {
         begun = 0
     }
 
-    /// Delete All, a flagged turn, or the Mac takes the turn: nothing waits.
+    /// A flagged turn, or the Mac takes the turn: nothing waits (a late "undo that" is still told it is too late).
     public mutating func forget() {
         act = nil
         confirm = nil
         begun = 0
+    }
+
+    /// Delete All: nothing of what she did is kept.
+    public mutating func wipe() {
+        forget()
+        lastAct = nil
     }
 
     func fresh(_ at: Date, within: TimeInterval, now: Date) -> Bool {
@@ -93,11 +107,19 @@ public struct HandsAfter: Sendable, Equatable {
     public mutating func undo(now: Date) -> Act? {
         guard canUndo(now: now), let act else { return nil }
         forget()
+        lastAct = nil
         return act
     }
 
+    /// Round 30: the button pressed after the 10 s: her too-late line while her last act is recent, else nil.
+    public func lateLine(now: Date) -> String? {
+        guard !canUndo(now: now), let lastAct, now >= lastAct.at, now.timeIntervalSince(lastAct.at) <= Self.lateFor else { return nil }
+        return Self.tooLateLine(lastAct)
+    }
+
     // The closed lists (D-434: the whole turn, after the closed leads and tails below; nothing else is read).
-    static let undoWords: [[String]] = [["undo"], ["undo", "that"], ["undo", "it"], ["undo", "this"], ["undo", "the", "last", "one"],
+    static let undoWords: [[String]] = [["undo"], ["undo", "that"], ["undo", "undo"], ["undo", "last", "action"], ["undo", "the", "last", "action"],
+        ["undo", "my", "last", "one"], ["undo", "your", "last", "one"], ["undo", "what", "you", "did"], ["undo", "what", "you", "just", "did"], ["undo", "it"], ["undo", "this"], ["undo", "the", "last", "one"],
                                         ["undo", "the", "last", "thing"], ["undo", "what", "you", "just", "did"], ["undo", "that", "one"],
                                         ["take", "that", "back"], ["take", "it", "back"],
                                         ["reverse", "that"], ["reverse", "it"], ["revert", "that"], ["revert", "it"]]
@@ -127,7 +149,7 @@ public struct HandsAfter: Sendable, Equatable {
     static let fillers: Set<String> = ["oh", "um", "uh", "umm", "hmm", "ah", "amika", "hey", "well", "so", "wait", "actually", "oops",
                                        "whoops"]
     static let politeLeads: [[String]] = [["can", "you"], ["could", "you"], ["would", "you"], ["will", "you"], ["please"],
-                                          ["hold", "on"], ["no", "wait"]]
+                                          ["hold", "on"], ["no", "wait"], ["go", "ahead", "and"]]
     static let yesLeads: Set<String> = ["yes", "yeah", "yep", "yup", "ok", "okay", "sure"]
     static let noLeads: Set<String> = ["no", "nope", "nah"]
 
@@ -157,8 +179,9 @@ public struct HandsAfter: Sendable, Equatable {
         let waitingConfirm = confirm.flatMap { fresh($0.at, within: Self.answerFor, now: now) ? $0 : nil }
         let waitingAct = act.flatMap { fresh($0.at, within: Self.answerFor, now: now) ? $0 : nil }
         let undoable = canUndo(now: now)
+        let late = lastAct.flatMap { now >= $0.at && now.timeIntervalSince($0.at) <= Self.lateFor ? $0 : nil }
         forget()
-        guard waitingConfirm != nil || waitingAct != nil else { return nil }
+        guard waitingConfirm != nil || waitingAct != nil || late != nil else { return nil }
         var w = HandsCancelParse.words(said)
         let lists = Self.yesWords + Self.noWords + Self.undoWords + Self.backWords + Self.takeBackWords
         // A question is no answer, but a whole "do it" (which opens like one) is.
@@ -188,22 +211,31 @@ public struct HandsAfter: Sendable, Equatable {
             }
             return false
         }
+        // Round 30: an undo word after the 10 s (or a turn later): nothing is undone, and she says so.
+        if !undoable, let late, waitingConfirm == nil, whole(Self.undoWords, leads: Self.noLeads)
+            || (!late.cancelled.isEmpty && (whole(Self.backWords, leads: Self.noLeads)
+                                            || Self.backAgain(said, kinds: Set(late.cancelled.map(\.kind))))) {
+            return .tooLate(late)
+        }
         if let c = waitingConfirm {
             if whole(Self.yesWords, leads: Self.yesLeads) { return .confirmed(c.bookings) }
             if whole(Self.noWords, leads: Self.noLeads) { return .declined }
             return nil
         }
         guard let a = waitingAct else { return nil }
-        if undoable, whole(Self.undoWords, leads: Self.noLeads) { return .undo(a) }
+        var taken = false
+        if undoable, whole(Self.undoWords, leads: Self.noLeads) { taken = true }
         if undoable, !a.cancelled.isEmpty,
            whole(Self.backWords, leads: Self.noLeads) || Self.backAgain(said, kinds: Set(a.cancelled.map(\.kind))) {
-            return .undo(a)
+            taken = true
         }
         if !a.booked.isEmpty, a.cancelled.isEmpty {
-            if whole(Self.takeBackWords, leads: Self.noLeads) { return .undo(a) }
-            if a.booked.count == 1, Self.justBooked(said, kind: a.booked[0].kind) { return .undo(a) }
+            if whole(Self.takeBackWords, leads: Self.noLeads) { taken = true }
+            if a.booked.count == 1, Self.justBooked(said, kind: a.booked[0].kind) { taken = true }
         }
-        return nil
+        guard taken else { return nil }
+        lastAct = nil
+        return .undo(a)
     }
 
     /// The turn's reply from what waits (a confirm, or an act to undo), read before the which-one slot: nil when
@@ -214,6 +246,7 @@ public struct HandsAfter: Sendable, Equatable {
         case .undo(let act)?: return Self.reply(undoing: act, clock: clock)
         case .confirmed(let bookings)?: return Self.reply(confirmed: bookings, clock: clock)
         case .declined?: return HandsReply(text: Self.declinedLine, undoable: false)
+        case .tooLate(let act)?: return HandsReply(text: Self.tooLateLine(act), undoable: false)
         }
     }
 
@@ -263,4 +296,12 @@ public struct HandsAfter: Sendable, Equatable {
     }
 
     public static let declinedLine = "Okay, I cancelled nothing."
+
+    /// Round 30: "undo that" after the 10 s. Nothing is undone; she says so, and how to do it by hand.
+    public static func tooLateLine(_ act: Act) -> String {
+        let how = act.cancelled.isEmpty
+            ? "It's still set: to remove it, say cancel and which one."
+            : "To set it again, ask me for it again."
+        return "It's too late to undo that: I can only undo in the 10 seconds after I do something, so I didn't change anything. " + how
+    }
 }
