@@ -166,7 +166,9 @@ final class EasySetupUITests: XCTestCase {
         guard !anchors.isEmpty else { return XCTFail("\(name): nothing to audit") }
         waitStill(app, anchors + [end])
         let zone = clearZone(app)
-        let room = zone.bottom - zone.top
+        // Groups are sized with 24 pt to spare: a drag lands within a few points (run 453d68d: a group sized to the
+        // zone exactly ended 2.3 pt below it).
+        let room = zone.bottom - zone.top - 24
         // A section taller than the zone (run a0c82a4: the notice to the card's header, 816 pt at the largest size)
         // is cut again at the top of the text or button inside it that reaches furthest while still fitting.
         var anchors = anchors
@@ -202,6 +204,11 @@ final class EasySetupUITests: XCTestCase {
             try audit(app, screen)
             print("EASY-SETUP [\(screen)] after the audit: first \(anchors[group.from].frame), tab bar \(AuditRules.tabBarFrame(app))")
         }
+    }
+
+    private func waitGone(_ target: XCUIElement, timeout: TimeInterval = 5) -> Bool {
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: target)
+        return XCTWaiter().wait(for: [gone], timeout: timeout) == .completed
     }
 
     private func reveal(_ app: XCUIApplication, _ target: XCUIElement) -> Bool {
@@ -425,8 +432,29 @@ final class EasySetupUITests: XCTestCase {
         for id in ["setupLine-mind", "setupLine-watch", "setupLine-mac"] {
             XCTAssertTrue(app.staticTexts[id].firstMatch.waitForExistence(timeout: 5), "\(id) in Show all")
         }
-        app.buttons["setupSheetDone"].tap()
+        // A row's action inside Show all swaps the sheet for its own (review, 453d68d: not checked until now). SwiftUI's
+        // sheet(item:): when the item changes while a sheet is up, that sheet is dismissed and the new one presented.
+        // Her mind's Download first (its card, nothing requested), then, from Show all again, Add my Mac.
+        let mindAction = app.buttons["setupAction-mind"].firstMatch
+        XCTAssertTrue(reveal(app, mindAction), "her mind's action inside Show all")
+        mindAction.tap()
+        XCTAssertTrue(app.buttons["mindDownloadStart"].firstMatch.waitForExistence(timeout: 10), "her mind's card replaces Show all")
+        app.buttons["setupSheetDone"].firstMatch.tap()
+        XCTAssertTrue(waitGone(app.buttons["mindDownloadStart"].firstMatch), "her mind's card closed")
+        XCTAssertFalse(app.staticTexts["setupLine-watch"].firstMatch.exists, "Show all's sheet not left open: one row on Home")
+        XCTAssertTrue(hostRequests(app, are: 0, timeout: 2), "opening her mind's card from Show all requests nothing")
+        XCTAssertTrue(reveal(app, showAll))
+        place(app, showAll, showAll, "xxxl-show-all-again")
+        showAll.tap()
+        XCTAssertTrue(app.staticTexts["setupLine-mac"].firstMatch.waitForExistence(timeout: 10), "Show all again")
+        let addMac = app.buttons["setupAction-mac"].firstMatch
+        XCTAssertTrue(reveal(app, addMac), "Add my Mac inside Show all")
+        addMac.tap()
+        XCTAssertTrue(app.staticTexts["macCommand"].firstMatch.waitForExistence(timeout: 10), "the Mac's sheet replaces Show all")
+        app.buttons["setupSheetDone"].firstMatch.tap()
         XCTAssertTrue(showAll.waitForExistence(timeout: 5), "back on Home")
+        XCTAssertTrue(waitGone(app.staticTexts["macCommand"].firstMatch), "the Mac's sheet closed")
+        XCTAssertFalse(app.staticTexts["setupLine-watch"].firstMatch.exists, "Show all's sheet not left open: one row on Home")
     }
 
     func testNewScreensPassTheAuditLight() throws { try auditNewScreens(scheme: "light", largest: false) }
