@@ -45,21 +45,11 @@ final class PhoneWiringUITests: XCTestCase {
     private func audit(_ app: XCUIApplication, _ screen: String) throws {
         AuditRules.settle(app)
         let tabBar = app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame : .zero
-        add(AuditRules.evidence(app, "wiring-\(screen)"))
-        // Through the audit's own failures, so an issue with no element still gets its evidence printed (Debug
-        // and the thread stopped at the audit in CI run 47091853132, with nothing printed); stops after.
-        continueAfterFailure = true
-        // Counted, not testRun?.hasSucceeded: that reads false until the test has stopped, so every wiring audit
-        // failed with no issue printed (CI run 47172303568: camera-denied, chat, digest, reconnect, feedback,
-        // quiet-hours, mail-accounts).
-        let failuresBefore = testRun?.totalFailureCount ?? 0
-        let audited = Result { try app.performAccessibilityAudit { issue in
-            AuditRules.handle(issue, prefix: "AUDIT", screen: "wiring-\(screen)", tabBar: tabBar)
-        } }
-        if let shot = AuditRules.describeElementless(app, prefix: "AUDIT", screen: "wiring-\(screen)") { add(shot) }
-        continueAfterFailure = false
-        try audited.get()
-        if (testRun?.totalFailureCount ?? 0) > failuresBefore { XCTFail("wiring-\(screen): the audit failed (lines above)") }  // stops here
+        // The steady audit goes on through its own failures, so an issue with no element still gets its evidence
+        // printed (Debug and the thread stopped at the audit in CI run 47091853132, with nothing printed), then
+        // throws: the test stops here.
+        try AuditRules.steadyAudit(app, prefix: "AUDIT", screen: "wiring-\(screen)", tabBar: tabBar, in: self,
+                                   evidence: "wiring-\(screen)")
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "phone-wiring-\(screen)"
         shot.lifetime = .keepAlways

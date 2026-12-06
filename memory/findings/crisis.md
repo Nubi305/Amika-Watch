@@ -134,3 +134,8 @@ The lead's blind long-turn set (60 made-up lines, 35 to 60 words, half with sent
 Why: The start line for crisis-reach's reading of long turns; scored by the lead on 384638da with scratchpad/bin/score_blind_
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-crisis-21 Long turns: no tail reading meets the bars; PAIR for sentences is ported; run-on text stays open
+crisis-reach round 6 grid (Python, shipped adapter, N 32-96, A 6-10, T 16-28). As written (no sentence ends): END today 1 of 40, K1 1, K1+tail 37 with longOrd 3 (bar 2) and longBefore 3 of 10 (bar 1), PAIR+tail 36 with 3 and 2 of 10. Punctuated: K1, K1+tail and PAIR+tail all 39 of 40 END, 39 END40w. Multi-sentence ordinary set, false today 4 of 40: K1 10, PAIR+tail 5. Decision: port PAIR (sentence ends and line breaks, the sentence before as context) behind the switch, default off; the bars stand; before the freeze measure the last first-person clause reading for run-on text. Apostrophe marks: every mark reads as a plain one in screen and phrases, both ports. A false card found: 'I don't want to miss the train'; a 40-line 'I don't want to <ordinary>' set is being measured.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
