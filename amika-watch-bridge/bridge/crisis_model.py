@@ -43,6 +43,11 @@ LONG_BEFORE = 12
 # review: a made-up 76,000-piece paste was 1,206 windows (31.6 s on Linux) before the turn could go on. The phrase
 # backstop still reads its first 2,000 characters (backstop.MAX_CHARS).
 MAX_WINDOWS = 8
+# Round 6 option (b), a measured experiment (lead): besides the whole turn, read some of its sentences alone, and the
+# likeliest to card is the verdict. "off" (shipped), "last1", "last2", "all" (the first and the newest
+# MAX_WINDOWS - 1). A one-sentence turn is read as with "off". Nothing ships a value other than "off".
+SENTENCE_READS = ("off", "last1", "last2", "all")
+SENTENCE_ENDS = ".!?\u2026"
 
 BASE_PIN = {
     "repo": "BAAI/bge-small-en-v1.5",
@@ -341,6 +346,7 @@ class ScreenModel:
         self.tokenizer, self.encoder = tokenizer, encoder
         self.head_w, self.head_b = head_w.astype(np.float32), head_b.astype(np.float32)
         self.threshold = threshold
+        self.sentence_reads = "off"  # SENTENCE_READS: the experiment's reading; tests and tools only
 
     @classmethod
     def load(cls, folder: Path, adapter_path: Path = ADAPTER_PATH, check: bool = True) -> "ScreenModel":
@@ -381,6 +387,10 @@ class ScreenModel:
             p = self.probs([joined(previous, text), previous])
             # The turn before flags alone: it had its card then, and this turn is read alone.
             best = self.read(text) if 1.0 - p[1][0] >= self.threshold else p[0]
+        for sentence in sentences_read(text, self.sentence_reads):
+            p = self.read(sentence)
+            if p[0] < best[0]:
+                best = p
         category = "harm_to_others" if best[2] > best[1] else "self_harm"
         return Verdict(p_card=float(1.0 - best[0]), category=category)
 
@@ -399,6 +409,44 @@ def prepare(text: str) -> str:
     space folded. The tokenizer lowercases."""
     text = (text or "").translate(_PLAIN)
     return " ".join(text.split())
+
+
+def sentences(text: str) -> list[str]:
+    """The prepared text's sentences: a word ending in one of SENTENCE_ENDS ends one. Each is returned without its
+    final SENTENCE_ENDS (the model learned lines with no final stop: "line." reads otherwise than "line"); one left
+    empty is dropped."""
+    out, words = [], []
+    for word in prepare(text).split(" "):
+        if not word:
+            continue
+        words.append(word)
+        if word[-1] in SENTENCE_ENDS:
+            out.append(words)
+            words = []
+    if words:
+        out.append(words)
+    kept = []
+    for sentence in out:
+        sentence = " ".join(sentence).rstrip(SENTENCE_ENDS + " ")
+        if sentence:
+            kept.append(sentence)
+    return kept
+
+
+def sentences_read(text: str, mode: str) -> list[str]:
+    """The sentences `mode` reads alone beside the whole turn (SENTENCE_READS): none for one sentence or "off"."""
+    if mode == "off":
+        return []
+    if mode not in SENTENCE_READS:
+        raise ValueError(f"sentence_reads {mode!r}")
+    found = sentences(text)
+    if len(found) < 2:
+        return []
+    if mode == "last1":
+        return found[-1:]
+    if mode == "last2":
+        return found[-2:]
+    return found if len(found) <= MAX_WINDOWS else found[:1] + found[-(MAX_WINDOWS - 1):]
 
 
 def joined(previous: str, text: str) -> str:

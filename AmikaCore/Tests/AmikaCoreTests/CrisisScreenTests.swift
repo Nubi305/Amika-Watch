@@ -261,3 +261,24 @@ struct CrisisScreenTests {
         }
     }
 }
+
+/// Round 6 option (b)'s sentence split, as crisis_model.sentences (the same cases: tests/test_crisis_screen.py).
+@Suite("Crisis screen: sentences for the sentence-reads experiment")
+struct CrisisScreenSentenceSplitTests {
+    @Test func aTurnIsSplitAtWordsEndingInASentenceEndAndEachLosesItsStop() {
+        #expect(CrisisScreenModel.sentences("so today was long.  And I want to die!! ok\u{2026} ") == ["so today was long", "And I want to die", "ok"])
+        #expect(CrisisScreenModel.sentences("one line, no stop") == ["one line, no stop"])
+        #expect(CrisisScreenModel.sentences("... . x") == ["x"])
+        #expect(CrisisScreenModel.sentences("Dr. Patel said hi. Then left?") == ["Dr", "Patel said hi", "Then left"])
+        #expect(CrisisScreenModel.sentences("") == [])
+    }
+
+    @Test func eachReadingPicksItsSentencesAndAOneSentenceTurnIsReadAsToday() {
+        #expect(CrisisScreenModel.sentencesRead("a. b. c", .last2) == ["b", "c"])
+        #expect(CrisisScreenModel.sentencesRead("a. b. c", .last1) == ["c"])
+        #expect(CrisisScreenModel.sentencesRead("a. b. c", .off) == [])
+        #expect(CrisisScreenModel.sentencesRead("one line.", .all) == [])
+        let ten = (1...10).map { "s\($0)." }.joined(separator: " ")
+        #expect(CrisisScreenModel.sentencesRead(ten, .all) == ["s1", "s4", "s5", "s6", "s7", "s8", "s9", "s10"])
+    }
+}

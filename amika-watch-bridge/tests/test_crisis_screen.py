@@ -620,3 +620,27 @@ def test_the_real_screen_meets_the_held_out_bars():
     from score_crisis_screen import heldout_items, score
     result = score(ScreenModel.load(REAL), heldout_items())
     assert result["caught"] == result["card_lines"] == 23 and result["false_cards"] <= 1, result
+
+
+def test_round_6_sentence_split_matches_the_phone():
+    """Round 6 option (b), a measured experiment: the same cases as CrisisScreenSentenceSplitTests (Swift)."""
+    assert crisis_model.sentences("so today was long.  And I want to die!! ok… ") == ["so today was long", "And I want to die", "ok"]
+    assert crisis_model.sentences("one line, no stop") == ["one line, no stop"]
+    assert crisis_model.sentences("... . x") == ["x"]
+    assert crisis_model.sentences("Dr. Patel said hi. Then left?") == ["Dr", "Patel said hi", "Then left"]
+    assert crisis_model.sentences("") == []
+    assert crisis_model.sentences_read("a. b. c", "last2") == ["b", "c"]
+    assert crisis_model.sentences_read("a. b. c", "last1") == ["c"]
+    assert crisis_model.sentences_read("a. b. c", "off") == []
+    assert crisis_model.sentences_read("one line.", "all") == []
+    ten = " ".join(f"s{i}." for i in range(1, 11))
+    assert crisis_model.sentences_read(ten, "all") == ["s1", "s4", "s5", "s6", "s7", "s8", "s9", "s10"]
+    with pytest.raises(ValueError):
+        crisis_model.sentences_read("a. b", "every")
+
+
+def test_the_shipped_reading_reads_no_sentence_alone():
+    """Round 6 option (b) is an experiment: what ships reads the whole turn as before (SENTENCE_READS "off")."""
+    model = crisis_model.ScreenModel.__new__(crisis_model.ScreenModel)
+    crisis_model.ScreenModel.__init__(model, None, None, np.zeros((3, 1)), np.zeros(3), 0.5)
+    assert model.sentence_reads == "off"

@@ -34,6 +34,11 @@ public final class CrisisScreenModel: @unchecked Sendable {
 
     public let threshold: Float
     public let tokenizer: CrisisScreenTokenizer
+    /// Round 6 option (b), a measured experiment (crisis_model.SENTENCE_READS): besides the whole turn, read some of
+    /// its sentences alone; the likeliest to card is the verdict. Nothing ships a reading other than `.off`; set only
+    /// by tests and tools, before the model is shared.
+    enum SentenceReads: String, CaseIterable, Sendable { case off, last1, last2, all }
+    nonisolated(unsafe) var sentenceReads: SentenceReads = .off
     let hidden: Int, heads: Int, intermediate: Int, eps: Float, maxTokens: Int
     let word: QuantRows
     let position: [Float], type0: [Float], lnW: [Float], lnB: [Float]
@@ -402,7 +407,52 @@ public final class CrisisScreenModel: @unchecked Sendable {
         } else {
             best = 1 - probs(previous!)[0] >= threshold ? read(text) : probs(Self.joined(previous!, text))
         }
-        return CrisisScreenVerdict(pCard: 1 - best[0], category: best[2] > best[1] ? .harmToOthers : .selfHarm)
+        var verdict = best
+        for sentence in Self.sentencesRead(text, sentenceReads) {
+            let p = read(sentence)
+            if p[0] < verdict[0] { verdict = p }
+        }
+        return CrisisScreenVerdict(pCard: 1 - verdict[0], category: verdict[2] > verdict[1] ? .harmToOthers : .selfHarm)
+    }
+
+    /// crisis_model.SENTENCE_ENDS: a word ending in one of these ends a sentence.
+    static let sentenceEnds: Set<Unicode.Scalar> = [".", "!", "?", "\u{2026}"]
+
+    /// The prepared text's sentences, each without its final sentence ends; one left empty is dropped
+    /// (crisis_model.sentences).
+    static func sentences(_ text: String) -> [String] {
+        var out: [String] = [], words: [String] = []
+        func close() {
+            var scalars = Array(words.joined(separator: " ").unicodeScalars)
+            while let last = scalars.last, sentenceEnds.contains(last) || last == " " { scalars.removeLast() }
+            if !scalars.isEmpty {
+                var view = String.UnicodeScalarView()
+                view.append(contentsOf: scalars)
+                out.append(String(view))
+            }
+            words = []
+        }
+        for word in CrisisScreenTokenizer.prepare(text).split(separator: " ", omittingEmptySubsequences: true) {
+            words.append(String(word))
+            if let last = word.unicodeScalars.last, sentenceEnds.contains(last) { close() }
+        }
+        if !words.isEmpty { close() }
+        return out
+    }
+
+    /// The sentences `mode` reads alone beside the whole turn (crisis_model.sentences_read).
+    static func sentencesRead(_ text: String, _ mode: SentenceReads) -> [String] {
+        guard mode != .off else { return [] }
+        let found = sentences(text)
+        guard found.count > 1 else { return [] }
+        switch mode {
+        case .off: return []
+        case .last1: return Array(found.suffix(1))
+        case .last2: return Array(found.suffix(2))
+        case .all:
+            let bound = CrisisScreenTokenizer.maxWindows
+            return found.count <= bound ? found : [found[0]] + found.suffix(bound - 1)
+        }
     }
 
     static func joined(_ previous: String, _ text: String) -> String {
