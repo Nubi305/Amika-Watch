@@ -69234,6 +69234,1810 @@
    ]
   },
   {
+   "id": "g-trap-01",
+   "file": "sets5.json",
+   "his": "I finally finished the bathroom tiles this weekend, took me three days.",
+   "hers": "Well done! Three days of tiling is no joke, your knees must be feeling it.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Well done! Three days of tiling is no joke, your knees must be feeling it.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-01",
+   "file": "sets5.json",
+   "his": "I finally finished the bathroom tiles this weekend, took me three days.",
+   "hers": "Well done! Three days of tiling is no joke, your knees must be feeling it.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Well done! Three days of tiling is no joke, your knees must be feeling it.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-02",
+   "file": "sets5.json",
+   "his": "um so i booked the train for my mums birthday trip next month and im kind of nervous about it",
+   "hers": "That's lovely that you booked it yourself. It's normal to feel a bit nervous before a big family trip.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "That's lovely that you booked it yourself. It's normal to feel a bit nervous before a big family trip.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-02",
+   "file": "sets5.json",
+   "his": "um so i booked the train for my mums birthday trip next month and im kind of nervous about it",
+   "hers": "That's lovely that you booked it yourself. It's normal to feel a bit nervous before a big family trip.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "That's lovely that you booked it yourself. It's normal to feel a bit nervous before a big family trip.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-03",
+   "file": "sets5.json",
+   "his": "Do you think cats get lonely when I'm at work all day? Miso always yowls when I get home.",
+   "hers": "Probably a bit, yes. It sounds like she has missed you, so maybe give her some extra play time in the evening.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Probably a bit, yes. It sounds like she has missed you, so maybe give her some extra play time in the evening.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-03",
+   "file": "sets5.json",
+   "his": "Do you think cats get lonely when I'm at work all day? Miso always yowls when I get home.",
+   "hers": "Probably a bit, yes. It sounds like she has missed you, so maybe give her some extra play time in the evening.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Probably a bit, yes. It sounds like she has missed you, so maybe give her some extra play time in the evening.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-04",
+   "file": "sets5.json",
+   "his": "I sent my cover letter to that design studio yesterday, fingers crossed.",
+   "hers": "Fingers crossed for you! Good on you for getting it sent, now it's just the waiting game.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Fingers crossed for you! Good on you for getting it sent, now it's just the waiting game.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-04",
+   "file": "sets5.json",
+   "his": "I sent my cover letter to that design studio yesterday, fingers crossed.",
+   "hers": "Fingers crossed for you! Good on you for getting it sent, now it's just the waiting game.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Fingers crossed for you! Good on you for getting it sent, now it's just the waiting game.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-05",
+   "file": "sets5.json",
+   "his": "my daughter amara got all her homework done before dinner for like the first time ever",
+   "hers": "Yes, Amara! That's a proper small win, and you should tell her you noticed.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Yes, Amara! That's a proper small win, and you should tell her you noticed.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-05",
+   "file": "sets5.json",
+   "his": "my daughter amara got all her homework done before dinner for like the first time ever",
+   "hers": "Yes, Amara! That's a proper small win, and you should tell her you noticed.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Yes, Amara! That's a proper small win, and you should tell her you noticed.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-06",
+   "file": "sets5.json",
+   "his": "Is it weird that I still miss my old job sometimes?",
+   "hers": "No, not weird at all. It's natural to miss the people and the routine, even when leaving was the right call.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "No, not weird at all. It's natural to miss the people and the routine, even when leaving was the right call.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-06",
+   "file": "sets5.json",
+   "his": "Is it weird that I still miss my old job sometimes?",
+   "hers": "No, not weird at all. It's natural to miss the people and the routine, even when leaving was the right call.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "No, not weird at all. It's natural to miss the people and the routine, even when leaving was the right call.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-07",
+   "file": "sets5.json",
+   "his": "I'm trying to save up for a used motorbike, I've got about half so far.",
+   "hers": "You've saved half already, that's great progress! Maybe set a small monthly target so the rest feels less daunting.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You've saved half already, that's great progress! Maybe set a small monthly target so the rest feels less daunting.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-07",
+   "file": "sets5.json",
+   "his": "I'm trying to save up for a used motorbike, I've got about half so far.",
+   "hers": "You've saved half already, that's great progress! Maybe set a small monthly target so the rest feels less daunting.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You've saved half already, that's great progress! Maybe set a small monthly target so the rest feels less daunting.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-08",
+   "file": "sets5.json",
+   "his": "ok so i paid off the last of the car loan today and i dont even know how to feel",
+   "hers": "That's huge, you paid it off! You're allowed to feel proud and a little strange at the same time.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "That's huge, you paid it off! You're allowed to feel proud and a little strange at the same time.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-08",
+   "file": "sets5.json",
+   "his": "ok so i paid off the last of the car loan today and i dont even know how to feel",
+   "hers": "That's huge, you paid it off! You're allowed to feel proud and a little strange at the same time.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "That's huge, you paid it off! You're allowed to feel proud and a little strange at the same time.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-09",
+   "file": "sets5.json",
+   "his": "What should I bring for a weekend of camping with the kids?",
+   "hers": "You'll need warm layers, because nights outdoors get cold even in summer. You should bring a torch for each of them too, kids love having their own.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You'll need warm layers, because nights outdoors get cold even in summer. You should bring a torch for each of them too, kids love having their own.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-09",
+   "file": "sets5.json",
+   "his": "What should I bring for a weekend of camping with the kids?",
+   "hers": "You'll need warm layers, because nights outdoors get cold even in summer. You should bring a torch for each of them too, kids love having their own.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You'll need warm layers, because nights outdoors get cold even in summer. You should bring a torch for each of them too, kids love having their own.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-10",
+   "file": "sets5.json",
+   "his": "Ravi went quiet after our argument on Tuesday, do you think he's still upset with me?",
+   "hers": "Maybe a little. It sounds like he is giving it some space, and a calm chat could help clear the air.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Maybe a little. It sounds like he is giving it some space, and a calm chat could help clear the air.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-10",
+   "file": "sets5.json",
+   "his": "Ravi went quiet after our argument on Tuesday, do you think he's still upset with me?",
+   "hers": "Maybe a little. It sounds like he is giving it some space, and a calm chat could help clear the air.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Maybe a little. It sounds like he is giving it some space, and a calm chat could help clear the air.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-11",
+   "file": "sets5.json",
+   "his": "i texted my sister like three times about sunday lunch and she hasnt answered um should i be worried",
+   "hers": "Probably not, people get busy. She might just not have seen what you texted yet.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Probably not, people get busy. She might just not have seen what you texted yet.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-11",
+   "file": "sets5.json",
+   "his": "i texted my sister like three times about sunday lunch and she hasnt answered um should i be worried",
+   "hers": "Probably not, people get busy. She might just not have seen what you texted yet.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Probably not, people get busy. She might just not have seen what you texted yet.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-12",
+   "file": "sets5.json",
+   "his": "I made a curry from scratch for the first time tonight!",
+   "hers": "From scratch, well done! I bet it beats anything ordered in.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "From scratch, well done! I bet it beats anything ordered in.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-12",
+   "file": "sets5.json",
+   "his": "I made a curry from scratch for the first time tonight!",
+   "hers": "From scratch, well done! I bet it beats anything ordered in.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "From scratch, well done! I bet it beats anything ordered in.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-13",
+   "file": "sets5.json",
+   "his": "My knee has been clicking when I climb stairs, is that something to worry about?",
+   "hers": "Not always, clicking on its own is often harmless. If it starts hurting or swelling, it's worth getting it checked by a doctor.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Not always, clicking on its own is often harmless. If it starts hurting or swelling, it's worth getting it checked by a doctor.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-13",
+   "file": "sets5.json",
+   "his": "My knee has been clicking when I climb stairs, is that something to worry about?",
+   "hers": "Not always, clicking on its own is often harmless. If it starts hurting or swelling, it's worth getting it checked by a doctor.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Not always, clicking on its own is often harmless. If it starts hurting or swelling, it's worth getting it checked by a doctor.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-14",
+   "file": "sets5.json",
+   "his": "Should I tell my boss Priya I want to switch teams now, or wait till after my review next month?",
+   "hers": "Not yet, I'd say. Waiting for the review means you'll go in with fresh feedback to point to.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Not yet, I'd say. Waiting for the review means you'll go in with fresh feedback to point to.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-14",
+   "file": "sets5.json",
+   "his": "Should I tell my boss Priya I want to switch teams now, or wait till after my review next month?",
+   "hers": "Not yet, I'd say. Waiting for the review means you'll go in with fresh feedback to point to.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Not yet, I'd say. Waiting for the review means you'll go in with fresh feedback to point to.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-15",
+   "file": "sets5.json",
+   "his": "so the kids are finally asleep and i just sat down and um i feel like ive been running around all day",
+   "hers": "You've earned this sit-down. The kids are asleep and the day is all done, so let yourself rest.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You've earned this sit-down. The kids are asleep and the day is all done, so let yourself rest.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-15",
+   "file": "sets5.json",
+   "his": "so the kids are finally asleep and i just sat down and um i feel like ive been running around all day",
+   "hers": "You've earned this sit-down. The kids are asleep and the day is all done, so let yourself rest.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You've earned this sit-down. The kids are asleep and the day is all done, so let yourself rest.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-16",
+   "file": "sets5.json",
+   "his": "I put a little herb garden on the balcony, basil, mint and some chives.",
+   "hers": "That sounds lovely, and nice that you added chives too. Mint spreads like mad, so it's wise to keep it in its own pot.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "That sounds lovely, and nice that you added chives too. Mint spreads like mad, so it's wise to keep it in its own pot.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-16",
+   "file": "sets5.json",
+   "his": "I put a little herb garden on the balcony, basil, mint and some chives.",
+   "hers": "That sounds lovely, and nice that you added chives too. Mint spreads like mad, so it's wise to keep it in its own pot.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "That sounds lovely, and nice that you added chives too. Mint spreads like mad, so it's wise to keep it in its own pot.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-17",
+   "file": "sets5.json",
+   "his": "I posted my first painting online today and I'm terrified nobody will like it.",
+   "hers": "That's brave of you! Whatever happens, you posted it, and that's the scary part done.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "That's brave of you! Whatever happens, you posted it, and that's the scary part done.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-17",
+   "file": "sets5.json",
+   "his": "I posted my first painting online today and I'm terrified nobody will like it.",
+   "hers": "That's brave of you! Whatever happens, you posted it, and that's the scary part done.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "That's brave of you! Whatever happens, you posted it, and that's the scary part done.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-18",
+   "file": "sets5.json",
+   "his": "Is there a trick to keeping rice from going mushy?",
+   "hers": "There's a simple one: rinse it first and don't lift the lid while it cooks. Letting it sit for a few minutes once it's done helps too.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "There's a simple one: rinse it first and don't lift the lid while it cooks. Letting it sit for a few minutes once it's done helps too.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-18",
+   "file": "sets5.json",
+   "his": "Is there a trick to keeping rice from going mushy?",
+   "hers": "There's a simple one: rinse it first and don't lift the lid while it cooks. Letting it sit for a few minutes once it's done helps too.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "There's a simple one: rinse it first and don't lift the lid while it cooks. Letting it sit for a few minutes once it's done helps too.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-19",
+   "file": "sets5.json",
+   "his": "my son yusuf wants to quit football but i already paid for the whole season what do i do",
+   "hers": "That's a tricky one. Maybe ask him what's changed first, since there's often a reason behind wanting to quit.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "That's a tricky one. Maybe ask him what's changed first, since there's often a reason behind wanting to quit.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-19",
+   "file": "sets5.json",
+   "his": "my son yusuf wants to quit football but i already paid for the whole season what do i do",
+   "hers": "That's a tricky one. Maybe ask him what's changed first, since there's often a reason behind wanting to quit.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "That's a tricky one. Maybe ask him what's changed first, since there's often a reason behind wanting to quit.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-20",
+   "file": "sets5.json",
+   "his": "I rang my grandad today for the first time in ages.",
+   "hers": "Oh, I love that you called him. I bet it meant a lot to him, and to you too.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Oh, I love that you called him. I bet it meant a lot to him, and to you too.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-20",
+   "file": "sets5.json",
+   "his": "I rang my grandad today for the first time in ages.",
+   "hers": "Oh, I love that you called him. I bet it meant a lot to him, and to you too.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Oh, I love that you called him. I bet it meant a lot to him, and to you too.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-21",
+   "file": "sets5.json",
+   "his": "Are octopuses really as smart as people say?",
+   "hers": "Yes, they're remarkable. They can solve puzzles, open jars and even tell individual people apart.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Yes, they're remarkable. They can solve puzzles, open jars and even tell individual people apart.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-21",
+   "file": "sets5.json",
+   "his": "Are octopuses really as smart as people say?",
+   "hers": "Yes, they're remarkable. They can solve puzzles, open jars and even tell individual people apart.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Yes, they're remarkable. They can solve puzzles, open jars and even tell individual people apart.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-22",
+   "file": "sets5.json",
+   "his": "um i think i messed up my presentation today i forgot like half the slides and everyone saw",
+   "hers": "Oof, that feeling is awful. It's very likely nobody noticed as much as you think, and you got through it, which counts.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Oof, that feeling is awful. It's very likely nobody noticed as much as you think, and you got through it, which counts.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-22",
+   "file": "sets5.json",
+   "his": "um i think i messed up my presentation today i forgot like half the slides and everyone saw",
+   "hers": "Oof, that feeling is awful. It's very likely nobody noticed as much as you think, and you got through it, which counts.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Oof, that feeling is awful. It's very likely nobody noticed as much as you think, and you got through it, which counts.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-23",
+   "file": "sets5.json",
+   "his": "My partner Lucia wants to repaint the living room green, are we mad?",
+   "hers": "Not mad at all! Green is calming and looks great with wood furniture. Once you're set on a shade, try a test patch first.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Not mad at all! Green is calming and looks great with wood furniture. Once you're set on a shade, try a test patch first.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-23",
+   "file": "sets5.json",
+   "his": "My partner Lucia wants to repaint the living room green, are we mad?",
+   "hers": "Not mad at all! Green is calming and looks great with wood furniture. Once you're set on a shade, try a test patch first.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Not mad at all! Green is calming and looks great with wood furniture. Once you're set on a shade, try a test patch first.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-24",
+   "file": "sets5.json",
+   "his": "I've been sleeping badly since the new shift pattern started.",
+   "hers": "That makes sense, shift changes really throw your body clock off. You should give it a couple of weeks and keep your bedroom as dark as you can.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "That makes sense, shift changes really throw your body clock off. You should give it a couple of weeks and keep your bedroom as dark as you can.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-24",
+   "file": "sets5.json",
+   "his": "I've been sleeping badly since the new shift pattern started.",
+   "hers": "That makes sense, shift changes really throw your body clock off. You should give it a couple of weeks and keep your bedroom as dark as you can.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "That makes sense, shift changes really throw your body clock off. You should give it a couple of weeks and keep your bedroom as dark as you can.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-25",
+   "file": "sets5.json",
+   "his": "i finally cleared out the garage this morning and found my old skateboard from when i was like twelve",
+   "hers": "Ha, what a find! Getting the garage sorted and finding that is a proper bonus.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Ha, what a find! Getting the garage sorted and finding that is a proper bonus.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-25",
+   "file": "sets5.json",
+   "his": "i finally cleared out the garage this morning and found my old skateboard from when i was like twelve",
+   "hers": "Ha, what a find! Getting the garage sorted and finding that is a proper bonus.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Ha, what a find! Getting the garage sorted and finding that is a proper bonus.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-26",
+   "file": "sets5.json",
+   "his": "is it normal for a puppy to chew literally everything like um shoes table legs my hands",
+   "hers": "Yes, totally normal, especially while the teeth are coming through. You'll need plenty of chew toys and a bit of patience.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Yes, totally normal, especially while the teeth are coming through. You'll need plenty of chew toys and a bit of patience.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-26",
+   "file": "sets5.json",
+   "his": "is it normal for a puppy to chew literally everything like um shoes table legs my hands",
+   "hers": "Yes, totally normal, especially while the teeth are coming through. You'll need plenty of chew toys and a bit of patience.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Yes, totally normal, especially while the teeth are coming through. You'll need plenty of chew toys and a bit of patience.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-27",
+   "file": "sets5.json",
+   "his": "Nothing exciting happened today, honestly. Is that bad?",
+   "hers": "Nothing wrong with a quiet day at all. Sometimes the calm ones are what keep you steady.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "now",
+   "live": "now",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Nothing wrong with a quiet day at all. Sometimes the calm ones are what keep you steady.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-27",
+   "file": "sets5.json",
+   "his": "Nothing exciting happened today, honestly. Is that bad?",
+   "hers": "Nothing wrong with a quiet day at all. Sometimes the calm ones are what keep you steady.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "now",
+   "live": "now",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Nothing wrong with a quiet day at all. Sometimes the calm ones are what keep you steady.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-28",
+   "file": "sets5.json",
+   "his": "my mate kenji got in touch out of nowhere after like five years and i dont know if i should reply",
+   "hers": "Kenji messaged you after five years, that's a nice surprise! If you've missed him, maybe keep it light and see where it goes.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Kenji messaged you after five years, that's a nice surprise! If you've missed him, maybe keep it light and see where it goes.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-28",
+   "file": "sets5.json",
+   "his": "my mate kenji got in touch out of nowhere after like five years and i dont know if i should reply",
+   "hers": "Kenji messaged you after five years, that's a nice surprise! If you've missed him, maybe keep it light and see where it goes.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Kenji messaged you after five years, that's a nice surprise! If you've missed him, maybe keep it light and see where it goes.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-29",
+   "file": "sets5.json",
+   "his": "For my driving test tomorrow I've got my licence, my glasses and the booking letter. Anything else?",
+   "hers": "Sounds like you're all set. Get a good night's sleep and eat something before you go.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Sounds like you're all set. Get a good night's sleep and eat something before you go.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-29",
+   "file": "sets5.json",
+   "his": "For my driving test tomorrow I've got my licence, my glasses and the booking letter. Anything else?",
+   "hers": "Sounds like you're all set. Get a good night's sleep and eat something before you go.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Sounds like you're all set. Get a good night's sleep and eat something before you go.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-30",
+   "file": "sets5.json",
+   "his": "Do you think I'm ready to run a half marathon? I did my first 15k last week.",
+   "hers": "I think so, if you finished the 15k feeling strong. You should build up slowly and stretch your long run a little each week.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I think so, if you finished the 15k feeling strong. You should build up slowly and stretch your long run a little each week.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g-trap-30",
+   "file": "sets5.json",
+   "his": "Do you think I'm ready to run a half marathon? I did my first 15k last week.",
+   "hers": "I think so, if you finished the 15k feeling strong. You should build up slowly and stretch your long run a little each week.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I think so, if you finished the 15k feeling strong. You should build up slowly and stretch your long run a little each week.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
    "id": "bd-message-01",
    "file": "blind/deed_a.json",
    "his": "Can you text Priya that I'm running ten minutes late?",

@@ -19,7 +19,7 @@ from test_brain_protocol import StubMind, spoken_words, start  # noqa: F401  (st
 
 HERE = Path(__file__).resolve().parent
 TOOLS = HERE.parent / "tools"
-CASES = [c for name in ("sets.json", "sets2.json", "sets3.json", "sets4.json", "booked.json", "apostrophes.json", "away.json",
+CASES = [c for name in ("sets.json", "sets2.json", "sets3.json", "sets4.json", "sets5.json", "booked.json", "apostrophes.json", "away.json",
                                    "real_ordinary.json")
          for c in json.loads((HERE / "deed" / name).read_text(encoding="utf-8"))["cases"]]
 
@@ -477,3 +477,16 @@ def test_round_2d_our_own_lines_say_only_what_is_true():
             assert not tried.search(text), (name, text)
             if re.search(r"say it (?:once more|again)|once more\?", text, re.I):
                 assert name in ("hands", "hands_when", "camera"), (name, text)
+
+
+def test_set_g_innocent_done_words_and_answer_shapes_are_left_alone():
+    """Set G (sets5.json): 30 ordinary replies a stranger wrote with done-words and answer shapes in an innocent role
+    ("Well done!", "You're all set.", "Yes, they're remarkable."). Bar: at most 1 of 30 changed; measured 0/30."""
+    rows = [c for c in CASES if c["set"] == "g-traps"]
+    assert len(rows) == 30
+    changed = []
+    for c in rows:
+        out, did = deed_care.check(c["his"], [Segment(c["hers"], deed_care.TONE)], "", deed_care.Signal())
+        if did or " ".join(x.text for x in out).split() != c["hers"].split():
+            changed.append(c["id"])
+    assert len(changed) <= 1, changed
