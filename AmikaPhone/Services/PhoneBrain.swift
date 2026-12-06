@@ -39,6 +39,8 @@ final class PhoneBrain {
     @ObservationIgnored private var mailTurns = MailTurnMemory()
     #if canImport(FoundationModels)
     @ObservationIgnored private var session: LanguageModelSession?
+    /// The pairing `session`'s instructions were built with: a change makes a new session (CantDoNote).
+    @ObservationIgnored private var sessionPaired: Bool?
     #endif
 
     private init() {
@@ -135,11 +137,12 @@ final class PhoneBrain {
 
     /// The model's reply as it grows. Fails (throws) on a refusal or an error: the turn then goes to the Mac.
     func snapshots(for text: String, sessionId: String, persona: PersonaSummary, context: LiteContext,
-                   memory: PhoneMemory) -> AsyncThrowingStream<String, Error> {
+                   memory: PhoneMemory, paired: Bool) -> AsyncThrowingStream<String, Error> {
         #if canImport(FoundationModels)
         let fresh = budget.beginTurn(sessionId: sessionId, now: Date().timeIntervalSince1970)
-        if fresh || session == nil {
-            session = LanguageModelSession(instructions: PhonePrompt.build(persona: persona, context: context))
+        if fresh || session == nil || sessionPaired != paired {
+            session = LanguageModelSession(instructions: PhonePrompt.build(persona: persona, context: context, paired: paired))
+            sessionPaired = paired
         }
         guard let session else { return AsyncThrowingStream { $0.finish(throwing: LiteError.failed) } }
         let prompt = PhonePrompt.turn(text, time: context.time, memory: memory)
