@@ -4563,3 +4563,39 @@ Against D-1000's swift run 47561790366 (0.685/0.682): prompt_sha compared turn b
 Run 47594943555 (75038180, memory-long, python+swift, seeds 1,2) against control 47585339026. Other-person facts left: swift 2/2 (control 14), python 2/1 (control 10). Real facts (kept − other-person): swift 126/126 (control 120), python 130/123 (control 123/123). Learn-on recall/right/invented: swift 18/13/6, 18/12/7 (control identical); python 19/12/7, 19/12/7 (control 19/12/7, 19/9/10). Junk 0. Own facts moved under another's name: 0. Left: "He is described as strict but fair and kind." (11-05#1, his words don't place it), "His wedding is a significant event." (swift), "His friend was asked to be his best man." (python s1). Swift changes listed from LEARN RAW; python doesn't log raw learn answers, so its drops are not measured. Python s2 kept 124 (faster runner, learn 4.2 s mean; lists differ in 35/59 exchanges, not from the filter).
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-phone-48005 Other-person filter on memory-long: results, what it leaves, and the proposed own-words check for home and spouse
+Filter run 47594943555 (75038180) against control 47585339026. The lead accepted it on 2026-12-06: all five bars were met. Kept facts are given as other-person / real, with the control in brackets. Learn-on results are recalled/right/invented.
+
+| Brain, seed | Other-person | Real | Learn on | Junk |
+|---|---|---|---|---|
+| Swift s1 | 2 (14) | 126 (120) | 18/13/6 (18/13/6) | 0 |
+| Swift s2 | 2 (14) | 126 (120) | 18/12/7 (18/12/7) | 0 |
+| Python s1 | 2 (10) | 130 (123) | 19/12/7 (19/12/7) | 0 |
+| Python s2 | 1 (10) | 123 (123) | 19/12/7 (19/9/10) | 0 |
+
+No fact of his own was moved under another person's name.
+
+Still filed as his:
+- "He is described as (being) strict but fair and kind." (11-05#1, in all four runs)
+- "His wedding is a significant event." (Swift)
+- "His friend was asked to be his best man." (Python s1)
+
+Model errors the filter does not touch: "He lives with Nora."; "He lives in Spokane." (from "I'm driving up to Spokane"); "He is helping his wife after surgery." (it was his mum).
+
+From 79b93b83, the Python brain also logs LEARN RAW. It is an eval line only.
+
+Proposal, not built: keep a fact about him that says where he lives, who he lives with, or that he has a spouse only when his own words in that exchange say it.
+- Facts it covers: "He lives / moved …", "His home / flat …", "his wife / husband", "He is married".
+- Words that count as his own: "I live / moved / grew up", "my flat / home / roommate", "my wife", "I'm married".
+
+Replayed on the 8 learn-on logs (filter and control), it drops 10–12 kept facts per log:
+- 4–5 false: with Nora or his sister, Spokane, Denver, a small town, a house, his wife;
+- 4–6 empty: "He lives somewhere.", "back home";
+- 1 real: "He lives in a flat." (11-01#0, from "The flat feels quiet."), dropped in all 8 logs.
+
+The check keeps his flat from 11-03, "My flat is on the third floor", in all 8 logs. The cost is two days, not a fact. If "the flat/house" also counted when the fact names that same noun, it would drop 0 real facts.
+
+It catches all three model errors. "Bend" and "Portland" stay ("I grew up"). No question asks where he lives, so the effect on recall is not measured.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->

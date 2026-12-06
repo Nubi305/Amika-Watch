@@ -25,6 +25,9 @@ extension MemoryLearnCall {
     private static let naming = PyRe(#"^(He is named|He is called|His name is)\b(.*)$"#)
     private static let startsHe = PyRe(#"^He\b"#)
     private static let startsKeep = PyRe(#"^He (?:"# + keepVerbs.joined(separator: "|") + #")\b"#)
+    /// His sentence saying the same of himself without saying what: "So do I.", "Me too.", "I do as well."
+    private static let echo = PyRe(#"^(?:(?:so|neither|nor) (?:do|does|did|am|is|was|have|can|will) (?:i|we)\b|(?:me|i|we)(?: do| did| am| have| can)? "#
+        + #"(?:too|as well|also)\b|same here\b|(?:me|us) neither\b)"#)
 
     /// A-Z to a-z, nothing else (ollama.py `fold`).
     static func fold(_ s: String) -> String {
@@ -178,6 +181,23 @@ extension MemoryLearnCall {
     }
 
     /// The fact as his, or nil to drop it (ollama.py `about_him`).
+    /// Two stems of one word: "lik" (likes) and "like", "play" and "plays".
+    private static func same(_ a: String, _ b: String) -> Bool {
+        if a == b { return true }
+        let (short, long) = Py.len(a) <= Py.len(b) ? (a, b) : (b, a)
+        return Py.len(short) >= 3 && long.unicodeScalars.starts(with: short.unicodeScalars) && Py.len(long) - Py.len(short) <= 2
+    }
+
+    /// A sentence of his with I, me or we in it that says the fact of himself: "I like it too.", "So do I."
+    private static func hisOwn(_ sentence: String, _ verb: String?, _ object: String?) -> Bool {
+        let low = tokens(sentence).map { strip(fold($0), ".", left: false) }  // "So do I." ends in "I."
+        guard low.contains(where: { selfWords.contains($0) }) else { return false }
+        if echo.match(fold(sentence)) != nil { return true }
+        let words = Set(low.filter { !stopWords.contains($0) && !selfWords.contains($0) && !pronouns.contains($0) }.map(stem))
+        let keys = [verb, object].compactMap { $0 }.filter { !stopWords.contains($0) && Py.len($0) > 2 }.map(stem)
+        return keys.contains { k in words.contains { same(k, $0) } }
+    }
+
     public static func aboutHim(_ fact: String, said: String) -> String? {
         let analysed = analyse(said)
         let names = Set(analysed.flatMap(\.names).filter { !$0.isEmpty })
@@ -193,6 +213,8 @@ extension MemoryLearnCall {
             if names.contains(where: { hasWord(fact, $0) }) { return fact }
             if tokens(fact).dropFirst().contains(where: { relationWords.contains(strip(fold(unpos($0)), ".")) }) { return fact }
             let (verb, object) = mainOf(fact)
+            // he says it of himself too ("My sister Nora likes hiking. I like it too."): his, and no second fact for her
+            if analysed.contains(where: { $0.label == nil && hisOwn($0.sentence, verb, object) }) { return fact }
             for (sentence, label, _) in analysed {
                 guard let label else { continue }
                 let pred = predicate(sentence)

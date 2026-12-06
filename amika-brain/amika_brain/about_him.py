@@ -24,6 +24,9 @@ KEEPS = ("owns", "has", "had", "keeps", "adopted", "got", "bought", "walks", "fe
 _TOKEN = re.compile(r"[A-Za-z][A-Za-z.'’-]*")
 _SENTENCE = re.compile(r"(?<!Mrs\.)(?<!Mr\.)(?<!Ms\.)(?<!Dr\.)(?<=[.!?])\s+")
 _NAMING = re.compile(r"^(He is named|He is called|His name is)\b(.*)$")
+# His sentence saying the same of himself without saying what: "So do I.", "Me too.", "I do as well."
+_ECHO = re.compile(r"^(?:(?:so|neither|nor) (?:do|does|did|am|is|was|have|can|will) (?:i|we)\b|(?:me|i|we)(?: do| did| am| have| can)? "
+                   r"(?:too|as well|also)\b|same here\b|(?:me|us) neither\b)")
 
 
 def fold(s: str) -> str:
@@ -148,6 +151,26 @@ def _predicate(sentence: str) -> set[str]:
     return {_stem(w) for w in t[i:]}
 
 
+def _same(a: str, b: str) -> bool:
+    """Two stems of one word: "lik" (likes) and "like", "play" and "plays"."""
+    if a == b:
+        return True
+    short, long_ = sorted((a, b), key=len)
+    return len(short) >= 3 and long_.startswith(short) and len(long_) - len(short) <= 2
+
+
+def _his_own(sentence: str, verb: str | None, obj: str | None) -> bool:
+    """A sentence of his with I, me or we in it that says the fact of himself: "I like it too.", "So do I." """
+    low = [fold(w).rstrip(".") for w in _tokens(sentence)]  # "So do I." ends in "I."
+    if not any(w in SELF for w in low):
+        return False
+    if _ECHO.match(fold(sentence)):
+        return True
+    words = {_stem(w) for w in low if w not in STOP and w not in SELF and w not in PRON}
+    keys = [_stem(k) for k in (verb, obj) if k and k not in STOP and len(k) > 2]
+    return any(_same(k, w) for k in keys for w in sorted(words))
+
+
 def about_him(fact: str, said: str) -> str | None:
     """The fact as his, or None to drop it. Each step is from his words in that exchange alone."""
     analysed = _analyse(said)
@@ -165,6 +188,9 @@ def about_him(fact: str, said: str) -> str | None:
         if any(fold(_unpos(w)).strip(".") in REL1 for w in _tokens(fact)[1:]):
             return fact
         verb, obj = _main_of(fact)
+        # he says it of himself too ("My sister Nora likes hiking. I like it too."): his, and no second fact for her
+        if any(label is None and _his_own(sentence, verb, obj) for sentence, label, _ns in analysed):
+            return fact
         for sentence, label, _ns in analysed:
             if label:
                 pred = _predicate(sentence)

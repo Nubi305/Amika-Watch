@@ -496,6 +496,17 @@ ABOUT_HIM_CASES = [
     ["He plays chess.", "My team lead Priya plays chess at lunch. I watch."],
     ["He is \u212aind.", "My uncle Tom is kind."],
     ["He is eight.", "My baby boy Leo is eight months old!"],
+    # he says it of himself too: his, unchanged, and no second fact for the other
+    ["He likes hiking.", "My sister Nora likes hiking. I like it too."],
+    ["He plays guitar.", "My friend Jake plays guitar. So do I."],
+    ["He lives in Spokane.", "My mum lives in Spokane and I live there now too."],
+    ["He lives in Spokane.", "My mum Linda lives in Spokane. I live there too."],
+    ["He plays guitar.", "My friend Jake plays guitar. Me too."],
+    # near misses: his sentence shares nothing with the fact, so it still moves
+    ["He likes hiking.", "My sister Nora likes hiking. I'm tired today."],
+    ["He plays guitar.", "My friend Jake plays guitar. I went home early."],
+    ["He lives in Spokane.", "My mum Linda lives in Spokane. I'm driving up on Saturday."],
+    ["He is a nurse.", "My sister Nora is a nurse. I have a cat."],
 ]
 
 

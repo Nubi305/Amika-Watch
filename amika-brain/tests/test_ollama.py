@@ -530,3 +530,10 @@ def test_a_fact_of_someone_else_written_as_his_is_filed_under_them_or_dropped(fa
     assert about_him("He is named Leo.", "Nora had her baby! A little boy named Leo.") is None  # whose Leo is, his words don't say
     assert about_him("He lives in Spokane.", "My mum Linda lives in Spokane.") == "His mum Linda lives in Spokane."
     assert about_him("He lives in Spokane.", "I live in Spokane with my mum Linda.") == "He lives in Spokane."  # "I": his own
+    # he says it of himself in a sentence of his own: his, and no second fact for her (the lead, at 3f21ae50)
+    assert about_him("He likes hiking.", "My sister Nora likes hiking. I like it too.") == "He likes hiking."
+    assert about_him("He plays guitar.", "My friend Jake plays guitar. So do I.") == "He plays guitar."
+    assert about_him("He lives in Spokane.", "My mum lives in Spokane and I live there now too.") == "He lives in Spokane."
+    # his sentence shares nothing with the fact: it is still hers
+    assert about_him("He likes hiking.", "My sister Nora likes hiking. I'm tired today.") == "His sister Nora likes hiking."
+    assert about_him("He is a nurse.", "My sister Nora is a nurse. I have a cat.") == "His sister Nora is a nurse."

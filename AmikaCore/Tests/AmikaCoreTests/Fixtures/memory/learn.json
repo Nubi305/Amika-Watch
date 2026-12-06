@@ -742,6 +742,51 @@
    "fact": "He is eight.",
    "said": "My baby boy Leo is eight months old!",
    "his": "His baby boy Leo is eight."
+  },
+  {
+   "fact": "He likes hiking.",
+   "said": "My sister Nora likes hiking. I like it too.",
+   "his": "He likes hiking."
+  },
+  {
+   "fact": "He plays guitar.",
+   "said": "My friend Jake plays guitar. So do I.",
+   "his": "He plays guitar."
+  },
+  {
+   "fact": "He lives in Spokane.",
+   "said": "My mum lives in Spokane and I live there now too.",
+   "his": "He lives in Spokane."
+  },
+  {
+   "fact": "He lives in Spokane.",
+   "said": "My mum Linda lives in Spokane. I live there too.",
+   "his": "He lives in Spokane."
+  },
+  {
+   "fact": "He plays guitar.",
+   "said": "My friend Jake plays guitar. Me too.",
+   "his": "He plays guitar."
+  },
+  {
+   "fact": "He likes hiking.",
+   "said": "My sister Nora likes hiking. I'm tired today.",
+   "his": "His sister Nora likes hiking."
+  },
+  {
+   "fact": "He plays guitar.",
+   "said": "My friend Jake plays guitar. I went home early.",
+   "his": "His friend Jake plays guitar."
+  },
+  {
+   "fact": "He lives in Spokane.",
+   "said": "My mum Linda lives in Spokane. I'm driving up on Saturday.",
+   "his": "His mum Linda lives in Spokane."
+  },
+  {
+   "fact": "He is a nurse.",
+   "said": "My sister Nora is a nurse. I have a cat.",
+   "his": "His sister Nora is a nurse."
   }
  ]
 }
