@@ -4,11 +4,13 @@ slot the real art drops into: AmikaPhone/Assets.xcassets/AppIcon.appiconset and 
 1024 px source (Xcode 15 and newer make every other size from it). project.yml names the set
 (ASSETCATALOG_COMPILER_APPICON_NAME).
 
-    python3 .github/scripts/app_icon_placeholder.py            write the two sets (only where the files differ)
-    python3 .github/scripts/app_icon_placeholder.py --check    exit 1 unless the repo's sets are what it writes
+    python3 .github/scripts/app_icon_placeholder.py            fill what is missing: the Contents.json files, and the
+                                                               placeholder only where no valid icon is there
+    python3 .github/scripts/app_icon_placeholder.py --check    exit 1 unless each set has its Contents.json and a valid
+                                                               icon: any 1024 x 1024 opaque PNG, not only this one
 
 The real icon: replace AppIcon-1024.png in each set with a 1024 x 1024 PNG with no transparency (App Store Connect
-refuses one with an alpha channel), and stop running this. Standard library only.
+refuses one with an alpha channel). Running this again never overwrites a valid icon. Standard library only.
 """
 from __future__ import annotations
 
@@ -51,17 +53,53 @@ def files() -> dict[str, bytes]:
     return out
 
 
+def icon_problem(path: Path) -> str | None:
+    """Why this file is not a usable app icon source, or None: it must be a PNG, 1024 x 1024, with no alpha channel
+    (colour type 4 or 6) and no transparency chunk (tRNS). Any such PNG counts, not only the placeholder."""
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return "missing"
+    if data[:8] != b"\x89PNG\r\n\x1a\n" or data[12:16] != b"IHDR":
+        return "not a PNG"
+    width, height = struct.unpack(">II", data[16:24])
+    if (width, height) != (SIZE, SIZE):
+        return f"{width}x{height}, not {SIZE}x{SIZE}"
+    if data[25] in (4, 6):
+        return "has an alpha channel"
+    pos = 8
+    while pos + 8 <= len(data):
+        length = struct.unpack(">I", data[pos:pos + 4])[0]
+        if data[pos + 4:pos + 8] == b"tRNS":
+            return "has transparency (tRNS)"
+        pos += 12 + length
+    return None
+
+
+def problems(root: Path) -> list[str]:
+    found = []
+    for name, data in files().items():
+        path = root / name
+        if name.endswith(".png"):
+            why = icon_problem(path)
+            if why:
+                found.append(f"{name}: {why}")
+        elif not path.is_file() or path.read_bytes() != data:
+            found.append(f"{name}: missing or changed")
+    return found
+
+
 def main(argv: list[str]) -> int:
     root = Path(argv[argv.index("--root") + 1]) if "--root" in argv else ROOT
-    wanted = files()
     if "--check" in argv:
-        stale = [name for name, data in wanted.items()
-                 if not (root / name).is_file() or (root / name).read_bytes() != data]
-        for name in stale:
-            print(f"not the placeholder's: {name}")
-        return 1 if stale else 0
-    for name, data in wanted.items():
+        found = problems(root)
+        for line in found:
+            print(f"app icon: {line}")
+        return 1 if found else 0
+    for name, data in files().items():
         path = root / name
+        if name.endswith(".png") and icon_problem(path) is None:
+            continue  # a valid icon is there (the real art, or the placeholder): never overwritten
         if not path.is_file() or path.read_bytes() != data:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
