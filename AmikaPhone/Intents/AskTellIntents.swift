@@ -12,6 +12,11 @@ import AmikaCore
 
 struct AskAmikaIntent: AppIntent {
     static var title: LocalizedStringResource { "Ask Amika" }
+    /// A locked iPhone: Ask reads what she knows aloud and Tell writes into her memory, so the device running it must
+    /// be unlocked (developer.apple.com/documentation/appintents/intentauthenticationpolicy/requireslocaldeviceauthentication:
+    /// "The system asks the person to unlock their device if it's currently locked, even if the request originated from
+    /// an already authenticated Apple Watch or remote device"). The default, alwaysAllowed, runs "when the device is locked".
+    static var authenticationPolicy: IntentAuthenticationPolicy { .requiresLocalDeviceAuthentication }
     static var description: IntentDescription { IntentDescription("Asks Amika something and gives her answer.") }
     /// In the background when it can; the app comes up only for a flagged turn (continueInForeground).
     static var supportedModes: IntentModes { [.background, .foreground(.dynamic)] }
@@ -33,6 +38,11 @@ struct AskAmikaIntent: AppIntent {
 
 struct TellAmikaIntent: AppIntent {
     static var title: LocalizedStringResource { "Tell Amika" }
+    /// A locked iPhone: Ask reads what she knows aloud and Tell writes into her memory, so the device running it must
+    /// be unlocked (developer.apple.com/documentation/appintents/intentauthenticationpolicy/requireslocaldeviceauthentication:
+    /// "The system asks the person to unlock their device if it's currently locked, even if the request originated from
+    /// an already authenticated Apple Watch or remote device"). The default, alwaysAllowed, runs "when the device is locked".
+    static var authenticationPolicy: IntentAuthenticationPolicy { .requiresLocalDeviceAuthentication }
     static var description: IntentDescription { IntentDescription("Tells Amika a quick thought to keep.") }
     static var supportedModes: IntentModes { [.background, .foreground(.dynamic)] }
 

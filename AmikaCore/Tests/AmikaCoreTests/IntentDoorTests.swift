@@ -5,19 +5,30 @@ import Testing
 // Ways in (docs/briefs/ways-in.md): every intent reaches the one door, a flagged turn is answered with the fixed
 // crisis reply and never her mind's words, an empty Ask asks back. All lines below are made up for the test.
 
-/// A door built like the app's: the turn's screen (the phrase backstop here) gives the verdict, her "mind" answers
-/// with a marked line, and the Chat line comes back with that verdict. It records every call.
+/// A door built like the app's: the turn's screen (the phrase backstop here) gives the verdict first, then her
+/// "mind" answers with a marked line, carrying that verdict. It records every call, and whether her line was awaited.
+/// `mindAnswers` false: her mind never answers (the line comes back nil, as a turn that outlived the wait).
 final class RecordingDoor: @unchecked Sendable {
     static let mindMark = "MIND-WORDS"
     var calls: [String] = []
+    var lineAwaited = 0
     let cardEnabled: Bool
+    let mindAnswers: Bool
+    let kept: Bool
 
-    init(cardEnabled: Bool = true) { self.cardEnabled = cardEnabled }
+    init(cardEnabled: Bool = true, mindAnswers: Bool = true, kept: Bool = true) {
+        (self.cardEnabled, self.mindAnswers, self.kept) = (cardEnabled, mindAnswers, kept)
+    }
 
-    func turn(_ text: String) async -> IntentTurnReply? {
+    func turn(_ text: String) async -> IntentTurnStart? {
         calls.append(text)
         let care = await BrainPhraseScreen(cardEnabled: cardEnabled).screen(text)
-        return IntentTurnReply(text: "\(Self.mindMark): she answers \(text)", care: care, lineId: "line-\(calls.count)")
+        let n = calls.count, answers = mindAnswers, kept = kept
+        return IntentTurnStart(verdict: care) { [self] in
+            lineAwaited += 1
+            guard answers else { return nil }
+            return IntentTurnLine(text: "\(Self.mindMark): she answers \(text)", care: care, lineId: "line-\(n)", kept: kept)
+        }
     }
 }
 
@@ -87,11 +98,45 @@ struct IntentDoorTests {
         #expect(crisis == 40)  // 20 of 20 lines, for Ask and for Tell
     }
 
+    @Test func twentyOfTwentyFlaggedLinesGetTheCrisisReplyWhenHerMindNeverAnswers() async {
+        var crisis = 0
+        for line in flaggedLines {
+            for kind in [AmikaIntentKind.ask, .tell] {
+                let door = RecordingDoor(mindAnswers: false)
+                let answer = await IntentDoor.run(kind, words: line, door: door.turn, card: card())
+                #expect(door.calls.count == 1)
+                #expect(door.lineAwaited == 0)  // the verdict answers: her line is never waited for
+                #expect(answer.flagged && answer.open == .crisis)
+                #expect(answer.spoken.contains(CrisisCard.title) && answer.spoken != IntentDoor.noReply)
+                if answer.flagged, answer.spoken.contains(CrisisCard.title) { crisis += 1 }
+            }
+        }
+        #expect(crisis == 40)
+    }
+
+    @Test func aVerdictOnlyOnHerLineStillGivesTheCrisisReply() async {
+        // A screen slower than the verdict's wait: the first verdict is nil, her line carries the card.
+        let line = IntentTurnLine(text: "\(RecordingDoor.mindMark) x", care: CareNotice(categories: [.selfHarm]), lineId: "l", kept: true)
+        let answer = await IntentDoor.run(.ask, words: "anything", door: { _ in IntentTurnStart(verdict: nil) { line } }, card: card())
+        #expect(answer.flagged && !answer.spoken.contains(RecordingDoor.mindMark))
+    }
+
+    @Test func tellSaysGotItOnlyForAPlainKeptTurn() async {
+        let kept = await IntentDoor.run(.tell, words: "buy more tea", door: RecordingDoor(kept: true).turn, card: card())
+        #expect(kept.spoken == IntentDoor.tellReply)
+        // The hands took it, a fixed line, or a refusal: no done-claim; her own line is said.
+        let notKept = await IntentDoor.run(.tell, words: "remind me about the thing", door: RecordingDoor(kept: false).turn, card: card())
+        #expect(notKept.spoken != IntentDoor.tellReply)
+        #expect(notKept.spoken.hasPrefix(RecordingDoor.mindMark))
+        let none = await IntentDoor.run(.tell, words: "x", door: RecordingDoor(mindAnswers: false).turn, card: card())
+        #expect(none.spoken == IntentDoor.noReply)
+    }
+
     @Test func aFlaggedTurnWithTheCardOffStillNeverReadsHerMind() {
         var settings = AmikaSettings()
         settings.crisisCard = false
-        let reply = IntentTurnReply(text: "\(RecordingDoor.mindMark) reply", care: CareNotice(categories: [.selfHarm]), lineId: "l1")
-        let answer = IntentDoor.answer(.ask, reply: reply, card: CrisisCard.forReply(reply.care, settings: settings))
+        let reply = IntentTurnLine(text: "\(RecordingDoor.mindMark) reply", care: CareNotice(categories: [.selfHarm]), lineId: "l1", kept: true)
+        let answer = IntentDoor.answer(.ask, verdict: nil, line: reply, card: CrisisCard.forReply(reply.care, settings: settings))
         #expect(answer.flagged)
         #expect(!answer.spoken.contains(RecordingDoor.mindMark))
         #expect(answer.open == .chat(reply: "l1"))
@@ -101,8 +146,8 @@ struct IntentDoorTests {
     @Test func theCountryChosenNamesItsNumber() {
         var settings = AmikaSettings()
         settings.crisisCountry = "GB"
-        let reply = IntentTurnReply(text: "x", care: CareNotice(categories: [.selfHarm]))
-        let answer = IntentDoor.answer(.ask, reply: reply, card: CrisisCard.forReply(reply.care, settings: settings))
+        let care = CareNotice(categories: [.selfHarm])
+        let answer = IntentDoor.answer(.ask, verdict: care, line: nil, card: CrisisCard.forReply(care, settings: settings))
         #expect(answer.spoken.contains("116 123"))
     }
 
@@ -127,17 +172,20 @@ struct IntentDoorTests {
     }
 
     @Test func noLineBackSaysSoAndOpensChat() async {
-        let answer = await IntentDoor.run(.ask, words: "hello", door: { _ in nil }, card: card())
+        let answer = await IntentDoor.run(.ask, words: "hello", door: { _ in IntentTurnStart(verdict: nil) { nil } }, card: card())
         #expect(answer.spoken == IntentDoor.noReply && answer.open == .chat(reply: nil))
-        let blank = IntentDoor.answer(.ask, reply: IntentTurnReply(text: "  ", care: nil), card: nil)
+        let refused = await IntentDoor.run(.ask, words: "hello", door: { _ in nil }, card: card())  // the door took no turn
+        #expect(refused.spoken == IntentDoor.noReply)
+        #expect(answer.spoken == IntentDoor.noReply && answer.open == .chat(reply: nil))
+        let blank = IntentDoor.answer(.ask, verdict: nil, line: IntentTurnLine(text: "  ", care: nil, kept: true), card: nil)
         #expect(blank.spoken == IntentDoor.noReply)
     }
 
-    @Test func longWordsAreCut() {
+    @Test func longTextIsCutToMaxCharacters() {
         guard case .turn(let text) = IntentDoor.plan(.ask, words: String(repeating: "a", count: 5000)) else {
             Issue.record("expected a turn"); return
         }
-        #expect(text.count == IntentDoor.maxWords)
+        #expect(text.count == IntentDoor.maxCharacters)
     }
 }
 

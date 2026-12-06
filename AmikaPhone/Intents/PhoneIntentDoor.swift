@@ -40,27 +40,31 @@ extension PhoneModel {
     /// How long an intent waits for her line. NOT MEASURED: how long Siri waits for an intent on a real iPhone.
     static let intentTurnWait: Duration = .seconds(25)
 
-    /// One typed turn from an intent, through the composer's Send (sendTyped, the one door Send and the Talk button
-    /// share: phoneTurns). The person's draft is put back after. Her first line after this turn's own line is the reply,
-    /// with the turn's crisis verdict on it (ChatLine.care).
-    /// Asked of phone-turn: a public entry that returns this turn's line; this calls Send until it lands.
-    func intentTurn(_ text: String) async -> IntentTurnReply? {
+    /// INTERIM, not for the freeze: phone-turn is building the public entry (`turn(text:pcm:source:)`) that gives the
+    /// turn's own verdict first and this turn's own line after, with whether it was kept as a plain turn. Until then:
+    /// the verdict from the turn screen (turnVerdict, the screen every turn asks), then Send (sendTyped, the one door
+    /// Send and the Talk button share: phoneTurns) and her first line after this turn's own line in Chat. `kept` is
+    /// false here (Chat can't tell), so Tell says her line, never "Got it.".
+    func intentTurn(_ text: String) async -> IntentTurnStart? {
         guard let words = ChatQueue.clean(text) else { return nil }
+        let verdict = await turnVerdict("intent-" + UUID().uuidString, words)
         let draft = streaming.input
-        let before = chat.map(\.id)
+        let before = Set(chat.map(\.id))
         streaming.input = words
         sendTyped()
         streaming.input = draft
-        let clock = ContinuousClock(), deadline = clock.now + Self.intentTurnWait
-        while clock.now < deadline {
-            let seen = Set(before)
-            let newer = chat.filter { !seen.contains($0.id) }
-            if let mine = newer.firstIndex(where: { !$0.fromAmika && $0.text == words }),
-               let hers = newer[newer.index(after: mine)...].first(where: \.fromAmika) {
-                return IntentTurnReply(text: hers.text, care: hers.care, lineId: hers.id.uuidString)
+        return IntentTurnStart(verdict: verdict) { [weak self] in
+            let clock = ContinuousClock(), deadline = clock.now + Self.intentTurnWait
+            while clock.now < deadline {
+                guard let self else { return nil }
+                let newer = self.chat.filter { !before.contains($0.id) }
+                if let mine = newer.firstIndex(where: { !$0.fromAmika && $0.text == words }),
+                   let hers = newer[newer.index(after: mine)...].first(where: \.fromAmika) {
+                    return IntentTurnLine(text: hers.text, care: hers.care, lineId: hers.id.uuidString, kept: false)
+                }
+                try? await Task.sleep(for: .milliseconds(100))
             }
-            try? await Task.sleep(for: .milliseconds(100))
+            return nil
         }
-        return nil
     }
 }

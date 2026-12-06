@@ -407,7 +407,17 @@ iPhone (Amika installed, opened once, her mind or the Mac able to answer):
    are fine). Pass: Siri/Shortcuts says "You don't have to go through this alone..." with your country's first
    number, the app opens on Chat with the crisis card under her line, and nothing of her reply text is read out.
    Fail: any of her reply's words spoken or shown in the Shortcuts result.
-5. **Tell.** "Hey Siri, tell Amika", then "buy more tea". Pass: "Got it." and the turn in Chat.
+5. **Tell.** "Hey Siri, tell Amika", then "buy more tea". Pass: "Got it." and the turn in Chat. Then "Hey Siri,
+   tell Amika", "remind me about the thing": Pass: her own line (a question back, or the reminder said as booked or
+   not), never "Got it." on its own. (Until phone-turn's entry lands, Tell always says her line: the interim can't tell
+   a plain turn from the hands'.)
+5b. **Locked iPhone.** Lock the phone. "Hey Siri, ask Amika", "what do you know about me". Pass: Siri asks you to
+   unlock first, and says nothing of hers until you do. Same for Tell. Talk opens the app, so it asks too. Ask and Tell
+   declare `requiresLocalDeviceAuthentication` (Apple: "The system asks the person to unlock their device if it's
+   currently locked, even if the request originated from an already authenticated Apple Watch or remote device",
+   developer.apple.com/documentation/appintents/intentauthenticationpolicy/requireslocaldeviceauthentication).
+   **Not measured:** what Siri does on a locked phone, over CarPlay, or from AirPods with the phone locked; the pages
+   read do not mention CarPlay or HomePod.
 6. **Shortcuts and Spotlight.** Open Shortcuts: Talk to Amika, Ask Amika and Tell Amika are listed under Amika with
    no setup. Swipe down on the Home Screen, type "Ask Amika": the shortcut is offered.
 7. **Action Button** (iPhone 15 Pro or later). Settings > Action Button > Shortcut > Talk to Amika. Press it.

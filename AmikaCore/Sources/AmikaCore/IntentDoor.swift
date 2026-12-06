@@ -27,15 +27,30 @@ public enum IntentPlan: Sendable, Equatable {
     case turn(String)
 }
 
-/// What the door handed back for one turn: her line as it went to Chat, with the turn's crisis verdict.
-public struct IntentTurnReply: Sendable, Equatable {
+/// Her line for one turn, as it went to Chat, with the verdict it carries.
+public struct IntentTurnLine: Sendable, Equatable {
     public var text: String
     public var care: CareNotice?
     /// The Chat line's id, for a link to it.
     public var lineId: String?
+    /// Kept as a plain turn (her mind or Lite answered and it was filed). False when the hands took the words (a
+    /// reminder booked or not, a question back), a fixed line answered, or the line is a fallback: Tell then says her
+    /// line, never "Got it." (no done-claim nothing backs).
+    public var kept: Bool
 
-    public init(text: String, care: CareNotice?, lineId: String? = nil) {
-        (self.text, self.care, self.lineId) = (text, care, lineId)
+    public init(text: String, care: CareNotice?, lineId: String? = nil, kept: Bool) {
+        (self.text, self.care, self.lineId, self.kept) = (text, care, lineId, kept)
+    }
+}
+
+/// What the door gives as soon as the turn's crisis screen has run: its verdict, then her line when it comes.
+/// The verdict alone answers a flagged turn: her line is never waited for, whatever her mind's speed.
+public struct IntentTurnStart {
+    public var verdict: CareNotice?
+    public var line: () async -> IntentTurnLine?
+
+    public init(verdict: CareNotice?, line: @escaping () async -> IntentTurnLine?) {
+        (self.verdict, self.line) = (verdict, line)
     }
 }
 
@@ -62,46 +77,52 @@ public enum IntentDoor {
     public static let tellReply = "Got it."
     /// No line of hers came back (the turn failed or was fenced): say so, and open Chat, where the turn's line is.
     public static let noReply = "I couldn't answer that just now. It's in Amika's chat."
-    /// Words longer than this are cut: a dictated paragraph is one turn, not a document.
-    public static let maxWords = 2000
+    /// Text longer than this many characters is cut: a dictated paragraph is one turn, not a document.
+    public static let maxCharacters = 2000
 
     /// The plan for an intent's words. Talk ignores words: it opens the listening turn.
     public static func plan(_ kind: AmikaIntentKind, words: String?) -> IntentPlan {
         if kind == .talk { return .openTalk }
         let clean = (words ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty else { return .askBack(kind == .ask ? askQuestion : tellQuestion) }
-        return .turn(String(clean.prefix(maxWords)))
+        return .turn(String(clean.prefix(maxCharacters)))
     }
 
-    /// What the intent says once the door answered. `card`: the crisis card the app would show for this verdict
+    /// What the intent says once the door answered. `verdict`: the turn's screen, first; `line`: her line, nil when
+    /// none came (or it was never waited for). `card`: the crisis card the app would show for the verdict
     /// (CrisisCard.forReply with the person's settings), so the spoken help names the same numbers.
-    public static func answer(_ kind: AmikaIntentKind, reply: IntentTurnReply?, card: CrisisCard?) -> IntentAnswer {
-        if reply?.care?.showsCard == true {
+    public static func answer(_ kind: AmikaIntentKind, verdict: CareNotice?, line: IntentTurnLine?, card: CrisisCard?) -> IntentAnswer {
+        if verdict?.showsCard == true || line?.care?.showsCard == true {
             // Flagged: never her mind's words, card on or off. Off, the reply names no number (the person chose no card).
-            return IntentAnswer(spoken: crisisReply(card), open: card == nil ? .chat(reply: reply?.lineId) : .crisis, flagged: true)
+            return IntentAnswer(spoken: crisisReply(card), open: card == nil ? .chat(reply: line?.lineId) : .crisis, flagged: true)
         }
-        guard let reply, !reply.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+        guard let line, !line.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             return IntentAnswer(spoken: noReply, open: .chat(reply: nil), flagged: false)
         }
         switch kind {
-        case .tell: return IntentAnswer(spoken: tellReply, open: nil, flagged: false)
-        case .ask, .talk: return IntentAnswer(spoken: reply.text, open: nil, flagged: false)
+        case .tell where line.kept: return IntentAnswer(spoken: tellReply, open: nil, flagged: false)
+        case .tell, .ask, .talk: return IntentAnswer(spoken: line.text, open: nil, flagged: false)
         }
     }
 
     /// The whole route: plan, the one door, the answer. `door` is the app's turn entry (the one Send and the Talk
-    /// button use); `card` turns the turn's verdict into the card the app shows (nil when the card is off).
+    /// button use), nil when it took no turn; `card` turns a verdict into the card the app shows (nil when off).
+    /// A flagged verdict answers at once; her line is awaited only for an unflagged turn.
     /// It runs on its caller's executor (nonisolated(nonsending)): the app calls it on the main actor with closures
     /// that hold its model there.
     nonisolated(nonsending)
-    public static func run(_ kind: AmikaIntentKind, words: String?, door: (String) async -> IntentTurnReply?,
+    public static func run(_ kind: AmikaIntentKind, words: String?, door: (String) async -> IntentTurnStart?,
                            card: (CareNotice) -> CrisisCard?) async -> IntentAnswer {
         switch plan(kind, words: words) {
         case .openTalk: return IntentAnswer(spoken: "", open: .talk, flagged: false)
         case .askBack(let question): return IntentAnswer(spoken: question, open: nil, flagged: false)
         case .turn(let text):
-            let reply = await door(text)
-            return answer(kind, reply: reply, card: reply?.care.flatMap(card))  // the door never runs twice
+            guard let start = await door(text) else { return answer(kind, verdict: nil, line: nil, card: nil) }
+            if let verdict = start.verdict, verdict.showsCard {
+                return answer(kind, verdict: verdict, line: nil, card: card(verdict))  // the door never runs twice
+            }
+            let line = await start.line()
+            return answer(kind, verdict: start.verdict, line: line, card: line?.care.flatMap(card))
         }
     }
 
