@@ -215,6 +215,31 @@ struct SetupStatusTests {
 
     static let connected = WatchLink(supported: true, activated: true, paired: true, appInstalled: true, reachable: true)
 
+    /// Home's short card at accessibility sizes (the lead, D-425 follow-up): the row the user is on, nil when done.
+    @Test func theShortCardShowsTheRowTheUserIsOn() {
+        let noWatch = WatchLink(supported: true, activated: true, paired: false, appInstalled: false, reachable: false)
+        let unsupported = WatchLink(supported: false, activated: false, paired: false, appInstalled: false, reachable: false)
+        func first(_ mind: SetupMind, _ link: WatchLink, _ hello: SetupHello.State = .idle) -> SetupRow? {
+            SetupStatus(SetupInputs(mind: mind, watch: link, hello: hello), now: now).firstUnfinished
+        }
+        // Her mind not asked: its Download is the next thing, so its row.
+        #expect(first(.notAsked(bytes: 100), noWatch)?.id == .mind)
+        // Her mind moving on its own, no Watch paired: the Watch row and its action.
+        let pairing = first(.downloading(done: 10, total: 100), noWatch)
+        #expect(pairing?.id == .watch && pairing?.action != nil)
+        // Her mind moving on its own and no Watch possible here: her mind's row, with nothing to tap.
+        #expect(first(.downloading(done: 10, total: 100), unsupported)?.id == .mind)
+        // Her mind ready and the Watch answered: nothing unfinished (the card has left Home).
+        #expect(first(.ready, Self.connected, .answered(at: now)) == nil)
+        #expect(SetupStatus(SetupInputs(mind: .ready, watch: Self.connected, hello: .answered(at: now)), now: now).requiredDone)
+        // The Mac is optional: never the short card's row.
+        for mind: SetupMind in [.notAsked(bytes: 100), .ready, .downloading(done: 1, total: 2)] {
+            for link in [noWatch, unsupported, Self.connected] {
+                #expect(first(mind, link)?.id != .mac)
+            }
+        }
+    }
+
     @Test func theHelloSentAnsweredTimedOutAndNoWatchApp() {
         var hello = SetupHello()
         // Sent, answered: connected.
@@ -489,6 +514,59 @@ extension OnboardingFlow {
 struct EasySetupSourceTests {
     static func source(_ path: String) -> String {
         DeleteAllTests.appSources().first { $0.path == path }?.text ?? ""
+    }
+
+    /// Review S1 (D-290): Delete All during her mind's download, files kept, stopped nothing; S3: its failure stayed.
+    @Test func deleteAllStopsHerMindsDownloadBeforeItForgetsTheConsent() throws {
+        let downloads = Self.source("AmikaPhone/Services/ModelDownloads.swift")
+        let start = try #require(downloads.range(of: "    func wipe() {"))
+        let body = String(downloads[start.lowerBound...].prefix(700))
+        let bumped = try #require(body.range(of: "wipes += 1"))
+        let paused = try #require(body.range(of: "pause()"))
+        let forgot = try #require(body.range(of: "consent = nil"))
+        let kept = try #require(body.range(of: "guard ModelKeep.removesFiles"))
+        #expect(bumped.lowerBound < paused.lowerBound && paused.lowerBound < forgot.lowerBound && forgot.lowerBound < kept.lowerBound,
+                "stopped first, whatever is kept, then the consent forgotten")
+        #expect(body.contains("failure = nil") && body.range(of: "failure = nil")!.lowerBound < kept.lowerBound, "S3")
+        // A run begun before Delete All sets neither ready nor failure when it ends (the real run and the fake host).
+        #expect(downloads.contains("guard wipes == wipesBefore else { return }  // Delete All came meanwhile"))
+        #expect(downloads.contains("if wipes == wipesBefore { ready = true }"))
+        // With no consent the network coming back starts nothing.
+        #expect(downloads.contains("if case .go = gate, !running, !ready, failure == nil, consent != nil { start() }"))
+    }
+
+    /// Review S2: Hide was read once at launch, so after Delete All the card stayed hidden until relaunch.
+    @Test func deleteAllBringsTheSetupCardBackOnHomeAtOnce() throws {
+        let setup = Self.source("AmikaPhone/Onboarding/PhoneSetup.swift")
+        let start = try #require(setup.range(of: "    func deletedAll() {"))
+        let body = String(setup[start.lowerBound...].prefix(200))
+        #expect(body.contains("dismissedFromHome = false") && body.contains("mindReadyNotice = false") && body.contains("sheet = nil"))
+        let onboarding = Self.source("AmikaPhone/Onboarding/PhoneOnboarding.swift")
+        let restart = try #require(onboarding.range(of: "    func deletedAll() {"))
+        #expect(String(onboarding[restart.lowerBound...].prefix(250)).contains("PhoneSetup.shared.deletedAll()"))
+        // PhoneModel calls it on every Delete All.
+        #expect(Self.source("AmikaPhone/Models/PhoneModel.swift").contains("PhoneOnboarding.shared.deletedAll()"))
+    }
+
+    /// Review S4: with her file kept, the Watch said "Ready" between Delete All and first run's return. It says
+    /// "finish on your iPhone" from Delete All's start until first run is done again.
+    @Test func theWatchIsNotToldReadyAfterDeleteAll() {
+        let setup = Self.source("AmikaPhone/Onboarding/PhoneSetup.swift")
+        #expect(setup.contains("let firstRunDone = PhoneOnboarding.shared.firstRunDone && !(model?.isWipingAll ?? false)"))
+        #expect(Self.source("AmikaPhone/Onboarding/PhoneOnboarding.swift")
+            .contains("var firstRunDone: Bool { flow == nil && !restartPending }"))
+        #expect(Self.source("AmikaPhone/Models/PhoneModel.swift").contains("var isWipingAll: Bool { wipingAll }"))
+        // Her mind ready and kept, first run not done: the Watch's stage is finish-on-phone, not ready.
+        #expect(SetupStage.of(firstRunDone: false, mind: .ready, macPaired: false, readySince: 0) == .finishOnPhone)
+    }
+
+    /// The lead's D-425 follow-up: Home's card is short at accessibility sizes; Settings > Setup has every row.
+    @Test func homesSetupCardIsShortAtAccessibilitySizes() {
+        let views = Self.source("AmikaPhone/Views/SetupViews.swift")
+        #expect(views.contains("let short = onHome && typeSize.isAccessibilitySize"))
+        #expect(views.contains("let rows = short ? status.firstUnfinished.map { [$0] } ?? [] : status.rows"))
+        #expect(views.contains("CardSecondaryButton(title: \"Show all\") { setup.sheet = .all }"))
+        #expect(views.contains("case .all: SetupScreen(model: model)"))
     }
 
     @Test func onlyTheSelectedTabsSetupCardShowsItsSheet() {
