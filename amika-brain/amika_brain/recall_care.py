@@ -523,6 +523,31 @@ def _plain(words: list[str]) -> int | None:
     return total + current
 
 
+def _pieces(run: list[str]) -> list[set[int]]:
+    """A run of number words as the numbers in it: one number when it reads as one; else its longest readable pieces,
+    left to right ("two thousand and nine and nine" is 2009 and 9, not nothing)."""
+    whole = _readings(run)
+    if whole:
+        return [whole]
+    out, i = [], 0
+    while i < len(run):
+        if run[i] == "and":
+            i += 1
+            continue
+        for j in range(len(run), i, -1):
+            piece = run[i:j]
+            while piece and piece[-1] == "and":
+                piece = piece[:-1]
+            values = _readings(piece) if piece else set()
+            if values:
+                out.append(values)
+                i = j
+                break
+        else:
+            i += 1
+    return out
+
+
 def _readings(words: list[str]) -> set[int]:
     """Every value a run of number words can mean: read plainly, and as a year said in two pairs."""
     out = set()
@@ -641,7 +666,7 @@ def _numbers(text: str, alone: bool = False) -> list[set[int]]:
             while run and run[-1] == "and":
                 run.pop()
             if run and (alone or not (len(run) == 1 and run[0] in _NOT_ALONE)):
-                out.append(_readings(run))
+                out += _pieces(run)
             run = []
         last = m.end() if m else last
         if token in _NUMBER_WORD or (token == "and" and run):
@@ -650,7 +675,7 @@ def _numbers(text: str, alone: bool = False) -> list[set[int]]:
         while run and run[-1] == "and":
             run.pop()
         if run and (alone or not (len(run) == 1 and run[0] in _NOT_ALONE)):
-            out.append(_readings(run))
+            out += _pieces(run)
         run = []
     return [r for r in out if r]
 
@@ -763,7 +788,8 @@ class Ground:
                 self.words |= {token, _root(token)}
         self.names = {low for t in texts for m in _CAPITAL_RUN.finditer(straight(t)) for low in [m.group(0).lower()]
                       if low not in _FUNCTION and _root(low) not in _HONEST and low not in _ORDINARY}
-        self.numbers: set[int] = set().union(*_numbers(" ".join(texts), alone=True)) if texts else set()
+        # each text read on its own: a year that ends one message does not run into the number that starts the next
+        self.numbers: set[int] = set().union(*(r for t in texts for r in _numbers(t, alone=True)))
         # the words of what she was shown, not his question: an answer made of them is not made up
         self.shown = {_root(t) for text in texts[1:] for t in _TOKEN.findall(straight(text).lower())} - \
             {_root(t) for t in _TOKEN.findall(straight(texts[0]).lower())} if texts else set()

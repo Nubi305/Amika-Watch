@@ -340,6 +340,25 @@ public enum BrainRecallCare {
         return total + current
     }
 
+    /// A run of number words as the numbers in it: one number when it reads as one; else its longest readable pieces,
+    /// left to right (recall_care._pieces).
+    static func pieces(_ run: [String]) -> [Set<Int>] {
+        let whole = readings(run)
+        if !whole.isEmpty { return [whole] }
+        var out: [Set<Int>] = [], i = 0
+        outer: while i < run.count {
+            if run[i] == "and" { i += 1; continue }
+            for j in stride(from: run.count, to: i, by: -1) {
+                var piece = Array(run[i..<j])
+                while piece.last == "and" { piece.removeLast() }
+                let values = piece.isEmpty ? [] : readings(piece)
+                if !values.isEmpty { out.append(values); i = j; continue outer }
+            }
+            i += 1
+        }
+        return out
+    }
+
     /// Every value a run of number words can mean: read plainly, and as a year said in two pairs.
     static func readings(_ words: [String]) -> Set<Int> {
         var out = Set<Int>()
@@ -432,7 +451,7 @@ public enum BrainRecallCare {
             if !run.isEmpty, let m, !joined, BrainRules.recallRunBreak.search(text.u16(last, m.start())) != nil {
                 while run.last == "and" { run.removeLast() }  // "three — two brothers" is two numbers (6c)
                 if !run.isEmpty && (alone || !(run.count == 1 && BrainRules.recallNotAlone.contains(run[0]))) {
-                    out.append(readings(run))
+                    out += pieces(run)
                 }
                 run = []
             }
@@ -443,7 +462,7 @@ public enum BrainRecallCare {
             }
             while run.last == "and" { run.removeLast() }
             if !run.isEmpty && (alone || !(run.count == 1 && BrainRules.recallNotAlone.contains(run[0]))) {
-                out.append(readings(run))
+                out += pieces(run)
             }
             run = []
         }
@@ -472,7 +491,8 @@ public enum BrainRecallCare {
                 }
             }
             if !texts.isEmpty {
-                numbers = numbersIn(texts.joined(separator: " "))
+                // each text read on its own: a year ending one message does not run into the next one's number
+                numbers = texts.reduce(into: Set<Int>()) { $0.formUnion(Ground.numbersIn($1)) }
                 let mine = Set(BrainRules.recallToken.findall(MemoryRules.straight(texts[0]).pyLower).map(root))
                 shown = Set(texts.dropFirst().flatMap { BrainRules.recallToken.findall(MemoryRules.straight($0).pyLower).map(root) })
                     .subtracting(mine)
