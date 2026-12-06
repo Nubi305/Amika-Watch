@@ -108,9 +108,17 @@ enum HandsNames {
         flat = flat.replacingOccurrences(of: #"^(?:(?:um|uh|ok|okay|so|oh|hmm|well|er|just)\W+)+"#, with: "", options: .regularExpression)
         flat = flat.replacingOccurrences(of: #"\W+(?:please|thanks|thank you)$"#, with: "", options: .regularExpression)
         let noun = kind.rawValue
-        if flat.range(of: #"^(?:both|all|everything|the lot|all of them|both of them|(?:all|both) (?:the |my )?\w+s|cancel (?:them all|both|all of them))$"#,
+        // "both" stays "both": two of what she listed, or she asks again (HandsTimer.cancel, round 18-a).
+        if flat.range(of: #"^(?:cancel )?(?:both|both of them|both (?:the |my )?\w+s)$"#, options: .regularExpression) != nil {
+            return "cancel both my \(noun)s"
+        }
+        if flat.range(of: #"^(?:all|everything|the lot|all of them|all (?:the |my )?\w+s|cancel (?:them all|all of them))$"#,
                       options: .regularExpression) != nil {
             return "cancel all my \(noun)s"
+        }
+        if let r = flat.range(of: #"^(?:the )?(?:first|second|third|fourth|fifth|last)(?: one)?$"#, options: .regularExpression) {
+            let word = String(flat[r]).replacingOccurrences(of: #"^(?:the )|(?: one)$"#, with: "", options: .regularExpression)
+            return "cancel the \(word) \(noun)"
         }
         if let r = flat.range(of: #"^(?:the |that |my )?one (?:at|for|on|from|about|to|called) (.{1,30})$"#, options: .regularExpression) {
             let rest = String(flat[r]).replacingOccurrences(of: #"^(?:the |that |my )?one "#, with: "", options: .regularExpression)

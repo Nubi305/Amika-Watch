@@ -367,12 +367,17 @@ public struct HandsReply: Sendable, Equatable {
     public var ifBookingFails: String?
     /// She asked "Which one should I cancel?" (round 6): his next turn may answer it (HandsSlot.askedWhich).
     public var asksWhich: HandsBooking.Kind?
+    /// The ids of the bookings she listed in that question, in the order she said them: his answer can reach only
+    /// these (round 18-a).
+    public var listed: [String]
 
-    public init(text: String, actions: [Action] = [], ifBookingFails: String? = nil, asksWhich: HandsBooking.Kind? = nil) {
+    public init(text: String, actions: [Action] = [], ifBookingFails: String? = nil, asksWhich: HandsBooking.Kind? = nil,
+                listed: [String] = []) {
         self.text = text
         self.actions = actions
         self.ifBookingFails = ifBookingFails
         self.asksWhich = asksWhich
+        self.listed = listed
     }
 }
 
@@ -391,8 +396,15 @@ extension Hands {
     /// the card) or is not a hands turn. `ledger`: what she booked. `calendar`: EventKit behind AmikaCore's source.
     public static func reply(to text: String, intent: HandsIntent, clock: HandsClock, ledger: HandsLedger,
                              calendar: (any CalendarEventSource)? = nil, screen: any HandsCrisisScreen = PhraseBackstopScreen(),
-                             bridge: StreamCare? = nil, id: String = UUID().uuidString) -> HandsReply? {
+                             bridge: StreamCare? = nil, id: String = UUID().uuidString, among: [String]? = nil) -> HandsReply? {
         guard !HandsVet.flagged(text, screen: screen, bridge: bridge) else { return nil }
+        // His answer to "Which one should I cancel?" (`among`: the ids she listed, from HandsSlot.turn) reaches only
+        // those bookings, in the order she listed them; nothing else he has set (round 18-a).
+        func pending(_ kind: HandsBooking.Kind) -> [HandsBooking] {
+            let all = ledger.pending(kind, now: clock.now)
+            guard let among else { return all }
+            return among.compactMap { id in all.first { $0.id == id } }
+        }
         switch intent {
         case .reminder:
             guard let answer = HandsReminder.answer(text, clock: clock, id: id) else {
@@ -405,7 +417,7 @@ extension Hands {
         case .listReminders:
             return HandsReply(text: HandsTimer.list(ledger.pending(.reminder, now: clock.now), clock: clock))
         case .cancelReminders:
-            return HandsTimer.cancel(text, kind: .reminder, pending: ledger.pending(.reminder, now: clock.now), clock: clock)
+            return HandsTimer.cancel(text, kind: .reminder, pending: pending(.reminder), clock: clock, answering: among != nil)
         case .timer:
             return HandsTimer.timer(text, clock: clock, id: id)
         case .listTimers:
@@ -415,11 +427,11 @@ extension Hands {
             let alarms = ledger.pending(.alarm, now: clock.now)
             return HandsReply(text: alarms.isEmpty ? HandsLine.noAlarms : HandsTimer.list(alarms, clock: clock))
         case .cancelTimer:
-            return HandsTimer.cancel(text, kind: .timer, pending: ledger.pending(.timer, now: clock.now), clock: clock)
+            return HandsTimer.cancel(text, kind: .timer, pending: pending(.timer), clock: clock, answering: among != nil)
         case .alarm:
             return HandsTimer.alarm(text, clock: clock, id: id)
         case .cancelAlarm:
-            return HandsTimer.cancel(text, kind: .alarm, pending: ledger.pending(.alarm, now: clock.now), clock: clock)
+            return HandsTimer.cancel(text, kind: .alarm, pending: pending(.alarm), clock: clock, answering: among != nil)
         case .calendar:
             return HandsCalendar.reply(source: calendar, clock: clock)
         }
