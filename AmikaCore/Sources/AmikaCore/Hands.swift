@@ -100,14 +100,37 @@ public enum Hands {
     /// that lists or reads his things carries at most one word that is not about them (`plainAsk`).
     public static func intent(_ text: String) -> HandsIntent? {
         let found = read(text)
-        // A question is never a cancel order (D-434 rule 4): "should I cancel my alarm?" is talk.
+        // A question, a negation or reported speech is never a cancel order (D-434 rule 4, round 24-b): "should I
+        // cancel my alarm?", "I almost cancelled my alarm" are talk. A yes / no question about what is set ("did I
+        // cancel my alarm?", "is my gym alarm still on?") gets the list, with no question back and no slot.
+        let list: HandsIntent
         switch found {
-        case .cancelTimer, .cancelAlarm, .cancelReminders: return HandsCancelParse.isQuestion(text) ? nil : found
+        case .cancelTimer: list = .listTimers
+        case .cancelAlarm: list = .listAlarms
+        case .cancelReminders: list = .listReminders
         default: return found
+        }
+        switch HandsCancelParse.notAnOrder(text) {
+        case .order: return found
+        case .askedWhatIsSet: return list
+        case .talk: return nil
         }
     }
 
     static func read(_ text: String) -> HandsIntent? {
+        if let found = readWhole(text) { return found }
+        // A name given by "called" or in quotes is no part of the order (round 24-a): "alarm named monday for friday
+        // at 8am" is read without "named monday"; "set an alarm called seven" is an alarm with no time (she asks).
+        guard let l = HandsNames.labelled(text) else { return nil }
+        if let found = readWhole(l.rest), found == .alarm || found == .timer { return found }
+        switch HandsNames.bareKind(l.rest) {
+        case .alarm: return .alarm
+        case .timer: return .timer
+        default: return nil
+        }
+    }
+
+    static func readWhole(_ text: String) -> HandsIntent? {
         // A clock time in words before the noun reads as digits first (round 6): the stop in "my seven a.m. alarm"
         // does not end a clause.
         let straight = MemoryRules.straight(text)
@@ -321,8 +344,11 @@ public struct HandsBooking: Codable, Sendable, Equatable {
     public var text: String
     /// What he called it (round 6): "pasta", "gym". Shown in her line and her list, and cancelled by.
     public var name: String?
+    /// A timer's length as he set it, in seconds (round 24-c: "the 10 minute one"). nil for alarms and reminders.
+    public var lasts: TimeInterval?
 
-    public init(id: String, kind: Kind, fireAt: TimeInterval, text: String, name: String? = nil) {
+    public init(id: String, kind: Kind, fireAt: TimeInterval, text: String, name: String? = nil, lasts: TimeInterval? = nil) {
+        self.lasts = lasts
         self.id = id
         self.kind = kind
         self.fireAt = fireAt
@@ -411,6 +437,11 @@ public enum HandsLine {
     public static let calendarEmpty = "Nothing on your calendar in the next 24 hours."
     /// A calendar title that reads like orders to an AI: the event without its words (HandsCalendar.title).
     public static let calendarWithheld = "an event I won't read out"
+    /// Her context's note on a turn that answered "Which one should I cancel?" with no pick, which her mind answers
+    /// (HandsSlot.notPicked, round 24-c): so she does not say something was cancelled.
+    public static func notPickedNote(_ kind: HandsBooking.Kind) -> String {
+        "she asked him which \(kind.rawValue) to cancel; he has not picked one, and nothing is cancelled"
+    }
 }
 
 extension Hands {
