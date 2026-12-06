@@ -63,6 +63,7 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 
 ## Known bugs
 
+- **Her hands take "Remind me to breathe, I can't" as a reminder** (D-422, held-out set 3, the one talk line of 30 the booking guard takes; phone and Bridge alike): she asks for a time instead of answering him.
 - **Delete All on the iPhone (with the Watch and backups) is new and not run on a device.** It wipes the iPhone,
   tells the Watch twice (message and queued transfer, or at activation), deletes the Bridge's data and backups (D-29),
   and keeps the Bridge address and the Face ID lock. A Quick Idea said before it is dropped, one said during it waits;

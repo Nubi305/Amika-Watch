@@ -268,6 +268,7 @@ private struct BridgeStep: View {
     let onboarding: PhoneOnboarding
     let flow: OnboardingFlow
     @Environment(\.amikaPalette) private var palette
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let colors = palette.colors
@@ -287,6 +288,10 @@ private struct BridgeStep: View {
                 .lineLimit(1...3).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                 .foregroundStyle(colors.text)
                 .frame(minHeight: AmikaSpacing.minTap)
+                // A new field at each text size, as the thread's Reply field (D-266): during the audit's own text-size
+                // change the empty field grew 20 pt and moved every row below it, and 'Test Connection' and 'Skip
+                // Setup' failed contrast though they measured 17.00:1 at rest (lead run 47537418155, dy=20).
+                .id(typeSize)
                 .onChange(of: model.bridgeURL) { _, url in
                     let oneLine = url.filter { !$0.isNewline }
                     if oneLine != url { model.bridgeURL = oneLine }

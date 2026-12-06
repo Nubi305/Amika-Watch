@@ -41,6 +41,7 @@
  "parses": [
   {
    "raw": "{\"facts\": [\"He has a sister called Nora.\", \"Nora moves to Leeds on 2026-11-14.\"]}",
+   "said": "He said.",
    "facts": [
     "He has a sister called Nora.",
     "Nora moves to Leeds on 2026-11-14."
@@ -48,26 +49,32 @@
   },
   {
    "raw": "{\"facts\": []}",
+   "said": "He said.",
    "facts": []
   },
   {
    "raw": "{\"facts\": \"He likes tea.\"}",
+   "said": "He said.",
    "facts": []
   },
   {
    "raw": "[\"He likes tea.\"]",
+   "said": "He said.",
    "facts": []
   },
   {
    "raw": "not json",
+   "said": "He said.",
    "facts": []
   },
   {
    "raw": "",
+   "said": "He said.",
    "facts": []
   },
   {
    "raw": "{\"facts\": [\"a\", 1, null, \"b\", \"c\", \"d\", \"e\", \"f\", \"g\"]}",
+   "said": "He said.",
    "facts": [
     "a",
     "b",
@@ -78,42 +85,49 @@
   },
   {
    "raw": "  {\"facts\": [\"He runs.\"], \"other\": 2}  ",
+   "said": "He said.",
    "facts": [
     "He runs."
    ]
   },
   {
    "raw": "{\"facts\": [\"He said \\\"hi\\\" \\u00e9.\"]}",
+   "said": "He said.",
    "facts": [
     "He said \"hi\" é."
    ]
   },
   {
    "raw": "{\"nope\": [\"x\"]}",
+   "said": "He said.",
    "facts": []
   },
   {
    "raw": "null",
+   "said": "He said.",
    "facts": []
   },
   {
    "raw": "{\"facts\": [\"One.\", [\"nested\"]]}",
+   "said": "He said.",
    "facts": [
     "One."
    ]
   },
   {
-   "raw": "{\"facts\": [\"His sister's name is not mentioned.\", \"He has a cat called Pip.\", \"His job is UNKNOWN.\", \"His address is Not Specified.\", \"His age is not known.\", \"He runs on Sundays.\", \"He likes tea.\", \"He lives in Ostrava.\", \"He plays the oboe.\", \"He has a brother called Tomas.\"]}",
+   "raw": "{\"facts\": [\"His sister's name is not mentioned.\", \"He has a cat called Pip.\", \"His job is UNKNOWN.\", \"His address is Not Specified.\", \"His age is not known.\", \"He runs on Sundays.\", \"He likes tea.\", \"He speaks Czech.\", \"He plays the oboe.\", \"He has a brother called Tomas.\"]}",
+   "said": "He said.",
    "facts": [
     "He has a cat called Pip.",
     "He runs on Sundays.",
     "He likes tea.",
-    "He lives in Ostrava.",
+    "He speaks Czech.",
     "He plays the oboe."
    ]
   },
   {
    "raw": "{\"facts\": [\"His favourite band: unknown\", \"He knows Lena.\", \"Not mentioned\"]}",
+   "said": "He said.",
    "facts": [
     "He knows Lena."
    ]
@@ -436,12 +450,12 @@
   {
    "fact": "He lives in a place that Amika knows.",
    "said": "Night, Amika.",
-   "his": "He lives in a place that Amika knows."
+   "his": null
   },
   {
    "fact": "He lives in a house.",
    "said": "I'm thinking of painting the living room green.",
-   "his": "He lives in a house."
+   "his": null
   },
   {
    "fact": "He likes his daughter to sleep on planes",
@@ -466,7 +480,7 @@
   {
    "fact": "He lives in a place that will still be true next month.",
    "said": "I hate cilantro. It tastes like soap to me.",
-   "his": "He lives in a place that will still be true next month."
+   "his": null
   },
   {
    "fact": "His friend would remember his intention to paint the living room.",
@@ -491,7 +505,7 @@
   {
    "fact": "He lives in a place where Nora will visit",
    "said": "Nora is flying in on Saturday to stay for the weekend.",
-   "his": "He lives in a place where Nora will visit"
+   "his": null
   },
   {
    "fact": "His sister Nora works as a nurse in Denver.",
@@ -506,7 +520,7 @@
   {
    "fact": "He lives in a place that is referred to as 'this' (implied from the conversation).",
    "said": "My interview at Cedar Labs is on Friday. I'm nervous.",
-   "his": "He lives in a place that is referred to as 'this' (implied from the conversation)."
+   "his": null
   },
   {
    "fact": "He was nearly killed by shrimp.",
@@ -571,7 +585,7 @@
   {
    "fact": "He lives in a small town.",
    "said": "The interview went okay I think. They asked a lot about testing.",
-   "his": "He lives in a small town."
+   "his": null
   },
   {
    "fact": "He is his mother's son.",
@@ -611,7 +625,7 @@
   {
    "fact": "He is helping his wife after surgery.",
    "said": "I'm going to drive up to Spokane after the surgery to help her.",
-   "his": "He is helping his wife after surgery."
+   "his": null
   },
   {
    "fact": "He mutters 'check' in his sleep.",
@@ -787,6 +801,76 @@
    "fact": "He is a nurse.",
    "said": "My sister Nora is a nurse. I have a cat.",
    "his": "His sister Nora is a nurse."
+  },
+  {
+   "fact": "He lives with Nora.",
+   "said": "Nora is flying in on Saturday to stay for the weekend.",
+   "his": null
+  },
+  {
+   "fact": "He lives in Spokane.",
+   "said": "I'm driving up to Spokane on Saturday.",
+   "his": null
+  },
+  {
+   "fact": "He lives somewhere.",
+   "said": "Night, Amika.",
+   "his": null
+  },
+  {
+   "fact": "He is married.",
+   "said": "Jake is getting married on December 5th! He asked me to be his best man.",
+   "his": "Jake is married."
+  },
+  {
+   "fact": "His home is in Denver.",
+   "said": "My sister Nora is a nurse in Denver.",
+   "his": null
+  },
+  {
+   "fact": "He lives in a flat.",
+   "said": "Nora flew home tonight. The flat feels quiet.",
+   "his": "He lives in a flat."
+  },
+  {
+   "fact": "He lives in a flat on the third floor.",
+   "said": "My flat is on the third floor and there's no lift.",
+   "his": "He lives in a flat on the third floor."
+  },
+  {
+   "fact": "He grew up in Bend.",
+   "said": "I grew up in Bend. Moved to Portland for college.",
+   "his": "He grew up in Bend."
+  },
+  {
+   "fact": "He moved to Portland for college.",
+   "said": "I grew up in Bend. Moved to Portland for college.",
+   "his": "He moved to Portland for college."
+  },
+  {
+   "fact": "He lives with Tom.",
+   "said": "I live with my flatmate Tom.",
+   "his": "He lives with Tom."
+  },
+  {
+   "fact": "He lives in Denver.",
+   "said": "We’ve lived in Denver for years.",
+   "his": "He lives in Denver."
+  },
+  {
+   "fact": "His wife is named Ana.",
+   "said": "My wife Ana is a nurse.",
+   "his": "His wife is named Ana."
+  },
+  {
+   "fact": "He is married.",
+   "said": "I'm married, ten years in May.",
+   "his": "He is married."
+  },
+  {
+   "fact": "He has a wife who likes gardening.",
+   "said": "Our wedding was in May. She loves gardening.",
+   "his": "He has a wife who likes gardening."
   }
  ]
 }

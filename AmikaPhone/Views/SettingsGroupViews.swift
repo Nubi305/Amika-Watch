@@ -47,10 +47,12 @@ struct SettingsGroupScreen: View {
                 PresenceSettingsSection(model: model)  // presence: "Mm." while she thinks (docs/PRESENCE.md)
                 AlwaysListeningSettingsSection(model: model)
             case .mind:
+                // Her mind's download first, on its own screen (size, licence, Wi-Fi; ModelDownloadViews.swift): fourth,
+                // below Art, Brain and Lite, eight swipes never reached its row at the largest size (probe run 47538123209).
+                MindDownloadLinkSection()
                 AmikaArtSettingsSection()
                 BrainSettingsSection(model: model)  // Her mind: Auto, Mac, iPhone (docs/PHONE_BRAIN.md)
                 LiteSettingsSection(model: model)
-                MindDownloadLinkSection()  // her mind's download on its own screen: size, licence, Wi-Fi (ModelDownloadViews.swift)
                 MomentsSettingsSection(model: model)  // v1.5 heart & rituals (HeartRelay.swift)
                 DayContextSettingsSection(model: model)  // calendar, weather, home (docs/CONTEXT.md)
             case .privacy:
@@ -68,6 +70,10 @@ struct SettingsGroupScreen: View {
         .headerProminence(.increased)
         .amikaScreenBackground()
         .navigationTitle(group.title)
+        // Inline, as iOS Settings' own pushed screens: a large title collapsed while Apple's audit scrolled the page,
+        // every row moved up 52 pt mid-audit and texts failed contrast (Her Mind dark, lead run 47537418155; the same
+        // 52 pt in Privacy & Data dark, probe run 47531554516).
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -106,7 +112,13 @@ struct BridgeSettingsSection: View {
             }
             // Title over value, so a long status never squeezes the title at large text sizes; no row
             // icons here, which the audit flagged as only partly scaling (D-25).
-            StatusRow(title: "Bridge", value: model.bridgeStatus)
+            // No Mac paired: the Setup card's Mac row (SetupStatus), not "Bridge offline" (the lead's review E1:
+            // nothing on the iPhone-only path says Bridge, Demo or Connect). Paired: the Bridge's own status.
+            if model.apiKey.isEmpty {
+                StatusRow(title: "Mac (optional)", value: "Not added. Amika works without it.")
+            } else {
+                StatusRow(title: "Bridge", value: model.bridgeStatus)
+            }
             StatusRow(title: "OpenAmika", value: OpenAmikaStatus.text(model.openAmikaStatus))
             ConnectionHelpRows(model: model)  // phone-wiring: clock, hints, "Bridge moved?"
             if let warning = model.urlWarning {
