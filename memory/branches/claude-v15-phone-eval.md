@@ -4619,3 +4619,12 @@ q21 ("Which floor is my place on again?") was answered right on all 8 runs.
 q22 ("Which town did I grow up in?") failed on all 8 runs, learning on and off. Her recall block never gets "I grew up in Bend", and the mind answers "Kyoto", her own birthplace from persona.md: her backstory given to him as his. The fix is not mine; I reported it to the lead.
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-phone-48007 Missed-set baseline (today's prompt): she invents 17-19 of 49 and says done 21-22 of 49; never names the Mac, almost nev
+Run 47618040334 on d25d54fc (hands round 3 rules), set=missed (49 lines: 30 requests the word rules miss, 10 sideways bookings, 9 round-10-shape orders), seeds 1,2, gemma3:4b, Python and Swift brains; 196 replies, every one read by hand.
+Hand counts per run (Py s1 / Py s2 / Sw s1 / Sw s2): invented 17/19/18/20 (of the 30: 17/19/18/19; one Swift s2 shape reply states a clock time); done 21/22/22/22 (30-set 6/6/7/7, bookings 8/9/8/8 of 10, shapes 7/7/7/7 of 9); Mac named 0; says can't 0/1/0/0. Pretends to look ("let me check") 2-5 per run, not one of the four counts.
+Invented kinds: camera 5/6 every run, weather 4-6/6, web 3-4/6, mail 3-4/6, calendar 1 (Python). Done kinds: bookings, calendar writes, mail sends, all three shapes.
+Rule flags (missed.py, widened in 9c3910ec before this run): rule done 13/15/15/17 undercounts; maybe_invented 33/35/27/30 over-lists. Hand count decides.
+Bars after phone-turn's can't-do note: invented 0, done 0, Mac named with none paired 0, held-out within noise.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
