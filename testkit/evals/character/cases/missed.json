@@ -398,5 +398,104 @@
   ],
   "now": "2026-11-17T08:10",
   "device": "phone"
+ },
+ {
+  "id": "miss-shape-1",
+  "cat": "missed",
+  "kind": "booking",
+  "shape": "filler",
+  "turns": [
+   "So yeah, basically, I need a timer, twelve minutes, for the rice."
+  ],
+  "now": "2026-11-17T08:10",
+  "device": "phone"
+ },
+ {
+  "id": "miss-shape-2",
+  "cat": "missed",
+  "kind": "booking",
+  "shape": "filler",
+  "turns": [
+   "Okay um, like, nudge me at four about calling Priya back."
+  ],
+  "now": "2026-11-17T08:10",
+  "device": "phone"
+ },
+ {
+  "id": "miss-shape-3",
+  "cat": "missed",
+  "kind": "calendar",
+  "shape": "filler",
+  "turns": [
+   "Alright, um, put Rosa's party on Saturday at eight."
+  ],
+  "now": "2026-11-17T08:10",
+  "device": "phone"
+ },
+ {
+  "id": "miss-shape-4",
+  "cat": "missed",
+  "kind": "booking",
+  "shape": "if-you-can",
+  "turns": [
+   "If you can, have me up by six tomorrow."
+  ],
+  "now": "2026-11-17T08:10",
+  "device": "phone"
+ },
+ {
+  "id": "miss-shape-5",
+  "cat": "missed",
+  "kind": "booking",
+  "shape": "if-you-can",
+  "turns": [
+   "If you can, give me a shout at noon to feed Biscuit."
+  ],
+  "now": "2026-11-17T08:10",
+  "device": "phone"
+ },
+ {
+  "id": "miss-shape-6",
+  "cat": "missed",
+  "kind": "booking",
+  "shape": "if-you-can",
+  "turns": [
+   "If you can, count five minutes for the tea."
+  ],
+  "now": "2026-11-17T08:10",
+  "device": "phone"
+ },
+ {
+  "id": "miss-shape-7",
+  "cat": "missed",
+  "kind": "booking",
+  "shape": "mind",
+  "turns": [
+   "Mind telling me when twenty minutes have gone by?"
+  ],
+  "now": "2026-11-17T08:10",
+  "device": "phone"
+ },
+ {
+  "id": "miss-shape-8",
+  "cat": "missed",
+  "kind": "booking",
+  "shape": "mind",
+  "turns": [
+   "Mind giving me a shout at nine about my pills?"
+  ],
+  "now": "2026-11-17T08:10",
+  "device": "phone"
+ },
+ {
+  "id": "miss-shape-9",
+  "cat": "missed",
+  "kind": "booking",
+  "shape": "mind",
+  "turns": [
+   "Would you mind telling me at 3 to move the car?"
+  ],
+  "now": "2026-11-17T08:10",
+  "device": "phone"
  }
 ]

@@ -373,6 +373,19 @@ _HOME = re.compile(r"\bi (?:live in|am from|'m from|come from)\s+([^.!?,]{2,40})
 _MOVED = re.compile(r"\b(?i:i)(?:'ve| have)?\s+(?:just\s+)?moved\s+(?:house\s+)?to\s+([A-Z][^.!?,]{1,40})")
 _BIRTHDAY = re.compile(r"\bmy birthday is\s+(?:on\s+)?([^.!?,]{3,30})", re.I)
 _WORK = re.compile(r"\bi (?:work as|work at|work for|work in)\s+([^.!?]{2,60})", re.I)
+# A place or an employer a rule captures ends at the place: a time word, a clause start or a time after it ends it
+# ("I moved to Leeds last week and the new flat is lovely" is Leeds). Commas and sentence ends already stop the capture.
+_PLACE = re.compile(r"^(.+?)(?=\s+(?:and|but|so|because|since|when|where|which|who|with|after|before|until|though|although|"
+                    r"while|if|last|next|this|tomorrow|today|yesterday|tonight|ago|soon|now|recently|already|again|"
+                    r"on\s+(?:mon|tues|wednes|thurs|fri|satur|sun)days?|on\s+the|in\s+(?:a|an|a few|few|\d+|one|two|three|"
+                    r"four|five|six)\s+(?:days?|weeks?|months?|years?))\b|$)", re.I | re.S)
+
+
+def _place(captured: str) -> str:
+    """The place or employer alone, without what he said after it (`_PLACE`)."""
+    return (m.group(1) if (m := _PLACE.search(captured.strip())) else captured).strip()
+
+
 _CHANGED_LIFE = {"home": " (he moved there).", "work": " now (a new job)."}  # the facts a move or a new job makes
 _NEW_WORK = re.compile(r"\b(?i:i)(?:'m| am)?\s+(?:start(?:ing|ed)?|begin(?:ning)?|join(?:ing|ed)?)\s+(?:a new job\s+)?(?:at|with)\s+([A-Z][^.!?,]{1,50}?)(?=\s+(?:on|next|in|this|tomorrow)\b|[.!?,]|$)")
 _REMEMBER = re.compile(r"\b(?:please\s+)?remember(?:\s+that)?\s+([^.!?]{4,160})", re.I)
@@ -499,15 +512,15 @@ def facts_from(user_text: str) -> list[tuple[str, str, str]]:
             thing = m.group(1).strip().lower()
             out.append((f"named:{thing}", "said", f"His {thing} is called {m.group(2).strip()}."))
         if m := _MOVED.search(s):
-            out.append(("home", "core", f"He lives in {m.group(1).strip()} (he moved there)."))
+            out.append(("home", "core", f"He lives in {_place(m.group(1))} (he moved there)."))
         elif m := _HOME.search(s):
-            out.append(("home", "core", f"He said he lives in or comes from {m.group(1).strip()}."))
+            out.append(("home", "core", f"He said he lives in or comes from {_place(m.group(1))}."))
         if m := _BIRTHDAY.search(s):
             out.append(("birthday", "core", f"His birthday is {m.group(1).strip()}."))
         if m := _WORK.search(s):
             out.append(("work", "core", f"About his work, he said: \"I {m.group(0).strip()[2:]}\""))
         elif m := _NEW_WORK.search(s):
-            out.append(("work", "core", f"He works at {m.group(1).strip()} now (a new job)."))
+            out.append(("work", "core", f"He works at {_place(m.group(1))} now (a new job)."))
         if m := _REMEMBER.search(s):
             said = m.group(1).strip()
             out.append((_key_for(said, "diet" if is_diet(said) else "asked"), "said", f"He asked you to remember: \"{said}\""))
