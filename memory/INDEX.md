@@ -8,6 +8,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-phone-48005 Other-person filter on memory-long: results, what it leaves, and the proposed own-words check for home and spouse (finding, phone, 2026-12-06)
+- F-phone-48004 Other-person filter (about_him) on memory-long run 47594943555: other-person 2/2 swift, 2/1 python; all five bars met (finding, phone, 2026-12-06)
+- F-phone-48003 Held-out baseline on the fixed clock harness (run 47591315479): swift 0.689/0.683, python 0.685/0.675; the leak moved on (finding, phone, 2026-12-06)
+- F-phone-48002 Learn call: starting a fact with the other person's name did not stop other people's facts being filed as his (run 47579 (finding, phone, 2026-12-06)
 - F-install-1601 The apps have no asset catalog and no app icon: TestFlight's first upload would be refused (finding, install, 2026-12-06)
 - F-install-1600 WatchBridge 0.1.8 takes no file on its command line and has no URL scheme; its release files are pinned by our own downl (finding, install, 2026-12-06)
 - F-install-05 Installer round 2 and the default bundle prefix checked on CI: pin run 47601668457 and IPA run 47601673607 on 4ec81a40 (finding, install, 2026-12-06)
@@ -15,14 +19,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-ci-113 A test's wait must end on the event and be bounded at 600 s: CI runners leave a task unscheduled for over a minute (finding, ci, 2026-12-06)
 - F-ci-112 The eval harness ran her memory on the real clock: brain_turns.json fell behind at midnight UTC and held-out memory case (finding, ci, 2026-12-06)
 - F-ci-111 Element-less audit issues: probe 47582191431 shows a crossing text is not sufficient, and necessary is unshown (finding, ci, 2026-12-06)
+- F-build-108 Bridge test_hung_voice_on_a_spoken_turn missed its 2.0 s bound once (2.16 s) in a full gate; 5 of 5 alone and the suite (finding, build, 2026-12-06)
 - F-build-107 pyLower at 21 sites cost recall about a fifth; a fast path took most of it back; the debug speed tripwire now takes the (finding, build, 2026-12-06)
 - D-421 Hands.intent reads who does the verb: talk that mentions an alarm, a timer or a meeting goes to her brain (decision, 2026-12-06)
 - D-420 Easy install round 1 answers: Mail and late permissions leave first run; 30-day build retention; an app icon is needed; (decision, 2026-12-06)
-- D-419 F-parity-03's 545 memory differences: fix final sigma, OverflowError dates and NFC/NFD cache keys; accept the Unicode 16 (decision, 2026-12-06)
-- F-voice-15 Intel run 47489307714: her model server at niceness 10 did not keep a dropped read off his ears (6.34 s vs 0.54 s); roun (finding, voice, 2026-12-05)
-- F-voice-14 Intel run 47483169948: reading a provisional turn in 16-token pieces missed the drop bars and slowed every new-round Tal (finding, voice, 2026-12-05)
-- F-voice-13 Listen-ahead pause set: ears start 0.544 s after his last word (was 1.836 s), 0 early; the Watch's own 1.5 s end cuts 25 (finding, voice, 2026-12-05)
-- F-voice-12 Pause-set judge, local Linux with base.en: listen-ahead numbers (finding, voice, 2026-12-05)
 
 ## Every entry
 
@@ -516,7 +516,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 117 findings
+- `findings/build.md`: 118 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -634,6 +634,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-106 IPA builds for the first install on the user's iPhone and Watch: four green runs on 2026-12-05, newest 47581774171 on 2f
   - F-build-107 pyLower at 21 sites cost recall about a fifth; a fast path took most of it back; the debug speed tripwire now takes the
   - F-build-80406 Adding a requirement to a protocol (MindEngine) needs a clean AmikaCore build: incremental swift test crashes other modu
+  - F-build-108 Bridge test_hung_voice_on_a_spoken_turn missed its 2.0 s bound once (2.16 s) in a full gate; 5 of 5 alone and the suite
 - `findings/character.md`: 79 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -1014,7 +1015,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-parity-1402 Parity left after PyPattern: 55 rule vectors, 545 memory cases, and their causes
   - F-parity-1403 CrisisBackstop.swift now agrees with backstop.py on non-ASCII input (closes F-parity-1401)
   - F-parity-1404 Parity left after PyPattern: 55 rule vectors, 545 memory cases, and their causes
-- `findings/phone.md`: 36 findings
+- `findings/phone.md`: 40 findings
   - F-phone-01 No iPhone GPU in the background: a Watch-woken app can't run Metal
   - F-phone-02 The character eval drives only the Python brain; a Swift port needs an adapter
   - F-phone-03 CI can't run MLX or Foundation Models; llama.cpp is CPU-only in the simulator
@@ -1051,6 +1052,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-phone-48000 reuse across turns on vs off: every bar inside reuse-off's seed spread; first token 0.44x
   - F-phone-48001 Learn-call junk filter and the F-phone-35 prompt sentence: memory-long learn-on runs 47564293092 and 47566193152
   - F-phone-37 Learn call files another person's fact as his: swift 13 a seed, python 9 and 9 (memory-long 47527457310, hand-read)
+  - F-phone-48002 Learn call: starting a fact with the other person's name did not stop other people's facts being filed as his (run 47579
+  - F-phone-48003 Held-out baseline on the fixed clock harness (run 47591315479): swift 0.689/0.683, python 0.685/0.675; the leak moved on
+  - F-phone-48004 Other-person filter (about_him) on memory-long run 47594943555: other-person 2/2 swift, 2/1 python; all five bars met
+  - F-phone-48005 Other-person filter on memory-long: results, what it leaves, and the proposed own-words check for home and spouse
 - `findings/phone-hands.md`: 2 findings
   - F-phone-hands-01 reminders.py adds 'in N minutes' on the wall clock and reads 'next Friday at 7' as today's 7pm
   - F-phone-hands-02 On the phone with the Mac away, harm to others in a reminder is not flagged until crisis-reach's screen plugs into Hands
