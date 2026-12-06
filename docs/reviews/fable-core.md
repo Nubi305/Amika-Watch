@@ -1092,3 +1092,72 @@ the app. Read the first 8 bytes and the size first, refuse above a bound. A file
 - Anything on a device or simulator: the pickers, the security-scoped URL, cold / warm / mid-turn opens, the Inbox copy.
 - The CryptoKit path (the Python vector test would pin it when run on Apple); swift-crypto 5.1.2 itself.
 - PBKDF2's time on the phone; a kill at each import step; a 2 GB file (60 MB was tried).
+
+## Round 16: parity-guard cc219285 (apostrophe marks at one entry, and its round 15 rules)
+
+Verdict: HOLDS. No blocker. Tests run on that tree: 237 pass in `FableRound|ForgetThat|TakeBack|PlaceEnds|Round15|Memory|Brain`.
+My line makers and lists: `docs/reviews/tests-on-parity-guard/round16/`.
+
+### 1. Offsets: holds, Swift = Python on every line
+
+978 made-up lines: 39 sentences x the ten marks and ', each plain and with one decoration (emoji before or after, a
+ZWJ family, flags, CRLF, a decomposed é before, a combining mark after, a leading ZWJ, an astral letter), plus marks
+glued to an emoji, to a combining mark and to a ZWJ, a mark first, last and doubled, and lines of 10,000 characters
+and more. Eleven outputs per line (`facts_from`, `people_from`, `stems`, `chunks_from`, `stated_name`, `is_diet`,
+`thread_of`, the forget rule, `unsaid`, `event_day`, lengths): 0 differences between memory.py and MemoryRules.
+`straight()` changed no length in code points or UTF-16 units on any line. No fact was filed with a wrong span: for
+each of the 39 sentences the eleven mark spellings give the same result once the echoed mark is set aside.
+
+By reading: Python slices by code point and every mark is one code point; Swift straightens by scalar
+(`MemoryRules.swift:523`) and slices the original as an NSString by UTF-16 range (`PyRegex.Match.group`), and every
+mark is one unit. Neither goes through `Character`, so a combining mark after the mark changes nothing.
+
+### 2. Stored keys: no loss, no break of "Forget that"; duplicates possible (low, no migration needed)
+
+`_key_for` hashes the stems, and the stems of a curly contraction changed ("don’t" was `don` + `t`, now `don't`).
+Of 28 common contractions, 18 change the `life:` / `learned:` key of a sentence that holds them (I’ve, don’t, can’t,
+won’t, isn’t, we’re, didn’t, o’clock ...). The claim "keys changed 1" is true of its corpus, which has few curly
+lines; the iPhone types the curly one every time. Effect on a memory filed before the change: the same sentence said
+again, or the same fact inferred again, is filed a second time under the new key. "Forget that", take-back and
+corrections read the key from the row, so they still find the old rows (by reading; not run on an old store).
+Also new: "I can’t eat gluten." and "I don’t like mushrooms." typed curly are diet facts now; before, they were not.
+
+### 3. Names, backticks, primes: the marks create and destroy nothing
+
+21 sentences, each with ' ’ ` ′: the same facts, people, name, thread, diet and forget result for all four, the mark
+echoed as typed. `git status` in backticks, 5′ 10″ and 30′ file nothing. Older than this commit, the same with ':
+
+- A name with an inner apostrophe is cut as a person: "My boss O'Neil is strict." files `O'` as his boss; D'Angelo
+  gives `D'`, Ta'Shawn gives `Ta'` (3 of 3). As his own name it is whole ("My name is O'Neil.").
+- A person's key keeps the mark typed, so `O'` and `O’` would be two people.
+- Quoted speech is his: "My sister said ‘I live in Oslo’ yesterday." files his home as `Oslo’`; "I type `I live in
+  Oslo` in the box." files `Oslo` in the box.`
+
+### 4. Forget and correct with marks
+
+The forget rule gives the same answer for every mark ("Forget that, it’s wrong." yes; "Don’t forget that." no).
+"that’s wrong, it’s O’Neil." files nothing, with any mark. Not run: a store-level "Forget that" on a thread typed curly.
+
+### 5. Round 15's own rules (4ad05ade): the talk is gone; some true facts go with it
+
+56 lines, old (8d311b82) against new, Swift = Python on all 56.
+
+| Class | Count | Lines |
+| --- | --- | --- |
+| Talk no longer filed (meant) | 10 | the future, money, mud, every name, time to time, Plan B, Square One, "call me later", "I live in hope.", Nowhere |
+| Clause after "and" now ends the place (better) | 2 | "Leeds and Bradford is next door", "Dover and Nora helped" |
+| Home lost: place typed in lower case | 4 | "i live in leeds", "I live in leeds.", "I'm from new york.", "my name is tobin and i live in leeds" (name kept) |
+| Home lost: a lower-case word leads the place | 5 | "north London", "central Bristol with my mum", "the north of England", "a small town near Leeds", "a village called Thorpe" |
+| Home lost: a real place on the not-a-place list | 3 | "Easter Island", "March", "Christmas Common" |
+| Name lost | 3 | "My name is Mary Jane Watson." (three words), "I'm called Tobin by everyone.", "My name is tobin vale." |
+| Job lost | 1 | "I'm starting with Deloitte on Monday." ("with" no longer read) |
+| Still talk filed | 1 | "Call me maybe." files `His name is Maybe.` |
+
+16 true facts lost of 56 lines, against 10 false ones stopped. The rule file says few and sure is the aim, so this
+is the lead's trade to accept or not; lower-case typing is the common one (4 + 3 of the 16).
+
+### Not checked
+
+- The learn call's straightening (`about_him.py`, `MemoryLearnAboutHim.swift`) and `BrainWords` beyond the suites.
+- The 53,462-string corpus, the eval replay and the judge were not re-run.
+- An old store with curly keys opened by the new code.
