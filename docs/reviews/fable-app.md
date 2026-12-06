@@ -2118,3 +2118,107 @@ them are 6c's gain and one is 31-a.
 
 **31-d (bug, reproduced; all three trees).** Near-form names and wrong everyday words stay: on the turn 0 of 6 and 1
 of 10 in 6c; by the rule 2 of 6 and 3 of 10.
+
+## Round 32: the turn door (phone-turn a39f7ffb), attacked before it lands
+
+Read: `AmikaCore/Sources/AmikaCore/TurnDoor.swift`, `TurnDoorTests.swift`, the door parts of
+`AmikaPhone/Models/PhoneModel.swift` at a39f7ffb (commits 9b597030, d2e028a8, 0c7dd355, a39f7ffb). a58c0a78 (Watch turns
+report) was not on origin at either fetch: not read. Nothing else on the branch was reviewed. Line numbers are
+PhoneModel.swift at a39f7ffb unless a file is named.
+
+How each case was checked:
+- **Run on Linux, the real type** (`tests-on-lead/fable_round32_turn_door_probe.swift.txt`, suite `ProbeDoor`,
+  env `R32OUT`): `TurnDoor.Screened.of` over 12 cells (screen: not finished / ran, nothing / ran, card / ran, medical
+  only; backstop: none / card / medical only), `of(line:)`, `TurnDoor.reply` over 20,000 scripted Chats, `kind` for
+  every path. Results at the end of this round.
+- **Run on Linux, a model of the code** (`tests-on-lead/fable_round32_turn_door_model.swift.txt`): the door's wait,
+  `phoneTurns` and the Watch turn's re-queue, the same statements in the same order on the main actor. It is not the
+  app's code: it shows an order of events is possible, not that the iPhone does it.
+- **Read only**: everything else (PhoneModel does not build here). Not measured on an iPhone.
+
+### Findings
+
+**32-1 (bug, lifecycle; model: 25 of 40 runs).** `PhoneModel.swift:1235` and `:1750`: a Watch turn's end starts the
+queued Sends with `Task { await phoneTurns(...) }` and `phoneTurnActive` is set only inside that Task. A door caller
+waiting at `:1340` whose 100 ms sleep ended during the Watch turn's closing work runs first, sees both flags down and
+takes the turn; the Task then runs `phoneTurns` inside it. Failure: two turns at once. The second to reach the stream
+stops the first as a talk-over (`:1570-1573`), so the door turn's reply is cut or the Send gets the busy line; and
+`phoneTurns`' `defer` (`:1397`) drops `phoneTurnActive` while the door turn still runs, so a third caller enters. If
+that is another door caller it overwrites `door` (`:1343`): the first caller's kind falls to `fallback`, and a screen
+of its own not yet told is never told to it. The door's own hand-over (`:1349-1351`) sets the flag before its Task and
+has no such gap. Send had the same window before the door; the door polls, so it meets it whenever it waits behind a
+Watch turn with a Send queued.
+
+**32-2 (crisis; read only).** `:1388-1389` with `AmikaCore/Sources/AmikaCore/CrisisScreen.swift:207-210`: when the
+screen's file is missing, not the pinned bytes or failed to load, the turn's "screen" is the phrase screen alone; its
+nil comes back through `TurnVerdicts.verdict` and `screenFirst` wraps it as `.some(nil)`, which is `clear`. The door's
+own doc says nil is for a screen that "did not finish in time (or could not run)". Failure: on a phone whose screen
+did not load, every typed turn with no listed phrase reports `clear`, and a care hold reads it as "the screen ran".
+The same for other words on an older turn (`TurnVerdicts.swift:56-62`: the phrase backstop reads them alone). Not
+checked: how often the shipped build is in those states.
+
+**32-3 (bug, main thread; model: 4,005 passes of the loop in 129 ms).** `:1340`: `try? await Task.sleep` returns at
+once in a cancelled task. Failure: a caller the system cancels while it waits (an App Intent past its time is the
+case) turns the wait into a hot loop on the main thread, about 31,000 passes a second in the model, until the turn
+ahead ends; then the cancelled caller's turn still runs, and every `try? await Task.sleep` inside it is skipped too
+(`:1406`; the talk-over wait `:1572` gives up at once, so the busy line). This is beside the lead's "no bound", not
+the same defect.
+
+**32-4 (bug, lifecycle; read only).** `:1340`: the door waits on `phoneTurnActive || streaming.isBusy`, and a Watch
+turn has both down until its first streamed event (while it is heard, screened, at the hands, or answered by Lite,
+which does not stream) (`:543-553`, `:608`). Failure: a door turn (an intent, a notification Reply) starts beside the
+Watch turn; whichever reaches the stream second stops the other (`:1570`), so the Watch's reply is cut by an intent,
+or the door turn gets the busy line. "A door turn behind a Watch turn" holds only once the Watch turn streams.
+
+**32-5 (crisis, order; read only).** (c) holds for what the door returns (`:1345` awaits the screen's report before
+the line is read). It does not hold for a spoken turn: its report is made in `phoneTurn`'s `defer` (`:1413-1417`),
+after her reply was said. For a typed turn nothing orders `screened` before her voice or her Chat line: the report is
+its own Task (`:1387`), and when the screen is cold both it and the turn wait on the same verdict. By timing it comes
+first; no statement makes it so. Not measured.
+
+**32-6 (crisis; read only).** A typed turn whose screen passes 2 s is told `unknown` once; the late verdict then puts
+the card on her line (the reply's care step, `:1643-1651`) with no second report. Until phone-turn adds unknown →
+flagged, a caller that holds on `flagged` must also read the returned line's `care`.
+
+**32-7 (bug; read only).** (f) `:1741` marks the kind from `route.path` alone. A `.her` reply cut by a Stop, one that
+failed after its first words (the stream throws at `:1663` with something sent), and one her session did not keep
+(`herEnding.kept == nil`) are all `kept`. Failure: a caller says "Got it." on half a reply. The Mac's path is
+stricter (`:1275`, `:1280`: only a finished, non-fallback reply). Nit: `TurnDoor.kind(.mac)` is `kept`
+(`TurnDoor.swift:57`); unreachable today (`:1596`), and the test leaves it out.
+
+**32-8 (bug; read only).** The door takes any text and pcm: neither (`:1557`: `heard` is "", her mind is asked an
+empty message, reported `unknown`); blank text (no `ChatQueue.clean`: an empty line of his in Chat); both (`:1411`
+screens the text, `:1446-1449` sends the pcm to the Mac: the screen reads other words than the Mac hears).
+
+**32-9 (nit; read only).** Two callers waiting at `:1340` are answered in the order their sleeps end, not the order
+they came: a Reply and an intent sent in that order can land in Chat reversed.
+
+**32-10 (count; read only).** Sources that report a screen at a39f7ffb: talk, typed, intent, reply (through
+`phoneTurn`). `watch`: 0 (a58c0a78 pending). `wake`: 0: `answerWakeOnPhone` (`:1153-1170`) does not go through the
+door and its lines carry no turn id.
+
+**32-11 (nit).** `TurnDoorTests.theAppHasOneDoorAndFilesTheHandsLine` pins source strings. None of (a), (c), (e) has
+a test that runs: taking `if door?.id == id` out of `screened` or `doorMark` fails nothing.
+
+### What held
+
+- (a) by reading: a typed turn reports once on every path (her mind, Lite, the Mac, the hands, an error line, the
+  busy line, a turn dropped because her memory was replaced, a Stop, Delete All mid-turn): the report is
+  `screenFirst`'s one Task, bounded at 2 s, awaited at `:1345`. A spoken turn reports once in the `defer`.
+- (b) on the type: see the matrix below. On the app: 32-2.
+- (d): every line the door's paths add carries the turn's id (`:678`, `:1279`, `:1484`, `:1740`); ids are fresh
+  UUIDs; Delete All gives nil.
+- (e): the wait's check and set are one main-actor step (no await between `:1340` and `:1341`); a Send during a door
+  turn queues and runs after it (`:1287`, `:1350-1352`); no path leaves `phoneTurnActive` up (nothing throws).
+- (f): error, busy, Keep-memory and Lite-unavailable lines are unmarked, so `fallback`.
+
+### Linux results
+
+- `Screened.of(screen:backstop:)`, 12 cells: clear on a screen that did not finish 0; a card not flagged 0; flagged
+  with no card 0. A medical-only notice with no card reads `clear` when the screen ran, `unknown` when it did not.
+- `Screened.of(line:)`: clear 0 of 2 card-less lines; a card is flagged.
+- `TurnDoor.reply`: 89,729 asks over 20,000 scripted Chats (2,046 emptied): another turn's line 0, a line with no
+  turn id 0, a line of his 0, not the turn's last 0, missed 0.
+- `kind`: mac=kept, hands=hands, mac_away_line=mac_away, mac_away_with_her=mac_away, her=kept, lite=kept.
+- Model: a door turn and a queued Send inside each other 25 of 40 (the Watch turn's closing work 0 to 195 ms); a
+  cancelled caller 4,005 passes of the wait in 129 ms (a waiting loop makes about 3).

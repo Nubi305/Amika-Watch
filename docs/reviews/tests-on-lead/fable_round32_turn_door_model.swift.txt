@@ -1,0 +1,73 @@
+// Round 32: a model of the turn door's wait (PhoneModel.turn, lines 1340-1351 at a39f7ffb) and of the Watch turn's
+// re-queue (line 1235 / 1750). Not the app's code: the same statements in the same order, on the main actor.
+import Foundation
+
+@MainActor final class Model {
+    var phoneTurnActive = false
+    var busy = false            // streaming.isBusy
+    var queue: [String] = []
+    var running = 0, maxRunning = 0, log: [String] = []
+
+    func phoneTurn(_ name: String) async {
+        while busy { try? await Task.sleep(for: .milliseconds(100)) }
+        running += 1; maxRunning = max(maxRunning, running)
+        log.append("begin \(name) (running \(running))")
+        try? await Task.sleep(for: .milliseconds(30))   // heard(), the verdict, the hands: awaits before the stream
+        busy = true
+        try? await Task.sleep(for: .milliseconds(200))  // her reply streams
+        busy = false
+        running -= 1
+        log.append("end \(name)")
+    }
+    func phoneTurns() async {
+        phoneTurnActive = true
+        defer { phoneTurnActive = false }
+        while !queue.isEmpty { await phoneTurn(queue.removeFirst()) }
+    }
+    func door(_ name: String) async -> Int {
+        var spins = 0
+        while phoneTurnActive || busy { spins += 1; if spins > 2_000_000 { return spins }; try? await Task.sleep(for: .milliseconds(100)) }
+        phoneTurnActive = true
+        await phoneTurn(name)
+        phoneTurnActive = false
+        return spins
+    }
+    /// A Watch turn: streams, then its `defer` starts the queued Sends in a Task (the flag is set inside the Task).
+    func watchTurn(lastSyncMs: UInt32) async {
+        busy = true
+        try? await Task.sleep(for: .milliseconds(250))
+        busy = false
+        defer { if !phoneTurnActive, queue.count > 0 { Task { await phoneTurns() } } }
+        usleep(lastSyncMs * 1000)  // the turn's closing synchronous work on the main thread
+    }
+}
+
+@main struct Main {
+    static func main() async {
+        // Case 1: a door turn waiting behind a Watch turn, a Send queued meanwhile. 40 runs, the closing work 0-195 ms.
+        var both = 0
+        for i in 0..<40 {
+            let m = await Model()
+            await MainActor.run { m.queue = ["send"] }
+            async let w: Void = m.watchTurn(lastSyncMs: UInt32(i * 5))
+            try? await Task.sleep(for: .milliseconds(20))
+            async let d = m.door("door")
+            _ = await (w, d)
+            try? await Task.sleep(for: .milliseconds(600))
+            if await m.maxRunning > 1 { both += 1 }
+        }
+        print("case 1: door turn and queued Send inside each other: \(both) of 40")
+        // Case 2: the caller's task is cancelled while the door waits behind a running turn.
+        let m = await Model()
+        let holder = Task { @MainActor in
+            m.phoneTurnActive = true; m.queue = ["typed"]; await m.phoneTurns() }
+        try? await Task.sleep(for: .milliseconds(50))
+        let caller = Task { await m.door("intent") }
+        try? await Task.sleep(for: .milliseconds(50))
+        caller.cancel()
+        let t0 = Date()
+        let spins = await caller.value
+        _ = await holder.value
+        print("case 2: cancelled caller: \(spins) passes of the wait loop in \(Int(Date().timeIntervalSince(t0) * 1000)) ms (a waiting loop makes about 3)")
+    }
+}
