@@ -124,9 +124,9 @@ final class EasySetupUITests: XCTestCase {
 
     /// One slow drag held before release (so it doesn't fling), moving the content by `shift` (> 0: down), at most 300.
     private func drag(_ app: XCUIApplication, by shift: CGFloat) {
-        let step = max(-300, min(300, shift))
-        let x = app.windows.firstMatch.frame.maxX - 12
-        let y0 = app.windows.firstMatch.frame.midY - step / 2
+        let step: CGFloat = max(-300, min(300, shift))
+        let x: CGFloat = app.windows.firstMatch.frame.maxX - 12
+        let y0: CGFloat = app.windows.firstMatch.frame.midY - step / 2
         let origin = app.coordinate(withNormalizedOffset: .zero)
         origin.withOffset(CGVector(dx: x, dy: y0)).press(
             forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: x, dy: y0 + step)),
