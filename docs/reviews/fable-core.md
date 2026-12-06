@@ -876,3 +876,28 @@ same way.
 
 Not checked: a compile of the app or the Watch; whether the Bridge's stream is ended at Delete All by something
 else; the Watch on a device; `MacNeed` in 1ba73b9.
+
+### Round 13, re-check at phone-turn 100d715 (e78b3a5, ffc4b75, f51b292, ec512da read as a set)
+
+Run at 100d715 on Linux, filter `FableRound|CrisisScreen|WatchReplyFence|LateChunk|TurnVerdict|Seam|DeleteAll`: 150
+tests pass. Compile run 47619971079 on 100d715 was still in progress when I read; the app and Watch are judged by
+reading only.
+
+- **13-1 holds by reading; the Compile run decides it.** `wipeThisPhone` now calls `streaming.stopForDeleteAll()`,
+  which exists (`StreamingRelay.swift`), before any await: it marks the running turn, closes its event stream (the
+  Bridge's too), stops her voice, drops what was kept for a resend, and clears the typed queue. A run in flight keeps
+  nothing after it (`wipedSerial`).
+- **13-2 holds by reading.** Every `talkReply` and `lookReply` passes `WatchReplyFence.allows` in
+  `PhoneConnectivityManager.send` and `sendOrQueue`; I found no `sendMessage` or `transferUserInfo` of a reply
+  outside them. `relay()` and `finishStreamedTurn` stop for a turn from before Delete All, so Chat gets nothing
+  either. A turn is known from the Watch's request, from `connectivity.began`, or from its first reply. Left by
+  design: a turn the fence never saw before Delete All whose first reply comes after it counts as new; I found no
+  sender that fits, and the fence forgets ids past its cap.
+- **Item 3 (Delete All waiting on a model load) holds.** `CrisisScreen` keeps its state under a second lock held
+  only to read or set it; `forget()` and `status` no longer wait for a load or a screening; a screening that Delete
+  All overtakes (before it got the lock, or while it ran) keeps nothing. `CrisisScreenForgetTests` (a 20 s fake load)
+  and my three `FableRound12Tests` pass.
+- **e78b3a5 (the screen's time into the pocket day)**: app wiring, numbers only, no words; read, nothing found.
+
+Not checked: the Compile's outcome; anything on a device or simulator; the other commits in 94973fd..100d715 (the
+can't-do note, MacNeed B2, the merges).
