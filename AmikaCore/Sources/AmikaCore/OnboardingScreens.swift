@@ -135,11 +135,11 @@ public enum OnboardingText {
     public static let crisisCountrySkipped = "Skip, and she shows the United States' numbers until you choose."
 
     /// The country the screen suggests: the device's region when the helpline table has it, "Another country" (the
-    /// international list) for a region it doesn't, the United States when there is no region. Read on the device,
-    /// passed in; never saved until Continue.
+    /// international list) for a region it doesn't or for no region at all (the lead: one country's numbers shown to a
+    /// person somewhere else is the worse mistake). Read on the device, passed in; never saved until Continue.
     public static func crisisCountrySuggestion(region: String?) -> String {
         let code = CrisisCountry.sanitized(region ?? "")
-        guard !code.isEmpty else { return CrisisCountry.defaultCode }
+        guard !code.isEmpty else { return HelplineTable.internationalCode }
         return HelplineTable.entries.contains { $0.code == code } ? code : HelplineTable.internationalCode
     }
 

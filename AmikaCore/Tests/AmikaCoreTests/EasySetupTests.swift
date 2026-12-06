@@ -1103,10 +1103,11 @@ struct CrisisCountryStepTests {
 
     @Test func theSuggestionFollowsTheRegion() {
         #expect(OnboardingText.crisisCountrySuggestion(region: "GB") == "GB")
+        #expect(OnboardingText.crisisCountrySuggestion(region: "US") == "US")
         #expect(OnboardingText.crisisCountrySuggestion(region: "uk") == "GB")
         #expect(OnboardingText.crisisCountrySuggestion(region: "AQ") == HelplineTable.internationalCode)  // not in the table
-        #expect(OnboardingText.crisisCountrySuggestion(region: nil) == CrisisCountry.defaultCode)
-        #expect(OnboardingText.crisisCountrySuggestion(region: "001") == CrisisCountry.defaultCode)  // not a country
+        #expect(OnboardingText.crisisCountrySuggestion(region: nil) == HelplineTable.internationalCode)  // unknown: never one country's numbers
+        #expect(OnboardingText.crisisCountrySuggestion(region: "001") == HelplineTable.internationalCode)  // not a country
     }
 
     @Test func aFlowSavedBeforeTheStepStillDecodesAndGoesOn() throws {

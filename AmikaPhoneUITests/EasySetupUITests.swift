@@ -46,7 +46,11 @@ final class EasySetupUITests: XCTestCase {
     /// and in run 47635913604 only the other checks moved it. steadyAudit reads every frame before and after, scrolls
     /// back and audits again when the content moved, and fails what is left by name (AUDIT-STEADY lines); no rule is
     /// widened, and a named contrast failure prints its measured ratio beside it (AUDIT-MEASURED, D-416).
-    private func audit(_ app: XCUIApplication, _ screen: String, contrast: Bool = true) throws {
+    /// `measuredOn56`: where Apple's contrast audit has not completed at the largest size (the lead's call): a contrast
+    /// pass that ends in -56 is replaced by the pixel measure of these elements (measureInstead), which fails the test
+    /// under 4.5:1; a contrast pass that completes is used as it is, and the other pass always runs.
+    private func audit(_ app: XCUIApplication, _ screen: String, contrast: Bool = true,
+                       measuredOn56: (why: String, elements: () -> [XCUIElement])? = nil) throws {
         let passes: [(String, XCUIAccessibilityAuditType)] = [("contrast", .contrast), ("other", XCUIAccessibilityAuditType.all.subtracting(.contrast))]
         for (pass, types) in passes where contrast || pass != "contrast" {
             // Up to two retries when the audit itself runs out of time: "Audit failed to complete in time" (code -56)
@@ -62,6 +66,12 @@ final class EasySetupUITests: XCTestCase {
                 do {
                     try AuditRules.steadyAudit(app, for: types, prefix: "AUDIT-EASYSETUP", screen: "\(screen)-\(pass)",
                                                tabBar: AuditRules.tabBarFrame(app), in: self, evidence: evidence)
+                    break
+                } catch let error as NSError where error.domain == "com.apple.xcode.xctest.accessibilityAudit" && error.code == -56
+                            && pass == "contrast" && measuredOn56 != nil {
+                    let seconds: Int = Int(Date().timeIntervalSince(started).rounded())
+                    print("AUDIT-EASYSETUP-RETRY [\(screen)-\(pass)] -56 after \(seconds) s: measured instead")
+                    measureInstead(app, screen, measuredOn56!.elements(), why: measuredOn56!.why)
                     break
                 } catch let error as NSError where error.domain == "com.apple.xcode.xctest.accessibilityAudit" && error.code == -56 && attempt < 2 {
                     attempt += 1
@@ -361,12 +371,9 @@ final class EasySetupUITests: XCTestCase {
             let last = group.to < anchors.count ? anchors[group.to] : end
             place(app, group.lead, last, screen, upToLastsTop: group.to < anchors.count)
             shot(app, screen)
-            if let why = measuredContrast {
-                measureInstead(app, screen, inZone(app), why: why)
-                try audit(app, screen, contrast: false)
-            } else {
-                try audit(app, screen)
-            }
+            var measured: (why: String, elements: () -> [XCUIElement])? = nil
+            if let why = measuredContrast { measured = (why: why, elements: { self.inZone(app) }) }
+            try audit(app, screen, measuredOn56: measured)
             print("AUDIT-EASYSETUP-PLACE [\(screen)] after the audit: first \(anchors[group.from].frame), tab bar \(AuditRules.tabBarFrame(app))")
         }
     }
@@ -722,22 +729,19 @@ final class EasySetupUITests: XCTestCase {
         if notice.exists {
             place(app, notice, notice, "\(tag)-home-notice")
             shot(app, "\(tag)-home-notice")
-            if largest {
-                // The lead's call after probes 47680948323 and 47686809951: at the largest size Apple's contrast audit
-                // never completes on this notice (-56 "Audit failed to complete in time", 7 of 7 tries over 3 runs,
-                // 22 to 27 s each, 0 failures each time, the screen still). A tool that does not finish, not a finding
-                // waived: the notice's title and OK are measured from this screen's own pixels here (ContrastMeter,
-                // 4.5:1, as AuditRules does for element-less issues) and from their tokens in AmikaCore's
-                // SetupReadyNoticeContrastTests; every other audit check still runs on it, and the contrast audit still
-                // runs on it at the default size.
-                measureInstead(app, "\(tag)-home-notice",
-                               [app.staticTexts.matching(identifier: "mindReadyNoticeHome").firstMatch,
-                                app.buttons.matching(identifier: "mindReadyNoticeHome").firstMatch],
-                               why: "-56, 7 of 7; measured below and in SetupReadyNoticeContrastTests")
-                try audit(app, "\(tag)-home-notice", contrast: false)
-            } else {
-                try audit(app, "\(tag)-home-notice")
+            let noticeTexts: () -> [XCUIElement] = {
+                [app.staticTexts.matching(identifier: "mindReadyNoticeHome").firstMatch,
+                 app.buttons.matching(identifier: "mindReadyNoticeHome").firstMatch]
             }
+            // At the largest size Apple's contrast audit did not complete on this notice (-56, 7 of 7 tries over probes
+            // 47680948323 and 47686809951, 0 failures each time): the lead's call is the pixel measure in its place,
+            // only when the pass ends in -56, held to 4.5:1, with its tokens in SetupReadyNoticeContrastTests.
+            var noticeMeasured: (why: String, elements: () -> [XCUIElement])? = nil
+            if largest {
+                noticeMeasured = (why: "-56 on 7 of 7 tries before; measured below and in SetupReadyNoticeContrastTests",
+                                  elements: noticeTexts)
+            }
+            try audit(app, "\(tag)-home-notice", measuredOn56: noticeMeasured)
             // The id is on OK itself at accessibility sizes (one line) and on the whole banner otherwise.
             let ok: XCUIElement = notice.elementType == .button ? notice
                 : (notice.buttons["OK"].firstMatch.exists ? notice.buttons["OK"].firstMatch : app.buttons["OK"].firstMatch)
@@ -753,7 +757,7 @@ final class EasySetupUITests: XCTestCase {
         // At the largest size Apple's contrast audit did not complete on the card either (probe 47693731443, light:
         // -56 three times, 0 failures each time): measured instead, and in AmikaCore's SetupCardContrastTests.
         try auditInGroups(app, anchors, through: hide, "\(tag)-home-setup",
-                          measuredContrast: largest ? "-56, 3 of 3 in probe 47693731443; measured below and in SetupCardContrastTests" : nil)
+                          measuredContrast: largest ? "-56 on 3 of 3 tries in probe 47693731443; measured below and in SetupCardContrastTests" : nil)
 
         SettingsNav.root(in: app)
         let row = app.buttons["settingsSetup"].firstMatch
