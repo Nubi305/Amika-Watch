@@ -111,7 +111,7 @@ final class PhoneHerMind {
         self.store = store
         // What waited for her learn call before a suspension or a relaunch is in her memory folder (item 15).
         let learner = BrainLearner(mind: MindGovernorLearnMind(mind.governor), store: store,
-                                   file: LearnQueueFile(folder: PhoneMemoryFiles.folder()))
+                                   file: LearnQueueFile(folder: PhoneMemoryFiles.folder()), learnsHisWords: true)
         self.learner = learner
         watchForeground()
         // Made for a Watch turn in the background: it waits for the foreground.
@@ -119,7 +119,10 @@ final class PhoneHerMind {
         Task { if inFront { await learner.resume() } else { await learner.pause() } }
         // A prompt over her context is asked again with less history (review fable-app item 13), not dropped.
         let fitting = BrainFittingModel(model, prefixCount: persona.prefixMessages)
-        turn = BrainOnIPhone.turn(persona: persona, store: store, model: fitting, screen: PhoneCrisisScreen.shared) {
+        // Round 10: his words are learned from by her learner once the turn's verdict is final (a flagged turn
+        // teaches her nothing, also when the flag came after her keep).
+        turn = BrainOnIPhone.turn(persona: persona, store: store, model: fitting, screen: PhoneCrisisScreen.shared,
+                                  learnsAtKeep: false) {
             BrainClock.at(Date(), timeZone: .current)
         }
         Self.log.info("her mind: ready")
@@ -153,8 +156,16 @@ final class PhoneHerMind {
         await learner?.turnEnded(kept, verdict: verdict)
     }
 
+    /// Round 10: the Watch's Stop came after her turn ended here; her session cut it to `kept` (nil: forgotten). Her
+    /// learn call gets only that (BrainLearner.heardCut).
+    func heardCut(_ turnId: String, kept: BrainKeptTurn?) async {
+        await learner?.heardCut(turnId, kept: kept)
+    }
+
     /// Delete All: her memory of him goes (the store closed, then its files), and her turn with its history. Her mind
-    /// (the model) stays loaded: it holds nothing of his; her prefix state goes with PhoneMindFiles.deleteAll.
+    /// (the model) stays loaded. Its weights hold nothing of his, but its state does: her persona carries his name and
+    /// city, and the KV cache her last prompt. That goes with PhoneMindFiles.deleteAll, which PhoneModel's Delete All
+    /// calls: the prefix files, and every mind alive forgets its prompt (phone-mind's MindGovernor.forget, review P-2).
     func wipe() {
         turn = nil
         let learner = learner
@@ -175,6 +186,7 @@ final class PhoneHerMind {
     func prepareIfReady() {}
     func heard() async {}
     func replied(_ kept: BrainKeptTurn?, verdict: CareNotice?) async {}
+    func heardCut(_ turnId: String, kept: BrainKeptTurn?) async {}
     func wipe() { PhoneMemoryFiles.deleteAll() }
 }
 #endif

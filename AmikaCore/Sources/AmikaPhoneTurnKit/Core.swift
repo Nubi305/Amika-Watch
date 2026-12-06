@@ -202,7 +202,8 @@ public final class CoreTurn: EvalTurn {
                                                                      zone: TimeZone(identifier: "UTC")!))
                 toLearn.removeFirst()
                 raws.append(.string(raw))
-                kept += try memory.store.learnInferred(MemoryLearnCall.parse(raw).map { .string($0) }, at: next.at, said: next.user)
+                kept += try memory.store.learnInferred(MemoryLearnCall.his(MemoryLearnCall.parse(raw), said: next.user).map { .string($0) },
+                                                          at: next.at, said: next.user)
             } catch {
                 toLearn.removeAll()
                 failed = "\(error)"

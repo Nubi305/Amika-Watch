@@ -13,6 +13,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import os
 import shutil
 import socket
 import sys
@@ -142,6 +143,28 @@ def load_variant(name: str, work: Path) -> Variant:
 
 
 # ------------------------------------------------------------------------------------------------ her mind, watched
+class _LearnHeard:
+    """Her Ollama client as it is; a learn call's answer (JSON mode) is also kept, whole, in `into`."""
+
+    def __init__(self, ollama, into: list) -> None:
+        self._ollama, self._into = ollama, into
+
+    def __getattr__(self, name: str):
+        return getattr(self._ollama, name)
+
+    def chat(self, body: dict, *args, **kwargs) -> Iterator[str]:
+        if body.get("format") != "json":
+            yield from self._ollama.chat(body, *args, **kwargs)
+            return
+        got: list[str] = []
+        try:
+            for delta in self._ollama.chat(body, *args, **kwargs):
+                got.append(delta)
+                yield delta
+        finally:
+            self._into.append("".join(got))
+
+
 def make_mind(ollama, model: str, persona, variant: Variant, num_ctx: int):
     from amika_brain.ollama import OllamaMind
 
@@ -154,6 +177,10 @@ def make_mind(ollama, model: str, persona, variant: Variant, num_ctx: int):
         def __init__(self) -> None:
             super().__init__(ollama, model, persona, num_ctx=num_ctx, clock=lambda: self.clock_now)
             self.record: dict = {}
+            # each learn call's answer as the model wrote it, before her parse and filter: memory_long's LEARN RAW
+            # line, as the swift brain reports its own (an eval line only; the app and the Bridge log no such thing)
+            self.learn_raw: list[str] = []
+            self.ollama = _LearnHeard(self.ollama, self.learn_raw)
             for key, value in variant.mind.items():
                 if not hasattr(self, key):
                     raise ValueError(f"variant {variant.name}: her mind has no {key!r}")
@@ -232,6 +259,14 @@ def free_port() -> int:
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         return s.getsockname()[1]
+
+
+def in_utc() -> None:
+    """The eval reads its case times, which carry no zone ("2026-11-18T19:40"), as UTC, and her Python memory writes and
+    reads days in UTC too, as the Swift brain does (AmikaPhoneTurnKit: UTC): so both brains, and every machine, see the same
+    days. Each entry point calls it first; a pipe brain started after it inherits the zone."""
+    os.environ["TZ"] = "UTC"
+    time.tzset()
 
 
 def seed_memory(store, case: dict, now: datetime) -> None:

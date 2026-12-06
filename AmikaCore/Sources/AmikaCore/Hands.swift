@@ -62,7 +62,16 @@ public enum Hands {
         // A question about it: "what's on my calendar", "do I have any meetings", "when is my next appointment".
         #"\b(what(?:'s| is| do i have| have i got)? (?:on|in|for) (?:my|the|today|tomorrow)|what(?:'s| is| are) my (?:next |first )?(?:calendar|agenda|schedule|plans|meetings?|appointments?|events?|day)|what do i have|do i have (?:any|a|an|anything|something|meetings?|appointments?|plans)|have i got (?:any|a|an|anything)|any (?:more )?(?:meetings?|appointments?|events?|plans)|anything on|(?:my|the) next (?:meeting|appointment|event)|when(?:'s| is| are) my|where(?:'s| is) my (?:next )?(?:meeting|appointment|event)|check my (?:calendar|schedule|agenda)|read me my|tell me my|how (?:does|do|is) my (?:day|calendar|schedule|agenda|afternoon|morning|evening|week)|am i (?:free|busy)|is there (?:a|an|anything))"#,
         // His day asked about with no calendar word.
-        #"\b(am i (?:free|busy)|how(?:'s| does| is) my (?:day|afternoon|morning|evening|week|tomorrow) look(?:ing)?)\b"#,
+        #"\b(am i (?:free|busy)|how(?:'s| does| is) my (?:day|afternoon|morning|evening|week|weekend|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday) look(?:ing)?)\b"#
+            // "What do I have on Friday", "what's on tonight", "what have I got today", "do I have anything tomorrow
+            // morning": a question that opens the clause and names a day or a time (plainAsk keeps "what's on my
+            // heart today is my dad" talk).
+            + #"|^\W*(?:what (?:do i have|have i got|am i doing)|what(?:'s|s| is) (?:on|happening)|(?:do i have|have i got|is there) anything)\b"#
+            + #"(?=.*\b(?:today|tonight|tomorrow|morning|afternoon|evening|week|weekend|monday|tuesday|wednesday|thursday|friday|saturday|sunday|at \d|\d\s*(?:am|pm)))"#
+            // "How many meetings do I have today", "what time is my first meeting".
+            + #"|\bhow many (?:meetings|appointments|events|calls)\b|\bwhat time(?:'s| is| are) my\b"#,
+        // A figure of speech: the timer or the alarm of his life, his heart, their fights; set aside.
+        #"\b(?:timers?|alarms?|alarm clocks?|clocks?|calendars?|schedules?)\s+(?:on|in|of|for)\s+(?:my|our|his|her|their|the)\s+(?:life|lives|heart|head|soul|mind|body|marriage|fights?|arguments?|relationship|feelings|grief|pain)\b|\b(?:alarm(?: clock)?|timer)s?\s+(?:aside|down|away)\b"#,
     ]
     static let cancel = HandsPattern(patterns[0])
     static let question = HandsPattern(patterns[1])
@@ -73,6 +82,7 @@ public enum Hands {
     static let calendarWrite = HandsPattern(patterns[6])
     static let calendarRead = HandsPattern(patterns[7])
     static let dayAsked = HandsPattern(patterns[8])
+    static let figure = HandsPattern(patterns[9])
 
     static var allPatternsCompile: Bool {
         (patterns + talkPatterns + HandsReminder.patterns + HandsTimer.patterns).allSatisfy(HandsPattern.compiles)
@@ -91,7 +101,7 @@ public enum Hands {
     public static func intent(_ text: String) -> HandsIntent? {
         let flat = text.replacingOccurrences(of: "\u{2019}", with: "'")
         let asked = clauses(flat).filter { opensAsRequest.matches($0) }
-        if asked.contains(where: { HandsReminder.asks($0) && !notReminded.matches($0) }) { return .reminder }
+        if HandsReminder.asks(flat) { return .reminder }
         for clause in asked {
             if let found = clauseIntent(clause) { return found }
         }
@@ -99,6 +109,7 @@ public enum Hands {
     }
 
     static func clauseIntent(_ flat: String) -> HandsIntent? {
+        if figure.matches(flat) { return nil }
         let cancels = cancel.matches(flat)
         let plain = plainAsk(flat)
         if reminderWord.matches(flat) {
@@ -107,7 +118,7 @@ public enum Hands {
         }
         if timerWord.matches(flat) {
             if cancels { return .cancelTimer }
-            if HandsTimer.asksAbout(flat) && plain { return .listTimers }
+            if (HandsTimer.asksAbout(flat) || (question.matches(flat) && !HandsTimer.asksForTimer(flat))) && plain { return .listTimers }
             if HandsTimer.asksForTimer(flat) { return .timer }
         }
         if alarmWord.matches(flat) {
@@ -123,7 +134,7 @@ public enum Hands {
 
     static let talkPatterns: [String] = [
         // Where a clause ends: , ; ! ? a full stop, a dash, or "and / then / so / but" (speech to text drops commas).
-        #"[,;!?]+|\.(?=\s|$)|\s[-\x{2013}\x{2014}]+\s|\s+(?:and then|and|then|so|but)\s+"#,
+        #"[,;!?]+|\.(?=\s|$)|\s[-–—]+\s|\s+(?:and then|and|then|so|but)\s+"#,
         // How an order or a question to her opens, after "hey / ok / so / please / Amika": a verb for her hands, a
         // question word, "can you", "I need you to", "I'd like a timer". "I/we" + the verb, "my ...", "the ..." do not.
         #"^\W*(?:(?:hey|hi|ok|okay|so|and|then|also|just|amika|um|uh|oh|well|now|alright|right)\b\W*)*"#
@@ -133,7 +144,7 @@ public enum Hands {
             + #"|i (?:need|want|would like) (?:you|a|an|to set|to be reminded)|i'd like (?:you|a|an|to set|to be reminded)"#
             + #"|i (?:don't|do not) need (?:the|my|that|this|those|these|any))\b"#,
         // "Don't remind me of him" orders nothing booked.
-        #"\b(?:don't|do not|never|stop) remind(?:ing)? me\b"#,
+        #"\b(?:don't|do not|never|stop) remind(?:ing)? me\b|\bremind me (?:why|how|who)\b"#,
         #"[a-z0-9']+"#,
     ]
     static let clauseEnd = HandsPattern(talkPatterns[0])
@@ -164,7 +175,7 @@ public enum Hands {
         many long remaining calendar calendars agenda schedule schedules meeting meetings appointment appointments event \
         events plan plans call calls free busy look looking looks time times check read tell show list give let know \
         please can could would will you amika hey ok okay so just reminder reminders timer timers alarm alarms set running \
-        up anywhere be need to go going o'clock am pm noon midday midnight half quarter past monday tuesday wednesday \
+        up anywhere be to go going o'clock am pm noon midday midnight half quarter past monday tuesday wednesday \
         thursday friday saturday sunday january february march april may june july august september october november \
         december one two three four five six seven eight nine ten eleven twelve fifteen twenty thirty forty
         """).split(whereSeparator: { $0 == " " || $0 == "\n" }).map(String.init))

@@ -126,7 +126,23 @@ def test_facts():
     assert ddr.facts(ddr.parse(report(script__t2__metal="-")))["metal_turns"] == "9/10, 1 unknown"
     g = ddr.facts(ddr.parse(report(pocket__screen__timed="20", pocket__screen__p95_ms="22.1", pocket__screen__max_ms="23.0",
                                    pocket__screen__late="1")))
-    assert g["screen_on_talks"] == "p95 22.1 ms, max 23.0 ms, late 1 of 20"
+    assert g["screen_on_talks"] == "p95 22 ms, max 23 ms, late 1 of 20 (after the 2 s wait)"
+    assert ddr.facts(ddr.parse(report()))["screen_on_talks"] == "not measured"
+
+
+def test_the_screen_sits_next_to_first_sound():
+    """The user's report: the crisis screen's p95 and its late verdicts beside each first-sound number."""
+    detail = {b.id: b.detail for b in ddr.bars(ddr.parse(report(
+        pocket__screen__timed="20", pocket__screen__p95_ms="22.1", pocket__screen__max_ms="2300", pocket__screen__late="1",
+        **{f"script__t{i}__screen_ms": "2100.0" if i == 3 else "18.0" for i in range(1, 11)})))}
+    assert detail["B7-unlocked"].endswith("crisis screen on Talks: p95 22 ms, max 2300 ms, late 1 of 20 (after the 2 s wait)")
+    assert detail["B7-locked"].endswith("late 1 of 20 (after the 2 s wait)")
+    assert "crisis screen: p95 " in detail["B7-run"] and detail["B7-run"].endswith("late 1 of 10 (over the 2 s wait)")
+    # No Talks timed, no scripted screen times: said, not guessed.
+    none = {b.id: b.detail for b in ddr.bars(ddr.parse(report(pocket__screen__timed=None, **{
+        f"script__t{i}__screen_ms": None for i in range(1, 11)})))}
+    assert none["B7-unlocked"].endswith("crisis screen on Talks: not measured")
+    assert none["B7-run"].endswith("crisis screen: not measured")
 
 
 def ab(side: bool, **overrides):
