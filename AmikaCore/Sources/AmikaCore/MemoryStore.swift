@@ -351,9 +351,15 @@ public final class MemoryStore: @unchecked Sendable {
             // words made that key (the fact, the thread, then the history from the oldest); every moving key goes to a
             // key of its own first, so a key one row leaves is free for another (round 17-1, 17-3, 17-4, 17-5).
             var moves: [(String, String)] = []
-            let keys = Set(try read("SELECT key FROM facts UNION SELECT key FROM threads").compactMap { $0[0].text }).sorted {
-                Array($0.unicodeScalars.map(\.value)).lexicographicallyPrecedes($1.unicodeScalars.map(\.value))
+            // keys as their code points, as Python's str and SQLite's text compare them: a String would hold "é" and
+            // "e" + combining acute as one key (review 17b-1)
+            var keys: [String] = []
+            var seenKeys: Set<[UInt32]> = []
+            for row in try read("SELECT key FROM facts UNION SELECT key FROM threads ORDER BY key") {
+                guard let key = row[0].text, seenKeys.insert(key.unicodeScalars.map(\.value)).inserted else { continue }
+                keys.append(key)
             }
+            keys.sort { $0.unicodeScalars.map(\.value).lexicographicallyPrecedes($1.unicodeScalars.map(\.value)) }
             for key in keys {
                 let texts = try read("SELECT text FROM facts WHERE key = ? ORDER BY id", [.text(key)])
                     + read("SELECT text FROM threads WHERE key = ? ORDER BY id", [.text(key)])
@@ -363,7 +369,7 @@ public final class MemoryStore: @unchecked Sendable {
                     new = try read("SELECT text FROM fact_history WHERE key = ? ORDER BY at, id", [.text(key)])
                         .lazy.compactMap { $0[0].text }.compactMap { MemoryRules.keyNow(key, $0) }.first
                 }
-                if let new, new != key { moves.append((key, new)) }
+                if let new, !new.unicodeScalars.elementsEqual(key.unicodeScalars) { moves.append((key, new)) }
             }
             for (i, (old, _)) in moves.enumerated() {
                 for table in ["facts", "fact_history", "threads"] {
