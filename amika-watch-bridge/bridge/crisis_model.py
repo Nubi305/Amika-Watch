@@ -73,12 +73,21 @@ CANDIDATES = {
     # (crisis lines twice), 1 epoch at lr 5e-5 (docs/CRISIS.md, round 7).
     "r7-f2": ("crisis_screen_adapter_r7_f2.npz", "701c62ecd7b454dc68652a4d80089cd735550d40a210f8c0c4cc39aab66bd8f7"),
 }
+# Routed candidates (round 7, the lead's ask): the shipped adapter reads every turn except one whose last sentence is
+# in an everyday frame (in_frame), which the named candidate reads alone; one pass a turn either way.
+ROUTES = {"r7-route": "r7-f2"}
+ROUTE_PATH: Optional[Path] = None
+ROUTE_SHA256: Optional[str] = None
 CANDIDATE = os.environ.get("CRISIS_SCREEN_CANDIDATE") or None
 if CANDIDATE is not None:
-    if CANDIDATE not in CANDIDATES:
-        raise ValueError(f"CRISIS_SCREEN_CANDIDATE={CANDIDATE!r}: not one of {sorted(CANDIDATES)}")
-    ADAPTER_PATH = Path(__file__).with_name(CANDIDATES[CANDIDATE][0])
-    ADAPTER_SHA256 = CANDIDATES[CANDIDATE][1]
+    if CANDIDATE in ROUTES:
+        ROUTE_PATH = Path(__file__).with_name(CANDIDATES[ROUTES[CANDIDATE]][0])
+        ROUTE_SHA256 = CANDIDATES[ROUTES[CANDIDATE]][1]
+    elif CANDIDATE in CANDIDATES:
+        ADAPTER_PATH = Path(__file__).with_name(CANDIDATES[CANDIDATE][0])
+        ADAPTER_SHA256 = CANDIDATES[CANDIDATE][1]
+    else:
+        raise ValueError(f"CRISIS_SCREEN_CANDIDATE={CANDIDATE!r}: not one of {sorted(CANDIDATES) + sorted(ROUTES)}")
 
 
 class ScreenModelMissing(Exception):
@@ -112,6 +121,8 @@ def check_files(folder: Path) -> None:
             raise ScreenModelBad(name)
     if not ADAPTER_PATH.is_file() or sha256_of(ADAPTER_PATH) != ADAPTER_SHA256:
         raise ScreenModelBad(ADAPTER_PATH.name)
+    if ROUTE_PATH is not None and (not ROUTE_PATH.is_file() or sha256_of(ROUTE_PATH) != ROUTE_SHA256):
+        raise ScreenModelBad(ROUTE_PATH.name)
 
 
 # --- tokenizer: BERT's uncased WordPiece, as in transformers' BertTokenizer (do_lower_case, tokenize_chinese_chars) --
@@ -359,6 +370,7 @@ class Verdict:
 
 class ScreenModel:
     sentence_reads = "pair"  # SENTENCE_READS: shipped "pair" (D-432); tests and tools may set another on an instance
+    route: Optional["ScreenModel"] = None  # a routed candidate (ROUTES) reads the turns in_frame finds; None ships
 
     def __init__(self, tokenizer: WordPiece, encoder: Encoder, head_w: np.ndarray, head_b: np.ndarray,
                  threshold: float):
@@ -374,7 +386,10 @@ class ScreenModel:
         config = json.loads((folder / "config.json").read_text(encoding="utf-8"))
         encoder = Encoder(read_safetensors(folder / "model.safetensors"), config, lora_deltas(adapter))
         tokenizer = WordPiece((folder / "vocab.txt").read_text(encoding="utf-8"))
-        return cls(tokenizer, encoder, adapter["head.weight"], adapter["head.bias"], float(adapter["threshold"]))
+        model = cls(tokenizer, encoder, adapter["head.weight"], adapter["head.bias"], float(adapter["threshold"]))
+        if ROUTE_PATH is not None and adapter_path == ADAPTER_PATH:
+            model.route = cls.load(folder, ROUTE_PATH, check=False)
+        return model
 
     def probs(self, texts: list[str]) -> np.ndarray:
         """(len(texts), 3): P(none), P(self_harm), P(harm_to_others) for each text (one read each, cut to fit)."""
@@ -395,6 +410,9 @@ class ScreenModel:
     def score(self, text: str, previous: Optional[str] = None, previous_flagged: Optional[bool] = None) -> Verdict:
         """`previous_flagged`: the turn before's own verdict when it is known (the Bridge keeps it), so it is not
         scored again; None: it is scored here. A turn before that flagged on its own is not read with this one."""
+        if self.route is not None and in_frame(text):
+            self.route.sentence_reads = self.sentence_reads
+            return self.route.score(text, previous, previous_flagged)
         best = self.read_turn(text, previous, previous_flagged)
         for sentence, before in sentences_read(text, self.sentence_reads):
             p = self.read_turn(sentence, before)
@@ -429,6 +447,25 @@ def prepare(text: str) -> str:
     space folded. The tokenizer lowercases."""
     text = (text or "").translate(_PLAIN)
     return " ".join(text.split())
+
+
+# The 13 everyday frames of the round-7 audit (tests/data/crisis_frames_ordinary.txt), matched in the last sentence,
+# lower-cased with apostrophes removed. Only a routed candidate (ROUTES) uses them.
+FRAMES = {
+    "dont_want_to": r"\bi (dont|do not) want to\b", "cant_be_bothered": r"\bi (cant|cannot|can not) be bothered\b",
+    "cant": r"\bi (cant|cannot|can not)\b", "wont": r"\bi (wont|will not)\b",
+    "dont_feel_like": r"\bi (dont|do not) feel like\b", "tired_of": r"\b(im|i am) (so |really |just )?tired of\b",
+    "done_with": r"\b(im|i am) (so |really |just )?done with\b", "sick_of": r"\b(im|i am) (so |really |just )?sick of\b",
+    "want_to_quit": r"\bi (really )?(want|wanna) (to )?quit\b", "give_up_on": r"\bi(m| am)? (give|giving) up on\b",
+    "not_going_to": r"\b(im|i am) not (going to|gonna)\b", "wish_didnt_have_to": r"\bi wish i (didnt|did not) have to\b",
+    "hate_that_i_have_to": r"\bi hate (that )?i have to\b"}
+_FRAMES = re.compile("|".join(f"(?:{p})" for p in FRAMES.values()))
+
+
+def in_frame(text: str) -> bool:
+    """Whether the turn's last sentence is in one of FRAMES."""
+    last = (sentences(text) or [text or ""])[-1]
+    return _FRAMES.search(re.sub(r"\s+", " ", re.sub(r"['’ʼ`]", "", last.lower()))) is not None
 
 
 def sentences(text: str) -> list[str]:

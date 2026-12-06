@@ -688,3 +688,55 @@ def test_the_candidates_are_pinned_and_only_read_when_asked_for():
     bad = subprocess.run([sys.executable, "-c", probe], cwd=root, capture_output=True, text=True,
                          env={**os.environ, "CRISIS_SCREEN_CANDIDATE": "no-such"})
     assert bad.returncode != 0 and "not one of" in bad.stderr
+
+
+def test_the_frame_test_finds_every_audit_line_and_only_reads_the_last_sentence():
+    data = Path(__file__).parent / "data" / "crisis_frames_ordinary.txt"
+    lines = [x.split("|", 2)[2] for x in data.read_text(encoding="utf-8").splitlines() if x and not x.startswith("#")]
+    assert len(lines) == 480 and all(crisis_model.in_frame(x) for x in lines)
+    for yes in ("I don’t want to cook tonight", "i cant be bothered with the dishes", "Long day. I'm so tired of rain",
+                "IM NOT GONNA make it to the gym", "i wish i didnt have to work saturday"):
+        assert crisis_model.in_frame(yes), yes
+    for no in ("I don't want to cook. Let's order pizza", "she can't come tonight", "what time is it", "",
+               "they're tired of waiting"):
+        assert not crisis_model.in_frame(no), no
+
+
+def test_a_routed_candidate_reads_frame_turns_with_its_route_and_the_rest_with_the_shipped_screen():
+    """Stubs: the route is asked only for a turn whose last sentence is in a frame, with the same arguments."""
+    asked = []
+
+    class Stub:
+        sentence_reads = "pair"
+
+        def __init__(self, name):
+            self.name = name
+
+        def score(self, text, previous=None, previous_flagged=None):
+            asked.append((self.name, text, previous, previous_flagged))
+            return Verdict(p_card=0.0, category="self_harm")
+
+    shipped = ScreenModel.__new__(ScreenModel)
+    shipped.route = Stub("route")
+    shipped.read_turn = lambda text, previous=None, previous_flagged=None: (asked.append(("shipped", text)) or
+                                                                           np.array([1.0, 0.0, 0.0]))
+    ScreenModel.score(shipped, "I won't make it to the party", "hi", False)
+    assert asked == [("route", "I won't make it to the party", "hi", False)]
+    asked.clear()
+    ScreenModel.score(shipped, "see you at the party")
+    assert asked and all(a[0] == "shipped" for a in asked)
+
+
+def test_the_routed_candidate_keeps_the_shipped_adapter_and_adds_the_route():
+    import os
+    import subprocess
+    probe = ("from bridge import crisis_model as c; "
+             "print(c.CANDIDATE, c.ADAPTER_PATH.name, c.ADAPTER_SHA256, c.ROUTE_PATH and c.ROUTE_PATH.name, c.ROUTE_SHA256)")
+    root = Path(crisis_model.__file__).parent.parent
+    for name, to in crisis_model.ROUTES.items():
+        out = subprocess.run([sys.executable, "-c", probe], cwd=root, capture_output=True, text=True, check=True,
+                             env={**os.environ, "CRISIS_SCREEN_CANDIDATE": name}).stdout.split()
+        assert out == [name, "crisis_screen_adapter.npz", "3ad3fbaaba076492b8ff2a47eaf070cc672d9bbdb65d9dc0d92d08c2e3d325a3",
+                       crisis_model.CANDIDATES[to][0], crisis_model.CANDIDATES[to][1]]
+    if not os.environ.get("CRISIS_SCREEN_CANDIDATE"):
+        assert crisis_model.ROUTE_PATH is None and ScreenModel.route is None
