@@ -86,13 +86,38 @@ final class PhoneHerMind {
     private init() {}
 
     var ready: Bool { turn != nil }
-    /// Her open memory, for Keep her memory's export and import (KeepMemoryViews.swift): one connection, not two.
+    /// Her open memory, for Keep her memory's export (KeepMemoryViews.swift): one connection, not two.
     var openStore: MemoryStore? { store }
+    @ObservationIgnored private var lettingGo = false
+
+    /// Keep her memory's import (PhoneMemoryKeeper.replace): her memory is let go before it is replaced, so nothing
+    /// she holds in RAM (her name for him, her history, recall's caches, her learn queue) outlives it. Her turn in
+    /// flight finishes first, on the memory that was there (finish, not stop: the import then replaces what it kept);
+    /// a turn that comes after finds her memory closed and is not hers to answer (BrainPhoneTurn.memoryClosed, as at
+    /// Delete All); what waits for her learn call is dropped (learned into the imported memory it would mix the two).
+    /// Lite answers until `takeBack`.
+    func letGo() async {
+        lettingGo = true
+        let old = turn
+        turn = nil
+        await old?.settled()
+        let learner = learner
+        self.learner = nil
+        await learner?.wipe()
+        store?.close()
+        store = nil
+    }
+
+    /// After the import, or when it failed: her turn, her learner and her memory made again from the rows now there.
+    func takeBack() {
+        lettingGo = false
+        prepareIfReady()
+    }
 
     /// Makes her mind if her model file is there and checked and it is not made yet. Cheap when it is: called before
     /// each turn and when the download ends.
     func prepareIfReady() {
-        guard turn == nil, let file = MindDownload.shared.file, let sha = MindDownload.shared.mind?.files.first?.sha256 else { return }
+        guard turn == nil, !lettingGo, let file = MindDownload.shared.file, let sha = MindDownload.shared.mind?.files.first?.sha256 else { return }
         guard let persona = try? BrainPersona.bundled(.main) else { return Self.log.error("her mind: no persona in the app") }
         let store: MemoryStore
         do {
@@ -185,6 +210,9 @@ final class PhoneHerMind {
     static let shared = PhoneHerMind()
     var turn: BrainPhoneTurn? { nil }
     var ready: Bool { false }
+    var openStore: MemoryStore? { nil }
+    func letGo() async {}
+    func takeBack() {}
     func prepareIfReady() {}
     func heard() async {}
     func replied(_ kept: BrainKeptTurn?, verdict: CareNotice?) async {}

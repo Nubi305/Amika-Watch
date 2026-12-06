@@ -19,6 +19,13 @@ struct AmikaMemoryFile: FileDocument {
     static var readableContentTypes: [UTType] { [.amikaMemory] }
     var data: Data
     init(data: Data) { self.data = data }
+
+    /// A picked or opened file's bytes, unless it is larger than any memory file (MemoryExport.largestFile): that
+    /// one is not read at all.
+    static func read(_ url: URL) -> Data? {
+        guard let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size <= MemoryExport.largestFile else { return nil }
+        return try? Data(contentsOf: url)
+    }
     init(configuration: ReadConfiguration) throws { data = configuration.file.regularFileContents ?? Data() }
     func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper { FileWrapper(regularFileWithContents: data) }
 }
@@ -30,9 +37,7 @@ enum PhoneMemoryKeeper {
     nonisolated static let sealer = CryptoMemorySealer()
 
     static func store() throws -> (store: MemoryStore, owned: Bool) {
-        #if canImport(MindLlama)
         if let open = PhoneHerMind.shared.openStore { return (open, false) }
-        #endif
         return (try HerMemoryFiles.open(folder: PhoneMemoryFiles.folder(), files: PhoneProtectedFolders()), true)
     }
 
@@ -43,6 +48,19 @@ enum PhoneMemoryKeeper {
             defer { if opened.owned { opened.store.close() } }
             return try body(opened.store)
         }.value
+    }
+
+    /// His file opened with his passphrase (the slow part, before anything of hers stops), then her memory replaced
+    /// with it: her mind lets go of hers first and is made again from the imported rows after (PhoneHerMind.letGo),
+    /// so she answers from the file without a restart. A memory that holds something needs `replacing`.
+    static func bring(_ file: Data, passphrase: String, replacing: Bool) async throws -> (turns: Int, facts: Int) {
+        let memory = try await Task.detached(priority: .userInitiated) {
+            try MemoryExport.open(file, passphrase: passphrase, sealer: PhoneMemoryKeeper.sealer)
+        }.value
+        if let blocked = try await run({ try $0.importBlocked(replacing: replacing) }) { throw blocked }
+        await PhoneHerMind.shared.letGo()
+        defer { PhoneHerMind.shared.takeBack() }
+        return try await run { try $0.importMemory(opened: memory, replacing: replacing) }
     }
 
     /// Setup's row: only while her memory here is empty (KeepMemoryWords.showsInSetup); not while it is shut.
@@ -167,8 +185,8 @@ struct KeepMemoryImportScreen: View {
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
             line = nil
-            file = try? Data(contentsOf: url)
-            if file == nil { line = KeepMemoryWords.failed(CocoaError(.fileReadUnknown)) }
+            file = AmikaMemoryFile.read(url)
+            if file == nil { line = MemoryExport.Failure.notAMemoryFile.description }
         }
         .alert(KeepMemoryWords.replaceTitle, isPresented: Binding(get: { replace != nil }, set: { if !$0 { replace = nil } })) {
             Button(KeepMemoryWords.replaceButton, role: .destructive) { bring(replacing: true) }
@@ -185,9 +203,7 @@ struct KeepMemoryImportScreen: View {
         line = nil
         Task {
             do {
-                let got = try await PhoneMemoryKeeper.run {
-                    try $0.importMemory(file, passphrase: phrase, sealer: PhoneMemoryKeeper.sealer, replacing: replacing)
-                }
+                let got = try await PhoneMemoryKeeper.bring(file, passphrase: phrase, replacing: replacing)
                 passphrase = ""
                 self.file = nil
                 line = KeepMemoryWords.imported(turns: got.turns, facts: got.facts)

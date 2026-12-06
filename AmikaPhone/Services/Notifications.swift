@@ -287,7 +287,7 @@ final class AppNavigator {
             guard url.pathExtension.lowercased() == KeepMemoryWords.fileExtension else { return }
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-            if let data = try? Data(contentsOf: url) { openedMemory = OpenedMemoryFile(data: data) }
+            if let data = AmikaMemoryFile.read(url) { openedMemory = OpenedMemoryFile(data: data) }
             return
         }
         if let tab = DeepLink.tab(for: url) { self.tab = tab }

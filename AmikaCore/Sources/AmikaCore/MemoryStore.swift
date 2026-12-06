@@ -280,6 +280,7 @@ public final class MemoryStore: @unchecked Sendable {
         self.zone = zone
         self.clockFunction = clock
         try open()
+        MemoryStore.sweepSnapshots(beside: path)
         MemoryRules.forgetCachedTextOnMemoryWarning()
         protectionObserver = notifications.addObserver(
             forName: MemoryStore.protectedDataAvailable, object: nil, queue: nil) { [weak self] _ in
@@ -1468,11 +1469,12 @@ public final class MemoryStore: @unchecked Sendable {
     /// keeps in RAM to be quick (made again from the rows).
     public func exportMemory(passphrase: String, sealer: MemorySealer, iterations: UInt32 = MemoryExport.iterations) throws -> Data {
         guard passphrase.count >= MemoryExport.minimumPassphrase else { throw MemoryExport.Failure.shortPassphrase }
-        let snapshot = FileManager.default.temporaryDirectory.appendingPathComponent("amika-export-\(UUID().uuidString).sqlite3")
+        let snapshot = snapshotFile("export")
         defer { MemoryStore.removeSnapshot(snapshot) }
         do {
             lock.lock(); defer { lock.unlock() }
             try write("VACUUM INTO ?", [.text(snapshot.path)])
+            try? protecting(snapshot.deletingLastPathComponent(), [snapshot])
         }
         do {
             let copy = try MemoryDB(path: snapshot.path)
@@ -1491,21 +1493,54 @@ public final class MemoryStore: @unchecked Sendable {
     /// she holds afterwards.
     @discardableResult
     public func importMemory(_ file: Data, passphrase: String, sealer: MemorySealer, replacing: Bool = false) throws -> (turns: Int, facts: Int) {
-        let memory = try MemoryExport.open(file, passphrase: passphrase, sealer: sealer)
+        try importMemory(opened: try MemoryExport.open(file, passphrase: passphrase, sealer: sealer), replacing: replacing)
+    }
+
+    /// The same with the file already opened (MemoryExport.open, the slow part): the app opens it before it stops her
+    /// turns, so a wrong passphrase stops nothing (PhoneHerMind.replaceMemory).
+    @discardableResult
+    public func importMemory(opened memory: Data, replacing: Bool = false) throws -> (turns: Int, facts: Int) {
         guard memory.starts(with: Data("SQLite format 3\u{0}".utf8)) else { throw MemoryExport.Failure.damaged }
         lock.lock(); defer { lock.unlock() }
-        if !(try isEmpty()) && !replacing {
-            let now = try counts()
-            throw MemoryExport.Failure.notEmpty(facts: now.facts, turns: now.turns)
-        }
-        let snapshot = FileManager.default.temporaryDirectory.appendingPathComponent("amika-import-\(UUID().uuidString).sqlite3")
+        if let blocked = try blocked(replacing: replacing) { throw blocked }
+        let snapshot = snapshotFile("import")
         defer { MemoryStore.removeSnapshot(snapshot) }
-        try memory.write(to: snapshot, options: .atomic)
+        try memory.write(to: snapshot, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        try? protecting(snapshot.deletingLastPathComponent(), [snapshot])
         do {
             return try importTables(from: snapshot, clearing: ["takeback", "owed"])
         } catch let error as MemoryDBError where error.description == "that file is not her memory" {
             throw MemoryExport.Failure.damaged
         }
+    }
+
+    /// Her memory unsealed for a moment (an export before it is sealed, an import before it comes in): beside her own
+    /// file, in her protected folder, never the shared temporary folder; gone when the call ends, and swept at the
+    /// next open when the app was killed in between (Delete All takes the folder with it).
+    private func snapshotFile(_ kind: String) -> URL {
+        path.deletingLastPathComponent().appendingPathComponent("\(MemoryStore.snapshotPrefix)\(kind)-\(UUID().uuidString).sqlite3")
+    }
+
+    static let snapshotPrefix = "amika-keep-"
+
+    /// What a killed export or import left beside her file.
+    static func sweepSnapshots(beside file: URL) {
+        let folder = file.deletingLastPathComponent()
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [] where name.hasPrefix(snapshotPrefix) {
+            try? FileManager.default.removeItem(at: folder.appendingPathComponent(name))
+        }
+    }
+
+    /// Why an import would stop before it starts: her memory holds something and he has not said to replace it.
+    public func importBlocked(replacing: Bool) throws -> MemoryExport.Failure? {
+        lock.lock(); defer { lock.unlock() }
+        return try blocked(replacing: replacing)
+    }
+
+    private func blocked(replacing: Bool) throws -> MemoryExport.Failure? {
+        guard !replacing, !(try isEmpty()) else { return nil }
+        let now = try counts()
+        return .notEmpty(facts: now.facts, turns: now.turns)
     }
 
     private static func removeSnapshot(_ url: URL) {
@@ -1519,8 +1554,16 @@ public final class MemoryStore: @unchecked Sendable {
     private func importTables(from source: URL, clearing extra: [String] = []) throws -> (turns: Int, facts: Int) {
         guard FileManager.default.fileExists(atPath: source.path) else { throw MemoryDBError(description: "no file to import") }
         let db = try conn()
+        // The file is not hers until it is checked: SQL functions in its schema (a view's, a trigger's, a generated
+        // column's) do not run while it is attached, and a damaged file stops here, before anything is deleted.
+        let trusted = try db.query("PRAGMA trusted_schema").first?[0].int ?? 1
+        try db.query("PRAGMA trusted_schema = OFF")
+        defer { _ = try? db.query("PRAGMA trusted_schema = \(trusted == 0 ? "OFF" : "ON")") }
         try db.query("ATTACH DATABASE ? AS mac", [.text(source.path)])
         defer { _ = try? db.query("DETACH DATABASE mac") }
+        guard (try? db.query("PRAGMA mac.quick_check"))?.first?[0].text == "ok" else {
+            throw MemoryDBError(description: "that file is not her memory")
+        }
         let present = Set(try db.query("SELECT name FROM mac.sqlite_master WHERE type = 'table'").compactMap { $0[0].text })
         guard present.contains("turns"), present.contains("facts") else {
             throw MemoryDBError(description: "that file is not her memory")

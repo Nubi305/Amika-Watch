@@ -129,6 +129,51 @@ struct MemoryExportTests {
         to.close()
     }
 
+    @Test("a sealed file whose memory is damaged inside changes nothing, and no unsealed copy is left behind")
+    func untrusted() throws {
+        let home = try MemoryStoreTests.folder()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let from = try Self.store(home, "from")
+        try Self.say(from, "t1", "My made-up sister Ilse lives in Varn.", "Varn!")
+        let file = try from.exportMemory(passphrase: Self.phrase, sealer: Self.sealer, iterations: Self.quick)
+        var plain = try MemoryExport.open(file, passphrase: Self.phrase, sealer: Self.sealer)
+        let pageSize = Int(plain[16]) << 8 | Int(plain[17])
+        #expect(plain.count > pageSize * 2)
+        for at in pageSize..<(pageSize + 12) { plain[at] = 0xFF }  // page 2's b-tree header: not a page SQLite reads
+        let damaged = try MemoryExport.seal(plain, passphrase: Self.phrase, sealer: Self.sealer, iterations: Self.quick)
+        let to = try Self.store(home, "to")
+        try Self.say(to, "u1", "My made-up cat Mott sleeps all day.", "Mott!")
+        let before = try to.canonicalDump()
+        #expect(throws: MemoryExport.Failure.damaged) {
+            try to.importMemory(damaged, passphrase: Self.phrase, sealer: Self.sealer, replacing: true)
+        }
+        #expect(try to.canonicalDump() == before)
+        // nothing unsealed stays beside either memory, after an export, a failed import and a good one
+        try to.importMemory(file, passphrase: Self.phrase, sealer: Self.sealer, replacing: true)
+        for name in ["from", "to"] {
+            let left = try FileManager.default.contentsOfDirectory(atPath: home.appendingPathComponent(name).path)
+            #expect(!left.contains { $0.hasPrefix(MemoryStore.snapshotPrefix) }, "\(name): \(left)")
+        }
+        from.close()
+        to.close()
+    }
+
+    @Test("what a killed export or import left beside her memory is gone at the next open")
+    func sweep() throws {
+        let home = try MemoryStoreTests.folder()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let first = try Self.store(home, "mine")
+        first.close()
+        let folder = home.appendingPathComponent("mine")
+        let left = folder.appendingPathComponent("\(MemoryStore.snapshotPrefix)import-made-up.sqlite3")
+        try Data("made-up unsealed memory".utf8).write(to: left)
+        try Data("other".utf8).write(to: folder.appendingPathComponent("not-ours.txt"))
+        let again = try Self.store(home, "mine")
+        #expect(!FileManager.default.fileExists(atPath: left.path))
+        #expect(FileManager.default.fileExists(atPath: folder.appendingPathComponent("not-ours.txt").path))
+        again.close()
+    }
+
     @Test("a memory that already holds something is replaced only with his OK, and then all of it")
     func notEmpty() throws {
         let home = try MemoryStoreTests.folder()

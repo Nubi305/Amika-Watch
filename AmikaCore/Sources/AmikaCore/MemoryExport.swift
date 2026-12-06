@@ -50,9 +50,12 @@ public enum MemoryExport {
     static let headerSize = 8 + 2 + 1 + 4 + 16 + 12 + 16
     static let tagSize = 16
     static let maxIterations: UInt32 = 10_000_000
+    /// The largest file read: far over any memory she keeps (5,000 turns and 2,000 facts are a few MB), so a wrong
+    /// file picked by mistake is refused before it is read whole.
+    public static let largestFile = 256 * 1024 * 1024
 
     /// Why a file was not opened. `description` is what the screen says to him.
-    public enum Failure: Error, Equatable, CustomStringConvertible {
+    public enum Failure: Error, Equatable, Sendable, CustomStringConvertible {
         case shortPassphrase
         case notAMemoryFile
         case newerApp
@@ -95,6 +98,7 @@ public enum MemoryExport {
     /// The memory (a SQLite file's bytes) a sealed file holds. Checks in this order: is it one of these files, is it
     /// from a newer app, does the passphrase open it, is every byte as it was written.
     public static func open(_ file: Data, passphrase: String, sealer: MemorySealer) throws -> Data {
+        guard file.count <= largestFile else { throw Failure.notAMemoryFile }
         let file = Data(file)  // indices from 0
         guard file.count >= magic.count, file.prefix(magic.count) == magic else { throw Failure.notAMemoryFile }
         guard file.count >= headerSize + tagSize else { throw Failure.damaged }

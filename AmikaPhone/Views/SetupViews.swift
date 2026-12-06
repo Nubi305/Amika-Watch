@@ -149,7 +149,7 @@ private struct SetupRowView: View {
 
 /// A secondary action on the opaque card surface: AmikaCardButtonStyle (palette text on palette surface, in the
 /// contrast proof), not glass, which Apple's audit failed on this card (CI run 47595983857: 1.73:1 in dark mode).
-private struct CardSecondaryButton: View {
+struct CardSecondaryButton: View {
     let title: String
     var systemImage: String?
     let action: () -> Void
