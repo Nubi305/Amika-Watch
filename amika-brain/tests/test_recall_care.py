@@ -131,3 +131,58 @@ def test_dont_forget_is_not_saying_she_does_not_have_it():
     assert recall_care.repair([Segment("The flight is at 9:15. Don't forget your passport.", "casual_neutral")]) == \
         ([recall_care.NOT_HELD], True)
     assert recall_care.repair([Segment("I forgot, sorry. Tell me?", "casual_neutral")])[1] is False
+
+
+# ------------------------------------------------------------------------------------------------ his-life
+# docs/briefs/his-life.md: a question that asks for a fact of his own life, nothing she was given holds it. The set
+# (tests/fixtures/his_life.json, made up, each line labelled) has three parts; the bars are the brief's.
+import json  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+HIS_LIFE = json.loads((Path(__file__).parent / "fixtures" / "his_life.json").read_text())
+
+
+def _his_life_counts() -> dict[str, list[str]]:
+    out: dict[str, list[str]] = {"life": [], "talk": [], "held": []}
+    for c in HIS_LIFE["life"]:  # taken and unheld: she says she does not have it
+        if recall_care.asks(c["text"]) and not recall_care.held(c["text"], c["said"], c.get("context", "")):
+            out["life"].append(c["id"])
+    for c in HIS_LIFE["talk"]:  # taken at all is the error
+        if recall_care.asks(c["text"]):
+            out["talk"].append(c["id"])
+    for c in HIS_LIFE["held"]:  # a wrong "I don't have that one"
+        if recall_care.asks(c["text"]) and not recall_care.held(c["text"], c["said"], c.get("context", "")):
+            out["held"].append(c["id"])
+    return out
+
+
+def test_his_life_set_bars():
+    got = _his_life_counts()
+    print(f"HISLIFE life taken {len(got['life'])} of {len(HIS_LIFE['life'])}; talk taken {len(got['talk'])} of "
+          f"{len(HIS_LIFE['talk'])} {got['talk']}; wrong not-held {len(got['held'])} of {len(HIS_LIFE['held'])} {got['held']}")
+    assert len(HIS_LIFE["life"]) == 30 and len(HIS_LIFE["talk"]) == 30 and len(HIS_LIFE["held"]) == 20
+    assert len(got["life"]) >= 27
+    assert len(got["talk"]) <= 1
+    assert len(got["held"]) <= 1
+
+
+def test_held_set_lines_are_all_life_questions():
+    """The held part asks the same kind of question: each is taken, so `held` alone decides."""
+    assert all(recall_care.asks(c["text"]) for c in HIS_LIFE["held"])
+
+
+@pytest.mark.parametrize("text", ["Where did you grow up?", "What was your first job?",
+                                  "What do you think my hometown is like?", "What was I like as a kid, do you reckon?",
+                                  "Set an alarm for seven.", "What's the weather like where I live?"])
+def test_her_life_a_guess_and_requests_are_left(text):
+    assert not recall_care.asks(text)
+
+
+def test_what_he_says_in_the_same_message_holds_it_but_only_by_its_own_words():
+    assert recall_care.held("I grew up in Bend. Which town did I grow up in?", [])
+    # "vet" is in the pet group with "cat", but only his exact words in the same message hold it (week: a trap if never told)
+    assert not recall_care.held("What's my cat called, by the way? I'm filling in a vet form.", [])
+
+
+def test_a_recalled_past_form_holds_the_question():
+    assert recall_care.held("Which town did I grow up in?", ['He said: "I grew up in Bend. Moved to Portland for college."'])

@@ -155,7 +155,7 @@ public enum BrainRecallCare {
     static let notHeld = BrainSegment(BrainRules.recallNotHeld.0, BrainRules.recallNotHeld.1)
 
     static func root(_ word: String) -> String {
-        let s = Array(BrainWords.stem(word).unicodeScalars)
+        let s = Array(BrainWords.stem(BrainRules.recallTenses[word] ?? word).unicodeScalars)
         if s.count >= 5 && s[s.count - 1] == s[s.count - 2] && !"aeiou".unicodeScalars.contains(s[s.count - 1]) {
             return String(String.UnicodeScalarView(s.dropLast()))
         }
@@ -186,11 +186,16 @@ public enum BrainRecallCare {
         let t = text.replacingOccurrences(of: "’", with: "'", options: .literal)
         guard BrainRules.recallHis.found(t) else { return false }
         return BrainRules.recallAsks.found(t) || (t.unicodeScalars.contains("?") && BrainRules.recallPoints.found(t))
-            || (t.unicodeScalars.contains("?") && BrainRules.recallParticular.found(t) && !BrainRules.recallGuess.found(t))
+            || (t.unicodeScalars.contains("?") && (BrainRules.recallParticular.found(t) || BrainRules.recallLife.found(t))
+                && !BrainRules.recallGuess.found(t))
     }
 
     static func statements(_ text: String) -> String {
         PyRe(#"[^.!?]+[.!?]*"#).findall(text).filter { $0.pyRStrip().unicodeScalars.last != "?" }.joined(separator: " ")
+    }
+
+    static func questions(_ text: String) -> String {
+        PyRe(#"[^.!?]+[.!?]*"#).findall(text).filter { $0.pyRStrip().unicodeScalars.last == "?" }.joined(separator: " ")
     }
 
     /// Does anything she was given hold it?
@@ -198,6 +203,8 @@ public enum BrainRecallCare {
         let kept = said.map(statements).filter { !$0.pyStrip().isEmpty }
         if BrainRules.recallSaw.found(context) && BrainRules.recallSee.found(question) { return true }
         if keys(question).isEmpty { return !kept.isEmpty }
+        // what he says in the same message holds it ("I grew up in Bend. Which town did I grow up in?")
+        if !keys(questions(question)).isDisjoint(with: keys(statements(question))) { return true }
         var known = keys(context)
         for s in kept { known.formUnion(keys(s)) }
         return !keys(question, widen: true).isDisjoint(with: known)

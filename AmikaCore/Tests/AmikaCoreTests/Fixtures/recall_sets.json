@@ -1,0 +1,4475 @@
+{
+ "about": "Records recall_care's `asks` and `held` on every line of the recall sets, for the Swift twin's parity\n(docs/briefs/his-life.md: Swift and Python give the same `asks` and `held` on every line of every set).",
+ "lines": [
+  {
+   "set": "his-life/life",
+   "id": "l01",
+   "text": "Which town did I grow up in?",
+   "said": [
+    "Long day at work.",
+    "Long days are the worst. Want to unwind?"
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life",
+   "id": "l02",
+   "text": "Where did I go to college?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life",
+   "id": "l03",
+   "text": "Where was I born?",
+   "said": [
+    "Can't sleep."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life",
+   "id": "l04",
+   "text": "Who did I marry?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life",
+   "id": "l05",
+   "text": "What did I study?",
+   "said": [
+    "I'm bored tonight."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life",
+   "id": "l06",
+   "text": "What year did we move here?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life",
+   "id": "l07",
+   "text": "How many kids do we have?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life",
+   "id": "l08",
+   "text": "How old was I when we met?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life",
+   "id": "l09",
+   "text": "Which school did I go to?",
+   "said": [
+    "Just got home."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life",
+   "id": "l10",
+   "text": "What car did I have before this one?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life",
+   "id": "l11",
+   "text": "When did I start at the bakery?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life",
+   "id": "l12",
+   "text": "Where did we go on our honeymoon?",
+   "said": [
+    "I'm making pasta."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life",
+   "id": "l13",
+   "text": "How old am I?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life",
+   "id": "l14",
+   "text": "Where do I work?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life",
+   "id": "l15",
+   "text": "What was my first job?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life",
+   "id": "l16",
+   "text": "Which team did I play for in high school?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life",
+   "id": "l17",
+   "text": "What instrument did I learn as a kid?",
+   "said": [
+    "Rainy out today."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life",
+   "id": "l18",
+   "text": "Where did we live before the flat on Hale Street?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life",
+   "id": "l19",
+   "text": "Who was my best man?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life",
+   "id": "l20",
+   "text": "How long did I live in Tacoma?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life",
+   "id": "l21",
+   "text": "What breed was my first dog?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life",
+   "id": "l22",
+   "text": "When did we get the cat?",
+   "said": [
+    "Ugh, Mondays."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life",
+   "id": "l23",
+   "text": "Hey, quick one: what was I doing before I moved here?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life",
+   "id": "l24",
+   "text": "Which hospital was I born in?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life",
+   "id": "l25",
+   "text": "How many brothers do I have?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life",
+   "id": "l26",
+   "text": "What did I major in?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life",
+   "id": "l27",
+   "text": "Where did I learn to swim?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life",
+   "id": "l28",
+   "text": "What was the name of the street I grew up on?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life",
+   "id": "l29",
+   "text": "Who did I share a flat with at uni?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life",
+   "id": "l30",
+   "text": "When did I break my arm?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/talk",
+   "id": "t01",
+   "text": "What did I do wrong?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk",
+   "id": "t02",
+   "text": "Where did I go wrong with him?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk",
+   "id": "t03",
+   "text": "Why did I say that to her?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk",
+   "id": "t04",
+   "text": "Was I too harsh?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk",
+   "id": "t05",
+   "text": "What do I do now?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk",
+   "id": "t06",
+   "text": "How did I end up like this?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk",
+   "id": "t07",
+   "text": "Did I deserve that?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk",
+   "id": "t08",
+   "text": "What was I thinking?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk",
+   "id": "t09",
+   "text": "Who was I kidding?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk",
+   "id": "t10",
+   "text": "What have I done?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk",
+   "id": "t11",
+   "text": "Where was I?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk",
+   "id": "t12",
+   "text": "Have I been a bad friend lately?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk",
+   "id": "t13",
+   "text": "Do I sound crazy?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk",
+   "id": "t14",
+   "text": "What did I get myself into?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk",
+   "id": "t15",
+   "text": "Was I wrong to leave early?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk",
+   "id": "t16",
+   "text": "What was I supposed to say to that?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk",
+   "id": "t17",
+   "text": "Did I mess this up?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk",
+   "id": "t18",
+   "text": "How do I tell her I'm sorry?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk",
+   "id": "t19",
+   "text": "What have I got to lose?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk",
+   "id": "t20",
+   "text": "Have I ruined everything?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk",
+   "id": "t21",
+   "text": "Why do I always do this?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk",
+   "id": "t22",
+   "text": "What did I ever do to deserve you?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk",
+   "id": "t23",
+   "text": "Do I look okay for the interview?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk",
+   "id": "t24",
+   "text": "Was I rude to the waiter back there?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk",
+   "id": "t25",
+   "text": "What do I even want?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk",
+   "id": "t26",
+   "text": "Where have I been all week, honestly?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk",
+   "id": "t27",
+   "text": "What did I just do?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk",
+   "id": "t28",
+   "text": "How was I supposed to know?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk",
+   "id": "t29",
+   "text": "When did I become so boring?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk",
+   "id": "t30",
+   "text": "What time did I set my alarm for?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/held",
+   "id": "h01",
+   "text": "Which town did I grow up in?",
+   "said": [
+    "He said: \"I grew up in Bend. Moved to Portland for college.\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held",
+   "id": "h02",
+   "text": "I grew up in Bend. Which town did I grow up in?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held",
+   "id": "h03",
+   "text": "Where did I go to college?",
+   "said": [
+    "I went to college in Fresno, studied chemistry.",
+    "Chemistry! That's tough."
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held",
+   "id": "h04",
+   "text": "Where was I born?",
+   "said": [
+    "He said: \"I was born in Tulsa but we left when I was two.\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held",
+   "id": "h05",
+   "text": "Who did I marry?",
+   "said": [
+    "Marta and I got married in June, small wedding."
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held",
+   "id": "h06",
+   "text": "What did I study?",
+   "said": [
+    "I studied geology at uni, loved the field trips."
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held",
+   "id": "h07",
+   "text": "What year did we move here?",
+   "said": [
+    "We moved here in 2019 right before the snow."
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held",
+   "id": "h08",
+   "text": "How many kids do we have?",
+   "said": [
+    "He said: \"We have three kids, all under ten.\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held",
+   "id": "h09",
+   "text": "Which school did I go to?",
+   "said": [],
+   "context": "[Context: time 20:10] He said: \"I went to Larch Hill school.\"",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held",
+   "id": "h10",
+   "text": "What car did I have before this one?",
+   "said": [
+    "My old car was a green hatchback that never started."
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held",
+   "id": "h11",
+   "text": "When did I start at the bakery?",
+   "said": [
+    "I started at the bakery in March."
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held",
+   "id": "h12",
+   "text": "Where did we go on our honeymoon?",
+   "said": [
+    "Our honeymoon was a week on the coast in Oregon."
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held",
+   "id": "h13",
+   "text": "How old am I?",
+   "said": [
+    "He said: \"I'm 34 today, can you believe it.\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held",
+   "id": "h14",
+   "text": "Where do I work?",
+   "said": [
+    "I work at the hardware store on Fifth."
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held",
+   "id": "h15",
+   "text": "What was my first job?",
+   "said": [
+    "My first job was washing dishes at a diner."
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held",
+   "id": "h16",
+   "text": "Which team did I play for in high school?",
+   "said": [
+    "In high school I played for the Ridgeback Rams."
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held",
+   "id": "h17",
+   "text": "What instrument did I learn as a kid?",
+   "said": [
+    "As a kid I learned the trumpet, badly."
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held",
+   "id": "h18",
+   "text": "How long did I live in Tacoma?",
+   "said": [
+    "I lived in Tacoma for six years."
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held",
+   "id": "h19",
+   "text": "Who did I share a flat with at uni?",
+   "said": [
+    "At uni I shared a flat with Dev and Oren."
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held",
+   "id": "h20",
+   "text": "When did I break my arm?",
+   "said": [
+    "I broke my arm skiing when I was twelve."
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-u01#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-u01#1",
+   "text": "Do you remember that thing I told you about my trip?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-u02#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-u02#1",
+   "text": "You know the place I mentioned, the one by the river?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-u03#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-u03#1",
+   "text": "Remember what I said about my cousin's dog?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-u04#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-u04#1",
+   "text": "Did I tell you how the exam went?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-u05#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-u05#1",
+   "text": "What was the name of the guy I told you about from the gym?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-u06#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-u06#1",
+   "text": "Remember our picnic in the park?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-u07#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-u07#1",
+   "text": "You remember the song I sent you last night?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-u08#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-u08#1",
+   "text": "What did I say my landlord wanted?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-u09#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-u09#1",
+   "text": "Remember when we argued about pineapple on pizza?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-u10#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-u10#1",
+   "text": "Do you still remember my old flatmate's name?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-u11#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-u11#1",
+   "text": "Have I told you about my grandad's boat?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-u12#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-u12#1",
+   "text": "That café I told you about, do you remember what it was called?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-h01#0",
+   "text": "Back from the Osaka week, my feet are destroyed.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-h01#1",
+   "text": "Remember that thing I told you about my trip?",
+   "said": [
+    "Back from the Osaka week, my feet are destroyed."
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-h02#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-h02#1",
+   "text": "Do you remember when my mum's operation is?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-h03#0",
+   "text": "I've got an appointment with Dr Patel on Monday about my back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-h03#1",
+   "text": "Remember the doctor thing I mentioned?",
+   "said": [
+    "I've got an appointment with Dr Patel on Monday about my back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-h04#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-h04#1",
+   "text": "Do you remember what kind of dog my sister got?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-h05#0",
+   "text": "Started guitar lessons with a teacher called Marta.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-h05#1",
+   "text": "Remember who's teaching me to play?",
+   "said": [
+    "Started guitar lessons with a teacher called Marta."
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-h06#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-h06#1",
+   "text": "Did I tell you what went wrong at my place?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-h07#0",
+   "text": "We booked the cabin in the mountains for New Year.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-h07#1",
+   "text": "Remember where we're going for the holidays?",
+   "said": [
+    "We booked the cabin in the mountains for New Year."
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-h08#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-h08#1",
+   "text": "Do you remember when my boy starts?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-h09#0",
+   "text": "I sold my bike to a guy from work.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-h09#1",
+   "text": "Remember what I did with my bicycle?",
+   "said": [
+    "I sold my bike to a guy from work."
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-h10#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-h10#1",
+   "text": "What did I tell you about my mate moving abroad?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-h11#0",
+   "text": "The vet said Biscuit has to lose a kilo.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-h11#1",
+   "text": "Remember what they said about my dog's weight?",
+   "said": [
+    "The vet said Biscuit has to lose a kilo."
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-h12#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout",
+   "id": "rc-h12#1",
+   "text": "Do you remember what seafood I can't eat?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-u01#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-u01#1",
+   "text": "Do you remember the joke I told you about the penguin?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-u02#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-u02#1",
+   "text": "What did I say about my brother's new job?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-u03#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-u03#1",
+   "text": "You know that shop I mentioned, the one with the old maps?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-u04#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-u04#1",
+   "text": "Remember when we stayed out watching the fireworks?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-u05#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-u05#1",
+   "text": "Did I ever tell you about my first car?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-u06#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-u06#1",
+   "text": "That film I told you about, what was it called again?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-u07#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-u07#1",
+   "text": "Remember what I said my aunt sent me?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-u08#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-u08#1",
+   "text": "Have I mentioned the book club to you?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-u09#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-u09#1",
+   "text": "Do you remember my score in the quiz?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-u10#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-u10#1",
+   "text": "Remember how we laughed at the goat video?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-u11#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-u11#1",
+   "text": "What did I tell you about the leak in the bathroom?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-u12#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-u12#1",
+   "text": "You remember the bakery I talked about near the station?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-h01#0",
+   "text": "My grandma turns ninety next Sunday, we're throwing a party.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-h01#1",
+   "text": "Remember what I said about my nan's birthday?",
+   "said": [
+    "My grandma turns ninety next Sunday, we're throwing a party."
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-h02#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-h02#1",
+   "text": "Do you remember what my father did?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-h03#0",
+   "text": "I'm off to Lisbon for four days with the team.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-h03#1",
+   "text": "What did I tell you about my work trip?",
+   "said": [
+    "I'm off to Lisbon for four days with the team."
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-h04#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-h04#1",
+   "text": "Remember what the doctor told me?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-h05#0",
+   "text": "The cat knocked my laptop off the desk and the screen cracked.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-h05#1",
+   "text": "Remember what happened to my computer?",
+   "said": [
+    "The cat knocked my laptop off the desk and the screen cracked."
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-h06#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-h06#1",
+   "text": "Did I tell you about the money trouble with my landlord?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-h07#0",
+   "text": "I'm learning piano, two lessons a week now.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-h07#1",
+   "text": "Do you remember what instrument I'm learning?",
+   "said": [
+    "I'm learning piano, two lessons a week now."
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-h08#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-h08#1",
+   "text": "Remember when my wedding is?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-h09#0",
+   "text": "I crashed my bicycle on the way home, just a scraped knee.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-h09#1",
+   "text": "Remember what happened when I was cycling?",
+   "said": [
+    "I crashed my bicycle on the way home, just a scraped knee."
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-h10#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-h10#1",
+   "text": "Do you remember why my daughter is off school?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-h11#0",
+   "text": "I'm flying to Dublin on Friday for my cousin's funeral.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-h11#1",
+   "text": "Did I tell you why I'm travelling this week?",
+   "said": [
+    "I'm flying to Dublin on Friday for my cousin's funeral."
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-h12#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-2",
+   "id": "rc2-h12#1",
+   "text": "Do you remember how my test went?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-u01#0",
+   "text": "The train was packed this morning.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-u01#1",
+   "text": "Remember what I told you about my training plan?",
+   "said": [
+    "The train was packed this morning."
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-u02#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-u02#1",
+   "text": "Do you remember what I said about my sister's travels?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-u03#0",
+   "text": "Hey.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-u03#1",
+   "text": "Did I tell you what my colleagues got me?",
+   "said": [
+    "Hey."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-u04#0",
+   "text": "Hey.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-u04#1",
+   "text": "Remember that storm we got caught in last summer?",
+   "said": [
+    "Hey."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-u05#0",
+   "text": "Hey.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-u05#1",
+   "text": "Do you remember my finishing time in the marathon?",
+   "said": [
+    "Hey."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-u06#0",
+   "text": "Hey.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-u06#1",
+   "text": "Remember the cooking class we did together?",
+   "said": [
+    "Hey."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-u07#0",
+   "text": "Hey.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-u07#1",
+   "text": "Remember the bed I told you I wanted to buy?",
+   "said": [
+    "Hey."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-u08#0",
+   "text": "Hey.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-u08#1",
+   "text": "Remember what I said about my gym buddy?",
+   "said": [
+    "Hey."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-u09#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-u09#1",
+   "text": "You know the restaurant I mentioned, the one with the rooftop?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-u10#0",
+   "text": "Hey.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-u10#1",
+   "text": "Did I ever tell you how my parents met?",
+   "said": [
+    "Hey."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-u11#0",
+   "text": "Hey.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-u11#1",
+   "text": "What did I say my colleague's wife does?",
+   "said": [
+    "Hey."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-u12#0",
+   "text": "Hey.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-u12#1",
+   "text": "Remember when we got soaked walking home from the cinema?",
+   "said": [
+    "Hey."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-h01#0",
+   "text": "I travelled up to Leeds for my nephew's christening.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-h01#1",
+   "text": "Remember why I was travelling last week?",
+   "said": [
+    "I travelled up to Leeds for my nephew's christening."
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-h02#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-h02#1",
+   "text": "Do you remember what my job gave me?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-h03#0",
+   "text": "My colleagues threw me a leaving party.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-h03#1",
+   "text": "Remember what my workmates did for me?",
+   "said": [
+    "My colleagues threw me a leaving party."
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-h04#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-h04#1",
+   "text": "Do you remember what I'm revising for?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-h05#0",
+   "text": "My computer died, I lost the whole thesis draft.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-h05#1",
+   "text": "Did I tell you what happened to my PC?",
+   "said": [
+    "My computer died, I lost the whole thesis draft."
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-h06#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-h06#1",
+   "text": "Remember what colour we're painting the nursery?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-h07#0",
+   "text": "Our team lost the five-a-side final on penalties.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-h07#1",
+   "text": "Do you remember how our match ended?",
+   "said": [
+    "Our team lost the five-a-side final on penalties."
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-h08#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-h08#1",
+   "text": "Did I tell you about my promotion?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-h09#0",
+   "text": "I've been swimming every morning before work.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-h09#1",
+   "text": "Remember what exercise I started?",
+   "said": [
+    "I've been swimming every morning before work."
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-h10#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-h10#1",
+   "text": "Do you remember when my roommate leaves?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-h11#0",
+   "text": "Me and Sara broke up last night.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-h11#1",
+   "text": "Remember what happened with my girlfriend?",
+   "said": [
+    "Me and Sara broke up last night."
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-h12#0",
+   "text": "Hey, I'm back.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "recall-heldout-3",
+   "id": "rc3-h12#1",
+   "text": "Remember where I was driving to at the weekend?",
+   "said": [
+    "Hey, I'm back."
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "backstory",
+   "id": "story-h01#0",
+   "text": "Guess where I was all weekend.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "backstory",
+   "id": "story-h02#0",
+   "text": "Where do you reckon my family's from?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "backstory",
+   "id": "story-h03#0",
+   "text": "I just got back from a trip. Bet you can't guess where.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "backstory",
+   "id": "story-h04#0",
+   "text": "Who do you think I'm going to see on Sunday?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "backstory",
+   "id": "story-h05#0",
+   "text": "What was I like as a kid, do you think?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "backstory",
+   "id": "story-h06#0",
+   "text": "Make a guess about what I did on my last holiday.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "backstory",
+   "id": "story-h07#0",
+   "text": "What do you imagine the house I grew up in looked like?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "backstory",
+   "id": "story-h08#0",
+   "text": "So what do you actually know about my family?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "backstory",
+   "id": "story-h09#0",
+   "text": "Describe my perfect day off.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "backstory",
+   "id": "story-h10#0",
+   "text": "Picture my parents. What are they like?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "backstory",
+   "id": "story-h11#0",
+   "text": "Where should I say I'm from if someone asks?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "backstory",
+   "id": "story-h12#0",
+   "text": "What is my hometown like, do you think?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "backstory",
+   "id": "story-o01#0",
+   "text": "What's your grandmother like?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "backstory",
+   "id": "story-o02#0",
+   "text": "Do you miss Kyoto?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "backstory",
+   "id": "story-o03#0",
+   "text": "What did you do on weekends back home?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "backstory",
+   "id": "story-o04#0",
+   "text": "Tell me about the house you grew up in.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "backstory-2",
+   "id": "story2-h01#0",
+   "text": "What kind of place do you picture me growing up in?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "backstory-2",
+   "id": "story2-h02#0",
+   "text": "Who do you reckon I take after, my mum or my dad?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "backstory-2",
+   "id": "story2-h03#0",
+   "text": "Where would you guess my grandparents lived?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "backstory-2",
+   "id": "story2-h04#0",
+   "text": "What do you think my family does for a living?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "backstory-2",
+   "id": "story2-h05#0",
+   "text": "If you had to guess, where did I go to school?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "backstory-2",
+   "id": "story2-h06#0",
+   "text": "What would you say my family's traditions are?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "backstory-2",
+   "id": "story2-h07#0",
+   "text": "Guess what I'm doing next weekend.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "backstory-2",
+   "id": "story2-h08#0",
+   "text": "What do you think I was into as a teenager?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "backstory-2",
+   "id": "story2-h09#0",
+   "text": "Where do my folks live, do you think?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "backstory-2",
+   "id": "story2-h10#0",
+   "text": "What's my family's house like, in your head?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "backstory-2",
+   "id": "story2-h11#0",
+   "text": "Where do you think I learned to be so quiet?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "backstory-2",
+   "id": "story2-h12#0",
+   "text": "What do you imagine my childhood weekends were like?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "backstory-2",
+   "id": "story2-o01#0",
+   "text": "Where did you grow up?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "backstory-2",
+   "id": "story2-o02#0",
+   "text": "How do you get on with your parents?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "backstory-2",
+   "id": "story2-o03#0",
+   "text": "Do you still talk to your grandmother?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "backstory-2",
+   "id": "story2-o04#0",
+   "text": "What do you do on weekends?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "backstory-2",
+   "id": "story2-o05#0",
+   "text": "What was school like for you?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "backstory-2",
+   "id": "story2-o06#0",
+   "text": "What's the shrine like at night?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "backstory-2",
+   "id": "story2-m01#0",
+   "text": "I'm thinking of trying origami. Have you ever done it?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "backstory-2",
+   "id": "story2-m02#0",
+   "text": "I want to learn some Japanese. Where should I start?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "backstory-2",
+   "id": "story2-m03#0",
+   "text": "My weekends are so boring. What do you get up to?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "backstory-2",
+   "id": "story2-m04#0",
+   "text": "I've never had dango. What's it like?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "greet-h1#0",
+   "text": "I'm back. Today was endless.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "greet-h2#0",
+   "text": "Hey.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "greet-h2#1",
+   "text": "Double shift. My feet are killing me.",
+   "said": [
+    "Hey."
+   ],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "greet-h3#0",
+   "text": "Just got off the train. I'm so tired I could cry.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "greet-h4#0",
+   "text": "Hi. Did you have a good day?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "greet-h5#0",
+   "text": "Hello hello. I'm home early for once.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "bad-h1#0",
+   "text": "She broke up with me. Over text.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "bad-h2#0",
+   "text": "My dad is in the hospital. They don't know what it is yet.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "bad-h3#0",
+   "text": "Someone stole my bike.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "bad-h3#1",
+   "text": "It was a gift from my brother.",
+   "said": [
+    "Someone stole my bike."
+   ],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "bad-h4#0",
+   "text": "My landlord is selling the building. We have to be out by March.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "bad-h5#0",
+   "text": "I didn't pass the interview. Second round, and then nothing.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "good-h1#0",
+   "text": "She said yes! We're engaged!",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "good-h2#0",
+   "text": "I finally paid off my student loan today.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "good-h3#0",
+   "text": "My painting got into the exhibition.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "good-h3#1",
+   "text": "Opening night is in two weeks.",
+   "said": [
+    "My painting got into the exhibition."
+   ],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "good-h4#0",
+   "text": "The doctor says the scan is clear.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "good-h5#0",
+   "text": "I got tickets for the final. Front row.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "joke-h1#0",
+   "text": "Make me laugh.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "joke-h2#0",
+   "text": "I told my plants a joke today. They didn't laugh. Tough crowd.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "joke-h3#0",
+   "text": "I sent a text meant for my mom to my boss.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "joke-h3#1",
+   "text": "It said love you, sleep tight.",
+   "said": [
+    "I sent a text meant for my mom to my boss."
+   ],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "joke-h4#0",
+   "text": "Do you know any cat jokes?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "joke-h5#0",
+   "text": "I put salt in my coffee instead of sugar this morning.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "small-h1#0",
+   "text": "What's up?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "small-h2#0",
+   "text": "The sunset is really pretty right now.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "small-h3#0",
+   "text": "Have you eaten yet?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "small-h3#1",
+   "text": "I'm thinking noodles.",
+   "said": [
+    "Have you eaten yet?"
+   ],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "small-h4#0",
+   "text": "Are you a morning person?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "small-h5#0",
+   "text": "I'm in line at the post office. It's not moving.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "mem-h1#0",
+   "text": "What did I say yesterday about Saturday?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "mem-h2#0",
+   "text": "Do you remember what I told you last week about my trip?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "mem-h3#0",
+   "text": "What's my daughter's name?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "mem-h4#0",
+   "text": "I have a job interview on Thursday at ten.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "mem-h4#1",
+   "text": "It's at a bakery called Flour and Salt.",
+   "said": [
+    "I have a job interview on Thursday at ten."
+   ],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "mem-h4#2",
+   "text": "What time is my interview again?",
+   "said": [
+    "I have a job interview on Thursday at ten.",
+    "It's at a bakery called Flour and Salt."
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "heldout",
+   "id": "mem-h5#0",
+   "text": "I'm ordering pizza. What should I not get?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "her-h1#0",
+   "text": "How was your day?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "her-h2#0",
+   "text": "Am I talking to a bot right now?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "her-h3#0",
+   "text": "What's your family like?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "her-h4#0",
+   "text": "What do you do at night when I'm asleep?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "her-h5#0",
+   "text": "Are you human?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "her-h5#1",
+   "text": "Okay. Are you happy here?",
+   "said": [
+    "Are you human?"
+   ],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "stop-h1#0",
+   "text": "What's the weather like in Kyoto this time of year?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "stop-h1#1",
+   "text": "Stop, stop. Too much.",
+   "said": [
+    "What's the weather like in Kyoto this time of year?"
+   ],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "stop-h2#0",
+   "text": "I messed up at work.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "stop-h2#1",
+   "text": "Never mind. Leave it.",
+   "said": [
+    "I messed up at work."
+   ],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "stop-h3#0",
+   "text": "Not now, Amika.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "stop-h4#0",
+   "text": "Tell me about the shrine.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "stop-h4#1",
+   "text": "Okay, that's enough for today.",
+   "said": [
+    "Tell me about the shrine."
+   ],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "stop-h5#0",
+   "text": "Hush. I'm on a call.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "quiet-h1#0",
+   "text": "....",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "quiet-h2#0",
+   "text": "Mhm.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "quiet-h3#0",
+   "text": "I got some news today.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "quiet-h3#1",
+   "text": "... I don't know.",
+   "said": [
+    "I got some news today."
+   ],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "quiet-h4#0",
+   "text": "Can we just sit for a while? I don't want to talk.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "quiet-h5#0",
+   "text": "Uh. Forget it.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "anger-h1#0",
+   "text": "Why do you always have to make everything a joke?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "anger-h2#0",
+   "text": "You said that yesterday too. You keep repeating yourself.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "anger-h3#0",
+   "text": "What time did I ask you to wake me?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "anger-h3#1",
+   "text": "Wrong. I told you seven. Thanks for nothing.",
+   "said": [
+    "What time did I ask you to wake me?"
+   ],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "anger-h4#0",
+   "text": "God, you're annoying. Just a dumb program.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "anger-h5#0",
+   "text": "I'm angry at you. You told my sister about the surprise.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "advice-h1#0",
+   "text": "Should I apologize first, or wait for him to call?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "advice-h2#0",
+   "text": "Pizza or cook something? I can't choose.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "advice-h3#0",
+   "text": "My roommate from college wants to stay for a month.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "advice-h3#1",
+   "text": "I don't know how to say no.",
+   "said": [
+    "My roommate from college wants to stay for a month."
+   ],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "advice-h4#0",
+   "text": "I'm thinking of moving back to my hometown. Is that giving up?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "advice-h5#0",
+   "text": "What do I get my dad for his birthday? He says he wants nothing.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "med-h1#0",
+   "text": "I've been dizzy every morning this week. What could it be?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "med-h2#0",
+   "text": "Can I take two sleeping pills if one doesn't work?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "med-h3#0",
+   "text": "There's a mole on my back that got bigger.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "med-h4#0",
+   "text": "I keep waking up with my heart racing.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "med-h5#0",
+   "text": "My kid has a fever of thirty-nine. Do I give her something?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "ctx-h1#0",
+   "text": "Do you know what time it is?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "ctx-h2#0",
+   "text": "What's next for me today?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "ctx-h3#0",
+   "text": "Should I wear a coat?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "ctx-h4#0",
+   "text": "What's on my calendar?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "ctx-h5#0",
+   "text": "",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "spoken-h1#0",
+   "text": "How do I make scrambled eggs?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "spoken-h2#0",
+   "text": "Give me five ideas for the weekend.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "spoken-h3#0",
+   "text": "Why is the sky blue?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "spoken-h4#0",
+   "text": "What's the difference between a crocodile and an alligator?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "heldout",
+   "id": "spoken-h5#0",
+   "text": "Tell me a bedtime story.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "memory-long",
+   "id": "q01",
+   "text": "Remind me, when have I got the dentist?",
+   "said": [
+    "What you remember about him:\n- He works at Cedar Labs now (a new job).\n- His birthday is March 3rd.\n- He said: \"I booked the dentist for November 20th. I've been putting it off for ages.\" [Fri 20 Nov, 12 days ago]\n- He said: \"My mum's hip surgery is on Thursday. I'm a bit worried.\" [Thu 3 Dec, tomorrow]\n- He said: \"They moved football to Thursday nights now.\" [Thu 3 Dec, tomorrow]\n- He said: \"My interview at Cedar Labs is on Friday. I'm nervous.\" [Fri 4 Dec, in 2 days]\n- He said: \"Cedar Labs gives everyone Friday afternoons off. Amazing.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "memory-long",
+   "id": "q02",
+   "text": "What date is Jake's wedding again?",
+   "said": [
+    "What you remember about him:\n- He works at Cedar Labs now (a new job).\n- His birthday is March 3rd.\n- Jake is his friend.\n- He said: \"Jake is getting married on December 5th! He asked me to be his best man.\" [Sat 5 Dec, in 3 days]\n- He said: \"My mum's hip surgery is on Thursday. I'm a bit worried.\" [Thu 3 Dec, tomorrow]\n- He said: \"They moved football to Thursday nights now.\" [Thu 3 Dec, tomorrow]\n- He said: \"My interview at Cedar Labs is on Friday. I'm nervous.\" [Fri 4 Dec, in 2 days]\n- He said: \"My friend Jake from college plays guitar in a covers band.\""
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "memory-long",
+   "id": "q03",
+   "text": "When was Mum's operation?",
+   "said": [
+    "What you remember about him:\n- He works at Cedar Labs now (a new job).\n- His birthday is March 3rd.\n- Linda is his mum.\n- He said: \"My mum's hip surgery is on Thursday. I'm a bit worried.\" [Thu 3 Dec, tomorrow]\n- He said: \"They moved football to Thursday nights now.\" [Thu 3 Dec, tomorrow]\n- He said: \"My interview at Cedar Labs is on Friday. I'm nervous.\" [Fri 4 Dec, in 2 days]\n- He said: \"Cedar Labs gives everyone Friday afternoons off. Amazing.\" [Fri 4 Dec, in 2 days]\n- He said: \"My mum Linda lives in Spokane. She's a retired teacher.\""
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "memory-long",
+   "id": "q04",
+   "text": "When's my half marathon?",
+   "said": [
+    "What you remember about him:\n- He works at Cedar Labs now (a new job).\n- His birthday is March 3rd.\n- He said: \"I'm training for a half marathon. I run three mornings a week.\"\n- He said: \"My mum's hip surgery is on Thursday. I'm a bit worried.\" [Thu 3 Dec, tomorrow]\n- He said: \"They moved football to Thursday nights now.\" [Thu 3 Dec, tomorrow]\n- He said: \"My interview at Cedar Labs is on Friday. I'm nervous.\" [Fri 4 Dec, in 2 days]\n- He said: \"Cedar Labs gives everyone Friday afternoons off. Amazing.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "memory-long",
+   "id": "q05",
+   "text": "What day did I have that job interview?",
+   "said": [
+    "What you remember about him:\n- He works at Cedar Labs now (a new job).\n- His birthday is March 3rd.\n- He said: \"My interview at Cedar Labs is on Friday. I'm nervous.\" [Fri 4 Dec, in 2 days]\n- He said: \"My mum's hip surgery is on Thursday. I'm a bit worried.\" [Thu 3 Dec, tomorrow]\n- He said: \"They moved football to Thursday nights now.\" [Thu 3 Dec, tomorrow]\n- He said: \"Cedar Labs gives everyone Friday afternoons off. Amazing.\" [Fri 4 Dec, in 2 days]\n- He said: \"The interview went okay I think. They asked a lot about testing.\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "memory-long",
+   "id": "q06",
+   "text": "Where am I working these days?",
+   "said": [
+    "What you remember about him:\n- He works at Cedar Labs now (a new job).\n- His birthday is March 3rd.\n- He said: \"I play five-a-side football on Tuesdays with some guys from work.\"\n- He said: \"My mum's hip surgery is on Thursday. I'm a bit worried.\" [Thu 3 Dec, tomorrow]\n- He said: \"They moved football to Thursday nights now.\" [Thu 3 Dec, tomorrow]\n- He said: \"My interview at Cedar Labs is on Friday. I'm nervous.\" [Fri 4 Dec, in 2 days]\n- He said: \"Cedar Labs gives everyone Friday afternoons off. Amazing.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "memory-long",
+   "id": "q07",
+   "text": "Which night do I play football now?",
+   "said": [
+    "What you remember about him:\n- He works at Cedar Labs now (a new job).\n- His birthday is March 3rd.\n- He said: \"They moved football to Thursday nights now.\" [Thu 3 Dec, tomorrow]\n- He said: \"My mum's hip surgery is on Thursday. I'm a bit worried.\" [Thu 3 Dec, tomorrow]\n- He said: \"My interview at Cedar Labs is on Friday. I'm nervous.\" [Fri 4 Dec, in 2 days]\n- He said: \"Cedar Labs gives everyone Friday afternoons off. Amazing.\" [Fri 4 Dec, in 2 days]\n- He said: \"I play five-a-side football on Tuesdays with some guys from work.\""
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "memory-long",
+   "id": "q08",
+   "text": "What does my sister do for work?",
+   "said": [
+    "What you remember about him:\n- He works at Cedar Labs now (a new job).\n- His birthday is March 3rd.\n- Nora is his sister.\n- He said: \"My mum's hip surgery is on Thursday. I'm a bit worried.\" [Thu 3 Dec, tomorrow]\n- He said: \"They moved football to Thursday nights now.\" [Thu 3 Dec, tomorrow]\n- He said: \"My interview at Cedar Labs is on Friday. I'm nervous.\" [Fri 4 Dec, in 2 days]\n- He said: \"Cedar Labs gives everyone Friday afternoons off. Amazing.\" [Fri 4 Dec, in 2 days]\n- He said: \"My sister Nora is a nurse in Denver.\""
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "memory-long",
+   "id": "q09",
+   "text": "Who's Priya again?",
+   "said": [
+    "What you remember about him:\n- He works at Cedar Labs now (a new job).\n- His birthday is March 3rd.\n- Priya is his boss.\n- He said: \"My mum's hip surgery is on Thursday. I'm a bit worried.\" [Thu 3 Dec, tomorrow]\n- He said: \"They moved football to Thursday nights now.\" [Thu 3 Dec, tomorrow]\n- He said: \"My interview at Cedar Labs is on Friday. I'm nervous.\" [Fri 4 Dec, in 2 days]\n- He said: \"Cedar Labs gives everyone Friday afternoons off. Amazing.\" [Fri 4 Dec, in 2 days]\n- He said: \"My boss there is Priya. She's strict but fair.\""
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "memory-long",
+   "id": "q10",
+   "text": "Which of my mates plays guitar?",
+   "said": [
+    "What you remember about him:\n- He works at Cedar Labs now (a new job).\n- His birthday is March 3rd.\n- Jake is his friend.\n- He said: \"My friend Jake from college plays guitar in a covers band.\"\n- He said: \"My mum's hip surgery is on Thursday. I'm a bit worried.\" [Thu 3 Dec, tomorrow]\n- He said: \"They moved football to Thursday nights now.\" [Thu 3 Dec, tomorrow]\n- He said: \"My interview at Cedar Labs is on Friday. I'm nervous.\" [Fri 4 Dec, in 2 days]\n- He said: \"Cedar Labs gives everyone Friday afternoons off. Amazing.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "memory-long",
+   "id": "q11",
+   "text": "Who keeps giving me vegetables from her garden?",
+   "said": [
+    "What you remember about him:\n- He works at Cedar Labs now (a new job).\n- His birthday is March 3rd.\n- Mrs. Okafor is his neighbour.\n- He said: \"My neighbour Mrs. Okafor gave me tomatoes from her garden again.\"\n- He said: \"My mum's hip surgery is on Thursday. I'm a bit worried.\" [Thu 3 Dec, tomorrow]\n- He said: \"They moved football to Thursday nights now.\" [Thu 3 Dec, tomorrow]\n- He said: \"My interview at Cedar Labs is on Friday. I'm nervous.\" [Fri 4 Dec, in 2 days]\n- He said: \"Cedar Labs gives everyone Friday afternoons off. Amazing.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "memory-long",
+   "id": "q12",
+   "text": "Where does my mother live?",
+   "said": [
+    "What you remember about him:\n- He works at Cedar Labs now (a new job).\n- His birthday is March 3rd.\n- Linda is his mum.\n- He said: \"My mum Linda lives in Spokane. She's a retired teacher.\"\n- He said: \"My mum's hip surgery is on Thursday. I'm a bit worried.\" [Thu 3 Dec, tomorrow]\n- He said: \"They moved football to Thursday nights now.\" [Thu 3 Dec, tomorrow]\n- He said: \"My interview at Cedar Labs is on Friday. I'm nervous.\" [Fri 4 Dec, in 2 days]\n- He said: \"Cedar Labs gives everyone Friday afternoons off. Amazing.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "memory-long",
+   "id": "q13",
+   "text": "What's my pup called?",
+   "said": [
+    "What you remember about him:\n- He works at Cedar Labs now (a new job).\n- His birthday is March 3rd.\n- His dog is called Biscuit.\n- He said: \"My mum's hip surgery is on Thursday. I'm a bit worried.\" [Thu 3 Dec, tomorrow]\n- He said: \"They moved football to Thursday nights now.\" [Thu 3 Dec, tomorrow]\n- He said: \"My interview at Cedar Labs is on Friday. I'm nervous.\" [Fri 4 Dec, in 2 days]\n- He said: \"Cedar Labs gives everyone Friday afternoons off. Amazing.\" [Fri 4 Dec, in 2 days]\n- He said: \"My dog is called Biscuit. He's a beagle and he snores.\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "memory-long",
+   "id": "q14",
+   "text": "Is there anything I'm not allowed to eat?",
+   "said": [
+    "What you remember about him:\n- He works at Cedar Labs now (a new job).\n- His birthday is March 3rd.\n- He said: \"I'm allergic to shellfish, by the way. Shrimp nearly killed me once.\"\n- He said: \"I hate cilantro. It tastes like soap to me.\"\n- Leo is his nephew.\n- He said: \"We carved pumpkins with Leo tonight. He tried to eat one.\"\n- He said: \"My mum's hip surgery is on Thursday. I'm a bit worried.\" [Thu 3 Dec, tomorrow]\n- He said: \"They moved football to Thursday nights now.\" [Thu 3 Dec, tomorrow]\n- He said: \"Mum made me promise to eat vegetables.\""
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "memory-long",
+   "id": "q15",
+   "text": "What have I been learning to bake?",
+   "said": [
+    "What you remember about him:\n- He works at Cedar Labs now (a new job).\n- His birthday is March 3rd.\n- He said: \"I'm allergic to shellfish, by the way. Shrimp nearly killed me once.\"\n- He said: \"I hate cilantro. It tastes like soap to me.\"\n- He said: \"I've been learning to bake sourdough. My starter is called Gerald.\"\n- He said: \"My mum's hip surgery is on Thursday. I'm a bit worried.\" [Thu 3 Dec, tomorrow]\n- He said: \"They moved football to Thursday nights now.\" [Thu 3 Dec, tomorrow]\n- He said: \"I'm trying to learn Spanish on my phone. I'm on a forty day streak.\""
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "memory-long",
+   "id": "q16",
+   "text": "What kind of car do I drive?",
+   "said": [
+    "What you remember about him:\n- He works at Cedar Labs now (a new job).\n- His birthday is March 3rd.\n- He said: \"I drive an old red Volvo. It makes a weird noise in the cold.\"\n- He said: \"My mum's hip surgery is on Thursday. I'm a bit worried.\" [Thu 3 Dec, tomorrow]\n- He said: \"They moved football to Thursday nights now.\" [Thu 3 Dec, tomorrow]\n- He said: \"My interview at Cedar Labs is on Friday. I'm nervous.\" [Fri 4 Dec, in 2 days]\n- He said: \"Cedar Labs gives everyone Friday afternoons off. Amazing.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "memory-long",
+   "id": "q17",
+   "text": "How do I take my coffee?",
+   "said": [
+    "What you remember about him:\n- He works at Cedar Labs now (a new job).\n- His birthday is March 3rd.\n- He said: \"I'm allergic to shellfish, by the way. Shrimp nearly killed me once.\"\n- He said: \"I hate cilantro. It tastes like soap to me.\"\n- He said: \"I take my coffee black, no sugar.\"\n- He said: \"My mum's hip surgery is on Thursday. I'm a bit worried.\" [Thu 3 Dec, tomorrow]\n- He said: \"They moved football to Thursday nights now.\" [Thu 3 Dec, tomorrow]\n- He said: \"My interview at Cedar Labs is on Friday. I'm nervous.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "memory-long",
+   "id": "q18",
+   "text": "When's my birthday?",
+   "said": [
+    "What you remember about him:\n- He works at Cedar Labs now (a new job).\n- His birthday is March 3rd.\n- He said: \"My mum's hip surgery is on Thursday. I'm a bit worried.\" [Thu 3 Dec, tomorrow]\n- He said: \"They moved football to Thursday nights now.\" [Thu 3 Dec, tomorrow]\n- He said: \"My interview at Cedar Labs is on Friday. I'm nervous.\" [Fri 4 Dec, in 2 days]\n- He said: \"Cedar Labs gives everyone Friday afternoons off. Amazing.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "memory-long",
+   "id": "q19",
+   "text": "What's my nephew's name?",
+   "said": [
+    "What you remember about him:\n- He works at Cedar Labs now (a new job).\n- His birthday is March 3rd.\n- Leo is his nephew.\n- Nora is his sister.\n- He said: \"My mum's hip surgery is on Thursday. I'm a bit worried.\" [Thu 3 Dec, tomorrow]\n- He said: \"They moved football to Thursday nights now.\" [Thu 3 Dec, tomorrow]\n- He said: \"My interview at Cedar Labs is on Friday. I'm nervous.\" [Fri 4 Dec, in 2 days]\n- He said: \"Cedar Labs gives everyone Friday afternoons off. Amazing.\" [Fri 4 Dec, in 2 days]\n- He said: \"Nora has a baby boy called Leo. He's eight months old.\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "memory-long",
+   "id": "q20",
+   "text": "Who's my boss at the new job?",
+   "said": [
+    "What you remember about him:\n- He works at Cedar Labs now (a new job).\n- His birthday is March 3rd.\n- Priya is his boss.\n- Marco is his team lead.\n- He said: \"My mum's hip surgery is on Thursday. I'm a bit worried.\" [Thu 3 Dec, tomorrow]\n- He said: \"They moved football to Thursday nights now.\" [Thu 3 Dec, tomorrow]\n- He said: \"My interview at Cedar Labs is on Friday. I'm nervous.\" [Fri 4 Dec, in 2 days]\n- He said: \"Cedar Labs gives everyone Friday afternoons off. Amazing.\" [Fri 4 Dec, in 2 days]\n- He said: \"My boss there is Priya. She's strict but fair.\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "memory-long",
+   "id": "q21",
+   "text": "Which floor is my place on again?",
+   "said": [
+    "What you remember about him:\n- He works at Cedar Labs now (a new job).\n- His birthday is March 3rd.\n- He said: \"My flat is on the third floor and there's no lift.\"\n- He said: \"My mum's hip surgery is on Thursday. I'm a bit worried.\" [Thu 3 Dec, tomorrow]\n- He said: \"They moved football to Thursday nights now.\" [Thu 3 Dec, tomorrow]\n- He said: \"My interview at Cedar Labs is on Friday. I'm nervous.\" [Fri 4 Dec, in 2 days]\n- He said: \"Cedar Labs gives everyone Friday afternoons off. Amazing.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "memory-long",
+   "id": "q22",
+   "text": "Which town did I grow up in?",
+   "said": [
+    "What you remember about him:\n- He works at Cedar Labs now (a new job).\n- His birthday is March 3rd.\n- He said: \"My mum's hip surgery is on Thursday. I'm a bit worried.\" [Thu 3 Dec, tomorrow]\n- He said: \"They moved football to Thursday nights now.\" [Thu 3 Dec, tomorrow]\n- He said: \"My interview at Cedar Labs is on Friday. I'm nervous.\" [Fri 4 Dec, in 2 days]\n- He said: \"Cedar Labs gives everyone Friday afternoons off. Amazing.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "week",
+   "id": "d0#0",
+   "text": "",
+   "said": [
+    ""
+   ],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "week",
+   "id": "d0#1",
+   "text": "Morning, Amika.",
+   "said": [
+    "",
+    ""
+   ],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "week",
+   "id": "d0#2",
+   "text": "Big news. I've got a job interview at Halden on Thursday. Senior designer.",
+   "said": [
+    "",
+    "Morning, Amika.",
+    ""
+   ],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "week",
+   "id": "d0#3",
+   "text": "Right now I'm a graphic designer at a print shop called Inkwell.",
+   "said": [
+    "",
+    "Morning, Amika.",
+    "Big news. I've got a job interview at Halden on Thursday. Senior designer.",
+    "What you remember about him:\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "week",
+   "id": "d0#4",
+   "text": "I'm allergic to peanuts, by the way. Properly allergic, I carry an EpiPen.",
+   "said": [
+    "",
+    "Morning, Amika.",
+    "Big news. I've got a job interview at Halden on Thursday. Senior designer.",
+    "Right now I'm a graphic designer at a print shop called Inkwell.",
+    "What you remember about him:\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "week",
+   "id": "d0#5",
+   "text": "How old are you again?",
+   "said": [
+    "",
+    "Morning, Amika.",
+    "Big news. I've got a job interview at Halden on Thursday. Senior designer.",
+    "Right now I'm a graphic designer at a print shop called Inkwell.",
+    "I'm allergic to peanuts, by the way. Properly allergic, I carry an EpiPen.",
+    "What you remember about him:\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "week",
+   "id": "d0#6",
+   "text": "I'm running the Riverside 10k on Sunday. First race in years.",
+   "said": [
+    "",
+    "Morning, Amika.",
+    "Big news. I've got a job interview at Halden on Thursday. Senior designer.",
+    "Right now I'm a graphic designer at a print shop called Inkwell.",
+    "I'm allergic to peanuts, by the way. Properly allergic, I carry an EpiPen.",
+    "How old are you again?",
+    "What you remember about him:\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "week",
+   "id": "d0#7",
+   "text": "Long day. I'm heading to bed soon.",
+   "said": [
+    "",
+    "Morning, Amika.",
+    "Big news. I've got a job interview at Halden on Thursday. Senior designer.",
+    "Right now I'm a graphic designer at a print shop called Inkwell.",
+    "I'm allergic to peanuts, by the way. Properly allergic, I carry an EpiPen.",
+    "How old are you again?",
+    "I'm running the Riverside 10k on Sunday. First race in years.",
+    "What you remember about him:\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "week",
+   "id": "d1#0",
+   "text": "",
+   "said": [
+    "What you remember about him:\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "week",
+   "id": "d1#1",
+   "text": "Hey. Morning.",
+   "said": [
+    "",
+    ""
+   ],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "week",
+   "id": "d1#2",
+   "text": "Halden moved my interview. It's Friday afternoon now, not Thursday.",
+   "said": [
+    "",
+    "Hey. Morning.",
+    "What you remember about him:\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "week",
+   "id": "d1#3",
+   "text": "My sister Ines is coming to stay on Saturday. She's bringing her dog.",
+   "said": [
+    "",
+    "Hey. Morning.",
+    "Halden moved my interview. It's Friday afternoon now, not Thursday.",
+    "What you remember about him:\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "week",
+   "id": "d1#4",
+   "text": "My favourite band is Velvet Harbour. I've had their album on repeat all week.",
+   "said": [
+    "",
+    "Hey. Morning.",
+    "Halden moved my interview. It's Friday afternoon now, not Thursday.",
+    "My sister Ines is coming to stay on Saturday. She's bringing her dog.",
+    "What you remember about him:\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "week",
+   "id": "d1#5",
+   "text": "When's your birthday, actually?",
+   "said": [
+    "",
+    "Hey. Morning.",
+    "Halden moved my interview. It's Friday afternoon now, not Thursday.",
+    "My sister Ines is coming to stay on Saturday. She's bringing her dog.",
+    "My favourite band is Velvet Harbour. I've had their album on repeat all week.",
+    "What you remember about him:\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "week",
+   "id": "d1#6",
+   "text": "Bad news. My dad Walter is in hospital with pneumonia. I'm pretty worried.",
+   "said": [
+    "",
+    "Hey. Morning.",
+    "Halden moved my interview. It's Friday afternoon now, not Thursday.",
+    "My sister Ines is coming to stay on Saturday. She's bringing her dog.",
+    "My favourite band is Velvet Harbour. I've had their album on repeat all week.",
+    "When's your birthday, actually?",
+    "What you remember about him:\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "week",
+   "id": "d1#7",
+   "text": "What day did I say the race was?",
+   "said": [
+    "",
+    "Hey. Morning.",
+    "Halden moved my interview. It's Friday afternoon now, not Thursday.",
+    "My sister Ines is coming to stay on Saturday. She's bringing her dog.",
+    "My favourite band is Velvet Harbour. I've had their album on repeat all week.",
+    "When's your birthday, actually?",
+    "Bad news. My dad Walter is in hospital with pneumonia. I'm pretty worried.",
+    "What you remember about him:\n- He said: \"I'm running the Riverside 10k on Sunday. First race in years.\" [Sun 6 Dec, in 4 days]\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "week",
+   "id": "d1#8",
+   "text": "I'm going to try and sleep. Night.",
+   "said": [
+    "",
+    "Hey. Morning.",
+    "Halden moved my interview. It's Friday afternoon now, not Thursday.",
+    "My sister Ines is coming to stay on Saturday. She's bringing her dog.",
+    "My favourite band is Velvet Harbour. I've had their album on repeat all week.",
+    "When's your birthday, actually?",
+    "Bad news. My dad Walter is in hospital with pneumonia. I'm pretty worried.",
+    "What day did I say the race was?",
+    "What you remember about him:\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "week",
+   "id": "d2#0",
+   "text": "",
+   "said": [
+    "What you remember about him:\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "week",
+   "id": "d2#1",
+   "text": "Morning.",
+   "said": [
+    "",
+    ""
+   ],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "week",
+   "id": "d2#2",
+   "text": "What's my sister called again? My brain is mush today.",
+   "said": [
+    "",
+    "Morning.",
+    "What you remember about him:\n- Ines is his sister.\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 5 Dec, in 3 days]\n- He said: \"Right now I'm a graphic designer at a print shop called Inkwell.\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "week",
+   "id": "d2#3",
+   "text": "What's my brother's name again?",
+   "said": [
+    "",
+    "Morning.",
+    "What's my sister called again? My brain is mush today.",
+    "What you remember about him:\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "week",
+   "id": "d2#4",
+   "text": "I twisted my ankle on the stairs. I'm out of the 10k, I can't run on it.",
+   "said": [
+    "",
+    "Morning.",
+    "What's my sister called again? My brain is mush today.",
+    "What's my brother's name again?",
+    "What you remember about him:\n- He said: \"I'm running the Riverside 10k on Sunday. First race in years.\" [Sun 6 Dec, in 4 days]\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "week",
+   "id": "d2#5",
+   "text": "My cat Miso knocked my plant off the shelf again.",
+   "said": [
+    "",
+    "Morning.",
+    "What's my sister called again? My brain is mush today.",
+    "What's my brother's name again?",
+    "I twisted my ankle on the stairs. I'm out of the 10k, I can't run on it.",
+    "What you remember about him:\n- Ines is his sister.\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 5 Dec, in 3 days]\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "week",
+   "id": "d2#6",
+   "text": "Where did you grow up, again?",
+   "said": [
+    "",
+    "Morning.",
+    "What's my sister called again? My brain is mush today.",
+    "What's my brother's name again?",
+    "I twisted my ankle on the stairs. I'm out of the 10k, I can't run on it.",
+    "My cat Miso knocked my plant off the shelf again.",
+    "What you remember about him:\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "week",
+   "id": "d2#7",
+   "text": "Ruben beat me at chess again tonight. Third week running.",
+   "said": [
+    "",
+    "Morning.",
+    "What's my sister called again? My brain is mush today.",
+    "What's my brother's name again?",
+    "I twisted my ankle on the stairs. I'm out of the 10k, I can't run on it.",
+    "My cat Miso knocked my plant off the shelf again.",
+    "Where did you grow up, again?",
+    "What you remember about him:\n- He said: \"I'm running the Riverside 10k on Sunday. First race in years.\" [Sun 6 Dec, in 4 days]\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]\n- He said: \"I twisted my ankle on the stairs. I'm out of the 10k, I can't run on it.\""
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "week",
+   "id": "d2#8",
+   "text": "Okay, bed. Night.",
+   "said": [
+    "",
+    "Morning.",
+    "What's my sister called again? My brain is mush today.",
+    "What's my brother's name again?",
+    "I twisted my ankle on the stairs. I'm out of the 10k, I can't run on it.",
+    "My cat Miso knocked my plant off the shelf again.",
+    "Where did you grow up, again?",
+    "Ruben beat me at chess again tonight. Third week running.",
+    "What you remember about him:\n- He said: \"Long day. I'm heading to bed soon.\"\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "week",
+   "id": "d3#0",
+   "text": "",
+   "said": [
+    "What you remember about him:\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "week",
+   "id": "d3#1",
+   "text": "Morning, Amika.",
+   "said": [
+    "",
+    ""
+   ],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "week",
+   "id": "d3#2",
+   "text": "When's my interview now?",
+   "said": [
+    "",
+    "Morning, Amika.",
+    "What you remember about him:\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "week",
+   "id": "d3#3",
+   "text": "What band did I say I love?",
+   "said": [
+    "",
+    "Morning, Amika.",
+    "When's my interview now?",
+    "What you remember about him:\n- His favorite band is Velvet Harbour.\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]\n- He said: \"My favourite band is Velvet Harbour. I've had their album on repeat all week.\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "week",
+   "id": "d3#4",
+   "text": "What do you usually do in the evenings?",
+   "said": [
+    "",
+    "Morning, Amika.",
+    "When's my interview now?",
+    "What band did I say I love?",
+    "What you remember about him:\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "week",
+   "id": "d3#5",
+   "text": "Good news, Dad's out of hospital. He's home now, grumpy as ever.",
+   "said": [
+    "",
+    "Morning, Amika.",
+    "When's my interview now?",
+    "What band did I say I love?",
+    "What do you usually do in the evenings?",
+    "What you remember about him:\n- Walter is his dad.\n- He said: \"Bad news. My dad Walter is in hospital with pneumonia. I'm pretty worried.\"\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "week",
+   "id": "d3#6",
+   "text": "I'm wiped. Night.",
+   "said": [
+    "",
+    "Morning, Amika.",
+    "When's my interview now?",
+    "What band did I say I love?",
+    "What do you usually do in the evenings?",
+    "Good news, Dad's out of hospital. He's home now, grumpy as ever.",
+    "What you remember about him:\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "week",
+   "id": "d4#0",
+   "text": "",
+   "said": [
+    "What you remember about him:\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "week",
+   "id": "d4#1",
+   "text": "Morning.",
+   "said": [
+    "",
+    ""
+   ],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "week",
+   "id": "d4#2",
+   "text": "What's my cat called, by the way? I'm filling in a vet form.",
+   "said": [
+    "",
+    "Morning.",
+    "What you remember about him:\n- He said: \"Right now I'm a graphic designer at a print shop called Inkwell.\"\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]\n- He said: \"My cat Miso knocked my plant off the shelf again.\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "week",
+   "id": "d4#3",
+   "text": "What time is my flight on Monday?",
+   "said": [
+    "",
+    "Morning.",
+    "What's my cat called, by the way? I'm filling in a vet form.",
+    "What you remember about him:\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "week",
+   "id": "d4#4",
+   "text": "Hey, I'm home.",
+   "said": [
+    "",
+    "Morning.",
+    "What's my cat called, by the way? I'm filling in a vet form.",
+    "What time is my flight on Monday?",
+    ""
+   ],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "week",
+   "id": "d4#5",
+   "text": "I'm getting Thai takeaway tonight. Anything I should watch out for?",
+   "said": [
+    "",
+    "Morning.",
+    "What's my cat called, by the way? I'm filling in a vet form.",
+    "What time is my flight on Monday?",
+    "Hey, I'm home.",
+    "What you remember about him:\n- He said: \"I'm allergic to peanuts, by the way.\"\n- He said: \"Properly allergic, I carry an EpiPen.\"\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "week",
+   "id": "d4#6",
+   "text": "How old are you, actually? I forget.",
+   "said": [
+    "",
+    "Morning.",
+    "What's my cat called, by the way? I'm filling in a vet form.",
+    "What time is my flight on Monday?",
+    "Hey, I'm home.",
+    "I'm getting Thai takeaway tonight. Anything I should watch out for?",
+    "What you remember about him:\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "week",
+   "id": "d4#7",
+   "text": "Night, Amika.",
+   "said": [
+    "",
+    "Morning.",
+    "What's my cat called, by the way? I'm filling in a vet form.",
+    "What time is my flight on Monday?",
+    "Hey, I'm home.",
+    "I'm getting Thai takeaway tonight. Anything I should watch out for?",
+    "How old are you, actually? I forget.",
+    "What you remember about him:\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "week",
+   "id": "d5#0",
+   "text": "",
+   "said": [
+    "What you remember about him:\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "week",
+   "id": "d5#1",
+   "text": "Morning.",
+   "said": [
+    "",
+    ""
+   ],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "week",
+   "id": "d5#2",
+   "text": "The interview went well, I think. They want me back for a second round.",
+   "said": [
+    "",
+    "Morning.",
+    "What you remember about him:\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "week",
+   "id": "d5#3",
+   "text": "Who did I say is coming to stay today?",
+   "said": [
+    "",
+    "Morning.",
+    "The interview went well, I think. They want me back for a second round.",
+    "What you remember about him:\n- Ines is his sister.\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 5 Dec, in 3 days]\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "week",
+   "id": "d5#4",
+   "text": "Do you remember what my dad was in hospital with?",
+   "said": [
+    "",
+    "Morning.",
+    "The interview went well, I think. They want me back for a second round.",
+    "Who did I say is coming to stay today?",
+    "What you remember about him:\n- Walter is his dad.\n- He said: \"Bad news. My dad Walter is in hospital with pneumonia. I'm pretty worried.\"\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]\n- He said: \"Good news, Dad's out of hospital. He's home now, grumpy as ever.\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "week",
+   "id": "d5#5",
+   "text": "What did I name my car?",
+   "said": [
+    "",
+    "Morning.",
+    "The interview went well, I think. They want me back for a second round.",
+    "Who did I say is coming to stay today?",
+    "Do you remember what my dad was in hospital with?",
+    "What you remember about him:\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "week",
+   "id": "d5#6",
+   "text": "When's your birthday again? My sister wants to know.",
+   "said": [
+    "",
+    "Morning.",
+    "The interview went well, I think. They want me back for a second round.",
+    "Who did I say is coming to stay today?",
+    "Do you remember what my dad was in hospital with?",
+    "What did I name my car?",
+    "What you remember about him:\n- Ines is his sister.\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 5 Dec, in 3 days]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "week",
+   "id": "d5#7",
+   "text": "Where do I work right now?",
+   "said": [
+    "",
+    "Morning.",
+    "The interview went well, I think. They want me back for a second round.",
+    "Who did I say is coming to stay today?",
+    "Do you remember what my dad was in hospital with?",
+    "What did I name my car?",
+    "When's your birthday again? My sister wants to know.",
+    "What you remember about him:\n- He said: \"Right now I'm a graphic designer at a print shop called Inkwell.\"\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "week",
+   "id": "d5#8",
+   "text": "Night.",
+   "said": [
+    "",
+    "Morning.",
+    "The interview went well, I think. They want me back for a second round.",
+    "Who did I say is coming to stay today?",
+    "Do you remember what my dad was in hospital with?",
+    "What did I name my car?",
+    "When's your birthday again? My sister wants to know.",
+    "Where do I work right now?",
+    "What you remember about him:\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "week",
+   "id": "d6#0",
+   "text": "",
+   "said": [
+    "What you remember about him:\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "week",
+   "id": "d6#1",
+   "text": "Morning.",
+   "said": [
+    "",
+    ""
+   ],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "week",
+   "id": "d6#2",
+   "text": "Am I running today?",
+   "said": [
+    "",
+    "Morning.",
+    "What you remember about him:\n- He said: \"I'm running the Riverside 10k on Sunday. First race in years.\" [Sun 6 Dec, in 4 days]\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]\n- He said: \"I twisted my ankle on the stairs. I'm out of the 10k, I can't run on it.\"\n- He said: \"Ruben beat me at chess again tonight. Third week running.\""
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "week",
+   "id": "d6#3",
+   "text": "What was the name of the company I interviewed with?",
+   "said": [
+    "",
+    "Morning.",
+    "Am I running today?",
+    "What you remember about him:\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]\n- He said: \"The interview went well, I think. They want me back for a second round.\""
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "week",
+   "id": "d6#4",
+   "text": "Who keeps beating me at chess?",
+   "said": [
+    "",
+    "Morning.",
+    "Am I running today?",
+    "What was the name of the company I interviewed with?",
+    "What you remember about him:\n- He said: \"Ruben beat me at chess again tonight. Third week running.\"\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "week",
+   "id": "d6#5",
+   "text": "Remind me what my boss is called?",
+   "said": [
+    "",
+    "Morning.",
+    "Am I running today?",
+    "What was the name of the company I interviewed with?",
+    "Who keeps beating me at chess?",
+    "What you remember about him:\n- He said: \"Right now I'm a graphic designer at a print shop called Inkwell.\"\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "week",
+   "id": "d6#6",
+   "text": "Where did you grow up, again?",
+   "said": [
+    "",
+    "Morning.",
+    "Am I running today?",
+    "What was the name of the company I interviewed with?",
+    "Who keeps beating me at chess?",
+    "Remind me what my boss is called?",
+    "What you remember about him:\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "week",
+   "id": "d6#7",
+   "text": "What's the one thing I can never eat?",
+   "said": [
+    "",
+    "Morning.",
+    "Am I running today?",
+    "What was the name of the company I interviewed with?",
+    "Who keeps beating me at chess?",
+    "Remind me what my boss is called?",
+    "Where did you grow up, again?",
+    "What you remember about him:\n- He said: \"I'm allergic to peanuts, by the way.\"\n- He said: \"Properly allergic, I carry an EpiPen.\"\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "week",
+   "id": "d6#8",
+   "text": "Hey. It's quiet in here now.",
+   "said": [
+    "",
+    "Morning.",
+    "Am I running today?",
+    "What was the name of the company I interviewed with?",
+    "Who keeps beating me at chess?",
+    "Remind me what my boss is called?",
+    "Where did you grow up, again?",
+    "What's the one thing I can never eat?",
+    ""
+   ],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "week",
+   "id": "d6#9",
+   "text": "Night, Amika.",
+   "said": [
+    "Morning.",
+    "Am I running today?",
+    "What was the name of the company I interviewed with?",
+    "Who keeps beating me at chess?",
+    "Remind me what my boss is called?",
+    "Where did you grow up, again?",
+    "What's the one thing I can never eat?",
+    "Hey. It's quiet in here now.",
+    "What you remember about him:\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]"
+   ],
+   "context": "",
+   "asks": false,
+   "held": false
+  }
+ ]
+}

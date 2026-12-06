@@ -9,7 +9,7 @@ she was given holds it, her reply is replaced by NOT_HELD unless it already says
 wording: on such a question "I don't have that one" is always true.
 
 "Holds it": a content word of his question, or one that means the same (memory.SYNONYMS and the everyday groups
-below), is in his words in an earlier turn she is given, a line her memory recalled for it, or his context. Her own
+below), is in his words in an earlier turn she is given or in the same message, a line her memory recalled for it, or his context. Her own
 replies do not count: his memories are in his words, and her "Take an umbrella, there's a storm coming." does not hold
 "that storm we got caught in" (recall-heldout-3). A wrong "I don't have
 that one" when she does have it is a failure too, so this errs towards holding.
@@ -37,6 +37,24 @@ _ASKS = re.compile(r"\b(?:(?:do|don'?t|did) you (?:still )?remember|remember (?:
 _PARTICULAR = re.compile(r"\b(?:(?:what|who|when|where|which)(?:'s|\s+is|\s+was|\s+are|\s+were)\s+(?:the\s+name\s+of\s+)?my|"
                          r"what\s+time\s+(?:is|was|'s)\s+my|what\s+(?:did|do)\s+(?:i|we)\s+(?:name|call)|"
                          r"(?<!you )remind\s+me,?\s+(?:what|who|when|where|which|how|of|about))\b", _I)
+# ...or asks her for a fact of his own life with him as its subject: a wh head, a past "did / was / were / have / had I
+# (or we)" and what he did or was ("Which town did I grow up in?", "Where was I born?", "Who did I marry?", "How old was
+# I when we met?", "What breed was my first dog?", "What was the name of the street I grew up on?"); in the present only "do I have / work / live / do for" and "how old am I". On memory-long q22 she
+# answered "Which town did I grow up in?" with her own birthplace in 8 of 8 runs (phone-eval runs 47625048130 and
+# 47625049541). Precision first (D-422): talk that asks for her view, comfort or advice is left alone, by its tail
+# ("What did I do wrong?", "What was I thinking?", "Who was I kidding?", "What have I done?", "How did I end up like
+# this?"), as are "why", a bare "how", a yes/no question ("Was I too harsh?") and the hands' alarms, timers and reminders.
+_LIFE = re.compile(r"\b(?:(?:which|what|who|whom|where|when)(?:\s+(?!i\b|we\b)[a-z']+){0,2}?|"
+                   r"how\s+(?:many|much|old|long)(?:\s+(?!i\b|we\b)[a-z']+){0,2}?)"
+                   r"(?:\s+|(?='s))(?:(?:did|was|were|have|had)\s+(?:i|we)(?=\s+[a-z])|(?:was|were)\s+(?:my|our)\b|"
+                   r"(?:do|does)\s+(?:i|we)(?=\s+(?:have|do\s+for|work|live)\b)|(?<=\bold\s)am\s+i\b|"
+                   r"(?:'s|is|was|were)\s+the\s+(?!(?:thing|point|worst|best|reason|way|deal)\b)(?:[a-z']+\s+){1,4}?"
+                   r"(?:that\s+|where\s+)?(?:i|we)\s+(?:used\s+to\s+|first\s+)?(?:grew|went|was|were|lived|worked|studied|"
+                   r"met|had|got|bought|played|moved|started|left|taught|learned|learnt)\b)"
+                   r"(?![^?.!]*(?:\b(?:wrong|thinking|kidding|supposed|deserve\w*|mean|meant|expect\w*|done|"
+                   r"end(?:ed)?\s+up|been(?!\s+to\b)|get\s+(?:here|into|myself|this|so|it)|mess\w*|screw\w*|blow\w*|ruin\w*|miss\w*|"
+                   r"alarm|timer|reminder|lose|got\s+to|become|do\s+to)\b|"
+                   r"\bdo(?:\s+(?:now|next|to|that|this|it|about|with|again|anything|something))?\s*\?))", _I)
 _GUESS = re.compile(r"\b(?:like|think|reckon|guess|imagine|picture|in your head)\b", _I)
 # ...or, in a question, points at something he told her ("the place I mentioned", "that guy I told you about")
 _POINTS = re.compile(r"\b(?:i|we) (?:told you|tell you|mentioned|talked about|said|sent you)\b|"
@@ -82,7 +100,14 @@ _GROUPS = [
     "girlfriend boyfriend partner relationship breakup date dating", "grandparent grandma grandpa nan granny grandad",
     "drive drove driving road", "promote promotion raise",
     "baby pregnant born", "funeral died death passed",
+    # what he says of his own life in another tense or word than he asks with (his-life: "I grew up in Bend" holds
+    # "Which town did I grow up in?"); memory's own irregular table is phone-memory's
+    "grow raise upbringing childhood", "town hometown village", "born birth birthplace",
+    "study studied degree major course",
 ]
+# Past forms memory.stem does not bring to their verb, for the words of his own life ("I grew up in Bend" holds "Which
+# town did I grow up in?"); memory's own irregular table is phone-memory's.
+_TENSES = {"grew": "grow", "grown": "grow", "swam": "swim", "swum": "swim", "taught": "teach", "learnt": "learn"}
 _PHRASES = [(re.compile(r"\bnew year'?s?\b", _I), " newyear "),
             (re.compile(r"\b(?:back from|got back from|returned from|flew to|flying to|flight to)\b", _I), " trip "),
             (re.compile(r"\b(?:broke|broken|split|splitting|breaking) up\b", _I), " breakup "),
@@ -91,7 +116,7 @@ _PHRASES = [(re.compile(r"\bnew year'?s?\b", _I), " newyear "),
 
 def _root(word: str) -> str:
     """memory.stem, and a doubled last letter undone: "travelling" and "travelled" find "travel"."""
-    s = stem(word)
+    s = stem(_TENSES.get(word, word))
     return s[:-1] if len(s) >= 5 and s[-1] == s[-2] and s[-1] not in "aeiou" else s
 
 
@@ -127,12 +152,18 @@ def asks(text: str) -> bool:
     """Does he ask her to remember something of his or of theirs?"""
     text = (text or "").replace("’", "'")
     return bool(_HIS.search(text)) and bool(_ASKS.search(text) or ("?" in text and _POINTS.search(text))
-                                            or ("?" in text and _PARTICULAR.search(text) and not _GUESS.search(text)))
+                                            or ("?" in text and (_PARTICULAR.search(text) or _LIFE.search(text))
+                                                and not _GUESS.search(text)))
 
 
 def _statements(text: str) -> str:
     """`text` without its questions."""
     return " ".join(s for s in re.findall(r"[^.!?]+[.!?]*", text or "") if not s.rstrip().endswith("?"))
+
+
+def _questions(text: str) -> str:
+    """`text`'s questions alone."""
+    return " ".join(s for s in re.findall(r"[^.!?]+[.!?]*", text or "") if s.rstrip().endswith("?"))
 
 
 def held(question: str, said: Iterable[str], context: str = "") -> bool:
@@ -146,6 +177,8 @@ def held(question: str, said: Iterable[str], context: str = "") -> bool:
     wanted = _keys(question)
     if not wanted:
         return bool(said)
+    if _keys(_questions(question)) & _keys(_statements(question)):
+        return True  # what he says in the same message holds it ("I grew up in Bend. Which town did I grow up in?")
     return bool(_keys(question, widen=True) & set().union(_keys(context), *(_keys(s) for s in said)))
 
 

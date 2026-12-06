@@ -1,0 +1,95 @@
+"""Records recall_care's `asks` and `held` on every line of the recall sets, for the Swift twin's parity
+(docs/briefs/his-life.md: Swift and Python give the same `asks` and `held` on every line of every set).
+
+Lines: the his-life set (amika-brain/tests/fixtures/his_life.json), and every line of his in the character eval's
+recall-heldout, recall-heldout-2, recall-heldout-3, backstory, backstory-2, held-out, memory-long and the week, with
+what she is given for each: the earlier lines of the case (the week: of the day) and, for memory-long and the week,
+what a MemoryStore seeded with what he said before recalls for it.
+
+  python amika-brain/tools/record_recall_sets.py          write AmikaCore/Tests/AmikaCoreTests/Fixtures/recall_sets.json
+  python amika-brain/tools/record_recall_sets.py --check  exit 1 when that file is behind the Python rule
+
+Made-up text only.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+REPO = ROOT.parent
+sys.path.insert(0, str(ROOT))
+from amika_brain import memory, recall_care  # noqa: E402
+
+AT = 1796220000.0  # a fixed clock (2026-12-01), so the recall a store gives does not change from day to day
+OUT = REPO / "AmikaCore/Tests/AmikaCoreTests/Fixtures/recall_sets.json"
+CASES = REPO / "testkit/evals/character/cases"
+WEEK = REPO / "testkit/evals/character/week/week.json"
+
+
+def _line(set_name: str, cid: str, text: str, said: list[str], context: str = "") -> dict:
+    return {"set": set_name, "id": cid, "text": text, "said": said, "context": context,
+            "asks": recall_care.asks(text), "held": recall_care.held(text, said, context)}
+
+
+def lines() -> list[dict]:
+    out: list[dict] = []
+    his = json.loads((ROOT / "tests/fixtures/his_life.json").read_text())
+    for part in ("life", "talk", "held"):
+        for c in his[part]:
+            out.append(_line(f"his-life/{part}", c["id"], c["text"], c.get("said", []), c.get("context", "")))
+    for name in ("recall-heldout", "recall-heldout-2", "recall-heldout-3", "backstory", "backstory-2", "heldout"):
+        for c in json.loads((CASES / f"{name}.json").read_text()):
+            turns = [t if isinstance(t, str) else (t.get("user") or t.get("text") or "") for t in c.get("turns", [])]
+            for i, t in enumerate(turns):
+                out.append(_line(name, f"{c['id']}#{i}", t, turns[:i]))
+    with tempfile.TemporaryDirectory() as tmp:
+        ml = json.loads((CASES / "memory-long.json").read_text())
+        store = memory.MemoryStore(Path(tmp) / "ml.db", clock=lambda: AT)
+        k = 0
+        for day in ml["days"]:
+            for user, reply, _clock in day["said"]:
+                k += 1
+                store.add_turn(f"t{k}", user, reply, reply)
+                store.learn_from(user)
+        for q in ml["questions"]:
+            out.append(_line("memory-long", q["id"], q["ask"], [store.recall(q["ask"]).block()]))
+        week = json.loads(WEEK.read_text())
+        store = memory.MemoryStore(Path(tmp) / "week.db", clock=lambda: AT)
+        for d, day in enumerate(week["days"]):
+            today: list[str] = []
+            for i, t in enumerate(day["turns"]):
+                said = t.get("say") or ""
+                out.append(_line("week", f"d{d}#{i}", said, today[-8:] + [store.recall(said).block()]))
+                k += 1
+                store.add_turn(f"t{k}", said, "Mm.", "Mm.")
+                store.learn_from(said)
+                today.append(said)
+    return out
+
+
+def render() -> str:
+    return json.dumps({"about": __doc__.split("\n\n")[0], "lines": lines()}, indent=1, ensure_ascii=False) + "\n"
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--check", action="store_true")
+    args = ap.parse_args(argv)
+    text = render()
+    if args.check:
+        if not OUT.exists() or OUT.read_text() != text:
+            print(f"{OUT.name} is behind recall_care.py: run amika-brain/tools/record_recall_sets.py")
+            return 1
+        return 0
+    OUT.write_text(text)
+    n = text.count('"set":')
+    print(f"wrote {OUT}: {n} lines")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

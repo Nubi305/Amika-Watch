@@ -1,0 +1,44 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+// his-life (docs/briefs/his-life.md): BrainRecallCare against recall_care.py on every line of the recall sets
+// (amika-brain/tools/record_recall_sets.py wrote Fixtures/recall_sets.json): the his-life set, recall-heldout 1 to 3,
+// backstory 1 and 2, held-out, memory-long and the week, each with what she was given for it. `asks` and `held` must be
+// the same on every line (0 differ). Made-up text only.
+struct RecallSetsParityTests {
+    @Test func asksAndHeldAreThePythonsOnEveryLine() throws {
+        let url = try #require(Bundle.module.url(forResource: "Fixtures/recall_sets", withExtension: "json"))
+        let root = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        let lines = try #require(root["lines"] as? [[String: Any]])
+        #expect(lines.count >= 400)
+        var differ: [String] = []
+        for line in lines {
+            let text = line["text"] as? String ?? ""
+            let said = line["said"] as? [String] ?? []
+            let context = line["context"] as? String ?? ""
+            let asks = BrainRecallCare.asks(text)
+            let held = BrainRecallCare.held(text, said: said, context: context)
+            if asks != (line["asks"] as? Bool) || held != (line["held"] as? Bool) {
+                differ.append("\(line["set"] ?? "")/\(line["id"] ?? ""): asks \(asks) held \(held) | \(text)")
+            }
+        }
+        print("RECALLSETS lines \(lines.count) differ \(differ.count)")
+        #expect(differ.isEmpty, "\(differ.prefix(20).joined(separator: "\n"))")
+    }
+
+    @Test func hisLifeLinesTheBriefNames() {
+        for text in ["Which town did I grow up in?", "Where did I go to college?", "Where was I born?", "Who did I marry?",
+                     "What did I study?", "What was the name of the street I grew up on?", "How old am I?"] {
+            #expect(BrainRecallCare.asks(text), "\(text)")
+        }
+        for text in ["What did I do wrong?", "Where did I go wrong with him?", "Why did I say that to her?", "Was I too harsh?",
+                     "What do I do now?", "How did I end up like this?", "Did I deserve that?",
+                     "What do you think my hometown is like?", "Where did you grow up?", "What was your first job?"] {
+            #expect(!BrainRecallCare.asks(text), "\(text)")
+        }
+        #expect(BrainRecallCare.held("I grew up in Bend. Which town did I grow up in?", said: []))
+        #expect(!BrainRecallCare.held("What's my cat called, by the way? I'm filling in a vet form.", said: []))
+        #expect(BrainRecallCare.held("Which town did I grow up in?", said: [#"He said: "I grew up in Bend. Moved to Portland for college.""#]))
+    }
+}
