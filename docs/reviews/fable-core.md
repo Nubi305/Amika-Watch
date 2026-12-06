@@ -599,9 +599,9 @@ Holds, as tested (`docs/reviews/tests-on-phone-turn/FableRound9Tests.swift`) or 
 - Something stated in a different, kept turn: not removed in any order I could build; a fact said again is given its
   earlier state, and a key a later kept write touched stays.
 
-**New, privacy: "Forget that" is undone when the next turn is flagged.** `MemoryStore.swift:659` (`learnFrom`, the
+**New, privacy: "Forget that" is undone when the next turn is flagged.** `MemoryStore.swift:654` (`learnFrom`, the
 forget rule) deletes the thread the user spoke of last and the fact that holds it, inside the turn's recorded write.
-A flagged next turn takes the turn before back (`BrainLearn.swift:176-178`), and the take-back restores what that write
+A flagged next turn takes the turn before back (`BrainLearn.swift:179`), and the take-back restores what that write
 deleted. Test `forgottenStaysForgotten`: the interview fact and its thread are back. Reach: a flagged turn within 600 s
 after "Forget that", when the verdict was a pair or cannot tell (`readAlone` not true).
 
