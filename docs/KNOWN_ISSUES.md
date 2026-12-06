@@ -123,9 +123,21 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   next Tuesday says it is not one she named.
 - **Times as two numbers (round 30, Swift and the Bridge):** "at 3 45" is 3:45; "at 10 9" (minutes she can't read)
   books nothing and she asks for the time again. "2:10 in the afternoon" / "7 in the morning" read as pm / am.
-- **Delete All and a refused alarm cancel (round 30):** an alarm iOS refused to cancel stays in her list and her line
-  names it (PhoneHands.wipe). Keeping it across a relaunch needs PhoneHands.keepRefused() after the private-file sweep
-  (phone-turn's Delete All flow; told). What AlarmKit throws for an unknown id is not on Apple's page; not checked on a phone.
+- **Delete All and a refused alarm cancel (round 30, 30b):** an alarm iOS refused to cancel stays in her list, and her
+  line naming it is shown with Delete All's outcome (wipeThisPhone returns it). PhoneHands.keepRefused() saves the
+  ledger again after the private-file sweep (agreed with phone-turn). Checked by source-order tests; AmikaPhone is
+  compiled only on macOS CI. What AlarmKit throws for an unknown id is not on Apple's page. Not checked on a phone.
+- **Round 30b:** (33-6) more than one picked after "Which one should I cancel?" (two, "both", "all") is confirmed
+  first, naming each, by the same rule as "cancel all" (HandsTimer.cancelled); only his yes cancels them. (33-9) a
+  reply's bookings are each tried; when some are refused she says which are set and which are not. (33-8) the Undo
+  button's undo is filed in her brain like a spoken one, with its own id (no turn-door id yet). (33-1..33-3) "4 oh 5
+  in the afternoon", "7 30pm", "quarter past 3 on friday afternoon" / "on friday afternoon at 3:15" book right; "7 oh
+  15" asks. Not changed: "12 on friday night" books midnight at the start of Friday. (33-4) a report about someone of
+  his ("my sister set an alarm for 7 ...", from a closed list of relations) and an order taken back at its end ("oh
+  actually don't bother", ", scratch that") book nothing; a name ("John set an alarm") is not on the list. (33-5) the
+  described and "all" selections were not changed: no closed form was found for the misses without the reviewer's
+  lines. (33-10) a cold "undo that" with nothing done in the last 10 s, but something done within 600 s, gets the
+  too-late line; this is as meant.
 - **"that's all" on the answer turn (round 29, measured for talk-flow):** it used to cancel every one she listed (read
   as "all"); it, "that's it" and a bare "cancel" now cancel nothing.
 - **Plain orders the hands never read (as classes, round 26):** these go to her mind, on any turn and on the answer
