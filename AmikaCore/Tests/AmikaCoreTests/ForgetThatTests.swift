@@ -152,3 +152,23 @@ struct TakeBackTwiceInOneWriteTests {
         }
     }
 }
+
+/// memory.py _place: a place or a new employer a rule captures ends at the place (lead, 2026-12-06: the move rule filed
+/// "Leeds last week and the new flat is lovel" as his home). The same cases as test_memory_life.py.
+struct PlaceEndsAtThePlaceTests {
+    @Test(arguments: [
+        ("I moved to Leeds last week and the new flat is lovely.", "He lives in Leeds (he moved there)."),
+        ("I've moved to Porto on Friday.", "He lives in Porto (he moved there)."),
+        ("I moved to The Hague.", "He lives in The Hague (he moved there)."),
+        ("I moved to Stoke on Trent.", "He lives in Stoke on Trent (he moved there)."),
+        ("I live in Leeds with my girlfriend.", "He said he lives in or comes from Leeds."),
+        ("I live in Newcastle upon Tyne now.", "He said he lives in or comes from Newcastle upon Tyne."),
+        ("I am from nowhere and proud of it.", "He said he lives in or comes from nowhere."),
+        ("I'm starting at Halden and I'm scared.", "He works at Halden now (a new job)."),
+        ("I'm starting at Marlow Foods in two weeks.", "He works at Marlow Foods now (a new job)."),
+    ])
+    func aPlaceOrANewEmployerEndsAtThePlace(said: String, fact: String) {
+        let kept = MemoryRules.factsFrom(said).filter { ["home", "work"].contains($0.0) }.map(\.2)
+        #expect(kept == [fact])
+    }
+}
