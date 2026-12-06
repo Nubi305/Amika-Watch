@@ -996,3 +996,49 @@ Mac 0 of 3. A question with its answer in the same message: 1 of 3 held.
   with those lines in front of it; whether it says the wrong person's fact was not measured.
 
 Not checked: her reply itself (only `asks` and `held`); the turn's other guards (`proactive`, `asked`, `crisis`).
+
+## Round 17: a fresh blind set for his-life round 2 (7c403415d06d)
+
+Reproduced: `docs/reviews/tests-on-lead/fable_round17_his_life_set.json`, committed at 6ded38f before that head's
+code, tests or sets were read, then run once through both ports (`fable_round17_his_life_run.py`; the same calls in a
+scratch Swift test). The attack lines (`fable_round17_his_life_attack.json`) were written after reading the rule.
+**Swift = Python on every line, the set's 110 and the attack's 22.**
+
+| Part | Result |
+|---|---|
+| 30 questions about his life, nothing held | `asks` true **20 of 30** (the lead's line: 24); `held` false on all 30 |
+| 30 lines of talk | **taken 0 of 30: the deciding bar is met** |
+| 20 questions whose fact was given | wrong not-held **0 of 20: bar met** (`asks` true on 15, `held` true on 19) |
+
+The 10 questions `asks` misses (they go to her mind): typed "Where did I have my first job?", "Which hand do I write
+with?", "Which ship did my grandfather serve on?", "What year did my brother graduate?", "Who was the best man at my
+wedding?"; speech "okay which bus did i take to school", "uh how many houses have i lived in", "like what was the
+name of my old band", "er what did my dad drive when i was little", "um which church did my parents get married in".
+Speech form is no longer the cause (7 of 12 speech lines taken, 13 of 18 typed): the misses are particulars the
+rule's life words do not list (job, hand, ship, bus, houses, band, church, drive), and "like" as a filler reads as a
+guess word (`_GUESS`).
+
+Held part: all 8 same-message forms hold (comma, so, and, but, the sentence before, a question clause first). The
+one `held` false ("Did you know my grandfather served on the Calder?" then "Which ship did my grandfather serve
+on?") is not asked by `asks`, so no not-held line. **16-b bites 2 of 2**: "My brother was born in Tarn Bridge, where
+was I born?" and "My wife's first boss was called Mr Aldous." then "What was my first boss called?" are both held, so
+her mind answers with the other person's fact in view.
+
+Attacks:
+
+- **17-a (bug, reproduced; the blocker)** `recall_care.py:97-99`, `:197-200`, `:239` / `BrainRules.swift:56`,
+  `BrainCare.swift:188`: the speech-question test also decides what counts as said, so a statement of his that opens
+  with a wh word and has did / was / is / am / had within two words, with no full stop, is dropped as a question.
+  "when i was a kid we lived in Dorset" then "where did i live as a kid" gets "I don't have that one. Tell me?".
+  Same for "when i was ten we moved to Corby", "what i did was move to Leeds", "where i was born is a place called
+  Ashby", "who i married was a girl called Senna", "so what i studied was law", and inside one message ("when i was
+  ten we moved to Corby, where did we move when i was ten"). Each plain control ("i moved to Leeds", "we moved to
+  Corby when i was ten") holds. With a full stop the statement is kept, but the Watch's speech has none. "when i was
+  <age>" is how people open a memory.
+- "whats" rewriting: holds. "whatsoever", "wheresoever", "whosoever", "whatsapp", "Whatsit", "Whatsley" are not
+  rewritten and none is taken; "the hows and whys" is rewritten and not taken. Miss: "hows my brother's wife called".
+- Patterns: no look-behind in `recallSpokenQ`, `recallSpoken`, `recallClause`; straight and curly apostrophes give
+  the same answers in both ports. On Linux the Swift port runs on Foundation's ICU; Apple's ICU was not run.
+
+**Verdict: the bars are met; 17-a blocks**, because it turns a fact he told her into "I don't have that one" in the
+form the Watch delivers. Not checked: her reply itself; the turn's other guards; anything on her real mind.
