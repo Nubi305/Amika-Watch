@@ -660,6 +660,24 @@ public enum MemoryRules {
         "\(prefix):\(MemorySHA256.hex(stems(text).sorted().joined(separator: " ").utf8).prefix(16))"
     }
 
+    /// memory.py `_straight_key`: the keys made before every rule read the marks straightened (cc219285) read each
+    /// mark as a space ("You’re allergic." was {re, allergic}, it is {you're, allergic} now). The key a fact or thread
+    /// filed then has now, when it moves: only a key a rule made from the words it keeps, under the old reading, and
+    /// only when the marks change it. nil: it stays (a correction keeps its key over new words; those are not moved).
+    static func straightKey(_ key: String, _ text: String) -> String? {
+        let prefix = key.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? key
+        guard rekeyed.contains(prefix), straight(text) != text else { return nil }
+        let words = prefix == "life" || prefix == "learned" ? text : keptWords.fullmatch(text)?.group(1)
+        guard let words else { return nil }
+        var spaced = String.UnicodeScalarView()
+        for u in words.unicodeScalars { spaced.append(marks.contains(u) ? " " : u) }
+        guard keyFor(String(spaced), prefix) == key else { return nil }
+        let new = keyFor(words, prefix)
+        return new == key ? nil : new
+    }
+    static let rekeyed: Set<String> = ["life", "diet", "asked", "likes", "learned"]
+    static let keptWords = PyRegex(#"(?:He said|He asked you to remember): "(.*)""#)
+
     /// About how many tokens her model reads for `text`.
     public static func tokens(_ text: String) -> Int { max(1, (Py.len(text) + 3) / 4) }
 
