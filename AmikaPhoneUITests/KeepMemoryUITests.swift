@@ -74,6 +74,9 @@ final class KeepMemoryUITests: XCTestCase {
         AuditRules.settle(app)
         row.tap()
         if shown.waitForExistence(timeout: 8) { return true }
+        // The lead's question: is the first tap lost (a test matter) once each sheet hangs off its own button (the app
+        // fix)? A run with this line says the first tap was lost; a run without it, that the app fix alone sufficed.
+        print("KEEP-MEMORY-SECOND-TAP \(name) row=\(row.identifier) sheet=\(shown.identifier): not up 8 s after the first tap")
         shot(app, "keep-memory-missed-tap-\(row.identifier)")
         AuditRules.settle(app)
         if row.exists && row.isHittable { row.tap() }

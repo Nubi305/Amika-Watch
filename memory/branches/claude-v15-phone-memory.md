@@ -349,3 +349,11 @@ On this Linux container, release build, swift 6.2, 10,100 facts and 5,000 turns 
 **Removed 2026-12-06:** deleted from findings/phone.md by hand
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-06","evidence":["2b5c70e6:L889 tool","2b5c70e6:L892 agent"]} -->
+
+## D-63900 Keep her memory: MemoryExport and KeepMemoryWords stay in AmikaCore for now; moving them to AmikaSeal is a later cleanup
+The lead's decision (2026-12-06, round 15): `MemoryExport.swift` and `KeepMemoryWords.swift` stay in `AmikaCore/Sources/AmikaCore` in the round-15 sha. The Watch links AmikaCore, so it carries code it cannot use (it cannot export or import her memory). Measured share of this work: iPhone +0.2 MB, Watch +0.1 MB installed (IPA 47658246879 on the lead 2bb34773 vs 47657438623 on phone-memory 8dd3149f; check_ipa rounds to 0.1 MB, bytes not measured), inside the ±0.2 MB bar.
+
+Rejected for now: moving them into the iPhone-only `AmikaSeal` target before the review (module move = risk for 0.1 MB). Later cleanup: move them to AmikaSeal (or another iPhone-only target), and move their tests (`MemoryExportTests`, `KeepMemoryWordsTests`, `FableRound15KeepTests`) with them; `MemoryStore.exportMemory/importMemory` reference `MemoryExport`, so the store side needs a seam first.
+Why: The lead's call: the Watch's 0.1 MB is not worth a module move before the review.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
