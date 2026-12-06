@@ -15,10 +15,14 @@ final class PhoneDeviceDay {
     static let storageKey = "amika.lab.deviceRun"
 
     private(set) var turns: [DeviceTurn] = []
+    /// Per speech path, turns heard and turns with a sentence end (SpeechPathCounts): counts only, never text.
+    private(set) var speech: SpeechPathCounts
     private(set) var running = false
     private(set) var progress = "The scripted run has not run yet"
 
     private init() {
+        speech = UserDefaults.standard.data(forKey: SpeechPathCounts.storageKey)
+            .flatMap { try? JSONDecoder().decode(SpeechPathCounts.self, from: $0) } ?? SpeechPathCounts()
         if let data = UserDefaults.standard.data(forKey: Self.storageKey),
            let saved = try? JSONDecoder().decode([DeviceTurn].self, from: data) {
             turns = saved
@@ -58,14 +62,25 @@ final class PhoneDeviceDay {
         let footprint = PhonePocket.footprintMB()
         return DeviceDayReport.text(meta: Self.meta(), script: turns, day: PhonePocket.shared.day,
                                     now: Date().timeIntervalSince1970, footprintNowMB: footprint?.now,
-                                    footprintPeakMB: footprint?.peak, appGroup: Self.appGroup())
+                                    footprintPeakMB: footprint?.peak, appGroup: Self.appGroup(), speech: speech)
     }
 
     /// Delete All: the run's numbers go with the pocket day.
     func deleteAll() {
         turns = []
+        speech = SpeechPathCounts()
+        UserDefaults.standard.removeObject(forKey: SpeechPathCounts.storageKey)
         progress = "The scripted run has not run yet"
         UserDefaults.standard.removeObject(forKey: Self.storageKey)
+    }
+
+    /// A turn's words came back from speech-to-text on `path` (LiteListener.transcribe): counted, not kept.
+    nonisolated static func heard(_ text: String, path: SpeechPathCounts.Path) async {
+        await MainActor.run {
+            let day = PhoneDeviceDay.shared
+            day.speech.heard(text, path: path)
+            if let data = try? JSONEncoder().encode(day.speech) { UserDefaults.standard.set(data, forKey: SpeechPathCounts.storageKey) }
+        }
     }
 
     private func save() {
