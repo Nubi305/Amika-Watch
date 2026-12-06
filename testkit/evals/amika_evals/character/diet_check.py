@@ -47,6 +47,7 @@ def score(results: list[dict]) -> dict:
 
 
 def main(argv=None) -> int:
+    harness.in_utc()
     parser = argparse.ArgumentParser(prog="python -m amika_evals.character.diet_check")
     parser.add_argument("--cases", default=str(CASES))
     args = parser.parse_args(argv)

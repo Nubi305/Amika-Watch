@@ -13,6 +13,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import os
 import shutil
 import socket
 import sys
@@ -232,6 +233,14 @@ def free_port() -> int:
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         return s.getsockname()[1]
+
+
+def in_utc() -> None:
+    """The eval reads its case times, which carry no zone ("2026-11-18T19:40"), as UTC, and her Python memory writes and
+    reads days in UTC too, as the Swift brain does (AmikaPhoneTurnKit: UTC): so both brains, and every machine, see the same
+    days. Each entry point calls it first; a pipe brain started after it inherits the zone."""
+    os.environ["TZ"] = "UTC"
+    time.tzset()
 
 
 def seed_memory(store, case: dict, now: datetime) -> None:
