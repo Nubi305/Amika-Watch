@@ -192,3 +192,26 @@ struct MemoryExportTests {
                      Date().timeIntervalSince(again)))
     }
 }
+
+@Suite("Keep her memory: the screens' words")
+struct KeepMemoryWordsTests {
+    @Test("the Export button waits for a long enough passphrase, typed the same twice")
+    func passphrase() {
+        #expect(KeepMemoryWords.problem(passphrase: "short", again: "short") == MemoryExport.Failure.shortPassphrase.description)
+        #expect(KeepMemoryWords.problem(passphrase: "made-up phrase", again: "made-up phrse") == "The two passphrases are not the same.")
+        #expect(KeepMemoryWords.problem(passphrase: "made-up phrase", again: "made-up phrase") == nil)
+    }
+
+    @Test("what he is told: counts, the replace question, failures, and that the file is his")
+    func lines() {
+        #expect(KeepMemoryWords.imported(turns: 1, facts: 1) == "She remembers again: 1 thing about you, 1 conversation.")
+        #expect(KeepMemoryWords.imported(turns: 310, facts: 42) == "She remembers again: 42 things about you, 310 conversations.")
+        #expect(KeepMemoryWords.replaceMessage(facts: 42, turns: 310).hasPrefix("She already knows 42 things and holds 310 conversations here."))
+        #expect(KeepMemoryWords.replaceMessage(facts: 42, turns: 310).contains("export her memory first"))
+        #expect(KeepMemoryWords.failed(MemoryExport.Failure.wrongPassphrase) == "That passphrase doesn't open this file. Nothing was changed.")
+        #expect(KeepMemoryWords.failed(CocoaError(.fileReadNoPermission)).contains("try again"))
+        #expect(DeleteAll.exportedFiles.contains("yours") && KeepMemoryWords.exported().contains("yours"))
+        // no word of the file names anything of his: the default name is the same for everyone
+        #expect(KeepMemoryWords.fileName == "Amika memory" && KeepMemoryWords.fileExtension == "amikamemory")
+    }
+}
