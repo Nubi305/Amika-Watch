@@ -1824,3 +1824,27 @@ minutes" with no verb is not taken.
 
 Not checked: selection by length on a ledger decoded without `lasts`; the app, AlarmKit, notifications, the
 calendar history line with quoted titles, the Bridge, a device.
+
+### Round 28, addendum: the lead's tree 64b476c3 beside ac02d49e on the same 205 lines
+
+Same probe (with `slot.forget()` where the lead's tree has no `keep`), both sets. Not a blind figure for either tree.
+
+| Count | lead 64b476c3 | ac02d49e |
+|---|---|---|
+| A booking lost (318 runs) | 0 | 0 |
+| Non-orders: cancels (50) | 0 | 0 |
+| Non-orders: lists and arms the slot (50) | 7 (self-corrections 6, a mention 1) | 0 |
+| Selections right, asks normalised (40) | 23 | 29 |
+| Selections wrong | 0 | 0 |
+| Selections right, as written (40) | 13 | 13 |
+| Reminders right time (20) | 19 (1 not booked, asked back) | 20 |
+| Reminders wrong time | 0 | 0 |
+| Names read (20) | 17 | 17 |
+| The wrong, cut-short name | 1, the same line | 1 |
+| Booked with no name | 1, the same line | 1 |
+| The verbless "timer called" line | not taken | not taken |
+| Indefinite-article asks (20): "You have no a/an …", no question | 20 | 20 |
+| "one of my/the <kind>s" asks (6): not taken | 6 | 6 |
+
+28-a and 28-b are older than ac02d49e: the lead's tree gives the same lines. ac02d49e is no worse than the lead's
+tree on any count here and better on three.
