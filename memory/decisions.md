@@ -2941,3 +2941,9 @@ Two briefs. docs/briefs/easy-setup.md (new session, branch claude/v15-easy-setup
 Why: The user asked on 2026-12-05 for an install that is very easy, connects the Watch easily and maybe the Mac; first run wa
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-419 F-parity-03's 545 memory differences: fix final sigma, OverflowError dates and NFC/NFD cache keys; accept the Unicode 16
+parity-guard fixes causes 2, 3 and 4 (64 cases): pyLower at MemoryRules' lowercased() sites; event_date returns None on OverflowError in Python and nil past year 9999 in Swift, with a backfill test; caches keyed by scalars, keeping phone-hands' forget-epoch checks and lock order. Cause 1 (481) is recorded as an accepted difference and reported on its own line by rule, not by hard-coding the two emoji. Bars: memory differences = cause 1 only; rules seed 7 and turns stay 0; check_all 0.
+Why: parity-guard's breakdown (F-parity-1404): 481 are Python 3.13's Unicode 15.1 tables not knowing two Unicode 16 emoji tha
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
