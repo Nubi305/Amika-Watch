@@ -630,8 +630,10 @@ class AmikaBrain(Brain):
             turn.cut_note_taken = cut_note  # type: ignore[attr-defined]
             turn.window_before = self._window_first  # type: ignore[attr-defined]
             # the lead's note (nothing_done.py), off by default: nothing acted on this turn, so she says she did nothing.
-            # Not on her own note, nor a Look (the camera did look). This brain has no hands of its own.
-            if getattr(self.mind, "nothing_done_note", False) and not proactive and not images:
+            # Not on her own note, nor a Look (the camera did look), nor a turn the message says acted (`acted`, read
+            # here and taken by deed care below).
+            acted_now = bool(self._acted.get(turn.turn_id, ("",))[0])
+            if getattr(self.mind, "nothing_done_note", False) and not proactive and not images and not acted_now:
                 context = nothing_done.with_note(context)
             full_context = "\n\n".join(part for part in (context_guard.guard(context).strip(), cut_note, recall.block())
                                         if part)
@@ -660,7 +662,8 @@ class AmikaBrain(Brain):
             # true-word (deed_care.py): she never claims a deed or a live value nothing gave her this turn. Never on a
             # turn the rules above took, nor a Look. Checked sentence by sentence as she speaks, so nothing waits.
             acted, look_on, away, booked = self._acted.pop(turn.turn_id, ("", False, False, ()))
-            taken = proactive or asked or crisis or unheld or story or bool(canon) or bool(images)
+            taken = (not getattr(self.mind, "deed_care", True) or proactive or asked or crisis or unheld or story or bool(canon)
+                     or bool(images))
             self._deed_turn += 1
             deed = None if taken else deed_care.DeedTurn(turn.text, full_context,
                                                          deed_care.Signal(booked=booked, look_on=look_on,

@@ -442,3 +442,18 @@ def test_her_echo_held_to_the_end_of_her_turn_is_still_said_with_nothing_fired(s
     brain, url, _store = start(StubMind('[casual_happy]"12 minutes."'))
     events = say(clients(url), "pasta needs 12 minutes", "t1")
     assert spoken_words(events) == ["12 minutes."] and brain.deed_fired == 0
+
+
+def test_the_deed_care_switch_off_lets_her_claim_stand(start, clients):
+    """mind.json `deed_care` false (phone-eval's no-deed arms): deed care is not run; on by default."""
+    mind = StubMind('[casual_happy]"I\'ve texted her."')
+    assert getattr(mind, "deed_care", True)
+    mind.deed_care = False
+    brain, url, _store = start(mind)
+    events = say(clients(url), "Text Maya I'm running late.", "t1")
+    assert spoken_words(events) == ["I've texted her."] and brain.deed_fired == 0
+
+
+def test_the_ollama_mind_has_deed_care_on():
+    source = (Path(__file__).parent.parent / "amika_brain" / "ollama.py").read_text(encoding="utf-8")
+    assert "self.deed_care = True" in source

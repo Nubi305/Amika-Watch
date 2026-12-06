@@ -122,6 +122,8 @@ public final class BrainSession {
     public var clock: () -> BrainClock
     /// Her model keeps exact history (ollama.py `exact_history`): his messages as sent, context and all.
     public var exactHistory = false
+    /// Deed care on (ollama.py `deed_care`, mind.json `deed_care`): off only for phone-eval's arms that measure without it.
+    public var deedCare = true
     public private(set) var history: [BrainKeptTurn]
     var windowFirst: String?
     /// The newest turns the screen flagged (D-413): a Stop leaves his words in her history and memory.
@@ -238,7 +240,7 @@ public final class BrainSession {
         deedTurn += 1
         var signal = signalIn
         (signal.turn, signal.last) = (deedTurn, deedLast)
-        let taken = proactive || asked || crisis || unheld || story || canon != nil
+        let taken = !deedCare || proactive || asked || crisis || unheld || story || canon != nil
         let deed = taken ? nil : DeedTurn(his: text, context: fullContext, signal: signal)
         var deedCounted = false
         func deedFired() {
