@@ -280,7 +280,7 @@ struct PhoneLabView: View {
     @State private var hours = 4.0
     @State private var manualPercent = 80
     /// phone-mind's learn-context switch (MindLearnContext.defaultsKey); PhoneMind reads it at launch.
-    @AppStorage(PhoneDeviceDay.learnContextKey) private var learnInOwnContext = false
+    @AppStorage(MindLearnContext.defaultsKey) private var learnInOwnContext = false
 
     /// "Title", then "Watch · not measured", then the numbers if measured: one string, one line each.
     static func rowText(_ result: LabResult) -> String {
@@ -324,7 +324,7 @@ struct PhoneLabView: View {
                 // phone-mind's learn-context switch (MindLearnContext): off by default; Device day runs it off, then on.
                 Toggle(isOn: $learnInOwnContext) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Learn call in its own context (512)").fixedSize(horizontal: false, vertical: true)
+                        Text("Learn call in its own context (\(MindLearnContext.tokens))").fixedSize(horizontal: false, vertical: true)
                         Text("Takes effect at the next launch").font(.footnote).foregroundStyle(.secondary)
                     }
                 }
