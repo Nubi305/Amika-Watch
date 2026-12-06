@@ -155,7 +155,10 @@ REMINDERS = [
     "remind me at 3 45 to take the bins out",
     "remind me at 6 05 tomorrow to water the tomatoes",
     "remind me at 11 30 pm to lock the shed",
-    "remind me at 2 10 in the afternoon to stretch",
+    "remind me at 2 10 in the afternoon to stretch", "remind me at 4 oh 5 in the afternoon to water the basil",
+    "remind me at 5 40pm to feed the cat", "remind me at quarter past 2 on saturday afternoon to call the garage",
+    "remind me on wednesday afternoon at 2:45 to send the form", "remind me at 3 to call the dentist actually no forget it",
+    "my mum set a reminder at 2 to ring me and then forgot",
     "remind me at 7 in the morning to take my pills",
     "remind me at 6:45 in the evening to call dad",
 ]

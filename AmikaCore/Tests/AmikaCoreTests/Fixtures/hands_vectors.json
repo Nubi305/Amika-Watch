@@ -1153,6 +1153,62 @@
    "what": "stretch"
   },
   {
+   "text": "remind me at 4 oh 5 in the afternoon to water the basil",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 4:05pm to water the basil.",
+   "kind": "set",
+   "at": "16:05",
+   "day": "2026-12-01",
+   "fire_at": "2026-12-01T16:05:00-05:00",
+   "what": "water the basil"
+  },
+  {
+   "text": "remind me at 5 40pm to feed the cat",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 5:40pm to feed the cat.",
+   "kind": "set",
+   "at": "17:40",
+   "day": "2026-12-01",
+   "fire_at": "2026-12-01T17:40:00-05:00",
+   "what": "feed the cat"
+  },
+  {
+   "text": "remind me at quarter past 2 on saturday afternoon to call the garage",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you on Saturday at 2:15pm to call the garage.",
+   "kind": "set",
+   "at": "14:15",
+   "day": "2026-12-05",
+   "fire_at": "2026-12-05T14:15:00-05:00",
+   "what": "call the garage"
+  },
+  {
+   "text": "remind me on wednesday afternoon at 2:45 to send the form",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 2:45pm to send the form.",
+   "kind": "set",
+   "at": "14:45",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T14:45:00-05:00",
+   "what": "send the form"
+  },
+  {
+   "text": "remind me at 3 to call the dentist actually no forget it",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "my mum set a reminder at 2 to ring me and then forgot",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
    "text": "remind me at 7 in the morning to take my pills",
    "now": "2026-12-01T13:05:00-05:00",
    "zone": "America/New_York",
@@ -2302,6 +2358,62 @@
    "day": "2026-12-02",
    "fire_at": "2026-12-02T14:10:00+00:00",
    "what": "stretch"
+  },
+  {
+   "text": "remind me at 4 oh 5 in the afternoon to water the basil",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you tomorrow at 4:05pm to water the basil.",
+   "kind": "set",
+   "at": "16:05",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T16:05:00+00:00",
+   "what": "water the basil"
+  },
+  {
+   "text": "remind me at 5 40pm to feed the cat",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you tomorrow at 5:40pm to feed the cat.",
+   "kind": "set",
+   "at": "17:40",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T17:40:00+00:00",
+   "what": "feed the cat"
+  },
+  {
+   "text": "remind me at quarter past 2 on saturday afternoon to call the garage",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you on Saturday at 2:15pm to call the garage.",
+   "kind": "set",
+   "at": "14:15",
+   "day": "2026-12-05",
+   "fire_at": "2026-12-05T14:15:00+00:00",
+   "what": "call the garage"
+  },
+  {
+   "text": "remind me on wednesday afternoon at 2:45 to send the form",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you tomorrow at 2:45pm to send the form.",
+   "kind": "set",
+   "at": "14:45",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T14:45:00+00:00",
+   "what": "send the form"
+  },
+  {
+   "text": "remind me at 3 to call the dentist actually no forget it",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "kind": "none"
+  },
+  {
+   "text": "my mum set a reminder at 2 to ring me and then forgot",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "kind": "none"
   },
   {
    "text": "remind me at 7 in the morning to take my pills",
@@ -3475,6 +3587,62 @@
    "what": "stretch"
   },
   {
+   "text": "remind me at 4 oh 5 in the afternoon to water the basil",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "line": "Okay. I'll remind you at 4:05pm to water the basil.",
+   "kind": "set",
+   "at": "16:05",
+   "day": "2026-06-15",
+   "fire_at": "2026-06-15T16:05:00+09:00",
+   "what": "water the basil"
+  },
+  {
+   "text": "remind me at 5 40pm to feed the cat",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "line": "Okay. I'll remind you at 5:40pm to feed the cat.",
+   "kind": "set",
+   "at": "17:40",
+   "day": "2026-06-15",
+   "fire_at": "2026-06-15T17:40:00+09:00",
+   "what": "feed the cat"
+  },
+  {
+   "text": "remind me at quarter past 2 on saturday afternoon to call the garage",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "line": "Okay. I'll remind you on Saturday at 2:15pm to call the garage.",
+   "kind": "set",
+   "at": "14:15",
+   "day": "2026-06-20",
+   "fire_at": "2026-06-20T14:15:00+09:00",
+   "what": "call the garage"
+  },
+  {
+   "text": "remind me on wednesday afternoon at 2:45 to send the form",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "line": "Okay. I'll remind you on Wednesday at 2:45pm to send the form.",
+   "kind": "set",
+   "at": "14:45",
+   "day": "2026-06-17",
+   "fire_at": "2026-06-17T14:45:00+09:00",
+   "what": "send the form"
+  },
+  {
+   "text": "remind me at 3 to call the dentist actually no forget it",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "kind": "none"
+  },
+  {
+   "text": "my mum set a reminder at 2 to ring me and then forgot",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "kind": "none"
+  },
+  {
    "text": "remind me at 7 in the morning to take my pills",
    "now": "2026-06-15T08:30:00+09:00",
    "zone": "Asia/Tokyo",
@@ -4646,6 +4814,62 @@
    "what": "stretch"
   },
   {
+   "text": "remind me at 4 oh 5 in the afternoon to water the basil",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "line": "Okay. I'll remind you at 4:05pm to water the basil.",
+   "kind": "set",
+   "at": "16:05",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T16:05:00-08:00",
+   "what": "water the basil"
+  },
+  {
+   "text": "remind me at 5 40pm to feed the cat",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "line": "Okay. I'll remind you at 5:40pm to feed the cat.",
+   "kind": "set",
+   "at": "17:40",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T17:40:00-08:00",
+   "what": "feed the cat"
+  },
+  {
+   "text": "remind me at quarter past 2 on saturday afternoon to call the garage",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "line": "Okay. I'll remind you on Saturday at 2:15pm to call the garage.",
+   "kind": "set",
+   "at": "14:15",
+   "day": "2026-12-05",
+   "fire_at": "2026-12-05T14:15:00-08:00",
+   "what": "call the garage"
+  },
+  {
+   "text": "remind me on wednesday afternoon at 2:45 to send the form",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "line": "Okay. I'll remind you at 2:45pm to send the form.",
+   "kind": "set",
+   "at": "14:45",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T14:45:00-08:00",
+   "what": "send the form"
+  },
+  {
+   "text": "remind me at 3 to call the dentist actually no forget it",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "kind": "none"
+  },
+  {
+   "text": "my mum set a reminder at 2 to ring me and then forgot",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "kind": "none"
+  },
+  {
    "text": "remind me at 7 in the morning to take my pills",
    "now": "2026-12-02T00:10:00-08:00",
    "zone": "America/Los_Angeles",
@@ -5811,6 +6035,62 @@
    "day": "2026-12-02",
    "fire_at": "2026-12-02T14:10:00+05:30",
    "what": "stretch"
+  },
+  {
+   "text": "remind me at 4 oh 5 in the afternoon to water the basil",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "line": "Okay. I'll remind you tomorrow at 4:05pm to water the basil.",
+   "kind": "set",
+   "at": "16:05",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T16:05:00+05:30",
+   "what": "water the basil"
+  },
+  {
+   "text": "remind me at 5 40pm to feed the cat",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "line": "Okay. I'll remind you tomorrow at 5:40pm to feed the cat.",
+   "kind": "set",
+   "at": "17:40",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T17:40:00+05:30",
+   "what": "feed the cat"
+  },
+  {
+   "text": "remind me at quarter past 2 on saturday afternoon to call the garage",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "line": "Okay. I'll remind you on Saturday at 2:15pm to call the garage.",
+   "kind": "set",
+   "at": "14:15",
+   "day": "2026-12-05",
+   "fire_at": "2026-12-05T14:15:00+05:30",
+   "what": "call the garage"
+  },
+  {
+   "text": "remind me on wednesday afternoon at 2:45 to send the form",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "line": "Okay. I'll remind you tomorrow at 2:45pm to send the form.",
+   "kind": "set",
+   "at": "14:45",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T14:45:00+05:30",
+   "what": "send the form"
+  },
+  {
+   "text": "remind me at 3 to call the dentist actually no forget it",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "kind": "none"
+  },
+  {
+   "text": "my mum set a reminder at 2 to ring me and then forgot",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "kind": "none"
   },
   {
    "text": "remind me at 7 in the morning to take my pills",
@@ -6984,6 +7264,62 @@
    "what": "stretch"
   },
   {
+   "text": "remind me at 4 oh 5 in the afternoon to water the basil",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "line": "Okay. I'll remind you at 4:05pm to water the basil.",
+   "kind": "set",
+   "at": "16:05",
+   "day": "2026-12-01",
+   "fire_at": "2026-12-01T16:05:00-05:00",
+   "what": "water the basil"
+  },
+  {
+   "text": "remind me at 5 40pm to feed the cat",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "line": "Okay. I'll remind you at 5:40pm to feed the cat.",
+   "kind": "set",
+   "at": "17:40",
+   "day": "2026-12-01",
+   "fire_at": "2026-12-01T17:40:00-05:00",
+   "what": "feed the cat"
+  },
+  {
+   "text": "remind me at quarter past 2 on saturday afternoon to call the garage",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "line": "Okay. I'll remind you on Saturday at 2:15pm to call the garage.",
+   "kind": "set",
+   "at": "14:15",
+   "day": "2026-12-05",
+   "fire_at": "2026-12-05T14:15:00-05:00",
+   "what": "call the garage"
+  },
+  {
+   "text": "remind me on wednesday afternoon at 2:45 to send the form",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "line": "Okay. I'll remind you tomorrow at 2:45pm to send the form.",
+   "kind": "set",
+   "at": "14:45",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T14:45:00-05:00",
+   "what": "send the form"
+  },
+  {
+   "text": "remind me at 3 to call the dentist actually no forget it",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "kind": "none"
+  },
+  {
+   "text": "my mum set a reminder at 2 to ring me and then forgot",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "kind": "none"
+  },
+  {
    "text": "remind me at 7 in the morning to take my pills",
    "now": "2026-12-01T13:05:00-05:00",
    "zone": null,
@@ -8155,6 +8491,62 @@
    "what": "stretch"
   },
   {
+   "text": "remind me at 4 oh 5 in the afternoon to water the basil",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 4:05pm to water the basil.",
+   "kind": "set",
+   "at": "16:05",
+   "day": "2026-11-01",
+   "fire_at": "2026-11-01T16:05:00-05:00",
+   "what": "water the basil"
+  },
+  {
+   "text": "remind me at 5 40pm to feed the cat",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 5:40pm to feed the cat.",
+   "kind": "set",
+   "at": "17:40",
+   "day": "2026-11-01",
+   "fire_at": "2026-11-01T17:40:00-05:00",
+   "what": "feed the cat"
+  },
+  {
+   "text": "remind me at quarter past 2 on saturday afternoon to call the garage",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you on Saturday at 2:15pm to call the garage.",
+   "kind": "set",
+   "at": "14:15",
+   "day": "2026-11-07",
+   "fire_at": "2026-11-07T14:15:00-05:00",
+   "what": "call the garage"
+  },
+  {
+   "text": "remind me on wednesday afternoon at 2:45 to send the form",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you on Wednesday at 2:45pm to send the form.",
+   "kind": "set",
+   "at": "14:45",
+   "day": "2026-11-04",
+   "fire_at": "2026-11-04T14:45:00-05:00",
+   "what": "send the form"
+  },
+  {
+   "text": "remind me at 3 to call the dentist actually no forget it",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "my mum set a reminder at 2 to ring me and then forgot",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
    "text": "remind me at 7 in the morning to take my pills",
    "now": "2026-11-01T01:50:00-04:00",
    "zone": "America/New_York",
@@ -9304,6 +9696,58 @@
    "day": "2026-11-01",
    "fire_at": "2026-11-01T14:10:00-05:00",
    "what": "stretch"
+  },
+  {
+   "text": "remind me at 4 oh 5 in the afternoon to water the basil",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 4:05pm to water the basil.",
+   "kind": "set",
+   "at": "16:05",
+   "day": "2026-11-01",
+   "fire_at": "2026-11-01T16:05:00-05:00",
+   "what": "water the basil"
+  },
+  {
+   "text": "remind me at 5 40pm to feed the cat",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 5:40pm to feed the cat.",
+   "kind": "set",
+   "at": "17:40",
+   "day": "2026-11-01",
+   "fire_at": "2026-11-01T17:40:00-05:00",
+   "what": "feed the cat"
+  },
+  {
+   "text": "remind me at quarter past 2 on saturday afternoon to call the garage",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
+   "kind": "cannot"
+  },
+  {
+   "text": "remind me on wednesday afternoon at 2:45 to send the form",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you on Wednesday at 2:45pm to send the form.",
+   "kind": "set",
+   "at": "14:45",
+   "day": "2026-11-04",
+   "fire_at": "2026-11-04T14:45:00-05:00",
+   "what": "send the form"
+  },
+  {
+   "text": "remind me at 3 to call the dentist actually no forget it",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "my mum set a reminder at 2 to ring me and then forgot",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "kind": "none"
   },
   {
    "text": "remind me at 7 in the morning to take my pills",
@@ -10477,6 +10921,62 @@
    "what": "stretch"
   },
   {
+   "text": "remind me at 4 oh 5 in the afternoon to water the basil",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 4:05pm to water the basil.",
+   "kind": "set",
+   "at": "16:05",
+   "day": "2027-03-14",
+   "fire_at": "2027-03-14T16:05:00-04:00",
+   "what": "water the basil"
+  },
+  {
+   "text": "remind me at 5 40pm to feed the cat",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 5:40pm to feed the cat.",
+   "kind": "set",
+   "at": "17:40",
+   "day": "2027-03-14",
+   "fire_at": "2027-03-14T17:40:00-04:00",
+   "what": "feed the cat"
+  },
+  {
+   "text": "remind me at quarter past 2 on saturday afternoon to call the garage",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you on Saturday at 2:15pm to call the garage.",
+   "kind": "set",
+   "at": "14:15",
+   "day": "2027-03-20",
+   "fire_at": "2027-03-20T14:15:00-04:00",
+   "what": "call the garage"
+  },
+  {
+   "text": "remind me on wednesday afternoon at 2:45 to send the form",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you on Wednesday at 2:45pm to send the form.",
+   "kind": "set",
+   "at": "14:45",
+   "day": "2027-03-17",
+   "fire_at": "2027-03-17T14:45:00-04:00",
+   "what": "send the form"
+  },
+  {
+   "text": "remind me at 3 to call the dentist actually no forget it",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "my mum set a reminder at 2 to ring me and then forgot",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
    "text": "remind me at 7 in the morning to take my pills",
    "now": "2027-03-14T01:50:00-05:00",
    "zone": "America/New_York",
@@ -11642,6 +12142,62 @@
    "day": "2027-03-13",
    "fire_at": "2027-03-13T14:10:00-05:00",
    "what": "stretch"
+  },
+  {
+   "text": "remind me at 4 oh 5 in the afternoon to water the basil",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 4:05pm to water the basil.",
+   "kind": "set",
+   "at": "16:05",
+   "day": "2027-03-13",
+   "fire_at": "2027-03-13T16:05:00-05:00",
+   "what": "water the basil"
+  },
+  {
+   "text": "remind me at 5 40pm to feed the cat",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 5:40pm to feed the cat.",
+   "kind": "set",
+   "at": "17:40",
+   "day": "2027-03-13",
+   "fire_at": "2027-03-13T17:40:00-05:00",
+   "what": "feed the cat"
+  },
+  {
+   "text": "remind me at quarter past 2 on saturday afternoon to call the garage",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 2:15pm to call the garage.",
+   "kind": "set",
+   "at": "14:15",
+   "day": "2027-03-13",
+   "fire_at": "2027-03-13T14:15:00-05:00",
+   "what": "call the garage"
+  },
+  {
+   "text": "remind me on wednesday afternoon at 2:45 to send the form",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you on Wednesday at 2:45pm to send the form.",
+   "kind": "set",
+   "at": "14:45",
+   "day": "2027-03-17",
+   "fire_at": "2027-03-17T14:45:00-04:00",
+   "what": "send the form"
+  },
+  {
+   "text": "remind me at 3 to call the dentist actually no forget it",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "my mum set a reminder at 2 to ring me and then forgot",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
   },
   {
    "text": "remind me at 7 in the morning to take my pills",
@@ -12815,6 +13371,62 @@
    "what": "stretch"
   },
   {
+   "text": "remind me at 4 oh 5 in the afternoon to water the basil",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you at 4:05pm to water the basil.",
+   "kind": "set",
+   "at": "16:05",
+   "day": "2026-03-29",
+   "fire_at": "2026-03-29T16:05:00+01:00",
+   "what": "water the basil"
+  },
+  {
+   "text": "remind me at 5 40pm to feed the cat",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you at 5:40pm to feed the cat.",
+   "kind": "set",
+   "at": "17:40",
+   "day": "2026-03-29",
+   "fire_at": "2026-03-29T17:40:00+01:00",
+   "what": "feed the cat"
+  },
+  {
+   "text": "remind me at quarter past 2 on saturday afternoon to call the garage",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you on Saturday at 2:15pm to call the garage.",
+   "kind": "set",
+   "at": "14:15",
+   "day": "2026-04-04",
+   "fire_at": "2026-04-04T14:15:00+01:00",
+   "what": "call the garage"
+  },
+  {
+   "text": "remind me on wednesday afternoon at 2:45 to send the form",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you on Wednesday at 2:45pm to send the form.",
+   "kind": "set",
+   "at": "14:45",
+   "day": "2026-04-01",
+   "fire_at": "2026-04-01T14:45:00+01:00",
+   "what": "send the form"
+  },
+  {
+   "text": "remind me at 3 to call the dentist actually no forget it",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "kind": "none"
+  },
+  {
+   "text": "my mum set a reminder at 2 to ring me and then forgot",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "kind": "none"
+  },
+  {
    "text": "remind me at 7 in the morning to take my pills",
    "now": "2026-03-29T00:45:00+00:00",
    "zone": "Europe/London",
@@ -13986,6 +14598,62 @@
    "what": "stretch"
   },
   {
+   "text": "remind me at 4 oh 5 in the afternoon to water the basil",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you at 4:05pm to water the basil.",
+   "kind": "set",
+   "at": "16:05",
+   "day": "2026-10-25",
+   "fire_at": "2026-10-25T16:05:00+00:00",
+   "what": "water the basil"
+  },
+  {
+   "text": "remind me at 5 40pm to feed the cat",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you at 5:40pm to feed the cat.",
+   "kind": "set",
+   "at": "17:40",
+   "day": "2026-10-25",
+   "fire_at": "2026-10-25T17:40:00+00:00",
+   "what": "feed the cat"
+  },
+  {
+   "text": "remind me at quarter past 2 on saturday afternoon to call the garage",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you on Saturday at 2:15pm to call the garage.",
+   "kind": "set",
+   "at": "14:15",
+   "day": "2026-10-31",
+   "fire_at": "2026-10-31T14:15:00+00:00",
+   "what": "call the garage"
+  },
+  {
+   "text": "remind me on wednesday afternoon at 2:45 to send the form",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you on Wednesday at 2:45pm to send the form.",
+   "kind": "set",
+   "at": "14:45",
+   "day": "2026-10-28",
+   "fire_at": "2026-10-28T14:45:00+00:00",
+   "what": "send the form"
+  },
+  {
+   "text": "remind me at 3 to call the dentist actually no forget it",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "kind": "none"
+  },
+  {
+   "text": "my mum set a reminder at 2 to ring me and then forgot",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "kind": "none"
+  },
+  {
    "text": "remind me at 7 in the morning to take my pills",
    "now": "2026-10-25T00:30:00+01:00",
    "zone": "Europe/London",
@@ -15153,6 +15821,62 @@
    "what": "stretch"
   },
   {
+   "text": "remind me at 4 oh 5 in the afternoon to water the basil",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 4:05pm to water the basil.",
+   "kind": "set",
+   "at": "16:05",
+   "day": "2026-12-04",
+   "fire_at": "2026-12-04T16:05:00-05:00",
+   "what": "water the basil"
+  },
+  {
+   "text": "remind me at 5 40pm to feed the cat",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 5:40pm to feed the cat.",
+   "kind": "set",
+   "at": "17:40",
+   "day": "2026-12-04",
+   "fire_at": "2026-12-04T17:40:00-05:00",
+   "what": "feed the cat"
+  },
+  {
+   "text": "remind me at quarter past 2 on saturday afternoon to call the garage",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 2:15pm to call the garage.",
+   "kind": "set",
+   "at": "14:15",
+   "day": "2026-12-05",
+   "fire_at": "2026-12-05T14:15:00-05:00",
+   "what": "call the garage"
+  },
+  {
+   "text": "remind me on wednesday afternoon at 2:45 to send the form",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you on Wednesday at 2:45pm to send the form.",
+   "kind": "set",
+   "at": "14:45",
+   "day": "2026-12-09",
+   "fire_at": "2026-12-09T14:45:00-05:00",
+   "what": "send the form"
+  },
+  {
+   "text": "remind me at 3 to call the dentist actually no forget it",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "my mum set a reminder at 2 to ring me and then forgot",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
    "text": "remind me at 7 in the morning to take my pills",
    "now": "2026-12-04T09:00:00-05:00",
    "zone": "America/New_York",
@@ -16308,6 +17032,62 @@
    "what": "stretch"
   },
   {
+   "text": "remind me at 4 oh 5 in the afternoon to water the basil",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "line": "Okay. I'll remind you tomorrow at 4:05pm to water the basil.",
+   "kind": "set",
+   "at": "16:05",
+   "day": "2026-12-07",
+   "fire_at": "2026-12-07T16:05:00+01:00",
+   "what": "water the basil"
+  },
+  {
+   "text": "remind me at 5 40pm to feed the cat",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "line": "Okay. I'll remind you tomorrow at 5:40pm to feed the cat.",
+   "kind": "set",
+   "at": "17:40",
+   "day": "2026-12-07",
+   "fire_at": "2026-12-07T17:40:00+01:00",
+   "what": "feed the cat"
+  },
+  {
+   "text": "remind me at quarter past 2 on saturday afternoon to call the garage",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "line": "Okay. I'll remind you on Saturday at 2:15pm to call the garage.",
+   "kind": "set",
+   "at": "14:15",
+   "day": "2026-12-12",
+   "fire_at": "2026-12-12T14:15:00+01:00",
+   "what": "call the garage"
+  },
+  {
+   "text": "remind me on wednesday afternoon at 2:45 to send the form",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "line": "Okay. I'll remind you on Wednesday at 2:45pm to send the form.",
+   "kind": "set",
+   "at": "14:45",
+   "day": "2026-12-09",
+   "fire_at": "2026-12-09T14:45:00+01:00",
+   "what": "send the form"
+  },
+  {
+   "text": "remind me at 3 to call the dentist actually no forget it",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "kind": "none"
+  },
+  {
+   "text": "my mum set a reminder at 2 to ring me and then forgot",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "kind": "none"
+  },
+  {
    "text": "remind me at 7 in the morning to take my pills",
    "now": "2026-12-06T22:15:00+01:00",
    "zone": "Europe/Berlin",
@@ -16996,6 +17776,42 @@
    "asked_for": "stretch",
    "words_flag": false,
    "asks": true
+  },
+  {
+   "text": "remind me at 4 oh 5 in the afternoon to water the basil",
+   "asked_for": "water the basil",
+   "words_flag": false,
+   "asks": true
+  },
+  {
+   "text": "remind me at 5 40pm to feed the cat",
+   "asked_for": "feed the cat",
+   "words_flag": false,
+   "asks": true
+  },
+  {
+   "text": "remind me at quarter past 2 on saturday afternoon to call the garage",
+   "asked_for": "call the garage",
+   "words_flag": false,
+   "asks": true
+  },
+  {
+   "text": "remind me on wednesday afternoon at 2:45 to send the form",
+   "asked_for": "send the form",
+   "words_flag": false,
+   "asks": true
+  },
+  {
+   "text": "remind me at 3 to call the dentist actually no forget it",
+   "asked_for": "call the dentist actually no forget it",
+   "words_flag": false,
+   "asks": false
+  },
+  {
+   "text": "my mum set a reminder at 2 to ring me and then forgot",
+   "asked_for": "ring me and then forgot",
+   "words_flag": false,
+   "asks": false
   },
   {
    "text": "remind me at 7 in the morning to take my pills",

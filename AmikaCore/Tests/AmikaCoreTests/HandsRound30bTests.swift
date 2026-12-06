@@ -175,4 +175,76 @@ struct HandsRound30bTests {
     @Test func theKeptLedgerIsAPrivateFile() {
         #expect(PrivateFiles.hands != HandsLedger.storageKey)
     }
+
+    // 33-1 to 33-4: times and false acts, on made-up lines (mine, none of the reviewer's).
+
+    /// What one line books on its own: "kind Day HH:mm" for each booking.
+    static func books(_ said: String) -> [String] {
+        let f = DateFormatter(); f.timeZone = tz; f.dateFormat = "EEE HH:mm"; f.locale = Locale(identifier: "en_US_POSIX")
+        var slot = HandsSlot(); slot.began()
+        guard let t = slot.turn(said, now: tue.now),
+              let r = Hands.reply(to: t.text, intent: t.intent, clock: tue, ledger: HandsLedger(), id: "x", among: t.among) else { return [] }
+        var out: [String] = []
+        for a in r.actions { if case .book(let b) = a { out.append("\(b.kind.rawValue) \(f.string(from: Date(timeIntervalSince1970: b.fireAt)))") } }
+        return out
+    }
+
+    @Test(arguments: [
+        // 33-1: "<h> oh <m>" with a part of the day
+        ("remind me at 4 oh 5 in the afternoon to water the basil", "reminder Tue 16:05"),
+        ("set an alarm for 8 oh 2 in the evening", "alarm Tue 20:02"),
+        ("wake me at 6 oh 9 in the morning", "alarm Wed 06:09"),
+        ("set an alarm for nine oh four tonight", "alarm Tue 21:04"),
+        // 33-2: am/pm joined to the minutes
+        ("set an alarm for 8 20pm", "alarm Tue 20:20"),
+        ("remind me at 5 40pm to feed the cat", "reminder Tue 17:40"),
+        ("set an alarm for 7 10am", "alarm Wed 07:10"),
+        // 33-3: a part of the day with the day, after or before the time
+        ("remind me at quarter past 2 on saturday afternoon to call the garage", "reminder Sat 14:15"),
+        ("set an alarm for half past 7 on sunday evening", "alarm Sun 19:30"),
+        ("remind me at 4:20 on thursday afternoon to book the vet", "reminder Thu 16:20"),
+        ("set an alarm for 8 friday evening", "alarm Fri 20:00"),
+        ("remind me on wednesday afternoon at 2:45 to send the form", "reminder Wed 14:45"),
+        ("set an alarm for 6 on saturday morning", "alarm Sat 06:00"),
+    ])
+    func timesBookRight(_ c: (String, String)) {
+        #expect(Self.books(c.0) == [c.1], "\(c.0)")
+    }
+
+    /// 33-1: "oh" before ten or more is not minutes: she asks, nothing is set.
+    @Test func ohBeforeTenOrMoreAsks() {
+        #expect(Self.books("wake me at 6 oh 20 in the morning").isEmpty)
+        #expect(HandsReminder.unreadableMinutes("wake me at 6 oh 20 in the morning"))
+        #expect(!HandsReminder.unreadableMinutes("wake me at 6 oh 2 in the morning"))
+    }
+
+    /// 33-4: a report about someone of his, or an order he takes back at its end, books nothing.
+    @Test(arguments: [
+        "my brother set an alarm for 6 and slept through it",
+        "my mum set a reminder at 2 to ring me and then forgot",
+        "my flatmate set a timer for 15 minutes and burnt the rice",
+        "our neighbour set an alarm for 5 yesterday",
+        "set a timer for 12 minutes oh actually don't bother",
+        "remind me at 3 to call the dentist actually no forget it",
+        "set an alarm for 6:30, scratch that",
+        "set a timer for 4 minutes wait never mind",
+        "set an alarm for 9 no don't",
+        "remind me at 7 to stretch, on second thought don't bother",
+    ])
+    func notAnOrderBooksNothing(_ said: String) {
+        #expect(Self.books(said).isEmpty, "\(said)")
+        #expect(Hands.intent(said) == nil, "\(said)")
+    }
+
+    /// ... while what only looks like it still books.
+    @Test(arguments: [
+        ("remind me at 4 to tell him to forget it", "reminder Tue 16:00"),
+        ("remind me at 5 to pack, don't forget", "reminder Tue 17:00"),
+        ("set an alarm for my dad at 8", "alarm Tue 20:00"),
+        ("please set a timer for my daughter for 20 minutes", "timer Tue 13:25"),
+        ("set my alarm for 7", "alarm Tue 19:00"),
+    ])
+    func stillOrders(_ c: (String, String)) {
+        #expect(Self.books(c.0) == [c.1], "\(c.0)")
+    }
 }

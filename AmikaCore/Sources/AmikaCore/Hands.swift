@@ -112,6 +112,8 @@ public enum Hands {
         // question mark still makes it a question (D-434 rule 4).
         if let whole, !HandsCancelParse.isQuestion(text) { return whole }
         let found = read(text)
+        // Round 30b (33-4): booking needs the whole utterance to stand: nothing after the order takes it back.
+        if found == .timer || found == .alarm || found == .reminder, takenBack.search(MemoryRules.straight(text).lowercased()) != nil { return nil }
         // A question, a negation or reported speech is never a cancel order (D-434 rule 4, round 24-b): "should I
         // cancel my alarm?", "I almost cancelled my alarm" are talk. A yes / no question about what is set ("did I
         // cancel my alarm?", "is my gym alarm still on?") gets the list, with no question back and no slot.
@@ -271,7 +273,8 @@ public enum Hands {
         // 5: where an order starts after fillers. Group 1: the verb after "mind / would you mind" ("mind checking").
         #"\b(?:(?:would you |do you )?mind (\w+ing)|i (?:need|want|would like) (?:a|an|you to)|i'd like (?:a|an|you to)|remind|set|start|put|make|create|wake|cancel|delete|remove|clear|stop|turn|check|read|show|tell|list|give)\b"#,
         // 6: a subject right before the verb: "I set", "we used to set", "she would tell me". Two words between at most.
-        #"\b(?:i|we|he|she|they|you|someone|somebody|everyone|nobody|it|who)\s+(?:\w+\s+){0,2}$"#,
+        // Round 30b (33-4): or someone of his, "my sister set an alarm", "our boss made a reminder".
+        #"\b(?:i|we|he|she|they|you|someone|somebody|everyone|nobody|it|who)\s+(?:\w+\s+){0,2}$|\b(?:my|our|his|her|their|your)\s+(?:\w+\s+)?(?:"# + Hands.relations + #")(?:'s)?\s+(?:\w+\s+){0,1}$"#,
         // 7: ... unless it is him asking: "I guess set", "could you", "would you mind".
         #"\b(?:i (?:need|want|would like|guess)|i'd like|mind|can you|could you|would you|will you|if you can|if you could)\b"#,
         // 8: (i) a cancel's object is a booked thing, and nothing follows but its time or what it is for.
@@ -279,6 +282,11 @@ public enum Hands {
         #"\b(?:turn|switch|shut)\s+(?:(?:the|my|all|both|that|this|those|these|of)\s+)*(?:[\w:.'-]+\s+){0,2}(?:timers?|alarms?)\s+off\b(?:\W+(?:please|now|too|thanks|thank you|for me|i'm (?:awake|up)|i am (?:awake|up)|i'm getting up))*\W*$|"#
             + #"\b(?:cancel|delete|remove|clear|stop|turn off|switch off|shut off|get rid of|forget about|forget|kill|dismiss|don't need|do not need)\s+(?:(?:the|my|all|every|both|that|this|those|these|any|of)\s+)*(?:one\s+of\s+(?:my|the|those)\s+)?(?:[\w:.'-]+\s+){0,2}(?:timers?|alarms?|reminders?)\b(?:\s+(?:(?:for|at|on|by)\s+\S+|morning|afternoon|evening|night|in\s+\d\S*|about\b.*|to\b.*|tomorrow|tonight|today|this\s+\w+|next\s+\w+|\S*\d\S*|am|pm|please|now|too|anymore|then|set|i set|you set|that i set|thanks|i'm (?:awake|up)|i am (?:awake|up)))*\W*$"#,
     ]
+    /// Round 30b (33-4): who of his can be a subject ("my sister set an alarm" is a report, not an order to her).
+    static let relations = #"mum|mom|mother|dad|father|parents?|sister|brother|wife|husband|partner|son|daughter|kids?|child|children|friend|boss|girlfriend|boyfriend|roommate|flatmate|housemate|grandma|grandpa|granny|nan|aunt|uncle|cousin|colleague|coworker|co-worker|neighbou?r|teacher|doctor|nurse|coach|baby|family"#
+    /// Round 30b (33-4): an order he takes back at its end, "set a timer for 10 minutes oh actually don't bother",
+    /// "remind me at 4 to stretch, scratch that": nothing is booked, the turn is her mind's.
+    static let takenBack = HandsPattern(#"(?:[,.;!?-]|\b(?:oh|actually|wait|hmm|no|nah|nope))\s*(?:(?:oh|actually|wait|hmm|no|nah|nope|on second thought)\b[\s,.!-]*)*(?:don't bother|do not bother|never ?mind|forget it|forget that|forget about it|scratch that|cancel that|don't do (?:it|that)|don't|do not|skip it|leave it|not needed|no need)\W*$"#)
     static let clauseEnd = HandsPattern(talkPatterns[0])
     static let opensAsRequest = HandsPattern(talkPatterns[1])
     static let notReminded = HandsPattern(talkPatterns[2])
