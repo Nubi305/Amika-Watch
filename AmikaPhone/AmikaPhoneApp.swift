@@ -33,10 +33,15 @@ struct AmikaPhoneApp: App {
                     .onOpenURL { AppNavigator.shared.open($0) }  // the amika:// scheme (Info.plist CFBundleURLTypes)
                     // and an .amikamemory file opened in Amika (Info.plist UTExportedTypeDeclarations): Keep her memory
                     .sheet(item: Bindable(AppNavigator.shared).memorySheet) { sheet in
-                        switch sheet.kind {
-                        case .export: KeepMemoryExportSheet { AppNavigator.shared.memoryLine = $0 }
-                        case let .bring(file): KeepMemoryImportSheet(opened: file)
+                        // Its own .amikaTheme(): this sheet hangs outside PhoneRootView's, and without it the rows were
+                        // the system's light ones under the dark palette's white text (Compile 47673338827's shot).
+                        Group {
+                            switch sheet.kind {
+                            case .export: KeepMemoryExportSheet { AppNavigator.shared.memoryLine = $0 }
+                            case let .bring(file): KeepMemoryImportSheet(opened: file)
+                            }
                         }
+                        .amikaTheme()
                     }
                     .crashPrompt()  // resilience: "Amika crashed last time - Send report?" (spec 21.1)
                     // Amika Pet: a Live Activity can only start in front, so try again when the app comes to the front.
