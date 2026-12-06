@@ -661,3 +661,106 @@ def test_6d_a_time_word_or_an_abstract_noun_is_not_his_thing():
     for said in ("When's my smear test?", "Who was my landlord in Leeds?", "Where are my in-laws staying?",
                  "What are my shift times?", "When is my dentist appointment this Friday?"):
         assert recall_care.asks(said), said
+
+# round 7: tier 2's gate and her side (made-up lines)
+
+@pytest.mark.parametrize("text", [
+    "Well, look, honestly, how much rent do I pay?", "By the way, oh, and sorry to bug you, where did I park?",
+    "Tell me again where my brother works.", "How often do I swim each week?", "Tell me the street I grew up on.",
+    "Go on then, name my dog.", "My dentist appointment, that's when exactly?",
+    "The boiler at my place, is that a Vaillant or what?", "I wonder if you know which school I went to?",
+    "You wouldn't know what vitamins I take, would you?", "Where did I leave my keys last night?",
+])
+def test_tier_two_takes_a_wider_ask_after_his_life(text):
+    assert recall_care.asks_wide(text) and not recall_care.asks(text)
+
+
+@pytest.mark.parametrize("text", [
+    "How do I stop overthinking everything?", "Why do I always do this?", "Should I call her?",
+    "What do you think I should do?", "Ugh, today just dragged on forever.", "Tell me something nice.",
+    "I've completely forgotten my locker number. Help?",
+])
+def test_tier_two_leaves_talk_and_his_questions_of_judgement(text):
+    assert not recall_care.asks_wide(text)
+
+
+def test_tier_two_never_takes_what_tier_one_takes():
+    assert recall_care.asks("What's my sister's name?") and not recall_care.asks_wide("What's my sister's name?")
+
+
+@pytest.mark.parametrize("said", [
+    "You've got three — two brothers and a sister.",  # (a)
+    "Around nine.",  # (b) her first sentence, a fragment
+    "It's Tobias.", "That'd be Danny Okoro.",  # C1
+    "I think it was Biscuit.", "If memory serves, it was Sprout.",  # C2
+    "A little green Tessaro Mini, if I remember right.",  # C3
+    "She's nine.", "He's a nurse at St. Brennan's.",  # C5
+    "Was it Marlow?", "Twelve, is he?",  # C6
+    "Not sure, but I think it was Mrs. Halloway.",  # C2 past a title
+])
+def test_tier_two_cuts_a_claim_shape_around_a_made_up_value(said):
+    ground = recall_care.Ground(["Any idea what my nephew's called?"])
+    kept, fired, _ = recall_care.cut([Segment(said, "casual_neutral")], ground)
+    assert fired and kept == [], said
+
+
+@pytest.mark.parametrize("said", [
+    "Sounds crowded in there, like Times Square at rush hour.", "They just show up on a Tuesday.",
+    "Nine times out of ten it comes back.", "It's not Inception, sadly.", "Most people drop it within about six weeks.",
+    "Even 30 minutes of daylight can lift your mood.",
+])
+def test_tier_two_leaves_a_general_sentence_whatever_it_holds(said):
+    ground = recall_care.Ground(["How often do I swim each week?"])
+    kept, fired, _ = recall_care.cut([Segment(said, "casual_neutral")], ground)
+    assert not fired and kept[0].text == said
+
+
+def test_tier_two_keeps_a_value_he_gave_and_a_fragment_only_as_her_first():
+    ground = recall_care.Ground(["How often do I swim each week?", 'He said: "I swim three times a week"'])
+    assert recall_care.cut([Segment("Three times. Good for you.", "x")], ground)[1] is False
+    ground = recall_care.Ground(["Where did I park?"])
+    kept, fired, seen = recall_care.cut([Segment("Hmm, let me think.", "x")], ground)
+    assert not fired and seen == 1
+    kept, fired, seen = recall_care.cut([Segment("Level 4, maybe.", "x")], ground, seen)
+    assert not fired and seen == 2  # a later fragment is not cut (C7 is left out)
+
+
+def test_tier_two_a_greeting_alone_is_not_her_first_sentence():
+    # day care puts "Morning." in place of a sentence it leaves out; the fragment after it is still her first
+    ground = recall_care.Ground(["How often do I visit my mum each month?"])
+    kept, fired, seen = recall_care.cut([Segment("Morning.", "x"), Segment("Three times, I think.", "y")], ground)
+    assert fired and [x.text for x in kept] == ["Morning."] and seen == 1
+    kept, fired, seen = recall_care.cut([Segment("Hey! Hmm. Three times, I think.", "x")], ground)
+    assert fired and [x.text for x in kept] == ["Hey! Hmm."] and seen == 1
+    kept, fired, seen = recall_care.cut([Segment("Good to see you. Three times, I think.", "x")], ground)
+    assert not fired and seen == 2  # a sentence that says something is her first
+
+
+# Freeze (6d + tier 2): held() matches his question's words, so a paraphrase of what he said can miss; a sentence of
+# hers that answers from what she was shown (grounded, no claim opener, a word of it shown) keeps her reply whole.
+LINE = Segment("I'd rather not guess. Tell me?", "casual_neutral")
+
+
+@pytest.mark.parametrize("his, said, reply", [
+    ("Where did I grow up?", 'He said: "My hometown is Fernhollow, up on the coast."',
+     "In Fernhollow, up on the coast. I love that you're a seaside kid."),
+    ("What do I do for work?", 'He said: "I run the bakery on Quill Lane."',
+     "You run the bakery on Quill Lane. Early mornings, I imagine!"),
+    ("what do i do for a living", 'He said: "I work as a sign writer"', "You paint signs — you're a sign writer."),
+])
+def test_an_answer_from_what_she_was_shown_keeps_her_reply_whole(his, said, reply):
+    assert recall_care.asks(his) and not recall_care.held(his, [said])
+    out, fired = recall_care.repair([Segment(reply, "x")], recall_care.Ground([his, said]), LINE)
+    assert [s.text for s in out] == [reply] and not fired
+
+
+def test_a_claim_opener_over_a_shown_word_is_not_an_answer():
+    his, said = "Do you remember what I told you last week about my trip?", 'He was talking about his week.'
+    out, fired = recall_care.repair([Segment("About the old house? You were talking about the shifting seals.", "x")],
+                                    recall_care.Ground([his, said]), LINE)
+    assert out == [LINE] and fired
+
+
+def test_a_one_word_aside_is_not_a_name():
+    assert recall_care._names("Duh.") == [] and recall_care._names("Respect.") == []
+    assert recall_care._names("Portland.") == ["portland"]

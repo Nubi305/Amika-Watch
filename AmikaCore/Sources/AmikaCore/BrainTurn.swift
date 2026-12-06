@@ -227,9 +227,14 @@ public final class BrainSession {
         let recallGiven = given.map(\.0) + [recall.block]
         let recalled = !proactive && !asked && !crisis && BrainRecallCare.asks(text)
         let unheld = recalled && !BrainRecallCare.held(text, said: recallGiven, context: fullContext)
+        // Tier 2 (round 7, D-440): a wider ask after his life that tier 1 does not take. Her reply streams; each
+        // sentence in a closed claim shape around a value nothing she was shown holds goes (BrainRecallCare.cut, in
+        // take()). Nothing left: a FALLBACK line.
+        let wide = !proactive && !asked && !crisis && !recalled && BrainRecallCare.asksWide(text)
         // what she was shown this turn: his earlier turns in her prompt, her recall block, her context
-        let ground = recalled ? BrainRecallCare.Ground([text] + recallGiven + [fullContext]) : nil
+        let ground = recalled || wide ? BrainRecallCare.Ground([text] + recallGiven + [fullContext]) : nil
         var trimmed = false
+        var seen = 0  // her sentences tier 2 has read so far (an answer fragment is only her first)
         let story = !proactive && !asked && !crisis && !unheld && BrainStoryCare.asksHisLife(text)
         let canon = proactive || asked || crisis || unheld || story ? nil : BrainCanonCare.asks(text, canonValues)
         let now = clock()
@@ -270,9 +275,15 @@ public final class BrainSession {
                 fresh = out
                 if didFire { fired.name += 1 }
             }
-            if let ground, !unheld {
+            if let ground, recalled, !unheld {
                 let (out, didFire) = BrainRecallCare.trim(fresh, ground: ground)
                 fresh = out
+                trimmed = trimmed || didFire
+            }
+            if let ground, wide {
+                let (out, didFire, count) = BrainRecallCare.cut(fresh, ground: ground, seen: seen)
+                fresh = out
+                seen = count
                 trimmed = trimmed || didFire
             }
             said += fresh

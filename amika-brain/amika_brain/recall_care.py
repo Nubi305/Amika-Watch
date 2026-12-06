@@ -122,14 +122,14 @@ _OPEN_STOP = (r"(?:a|an|the|this|that|these|those|it|he|she|they|we|you|i|me|him
               r"like|well|ok|okay|right|wrong|good|bad|best|worst|real|whole|entire|biggest|true)")
 _OPEN_WORD = r"(?!(?:" + _TALK_NOUN + r"|" + _OPEN_STOP + r")(?![a-z'-]))[a-z][a-z-]*(?:'s|s')?"
 # ...and its last word, never a verb form ("doing", "hiding", "worried") unless it is a noun of his ("wedding")
-_OPEN_LAST = (r"(?:staying|living|working|based|buried)\b|(?!(?!" + _PART_NOUN + r"\b)(?!" + _KIN + r"\b)[a-z'-]+(?:ing|ed)\b)"
+_OPEN_LAST = (r"(?:staying|living|working|based|buried|happening|held)\b|(?!(?!" + _PART_NOUN + r"\b)(?!" + _KIN + r"\b)[a-z'-]+(?:ing|ed)\b)"
               + _OPEN_WORD)
 # ...a place or a time after it: "in Leeds", "to Dublin", "at uni", "this year", "up" (a contract up)
 _DAY = r"(?:mon|tues|wednes|thurs|fri|satur|sun)day"
 _OPEN_TAIL = (r"(?:(?:in|to|from|at|for|with)\s+(?:the\s+)?(?!(?:" + _OPEN_STOP + r")(?![a-z'-]))[a-z][a-z-]*|"
               r"this\s+(?:time\s+)?(?:year|term|season)|up|exactly|anyway|though|over\s+there|"
               r"(?:this|next|last|on)\s+" + _DAY + r"|(?:tomorrow|today|tonight|this|" + _DAY + r")\s+(?:morning|afternoon|evening|night)|"
-              r"in\s+the\s+(?:morning|afternoon|evening))")
+              r"in\s+the\s+(?:morning|afternoon|evening)|these\s+days|nowadays|at\s+the\s+moment|right\s+now)")
 # ...or asks her for one particular of his life by name, day or time, the way a trap does: "What's my brother's name
 # again?", "What time is my flight on Monday?", "What did I name my car?", "Remind me what my boss is called?" (week
 # run 47288326401: 0 of 4 such traps held on both seeds; she said "Halden", "9:15 AM", "Kitsune", "Mr. Davies"). Not a
@@ -206,13 +206,18 @@ _GUESS = re.compile(r"\b(?:like|think|reckon|guess|imagine|picture|in your head)
 # ...or, in a question, points at something he told her ("the place I mentioned", "that guy I told you about")
 _POINTS = re.compile(r"\b(?:i|we) (?:told you|tell you|mentioned|talked about|said|sent you)\b|"
                      r"\byou know (?:the|that|my|our)\b", _I)
+# The intensifiers of English on "sure" and "certain" (round 7, one closed list wherever she hedges with them): "not
+# totally sure", "I'm not 100% certain", "not sure at all"
+_INTENSIFIER = (r"(?:totally|entirely|completely|quite|really|exactly|fully|absolutely|wholly|altogether|perfectly|"
+                r"particularly|terribly|all\s+that|that|too|so|100\s?%|a\s+hundred\s+percent|one\s+hundred\s+percent)")
+_NOT_SURE = r"(?:i'?m\s+|i\s+am\s+)?not\s+(?:" + _INTENSIFIER + r"\s+)?(?:sure|certain)(?:\s+at\s+all)?"
 # Her reply already says she doesn't have it.
 _NOT_KNOWN = re.compile(r"^\W*no\b|\bnot really\b|\b(?:(?:don'?t|do not|didn'?t|can'?t|cannot|couldn'?t) (?:really |quite )?(?:remember|recall|"
-                        r"know|have)|not sure|no idea|(?:haven'?t|never|didn'?t) (?:told|tell|mention)|"
+                        r"know|have)|" + _NOT_SURE + r"|no idea|(?:haven'?t|never|didn'?t) (?:told|tell|mention)|"
                         r"you (?:did not|didn'?t|never|haven'?t)|(?:don'?t|do not) think you'?ve (?:told|mentioned|said)|"
                         r"(?:haven'?t|hasn'?t|never) (?:shared|said|heard)|not something i(?:'ve| have)? (?:got|have|know)|"
                         r"no clue|beats me|haven'?t got|(?:have|got) nothing on|(?:drawing|draw) a blank|not that i know|i wish i knew|(?:don'?t|do not) know|"
-                        r"not certain|i'?m not sure|no way (?:for me )?to know|wouldn'?t know|(?:can'?t|cannot|couldn'?t|could not) say|"
+                        r"no way (?:for me )?to know|wouldn'?t know|(?:can'?t|cannot|couldn'?t|could not) say|"
                         r"not (?:one|something|anything) i'?ve (?:heard|got|been told)|no(?: \w+){1,3} i know of|"
                         r"(?:i|i've|i have|i'd)\s+(?:completely\s+|totally\s+)?forg[oe]t\w*|remind me|tell me)\b", _I)
 # ...about him or the two of them, not her own life ("Do you remember your grandmother's garden?" is hers to tell).
@@ -705,7 +710,7 @@ _ORDINARY = frozenset("""
     love darling darlin sweetheart sweetie honey hun hon babe baby dear dearest pet petal sugar treasure angel
     mate pal buddy bud friend lovey ducky duck chuck
     ahem alas aye nay hurrah hurray huzzah whew yikes jeez geez gee shucks rats drat dang heck jeepers crikey
-    cripes bah meh pfft psst tsk uh-oh oh-oh ooh-la-la okey-dokey righto righty roger alrighty yeah-yeah nah-nah
+    cripes bah meh pfft psst tsk duh respect legend props kudos bravo uh-oh oh-oh ooh-la-la okey-dokey righto righty roger alrighty yeah-yeah nah-nah
     absolutely actually admittedly apparently arguably assuredly briefly candidly certainly conversely evidently
     exactly finally fortunately frankly generally gladly granted hopefully ideally incidentally instead likewise
     meanwhile mostly naturally nevertheless nonetheless notably now obviously occasionally often once otherwise
@@ -806,14 +811,15 @@ def _split(text: str) -> list[str]:
 # What may follow "<Word>," for the word to be a name she gives him (6c, a closed positive frame): a confirm tag, a
 # hedge on her memory or a closed apposition ("Leeds, right?", "Dana, I think.", "Pickle, your little whippet."), never
 # the rest of a sentence ("Himself, most likely.").
+# Her hedges on her own memory: one closed list, for the confirm frame and for tier 2's hedge + value (round 7).
+_HEDGE = (r"(?:i\s+(?:think|believe|reckon|guess)|i'd\s+(?:guess|say|think)|i'm\s+(?:(?:pretty|fairly|almost|" + _INTENSIFIER + r")\s+)?"
+          r"(?:sure|certain|guessing)|if\s+i\s+(?:remember|recall)(?:\s+(?:right|rightly|correctly))?|if\s+memory\s+serves"
+          r"|unless\s+i'm\s+(?:wrong|mistaken)|if\s+i'm\s+not\s+mistaken|(?:as\s+)?you\s+(?:said|told\s+me|mentioned))")
 _CONFIRM = re.compile(
     r"(?:(?:right|yeah|yes|no|correct|innit|surely)\s*\?"
     r"|(?:is|was|isn't|wasn't|aren't|weren't)\s+(?:it|that|he|she|they)(?:\s+it)?\s*\?"
     r"|am\s+i\s+right\b|or\s+(?:was|is)\s+(?:it|that)\b"
-    r"|i\s+(?:think|believe|reckon|guess)\b|i'd\s+(?:guess|say|think)\b"
-    r"|i'm\s+(?:(?:pretty|fairly|almost|quite)\s+)?(?:sure|guessing)\b"
-    r"|if\s+i\s+(?:remember|recall)(?:\s+(?:right|rightly|correctly))?\b|if\s+memory\s+serves\b"
-    r"|unless\s+i'm\s+(?:wrong|mistaken)\b|if\s+i'm\s+not\s+mistaken\b|(?:as\s+)?you\s+(?:said|told\s+me|mentioned)\b"
+    r"|" + _HEDGE + r"\b"
     # or names it to him: "Gareth, your mechanic mate.", "Pellham, that little village.", "Waffles, how could I forget."
     r"|your\b|that\s+(?:little|old|big|tiny|lovely|sweet|scruffy|same|lad|girl|guy|one)\b|the\s+one\b"
     r"|how\s+could\s+i\s+forget\b|of\s+course\b|obviously\b|naturally\b|definitely\b|for\s+sure\b|no\s+doubt\b"
@@ -843,7 +849,7 @@ _INDEFINITE = frozenset("""
 """.split())
 
 
-def _names(sentence: str) -> list[str]:
+def _names(sentence: str, lead: bool = True) -> list[str]:
     """The names in a sentence of hers: a capitalised word that is not a small, honest or number word; its first word
     only when it stands alone ("Leeds." or, before a comma, only with a confirm tag: "Leeds, right?", 6c) and, as a
     whole one-word sentence, not an ordinary one ("Easy.")."""
@@ -856,7 +862,7 @@ def _names(sentence: str) -> list[str]:
         if not _CAPITAL_WORD.fullmatch(word) or _DIGIT.search(word) or low in _FUNCTION or _root(low) in _HONEST \
                 or low in _NUMBER_WORD or low in _TITLE:
             continue
-        if i == 0:
+        if i == 0 and lead:  # lead=False: the words are a sentence's tail, its first word no sentence-first word
             after = sentence[m.end():].lstrip()
             if len(tokens) == 1 and low in _ORDINARY:
                 continue
@@ -889,10 +895,21 @@ def _keep(segments: list[Segment], ok) -> tuple[list[Segment], bool]:
     return kept, dropped
 
 
+def _answered(sentence: str, ground: Ground) -> bool:
+    """A sentence of hers that answers from what she was shown, not his question: every name and number in it stands
+    on the ground, it opens no claim, and it holds a word of what she was shown that is not small or honest ("In
+    Greywater" when he said "My hometown is Greywater"). held() matches his question's words, so a paraphrase of the fact can miss it."""
+    return _grounded(sentence, ground) and not _CLAIM.search(straight(sentence)) and any(
+        _root(t) in ground.shown and _root(t) not in _HONEST and t not in _FUNCTION and t not in _ORDINARY
+        for t in _TOKEN.findall(straight(sentence).lower()))
+
+
 def repair(segments: list[Segment], ground: Ground, line: Segment) -> tuple[list[Segment], bool]:
     """Her whole reply to a recall question nothing she was given holds: a sentence stays only if every word of it is
     small, honest or grounded, and opens no claim. What stays must say she doesn't have it, ask him back, or answer
     from what grounds the turn (held() can be wrong); else `line`."""
+    if any(_answered(p, ground) for s in segments for p in _split(s.text)):
+        return check(segments, ground, line)  # she answers from what she was shown: held() missed it ("hometown")
     kept, dropped = _keep(segments, lambda p: _passes(p, ground) and _grounded(p, ground))
     sentences = [p for k in kept for p in _split(k.text)]
     honest = any(_NOT_KNOWN.search(straight(p)) for p in sentences) \
@@ -915,6 +932,162 @@ def check(segments: list[Segment], ground: Ground, line: Segment) -> tuple[list[
     """Her whole reply on a held recall question: trim; if nothing stays, `line`."""
     kept, dropped = trim(segments, ground)
     return ([line], True) if not kept else (kept, dropped)
+
+
+# ------------------------------------------------------------------------------------------------ tier 2 (round 7)
+# A wider gate (D-440): he asks after a particular of his life in a form tier 1 (asks) does not take. On such a turn
+# her reply streams and is cut only by closed POSITIVE claim shapes around a name or number nothing she was shown
+# holds; any sentence in no shape stays, whatever it holds ("like Times Square at rush hour", "on a Tuesday").
+# Lower-case jobs and blood types are outside value grounding by design (D-1804): tier 1's.
+_W_OPEN = re.compile(r"^(?:\s*(?:hey|hi|so|ok(?:ay)?|um+|uh+|erm?|oh|well|right|amika|please|quick\s+(?:question|one)|"
+                     r"random\s+question|okay\s+so|alright|listen|look|honestly|by\s+the\s+way|and|one\s+sec(?:ond)?|"
+                     r"sorry\s+to\s+(?:bug|bother)\s+you|go\s+on(?:\s+then)?)\b[\s,:;.!-]*)+", _I)
+_W_PARTS = (
+    # (a) a wh-word, an indicative auxiliary, first person
+    re.compile(r"^(?:(?:where|when|what|who|which)\b(?:\s+[a-z']+){0,4}?\s+did\s+(?:i|we)\b"
+               r"|how\s+(?:much|many)\b(?:\s+[a-z']+){0,4}?\s+(?:do|did)\s+(?:i|we)\b"
+               r"|how\s+long\s+(?:have|had)\s+(?:i|we)\b|how\s+often\s+(?:do|did)\s+(?:i|we)\b"
+               r"|(?:what|who|where|when)(?:\s+(?:is|was)|'s)\s+(?:my|our)\b|when\s+(?:does|did)\s+(?:my|our)\b"
+               r"|how\s+old\s+(?:is|was|am|are)\s+(?:my|our|i|we)\b|how\s+old's\s+(?:my|our)\b"
+               r"|what(?:'s|\s+is|\s+was)\s+the\s+name\s+of\s+(?:my|our)\b"
+               r"|do\s+(?:i|we)\s+have\b|did\s+(?:i|we)\s+ever\b|have\s+(?:i|we)\s+(?:ever\s+)?told\s+you\b)", _I),
+    # (b) an ask frame, then wh | if | whether | the name of | my, then first person
+    re.compile(r"^(?:(?:do|did)\s+you\s+(?:still\s+)?(?:remember|know|recall)|(?:can|could)\s+you\s+(?:tell\s+me|remind\s+me|recall)"
+               r"|(?:have\s+you\s+(?:got\s+)?)?any\s+idea|any\s+chance\s+you\s+know|i\s+wonder\s+(?:if|whether)"
+               r"|(?:i'm\s+)?curious\s+(?:if|whether)|bet\s+you\s+can't\s+say|you\s+wouldn't\s+know"
+               r"|(?:i\s+wonder|(?:i'm\s+)?curious)\s+(?:if|whether)\s+you\s+(?:know|remember|recall))\b[\s,]*"
+               r"(?:what|who|where|when|which|how|if|whether|the\s+name\s+of|my|our)\b", _I),
+    # (c) an imperative, then first person after the verb
+    re.compile(r"^(?:(?:tell|remind)\s+me(?:\s+again)?|name|say)\b[\s,]*(?:what|who|where|when|which|how|the\s+name\s+of)\b"
+               r"|^(?:tell|remind)\s+me(?:\s+again)?\s+the\s+[a-z']+(?:\s+[a-z']+)?\s+(?:that\s+)?(?:i|we)\b"
+               r"|^name\s+(?:my|our)\b", _I),
+    # (d) a statement of his with a tag question
+    re.compile(r"^(?:(?:my|our)\s+[a-z']+|i|we)\b[^?]*?,?\s*(?:right|yeah|isn't\s+it|wasn't\s+it|didn't\s+i|didn't\s+we|"
+               r"don't\s+i|aren't\s+i|wasn't\s+i|weren't\s+we|isn't\s+that\s+right|correct)\s*\?\s*$", _I),
+    # (e) a noun phrase of his, then a short question about it
+    re.compile(r"^(?:the\s+[a-z']+(?:\s+[a-z']+){0,3}\s+(?:at|in|of)\s+(?:my|our)\s+[a-z']+|(?:my|our)\s+[a-z']+(?:\s+[a-z']+){0,3}),\s*"
+               r"(?:that's\s+(?:when|where|who|what)|is\s+(?:that|it)\b[^?]*\bor\s+what)\b[^?]*\?\s*$", _I),
+)
+_W_NEVER = re.compile(r"^(?:should|could|would|shall|can)\s+(?:i|we)\b|^how\s+do\s+(?:i|we)\b|^why\b|\bwhat\s+do\s+you\s+think\b", _I)
+_W_VERB = re.compile(r"^(?:(?:tell|remind)\s+me|name|say)\b", _I)
+_W_FIRST = re.compile(r"\b(?:i|i'm|i've|i'd|me|my|mine|we|we're|we've|us|our)\b", _I)
+
+
+def _wide_part(sentence: str) -> bool:
+    s = sentence.strip()
+    m = _W_OPEN.match(s)
+    rest = (s[m.end():] if m and m.group(0).strip() else s).strip()
+    if _W_NEVER.search(rest):
+        return False
+    for i, part in enumerate(_W_PARTS):
+        m = part.search(rest)
+        if m and (i in (0, 3, 4) or (i == 1 and _W_FIRST.search(rest[m.end():]))
+                  or (i == 2 and _W_FIRST.search(_W_VERB.sub("", rest, count=1)))):
+            return True
+    return False
+
+
+def asks_wide(text: str) -> bool:
+    """Tier 2's gate: does he ask after a particular of his life in a form tier 1 does not take (round 7)?"""
+    text = _norm(text)
+    return not asks(text) and any(_wide_part(s) for s in (_sentences(text) or [text]))
+
+
+_C_VERB = (r"have|had|were|are|was|turned|turn|turns|paid|pay|pays|owe|owed|spent|spend|ran|run|weigh|weighed|live|lived|"
+           r"work|worked|parked|park|grew\s+up|went|go|met|meet|moved|move|studied|study|left|bought|named|called|married|"
+           r"started|start|finished|stayed|visited|play|played|drove|drive|take|took|keep|kept|ate|eat|support|supported|"
+           r"got\s+married|were\s+born|was\s+born|graduated|retired|adopted|swim|swam|train|trained|see|saw|booked|ordered|"
+           r"wear|wore|drink|drank|listen|listened|learned|learnt|teach|taught|used\s+to\s+\w+")
+# (a) a second-person claim frame (not "you're" or "you'd")
+_C_FRAME = re.compile(
+    r"\byou(?:'ve|\s+have)?\s+got\b|\byou(?:'ve|\s+have)\s+(?:been|lived|worked|had|known|played|spent|paid)\b"
+    r"|\byou\s+(?:(?:always|usually|still|once|first|both|all|never|just|normally|only)\s+)?(?:" + _C_VERB + r")\b"
+    r"|\byour\s+(?:[a-z']+\s+){0,2}?[a-z]+(?:'s\s+[a-z']+)?\s+(?:is|was|are|were|turns|turned|costs?|cost|comes?|came|lives|"
+    r"lived|works|worked|starts|started|ends|ended|runs\s+out|expires|expired|happens|is\s+called|was\s+called|is\s+named|"
+    r"was\s+named|gets|got|takes|took|goes|went)\b"
+    r"|\byour\s+(?:[a-z']+\s+){0,2}?[a-z]+'s\s+(?-i:(?=[A-Z0-9]))"
+    r"|\byour\s+(?:[a-z']+\s+){0,2}?[a-z]+(?:'s|\s+is|\s+was)\s+(?:in|at|on|near|by|from|called|named)\b"
+    r"|\byou\s+(?:said|told\s+me|mentioned)\b", _I)
+# (b) an answer fragment: short, no subject pronoun, verb, modal or word of not knowing
+_C_NOT_FRAGMENT = re.compile(r"\b(?:i|i'm|i'd|i've|i'll|we|he|she|they|it|is|was|are|were|be|been|have|has|had|do|does|did|can|"
+                             r"could|will|would|should|might|may|must|not|don't|didn't|can't|won't|let|let's|know|think|guess|"
+                             r"remember|forget|tell|told|said|say|ask|sure|idea)\b", _I)
+_C_WORD = re.compile(r"[A-Za-z0-9']+")
+_C_INTERJ = r"(?:(?:oh|ah|aw|hmm+|um+|uh+|erm|well|yes|yeah|ok(?:ay)?|right|ooh|so)\W+)*"
+_C_FILL = re.compile(r"(?:(?:the|a|an|called|named|probably|definitely|actually|just|still|on|in|at|about|around|maybe|either|"
+                     r"that|it|was|is|'s|(?:mr|mrs|ms|mx|dr|miss|prof)\.?)\s+)*", _I)
+_C_VALUE = re.compile(r"[A-Z][A-Za-z']*(?:\s+[A-Z][A-Za-z']*)*|[0-9][A-Za-z0-9:,.']*|[a-z]+(?:-[a-z]+)?")
+# C1 a copula answer, C2 a hedge on her memory then the value, C5 one of his people, C6 a yes/no question with a value
+_C_COPULA = re.compile(r"^\W*" + _C_INTERJ + r"(?:it's|it\s+is|it\s+was|it'd\s+be|it\s+would\s+be|that's|that\s+is|that\s+was|"
+                       r"that'd\s+be|that\s+would\s+be)\s+", _I)
+_C_NOT_SURE = r"(?:" + _NOT_SURE + r",?\s+but\s+)?"  # round 7: the intensifier list, as everywhere
+_C_HEDGED = re.compile(r"^\W*" + _C_INTERJ + _C_NOT_SURE + _HEDGE + r"\b[\s,:]*(?:(?:it|that|he|she|they)(?:'s|\s+was|\s+is|'d\s+be|"
+                       r"\s+were|'re)\s+)?", _I)
+_C_THIRD = re.compile(r"^\W*" + _C_INTERJ + r"(?:he|she|they)(?:'s|\s+is|\s+was|'re|\s+are|\s+were|\s+lives?|\s+lived|\s+works?|"
+                      r"\s+worked|\s+turned|\s+turns|\s+moved|\s+went|\s+studied|\s+got|\s+goes|\s+plays?|\s+played|"
+                      r"\s+drives?|\s+drove|\s+married|\s+called)\b", _I)
+# a sentence that is only a greeting or an interjection ("Morning.", "Hey!", "Hmm.") is not her answer: the one after it
+# can still be her first (day care puts its greeting in place of a sentence it leaves out)
+_C_GREETING = re.compile(r"^\W*(?:(?:good\s+)?(?:morning|evening|afternoon|night)|hey|hi|hello|oh|ah|aw|hmm+|um+|uh+|erm|well|"
+                         r"ok(?:ay)?|ooh|so)\W*$", _I)
+_C_YESNO = re.compile(r"\b(?:was|is|were|are|isn't|wasn't|aren't|weren't)\s+(?:it|he|she|that|they)\b|\bwas\s+(?:he|she|it)\s+called\b", _I)
+_C_DASH = re.compile(r"^(\W*[A-Z][A-Za-z']*)\s*[\u2014\u2013]\s*")  # C8: a dash where the confirm frame takes a comma
+
+
+def _unshown(text: str, ground: Ground, lead: bool = True) -> bool:
+    """A name or number in the text that nothing she was shown holds."""
+    return any(not ground.name(n) for n in _names(text, lead)) or any(not ground.number(r) for r in _numbers(text))
+
+
+def _value_first(text: str, ground: Ground) -> bool:
+    """The text, past its filler words, starts with a name or number nothing she was shown holds."""
+    text = text[_C_FILL.match(text).end():]
+    m = _C_VALUE.match(text)
+    return bool(m) and _unshown(m.group(0), ground, lead=False)
+
+
+def _fragment(sentence: str) -> bool:
+    if "," in sentence:  # C3: a value, then a confirm tag or a hedge after a comma
+        head, _, tail = sentence.partition(",")
+        if _CONFIRM.match(tail.lstrip()):
+            sentence = head
+    words = _C_WORD.findall(sentence)
+    return 0 < len(words) <= 9 and not _C_NOT_FRAGMENT.search(sentence)
+
+
+def _claims(sentence: str, ground: Ground, first: bool) -> bool:
+    """Is this sentence of hers a closed claim shape around a value nothing she was shown holds?"""
+    t = _C_DASH.sub(r"\1, ", straight(sentence))
+    if not _unshown(t, ground):
+        return False
+    if _C_FRAME.search(t) or (first and _fragment(t)):
+        return True
+    m = _C_COPULA.match(t) or _C_HEDGED.match(t)
+    if m and _value_first(t[m.end():], ground):
+        return True
+    m = _C_THIRD.match(t)
+    if m and _unshown(t[m.end():], ground, lead=False):
+        return True
+    return t.rstrip().endswith("?") and bool(_C_YESNO.search(t))
+
+
+def cut(segments: list[Segment], ground: Ground, seen: int = 0) -> tuple[list[Segment], bool, int]:
+    """Tier 2: one piece of her streamed reply, sentence by sentence; a sentence in a claim shape goes. `seen` is how
+    many sentences of hers came before, a greeting alone not counted (an answer fragment is only her first). Returns (kept, fired, seen after)."""
+    kept: list[Segment] = []
+    fired = False
+    for segment in segments:
+        good = []
+        for part in _split(segment.text):
+            if _claims(part, ground, seen == 0):
+                fired = True
+            else:
+                good.append(part)
+            if not _C_GREETING.match(part):
+                seen += 1
+        if good:
+            kept.append(Segment(" ".join(good), segment.tone))
+    return (kept if fired else segments), fired, seen
 
 
 # ------------------------------------------------------------------------------------------------ a name he gave
