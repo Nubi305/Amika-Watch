@@ -325,7 +325,7 @@ struct PhoneLabView: View {
                 Toggle(isOn: $learnInOwnContext) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Learn call in its own context (\(MindLearnContext.tokens))").fixedSize(horizontal: false, vertical: true)
-                        Text("Takes effect at the next launch").font(.footnote).foregroundStyle(.secondary)
+                        Text("Takes effect at the next launch").font(.footnote).foregroundStyle(.amikaText)  // palette text: .secondary measured 4.00:1 on white (probe 47614044252)
                     }
                 }
                 .accessibilityIdentifier("learnContextToggle")

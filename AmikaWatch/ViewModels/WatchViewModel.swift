@@ -457,7 +457,7 @@ final class WatchViewModel {
 
     private func handle(_ message: WCMessage) {
         switch message {
-        case .talkReply(let r) where r.id == talkId:
+        case .talkReply(let r) where TalkReplyMatch.matches(r.id, talkId: talkId):
             replySpokenOnPhone = r.spokenOnPhone
             // v1.5 streaming: the end of a turn that was stopped (on the Watch or the iPhone). Whatever text came is
             // kept and shown; nothing is spoken (no system voice reading a cut-off sentence, review r2 B1), her voice
@@ -652,6 +652,10 @@ final class WatchViewModel {
     private func wipeThisWatch() {
         if case .idle = talk.state {} else { stop() }  // a Talk turn under way ends (re-review note 5)
         talk = TalkMachine()  // no answer or replay left on screen
+        // A chunk of her reply sent before the iPhone's wipe matches no turn now (fable-review-app round 11): it is not
+        // shown, saved, spoken or announced after Delete All.
+        talkId = ""
+        replyTextFinal = false
         replyText = ""
         voice = ReplyVoiceQueue()
         digest = nil

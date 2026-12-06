@@ -231,6 +231,8 @@ final class StreamingRelay {
     /// Ends the running turn's event stream from outside (the Stop grace ran out; keep-alive lines are not events).
     @ObservationIgnored private var endStream: (() -> Void)?
     @ObservationIgnored private var turnSerial = 0
+    /// The turn Delete All ended (stopForDeleteAll): nothing more of it goes out or is kept.
+    @ObservationIgnored private var wipedSerial = -1
     /// The last turn the Watch plays, kept after its stream ended: the Watch may still be playing her voice, and its
     /// Stop must still reach the Bridge (POST /talk/stop cuts her line in the history to what he heard).
     @ObservationIgnored private var watchTurn: (id: String, sessionId: String, playsUntil: Date)?
@@ -336,7 +338,8 @@ final class StreamingRelay {
             relay.rescreened(await rescreen())
         }
         relayed = nil
-        defer { relayed = relay }
+        var serial = -1
+        defer { relayed = wipedSerial == serial ? nil : relay }  // after Delete All, nothing kept for a resend
         current = (id, sessionId)
         currentFromWatch = fromWatch
         voice.speed = speed
@@ -360,6 +363,7 @@ final class StreamingRelay {
             }
         }
         turnSerial += 1
+        serial = turnSerial
         endStream = {
             input.finish()
             pump.cancel()  // closing the Bridge's stream counts as Stop there
@@ -403,7 +407,7 @@ final class StreamingRelay {
         } catch {
             // A broken stream: StreamRelay.streamBroke below closes the turn for the Watch.
         }
-        if !diverted {
+        if !diverted, wipedSerial != serial {  // a turn Delete All ended sends nothing more, its close included
             if relay.isRunning { await readAgain() }  // Stop or a broken stream closes the turn here
             let now = Date().timeIntervalSince1970
             let closing = stopped ? relay.stoppedHere(now: now) : relay.streamBroke(now: now)
@@ -422,6 +426,22 @@ final class StreamingRelay {
             watchTurn = (id, sessionId, Date().addingTimeInterval(relay.spokenSeconds + Self.watchPlaybackSlack))
         }
         return (relay, diverted)
+    }
+
+    /// Delete All (review round 13, 13-1): the running turn ends now. Its event stream is closed (closing the Bridge's
+    /// stream counts as Stop there; her mind's producer is cancelled by PhoneModel), her voice here stops, nothing
+    /// more of it is shown, sent or kept for a resend, and the typed messages waiting go.
+    func stopForDeleteAll() {
+        if current != nil { wipedSerial = turnSerial }
+        stopped = true
+        endStream?()
+        voice.stop()
+        relayed = nil
+        watchTurn = nil
+        heardAtStop = nil
+        draft.reset()
+        interruption.dismiss()
+        clearQueue()
     }
 
     /// How many of her words had begun to play on this iPhone when a Stop came for turn `id`; nil without one.
