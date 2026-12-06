@@ -109,16 +109,26 @@ final class EasySetupUITests: XCTestCase {
         return (window.minY + Self.topSafe + AuditRules.bottomEdgeBand, floor - AuditRules.bottomEdgeBand)
     }
 
-    /// Frames at rest: two reads 0.5 s apart identical, polled up to `timeout` (bounded), else a failure with the
-    /// frames (run 9a41a0d: every element moved 32 pt between the evidence and the audit).
-    private func waitStill(_ elements: [XCUIElement], timeout: TimeInterval = 10) {
-        var last = elements.map { $0.frame }
+    /// Frames at rest, the tab bar's with them: identical reads every 0.5 s for `quiet` seconds, polled up to `timeout`
+    /// (bounded), else a failure with the frames. Run 9697a95 moved every element by 25 pt about 5 s after the page was
+    /// shown (32 pt in run 9a41a0d), the greeting far above the card too: the scroll offset, not a row, which a 0.5 s
+    /// check cannot see. Suspected: the tab bar (.onScrollDown) growing back after our drags; the bar's frame is printed.
+    private func waitStill(_ app: XCUIApplication, _ elements: [XCUIElement], quiet: TimeInterval = 6,
+                           timeout: TimeInterval = 20) {
+        let watched = elements + [app.tabBars.firstMatch]
+        var last = watched.map { $0.frame }
+        var stillSince = Date()
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
             _ = XCTWaiter().wait(for: [XCTestExpectation(description: "a frame read 0.5 s on")], timeout: 0.5)
-            let now = elements.map { $0.frame }
-            if now == last { return }
-            last = now
+            let now = watched.map { $0.frame }
+            if now != last {
+                print("EASY-SETUP moved: \(last) -> \(now)")
+                last = now
+                stillSince = Date()
+            } else if Date().timeIntervalSince(stillSince) >= quiet {
+                return
+            }
         }
         XCTFail("still moving after \(Int(timeout)) s: \(last)")
     }
@@ -127,7 +137,7 @@ final class EasySetupUITests: XCTestCase {
     /// `last`'s bottom lie in the clear zone, centring the span; then waits for rest and asserts it, printing the numbers.
     private func place(_ app: XCUIApplication, _ first: XCUIElement, _ last: XCUIElement, _ name: String) {
         for _ in 0..<5 {
-            waitStill([first, last])
+            waitStill(app, [first, last])
             let zone = clearZone(app)
             let top = first.frame.minY, bottom = last.frame.maxY
             if top >= zone.top, bottom <= zone.bottom { break }
@@ -140,7 +150,7 @@ final class EasySetupUITests: XCTestCase {
                 forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: x, dy: y0 + step)),
                 withVelocity: .slow, thenHoldForDuration: 0.3)
         }
-        waitStill([first, last])
+        waitStill(app, [first, last])
         let zone = clearZone(app)
         print("EASY-SETUP [\(name)] span \(first.frame.minY)...\(last.frame.maxY) in zone \(zone.top)...\(zone.bottom), tab bar \(AuditRules.tabBarFrame(app))")
         XCTAssertTrue(first.frame.minY >= zone.top && last.frame.maxY <= zone.bottom,
@@ -400,6 +410,7 @@ final class EasySetupUITests: XCTestCase {
         place(app, notice.exists ? notice : app.staticTexts["setupLine-mind"].firstMatch, hide, "\(tag)-home-setup")
         shot(app, "\(tag)-home-setup")
         try audit(app, "\(tag)-home-setup")
+        print("EASY-SETUP [\(tag)-home-setup] after the audit: span \(hide.frame), tab bar \(AuditRules.tabBarFrame(app))")
 
         SettingsNav.root(in: app)
         let row = app.buttons["settingsSetup"].firstMatch
