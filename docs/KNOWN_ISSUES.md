@@ -86,6 +86,21 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   name), a length, a time or a day, with lead-ins ("make that", "I meant", "I'd say") and tails ("I want gone").
   Not read (measured on a subagent's set, 38 of 40 right, 0 wrong): two picks joined ("the first and the last") and a
   length as one hyphenated word ("the five-minute one").
+- **Hands cancels since round 28:** "a" / "an" before the noun and "one of my / the <kind>s" are read as "my": with
+  several she asks which, with one it is cancelled; never a name. Selections also read superlatives (a timer's
+  longest / shortest / soonest, an alarm's or reminder's earliest / soonest / latest; only when exactly one wins),
+  "every one", "the whole lot", "all of em", "both" with two names, a name with a day or time ("the gym one
+  tomorrow"), and "one" between a time and a day. An answer shaped as a selection that does not parse ("the noodle
+  one", "that one") gets the one re-ask, not her mind. A synonym for a name is not guessed (re-ask). Not read
+  (measured on a subagent's set, 39 of 40 right, 0 wrong): "tomorrow's half seven one". A name after "named" /
+  "called" drops a leading "the" / "a" / "an", and one too long to keep whole (more than 4 words) is not kept at all,
+  never cut; a weekday right before "alarm" is its name only when another weekday after "for" / "on" is its day
+  ("a friday alarm for thursday at 8am").
+- **Cancelled and booked only on the system's answer (round 28, not run on a phone):** an alarm or a timer AlarmKit
+  refuses to cancel stays set and in her list, and she says it could not be cancelled; a reminder's notification is
+  booked on iOS's own answer, waited for up to 10 s. With no answer in time it is withdrawn (and withdrawn again if
+  iOS answers later), and she says nothing is set. AmikaPhone is not compiled in the Linux container: these paths are
+  checked by source-step tests and CI's macOS compile only; a refused cancel or a slow answer is not measured.
 - **Plain orders the hands never read (as classes, round 26):** these go to her mind, on any turn and on the answer
   turn: an order by a verb outside the closed list ("kill the oven timer"); an order with no verb ("new laundry timer,
   45 minutes"); "keep X" and "all except X"; a self-correction inside one order ("cancel the 7, no, the 8"); a timer by
