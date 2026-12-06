@@ -299,8 +299,10 @@ struct ConnectionAndDemoTests {
     }
 
     @Test func demoModeWhenThereIsNothingRealToShow() {
-        #expect(DemoMode.shouldUse(bridgeConfigured: false, bridgeReachable: nil, hasRealDigest: false))
-        #expect(DemoMode.shouldUse(bridgeConfigured: true, bridgeReachable: false, hasRealDigest: false))
+        // Demo Mode only after "Skip Setup, Use Demo Mode" (or an install that never ran first run): easy setup review E1.
+        #expect(DemoMode.shouldUse(skippedSetup: true, bridgeConfigured: false, bridgeReachable: nil, hasRealDigest: false))
+        #expect(DemoMode.shouldUse(skippedSetup: true, bridgeConfigured: true, bridgeReachable: false, hasRealDigest: false))
+        #expect(!DemoMode.shouldUse(bridgeConfigured: false, bridgeReachable: nil, hasRealDigest: false), "finished live")
         #expect(!DemoMode.shouldUse(bridgeConfigured: true, bridgeReachable: false, hasRealDigest: true), "real digest + offline banner")
         #expect(!DemoMode.shouldUse(bridgeConfigured: true, bridgeReachable: nil, hasRealDigest: false))
         #expect(!DemoMode.shouldUse(bridgeConfigured: true, bridgeReachable: true, hasRealDigest: false))

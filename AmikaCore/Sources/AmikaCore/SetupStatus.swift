@@ -155,7 +155,7 @@ public enum SetupMind: Sendable, Equatable {
         switch failure {
         case .checksum: "The download failed its check. Nothing was kept."
         case .network: "The download stopped: no connection. Try again when this iPhone is online."
-        case .notAllowed: "The download was refused by the server. Try again later."
+        case .notAllowed: "The download's address is not one Amika trusts, so nothing was fetched. Try again later."
         case .disk:
             shortBy.map { "This iPhone ran out of space. Free \(SetupBytes.text($0)), then tap Check again." }
                 ?? "This iPhone ran out of space. Free some space, then try again."
@@ -330,8 +330,12 @@ public struct SetupStatus: Sendable, Equatable {
             return row("Not downloaded yet (\(SetupBytes.text(bytes))). Until then she answers as \"lite\".", .needsAction,
                        .downloadMind)
         case .downloading(let done, let total):
-            return row("Downloading: \(SetupBytes.percent(done: done, of: total))% of \(SetupBytes.text(total))", .inProgress,
-                       nil)
+            let line = "Downloading: \(SetupBytes.percent(done: done, of: total))% of \(SetupBytes.text(total))"
+            if let short = inputs.spaceShortBy {  // review E2: the disk is filling mid-download
+                return row(line + ". This iPhone is nearly full: free \(SetupBytes.text(short)) so it can finish.",
+                           .needsAction, .checkSpace)
+            }
+            return row(line, .inProgress, nil)
         case .paused(let done, let total):
             return row("Paused at \(SetupBytes.percent(done: done, of: total))% of \(SetupBytes.text(total))", .needsAction,
                        .resumeMind)
@@ -409,21 +413,31 @@ public enum SetupStage: Sendable, Equatable {
     /// `since`: when the iPhone first saw setup done (seconds since 1970); the Watch says "Ready" for a while after.
     case ready(since: TimeInterval)
 
-    /// Where the iPhone stands. `firstRunDone`: the iPhone's first run was finished. `answersOnPhone`: Lite answers
-    /// on this iPhone, so without her mind or a Mac she still talks; without it, setup is not done.
-    public static func of(firstRunDone: Bool, mind: SetupMind, macPaired: Bool, readySince: TimeInterval,
-                          answersOnPhone: Bool = true) -> SetupStage {
+    /// Where the iPhone stands. `firstRunDone`: the iPhone's first run was finished. The Watch is not a nag (the
+    /// lead's decision on review E4): its line shows while the first run is unfinished or her mind downloads, then
+    /// "Ready" once (`readySince`). After Later or a stopped download it says nothing (`.ready(since: 0)`: shown for
+    /// no time); the iPhone's Setup card carries it.
+    public static func of(firstRunDone: Bool, mind: SetupMind, macPaired: Bool, readySince: TimeInterval) -> SetupStage {
         guard firstRunDone else { return .finishOnPhone }
         switch mind {
         case .downloading(let done, let total), .paused(let done, let total), .waitingForWiFi(let done, let total),
              .offline(let done, let total):
             return macPaired ? .ready(since: readySince) : .mindDownloading(percent: SetupBytes.percent(done: done, of: total))
-        case .notAsked, .failed, .unavailable:
-            // Later, or a stopped download: she answers as Lite on the iPhone, so the Watch is ready; the iPhone's
-            // Setup card offers her mind. "Finish setup" after the first run only when nothing on the phone answers.
-            return macPaired || answersOnPhone ? .ready(since: readySince) : .finishOnPhone
-        case .ready:
+        case .notAsked, .failed:
+            return isReady(mind: mind, macPaired: macPaired) ? .ready(since: readySince) : .ready(since: 0)
+        case .ready, .unavailable:
             return .ready(since: readySince)
+        }
+    }
+}
+
+extension SetupStage {
+    /// Setup is done: her mind is ready (or none is offered), or a Mac is paired. The moment "Ready" starts from.
+    public static func isReady(mind: SetupMind, macPaired: Bool) -> Bool {
+        if macPaired { return true }
+        switch mind {
+        case .ready, .unavailable: return true
+        default: return false
         }
     }
 }
@@ -442,7 +456,8 @@ public enum SetupWatchLine {
         case nil: nil
         case .finishOnPhone: finish
         case .mindDownloading(let percent): downloading(percent)
-        case .ready(let since): now.timeIntervalSince1970 - since < readyShownFor ? ready : nil
+        // since 0: setup is not really done (Later, a stopped download): nothing (review E4).
+        case .ready(let since): since > 0 && now.timeIntervalSince1970 - since < readyShownFor ? ready : nil
         }
     }
 }

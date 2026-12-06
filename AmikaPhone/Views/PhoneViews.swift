@@ -19,18 +19,19 @@ struct PhoneRootView: View {
         TabView(selection: $navigator.tab) {
             Tab("Amika", systemImage: "sparkles", value: PhoneTab.amika) {
                 HomeView(model: model).demoModeBanner(model.isDemoMode && !HomeBisect.hides("banner"))
+                    .liteBanner(!model.isDemoMode && PhoneSetup.shared.showsLiteBanner)  // review E1: Later, no Mac
             }
             Tab("Chat", systemImage: "bubble.left.and.bubble.right", value: PhoneTab.chat) {
-                ChatView(model: model).demoModeBanner(model.isDemoMode)
+                ChatView(model: model).demoModeBanner(model.isDemoMode).liteBanner(!model.isDemoMode && PhoneSetup.shared.showsLiteBanner)
             }
             Tab("Digest", systemImage: "envelope.fill", value: PhoneTab.digest) {
-                PhoneDigestView(model: model).demoModeBanner(model.isDemoMode)
+                PhoneDigestView(model: model).demoModeBanner(model.isDemoMode).liteBanner(!model.isDemoMode && PhoneSetup.shared.showsLiteBanner)
             }
             Tab("Camera", systemImage: "eye.fill", value: PhoneTab.camera) {
-                CameraView(model: model).demoModeBanner(model.isDemoMode)
+                CameraView(model: model).demoModeBanner(model.isDemoMode).liteBanner(!model.isDemoMode && PhoneSetup.shared.showsLiteBanner)
             }
             Tab("Settings", systemImage: "gearshape.fill", value: PhoneTab.settings) {
-                PhoneSettingsView(model: model).demoModeBanner(model.isDemoMode)
+                PhoneSettingsView(model: model).demoModeBanner(model.isDemoMode).liteBanner(!model.isDemoMode && PhoneSetup.shared.showsLiteBanner)
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
@@ -103,7 +104,9 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: AmikaSpacing.l) {
             SetupHomeCard(model: model)  // easy setup: her mind, the Watch, the Mac (SetupViews.swift)
             if !PhoneSetup.shared.showsOnHome { MindProgressLine() }  // her mind's download until it is ready
-            if let error = model.digestError {
+            // No Mac paired: there is nothing to fetch, so no "Bridge offline" here (review E1: the iPhone-only path
+            // never says Bridge); the Digest tab shows the labelled made-up digest instead.
+            if let error = model.digestError, !model.apiKey.isEmpty {
                 // Spec 19.4 Home error: what failed, Retry, and how old the last digest is.
                 Banner(.error, title: error,
                        message: model.digest.map { "Last digest at \($0.timestamp)" } ?? "No digest yet",

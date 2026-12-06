@@ -39,13 +39,10 @@ final class WatchSetupLine {
         UserDefaults.standard.set(SetupWire.status(stage, timestamp: Date().timeIntervalSince1970).dictionary(), forKey: Self.key)
     }
 
-    /// Demo Mode's row is not shown while her mind is on its way or ready: she answers (Lite, labelled, until then).
-    var herMindComing: Bool {
-        switch stage {
-        case .mindDownloading, .ready: true
-        case .finishOnPhone, nil: false
-        }
-    }
+    /// Demo Mode's row ("Connect the Bridge in the iPhone app") is not shown once the iPhone runs easy setup: the
+    /// setup line says what to do, and after the first run she answers through the iPhone (her mind, or Lite). Only an
+    /// iPhone app that never sent a stage (older than easy setup) leaves the row to the Bridge rule (review E1).
+    var iPhoneRunsSetup: Bool { stage != nil }
 }
 
 /// The one line on the Watch's Home, under her face. Nothing once "Ready" has been shown for a while.

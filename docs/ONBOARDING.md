@@ -49,19 +49,31 @@ hidden. Settings > Setup always has it.
 on your iPhone", "Her mind is downloading on your iPhone: 43%", then "Ready" for an hour. The iPhone sends the stage
 under the `setup` key of the application context (`SetupWire`), merged with the settings that already use it.
 
-**What `AppMode` means now**: `.live` means the iPhone answers: through a Mac whose test passed, her mind chosen for
-this iPhone, or Later (she answers as Lite on the iPhone), or "Just my iPhone and Watch" on a flow saved before her
-mind's step existed (`OnboardingFlow.isLive`). `.demo` means "Skip Setup, Use Demo Mode" was taken. In the app, Demo
-Mode (spec 16.2's banner, "Connect Bridge in Settings") shows only when nothing answers: no Mac, her mind not chosen
-and Lite not available (`DemoMode.shouldUse(mindChosen:answersOnPhone:)`). The Watch follows the iPhone's stage:
-after the first run it is "Ready" unless her mind is downloading, or nothing on the phone answers ("Finish setup").
-A download that stopped says why (checksum, no connection, refused, disk full with how much to free). Look anywhere with her mind and no Mac paired
-answers `LookWithMe.needsMac` instead of a Bridge error: on the iPhone, and from the Watch's Look button or "Amika,
-look" (no photo is taken; the Watch shows the line). The Digest still shows the labelled made-up digest
-with no Mac, because mail comes through the Mac.
+**What `AppMode` means now** (the lead's decisions on review E1 and E4): `.live` means the iPhone answers: through a
+Mac whose test passed, her mind chosen for this iPhone, or Later (she answers as Lite on the iPhone), or "Just my
+iPhone and Watch" on a flow saved before her mind's step existed (`OnboardingFlow.isLive`). `.demo` means "Skip Setup,
+Use Demo Mode" was taken, and only then is the app in Demo Mode (spec 16.2's banner, "Connect Bridge in Settings";
+`DemoMode.shouldUse(skippedSetup:...)`); an install that never finished its first run keeps the old rule (no Bridge,
+or one not answering with no real digest). Later with no Mac is live on Lite and says so: one line above every tab,
+"Lite for now. Download her mind to hear her properly.", with Download (her mind's card, size and licence first).
+Nothing on that path says Demo, Bridge or Connect: not the tabs, not Chat, not Home (its digest error shows only once
+a Mac is paired), not the Watch (its Demo row hides once the iPhone sends a stage). The Digest alone keeps its label
+with no Mac, because mail comes through the Mac: "Made-up messages, to show how it works. Add your Mac in Settings to
+see yours."
 
-**Old saved flows** decode (new fields are optional). A flow saved at the Bridge step resumes at "Your Mac
-(optional)", and one saved at mail resumes there and goes on to the Watch and the Mac (recorded fixtures in
+The Watch follows the iPhone's stage and is not a nag: its setup line shows while the first run is unfinished or her
+mind is downloading (with the percent), then "Ready" once, for a short while. After Later or a stopped download it
+shows nothing; the iPhone's Setup card carries it.
+
+A download that stopped says what it was, with its own action: no connection, Try again; cellular not allowed, Allow
+cellular or wait for Wi-Fi; disk full, how much to free, with space checked again on Try again and every 30 seconds
+while downloading; a failed check, Try again, and only there "Nothing was kept". Look anywhere with her mind and no Mac
+paired answers `LookWithMe.needsMac` instead of a Bridge error: on the iPhone, and from the Watch's Look button or
+"Amika, look" (no photo is taken; the Watch shows the line).
+
+**Old saved flows** decode (new fields are optional). A first run saved after Welcome but before her mind's step
+existed goes to her mind's step first, then back where it stood (review E6). A flow saved at the Bridge step goes
+back to "Your Mac (optional)", and one saved at mail goes back there and goes on to the Watch and the Mac (recorded fixtures in
 `AmikaCore/Tests/AmikaCoreTests/Fixtures/onboarding/`). `reonboarding` ("Bridge moved? Re-scan": straight to
 the Mac's step, then back) is unchanged.
 

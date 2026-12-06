@@ -74,6 +74,9 @@ public enum OnboardingText {
     public static func mindLicence(_ licence: String) -> String { "Licence: \(licence)." }
     /// Try her's Look and Digest with her mind and no Mac: made-up samples, labelled, never "Demo".
     public static let madeUp = "Made up"
+    /// Later and no Mac: she answers as Lite on this iPhone, and the one line above every tab says so (the lead's
+    /// decision on review E1). Nothing on that path says Demo, Bridge or Connect.
+    public static let liteForNow = "Lite for now. Download her mind to hear her properly."
     public static let mindNone = "Her mind for this iPhone is not chosen yet. Until it is, she answers as \"lite\": quick and private, on this iPhone."
     public static let mindChosen = "Her mind is on its way. You can keep going: it downloads in the background."
 

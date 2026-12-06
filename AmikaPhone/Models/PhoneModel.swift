@@ -171,8 +171,12 @@ final class PhoneModel {
         liteAvailability = lite.availability
         bridgeSettings.health(reachable: bridgeUp)
         pushSettings()
-        connectivity.sendOrQueue(.bridgeStatus(BridgeStatus(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970,
-                                                            bridgeConnected: bridgeUp, openAmikaConnected: brainUp)))
+        // Easy setup (review E1): with no Mac paired there is no Bridge to report, so the Watch is never told
+        // "Bridge offline - Check Mac is on" on the iPhone-only path.
+        if !apiKey.isEmpty {
+            connectivity.sendOrQueue(.bridgeStatus(BridgeStatus(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970,
+                                                                bridgeConnected: bridgeUp, openAmikaConnected: brainUp)))
+        }
         await flushIdeas()  // Quick Ideas that waited for the Bridge
     }
 
@@ -1047,9 +1051,9 @@ extension PhoneModel {
     /// Spec 16.2, AmikaCore DemoMode: no key yet, or the Bridge can't be reached and there is no real digest.
     var isDemoMode: Bool {
         let reachable: Bool? = bridgeStatus == "Not checked" ? nil : bridgeStatus.hasPrefix("Connected")
-        return DemoMode.shouldUse(bridgeConfigured: !apiKey.isEmpty, bridgeReachable: reachable, hasRealDigest: digest != nil,
-                                  mindChosen: PhoneSetup.shared.mind.chosen,  // easy setup: her mind chosen is live
-                                  answersOnPhone: liteAvailability.isAvailable)  // and Lite after Later
+        return DemoMode.shouldUse(skippedSetup: PhoneOnboarding.shared.skippedSetup,  // review E1: only after Skip
+                                  bridgeConfigured: !apiKey.isEmpty, bridgeReachable: reachable, hasRealDigest: digest != nil,
+                                  mindChosen: PhoneSetup.shared.mind.chosen)  // easy setup: her mind chosen is live
     }
 
     /// Demo Mode's "say hi" in Chat: a mock exchange from AmikaCore's Demo data. Returns her line (spoken by the view).

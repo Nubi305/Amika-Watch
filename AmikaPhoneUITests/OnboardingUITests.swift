@@ -268,7 +268,8 @@ final class OnboardingUITests: XCTestCase {
     }
 
     func testDemoModeShowsTheMockDigestAndAMockReply() throws {
-        let app = launch(["-AmikaResetOnboarding"])
+        // An empty Chat: Say hi in another test's onboarding is a real turn now, and Chat keeps turns across launches.
+        let app = launch(["-AmikaResetOnboarding", "-AmikaUITestResetCaches"])
         skipToDemoMode(app)
         XCTAssertTrue(labelled(app, "Demo Mode - Connect Bridge in Settings").waitForExistence(timeout: 10))
 

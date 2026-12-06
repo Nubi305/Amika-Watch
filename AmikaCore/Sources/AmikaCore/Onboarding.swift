@@ -249,6 +249,8 @@ public struct OnboardingFlow: Sendable, Equatable, Codable {
     public private(set) var mindChoice: MindChoice?
     /// The Mac step (nil: not reached yet).
     public private(set) var macChoice: MacChoice?
+    /// A flow saved before her mind's step: where it stood, gone back to once her mind is chosen (review E6).
+    public private(set) var resumeAfterMind: OnboardingStep?
     /// Step 5's toggles, starting from the spec's defaults (Voice on, Hourly on, Quiet Hours 11pm-7am, Manual Look on,
     /// Auto Look off).
     public var settings: AmikaSettings
@@ -285,9 +287,8 @@ public struct OnboardingFlow: Sendable, Equatable, Codable {
     }
 
     /// The app is live when a Mac answered or the iPhone answers by itself: her mind chosen, or Later (she answers as
-    /// Lite on this iPhone), or "Just my iPhone and Watch" on a flow saved before her mind's step existed. Only "Use
-    /// Demo Mode" finishes as Demo Mode.
-    public var isLive: Bool { connection?.bridgeOK == true || mindChoice != nil || macChoice == .phoneOnly }
+    /// Lite on this iPhone, labelled). Only "Use Demo Mode" finishes as Demo Mode (the lead's decision on review E1).
+    public var isLive: Bool { connection?.bridgeOK == true || mindChoice != nil }
 
     public var canSkip: Bool {
         if case .permission(let permission) = step { return permission.canSkip }
@@ -315,9 +316,20 @@ public struct OnboardingFlow: Sendable, Equatable, Codable {
     /// on the Bridge step: the Bridge is tested again. A first run saved by the version before the Mac was optional
     /// (step `bridgeSetup`, no Mac chosen) lands on the Mac step, where "Just my iPhone and Watch" goes on.
     public mutating func resumed() {
-        guard step == .bridgeSetup else { return }
-        connection = nil
-        if reason == .firstRun, macChoice == nil { step = .mac }
+        if step == .bridgeSetup {
+            connection = nil
+            if reason == .firstRun, macChoice == nil { step = .mac }
+        }
+        // Review E6: a first run saved before her mind's step existed goes back to it (answers already given are not
+        // asked again), so it never finishes without her mind's choice.
+        switch step {
+        case .checks, .welcome, .disclaimer, .mind, .done: break
+        case .permission, .watch, .mac, .bridgeSetup, .demo, .defaults:
+            if reason == .firstRun, mindChoice == nil {
+                resumeAfterMind = step  // then back where it stood
+                step = .mind
+            }
+        }
     }
 
     public var allChecksGreen: Bool { OnboardingCheck.allCases.allSatisfy { checks[$0] == .ok } }
@@ -343,7 +355,8 @@ public struct OnboardingFlow: Sendable, Equatable, Codable {
             step = .mind
         case (.mind, .chooseMind(let choice)):
             mindChoice = choice
-            step = nextPermission(after: nil)
+            step = resumeAfterMind ?? nextPermission(after: nil)
+            resumeAfterMind = nil
         case (.watch, .next):
             step = .mac
         case (.mac, .next):
@@ -433,11 +446,12 @@ public enum DemoMode {
     /// are never mixed with the user's own. `bridgeReachable` nil = not checked yet (not Demo Mode for that moment).
     /// `mindChosen`: her mind is downloading or ready on this iPhone (SetupMind.chosen): she is live without a Mac
     /// (docs/briefs/easy-setup.md), so it is not Demo Mode. The digest keeps its Demo label (mail lives on the Mac).
-    /// `answersOnPhone`: Lite answers on this iPhone (Apple Intelligence), so after Later she is live too, and Demo
-    /// Mode's "Connect Bridge" (spec 16.2's words) never shows on a phone that talks without a Mac.
-    public static func shouldUse(bridgeConfigured: Bool, bridgeReachable: Bool?, hasRealDigest: Bool,
-                                 mindChosen: Bool = false, answersOnPhone: Bool = false) -> Bool {
-        if mindChosen || answersOnPhone { return false }
+    /// `skippedSetup`: the user took "Skip Setup, Use Demo Mode" (the saved first run's mode is `.demo`). Demo Mode
+    /// exists only then (the lead's decision on review E1): Later with no Mac is live on Lite, labelled, and nothing
+    /// on that path says Demo, Bridge or Connect. Once skipped, it stays Demo until something real answers.
+    public static func shouldUse(skippedSetup: Bool = false, bridgeConfigured: Bool, bridgeReachable: Bool?,
+                                 hasRealDigest: Bool, mindChosen: Bool = false) -> Bool {
+        guard skippedSetup, !mindChosen else { return false }
         return !bridgeConfigured || (bridgeReachable == false && !hasRealDigest)
     }
 

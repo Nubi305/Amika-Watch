@@ -62,6 +62,7 @@ final class PhoneOnboarding {
             defaults.removeObject(forKey: OnboardingGate.finishedKey)
         }
         var saved = Self.load()
+        endedLive = saved?.step == .done && saved?.mode == .live
         // Finished is its own flag (a saved flow from an older version may not decode); an install that was paired
         // before first-run existed counts as finished (OnboardingGate.countsAsFinished).
         let finished = saved?.step == .done || OnboardingGate.countsAsFinished(
@@ -85,6 +86,7 @@ final class PhoneOnboarding {
         guard let model else { return }
         var fresh = OnboardingFlow(known: [:], settings: model.settings, device: .phone)
         fresh.skipChecksScreen()
+        endedLive = false  // first run again (Show setup again, Delete All): it decides anew
         tryResults = [:]
         tryDigestItems = []
         flow = fresh
@@ -164,6 +166,7 @@ final class PhoneOnboarding {
             return
         }
         UserDefaults.standard.set(true, forKey: OnboardingGate.finishedKey)
+        endedLive = next.mode == .live
         flow = nil
         guard let model else { return }
         model.settings = next.settings
@@ -175,6 +178,12 @@ final class PhoneOnboarding {
             }
         }
     }
+
+    /// This install's first run finished live (her mind, Later on Lite, or a Mac). Then Demo Mode never shows: it is
+    /// only for "Skip Setup, Use Demo Mode" (the lead's decision on review E1), and, as before easy setup, for an
+    /// install that never ran first run (no Bridge key: the UI tests' launches, a build from before first run).
+    private(set) var endedLive = false
+    var skippedSetup: Bool { !endedLive }
 
     // MARK: - Her mind (docs/briefs/easy-setup.md)
 

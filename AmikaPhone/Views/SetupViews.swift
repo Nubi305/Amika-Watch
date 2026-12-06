@@ -14,6 +14,9 @@ extension PhoneSetup {
         case .downloadMind, .resumeMind, .allowCellular:
             sheet = .mind  // size and licence on her mind's own card (D-290), then its Download / Resume / cellular
         case .retryMind:
+            // A full disk stopped it: look at the space again first, and retry only when it fits (review E2).
+            refreshFreeSpace()
+            if case .failed(.disk) = mind, inputs.spaceShortBy != nil { return }
             MindDownload.shared.retry()
         case .checkSpace:
             refreshFreeSpace()
@@ -50,9 +53,7 @@ struct SetupCard: View {
                 SetupRowView(row: row, primary: status.primary == row.action && row.action != nil)
             }
             if onHome {
-                Button("Hide") { setup.dismissedFromHome = true }
-                    .amikaFont(AmikaType.phoneCallout)
-                    .frame(minHeight: AmikaSpacing.minTap)
+                CardSecondaryButton(title: "Hide") { setup.dismissedFromHome = true }
                     .accessibilityHint("Settings, Setup still has it")
                     .accessibilityIdentifier("setupCardHide")
             }
@@ -108,14 +109,38 @@ private struct SetupRowView: View {
                 .accessibilityIdentifier("setupLine-\(row.id.rawValue)")
             if row.id == .mind { MindProgressBar() }
             if let action = row.action {
-                AmikaButton(action.title, kind: primary ? .primary : .secondary, fullWidth: false) {
-                    PhoneSetup.shared.perform(action)
+                Group {
+                    if primary {
+                        AmikaButton(action.title, fullWidth: false) { PhoneSetup.shared.perform(action) }
+                    } else {
+                        CardSecondaryButton(title: action.title) { PhoneSetup.shared.perform(action) }
+                    }
                 }
                 .accessibilityIdentifier("setupAction-\(row.id.rawValue)")
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, AmikaSpacing.xs)
+    }
+}
+
+/// A secondary action on the opaque card surface: AmikaCardButtonStyle (palette text on palette surface, in the
+/// contrast proof), not glass, which Apple's audit failed on this card (CI run 47595983857: 1.73:1 in dark mode).
+private struct CardSecondaryButton: View {
+    let title: String
+    var systemImage: String?
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: AmikaSpacing.xs) {
+                if let systemImage { Image(systemName: systemImage).accessibilityHidden(true) }
+                Text(title).fixedSize(horizontal: false, vertical: true)
+            }
+            .amikaFont(AmikaType.phoneHeadline)
+            .frame(minHeight: AmikaSpacing.minTap)
+        }
+        .buttonStyle(AmikaCardButtonStyle())
     }
 }
 
@@ -183,8 +208,7 @@ struct MacCommandCard: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
                 .accessibilityIdentifier("macCommand")
-            AmikaButton(copied ? OnboardingText.copied : OnboardingText.copy, systemImage: "doc.on.doc", kind: .secondary,
-                        fullWidth: false) {
+            CardSecondaryButton(title: copied ? OnboardingText.copied : OnboardingText.copy, systemImage: "doc.on.doc") {
                 UIPasteboard.general.string = MacSetupCommand.line
                 copied = true
             }
@@ -213,5 +237,49 @@ struct MacAddScreen: View {
         .amikaScreenBackground()
         .navigationTitle(OnboardingText.macTitle)
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// Later and no Mac (the lead's decision on review E1): one line above every tab, "Lite for now. Download her mind to
+/// hear her properly.", with Download, which opens her mind's card (size and licence first, D-290). Nothing on this
+/// path says Demo, Bridge or Connect.
+struct LiteBanner: View {
+    @State private var showsMind = false
+    @Environment(\.amikaPalette) private var palette
+
+    var body: some View {
+        HStack(alignment: .center, spacing: AmikaSpacing.s) {
+            Text(OnboardingText.liteForNow)
+                .amikaFont(AmikaType.phoneCallout)
+                .foregroundStyle(palette.colors.text)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("liteBannerLine")
+            CardSecondaryButton(title: SetupAction.downloadMind.title) { showsMind = true }
+                .accessibilityIdentifier("liteBannerDownload")
+        }
+        .padding(.horizontal, AmikaSpacing.phonePadding)
+        .padding(.vertical, AmikaSpacing.xs)
+        .background(Color(palette.surface).ignoresSafeArea(edges: .top))
+        .sheet(isPresented: $showsMind) {
+            NavigationStack {
+                MindDownloadScreen()
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { showsMind = false }.accessibilityIdentifier("liteBannerDone")
+                        }
+                    }
+            }
+        }
+    }
+}
+
+extension View {
+    /// The Lite line above this view, taking its own room (as demoModeBanner does).
+    func liteBanner(_ on: Bool) -> some View {
+        VStack(spacing: 0) {
+            if on { LiteBanner() }
+            self
+        }
     }
 }

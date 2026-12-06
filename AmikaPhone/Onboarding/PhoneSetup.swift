@@ -37,6 +37,7 @@ final class PhoneSetup {
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private var lastMindReady: Bool?
     @ObservationIgnored private var lastStage: SetupStage?
+    @ObservationIgnored private var spaceReadAt = Date.distantPast
     @ObservationIgnored private let arguments = ProcessInfo.processInfo.arguments
 
     private init() {}
@@ -66,6 +67,8 @@ final class PhoneSetup {
         case .notAsked(let bytes): short = MindSpace.shortBy(fileBytes: bytes, freeBytes: freeBytes)
         // A full disk stopped the download: how much to free before Try again can work (review E2).
         case .failed(.disk): short = MindSpace.shortBy(fileBytes: Int64(MindDownload.shared.total), freeBytes: freeBytes)
+        // Mid-download: room for what is still to come (free space is read again every 30 s while it runs).
+        case .downloading(let done, let total): short = MindSpace.shortBy(fileBytes: total - done, freeBytes: freeBytes)
         default: break
         }
         return SetupInputs(mind: mind, spaceShortBy: short, watch: link, hello: hello.state, mac: mac,
@@ -73,6 +76,12 @@ final class PhoneSetup {
     }
 
     var status: SetupStatus { SetupStatus(inputs, now: Date()) }
+
+    /// Later and no Mac, after a first run that ended live: the one line above every tab (LiteBanner).
+    var showsLiteBanner: Bool {
+        guard PhoneOnboarding.shared.endedLive, mac == .notPaired, case .notAsked = mind else { return false }
+        return true
+    }
 
     /// Home shows the card until her mind and the Watch are done, or it was dismissed.
     var showsOnHome: Bool { !dismissedFromHome && !status.requiredDone }
@@ -104,6 +113,10 @@ final class PhoneSetup {
         }
         hello.tick(now: now)
         if hello.state == .idle { sayHello() }
+        if case .downloading = mind, now.timeIntervalSince(spaceReadAt) >= 30 {  // review E2: space mid-download
+            spaceReadAt = now
+            refreshFreeSpace()
+        }
         noticeMindReady()
         pushStage()
     }
@@ -146,16 +159,13 @@ final class PhoneSetup {
     private func pushStage() {
         let defaults = UserDefaults.standard
         let firstRunDone = !PhoneOnboarding.shared.isOnScreen
-        let talks = model?.liteAvailability.isAvailable ?? false
-        let probe = SetupStage.of(firstRunDone: firstRunDone, mind: mind, macPaired: mac != .notPaired, readySince: 0,
-                                  answersOnPhone: talks)
         var since = defaults.double(forKey: Keys.readySince)
-        if case .ready = probe, since == 0 {
+        // "Ready" counts from the moment setup is really done (her mind ready or a Mac), not from Later (review E4).
+        if firstRunDone, SetupStage.isReady(mind: mind, macPaired: mac != .notPaired), since == 0 {
             since = Date().timeIntervalSince1970
             defaults.set(since, forKey: Keys.readySince)
         }
-        let stage = SetupStage.of(firstRunDone: firstRunDone, mind: mind, macPaired: mac != .notPaired, readySince: since,
-                                  answersOnPhone: talks)
+        let stage = SetupStage.of(firstRunDone: firstRunDone, mind: mind, macPaired: mac != .notPaired, readySince: since)
         guard stage != lastStage else { return }
         // Remembered only once it went: with no Watch app yet nothing is sent, and it goes when the app appears (E3).
         if PhoneConnectivityManager.shared.pushSetup(.status(stage, timestamp: Date().timeIntervalSince1970)) {

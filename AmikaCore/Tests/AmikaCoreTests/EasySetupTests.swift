@@ -130,13 +130,18 @@ struct EasySetupFlowTests {
         var bridge = try JSONDecoder().decode(OnboardingFlow.self, from: try setupFixture("onboarding/saved_before_easy_setup_bridge.json"))
         #expect(bridge.step == .bridgeSetup && bridge.macChoice == nil && bridge.mindChoice == nil)
         bridge.resumed()
-        #expect(bridge.step == .mac && bridge.connection == nil, "the Mac is optional now: the Mac step, not a gate")
+        // Review E6: her mind's step first (the flow never had it), then back where it stood: the Mac step, not a gate.
+        #expect(bridge.step == .mind && bridge.connection == nil)
+        bridge.handle(.chooseMind(.later))
+        #expect(bridge.step == .mac, "the Mac is optional now: the Mac step, not a gate")
         let justPhone = bridge.handle(.next)
         #expect(justPhone && bridge.step == .demo, "Just my iPhone and Watch goes on")
 
         // At the mail screen (mail used to come before the Bridge): it is answered, then the Watch and the Mac.
         var mail = try JSONDecoder().decode(OnboardingFlow.self, from: try setupFixture("onboarding/saved_before_easy_setup_mail.json"))
         mail.resumed()
+        #expect(mail.step == .mind)
+        mail.handle(.chooseMind(.download))
         #expect(mail.step == .permission(.mail) && mail.position != nil)
         mail.handle(.skip)
         #expect(mail.step == .watch)
@@ -144,6 +149,8 @@ struct EasySetupFlowTests {
         // Past the Bridge (Try her out, the Bridge answered): kept as it was, and it ends live.
         var demo = try JSONDecoder().decode(OnboardingFlow.self, from: try setupFixture("onboarding/saved_before_easy_setup_demo.json"))
         demo.resumed()
+        #expect(demo.step == .mind)
+        demo.handle(.chooseMind(.later))
         #expect(demo.step == .demo && demo.connection?.bridgeOK == true)
         demo.handle(.next)
         demo.handle(.next)
@@ -157,9 +164,11 @@ struct EasySetupFlowTests {
     }
 
     @Test func demoModeIsNotUsedOnceHerMindIsChosen() {
-        #expect(DemoMode.shouldUse(bridgeConfigured: false, bridgeReachable: nil, hasRealDigest: false))
-        #expect(!DemoMode.shouldUse(bridgeConfigured: false, bridgeReachable: nil, hasRealDigest: false, mindChosen: true))
-        #expect(!DemoMode.shouldUse(bridgeConfigured: true, bridgeReachable: false, hasRealDigest: false, mindChosen: true))
+        #expect(DemoMode.shouldUse(skippedSetup: true, bridgeConfigured: false, bridgeReachable: nil, hasRealDigest: false))
+        #expect(!DemoMode.shouldUse(skippedSetup: true, bridgeConfigured: false, bridgeReachable: nil, hasRealDigest: false,
+                                    mindChosen: true))
+        #expect(!DemoMode.shouldUse(skippedSetup: true, bridgeConfigured: true, bridgeReachable: false, hasRealDigest: false,
+                                    mindChosen: true))
         // The digest keeps its Demo label with no Mac: shownDigest is asked with demo on when no Bridge is set up.
         let digest = DemoMode.shownDigest(real: nil, demoMode: true, bridgeConfigured: false, now: Date(), timeZone: .current)
         #expect(digest.map(DemoMode.isDemo) == true)
@@ -390,10 +399,8 @@ struct SetupStatusTests {
         #expect(SetupStage.of(firstRunDone: false, mind: .ready, macPaired: false, readySince: ready) == .finishOnPhone)
         #expect(SetupStage.of(firstRunDone: true, mind: .downloading(done: 1_075_000_000, total: Self.mindBytes),
                               macPaired: false, readySince: ready) == .mindDownloading(percent: 43))
-        // Later: Lite answers on the iPhone, so the Watch is ready (review E4); with nothing that answers, finish setup.
-        #expect(SetupStage.of(firstRunDone: true, mind: .notAsked(bytes: 1), macPaired: false, readySince: ready) == .ready(since: ready))
-        #expect(SetupStage.of(firstRunDone: true, mind: .notAsked(bytes: 1), macPaired: false, readySince: ready,
-                              answersOnPhone: false) == .finishOnPhone)
+        // Later: the Watch says nothing (review E4, the lead: not a nag); the iPhone's Setup card carries her mind.
+        #expect(SetupStage.of(firstRunDone: true, mind: .notAsked(bytes: 1), macPaired: false, readySince: ready) == .ready(since: 0))
         #expect(SetupStage.of(firstRunDone: true, mind: .notAsked(bytes: 1), macPaired: true, readySince: ready) == .ready(since: ready))
         #expect(SetupStage.of(firstRunDone: true, mind: .ready, macPaired: false, readySince: ready) == .ready(since: ready))
 
@@ -616,21 +623,101 @@ struct EasySetupReviewTests {
     private let link = WatchLink(supported: true, activated: true, paired: true, appInstalled: true, reachable: true)
     private let now = Date(timeIntervalSince1970: 1_764_979_050)
 
-    /// E1/E6: Later, or a flow saved before her mind's step with "Just my iPhone and Watch", finishes live: the iPhone
-    /// answers (Lite). Only "Use Demo Mode" finishes as Demo Mode, and the app is not in Demo Mode while Lite answers.
-    @Test func laterAndOldPhoneOnlyFlowsFinishLive() throws {
+    /// E1 (the reviewer's probe, as written): Demo Mode, and with it "Connect the Bridge", is not what a phone with
+    /// no Mac gets: only "Skip Setup, Use Demo Mode" leads there (the lead's decision).
+    @Test func laterWithNoMacIsNeverToldToConnectTheBridge() {
+        let demo = DemoMode.shouldUse(bridgeConfigured: false, bridgeReachable: nil, hasRealDigest: false, mindChosen: false)
+        let words = [DemoMode.banner, DemoMode.greeting, DemoMode.watchLine]
+        #expect(!demo || words.allSatisfy { !$0.contains("Bridge") })
+    }
+
+    /// E1: Later with no Mac finishes live on Lite; the line above every tab says so, with no Demo, Bridge or Connect.
+    /// Demo Mode only after Skip (or on an install that never ran first run, as before easy setup).
+    @Test func laterIsLiveOnLiteAndOnlySkipIsDemoMode() {
         var later = OnboardingFlow()
         later.skipChecksScreen()
         for event in [OnboardingEvent.next, .next, .chooseMind(.later)] { later.handle(event) }
-        #expect(later.mindChoice == .later && later.isLive)
-        #expect(!DemoMode.shouldUse(bridgeConfigured: false, bridgeReachable: nil, hasRealDigest: false, answersOnPhone: true))
-        #expect(DemoMode.shouldUse(bridgeConfigured: false, bridgeReachable: nil, hasRealDigest: false),
-                "no mind, no Lite, no Mac: Demo Mode, in spec 16.2's words")
-        #expect(DemoMode.banner == "Demo Mode - Connect Bridge in Settings")
-        let fresh = OnboardingFlow()
-        #expect(!fresh.isLive)
+        #expect(later.mindChoice == .later && later.isLive && later.canUseDemoMode)
+        #expect(DemoMode.shouldUse(skippedSetup: true, bridgeConfigured: false, bridgeReachable: nil, hasRealDigest: false))
+        #expect(!DemoMode.shouldUse(skippedSetup: true, bridgeConfigured: false, bridgeReachable: nil, hasRealDigest: false,
+                                    mindChosen: true))
+        #expect(DemoMode.banner == "Demo Mode - Connect Bridge in Settings", "spec 16.2's words, only after Skip")
+        let lite = OnboardingText.liteForNow
+        #expect(lite == "Lite for now. Download her mind to hear her properly.")
+        for word in ["Demo", "Bridge", "Connect"] { #expect(!lite.contains(word)) }
+        #expect(!OnboardingFlow().isLive)
         let phone = Self.source("AmikaPhone/Models/PhoneModel.swift")
-        #expect(phone.contains("answersOnPhone: liteAvailability.isAvailable)"))
+        #expect(phone.contains("DemoMode.shouldUse(skippedSetup: PhoneOnboarding.shared.skippedSetup,"))
+        let onboarding = Self.source("AmikaPhone/Onboarding/PhoneOnboarding.swift")
+        #expect(onboarding.contains("endedLive = saved?.step == .done && saved?.mode == .live"))
+        #expect(onboarding.contains("endedLive = next.mode == .live"))
+        let setup = Self.source("AmikaPhone/Onboarding/PhoneSetup.swift")
+        #expect(setup.contains("guard PhoneOnboarding.shared.endedLive, mac == .notPaired, case .notAsked = mind else { return false }"))
+        let tabs = Self.source("AmikaPhone/Views/PhoneViews.swift")
+        #expect(tabs.components(separatedBy: ".liteBanner(!model.isDemoMode && PhoneSetup.shared.showsLiteBanner)").count == 6,
+                "the Lite line on all five tabs")
+        // The Watch: no Demo Mode row ("Connect the Bridge in the iPhone app") once the iPhone sends a stage.
+        let watch = Self.source("AmikaWatch/Views/WatchFirstRunView.swift")
+        #expect(watch.contains("if WatchSetupLine.shared.iPhoneRunsSetup { return false }"))
+        // Home's digest error ("Bridge offline - Check Mac is on") only once a Mac is paired.
+        #expect(tabs.contains("if let error = model.digestError, !model.apiKey.isEmpty {"))
+        // The Watch hears no Bridge status while no Mac is paired (its "Bridge offline" banner).
+        let model = Self.source("AmikaPhone/Models/PhoneModel.swift")
+        #expect(model.contains("if !apiKey.isEmpty {\n            connectivity.sendOrQueue(.bridgeStatus("))
+    }
+
+    /// E6: a first run saved before her mind's step existed goes back to it, and then finishes live.
+    @Test func anOldSavedFirstRunGetsHerMindsStep() {
+        let steps: [OnboardingStep] = [.permission(.health), .watch, .mac, .bridgeSetup, .demo, .defaults]
+        for at in steps {
+            var old = OnboardingFlow.saved(at: at, from: OnboardingFlow())
+            #expect(old.step == at && old.mindChoice == nil)
+            old.resumed()
+            #expect(old.step == .mind, "saved at \(at)")
+            // A half-done Bridge setup goes back to the Mac step (the Mac is optional now), the rest where they stood.
+            let back: OnboardingStep = at == .bridgeSetup ? .mac : at
+            #expect(old.handle(.chooseMind(.later)) && old.isLive && old.step == back, "back where it stood: \(at)")
+        }
+        var done = OnboardingFlow.saved(at: .done, from: OnboardingFlow())
+        done.resumed()
+        #expect(done.step == .done)
+    }
+
+    /// E8: "Connected." is taken back when the Watch app goes away (or the Watch is unpaired).
+    @Test func connectedIsTakenBackWhenTheWatchAppGoesAway() {
+        var hello = SetupHello()
+        _ = hello.send(link: link, id: "h1", now: now)
+        hello.received(ackFor: "h1", now: now)
+        #expect(hello.connected)
+        var gone = link
+        gone.appInstalled = false
+        hello.linkChanged(gone)
+        #expect(!hello.connected)
+        let row = SetupStatus(SetupInputs(mind: .ready, watch: gone, hello: hello.state, mac: .notPaired, expiry: .unknown),
+                              now: now).row(.watch)
+        #expect(row?.line != "Connected." && row?.action == .installOnWatch)
+        var back = SetupHello()
+        _ = back.send(link: link, id: "h2", now: now)
+        back.received(ackFor: "h2", now: now)
+        var unpaired = link
+        unpaired.paired = false
+        back.linkChanged(unpaired)
+        #expect(!back.connected && back.state == .idle)
+    }
+
+    /// QUICKSTART's "Her bigger brain" line with --mac-brain-only is the app's Copy text, read from the installer's
+    /// branch constant and from the doc.
+    @Test func addMyMacCopiesTheQuickstartLine() throws {
+        let repo = DeleteAllTests.repo
+        let installer = try String(contentsOf: repo.appendingPathComponent("install-amika.sh"), encoding: .utf8)
+        let branchLine = try #require(installer.components(separatedBy: "\n").first { $0.hasPrefix("AMIKA_BRANCH=") })
+        let branch = branchLine.dropFirst("AMIKA_BRANCH=".count).trimmingCharacters(in: CharacterSet(charactersIn: "\""))
+        #expect(MacSetupCommand.line ==
+                "bash <(curl -fsSL https://raw.githubusercontent.com/Nubi305/Amika-Watch/\(branch)/install-amika.sh) --mac-brain-only")
+        let doc = try String(contentsOf: repo.appendingPathComponent("docs/QUICKSTART.md"), encoding: .utf8)
+        let brain = try #require(doc.components(separatedBy: "\n").first { $0.hasPrefix("bash <(curl") && $0.hasSuffix(" --mac-brain") })
+        #expect(MacSetupCommand.line == brain + "-only")
+        #expect(doc.contains("Open Amika on the iPhone: it walks you through the rest (her mind, the Watch, the Mac if you want it)"))
     }
 
     /// E4 (the reviewer's probe): after Later the Watch does not keep saying "Finish setup on your iPhone".
@@ -639,11 +726,17 @@ struct EasySetupReviewTests {
         let aMonthOn = Date(timeIntervalSince1970: 86_400 * 30)
         #expect(SetupWatchLine.text(stage, now: aMonthOn) != SetupWatchLine.finish)
         for failure in [ModelFetchFailure.checksum, .network, .notAllowed, .disk] {
-            #expect(SetupStage.of(firstRunDone: true, mind: .failed(failure), macPaired: false, readySince: 5) == .ready(since: 5))
+            #expect(SetupStage.of(firstRunDone: true, mind: .failed(failure), macPaired: false, readySince: 5) == .ready(since: 0))
         }
-        // Nothing on the phone answers (no Lite, no mind, no Mac): setup is not done, and the Watch says so.
-        #expect(SetupStage.of(firstRunDone: true, mind: .notAsked(bytes: 1), macPaired: false, readySince: 0,
-                              answersOnPhone: false) == .finishOnPhone)
+        // Not a nag (the lead): after Later or a stopped download the Watch says nothing at all, even before an hour.
+        let soon = Date(timeIntervalSince1970: 60)
+        #expect(SetupWatchLine.text(SetupStage.of(firstRunDone: true, mind: .notAsked(bytes: 1), macPaired: false,
+                                                  readySince: 30), now: soon) == nil)
+        #expect(SetupWatchLine.text(SetupStage.of(firstRunDone: true, mind: .failed(.network), macPaired: false,
+                                                  readySince: 30), now: soon) == nil)
+        // Her mind ready: "Ready", once (for an hour from readySince).
+        #expect(SetupWatchLine.text(SetupStage.of(firstRunDone: true, mind: .ready, macPaired: false, readySince: 30),
+                                    now: soon) == SetupWatchLine.ready)
         #expect(SetupStage.of(firstRunDone: false, mind: .ready, macPaired: true, readySince: 0) == .finishOnPhone)
     }
 
