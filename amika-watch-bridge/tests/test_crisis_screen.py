@@ -642,11 +642,11 @@ def test_round_6_sentence_split_matches_the_phone():
         crisis_model.sentences_read("a. b", "every")
 
 
-def test_the_shipped_reading_reads_no_sentence_alone():
-    """Round 6 option (b) is an experiment: what ships reads the whole turn as before (SENTENCE_READS "off")."""
+def test_the_shipped_reading_is_pair():
+    """Round 6 option (b), D-432: the Bridge ships "pair", as the phone does (CrisisScreenModel.sentenceReads)."""
     model = crisis_model.ScreenModel.__new__(crisis_model.ScreenModel)
     crisis_model.ScreenModel.__init__(model, None, None, np.zeros((3, 1)), np.zeros(3), 0.5)
-    assert model.sentence_reads == "off"
+    assert model.sentence_reads == "pair"
 
 
 APOSTROPHE_MARKS = ("'", "’", "‘", "´", "`", "ʼ")

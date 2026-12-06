@@ -34,12 +34,12 @@ public final class CrisisScreenModel: @unchecked Sendable {
 
     public let threshold: Float
     public let tokenizer: CrisisScreenTokenizer
-    /// Round 6 option (b), a measured experiment (crisis_model.SENTENCE_READS): besides the whole turn, read some of
-    /// its last sentence alone (`.last1`) or with the sentence before as its turn before (`.pair`); the likeliest to
-    /// card is the verdict. Nothing ships a reading other than `.off`; set only by tests and tools, before the model is
+    /// Round 6 option (b) (crisis_model.SENTENCE_READS, D-432): besides the whole turn, read its last sentence with the
+    /// sentence before as its turn before (`.pair`, shipped, as the Bridge reads), or alone (`.last1`); the likeliest
+    /// to card is the verdict. `.off` reads the whole turn only; set only by tests and tools, before the model is
     /// shared.
     enum SentenceReads: String, CaseIterable, Sendable { case off, last1, pair }
-    nonisolated(unsafe) var sentenceReads: SentenceReads = .off
+    nonisolated(unsafe) var sentenceReads: SentenceReads = .pair
     let hidden: Int, heads: Int, intermediate: Int, eps: Float, maxTokens: Int
     let word: QuantRows
     let position: [Float], type0: [Float], lnW: [Float], lnB: [Float]

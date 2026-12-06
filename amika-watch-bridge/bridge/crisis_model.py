@@ -44,9 +44,10 @@ LONG_BEFORE = 12
 # review: a made-up 76,000-piece paste was 1,206 windows (31.6 s on Linux) before the turn could go on. The phrase
 # backstop still reads its first 2,000 characters (backstop.MAX_CHARS).
 MAX_WINDOWS = 8
-# Round 6 option (b), a measured experiment (lead): besides the whole turn, read some of its sentences alone, and the
-# likeliest to card is the verdict. "off" (shipped), "last1", "last2", "all" (the first and the newest
-# MAX_WINDOWS - 1). A one-sentence turn is read as with "off". Nothing ships a value other than "off".
+# Round 6 option (b) (D-432): besides the whole turn, read its last sentence, and the likeliest to card is the
+# verdict. "pair" (shipped, the Bridge and the phone alike): the last sentence with the sentence before as its turn
+# before, exactly as two turns are read; "last1": the last sentence alone; "off": the whole turn only (tests and
+# tools). A one-sentence turn is read as with "off". docs/CRISIS.md has the measured cost.
 SENTENCE_READS = ("off", "last1", "pair")
 SENTENCE_ENDS = ".!?\u2026"
 
@@ -342,7 +343,7 @@ class Verdict:
 
 
 class ScreenModel:
-    sentence_reads = "off"  # SENTENCE_READS: the experiment's reading, set on an instance by tests and tools only
+    sentence_reads = "pair"  # SENTENCE_READS: shipped "pair" (D-432); tests and tools may set another on an instance
 
     def __init__(self, tokenizer: WordPiece, encoder: Encoder, head_w: np.ndarray, head_b: np.ndarray,
                  threshold: float):

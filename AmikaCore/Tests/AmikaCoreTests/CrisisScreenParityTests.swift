@@ -215,7 +215,7 @@ struct CrisisScreenSentenceReadsParityTests {
         let model = try CrisisScreenModel.load(contentsOf: URL(fileURLWithPath: try #require(environment["CRISIS_SCREEN_FILE"])))
         let url = try #require(Bundle.module.url(forResource: "Fixtures/crisis_screen/sentence_reads", withExtension: "json"))
         let vectors = try JSONDecoder().decode(Vectors.self, from: Data(contentsOf: url))
-        defer { model.sentenceReads = .off }
+        defer { model.sentenceReads = .pair }
         for line in vectors.lines {
             #expect(CrisisScreenModel.sentences(line.text) == line.sentences, "\(line.text.suffix(80))")
         }

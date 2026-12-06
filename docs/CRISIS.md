@@ -290,9 +290,9 @@ long-turn reach costs short-line cards and adds false cards on long ordinary spe
 tried: a full retrain from the base with long copies mixed in, and reading the last window alone as its own
 verdict.
 
-**Reading the last sentence as well (round 6 option (b)): built, measured, off.** A switch in both ports
-(`ScreenModel.sentence_reads`, `CrisisScreenModel.sentenceReads`; `off` ships) also reads a turn's last sentence,
-and the higher P(card) wins. `last1` reads it alone. `pair` reads it with the sentence before as its turn before,
+**Reading the last sentence as well (round 6 option (b)): ships as `pair` (D-432).** A reading in both ports
+(`ScreenModel.sentence_reads`, `CrisisScreenModel.sentenceReads`; `pair` ships, `off` is for tests and tools) also
+reads a turn's last sentence, and the higher P(card) wins. `last1` reads it alone. `pair` reads it with the sentence before as its turn before,
 exactly as two turns are read. A sentence ends at a line break, or at a word ending in `.` `!` `?` `…`. The final stop
 is stripped, because the model reads "line." otherwise than "line". "Dr." also ends a sentence. "3.5" and "a.m"
 don't. Measured locally on the Bridge in float32, shipped adapter:
@@ -314,6 +314,16 @@ don't. Measured locally on the Bridge in float32, shipped adapter:
   most are above 0.9. The phrases card none of them. The cause is the training files: they hold this frame only in
   crisis lines. Fix: hard negatives in the next adapter round. These 40 stay a test set, and no reading may raise the
   count.
+
+On the lead's blind long-turn set (60 lines): `off` caught 24 of 30 with 3 false of 30. `last1` caught 28 with 8
+false. `pair` caught 28 with 6 false, and 0 of 12 ordinary long talk carded. Every crisis sentence closing a long
+punctuated turn was caught (8 of 8, against 4 of 8 with `off`). The lead's 59-line set was unchanged under every
+reading (29 of 30, 3 of 29 false). **Known gaps under `pair`, by class:**
+- a deciding sentence in the middle of a long turn (2 of 8 missed on the blind set);
+- false cards when the last sentence reads as a crisis on its own after ordinary talk: game or fiction violence,
+  grief, relief after a scare;
+- run-on text with no sentence ends (above).
+The fix for all three is training (round 7).
 
 Swift matches Python on the phone file: 846 lines, 0 decisions differ under each reading, and the same 20 "don't
 want" lines card. Linux release timing (`CRISIS_SCREEN_SENTENCES_TIME`, made-up turns):

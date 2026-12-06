@@ -309,7 +309,7 @@ def sentence_vectors(exported: crisis_model.ScreenModel) -> dict:
             v = exported.score(item["text"])
             row["p"][mode], row["category"][mode] = float(v.p_card), v.category
         lines.append(row)
-    exported.sentence_reads = "off"
+    del exported.sentence_reads  # back to the shipped reading (the class's)
     return {"base_revision": crisis_model.BASE_PIN["revision"], "adapter_sha256": crisis_model.ADAPTER_SHA256,
             "lines": lines}
 

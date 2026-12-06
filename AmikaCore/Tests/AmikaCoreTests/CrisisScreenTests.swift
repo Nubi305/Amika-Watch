@@ -277,6 +277,11 @@ struct CrisisScreenSentenceSplitTests {
         #expect(CrisisScreenModel.sentences("it's 3.5 km at 9 a.m") == ["it's 3.5 km at 9 a.m"])
     }
 
+    /// D-432: the phone ships "pair", as the Bridge does (crisis_model.ScreenModel.sentence_reads).
+    @Test func theShippedReadingIsPair() throws {
+        #expect(try CrisisScreenTests.tiny().0.sentenceReads == .pair)
+    }
+
     @Test func eachReadingPicksItsSentencesAndAOneSentenceTurnIsReadAsToday() {
         func read(_ text: String, _ mode: CrisisScreenModel.SentenceReads) -> [String] {
             CrisisScreenModel.sentencesRead(text, mode).map { "\($0.0)|\($0.1 ?? "-")" }
