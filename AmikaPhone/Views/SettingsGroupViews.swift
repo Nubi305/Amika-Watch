@@ -58,6 +58,7 @@ struct SettingsGroupScreen: View {
             case .privacy:
                 PrivacySettingsSection(model: model)
                 CrisisSettingsSection(model: model)
+                KeepMemorySection(model: model)
                 DeleteAllSection(model: model)
             case .appearance:
                 AppearanceSettingsSection()
