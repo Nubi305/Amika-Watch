@@ -43,6 +43,7 @@ fi
 SAFE="--proto =https --tlsv1.2"
 [ -n "${AMIKA_TEST_BASE:-}" ] && SAFE=""
 APPS="${AMIKA_TEST_APPLICATIONS:-/Applications}"
+PLISTBUDDY="${AMIKA_TEST_PLISTBUDDY:-/usr/libexec/PlistBuddy}"
 WAIT_SECONDS="${AMIKA_TEST_WAIT:-900}"
 SUPPORT="$HOME/Library/Application Support/Amika"
 AGENT_LABEL="com.amika.install-reminder"
@@ -261,6 +262,17 @@ check_ipa() {
     return $ok
 }
 
+# The iPhone app's bundle ID, read from Payload/*.app/Info.plist with PlistBuddy (any macOS); empty if unreadable.
+bundle_id() {
+    plist=$(unzip -Z1 "$1" 2>/dev/null | grep -E '^Payload/[^/]+\.app/Info\.plist$' | head -n 1 || true)
+    [ -n "$plist" ] || return 0
+    tmp=$(mktemp "${TMPDIR:-/tmp}/amika-info.XXXXXX")
+    if unzip -p "$1" "$plist" > "$tmp" 2>/dev/null; then
+        "$PLISTBUDDY" -c "Print :CFBundleIdentifier" "$tmp" 2>/dev/null || true
+    fi
+    rm -f "$tmp"
+}
+
 IPA_DIR="$SUPPORT/ipa"
 SOURCE=""
 fetch_with_gh() {
@@ -371,7 +383,12 @@ else
     if ! check_ipa "$IPA"; then
         stop "This .ipa is not a whole Amika build (above). Use the IPA workflow's Amika-unsigned.ipa."
     fi
-    say "The app: $IPA_NAME from $SOURCE; it holds the iPhone app, the Watch app, the widgets and the complication."
+    # A build made without a bundle prefix keeps Config/Base.xcconfig's placeholder; it cannot install as Amika.
+    BUNDLE=$(bundle_id "$IPA")
+    case "$BUNDLE" in
+        com.yourname.*) stop "This build has the placeholder bundle ID $BUNDLE (it was built without a bundle prefix), so it can't install. Use a newer build, or ask for one." ;;
+    esac
+    say "The app: $IPA_NAME from $SOURCE; it holds the iPhone app, the Watch app, the widgets and the complication${BUNDLE:+ (bundle ID $BUNDLE)}."
 fi
 
 # Builds kept by earlier runs: only the one in use stays. Only inside $IPA_DIR, and only when the one in use is there.
