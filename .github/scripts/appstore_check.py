@@ -21,6 +21,12 @@ Rules (ids as in docs/TESTFLIGHT_RULES.md):
                declaring that category with one of Apple's reasons; every manifest present is well formed
   encryption   ITSAppUsesNonExemptEncryption: a note when it is absent (each build then waits for the answer in App
                Store Connect), never a failure
+  doctypes     the iPhone app's own file types (UTExportedTypeDeclarations, UTImportedTypeDeclarations) and the
+               document types it opens (CFBundleDocumentTypes), against Apple's documented identifier rules: notes
+               only, since Apple states no upload refusal for them (testflight_preflight.py reads the same from the
+               repo's Info.plist)
+  crypto       a note naming any bundle whose executable or framework names BoringSSL or swift-crypto (a text search:
+               the iPhone build should use only the system's CryptoKit), never a failure
 What it cannot see (signing, entitlements in the provisioning profile, the app record, build numbers already used)
 is listed at the end as "not checkable without an account". Standard library only.
 """
@@ -325,6 +331,72 @@ def check_manifests(archive: zipfile.ZipFile, bundles: list[Bundle], problems: l
                                 f"({category}) but {where} {'does not declare it' if read(archive, where) else 'is missing'}")
 
 
+UTI_CHARACTERS = re.compile(r"[A-Za-z0-9.-]+")
+RESERVED_UTI = ("public.", "dyn.", "com.apple.")
+SYSTEM_UTI = ("public.", "com.apple.")
+DOCUMENT_ROLES = {"Editor", "Viewer", "Shell", "None", "QLGenerator"}
+CRYPTO_WORDS = ("BoringSSL", "boringssl", "swift-crypto")
+
+
+def doctype_notes(info: dict, where: str) -> list[str]:
+    """Apple's documented rules for an app's own UTIs and document types (docs/TESTFLIGHT_RULES.md, File types).
+    Each line starts with "doctypes:"; none is an upload refusal Apple states."""
+    notes = []
+    declared = set()
+    bundle_id = str(info.get("CFBundleIdentifier") or "")
+    prefix = bundle_id.rsplit(".", 1)[0] if "." in bundle_id else bundle_id
+    for key in ("UTExportedTypeDeclarations", "UTImportedTypeDeclarations"):
+        exported = key == "UTExportedTypeDeclarations"
+        for entry in info.get(key) or []:
+            uti = str((entry or {}).get("UTTypeIdentifier") or "")
+            declared.add(uti)
+            kind = "exported" if exported else "imported"
+            if not UTI_CHARACTERS.fullmatch(uti):
+                notes.append(f"doctypes: {where} {kind} type {uti!r} uses characters outside A-Z, a-z, 0-9, '-' and "
+                             f"'.' (Apple's documented set)")
+            if exported and uti.startswith(RESERVED_UTI):
+                notes.append(f"doctypes: {where} exports {uti}: Apple says not to use public, dyn or com.apple as "
+                             f"the prefix")
+            conforms = (entry or {}).get("UTTypeConformsTo") or []
+            if exported and not {"public.data", "com.apple.package"} & set(conforms):
+                notes.append(f"doctypes: {where} exports {uti} conforming to {conforms or 'nothing'}: Apple's "
+                             f"documentation says an exported type conforms to public.data or com.apple.package")
+            tags = ((entry or {}).get("UTTypeTagSpecification") or {}).get("public.filename-extension") or []
+            if exported and not tags:
+                notes.append(f"doctypes: {where} exports {uti} with no filename extension: Files can't tell its files")
+            if exported and prefix and not (uti == bundle_id or uti.startswith(prefix + ".")):
+                notes.append(f"doctypes: {where} exports {uti}, not under the app's bundle ID ({bundle_id}): Apple "
+                             f"asks only for a unique reverse-DNS identifier; whether it must match the bundle ID "
+                             f"or a domain the team owns: not stated")
+            elif exported and UTI_CHARACTERS.fullmatch(uti) and not uti.startswith(RESERVED_UTI):
+                notes.append(f"doctypes: {where} exports {uti} (.{', .'.join(tags) or '?'}): Apple's documented "
+                             f"identifier rules pass")
+    for entry in info.get("CFBundleDocumentTypes") or []:
+        name = (entry or {}).get("CFBundleTypeName") or "?"
+        if not (entry or {}).get("CFBundleTypeName"):
+            notes.append(f"doctypes: {where} has a document type with no CFBundleTypeName")
+        role = (entry or {}).get("CFBundleTypeRole")
+        if role is not None and role not in DOCUMENT_ROLES:
+            notes.append(f"doctypes: {where} document type {name!r} has the role {role!r}, not one of Apple's")
+        types = (entry or {}).get("LSItemContentTypes") or []
+        if not types:
+            notes.append(f"doctypes: {where} document type {name!r} names no LSItemContentTypes")
+        for uti in types:
+            if uti not in declared and not str(uti).startswith(SYSTEM_UTI):
+                notes.append(f"doctypes: {where} document type {name!r} opens {uti}, which the app neither exports "
+                             f"nor imports: iOS may not know its files")
+    return notes
+
+
+def crypto_note(bundles: list[Bundle]) -> str:
+    found = [b.path for b in bundles if any(w.lower() in b.path.lower() for w in CRYPTO_WORDS)
+             or any(macho_scan.has_text(b.binary or b"", w) for w in CRYPTO_WORDS)]
+    if found:
+        return f"crypto: BoringSSL or swift-crypto named in {', '.join(found)} (a text search)"
+    return (f"crypto: no bundle names BoringSSL or swift-crypto (a text search of {len(bundles)} bundles' executables "
+            f"and names)")
+
+
 def check(path: str) -> tuple[list[str], list[str], list[str]]:
     """(problems, notes, required-reason APIs seen) for one .ipa."""
     problems, notes, seen = [], [], []
@@ -346,6 +418,8 @@ def check(path: str) -> tuple[list[str], list[str], list[str]]:
         if "ITSAppUsesNonExemptEncryption" not in (phone.info or {}):
             notes.append("encryption: no ITSAppUsesNonExemptEncryption in the iPhone app: each build shows "
                          "'Missing Compliance' until the account holder answers in App Store Connect")
+        notes += doctype_notes(phone.info or {}, phone.path + "/Info.plist")
+        notes.append(crypto_note(bundles))
     return problems, notes, seen
 
 
