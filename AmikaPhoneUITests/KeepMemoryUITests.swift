@@ -73,8 +73,14 @@ final class KeepMemoryUITests: XCTestCase {
         try AuditRules.steadyAudit(app, prefix: prefix, screen: "export", tabBar: .zero, in: self)
         if !confirm.isHittable { app.swipeUp() }
         confirm.tap()  // no passphrase yet: it says so, and nothing is sealed
-        XCTAssertTrue(app.staticTexts["keepMemoryExportFailure"].firstMatch.waitForExistence(timeout: 5),
-                      "Export with no passphrase says what is missing")
+        // The line is under Export: below the fold at the largest size (Compile 47687436454).
+        let missing = app.staticTexts["keepMemoryExportFailure"].firstMatch
+        swipes = 0
+        while !missing.waitForExistence(timeout: 2) && swipes < 6 {
+            app.swipeUp()
+            swipes += 1
+        }
+        XCTAssertTrue(missing.exists, "Export with no passphrase says what is missing")
         let cancel = app.buttons["keepMemoryExportCancel"].firstMatch  // the form's last row, under Export
         swipes = 0
         while !(cancel.exists && cancel.isHittable) && swipes < 6 {
