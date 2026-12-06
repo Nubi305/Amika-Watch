@@ -46,6 +46,9 @@ final class PhoneOnboarding {
     private var enabled: Bool { OnboardingGate.isEnabled(arguments: arguments, simulator: Self.isSimulator) }
 
     var isOnScreen: Bool { flow != nil }
+    /// First run is behind the user: not on screen and not waiting to start again after Delete All (review S4: in
+    /// that gap the Watch was told "Ready" with her file kept).
+    var firstRunDone: Bool { flow == nil && !restartPending }
 
     /// Whether an in-context permission ask elsewhere in the app may show its system prompt now (OnboardingGate).
     var mayAskInContext: Bool { OnboardingGate.mayAskInContext(firstRunOnScreen: isOnScreen) }
@@ -99,6 +102,7 @@ final class PhoneOnboarding {
     /// user leaves Settings or returns to the app, not on top of the result line they are reading.
     func deletedAll() {
         restartPending = enabled
+        PhoneSetup.shared.deletedAll()  // the card back on Home, no notice or sheet left from before (review S2)
         // A fresh saved flow: a relaunch before the user moves on starts first-run too, although the Bridge key is
         // still in the Keychain (OnboardingGate.countsAsFinished).
         if enabled, let model {

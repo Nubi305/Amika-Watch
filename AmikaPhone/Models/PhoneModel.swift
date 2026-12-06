@@ -71,6 +71,8 @@ final class PhoneModel {
     private(set) var liteDraft = ""
     /// Delete All (re-review note 2): while it runs, Quick Ideas from the Watch wait; one from before it is dropped.
     @ObservationIgnored private var wipingAll = false
+    /// Delete All is under way (easy setup: the Watch is not told "Ready" while the iPhone's stores go, review S4).
+    var isWipingAll: Bool { wipingAll }
     @ObservationIgnored private var wipeStartedAt: Date?
     @ObservationIgnored private var heldIdeas: [QuickIdea] = []
     /// Delete All (review N7): lite uploads on their way, and how many times lite data was wiped.
