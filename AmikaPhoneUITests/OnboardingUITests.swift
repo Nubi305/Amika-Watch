@@ -187,7 +187,10 @@ final class OnboardingUITests: XCTestCase {
 
         waitForTitle(app, "Try her out")
         tap(app, "onboardingTry-talk")
-        XCTAssertTrue(labelled(app, "Demo: This is Demo Mode").waitForExistence(timeout: 10))
+        // Easy setup: with no Bridge answering in the app (UI tests), Say hi is the real path on this iPhone, labelled.
+        let reply = app.staticTexts["onboardingTryResult-talk"].firstMatch
+        XCTAssertTrue(reply.waitForExistence(timeout: 70), "Say hi gives a reply")
+        XCTAssertTrue(reply.label.hasPrefix("Her mind:") || reply.label.hasPrefix("Lite:"), "labelled: '\(reply.label)'")
         tap(app, "onboardingTry-digest")
         XCTAssertTrue(labelled(app, "Sarah Lee").waitForExistence(timeout: 10), "the mock digest")
         try check("try")

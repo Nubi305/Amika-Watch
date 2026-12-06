@@ -63,7 +63,7 @@ final class EasySetupUITests: XCTestCase {
                      file: StaticString = #filePath, line: UInt = #line) {
         let button = app.buttons[id].firstMatch
         _ = button.waitForExistence(timeout: 10)
-        for _ in 0..<14 where !(button.exists && button.isHittable) { app.swipeUp() }
+        for _ in 0..<14 where !(button.exists && button.isHittable) { scrollUp(app) }
         XCTAssertTrue(button.exists && button.isHittable, "\(id) is not reachable", file: file, line: line)
         button.tap()
         if counts { taps += 1 }
@@ -84,9 +84,16 @@ final class EasySetupUITests: XCTestCase {
     }
 
     /// Scrolls down until the element is on screen (Home's cards sit below her face).
+    /// One page scroll, dragged at the screen's right margin: a swipe at the centre can land on a text field that
+    /// scrolls itself (the Bridge address grows to three lines), and at the largest size the page then never moves.
+    private func scrollUp(_ app: XCUIApplication) {
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.75))
+        from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.3)))
+    }
+
     private func reveal(_ app: XCUIApplication, _ target: XCUIElement) -> Bool {
         _ = target.waitForExistence(timeout: 10)
-        for _ in 0..<10 where !(target.exists && target.isHittable) { app.swipeUp() }
+        for _ in 0..<10 where !(target.exists && target.isHittable) { scrollUp(app) }
         return target.exists
     }
 
@@ -137,9 +144,12 @@ final class EasySetupUITests: XCTestCase {
 
         // A later step shows her mind's progress line.
         waitForTitle(app, "Notifications")
-        XCTAssertTrue(element(app, "mindProgressLine").waitForExistence(timeout: 10)
-                      || element(app, "mindReadyNotice").exists, "her mind's progress line is on the next step")
-        print("EASY-SETUP progress on Notifications: '\(element(app, "mindProgressLine").label)'")
+        // The fake host is quick: the line may already have turned into "ready" by the time it is read.
+        let progress = element(app, "mindProgressLine")
+        XCTAssertTrue(progress.waitForExistence(timeout: 10) || element(app, "mindReadyNotice").exists,
+                      "her mind's progress line is on the next step")
+        let shownLine = progress.exists ? progress.label : "(ready: \(element(app, "mindReadyNotice").exists))"
+        print("EASY-SETUP progress on Notifications: '\(shownLine)'")
         shot(app, "progress-line")
         tap(app, "onboardingAllow")
         waitForTitle(app, "Microphone")

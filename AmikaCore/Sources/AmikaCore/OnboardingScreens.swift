@@ -286,7 +286,7 @@ public struct WatchFirstRun: Sendable, Equatable, Codable {
 extension DemoMode {
     /// The label on everything made up (spec 16.2: "clearly labelled").
     public static let label = "Demo"
-    public static let digestNote = "Made-up messages, so you can see how it works. Your mail comes through your Mac: add it in Settings, Setup to see yours."
+    public static let digestNote = "Made-up messages, to show how it works. Add your Mac in Settings to see yours."
     public static let replyNotSent = "Demo Mode - nothing was sent"
     /// The demo "Say hi" in Chat and in first-run.
     public static let sayHi = "Hi Amika"

@@ -57,7 +57,6 @@ struct SetupCard: View {
                     .accessibilityIdentifier("setupCardHide")
             }
         }
-        .accessibilityIdentifier("setupCard")
         .sheet(item: $setup.sheet) { sheet in
             NavigationStack {
                 Group {
