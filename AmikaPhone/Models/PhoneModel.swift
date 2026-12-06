@@ -623,6 +623,9 @@ final class PhoneModel {
         if settings.crisisCard, let userText, !userText.isEmpty {
             // A Lite or error reply waits at most TurnVerdicts.replyWait for the screen, then the phrase backstop.
             verdict = await verdicts.verdict(id, userText, within: TurnVerdicts.replyWait)
+            await Self.recordScreenTiming(id, verdicts)  // the Bridge failed or the Mac is away: the phone screened it
+        } else if userText?.isEmpty == false, verdicts.timing(id) != nil {
+            await Self.recordScreenTiming(id, verdicts)  // screened earlier on this path (liteText): its time is the one
         }
         return CrisisBackstop.screened(reply, userText: userText, original: original, verdict: verdict, settings: settings)
     }
@@ -827,8 +830,10 @@ extension PhoneModel {
 
     fileprivate func liteText(id: String, sessionId: String, text: String, why: LiteReason, original: TalkResponse? = nil) async {
         // The Mac is away: her hands on this iPhone still keep her word (docs/briefs/phone-hands.md), model or not.
+        let screened = await turnVerdict(id, text)
+        await Self.recordScreenTiming(id, verdicts)  // the Mac away, her mind not ready: the phone's screen timed this Talk
         if let line = await PhoneHands.shared.line(for: text, choice: BrainChoice(brain: .iPhone, reason: .macAway), macAway: true, bridge: nil,
-                                                   screened: await turnVerdict(id, text)) {
+                                                   screened: screened) {
             await relayLite(line, id: id, sessionId: sessionId, userText: text, original: original)
             return
         }
