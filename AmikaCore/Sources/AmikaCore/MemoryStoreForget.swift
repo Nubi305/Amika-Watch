@@ -120,6 +120,13 @@ public struct ForgetPlan: Sendable, Equatable {
     public func mentions(_ text: String) -> Bool { needles.names(text) != nil }
 }
 
+/// What the confirm's tap did (MemoryStore.forget(key:shown:)).
+public enum ForgetOutcome: Sendable, Equatable {
+    case forgotten(MemoryForgotten)
+    /// Nothing was removed: what it would remove changed since the sheet was shown (nil: nothing is held any more).
+    case changed(ForgetPlan?)
+}
+
 /// Who hears of a Forget once it has committed (the app: Chat's cache, the Watch's lines, a booked line). One per
 /// store; the call comes after the outermost transaction, under the store's lock, so it must only hand work off.
 final class ForgetListeners: @unchecked Sendable {
@@ -354,6 +361,18 @@ extension MemoryStore {
         let out = try atomically { try unrecorded { try forgetRows(key: key, words: words) } }
         forgetWords()
         return out
+    }
+
+    /// The confirm's tap: Forget of `key` only when what it removes is still what the person was shown (`shown`, from
+    /// forgetPlan). The plan is worked out again under the same lock as the Forget, so a learn call landing between
+    /// the sheet and the tap, a second Forget or Delete All cannot make the tap remove anything unshown: then nothing
+    /// is removed and the new plan comes back to show (nil: she holds nothing under it any more).
+    public func forget(key: String, shown: ForgetPlan) throws -> ForgetOutcome {
+        lock.lock(); defer { lock.unlock() }
+        let now = try forgetPlan(key: key)
+        guard let now, now == shown else { return .changed(now) }
+        guard let gone = try forget(key: key) else { return .changed(nil) }
+        return .forgotten(gone)
     }
 
     /// Fix on the screen: the fact under `key` says `text` from now on. The old words are not kept beside the new

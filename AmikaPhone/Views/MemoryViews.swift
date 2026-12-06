@@ -83,8 +83,16 @@ final class MemoryScreenModel {
         loaded = true
     }
 
-    func forget(_ entry: MemoryEntry) {
-        guard let store = PhoneMemoryAccess.store(), let gone = try? store.forget(key: entry.key) else { return }
+    /// The confirm's tap: forgets only what `ask` showed. When that changed since (a learn call landed, a second
+    /// Forget, Delete All), nothing goes and the new confirm comes back to show (nil: nothing to ask any more).
+    @discardableResult
+    func forget(_ ask: MemoryForgetAsk) -> MemoryForgetAsk? {
+        guard let store = PhoneMemoryAccess.store(),
+              let outcome = try? store.forget(key: ask.entry.key, shown: ask.plan) else { return nil }
+        guard case .forgotten(let gone) = outcome else {
+            refresh()
+            return PhoneMemoryAccess.ask(ask.entry)
+        }
         undo.hold(gone, now: now)
         refresh()
         // Chat, her history and the learn queue hear of it through the store (PhoneForget.listen).
@@ -95,6 +103,7 @@ final class MemoryScreenModel {
             self.undo.expire(now: self.now)
             PhoneForget.expire()
         }
+        return nil
     }
 
     /// The confirm, worked out before anything is deleted (MemoryStore.forgetPlan): every line and fact the tap
@@ -254,8 +263,7 @@ struct MemoryView: View {
         .onDisappear { memory.leave() }
         .sheet(item: $asking) { ask in
             MemoryForgetSheet(ask: ask) {
-                asking = nil
-                memory.forget(ask.entry)
+                asking = memory.forget(ask)
             } keep: { asking = nil }
         }
     }
@@ -358,12 +366,12 @@ struct MemoryFactView: View {
         // the fact's screen goes once the sheet has (two dismissals at once can leave one undone)
         .sheet(item: $asking, onDismiss: {
             guard forgetting else { return }
-            memory.forget(entry)
+            forgetting = false
             dismiss()
         }) { ask in
             MemoryForgetSheet(ask: ask) {
-                forgetting = true
-                asking = nil
+                // what changed since the sheet comes back in a new sheet; forgotten, the fact's screen goes
+                if let again = memory.forget(ask) { asking = again } else { forgetting = true; asking = nil }
             } keep: { asking = nil }
         }
     }
@@ -540,16 +548,42 @@ final class MemoryLearnedCards {
     }
 
     func confirmAsked() {
-        guard let asked = asking else { return }
-        asking = nil
-        forgetNow(asked.ask.entry, in: asked.card)
+        guard let asked = asking, let store = PhoneMemoryAccess.store() else { asking = nil; return }
+        switch (try? store.forget(key: asked.ask.entry.key, shown: asked.ask.plan)) {
+        case .forgotten?:
+            asking = nil
+            answered(asked.ask.entry, in: asked.card)
+        case .changed(_?)?:
+            // what it removes changed since the sheet: shown again, nothing removed
+            asking = PhoneMemoryAccess.ask(asked.ask.entry).map { ($0, asked.card) }
+        default:
+            asking = nil
+            answered(asked.ask.entry, in: asked.card)
+        }
     }
 
     func keepAsked() { asking = nil }
 
     private func forgetNow(_ entry: MemoryEntry, in card: MemoryLearnedCard) {
-        // Chat, her history and the learn queue hear of it through the store (PhoneForget.listen).
-        _ = try? PhoneMemoryAccess.store()?.forget(key: entry.key)
+        // Chat, her history and the learn queue hear of it through the store (PhoneForget.listen). One tap: only the
+        // fact and the words it was just said in (forget(_:in:) asked first otherwise); checked again at the tap.
+        var plan = PhoneMemoryAccess.ask(entry)?.plan
+        for _ in 0..<2 {
+            guard let shown = plan, let store = PhoneMemoryAccess.store(),
+                  let outcome = try? store.forget(key: entry.key, shown: shown) else { break }
+            switch outcome {
+            case .forgotten, .changed(nil):
+                break
+            case .changed(let now?):
+                if now.reachesBeyond {
+                    asking = (MemoryForgetAsk(entry: entry, plan: now, booked: PhoneMemoryAccess.booked(mentioning: now)), card)
+                    return
+                }
+                plan = now
+                continue
+            }
+            break
+        }
         answered(entry, in: card)
     }
 

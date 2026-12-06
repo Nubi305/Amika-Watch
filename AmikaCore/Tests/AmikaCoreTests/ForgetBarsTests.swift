@@ -141,5 +141,36 @@ struct ForgetBarsTests {
         #expect(line.text == nil)
         #expect(!plan.lines.compactMap(\.text).contains { $0.contains("practises") })
     }
+
+    @Test("The tap removes only what the sheet showed: a learn call, a second Forget or Delete All in between removes nothing")
+    func tapMatchesTheSheet() throws {
+        let c = Self.cases[2]
+        func fresh() throws -> (MemoryStore, MemoryFact, ForgetPlan) {
+            let store = try T.store(T.Clock(Self.noon))
+            try T.say(store, "s", c.said, at: Self.noon - 5000)
+            let fact = try #require(try store.facts().first { $0.text.contains("harp") })
+            return (store, fact, try #require(try store.forgetPlan(key: fact.key)))
+        }
+        // nothing changed: the tap forgets
+        var (store, fact, plan) = try fresh()
+        guard case .forgotten = try store.forget(key: fact.key, shown: plan) else { Issue.record("not forgotten"); return }
+        #expect(try !store.facts().contains { $0.key == fact.key })
+        // a line that says it lands between the sheet and the tap: nothing goes, the new plan shows it
+        (store, fact, plan) = try fresh()
+        try T.say(store, "late", c.says, at: Self.noon - 100)
+        let before = try T.allRows(store)
+        guard case .changed(let again?) = try store.forget(key: fact.key, shown: plan) else { Issue.record("removed"); return }
+        #expect(try T.allRows(store) == before)
+        #expect(again.lines.contains { $0.id == "late" })
+        guard case .forgotten = try store.forget(key: fact.key, shown: again) else { Issue.record("not forgotten"); return }
+        // a second Forget took it first
+        (store, fact, plan) = try fresh()
+        _ = try store.forget(key: fact.key)
+        #expect(try store.forget(key: fact.key, shown: plan) == .changed(nil))
+        // Delete All in between
+        (store, fact, plan) = try fresh()
+        _ = try store.deleteAll()
+        #expect(try store.forget(key: fact.key, shown: plan) == .changed(nil))
+    }
 }
 
