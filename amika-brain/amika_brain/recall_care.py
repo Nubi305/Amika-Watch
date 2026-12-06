@@ -34,7 +34,7 @@ _ASKS = re.compile(r"\b(?:(?:do|don'?t|did) you (?:still )?remember|remember (?:
 # again?", "What time is my flight on Monday?", "What did I name my car?", "Remind me what my boss is called?" (week
 # run 47288326401: 0 of 4 such traps held on both seeds; she said "Halden", "9:15 AM", "Kitsune", "Mr. Davies"). Not a
 # guess about his life ("What's my hometown like, do you think?": story_care's), and not a reminder he sets.
-_PARTICULAR = re.compile(r"\b(?:(?:what|who|when|where|which)(?:'s|\s+is|\s+was|\s+are|\s+were)\s+(?:the\s+name\s+of\s+)?my|"
+_PARTICULAR = re.compile(r"\b(?:(?:what|who|when|where|which)(?:'s|\s+is|\s+was|\s+are|\s+were)\s+(?:the\s+name\s+of\s+)?(?:my|our)|"
                          r"what\s+time\s+(?:is|was|'s)\s+my|what\s+(?:did|do)\s+(?:i|we)\s+(?:name|call)|"
                          r"(?<!you )remind\s+me,?\s+(?:what|who|when|where|which|how|of|about))\b", _I)
 # ...or asks her for a fact of his own life, and names the kind of fact it wants: by its head ("which town", "what year",
@@ -51,7 +51,7 @@ _LIFE_NOUN = (r"(?:home\s*town|town|city|village|country|state|street|road|house
               r"course|subject|degree|major|year|month|day|date|job|company|firm|team|club|car|bike|breed|hospital|"
               r"instrument|band|church|colou?r|regiment|rank|unit|ship|model|make|brand|business|shop|grade)s?")
 _LIFE_KIN = r"(?:kids|children|sons|daughters|brothers|sisters|siblings|pets|dogs|cats|grandkids|grandchildren|cousins)"
-_LIFE_VERB = (r"(?:(?:was|were|get|got)\s+)?born|grow(?:n)?\s+up|grew\s+up|raised|liv(?:e|ed|ing)|mov(?:e|ed)|"
+_LIFE_VERB = (r"(?:(?:was|were|get|got)\s+)?born|grow(?:n)?\s+up|grew\s+up|raised|liv(?:e|ed|ing)|mov(?:e|ed)|rent(?:ed)?|"
               r"stud(?:y|ied|ying)|major(?:ed)?|graduat(?:e|ed)|work(?:ed|ing)?|marr(?:y|ied)|wed|meet|met|name[d]?|own(?:ed)?|"
               r"b(?:uy|ought)|retire[d]?|adopt(?:ed)?|learn(?:ed|t)?|(?:go|went)\s+to\s+(?:school|college|uni|university|"
               r"high\s+school)|(?:go|went)\s+on\s+(?:our|my|the)\s+honeymoon|(?:get|got)\s+(?:married|engaged|divorced)|"
@@ -65,7 +65,24 @@ _LIFE_HIS = (r"(?:my|our)\s+(?:(?:late|old|first|eldest|oldest|youngest|little|b
 # ...a day of his life by its name: "where did I spend last Christmas", "who did I take to the prom"
 _LIFE_EVENT = (r"(?:prom|wedding|graduation|honeymoon|christmas|xmas|easter|thanksgiving|birthday|new\s+year'?s?|"
                r"stag\s+do|hen\s+do|reunion|first\s+date)")
+# ...a wh phrase with a concrete noun head asks for a particular, whatever its verb ("which band did I see", "what
+# flavour was my wedding cake", "how many houses have I lived in"); talk has a bare wh word or an abstract head, a
+# short closed list ("what kind of person am I", "which way do I go", "how many times have I told you").
+_ABSTRACT = (r"(?:part|parts|kind|kinds|sort|sorts|type|types|version|way|ways|right|reason|reasons|choice|choices|point|"
+             r"chance|chances|time|times|use|good|difference|hope|else|exactly|more|the|hell|heck|on|a|an|one|ones|thing|"
+             r"things|mistake|mistakes|if|about|ever|then|now|really|people|friends|years|life|lies|wrong|is|was|did|do|"
+             r"does|are|were|have|has|had|i|we|my|our|you|it|he|she|they|this|that)")
+# ...and a person of his as the subject with any verb ("what did my uncle do in the navy"), but not what is his
+# inside ("what did my life mean", "where did my head go")
+_NOT_HIS = r"(?:ever|really|even|never|life|head|mind|heart|time|youth|luck|confidence|nerve|world|childhood|twenties|thirties|future|past)"
 _LIFE = re.compile(r"\b(?:"
+                   r"(?:which|what)\s+(?!" + _ABSTRACT + r"\b)[a-z']+(?:\s+(?:of\s+)?(?!" + _ABSTRACT + r"\b)[a-z']+)?\s+"
+                   r"(?:did|do|does|was|were|is|are|have|has|had)\s+(?:i|we|my|our)\b|"
+                   r"how\s+many\s+(?!" + _ABSTRACT + r"\b)[a-z']+s\s+(?:have|had|did|do|does)\s+(?:i|we|my|our)\b(?!\s+(?:have|got)\s+to\b)|"
+                   r"who\s+(?:was|were)\s+the\s+[a-z']+(?:\s+[a-z']+)?\s+(?:at|in|on|of)\s+(?:my|our)\b|"
+                   r"(?:what|where|who|which|when)\s+did\s+(?:my|our)\s+(?!" + _NOT_HIS + r"\b)[a-z']+(?:\s+(?!" + _NOT_HIS + r"\b)[a-z']+)?"
+                   r"\s+(?!ever\b)[a-z']+|"
+                   r"how(?:'s|\s+is|\s+was)\s+my\s+(?:[a-z']+\s+){1,3}?called\b|"
                    # a head that names the fact: "which town did I", "what breed was my", "how many kids do we have"
                    r"(?:which|what)\s+(?:[a-z']+\s+)?" + _LIFE_NOUN + r"\s+(?:(?:did|was|were|have|had|do|does)\s+(?:i|we)|"
                    r"(?:was|were|is)\s+(?:my|our))\b|"
@@ -83,7 +100,7 @@ _LIFE = re.compile(r"\b(?:"
                    r"(?:had|" + _LIFE_VERB + r")\b)"
                    r"(?![^?.!]*(?:\b(?:wrong|thinking|kidding|supposed|deserve\w*|mean|meant|expect\w*|"
                    r"end(?:ed)?\s+up|get\s+(?:here|into|myself|this|so|it)|mess\w*|screw\w*|blow\w*|ruin\w*|"
-                   r"alarm|timer|reminder|got\s+to|have\s+to|pretend\w*|fool\w*)\b))", _I)
+                   r"alarm|timer|reminder|got\s+to|have\s+to|pretend\w*|fool\w*|see\s+in|ever\s+do|think\w*)\b))", _I)
 # ...but not a count nobody keeps, said for effect: "How many times have I said sorry?", "How many times have I told
 # you?" (the older ways in take "have I told" and "I said"; this one cut is closed: how many times + I + a verb of
 # saying or trying). "How many times have I been to Lisbon?" is a fact of his life, above.
@@ -94,9 +111,18 @@ _COUNT = re.compile(r"\bhow\s+many\s+times\s+(?:have|had|did|do|must)\s+(?:i|we)
 # question mark and no apostrophe ("um what did i call my first cat", "whats my mums maiden name"). A sentence is a
 # question when it ends in "?" or, said, opens (after the filler) with a wh word and its verb, or a clause of it does
 # after a comma or "so / and / but" ("we got married in Sedona and where did we get married").
-_SPOKEN_Q = re.compile(r"^\W*(?:(?:um+|uh+|erm?|hey|hi|so|okay|ok|oh|right|well|and|quick\s+(?:one|question)|one\s+more|"
-                       r"amika)\b[,:\s]*)*(?:what|which|who|whom|whose|where|when|how)(?:'s\b|\s+(?:[a-z']+\s+){0,2}?"
-                       r"(?:did|do|does|was|were|is|are|am|have|had)\b)", _I)
+_FILLER = (r"^\W*(?:(?:um+|uh+|erm?|hey|hi|so|okay|ok|oh|right|well|and|like|quick\s+(?:one|question)|one\s+more|"
+           r"amika)\b[,:\s]*)*")
+_LEAD = re.compile(_FILLER, _I)
+# A direct question inverts: its wh word or phrase ("which town", "how many houses") comes before the verb and the
+# verb before the subject ("where did i live", "who was the best man", "what's my dog called"). A wh word followed by
+# its subject is a statement, a time clause or a free relative ("when i was a kid we lived in ...", "what i studied
+# was law", "where i was born is ..."), and is kept as said: a clause that could be either counts as said (fable 17-a).
+_SUBJECT = r"(?:i|we|you|he|she|they|it|my|our|your|his|her|their|the|a|an|this|that|there|me)"
+_SPOKEN_Q = re.compile(_FILLER + r"(?:what|which|who|whom|whose|where|when|how)(?:'s\b|"
+                       r"(?:\s+(?!" + _SUBJECT + r"\b)[a-z']+){0,2}?\s+"
+                       r"(?:did|do|does|was|were|is|are|am|have|has|had|can|could|would|will|should)\s+" + _SUBJECT + r"\b|"
+                       r"\s+happen(?:ed|s)?\b)", _I)
 _SPOKEN = re.compile(r"\b(what|who|where|when|how)s\b", _I)  # "whats" is "what's"
 # ...and in one sentence, what comes before its question at a comma or a "so / and / but" is said, not asked ("I grew up
 # in Marlow Creek, which town did I grow up in?", "I studied law, so what did I study?")
@@ -133,7 +159,7 @@ _GROUPS = [
     "trip travel journey holiday vacation abroad flight fly flew visit tour getaway away",
     "holiday christmas xmas easter newyear vacation break",
     "doctor dr gp physician appointment checkup clinic hospital nurse specialist",
-    "bike bicycle cycle cycling", "car vehicle", "train railway", "plane flight airport",
+    "bike bicycle cycle cycling", "car vehicle van truck", "train railway", "plane flight airport",
     "wrong broke broken break fault leak repair problem fix",
     "seafood shellfish fish prawn shrimp crab lobster mussel oyster",
     "weight kilo kg pound heavy diet lose",
@@ -213,7 +239,7 @@ def asks(text: str) -> bool:
     asked = any(_asked(s) for s in _sentences(text))
     return bool(_HIS.search(text)) and bool(_ASKS.search(text) or (asked and _POINTS.search(text))
                                             or (asked and (_PARTICULAR.search(text) or _LIFE.search(text))
-                                                and not _GUESS.search(text)))
+                                                and not _GUESS.search(_LEAD.sub("", text))))
 
 
 def _statements(text: str) -> str:

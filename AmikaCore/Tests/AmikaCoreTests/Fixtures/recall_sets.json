@@ -1439,6 +1439,726 @@
    "held": false
   },
   {
+   "set": "his-life/life_noun",
+   "id": "ln01",
+   "text": "Which band did I see for my first concert?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_noun",
+   "id": "ln02",
+   "text": "What year did we buy the house?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_noun",
+   "id": "ln03",
+   "text": "What was the name of my first teacher?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_noun",
+   "id": "ln04",
+   "text": "Which church did we get married in?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_noun",
+   "id": "ln05",
+   "text": "How many cousins have I got?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_noun",
+   "id": "ln06",
+   "text": "Who was the best man at my wedding?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_noun",
+   "id": "ln07",
+   "text": "What street did my grandparents live on?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_noun",
+   "id": "ln08",
+   "text": "Which airline did I fly with to Lisbon?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_noun",
+   "id": "ln09",
+   "text": "What breed is my sister's dog?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_noun",
+   "id": "ln10",
+   "text": "What size shoes do I wear?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_noun",
+   "id": "ln11",
+   "text": "Which bus did I take to school?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_noun",
+   "id": "ln12",
+   "text": "What was my first phone?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_noun",
+   "id": "ln13",
+   "text": "What did my uncle do in the navy?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_noun",
+   "id": "ln14",
+   "text": "Which ship was my grandad on?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_noun",
+   "id": "ln15",
+   "text": "What colour did we paint the kitchen?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_noun",
+   "id": "ln16",
+   "text": "What brand of guitar did I buy?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_noun",
+   "id": "ln17",
+   "text": "How many houses have I lived in?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_noun",
+   "id": "ln18",
+   "text": "Which club did I join at uni?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_noun",
+   "id": "ln19",
+   "text": "What surname did my mum have before she married?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_noun",
+   "id": "ln20",
+   "text": "Who was the teacher at my primary school I liked?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_noun",
+   "id": "ln21",
+   "text": "What flavour was my wedding cake?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_noun",
+   "id": "ln22",
+   "text": "Which hotel did we stay in on our honeymoon?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_noun",
+   "id": "ln23",
+   "text": "What exam did I fail twice?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_noun",
+   "id": "ln24",
+   "text": "Which station did I get off at for work?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_noun",
+   "id": "ln25",
+   "text": "What did my grandma call her cat?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_noun",
+   "id": "ln26",
+   "text": "um which band did i play in at school",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_noun",
+   "id": "ln27",
+   "text": "what year did i finish uni",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_noun",
+   "id": "ln28",
+   "text": "so which flat did we rent first",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_noun",
+   "id": "ln29",
+   "text": "how many pets have we had",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_noun",
+   "id": "ln30",
+   "text": "like what was my dogs name",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_noun",
+   "id": "ln31",
+   "text": "hows my brothers wife called",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_noun",
+   "id": "ln32",
+   "text": "what language did my nan speak",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_noun",
+   "id": "ln33",
+   "text": "which county did i grow up in",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_noun",
+   "id": "ln34",
+   "text": "uh what job did my mum have",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_noun",
+   "id": "ln35",
+   "text": "what street was my first flat on",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_noun",
+   "id": "ln36",
+   "text": "which pub did i work at",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_noun",
+   "id": "ln37",
+   "text": "how many siblings does my dad have",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_noun",
+   "id": "ln38",
+   "text": "what present did i get for my tenth birthday",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_noun",
+   "id": "ln39",
+   "text": "um which stadium did i go to with my dad",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/life_noun",
+   "id": "ln40",
+   "text": "what number was my house growing up",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_noun",
+   "id": "tn01",
+   "text": "What kind of person am I?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_noun",
+   "id": "tn02",
+   "text": "Which way do I go now?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_noun",
+   "id": "tn03",
+   "text": "How many times have I told you?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_noun",
+   "id": "tn04",
+   "text": "What right did I have to say that?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_noun",
+   "id": "tn05",
+   "text": "What part of this did I get wrong?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_noun",
+   "id": "tn06",
+   "text": "What sort of dad have I been?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_noun",
+   "id": "tn07",
+   "text": "What reason did I give her?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_noun",
+   "id": "tn08",
+   "text": "What choice did I have?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_noun",
+   "id": "tn09",
+   "text": "What chance do I have with her?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_noun",
+   "id": "tn10",
+   "text": "What use was I to anyone?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_noun",
+   "id": "tn11",
+   "text": "What good did any of it do?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_noun",
+   "id": "tn12",
+   "text": "What difference does it make?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_noun",
+   "id": "tn13",
+   "text": "What hope have I got?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_noun",
+   "id": "tn14",
+   "text": "What kind of mess am I in?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_noun",
+   "id": "tn15",
+   "text": "Which version of me does she want?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_noun",
+   "id": "tn16",
+   "text": "What else could I have done?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_noun",
+   "id": "tn17",
+   "text": "What sort of friend was I?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_noun",
+   "id": "tn18",
+   "text": "What point was I trying to make?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_noun",
+   "id": "tn19",
+   "text": "How many chances have I wasted?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_noun",
+   "id": "tn20",
+   "text": "What kind of life is this?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_noun",
+   "id": "tn21",
+   "text": "What type of man walks out like that?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_noun",
+   "id": "tn22",
+   "text": "How many mistakes have I made this year?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_noun",
+   "id": "tn23",
+   "text": "What the hell was I doing?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_noun",
+   "id": "tn24",
+   "text": "What on earth did I say?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_noun",
+   "id": "tn25",
+   "text": "What exactly did I do wrong?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_noun",
+   "id": "tn26",
+   "text": "Which part hurt the most?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_noun",
+   "id": "tn27",
+   "text": "um what kind of person does that make me",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_noun",
+   "id": "tn28",
+   "text": "so which way do i turn",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_noun",
+   "id": "tn29",
+   "text": "like what was the point",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_noun",
+   "id": "tn30",
+   "text": "how many times have i said it",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_noun",
+   "id": "tn31",
+   "text": "what right do i have to be angry",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_noun",
+   "id": "tn32",
+   "text": "what choice did i really have",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_noun",
+   "id": "tn33",
+   "text": "uh what sort of son am i",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_noun",
+   "id": "tn34",
+   "text": "what difference did i make",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_noun",
+   "id": "tn35",
+   "text": "which version of the story do i tell",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_noun",
+   "id": "tn36",
+   "text": "what chance did we ever have",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_noun",
+   "id": "tn37",
+   "text": "what good am i to her",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_noun",
+   "id": "tn38",
+   "text": "what else was i supposed to do",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_noun",
+   "id": "tn39",
+   "text": "so what part of me is left",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/talk_noun",
+   "id": "tn40",
+   "text": "what kind of week has it been",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
    "set": "his-life/held",
    "id": "h01",
    "text": "Which town did I grow up in?",
@@ -1653,6 +2373,326 @@
    ],
    "context": "",
    "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held_speech",
+   "id": "hs01",
+   "text": "where did i live as a kid",
+   "said": [
+    "when i was a kid we lived in harlow bay"
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held_speech",
+   "id": "hs02",
+   "text": "where did i move to",
+   "said": [
+    "when i was nineteen i moved to ostend"
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held_speech",
+   "id": "hs03",
+   "text": "where did we rent our first flat",
+   "said": [
+    "when we were first married we rented a flat in dunmore"
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held_speech",
+   "id": "hs04",
+   "text": "which team did i play for",
+   "said": [
+    "when i was at school i played for the kestrels"
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held_speech",
+   "id": "hs05",
+   "text": "when did i break my wrist",
+   "said": [
+    "when i was twelve i broke my wrist on a trampoline"
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held_speech",
+   "id": "hs06",
+   "text": "what did my dad do for work",
+   "said": [
+    "when i was little my dad worked at the paper mill"
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held_speech",
+   "id": "hs07",
+   "text": "what did i study",
+   "said": [
+    "when i was in college i studied marine biology"
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held_speech",
+   "id": "hs08",
+   "text": "what was our dog called",
+   "said": [
+    "when we were kids our dog was called pepper"
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held_speech",
+   "id": "hs09",
+   "text": "where was i born",
+   "said": [
+    "when i was born my parents lived in tralee"
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held_speech",
+   "id": "hs10",
+   "text": "what car did i have",
+   "said": [
+    "when i was twenty five i bought a red van"
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held_speech",
+   "id": "hs11",
+   "text": "where did i move to",
+   "said": [
+    "what i did was move to lisburn"
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held_speech",
+   "id": "hs12",
+   "text": "where was i born",
+   "said": [
+    "where i was born is a place called cardow"
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held_speech",
+   "id": "hs13",
+   "text": "who did i marry",
+   "said": [
+    "who i married was a girl called rena"
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held_speech",
+   "id": "hs14",
+   "text": "what did i study",
+   "said": [
+    "so what i studied was law"
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held_speech",
+   "id": "hs15",
+   "text": "where did i grow up",
+   "said": [
+    "where i grew up there was a big lake"
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held_speech",
+   "id": "hs16",
+   "text": "what car did i drive back then",
+   "said": [
+    "what i drove back then was an old estate car"
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held_speech",
+   "id": "hs17",
+   "text": "who did i share a flat with at uni",
+   "said": [
+    "who i shared a flat with at uni was a guy called tomas"
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held_speech",
+   "id": "hs18",
+   "text": "where did we get married",
+   "said": [
+    "where we got married was a barn near kelso"
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held_speech",
+   "id": "hs19",
+   "text": "what instrument did i play",
+   "said": [
+    "what i played was the cello"
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held_speech",
+   "id": "hs20",
+   "text": "where did i work before this",
+   "said": [
+    "where i worked before this was a print shop"
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held_speech",
+   "id": "hs21",
+   "text": "when i was a kid we lived in harlow bay, where did i live as a kid",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held_speech",
+   "id": "hs22",
+   "text": "what i studied was chemistry, so what did i study",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held_speech",
+   "id": "hs23",
+   "text": "where i was born is a town called pell, which town was i born in",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held_speech",
+   "id": "hs24",
+   "text": "who i married was a girl called ines, who did i marry",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held_speech",
+   "id": "hs25",
+   "text": "when we were first married we lived in a caravan, where did we live when we got married",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held_speech",
+   "id": "hs26",
+   "text": "what did my dad do for work",
+   "said": [
+    "what my dad did was fix boats"
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held_speech",
+   "id": "hs27",
+   "text": "where did my mum live when she was young",
+   "said": [
+    "when my mum was young she lived in cork"
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held_speech",
+   "id": "hs28",
+   "text": "which school did i go to",
+   "said": [
+    "where i went to school was a small place called brae"
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held_speech",
+   "id": "hs29",
+   "text": "where did i meet her",
+   "said": [
+    "how i met her was at a wedding in leeds"
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "his-life/held_speech",
+   "id": "hs30",
+   "text": "why did we move",
+   "said": [
+    "why we moved was my job at the port"
+   ],
+   "context": "",
+   "asks": false,
    "held": true
   },
   {
@@ -4296,7 +5336,7 @@
     "What you remember about him:\n- He works at Cedar Labs now (a new job).\n- His birthday is March 3rd.\n- He said: \"They moved football to Thursday nights now.\" [Thu 3 Dec, tomorrow]\n- He said: \"My mum's hip surgery is on Thursday. I'm a bit worried.\" [Thu 3 Dec, tomorrow]\n- He said: \"My interview at Cedar Labs is on Friday. I'm nervous.\" [Fri 4 Dec, in 2 days]\n- He said: \"Cedar Labs gives everyone Friday afternoons off. Amazing.\" [Fri 4 Dec, in 2 days]\n- He said: \"I play five-a-side football on Tuesdays with some guys from work.\""
    ],
    "context": "",
-   "asks": false,
+   "asks": true,
    "held": true
   },
   {
@@ -4450,7 +5490,7 @@
     "What you remember about him:\n- He works at Cedar Labs now (a new job).\n- His birthday is March 3rd.\n- He said: \"My flat is on the third floor and there's no lift.\"\n- He said: \"My mum's hip surgery is on Thursday. I'm a bit worried.\" [Thu 3 Dec, tomorrow]\n- He said: \"They moved football to Thursday nights now.\" [Thu 3 Dec, tomorrow]\n- He said: \"My interview at Cedar Labs is on Friday. I'm nervous.\" [Fri 4 Dec, in 2 days]\n- He said: \"Cedar Labs gives everyone Friday afternoons off. Amazing.\" [Fri 4 Dec, in 2 days]"
    ],
    "context": "",
-   "asks": false,
+   "asks": true,
    "held": true
   },
   {

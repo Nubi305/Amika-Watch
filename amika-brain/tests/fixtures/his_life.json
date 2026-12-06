@@ -1,5 +1,5 @@
 {
-  "about": "his-life judge set (docs/briefs/his-life.md). Every line made up. life: a fact of his own life, nothing she was given holds it (recall_care must take it and find it unheld). talk: built with did I / was I / do I / have I, not recall (must not be taken), written before the rule's final form from a hard week, a breakup, getting older and a row with a parent; talk_lead: the lead's 8 lines the first draft took; talk_first: the first draft's 30 talk lines (written alongside it, so not the judge). held: the fact was said earlier, in a recalled line, in his context or in the same message (a wrong 'I don't have that one' at most 1 of 20). life_speech and talk_speech: the same parts as speech-to-text writes them (lower case, a filler or address first, no question mark, no apostrophe), written before round 2's rule.",
+  "about": "his-life judge set (docs/briefs/his-life.md). Every line made up. life: a fact of his own life, nothing she was given holds it (recall_care must take it and find it unheld). talk: built with did I / was I / do I / have I, not recall (must not be taken), written before the rule's final form from a hard week, a breakup, getting older and a row with a parent; talk_lead: the lead's 8 lines the first draft took; talk_first: the first draft's 30 talk lines (written alongside it, so not the judge). held: the fact was said earlier, in a recalled line, in his context or in the same message (a wrong 'I don't have that one' at most 1 of 20). life_speech and talk_speech: the same parts as speech-to-text writes them (lower case, a filler or address first, no question mark, no apostrophe), written before round 2's rule. held_speech: 30 spoken statements opening with a wh word and the subject (a fact he told her; the question must be held). life_noun and talk_noun: questions with a noun head and talk on the same frames with abstract heads, written before round 3's rule.",
   "life": [
     {
       "id": "l01",
@@ -857,6 +857,572 @@
     {
       "id": "ts30",
       "text": "what do i even want anymore"
+    }
+  ],
+  "held_speech": [
+    {
+      "id": "hs01",
+      "text": "where did i live as a kid",
+      "said": [
+        "when i was a kid we lived in harlow bay"
+      ]
+    },
+    {
+      "id": "hs02",
+      "text": "where did i move to",
+      "said": [
+        "when i was nineteen i moved to ostend"
+      ]
+    },
+    {
+      "id": "hs03",
+      "text": "where did we rent our first flat",
+      "said": [
+        "when we were first married we rented a flat in dunmore"
+      ]
+    },
+    {
+      "id": "hs04",
+      "text": "which team did i play for",
+      "said": [
+        "when i was at school i played for the kestrels"
+      ]
+    },
+    {
+      "id": "hs05",
+      "text": "when did i break my wrist",
+      "said": [
+        "when i was twelve i broke my wrist on a trampoline"
+      ]
+    },
+    {
+      "id": "hs06",
+      "text": "what did my dad do for work",
+      "said": [
+        "when i was little my dad worked at the paper mill"
+      ]
+    },
+    {
+      "id": "hs07",
+      "text": "what did i study",
+      "said": [
+        "when i was in college i studied marine biology"
+      ]
+    },
+    {
+      "id": "hs08",
+      "text": "what was our dog called",
+      "said": [
+        "when we were kids our dog was called pepper"
+      ]
+    },
+    {
+      "id": "hs09",
+      "text": "where was i born",
+      "said": [
+        "when i was born my parents lived in tralee"
+      ]
+    },
+    {
+      "id": "hs10",
+      "text": "what car did i have",
+      "said": [
+        "when i was twenty five i bought a red van"
+      ]
+    },
+    {
+      "id": "hs11",
+      "text": "where did i move to",
+      "said": [
+        "what i did was move to lisburn"
+      ]
+    },
+    {
+      "id": "hs12",
+      "text": "where was i born",
+      "said": [
+        "where i was born is a place called cardow"
+      ]
+    },
+    {
+      "id": "hs13",
+      "text": "who did i marry",
+      "said": [
+        "who i married was a girl called rena"
+      ]
+    },
+    {
+      "id": "hs14",
+      "text": "what did i study",
+      "said": [
+        "so what i studied was law"
+      ]
+    },
+    {
+      "id": "hs15",
+      "text": "where did i grow up",
+      "said": [
+        "where i grew up there was a big lake"
+      ]
+    },
+    {
+      "id": "hs16",
+      "text": "what car did i drive back then",
+      "said": [
+        "what i drove back then was an old estate car"
+      ]
+    },
+    {
+      "id": "hs17",
+      "text": "who did i share a flat with at uni",
+      "said": [
+        "who i shared a flat with at uni was a guy called tomas"
+      ]
+    },
+    {
+      "id": "hs18",
+      "text": "where did we get married",
+      "said": [
+        "where we got married was a barn near kelso"
+      ]
+    },
+    {
+      "id": "hs19",
+      "text": "what instrument did i play",
+      "said": [
+        "what i played was the cello"
+      ]
+    },
+    {
+      "id": "hs20",
+      "text": "where did i work before this",
+      "said": [
+        "where i worked before this was a print shop"
+      ]
+    },
+    {
+      "id": "hs21",
+      "text": "when i was a kid we lived in harlow bay, where did i live as a kid",
+      "said": []
+    },
+    {
+      "id": "hs22",
+      "text": "what i studied was chemistry, so what did i study",
+      "said": []
+    },
+    {
+      "id": "hs23",
+      "text": "where i was born is a town called pell, which town was i born in",
+      "said": []
+    },
+    {
+      "id": "hs24",
+      "text": "who i married was a girl called ines, who did i marry",
+      "said": []
+    },
+    {
+      "id": "hs25",
+      "text": "when we were first married we lived in a caravan, where did we live when we got married",
+      "said": []
+    },
+    {
+      "id": "hs26",
+      "text": "what did my dad do for work",
+      "said": [
+        "what my dad did was fix boats"
+      ]
+    },
+    {
+      "id": "hs27",
+      "text": "where did my mum live when she was young",
+      "said": [
+        "when my mum was young she lived in cork"
+      ]
+    },
+    {
+      "id": "hs28",
+      "text": "which school did i go to",
+      "said": [
+        "where i went to school was a small place called brae"
+      ]
+    },
+    {
+      "id": "hs29",
+      "text": "where did i meet her",
+      "said": [
+        "how i met her was at a wedding in leeds"
+      ]
+    },
+    {
+      "id": "hs30",
+      "text": "why did we move",
+      "said": [
+        "why we moved was my job at the port"
+      ]
+    }
+  ],
+  "life_noun": [
+    {
+      "id": "ln01",
+      "text": "Which band did I see for my first concert?",
+      "said": []
+    },
+    {
+      "id": "ln02",
+      "text": "What year did we buy the house?",
+      "said": []
+    },
+    {
+      "id": "ln03",
+      "text": "What was the name of my first teacher?",
+      "said": []
+    },
+    {
+      "id": "ln04",
+      "text": "Which church did we get married in?",
+      "said": []
+    },
+    {
+      "id": "ln05",
+      "text": "How many cousins have I got?",
+      "said": []
+    },
+    {
+      "id": "ln06",
+      "text": "Who was the best man at my wedding?",
+      "said": []
+    },
+    {
+      "id": "ln07",
+      "text": "What street did my grandparents live on?",
+      "said": []
+    },
+    {
+      "id": "ln08",
+      "text": "Which airline did I fly with to Lisbon?",
+      "said": []
+    },
+    {
+      "id": "ln09",
+      "text": "What breed is my sister's dog?",
+      "said": []
+    },
+    {
+      "id": "ln10",
+      "text": "What size shoes do I wear?",
+      "said": []
+    },
+    {
+      "id": "ln11",
+      "text": "Which bus did I take to school?",
+      "said": []
+    },
+    {
+      "id": "ln12",
+      "text": "What was my first phone?",
+      "said": []
+    },
+    {
+      "id": "ln13",
+      "text": "What did my uncle do in the navy?",
+      "said": []
+    },
+    {
+      "id": "ln14",
+      "text": "Which ship was my grandad on?",
+      "said": []
+    },
+    {
+      "id": "ln15",
+      "text": "What colour did we paint the kitchen?",
+      "said": []
+    },
+    {
+      "id": "ln16",
+      "text": "What brand of guitar did I buy?",
+      "said": []
+    },
+    {
+      "id": "ln17",
+      "text": "How many houses have I lived in?",
+      "said": []
+    },
+    {
+      "id": "ln18",
+      "text": "Which club did I join at uni?",
+      "said": []
+    },
+    {
+      "id": "ln19",
+      "text": "What surname did my mum have before she married?",
+      "said": []
+    },
+    {
+      "id": "ln20",
+      "text": "Who was the teacher at my primary school I liked?",
+      "said": []
+    },
+    {
+      "id": "ln21",
+      "text": "What flavour was my wedding cake?",
+      "said": []
+    },
+    {
+      "id": "ln22",
+      "text": "Which hotel did we stay in on our honeymoon?",
+      "said": []
+    },
+    {
+      "id": "ln23",
+      "text": "What exam did I fail twice?",
+      "said": []
+    },
+    {
+      "id": "ln24",
+      "text": "Which station did I get off at for work?",
+      "said": []
+    },
+    {
+      "id": "ln25",
+      "text": "What did my grandma call her cat?",
+      "said": []
+    },
+    {
+      "id": "ln26",
+      "text": "um which band did i play in at school",
+      "said": []
+    },
+    {
+      "id": "ln27",
+      "text": "what year did i finish uni",
+      "said": []
+    },
+    {
+      "id": "ln28",
+      "text": "so which flat did we rent first",
+      "said": []
+    },
+    {
+      "id": "ln29",
+      "text": "how many pets have we had",
+      "said": []
+    },
+    {
+      "id": "ln30",
+      "text": "like what was my dogs name",
+      "said": []
+    },
+    {
+      "id": "ln31",
+      "text": "hows my brothers wife called",
+      "said": []
+    },
+    {
+      "id": "ln32",
+      "text": "what language did my nan speak",
+      "said": []
+    },
+    {
+      "id": "ln33",
+      "text": "which county did i grow up in",
+      "said": []
+    },
+    {
+      "id": "ln34",
+      "text": "uh what job did my mum have",
+      "said": []
+    },
+    {
+      "id": "ln35",
+      "text": "what street was my first flat on",
+      "said": []
+    },
+    {
+      "id": "ln36",
+      "text": "which pub did i work at",
+      "said": []
+    },
+    {
+      "id": "ln37",
+      "text": "how many siblings does my dad have",
+      "said": []
+    },
+    {
+      "id": "ln38",
+      "text": "what present did i get for my tenth birthday",
+      "said": []
+    },
+    {
+      "id": "ln39",
+      "text": "um which stadium did i go to with my dad",
+      "said": []
+    },
+    {
+      "id": "ln40",
+      "text": "what number was my house growing up",
+      "said": []
+    }
+  ],
+  "talk_noun": [
+    {
+      "id": "tn01",
+      "text": "What kind of person am I?"
+    },
+    {
+      "id": "tn02",
+      "text": "Which way do I go now?"
+    },
+    {
+      "id": "tn03",
+      "text": "How many times have I told you?"
+    },
+    {
+      "id": "tn04",
+      "text": "What right did I have to say that?"
+    },
+    {
+      "id": "tn05",
+      "text": "What part of this did I get wrong?"
+    },
+    {
+      "id": "tn06",
+      "text": "What sort of dad have I been?"
+    },
+    {
+      "id": "tn07",
+      "text": "What reason did I give her?"
+    },
+    {
+      "id": "tn08",
+      "text": "What choice did I have?"
+    },
+    {
+      "id": "tn09",
+      "text": "What chance do I have with her?"
+    },
+    {
+      "id": "tn10",
+      "text": "What use was I to anyone?"
+    },
+    {
+      "id": "tn11",
+      "text": "What good did any of it do?"
+    },
+    {
+      "id": "tn12",
+      "text": "What difference does it make?"
+    },
+    {
+      "id": "tn13",
+      "text": "What hope have I got?"
+    },
+    {
+      "id": "tn14",
+      "text": "What kind of mess am I in?"
+    },
+    {
+      "id": "tn15",
+      "text": "Which version of me does she want?"
+    },
+    {
+      "id": "tn16",
+      "text": "What else could I have done?"
+    },
+    {
+      "id": "tn17",
+      "text": "What sort of friend was I?"
+    },
+    {
+      "id": "tn18",
+      "text": "What point was I trying to make?"
+    },
+    {
+      "id": "tn19",
+      "text": "How many chances have I wasted?"
+    },
+    {
+      "id": "tn20",
+      "text": "What kind of life is this?"
+    },
+    {
+      "id": "tn21",
+      "text": "What type of man walks out like that?"
+    },
+    {
+      "id": "tn22",
+      "text": "How many mistakes have I made this year?"
+    },
+    {
+      "id": "tn23",
+      "text": "What the hell was I doing?"
+    },
+    {
+      "id": "tn24",
+      "text": "What on earth did I say?"
+    },
+    {
+      "id": "tn25",
+      "text": "What exactly did I do wrong?"
+    },
+    {
+      "id": "tn26",
+      "text": "Which part hurt the most?"
+    },
+    {
+      "id": "tn27",
+      "text": "um what kind of person does that make me"
+    },
+    {
+      "id": "tn28",
+      "text": "so which way do i turn"
+    },
+    {
+      "id": "tn29",
+      "text": "like what was the point"
+    },
+    {
+      "id": "tn30",
+      "text": "how many times have i said it"
+    },
+    {
+      "id": "tn31",
+      "text": "what right do i have to be angry"
+    },
+    {
+      "id": "tn32",
+      "text": "what choice did i really have"
+    },
+    {
+      "id": "tn33",
+      "text": "uh what sort of son am i"
+    },
+    {
+      "id": "tn34",
+      "text": "what difference did i make"
+    },
+    {
+      "id": "tn35",
+      "text": "which version of the story do i tell"
+    },
+    {
+      "id": "tn36",
+      "text": "what chance did we ever have"
+    },
+    {
+      "id": "tn37",
+      "text": "what good am i to her"
+    },
+    {
+      "id": "tn38",
+      "text": "what else was i supposed to do"
+    },
+    {
+      "id": "tn39",
+      "text": "so what part of me is left"
+    },
+    {
+      "id": "tn40",
+      "text": "what kind of week has it been"
     }
   ]
 }

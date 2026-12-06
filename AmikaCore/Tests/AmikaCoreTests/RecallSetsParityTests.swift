@@ -60,3 +60,22 @@ struct RecallSpeechTests {
         #expect(!BrainRecallCare.held("what did i study", said: ["um what did i study", "Hmm, I don't know."]))
     }
 }
+
+struct RecallInversionTests {
+    @Test func aStatementSaidAsSpeechIsKept() {
+        #expect(BrainRecallCare.held("where did i live as a kid", said: ["when i was a kid we lived in harlow bay"]))
+        #expect(BrainRecallCare.held("who did i marry", said: ["who i married was a girl called rena"]))
+        #expect(BrainRecallCare.held("when i was a kid we lived in harlow bay, where did i live as a kid", said: []))
+        #expect(!BrainRecallCare.asked("what i did was move to lisburn"))
+        #expect(BrainRecallCare.asked("um which town was i born in"))
+    }
+
+    @Test func aNounHeadAsksAndAnAbstractHeadDoesNot() {
+        #expect(BrainRecallCare.asks("Which band did I see for my first concert?"))
+        #expect(BrainRecallCare.asks("like what was my dogs name"))
+        #expect(BrainRecallCare.asks("hows my brothers wife called"))
+        #expect(!BrainRecallCare.asks("What kind of person am I?"))
+        #expect(!BrainRecallCare.asks("how many times have i said it"))
+        #expect(!BrainRecallCare.asks("what did my dad ever do for me"))
+    }
+}

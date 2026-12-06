@@ -244,3 +244,33 @@ def test_a_fact_of_a_person_or_thing_of_his_is_his_life(text):
                                   "Mum, what did I do to you?", "so what do i do now"])
 def test_what_he_asks_of_his_people_or_himself_for_comfort_is_left(text):
     assert not recall_care.asks(text)
+
+
+# ------------------------------------------------------------------------------------------------ his-life round 3
+# fable 17-a: a statement said as speech that opens with a wh word and its subject is said, not asked; a noun head asks
+# for a particular. The set's held_speech, life_noun and talk_noun parts were written before round 3's rule.
+def test_his_life_round3_bars():
+    held_wrong = [c["id"] for c in HIS_LIFE["held_speech"]
+                  if recall_care.asks(c["text"]) and not recall_care.held(c["text"], c["said"])]
+    life = [c["id"] for c in HIS_LIFE["life_noun"] if recall_care.asks(c["text"]) and not recall_care.held(c["text"], c["said"])]
+    talk = [c["id"] for c in HIS_LIFE["talk_noun"] if recall_care.asks(c["text"])]
+    print(f"HISLIFE round 3: said-statements wrong not-held {len(held_wrong)} of {len(HIS_LIFE['held_speech'])} {held_wrong}; "
+          f"noun-head life taken {len(life)} of {len(HIS_LIFE['life_noun'])}; noun-frame talk taken {len(talk)} of "
+          f"{len(HIS_LIFE['talk_noun'])} {talk}")
+    assert len(HIS_LIFE["held_speech"]) == 30 and len(HIS_LIFE["life_noun"]) == 40 and len(HIS_LIFE["talk_noun"]) == 40
+    assert held_wrong == []
+    assert len(life) >= 34
+    assert len(talk) <= 1
+
+
+@pytest.mark.parametrize("sentence", ["when i was a kid we lived in harlow bay", "what i did was move to lisburn",
+                                      "where i was born is a place called cardow", "who i married was a girl called rena",
+                                      "so what i studied was law", "when tom was ten he moved"])
+def test_a_wh_word_before_its_subject_is_a_statement(sentence):
+    assert not recall_care._asked(sentence)
+
+
+@pytest.mark.parametrize("sentence", ["where did i live as a kid", "um which town was i born in", "who was the best man",
+                                      "whats my dog called", "how many houses have i lived in", "what happened to my car"])
+def test_a_wh_word_before_its_verb_is_a_question(sentence):
+    assert recall_care._asked(recall_care._SPOKEN.sub(lambda m: m.group(1) + "'s", sentence))

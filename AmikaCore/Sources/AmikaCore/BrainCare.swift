@@ -199,7 +199,7 @@ public enum BrainRecallCare {
         let isAsked = sentences(t).contains(where: asked)
         return BrainRules.recallAsks.found(t) || (isAsked && BrainRules.recallPoints.found(t))
             || (isAsked && (BrainRules.recallParticular.found(t) || BrainRules.recallLife.found(t))
-                && !BrainRules.recallGuess.found(t))
+                && !BrainRules.recallGuess.found(BrainRules.recallLead.sub(t, "")))
     }
 
     static func statements(_ text: String) -> String {
