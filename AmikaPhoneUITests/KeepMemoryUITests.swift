@@ -20,6 +20,28 @@ final class KeepMemoryUITests: XCTestCase {
         try auditBothSheets(arguments: ["-UIPreferredContentSizeCategoryName", Self.largest], prefix: "AUDIT-KEEPMEMORY-XXXL")
     }
 
+    /// The lead (fc1f831e): both sheets hang off the app's root, so Open in Amika must still work with a sheet already
+    /// up. The export sheet is up; a file opened in Amika (amika://memory-file, a made-up file through the same path
+    /// iOS takes) puts the import sheet in its place, the file's passphrase field showing.
+    func testOpenInAmikaWithTheExportSheetUpShowsTheFile() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-AmikaUITestMemoryLink"]
+        app.launch()
+        SettingsNav.open(.privacy, in: app)
+        KeyboardTip.dismiss(app, wait: 1)
+        let export = app.buttons["keepMemoryExport"]
+        XCTAssertTrue(reveal(app, export), "Export her memory is missing from Settings > Privacy")
+        let passphrase = app.secureTextFields["keepMemoryPassphrase"].firstMatch
+        XCTAssertTrue(open(app, export, until: passphrase), "the export sheet did not open")
+        app.open(URL(string: "amika://memory-file")!)
+        let filePassphrase = app.secureTextFields["keepMemoryImportPassphrase"].firstMatch
+        let shown = filePassphrase.waitForExistence(timeout: 15)
+        shot(app, "keep-memory-open-in-amika-over-export")
+        if !shown { describe(app, "open in amika over export") }
+        XCTAssertTrue(shown, "the file opened in Amika did not show its passphrase field over the export sheet")
+        XCTAssertTrue(waitGone(passphrase), "the export sheet gave way to the file")
+    }
+
     private func auditBothSheets(arguments: [String], prefix: String) throws {
         let app = XCUIApplication()
         app.launchArguments += arguments

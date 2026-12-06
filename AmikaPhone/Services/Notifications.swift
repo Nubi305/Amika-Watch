@@ -288,6 +288,14 @@ final class AppNavigator {
     var memoryLine: String?
 
     func open(_ url: URL) {
+        // UI tests only (KeepMemoryUITests, the lead's order: Open in Amika with a sheet already up): amika://memory-file
+        // writes a made-up file beside the app and opens it as iOS opens one, through the same path below.
+        if url.scheme == DeepLink.scheme, url.host == "memory-file",
+           ProcessInfo.processInfo.arguments.contains("-AmikaUITestMemoryLink") {
+            let file = FileManager.default.temporaryDirectory.appendingPathComponent("made-up.\(KeepMemoryWords.fileExtension)")
+            try? (Data("AMIKAMEM".utf8) + Data(repeating: 1, count: 96)).write(to: file)
+            return open(file)
+        }
         if url.isFileURL {
             guard url.pathExtension.lowercased() == KeepMemoryWords.fileExtension else { return }
             // Read off the main actor, its size and first bytes before its body (review 15-5): a file far too large
