@@ -669,3 +669,14 @@ Compile 47624691203 on 672cb778 built the iPhone app, the Watch app and the devi
 Why: The first macOS run of easy setup, the Delete All fixes, hands round 4 and phone-pocket's Watch-talk timing together
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-ci-115 Lead probe on a2b3035b: 6 of 6 green (Compile 47632459320); a Watch Talk's crisis screen p95 304.4 ms on the simulator
+Compile 47632459320 on a2b3035b: all three builds succeeded and the probe's six tests passed: EasySetupUITests testTheDefaultPathReachesHomeWithNoMacAndNoSettings (104.8 s), testLaterWithNoMacIsLiveOnLiteNotDemo, testHomesSetupCardIsShortAtTheLargestSize; OnboardingUITests testAFreshInstallWalksEveryStepAndEveryStepPassesTheAudit (149.0 s); both DeviceDayUITests. PhoneLabUITests' audit is left out of the lead's probe line because it fails only on text measured far above 4.5:1 (D-416, the user's decision). IPA 47632461100 on the same commit: check_ipa ok, 170.4 MB, iPhone app 198.6 MB installed, Watch app 29.7 MB, artifact 15981035944. phone-pocket's Compile 47631168169 printed 'MEASURE DeviceDay pocket.screen.timed=1 pocket.screen.p95_ms=304.4 pocket.screen.late=0' (one Talk, a CI runner's simulator; a real phone is not measured). easy-setup's probe 47632254030 on 77b6d1f: the short-card test failed at EasySetupUITests.swift:440 (her mind's Download button inside the Show all sheet at the largest size is on screen and not hittable; whether that is the app is being found out), so the lead's probe on e7f221ee is expected to show that one test red.
+Why: The first lead probe with every named test green since easy setup landed; the Lab audit was left out (D-416).
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-ci-116 Lead probe on e7f221ee: 5 of 6, the short Setup card test red (test-side); IPA 47636350888 green with four privacy manif
+Compile 47636348162 on e7f221ee: all three builds succeeded; probe 5 of 6 (both DeviceDayUITests, testLaterWithNoMacIsLiveOnLiteNotDemo, testTheDefaultPathReachesHomeWithNoMacAndNoSettings, OnboardingUITests' fresh install passed). testHomesSetupCardIsShortAtTheLargestSize failed at EasySetupUITests.swift:440 ('Failed to not hittable ... setupAction-mind'): the test tapped Home's copy of the button behind the Show all sheet (same id in both). easy-setup's 58c5b6f taps the hittable copy; its probe 47635913604 then failed further on at :468 ('her mind's card replaces Show all') and on the largest-size dark audit (contrast lines, D-416 class; the audit scrolls Home to the composer). Not fixed yet. IPA 47636350888 on e7f221ee: success, artifact 15982706140 (170.4 MB, kept to 2027-01-05), check_ipa ok, iPhone app 198.6 MB installed, Watch app 29.7 MB, four privacy manifests present, App Store offline rules all passed; an upload itself: not measured.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->

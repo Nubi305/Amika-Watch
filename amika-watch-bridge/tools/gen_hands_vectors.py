@@ -143,6 +143,14 @@ REMINDERS = [
     "remind me in 150 hours to stretch",
     "remind me at 2:30 to stretch",
     "remind me at 1:15am to stretch",
+    # round 5: the time before the order
+    "In fifteen minutes remind me to flip the pancakes",
+    "At five remind me to pick up the dry cleaning",
+    "Tomorrow at eight, remind me about the plumber",
+    "okay at 4pm remind me to call the bank",
+    "At seven, remind me.",
+    "At six I remembered to feed the dog",
+    "In ten minutes I have to leave, remind me why I agreed to this",
 ]
 
 # Sentences for asked_for and words_flag only (some are not reminder requests at all).

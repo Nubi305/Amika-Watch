@@ -1,0 +1,102 @@
+# What App Store Connect checks at upload, and what is checked here without an account
+
+No paid Apple Developer account exists yet, so no build has been uploaded. This page lists each rule App Store Connect
+applies to an uploaded build, its source, and how this repository checks it offline: `testflight_preflight.py` reads
+the repository, `check_ipa.py` and `appstore_check.py` (with `macho_scan.py`) read the built `.ipa`. The TestFlight
+workflow's **rehearsal** job runs all three on an archive made as for the App Store with signing off, on macOS, with
+no secret; `ipa.yml` runs `appstore_check.py` on every free build too (it reports there, and never stops that build).
+
+**On a real archive:** TestFlight run 47630574319 (rehearsal job, macos-26, commit 5e5a0e6, no secret) archived the
+app as for the App Store with signing off; check_ipa and appstore_check passed every offline rule. It saw the
+required-reason APIs below in all four bundles (DiskSpace in the iPhone app only), found each one declared in that
+bundle's manifest, and found none in llama.framework. The upload itself: not measured.
+
+Read 2026-12-06. Apple's documentation pages are drawn by JavaScript; they were read through their JSON form
+(developer.apple.com/tutorials/data/documentation/<path>.json). Apple publishes no list of ITMS error codes: a code
+named below without an Apple page comes from Apple's developer forums and is marked "(forums)".
+
+## The rules
+
+| Rule | Source | Checked by | Status |
+|---|---|---|---|
+| **Privacy manifest**: a bundle whose code uses a required-reason API (file timestamps, system boot time, disk space, active keyboards, UserDefaults) declares it with one of Apple's reasons, or the upload is refused (ITMS-91053, forums); every bundle that holds an executable needs its own, at its root | developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api; …/adding-a-privacy-manifest-to-your-app-or-third-party-sdk | preflight (`Config/Privacy/<target>/PrivacyInfo.xcprivacy` exists, well formed, copied by project.yml); appstore_check `manifest` (each built binary's symbols and names against its bundle's manifest) | fixed (ea43737): there was none; passed on run 47630574319 |
+| **Manifest well formed**: unknown keys or values are refused (ITMS-91056, forums) | adding-a-privacy-manifest page | appstore_check `manifest` | fixed (ea43737); passed on run 47630574319 |
+| **Purpose string** for each protected API the binaries reference, not blank, under 4,000 bytes (ITMS-90683); APIs referenced only by a framework count too | developer.apple.com/documentation/uikit/requesting-access-to-protected-resources; …/bundleresources/protected-resources | preflight (HealthKit); appstore_check `purpose` (Objective-C classes the binaries import, Swift symbols, selectors) | passed: every API used has its string (below); passed on run 47630574319 |
+| **App icon**: an asset-catalog icon, CFBundleIconName in the built Info.plist (ITMS-90713, forums); no alpha or transparency (ITMS-90717, forums); a single 1024 x 1024 source serves iOS and watchOS | developer.apple.com/documentation/xcode/configuring-your-app-icon | preflight (the PNG); check_ipa (the built key) | passed: IPA runs 47601673607 and 47624692769 |
+| **Watch app**: WKCompanionAppBundleIdentifier is the iPhone app's bundle ID; the Watch app's and each extension's ID start with the parent's ID and a dot | …/wkcompanionappbundleidentifier; Xcode help (search result) and forums | check_ipa | passed in real builds (the runs above) |
+| **Versions**: CFBundleShortVersionString and CFBundleVersion are up to three period-separated integers, at most 18 characters; each extension and the Watch app carry the iPhone app's two numbers (ITMS-90473, forums); a build number rises with each upload of a version | …/cfbundleshortversionstring; …/cfbundleversion; TN2420 | appstore_check `version`; the rising number: testflight.yml uses the run number, App Store Connect's own record is not checkable without an account | passed on run 47630574319 |
+| **Launch screen** in the iPhone app | Apple's upload error (forums) | appstore_check `launch` | passed on run 47630574319 |
+| **Frameworks** only at `<app>/Frameworks`, none in an extension, no loose .dylib | developer.apple.com/documentation/bundleresources/placing-content-in-a-bundle | appstore_check `frameworks` | passed on run 47630574319 |
+| **Framework Info.plist** has its identifier, executable, both version keys and MinimumOSVersion (ITMS-90360, forums) | forums | appstore_check `frameworks` | passed: llama.framework b13004's own Info.plist has all five (MinimumOSVersion 16.4) |
+| **No simulator slice** in anything shipped (ITMS-90087, forums) | forums and third-party SDK guides | appstore_check `slices` (every executable's architectures and platform) | passed: llama.framework's ios-arm64 slice is arm64, platform iOS; the simulator slice fetch_llama_xcframework.sh builds is a separate slice of the XCFramework that Xcode never embeds in a device build ; passed on run 47630574319 |
+| **Xcode 26 and the iOS 26 / watchOS 26 SDK** for every upload since 2026-04-28; iOS target 13 or later since 2026-09-09 | developer.apple.com/news/upcoming-requirements; …/help/app-store-connect/manage-builds/upload-builds | appstore_check `sdk` (DTXcode, DTSDKName, MinimumOSVersion) | passed on run 47630574319 (deployment targets iOS 26.0, watchOS 26.0) |
+| **Export compliance**: without ITSAppUsesNonExemptEncryption each build shows "Missing Compliance" until it is answered; the system's own encryption (HTTPS through URLSession) is "typically" exempt | …/itsappusesnonexemptencryption; …/app-build-statuses; …/security/complying-with-encryption-export-regulations | preflight and appstore_check (a note) | not set on purpose: the account holder declares it (TESTFLIGHT_DAY.md, step 9) |
+| **Bundle ID held by the team, app record made**: bundle IDs are unique across all teams; one a free team registered stays with it (Apple states no way to move it; forums: only Apple Support has deleted one, case by case), so the paid team uses a new prefix | developer.apple.com/forums/thread/80294, /thread/80342, /thread/107350 (forums) | asc_check.py in the upload job, before the archive, with the API key (GET /v1/apps, /v1/bundleIds; registers nothing); the archive step names a held Watch, extension or App Group ID | not checkable without an account; the check fails early with words (TESTFLIGHT_DAY.md step 8) |
+| **Signing**, the provisioning profiles' entitlements, the app record, build numbers already used | App Store Connect | none | not checkable without an account |
+
+### Which required-reason APIs the code uses, and the reasons declared
+
+The manifests are `Config/Privacy/<target>/PrivacyInfo.xcprivacy`, one for each of the four shipped bundles; project.yml
+copies each into its bundle. AmikaCore and Shared are linked into all four, so all four declare what they use.
+
+| Category | Where in the code | Reason (Apple's words, shortened) | In |
+|---|---|---|---|
+| UserDefaults | settings across the app; the App Group store shared with the widgets (Shared/PetStore.swift) | CA92.1 this app only; 1C8F.1 the same App Group | all four |
+| SystemBootTime | `ProcessInfo.systemUptime` for elapsed times (PhonePocket, PhoneDeviceDay, HoldToTalk, TurnVerdicts, MemoryStore) | 35F9.1 elapsed time between events in the app | all four |
+| FileTimestamp | `modificationDate` of the art pack's staging folders in the app's own container (ArtPack.swift) | C617.1 files inside the app's container | all four |
+| DiskSpace | `volumeAvailableCapacityForImportantUsage`: Setup shows the free space before her mind's download, and the storage check says when the iPhone is nearly full (PhoneSetup, PhoneResilience) | E174.1 room to write files; 85F4.1 shown to the user | the iPhone app |
+| ActiveKeyboards | not used | | none |
+
+**llama.framework** (llama.cpp b13004, the pinned release zip's ios-arm64 slice, read here with `macho_scan.py`): it
+imports none of these APIs (it uses `clock_gettime`, not on Apple's list) and no protected API, so it needs no
+manifest. It is not on Apple's list of SDKs that must ship a signed manifest (developer.apple.com/support/
+third-party-SDK-requirements). A later llama.cpp pin must be read again; appstore_check does that on each archive.
+
+Tracking is off, no tracking domains, no collected data types: Amika sends nothing to the project or to anyone else
+(her data goes only to the user's own devices and own Bridge). The App Privacy answers in App Store Connect are the
+account holder's to give.
+
+### Protected APIs and their purpose strings
+
+| API | Binary | Purpose string |
+|---|---|---|
+| Camera (AVCaptureDevice) | iPhone | NSCameraUsageDescription |
+| Microphone (AVAudioApplication.requestRecordPermission) | iPhone, Watch | NSMicrophoneUsageDescription in both |
+| Speech recognition (SFSpeechRecognizer, SpeechAnalyzer) | iPhone | NSSpeechRecognitionUsageDescription |
+| Location (CLLocationManager) | iPhone | NSLocationWhenInUseUsageDescription |
+| Calendars (EKEventStore) | iPhone | NSCalendarsFullAccessUsageDescription |
+| Face ID (LAContext) | iPhone | NSFaceIDUsageDescription |
+| Local network (NWBrowser, Bonjour) | iPhone | NSLocalNetworkUsageDescription, NSBonjourServices |
+| AlarmKit | iPhone | NSAlarmKitUsageDescription |
+| HealthKit (HKHealthStore) | Watch; the iPhone app has the entitlement | NSHealthShareUsageDescription and NSHealthUpdateUsageDescription in both |
+
+Nothing was missing. Two strings are short ("Amika needs mic to hear you", "Amika needs local network to find your PC
+Bridge"); App Review, not the upload, judges whether a string explains enough.
+
+## Entitlements: what a paid team gets, by Apple's pages
+
+| Entitlement | Target | How a paid team gets it | Free Apple ID |
+|---|---|---|---|
+| `com.apple.developer.healthkit` | iPhone, Watch | the HealthKit capability (Xcode, or automatic signing) | yes (supported-capabilities table) |
+| `com.apple.developer.healthkit.access` | iPhone, Watch | HealthKit capability and its checkboxes; no request form | as HealthKit |
+| `com.apple.developer.healthkit.background-delivery` | Watch | Apple's page does not say; most likely the HealthKit capability's checkbox: **not confirmed** | not confirmed |
+| `com.apple.security.application-groups` | all four | the App Groups capability, the group ID registered (automatic signing registers it); group names are unique across Apple, so whether a paid team can register `group.com.amika26698.amikawatch` after a free team did is **not measured** | yes |
+| `com.apple.developer.kernel.increased-memory-limit` | iPhone | no capability row and no request form on Apple's pages; not on the managed-capability list, so most likely self-serve: **not confirmed** | not listed (F-phone-07) |
+| `com.apple.developer.kernel.extended-virtual-addressing` | not used | the capability in Xcode | no |
+| background inference (`com.apple.developer.background-tasks.continued-processing.gpu`, F-phone-07) | not used today | the "Background GPU Access" capability; no approval needed, and background GPU is iPad-only today, per an Apple engineer in the forums: **not confirmed on an Apple page** | not listed |
+
+None of these is on Apple's request-form ("managed capability") list as far as it was read. Whether each one signs
+is **not measured** until a paid team's first archive.
+
+## From a free install to TestFlight
+
+- **Her data does not carry over.** An app's identity is its team ID and bundle ID together; iOS refuses an upgrade
+  whose identity differs ("rejecting upgrade"), and the only way around it is a special entitlement Apple grants on
+  request (TN2319; forums). So the free install has to be deleted before the TestFlight build installs, and deleting
+  it removes its data. Keychain items under the old team's ID can't be read by the new team's app. TestFlight's exact
+  behaviour: **not measured**.
+- **Where her memory lives:** `Application Support/Memory/memory.sqlite3` in the iPhone app's own container
+  (PhoneHerMind.swift), not in the App Group; the App Group holds only what the widgets show.
+- **Export and import today:** none for her iPhone memory. Settings' **Export My Data** downloads the Mac Bridge's
+  data (`GET /export`) and appears only when a Bridge offers it; `MemoryStore.importMacStore` (AmikaCore) can bring
+  the Mac's memory file into an empty iPhone memory once, but no screen in the app calls it today.
