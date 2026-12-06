@@ -46,6 +46,27 @@ import Testing
         }
     }
 
+    /// The slot the app keeps after "Which one should I cancel?" is the mirror's too (round 18-a): his answer reaches
+    /// only the bookings she listed, and the eval's ledger keeps the rest.
+    @Test func anAnswerToWhichOneReachesOnlyWhatSheListed() {
+        var mirror = RouteMirror(paired: false)
+        var t = Self.now
+        func say(_ line: String) -> RoutedTurn {
+            t = t.addingTimeInterval(2)
+            return mirror.route(line, now: t)
+        }
+        for line in ["set a yoga timer for 10 minutes", "set a yoga timer for 20 minutes", "set a timer for 45 minutes"] {
+            #expect(say(line).actions == ["book:timer"], "\(line)")
+        }
+        let asked = say("cancel the yoga timer")
+        #expect(asked.route.path == .hands && asked.actions.isEmpty && !asked.acted, "\(asked.route.line ?? "")")
+        #expect(mirror.slot.asked?.among.count == 2)
+        let answered = say("both")
+        #expect(answered.actions == ["cancel:timer", "cancel:timer"] && answered.acted, "\(answered.route.line ?? "")")
+        #expect(mirror.ledger.pending(.timer, now: t).count == 1)
+        #expect(mirror.slot.asked == nil)
+    }
+
     @Test func theHandsAnswerTheirsOnTheIPhonePairedOrNot() {
         for line in Self.hands {
             for paired in [false, true] {
@@ -163,10 +184,12 @@ import Testing
         #expect(brain.contains("MacNeed.of($0, afterMail: mailTurns.afterMail(now: Date().timeIntervalSince1970))"))
         #expect(brain.contains("mailTurns.saw(need(text), at: Date().timeIntervalSince1970)"))
         let hands = try Self.body(of: "line", in: Self.source("AmikaPhone/Services/PhoneHands.swift"))
-        let handSteps = ["guard let (intent, said) = slot.turn(text, now: Date()) else { return nil }",
+        let handSteps = ["guard let (intent, said, among) = slot.turn(text, now: Date()) else { return nil }",
                          "guard Hands.onPhone(choice, macAway: macAway) else { slot.forget(); return nil }",
                          "Hands.reply(to: said, intent: intent, clock: HandsClock(now: Date(), timeZone: .current), ledger: ledger,",
-                         "guard var reply = decide() else { slot.forget(); return nil }"]
+                         "calendar: calendar, bridge: care, id: id, among: among)",
+                         "guard var reply = decide() else { slot.forget(); return nil }",
+                         "if let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: Date()) }"]
         at = hands.startIndex
         for step in handSteps {
             let found = try #require(hands.range(of: step, range: at..<hands.endIndex), "PhoneHands.line: \(step)")
@@ -177,7 +200,9 @@ import Testing
         let mirror = try Self.source("AmikaCore/Sources/AmikaPhoneTurnKit/RouteMirror.swift")
         for call in ["slot.began()", "MacNeed.of(text, afterMail: mailTurns.afterMail(now: t))", "TurnAnswerer.decide(",
                      "mailTurns.saw(need, at: t)", "slot.turn(text, now: now)", "Hands.onPhone(answerer.choice, macAway: macAway)",
-                     "Hands.reply(to: said, intent: intent", "PhoneTurnRoute.of(answerer, handsLine: handsLine"] {
+                     "Hands.reply(to: said, intent: intent", "among: among)",
+                     "if let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: now) }",
+                     "PhoneTurnRoute.of(answerer, handsLine: handsLine"] {
             #expect(mirror.contains(call), "\(call)")
         }
     }
