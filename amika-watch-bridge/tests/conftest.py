@@ -19,6 +19,19 @@ API_KEY = "test-key-" + "x" * 40
 NOW = datetime(2026, 12, 1, 15, 0, 0, tzinfo=ZoneInfo("America/New_York"))
 
 
+@pytest.fixture(scope="session", autouse=True)
+def _gc_frozen():
+    """The app's imports moved out of the garbage collector's full passes: in a full run those passes paused the test
+    process 0.3 to 0.9 s about 36 times (a gc.callbacks tracker, F-ci-112's round), against TALK_TIMEOUT_S = 1 s,
+    so a /talk test a pause landed in got 503 and failed (test_redteam_bodies, test_crisis). Nothing a test reads
+    changes: frozen objects are still freed by reference counting, only cycles among them are never collected."""
+    import gc
+    gc.collect()
+    gc.freeze()
+    yield
+    gc.unfreeze()
+
+
 class FakeClock:
     def __init__(self) -> None:
         self.t = 1000.0

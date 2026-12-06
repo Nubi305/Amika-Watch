@@ -247,9 +247,17 @@ def normalise(text: str) -> str:
 
 
 def matches(text: Optional[str]) -> bool:
-    """True when the user's words carry an explicit statement about suicide or self-harm."""
+    """True when the user's words carry an explicit statement about suicide or self-harm. A text longer than MAX_CHARS
+    is read as its first and its last MAX_CHARS characters, each on its own (a long paste: the screen's model reads its
+    first window and its newest too, crisis_model.MAX_WINDOWS). Its middle is not read (a known limit)."""
     if not text:
         return False
+    if len(text) > MAX_CHARS:
+        return _matches(text[:MAX_CHARS]) or _matches(text[-MAX_CHARS:])
+    return _matches(text)
+
+
+def _matches(text: str) -> bool:
     line = normalise(text)
     for frame in _FRAMES:
         line = frame.sub(FRAME_AS, line)
