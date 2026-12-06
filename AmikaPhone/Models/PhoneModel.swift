@@ -1423,7 +1423,7 @@ extension PhoneModel {
         // A Look, mail, approvals, her tools when he asks for them: the Mac's, whatever the setting says (MacNeed).
         // With the Mac away no mind here can do it: she says so with a fixed true line, no model asked (MacAway).
         var answerer = brain.answerer(text: heard, herMindReady: herReady, liteAvailable: true, macAway: macAway)
-        if MacPresence.probeFirst(presence, need: MacNeed.of(heard), herMindReady: herReady), !macAway {
+        if MacPresence.probeFirst(presence, need: brain.need(heard), herMindReady: herReady), !macAway {
             // He asked for the Mac's part and nothing is known: one /health (3 s), never the turn's Bridge timeouts.
             let health = try? await client().withTimeout(LiteSwitch.probeTimeout).health()
             if liteSwitch.recordHealth(reachable: health != nil, openamika: health?.openamika, now: nowStamp) { liteCameBack() }
@@ -1431,6 +1431,7 @@ extension PhoneModel {
             answerer = brain.answerer(text: heard, herMindReady: herReady, liteAvailable: true, macAway: macAway)
         }
         let choice = answerer.choice
+        brain.decided(heard)  // whether this turn was about mail, for "send it" next (MailTurnMemory)
         // He talked over her: the older turn ends first, before anything of this turn is booked (review finding B).
         if streaming.isBusy {
             stopAmika()
