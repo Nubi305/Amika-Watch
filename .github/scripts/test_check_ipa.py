@@ -18,6 +18,8 @@ PHONE_ID = "com.example.amikawatch"
 
 
 def bundle(files, path, executable, bundle_id=PHONE_ID, **extra):
+    if path.endswith(".app"):  # what the asset catalog compiler writes for an app with its icon
+        extra.setdefault("CFBundleIconName", "AppIcon")
     files[f"{path}/Info.plist"] = plistlib.dumps({"CFBundleExecutable": executable,
                                                   "CFBundleIdentifier": bundle_id, **extra})
     files[f"{path}/{executable}"] = b"\xcf\xfa\xed\xfe"
@@ -158,7 +160,7 @@ def test_ipa_workflow_archives_unsigned_checks_and_uploads_for_7_days():
     assert "-destination 'generic/platform=iOS'" in WORKFLOW and "CODE_SIGNING_ALLOWED=NO" in WORKFLOW
     assert "Payload" in WORKFLOW and "Amika-unsigned.ipa" in WORKFLOW and "unzip -l Amika-unsigned.ipa" in WORKFLOW
     assert WORKFLOW.index("check_ipa.py Amika-unsigned.ipa") < WORKFLOW.index("actions/upload-artifact")
-    assert "retention-days: 7" in WORKFLOW and "if-no-files-found: error" in WORKFLOW
+    assert "retention-days: 30" in WORKFLOW and "if-no-files-found: error" in WORKFLOW
     # the prefix comes from the input, then the repository variable; it reaches the script as an env var only
     assert "inputs.bundle_prefix || vars.AMIKA_BUNDLE_PREFIX" in WORKFLOW
     assert "${{ inputs.bundle_prefix }}" not in WORKFLOW.split("env:", 1)[1]
@@ -175,7 +177,7 @@ def test_ipa_workflow_is_valid_yaml_with_the_expected_jobs():
     # A YAML error makes GitHub fail the run with no jobs at all (it happened: a ": " in a plain `run:` scalar).
     yaml = pytest.importorskip("yaml")
     data = yaml.safe_load(WORKFLOW)
-    assert set(data["jobs"]) == {"ipa"}
+    assert set(data["jobs"]) == {"ipa", "publish"}  # publish: the public download, off by default (test_ipa_publish.py)
     on = data[True] if True in data else data["on"]  # YAML 1.1 reads the key `on` as True
     assert "workflow_dispatch" in on and "push" in on
     for step in data["jobs"]["ipa"]["steps"]:
@@ -261,3 +263,34 @@ def test_ci_apple_job_bundles_the_crisis_screen_before_it_builds():
     apple = ci[ci.index("\n  apple:"):ci.index("\n  apple-watch:")]
     assert SCREEN_KEY in apple
     assert apple.index("build_crisis_screen.sh PhoneModels/voice") < apple.index("run: xcodegen")
+
+
+@pytest.mark.parametrize("which,path", [("iPhone app", APP), ("Watch app", WATCH)])
+def test_an_app_without_its_icon_fails(tmp_path, which, path):
+    files = good()
+    info = plistlib.loads(files[f"{path}/Info.plist"])
+    for key in check_ipa.ICON_KEYS:
+        info.pop(key, None)
+    files[f"{path}/Info.plist"] = plistlib.dumps(info)
+    found = problems(tmp_path, files)
+    assert len(found) == 1 and found[0].startswith(f"{which}: no app icon"), found
+
+
+@pytest.mark.parametrize("key,value", [("CFBundleIconName", "AppIcon"), ("CFBundleIconFiles", ["AppIcon60x60"]),
+                                       ("CFBundleIcons", {"CFBundlePrimaryIcon": {"CFBundleIconName": "AppIcon"}})])
+def test_any_of_the_three_icon_keys_counts(tmp_path, key, value):
+    files = good()
+    info = plistlib.loads(files[f"{WATCH}/Info.plist"])
+    info.pop("CFBundleIconName")
+    info[key] = value
+    files[f"{WATCH}/Info.plist"] = plistlib.dumps(info)
+    assert problems(tmp_path, files) == []
+
+
+def test_project_gives_both_apps_their_icon_set():
+    import yaml
+    project = yaml.safe_load((ROOT / "project.yml").read_text(encoding="utf-8"))
+    for target in ("AmikaPhone", "AmikaWatch"):
+        assert project["targets"][target]["settings"]["base"]["ASSETCATALOG_COMPILER_APPICON_NAME"] == "AppIcon"
+        assert target in project["targets"][target]["sources"]  # the folder, so its Assets.xcassets is a resource
+        assert (ROOT / target / "Assets.xcassets/AppIcon.appiconset/Contents.json").is_file()

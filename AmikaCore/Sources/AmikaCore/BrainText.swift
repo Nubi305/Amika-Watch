@@ -144,6 +144,10 @@ extension String {
     /// `str.lower()`: each code point's full lower case, and CPython's final sigma (a capital sigma after a cased
     /// letter and not before one, case-ignorable characters skipped, is "ς"); Swift's lowercased() gives "σ".
     var pyLower: String {
+        // Swift's lowercased() is also each code point's full lower case; only the final sigma differs. A text with
+        // no capital sigma (0xCE is the lead byte of U+0380 to U+03BF) takes it: her memory lowers every word it
+        // reads, and the slow way cost recall a fifth of its time (F-build-107).
+        guard utf8.contains(0xCE), unicodeScalars.contains("\u{3A3}") else { return lowercased() }
         let scalars = Array(unicodeScalars)
         var out = String.UnicodeScalarView()
         for i in scalars.indices { out.append(contentsOf: Self.pyLowered(scalars, i)) }

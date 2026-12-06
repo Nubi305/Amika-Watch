@@ -43,6 +43,13 @@ public struct MindLlamaConfig: Sendable {
     /// KV in the first stays for cross-turn reuse. The KV is shared by both (unified), and llama.cpp sizes the
     /// sliding-window cache for two sequences (about 1,024 more cells). Off by default; D-381's eval decides it.
     public var sideSequence = false
+    /// With sideSequence: 0 runs the learn call in a second sequence of her context, as above. N > 0 runs it in a
+    /// context of its own, N tokens, on the same model, and leaves her context as it is with one sequence. llama.cpp
+    /// b13004 cannot size one sequence of a context apart from another: a unified KV sizes its sliding-window cache
+    /// for n_swa x n_seq_max + n_ubatch cells (gemma3 4B: 1,024 more cells in 29 layers, 266 -> 388 MB, Mind run
+    /// 47581414656), and a split KV gives every sequence n_ctx / n_seq_max. A learn call that does not fit in N with
+    /// its whole reply runs in her context's first sequence, as with sideSequence off.
+    public var sideContextTokens: Int32 = 0
 
     public init(modelPath: String, modelSHA256: String, stateFolder: URL?, contextTokens: Int32 = 4096,
                 batchTokens: Int32 = 512, engineTag: String = MindLlamaConfig.llamaBuild, cpuRepack: Bool = false) {
@@ -206,7 +213,8 @@ public final class MindLlamaVocab: @unchecked Sendable {
     func isEndOfGeneration(_ token: llama_token) -> Bool { llama_vocab_is_eog(vocab, token) }
 }
 
-/// Her mind on llama.cpp: one model, one context, one sequence. Calls come from MindGovernor, one at a time.
+/// Her mind on llama.cpp: one model, her context (and the learn call's own, with sideContextTokens). Calls come from
+/// MindGovernor, one at a time.
 public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
     public let config: MindLlamaConfig
     private let lock = NSLock()
@@ -216,6 +224,9 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
     private var model: OpaquePointer?
     private var context: OpaquePointer?
     private var batch: OpaquePointer?
+    /// The learn call's own context and batch (sideContextTokens > 0), on the same model; nil otherwise.
+    private var sideContext: OpaquePointer?
+    private var sideBatch: OpaquePointer?
     private var vocab: MindLlamaVocab?
     private var _loaded: MindCompute?
     private var prefixMemo: (messages: [MindMessage], tokens: [Int32])?
@@ -238,7 +249,8 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
     public private(set) var lastPrefillSeconds: Double = 0
     /// Cross-turn reuse's own cost in the last reply: finding the common prefix and dropping the KV past it (seq_rm).
     public private(set) var lastKeepSeconds: Double = 0
-    /// The last reply ran in the second sequence (sideSequence: the learn call), leaving the first's KV as it was.
+    /// The last reply ran in the second sequence or the side context (sideSequence: the learn call), leaving her
+    /// context's KV as it was.
     public private(set) var lastSideSequence = false
     /// The prompt read as llama.cpp timed it (its perf counter t_p_eval), against lastPrefillSeconds' wall clock.
     public private(set) var lastLlamaPrefillMs: Double = 0
@@ -318,8 +330,9 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         cparams.n_ctx = UInt32(config.contextTokens)
         cparams.n_batch = UInt32(config.batchTokens)
         cparams.n_ubatch = UInt32(config.batchTokens)
-        cparams.n_seq_max = config.sideSequence ? 2 : 1
-        cparams.kv_unified = config.sideSequence  // one KV of n_ctx cells for both sequences, not n_ctx / 2 each
+        let secondSequence = config.sideSequence && config.sideContextTokens <= 0
+        cparams.n_seq_max = secondSequence ? 2 : 1
+        cparams.kv_unified = secondSequence  // one KV of n_ctx cells for both sequences, not n_ctx / 2 each
         cparams.n_threads = Int32(threads)
         cparams.n_threads_batch = Int32(threads)
         cparams.offload_kqv = compute == .gpu
@@ -339,10 +352,41 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
             llama_model_free(loadedModel)
             throw MindError.loadFailed("llama.cpp could not make a batch")
         }
+        var newSide: (ctx: OpaquePointer, batch: OpaquePointer)?
+        if config.sideSequence && config.sideContextTokens > 0 {
+            var sparams = cparams
+            sparams.n_ctx = UInt32(config.sideContextTokens)
+            // Her batch size, so the learn call's words are the ones it writes today in her context (a smaller batch
+            // sums in another order: at 128 its JSON changed, while its compute buffer, reserved for a batch of
+            // outputs of gemma's 262K vocabulary, fell from 564 to 141 MB on Linux; F-phone-mind-80402).
+            sparams.n_batch = UInt32(min(config.batchTokens, config.sideContextTokens))
+            sparams.n_ubatch = sparams.n_batch
+            sparams.n_seq_max = 1
+            sparams.kv_unified = false
+            guard let sctx = llama_init_from_model(loadedModel, sparams) else {
+                llama_batch_ext_free(newBatch)
+                llama_free(ctx)
+                llama_model_free(loadedModel)
+                throw MindError.loadFailed("llama.cpp could not make the side context")
+            }
+            llama_set_abort_callback(sctx, { data in
+                guard let data else { return false }
+                return Unmanaged<MindAbortFlag>.fromOpaque(data).takeUnretainedValue().isSet
+            }, Unmanaged.passUnretained(abortFlag).toOpaque())
+            guard let sbatch = llama_batch_ext_init(sctx) else {
+                llama_free(sctx)
+                llama_batch_ext_free(newBatch)
+                llama_free(ctx)
+                llama_model_free(loadedModel)
+                throw MindError.loadFailed("llama.cpp could not make a batch")
+            }
+            newSide = (sctx, sbatch)
+        }
         let newVocab = MindLlamaVocab(model: loadedModel, owned: false)
         if config.chatTemplate == .gguf {
             // a template llama.cpp cannot render fails here, at load, not at her first reply
             do { _ = try newVocab.render([MindMessage(role: "user", content: "Hi")], addAssistant: true, template: .gguf) } catch {
+                if let newSide { llama_batch_ext_free(newSide.batch); llama_free(newSide.ctx) }
                 llama_batch_ext_free(newBatch)
                 llama_free(ctx)
                 llama_model_free(loadedModel)
@@ -352,6 +396,8 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         model = loadedModel
         context = ctx
         batch = newBatch
+        sideContext = newSide?.ctx
+        sideBatch = newSide?.batch
         vocab = newVocab
         _loaded = compute
         let sizeLines = MindLlamaLog.shared.sizeLines(since: mark)
@@ -367,6 +413,10 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
 
     private func freeAll() {
         onMetal = false
+        if let sideBatch { llama_batch_ext_free(sideBatch) }
+        if let sideContext { llama_free(sideContext) }
+        sideBatch = nil
+        sideContext = nil
         if let batch { llama_batch_ext_free(batch) }
         if let context { llama_free(context) }
         vocab = nil
@@ -409,6 +459,7 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
     public func forget() {
         lock.lock(); defer { lock.unlock() }
         if let context { llama_memory_clear(llama_get_memory(context), true) }
+        if let sideContext { llama_memory_clear(llama_get_memory(sideContext), true) }
         held = []
         lastReplyTokens = []
         promptLogits = []
@@ -432,19 +483,25 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         lock.lock(); defer { lock.unlock() }
         defer { abortFlag.clear() }
         lastTurn = nil
-        guard let ctx = context, let vocab else { throw MindError.modelMissing(config.modelPath) }
+        guard let herContext = context, let herBatch = batch, let vocab else { throw MindError.modelMissing(config.modelPath) }
         let started = Date()
         let (prompt, dropped) = try fitted(request, vocab: vocab)
         lastDroppedMessages = dropped
         let prefixTokens = try tokens(ofPrefix: request.prefix, vocab: vocab)
         let plan = MindPrefixCache.plan(prompt: prompt, prefix: prefixTokens)
+        // The learn call (no prefix) in the side context when there is one and it fits with its whole reply, else in
+        // her context's second sequence when what the first holds and this request both fit.
+        let room = request.sampling.maxTokens + 1
+        let ownContext = sideContext != nil && request.prefixCount == 0
+            && prompt.count + room <= Int(config.sideContextTokens)
+        let side = ownContext || (config.sideSequence && sideContext == nil && request.prefixCount == 0
+            && held.count + prompt.count + room <= Int(config.contextTokens))
+        let ctx = ownContext ? sideContext! : herContext
+        let replyBatch = ownContext ? sideBatch! : herBatch
+        let seq: llama_seq_id = side && !ownContext ? 1 : 0
         llama_perf_context_reset(ctx)
-        // The learn call (no prefix) in the second sequence, when what the first holds and this request both fit.
-        let side = config.sideSequence && request.prefixCount == 0
-            && held.count + prompt.count + request.sampling.maxTokens + 1 <= Int(config.contextTokens)
-        let seq: llama_seq_id = side ? 1 : 0
-        if side { _ = llama_memory_seq_rm(llama_get_memory(ctx), 1, -1, -1) }
-        defer { if side { _ = llama_memory_seq_rm(llama_get_memory(ctx), 1, -1, -1) } }  // its cells are free again
+        if side { _ = llama_memory_seq_rm(llama_get_memory(ctx), seq, -1, -1) }
+        defer { if side { _ = llama_memory_seq_rm(llama_get_memory(ctx), seq, -1, -1) } }  // its cells are free again
         let keepStart = Date()
         let tryKeep = !side && config.reuseAcrossTurns && plan.restore
         let kept = tryKeep ? keep(prompt: prompt, prefix: prefixTokens, ctx: ctx) : 0
@@ -463,7 +520,7 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         do {
             if side {
                 let prefillStart = Date()
-                try decode(prompt, from: 0, logitsAtEnd: true, ctx: ctx, seq: 1)
+                try decode(prompt, from: 0, logitsAtEnd: true, ctx: ctx, seq: seq, batch: replyBatch)
                 llama_synchronize(ctx)
                 lastPrefillSeconds = Date().timeIntervalSince(prefillStart)
             } else if kept > 0 {
@@ -552,7 +609,7 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
             if !text.isEmpty, !onToken(text) { stop = .stopped; break }
             if generated >= request.sampling.maxTokens { stop = .length; break }
             do {
-                try decode([token], from: position, logitsAtEnd: true, ctx: ctx, seq: seq)
+                try decode([token], from: position, logitsAtEnd: true, ctx: ctx, seq: seq, batch: replyBatch)
             } catch is Aborted {
                 if !side { held = [] }  // the cut ubatch may or may not be in the KV: the next reply starts clean
                 stop = .stopped
@@ -637,11 +694,13 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
     }
 
     /// Reads `tokens` into the KV cache at `from`, in batches; logits for the last one when asked.
-    private func decode(_ tokens: [Int32], from start: Int32, logitsAtEnd: Bool, ctx: OpaquePointer, seq: llama_seq_id = 0) throws {
-        guard let batch else { throw MindError.modelMissing(config.modelPath) }
+    private func decode(_ tokens: [Int32], from start: Int32, logitsAtEnd: Bool, ctx: OpaquePointer, seq: llama_seq_id = 0,
+                        batch given: OpaquePointer? = nil) throws {
+        guard let batch = given ?? batch else { throw MindError.modelMissing(config.modelPath) }
+        let step = Int(llama_n_batch(ctx))  // the side context's batch can be smaller than hers
         var index = 0
         while index < tokens.count {
-            let end = min(tokens.count, index + Int(config.batchTokens))
+            let end = min(tokens.count, index + step)
             llama_batch_ext_clear(batch)
             for i in index..<end {
                 let slot = llama_batch_ext_add_token(batch, seq, tokens[i])

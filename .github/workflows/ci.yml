@@ -46,7 +46,7 @@ jobs:
           fi
           match() { [ "$full" = true ] || printf '%s\n' "$files" | grep -Eq "$1"; }
           app='^(AmikaCore/|AmikaVoiceKit/|AmikaWatch/|AmikaPhone/|Amika[A-Za-z]*UITests/|Shared/|Config/|project\.yml|\.github/workflows/ci\.yml|\.github/scripts/(pick_|name_screens|screens_from_log|wc_pair))'
-          inst='^(amika-watch-bridge/(install|uninstall|install_helper|requirements|start-bridge|com\.amika|pyproject\.toml|uv\.lock|\.python-version)|resideload\.sh|\.github/workflows/ci\.yml)'
+          inst='^(amika-watch-bridge/(install|uninstall|install_helper|requirements|start-bridge|com\.amika|pyproject\.toml|uv\.lock|\.python-version)|resideload\.sh|install-amika\.sh|\.github/scripts/install_amika_macos_check\.sh|\.github/workflows/ci\.yml)'
           if match "$app"; then echo apple=true >> "$GITHUB_OUTPUT"; else echo apple=false >> "$GITHUB_OUTPUT"; fi
           if match "$inst"; then echo installer=true >> "$GITHUB_OUTPUT"; else echo installer=false >> "$GITHUB_OUTPUT"; fi
           case "${GITHUB_EVENT_NAME}" in schedule|workflow_dispatch) echo experiments=true >> "$GITHUB_OUTPUT" ;; *) echo experiments=false >> "$GITHUB_OUTPUT" ;; esac
@@ -646,6 +646,8 @@ jobs:
           ./resideload.sh --remove-agent
           test ! -e "$AGENT"
           if launchctl list | grep -q com.amika.resideload; then echo "resideload agent still loaded"; exit 1; fi
+      - name: install-amika.sh with the Mac's /bin/bash 3.2 (--check, then a dry install against a fake server; nothing launched)
+        run: .github/scripts/install_amika_macos_check.sh
 
   latency:
     # Latency lab (docs/PERF.md): the real Bridge with a slow fake OpenAmika, driven by AmikaSim over a simulated
