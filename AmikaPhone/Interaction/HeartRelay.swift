@@ -238,15 +238,18 @@ enum SpeaksFirstPhone {
         let followUps = UserDefaults.standard.object(forKey: SpeaksFirstPlan.followUpsKey) as? Bool ?? true
         let decision = SpeaksFirstPlan.decide(now: now, calendar: .current, settings: model.settings, ledger: book.ledger,
                                               thread: store.flatMap(SpeaksFirstWriter.dueThread),
-                                              macCounts: macCounts(model: model, now: now), followUpsOn: followUps)
-        if decision.cancelPending { book.cancelPending(now: now) }
+                                              macCounts: macCounts(model: model, now: now), followUpsOn: followUps,
+                                              afterFlag: .checkIn)  // crisis-reach's rule 3: one fixed check-in an episode
+        if decision.cancelPending { book.cancelPending(now: now, keepingCheckIn: true) }
         guard !decision.slots.isEmpty, await PhoneOnboarding.notificationsAllowed(options: [.alert, .sound]) else { return }
         var gaveWay = false
         for slot in decision.slots {
             let written = await SpeaksFirstWriter.write(slot, turn: turn, now: now, calendar: .current, clock: HourClock.preferred())
             if written.yielded { gaveWay = true; break }  // he talked: tried again when she is idle
-            // A flag, Delete All or the Mac answering while she wrote: nothing is booked.
-            guard !book.ledger.careHold, PhoneHerMind.shared.turn === turn, !macCounts(model: model, now: Date()) else { break }
+            // A flag, Delete All or the Mac answering while she wrote: nothing is booked. The check-in is the one line
+            // a hold allows, while it is still due (the person has not talked to her since).
+            let allowed = slot.kind == .checkIn ? book.ledger.checkInDue : !book.ledger.careHold
+            guard allowed, PhoneHerMind.shared.turn === turn, !macCounts(model: model, now: Date()) else { break }
             if slot.kind == .followUp, written.text == nil, let key = slot.thread?.key,
                book.update({ $0.dropped(threadKey: key, day: HourlyMute.dayKey(now, calendar: .current)) }) {
                 try? store?.markAsked(key: key)  // dropped on two days: given up

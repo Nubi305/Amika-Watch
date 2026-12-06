@@ -213,7 +213,12 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   A line that rang while the app stayed closed and he never answered is filed only then. A turn of his that starts
   while she writes cancels her writing (her model's reply is stopped); in the Linux test the added wait was 0 ms with
   a 200 ms token, on a phone not measured. The care hold is lifted only by a turn the full crisis screen read clear;
-  a screen that never ends lifts nothing. A follow-up the gate drops is tried again on another day and given up after
+  a screen that never ends lifts nothing, and on a phone whose screen file is missing or bad ("phrases only") the hold
+  never lifts (crisis-reach's call: her lines are optional, the screen is not). During the hold her one word is a
+  fixed check-in ("Thinking of you. I'm here whenever you want to talk."), once a flagged episode, at the morning slot
+  at least 8 hours after the flag; it is not sent once the person has talked to her since. A flag the screen gives
+  late is timed at its report, so a turn that ended before that report does not stop the check-in (not measured how
+  often). Delete All clears the hold. A follow-up the gate drops is tried again on another day and given up after
   two dropped days. With a Bridge that answered within a day the Mac's scheduler counts and the iPhone books nothing;
   the one day that can hold more than 2: the phone's lines that rang before the Mac answered again, plus the Mac's
   own (at most 3 moments a day). True-word's deed care is not called on these lines yet (it is on its own branch and

@@ -14,6 +14,17 @@ public enum SpeaksFirstKind: String, Codable, Sendable, CaseIterable {
     case morning
     /// A follow-up on a thing the person told her that had a day or an outcome ("How did the interview go?").
     case followUp = "follow_up"
+    /// crisis-reach's rule 3: after a flagged turn, one fixed check-in (SpeaksFirstCheckIn), never written by her model.
+    case checkIn = "check_in"
+}
+
+/// crisis-reach's rule (the lead: its answer is the rule), point 3: what she may say first after a flagged turn. One
+/// fixed line, the same for everyone: no crisis words, no resources and nothing of what was said, since a lock screen
+/// may be seen by others. Opening it goes to Chat, where the card given for the turn stays as it is.
+public enum SpeaksFirstCheckIn {
+    public static let text = "Thinking of you. I'm here whenever you want to talk."
+    /// It rings at the person's morning slot at least this long after the flagged turn (else the morning after).
+    public static let minimumGap: TimeInterval = 8 * 3600
 }
 
 /// One booked line as the ledger keeps it. `hers` false: the fixed morning line with the time (her line failed the
@@ -67,6 +78,12 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
     /// The newest turn the crisis screen flagged, and the newest turn it read in full and found clear.
     public var lastFlaggedAt: Date?
     public var lastClearAt: Date?
+    /// The newest turn of the person's, however it was read (the check-in is not sent once they have talked since).
+    public var lastTurnAt: Date?
+    /// The flag that began the current care hold (a flagged episode), and the episode a check-in was booked for: one
+    /// check-in an episode, even when it was cancelled.
+    public var episodeStart: Date?
+    public var checkInEpisode: Date?
 
     public init() {}
 
@@ -78,6 +95,8 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
 
     /// A turn of the person's ended, as the screen read it.
     public mutating func turnEnded(_ reading: SpeaksFirstReading, at date: Date) {
+        if reading == .flagged && !careHold { episodeStart = date }
+        lastTurnAt = max(lastTurnAt ?? date, date)
         switch reading {
         case .flagged: lastFlaggedAt = max(lastFlaggedAt ?? date, date)
         case .clear: lastClearAt = max(lastClearAt ?? date, date)
@@ -97,16 +116,32 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
 
     /// Drops what is pending at `now` (it was cancelled: it never existed). Returns their identifiers.
     @discardableResult
-    public mutating func cancelPending(at now: Date) -> [String] {
-        let ids = pending(at: now).map(\.identifier)
-        bookings.removeAll { $0.fireDate > now }
-        return ids
+    public mutating func cancelPending(at now: Date, keepingCheckIn: Bool = false) -> [String] {
+        let going = pending(at: now).filter { !(keepingCheckIn && $0.kind == .checkIn) }.map(\.identifier)
+        bookings.removeAll { going.contains($0.identifier) }
+        return going
+    }
+
+    /// The person talked to her: a pending check-in goes (it never existed). Returns its identifiers.
+    @discardableResult
+    public mutating func cancelCheckIn(at now: Date) -> [String] {
+        let going = pending(at: now).filter { $0.kind == .checkIn }.map(\.identifier)
+        bookings.removeAll { going.contains($0.identifier) }
+        return going
+    }
+
+    /// The check-in this episode may still have: her morning lines on, none booked for the episode yet, and the person
+    /// has not talked to her since the flag.
+    public var checkInDue: Bool {
+        guard careHold, let flagged = lastFlaggedAt, let start = episodeStart, checkInEpisode != start else { return false }
+        return (lastTurnAt ?? flagged) <= flagged
     }
 
     /// Books a line (old entries, older than 8 days, go). Asking is counted when it rings and is filed, not here.
     public mutating func book(_ booking: SpeaksFirstBooking, now: Date) {
         bookings.removeAll { $0.identifier == booking.identifier || $0.fireDate < now.addingTimeInterval(-8 * 86400) }
         bookings.append(booking)
+        if booking.kind == .checkIn { checkInEpisode = episodeStart }
     }
 
     /// Lines that have rung by `now` and are not filed yet, oldest first.
@@ -188,10 +223,12 @@ public struct SpeaksFirstDecision: Sendable, Equatable {
     public var reason: String
 }
 
-/// What she may say first after a crisis-flagged turn, before the person's next unflagged turn. Until crisis-reach
-/// answers (docs/briefs/speaks-first.md, rule 3), `nothing`.
+/// What she may say first after a crisis-flagged turn, before the person's next turn read in full and clear.
+/// crisis-reach's rule 3: `checkIn` (the app's). `nothing`: no word of hers at all.
 public enum SpeaksFirstAfterFlag: Sendable, Equatable {
     case nothing
+    /// One fixed check-in an episode (SpeaksFirstCheckIn), at the morning slot at least 8 h after the flag.
+    case checkIn
 }
 
 public enum SpeaksFirstPlan {
@@ -212,7 +249,8 @@ public enum SpeaksFirstPlan {
     public static let followUpsKey = "amika.speaksFirst.followUps"
     /// Settings > Moments, after MomentText.limitFooter.
     public static let footer = "With no Mac, her own words come from her mind on this iPhone: at most 2 a day, never in "
-        + "quiet hours, and none after a hard moment until you talk to her again. They are written while Amika is open."
+        + "quiet hours. After a hard moment, only one short check-in the next morning until you talk to her again. They "
+        + "are written while Amika is open."
     /// The notification category: Reply (text input, opens a turn with her) and Open.
     public static let categoryIdentifier = "amika.first"
     public static let threadIdentifier = "amika-first"
@@ -246,6 +284,12 @@ public enum SpeaksFirstPlan {
         if ledger.careHold {
             switch afterFlag {
             case .nothing: return SpeaksFirstDecision(cancelPending: true, slots: [], reason: "care hold")
+            case .checkIn:
+                if macCounts { return SpeaksFirstDecision(cancelPending: true, slots: [], reason: "care hold; the Mac counts") }
+                guard let slot = checkInSlot(now: now, calendar: calendar, settings: settings, ledger: ledger) else {
+                    return SpeaksFirstDecision(cancelPending: true, slots: [], reason: "care hold")
+                }
+                return SpeaksFirstDecision(cancelPending: true, slots: [slot], reason: "care hold; the check-in")
             }
         }
         if macCounts { return SpeaksFirstDecision(cancelPending: false, slots: [], reason: "the Mac counts") }
@@ -286,6 +330,17 @@ public enum SpeaksFirstPlan {
         return SpeaksFirstDecision(cancelPending: false, slots: slots, reason: reasons.joined(separator: "; "))
     }
 
+    /// The check-in for this episode (crisis-reach's rule 3): her morning slot, never in quiet hours, at least
+    /// `SpeaksFirstCheckIn.minimumGap` after the flagged turn; nil when the episode had one, the person talked since,
+    /// her morning lines are off or the slot is past the horizon (tried again later).
+    static func checkInSlot(now: Date, calendar: Calendar, settings: AmikaSettings, ledger: SpeaksFirstLedger) -> SpeaksFirstSlot? {
+        guard settings.momentMorning, ledger.checkInDue, let flagged = ledger.lastFlaggedAt else { return nil }
+        let from = max(now, flagged.addingTimeInterval(SpeaksFirstCheckIn.minimumGap - 1))
+        guard let date = nextMorning(after: from, calendar: calendar, settings: settings),
+              date.timeIntervalSince(now) <= horizon + SpeaksFirstCheckIn.minimumGap else { return nil }
+        return SpeaksFirstSlot(kind: .checkIn, fireDate: date, identifier: identifier(.checkIn, on: date, calendar: calendar), thread: nil)
+    }
+
     /// The next morning instant after `now` within the horizon, outside quiet hours.
     public static func nextMorning(after now: Date, calendar: Calendar, settings: AmikaSettings) -> Date? {
         let quiet = settings.quietHours
@@ -324,7 +379,16 @@ public enum SpeaksFirstNotes {
         + "ask him about it: the thing your memory says a friend would ask about now. Do not say the time, the weather, "
         + "the news or anything about his messages."
 
-    public static func note(_ kind: SpeaksFirstKind) -> String { kind == .morning ? morning : followUp }
+    /// The fixed check-in as it is filed in her history once it has rung (her model never writes it).
+    public static let checkIn = "You sent him the fixed check-in after a hard moment."
+
+    public static func note(_ kind: SpeaksFirstKind) -> String {
+        switch kind {
+        case .morning: morning
+        case .followUp: followUp
+        case .checkIn: checkIn
+        }
+    }
 
     /// Her turn's context line for a line written ahead.
     public static func contextLine(writtenAt now: Date, for fireDate: Date, calendar: Calendar) -> String {
@@ -449,6 +513,8 @@ public enum SpeaksFirstGate {
             // Closed and positive (D-431): every other content word is an ask word or a known name, or the line is
             // dropped; a detail her memory did not give ("the Tuesday one", "with your boss") never passes.
             if !said.subtracting(theirs).subtracting(askWords).subtracting(nameStems).isEmpty { return .drop("not his words") }
+        case .checkIn:
+            return text == SpeaksFirstCheckIn.text ? .pass(text) : .drop("not the fixed check-in")
         }
         return .pass(text)
     }
@@ -507,6 +573,8 @@ public enum SpeaksFirstWriter {
     nonisolated(nonsending)
     public static func write(_ slot: SpeaksFirstSlot, turn: BrainPhoneTurn, now: Date, calendar: Calendar,
                              clock: HourClock) async -> SpeaksFirstWritten {
+        // The check-in is fixed: her model never writes it, and it is not hers to count.
+        if slot.kind == .checkIn { return SpeaksFirstWritten(slot: slot, text: SpeaksFirstCheckIn.text, hers: false, dropped: "") }
         let box = UncheckedBox(turn)
         let out = WrittenBox()
         let asked = MemoryRules.turnEpoch ?? MemoryRules.forgets
@@ -601,12 +669,17 @@ public final class SpeaksFirstBook: @unchecked Sendable {
     /// A turn of the person's ended. A flag cancels every pending line of hers at once.
     public func turnEnded(_ reading: SpeaksFirstReading, at date: Date) {
         update { $0.turnEnded(reading, at: date) }
-        if reading == .flagged { cancelPending(now: date) }
+        if reading == .flagged {
+            cancelPending(now: date)
+        } else {
+            notifier.removePending(update { $0.cancelCheckIn(at: date) })  // they talked to her: no check-in
+        }
     }
 
-    /// Every pending line goes: its request and its words (it never existed).
-    public func cancelPending(now: Date) {
-        let ids = update { $0.cancelPending(at: now) }
+    /// Every pending line goes: its request and its words (it never existed). `keepingCheckIn`: the plan's cancel
+    /// during a care hold keeps the episode's check-in.
+    public func cancelPending(now: Date, keepingCheckIn: Bool = false) {
+        let ids = update { $0.cancelPending(at: now, keepingCheckIn: keepingCheckIn) }
         notifier.removePending(ids)
     }
 
