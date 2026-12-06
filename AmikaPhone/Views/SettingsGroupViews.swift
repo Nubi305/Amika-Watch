@@ -115,7 +115,8 @@ struct BridgeSettingsSection: View {
             // No Mac paired: the Setup card's Mac row (SetupStatus), not "Bridge offline" (the lead's review E1:
             // nothing on the iPhone-only path says Bridge, Demo or Connect). Paired: the Bridge's own status.
             if model.apiKey.isEmpty {
-                StatusRow(title: "Mac (optional)", value: "Not added. Amika works without it.")
+                let mac = SetupStatus.macRow(.notPaired)  // the Setup card's own words (SetupStatus), one source
+                StatusRow(title: mac.title, value: mac.line)
             } else {
                 StatusRow(title: "Bridge", value: model.bridgeStatus)
             }

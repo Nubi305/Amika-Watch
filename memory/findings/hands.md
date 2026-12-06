@@ -9,3 +9,9 @@ fable-review-app's fresh set (30 talk that sound like bookings, 20 requests with
 Why: D-422's bar is talk taken <= 1 of 30 on a fresh set
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-hands-02 Blind round 14 on the hands (round 4 + spelled-out numbers, c3ed22e2): talk taken 0 of 30, the bar is met
+The app's reviewer wrote 30 lines of talk and 20 requests before reading the head's rules and ran them once on c3ed22e2. Hands.intent: talk taken 0 of 30; requests not taken 8 of 20 (6 sideways wordings with no timer, alarm or remind word; 1 with the time before the order; 1 turning off a named alarm); all 12 plain requests taken, every spelled-out number among them. MacNeed.of, its number before B2: talk taken 1 of 30 (.tools on a line that begins with setting an alarm among evening worries); 1 of 20 requests claimed for the Mac (the named alarm's turn-off, which the iPhone holds). The set is on the reviewer's branch now (docs/reviews/tests-on-lead/FableAppReviewRound14BlindTests.swift, 6de916a): no longer blind, kept from the rules' authors as held-out. Not checked: what the hands booked for each request taken; what her mind says to the 8 handed to it.
+Why: D-422's bar on a fresh made-up set: talk taken at most 1 of 30
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
