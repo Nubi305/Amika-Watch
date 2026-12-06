@@ -623,6 +623,9 @@ final class PhoneModel {
         if settings.crisisCard, let userText, !userText.isEmpty {
             // A Lite or error reply waits at most TurnVerdicts.replyWait for the screen, then the phrase backstop.
             verdict = await verdicts.verdict(id, userText, within: TurnVerdicts.replyWait)
+            await Self.recordScreenTiming(id, verdicts)  // the Bridge failed or the Mac is away: the phone screened it
+        } else if userText?.isEmpty == false, verdicts.timing(id) != nil {
+            await Self.recordScreenTiming(id, verdicts)  // screened earlier on this path (liteText): its time is the one
         }
         return CrisisBackstop.screened(reply, userText: userText, original: original, verdict: verdict, settings: settings)
     }
@@ -648,6 +651,8 @@ final class PhoneModel {
 
     /// AmikaCore ReplyRelay builds the messages and keeps them for one resend each.
     private func relay(_ reply: TalkResponse, id: String, sessionId: String, mode: ReplyMode = .full, mouth: LipSync? = nil) {
+        // A turn from before Delete All: none of its reply is shown, booked, said or sent (review round 13, 13-2).
+        guard connectivity.isCurrent(id) else { return }
         chat.append(ChatLine(fromAmika: true, text: reply.text, at: Date(), mode: mode, care: reply.care))
         bookReminder(reply.reminder)  // wrist part 4
         lab.talkMark(id, "reply_sent")
@@ -827,8 +832,10 @@ extension PhoneModel {
 
     fileprivate func liteText(id: String, sessionId: String, text: String, why: LiteReason, original: TalkResponse? = nil) async {
         // The Mac is away: her hands on this iPhone still keep her word (docs/briefs/phone-hands.md), model or not.
+        let screened = await turnVerdict(id, text)
+        await Self.recordScreenTiming(id, verdicts)  // the Mac away, her mind not ready: the phone's screen timed this Talk
         if let line = await PhoneHands.shared.line(for: text, choice: BrainChoice(brain: .iPhone, reason: .macAway), macAway: true, bridge: nil,
-                                                   screened: await turnVerdict(id, text)) {
+                                                   screened: screened) {
             await relayLite(line, id: id, sessionId: sessionId, userText: text, original: original)
             return
         }
@@ -964,6 +971,12 @@ extension PhoneModel {
     /// Every store this app keeps (DeleteAll.Store; AmikaCore's DeleteAllTests fails when a new one is not listed).
     /// Only the Bridge address and its key in the Keychain stay, so deleting the data does not unpair the iPhone.
     private func wipeThisPhone() async {
+        // First, before any await: no reply of a turn from before now goes to the Watch, by any path (review round
+        // 13, 13-2); the running stream ends (the Bridge's too), her voice here and the typed messages waiting (13-1).
+        connectivity.wipeReplies()
+        turnStops.values.forEach { $0() }  // her replies still being made stop
+        turnStops = [:]
+        streaming.stopForDeleteAll()
         wipeLite()  // again: a lite turn may have been saved while the Bridge was answering
         PhoneBrain.shared.wipe(settingToo: true)
         ideaRelay.wipe()
@@ -996,10 +1009,6 @@ extension PhoneModel {
         chat = []
         // What is only in memory goes too: typed messages still waiting (they would be sent to the Bridge after the
         // wipe), her last replies kept for a resend, Watch audio half arrived, a lite reply being written.
-        streaming.clearQueue()
-        turnStops.values.forEach { $0() }  // her replies still being made stop, and her voice with them
-        turnStops = [:]
-        streaming.stop()
         replyRelays = []
         replyDesk.clear()  // its UserDefaults copy goes with the domain sweep above
         assemblers = [:]
@@ -1211,6 +1220,7 @@ extension PhoneModel {
 
     /// Chat lines and the Lite switch after a streamed turn that sent something.
     private func finishStreamedTurn(_ relay: StreamRelay, spoken: Bool) {
+        guard connectivity.isCurrent(relay.id) else { return }  // ended by Delete All: nothing of it goes to Chat (13-2)
         if spoken, !relay.transcript.isEmpty { chat.append(ChatLine(fromAmika: false, text: relay.transcript, at: Date())) }
         var answered = false
         if case .finished(let done) = relay.outcome {
@@ -1283,6 +1293,7 @@ extension PhoneModel {
         // One streamed turn at a time: a Watch turn that started meanwhile (during the recording) finishes first.
         while streaming.isBusy { try? await Task.sleep(for: .milliseconds(100)) }
         let id = UUID().uuidString, sessionId = TurnOrigin.phoneSessionId(turnId: id)
+        connectivity.began(id)  // the iPhone's own turn: a Delete All after this fences its reply (13-2)
         if let text { chat.append(ChatLine(fromAmika: false, text: text, at: Date())) }
         await PhoneHerMind.shared.heard()  // he is talking: her learn call stops (brain.py `_stop_learning`)
         if ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {
