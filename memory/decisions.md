@@ -3086,3 +3086,9 @@ phone-turn wires, only after true-word's head is frozen and the blind round has 
 Rejected: holding every turn to sentence ends.
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-435 Once a care rule's gate is open, her reply passes only by a closed allow-list; bad forms are never listed
+Rule for his-life round 5 and true-word round 2: his message opens the gate by a closed class (D-431, D-422). With the gate open, a sentence of hers stays only if it is on a closed allow-list: a not-known or can't sentence, a question back, and a grounded sentence, one whose every content word is in his message, in what she holds or was shown this turn, or in a closed honest vocabulary; a made-up memory or live value must bring a new content word, a name or a number, so no list of claim wordings is needed. Everything else goes; if nothing stays, her fixed honest line stands. On a turn where something is held, names and numbers in her reply must be in his words or in what she holds. Cost accepted: on these turns her reply can lose a warm sentence that carries a new content word; her denial and her question back must survive. Bars come from sets written by a subagent that has not seen the patterns, then a fresh blind set. Rejected: a longer opener list (23-a's main class has no opener).
+Why: Blind round 23 on his-life b8472a6e: a denial followed by a made-up memory was replaced 6 of 30 (its own set: 30 of 30),
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
