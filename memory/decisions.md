@@ -3110,3 +3110,15 @@ Tier 1 is today's closed gate with the full D-435/D-436 rule. Tier 2 is a wider 
 Why: Blind round 27 on 11e7f64f: the D-436 rule met its bars by the rule (made-up stays 0 of 30, honest 30 of 30) but the gat
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-439 Gap list from an agent gateway's clients: take single ideas, never the thin-client shape; five workers started
+docs/COMPANION_NEXT.md (lead 06c417fc). Taken: Watch audio lessons (watch-real), spoken stop phrases after the crisis screen and phone-first wake (talk-flow), her own first word from the iPhone alone (speaks-first), see/fix/really delete her memory with a Keep / Forget card (memory-see), iPhone App Intents (ways-in). Wave 2 after answers: needs-you inbox, bigger-brain (pairing hardening + agent server behind approvals), call-her. Skipped: thin client, paid live voice (R-001), approve-everything mode, shell from the wrist, plugin store, openWakeWord's ready models (CC BY-NC-SA 4.0, read at the source). Not verified, hosts unreachable from the session: the gateway's docs site, the Watch client's site, the field report on the engine tap and WebSocket. Sessions: watch-real session_01E2Fzvip45cnxBERTYhQona, talk-flow session_01E2FzvmY4VPtA9GApnZFiom, speaks-first session_01E2FzvnKTyjc2yd1yFYu33z, memory-see session_01E2FzvjnDiT5iHmFhwqyzLV, ways-in session_01E2FzvmDw5K7yWZJGbUd396.
+Why: The person's goal is a companion on the iPhone with no computer needed; the list describes a client for a gateway that n
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-440 his-life tier 2: under the wide gate her reply is cut only by closed positive claim shapes; the keep-list is dropped
+Shapes: (a) a second-person claim frame carrying an ungrounded value (number, time, place, name), without you're / you'd; (b) the reply's first sentence when it is a short bare value or preposition plus value. Anything else is left alone. Prototype bars before building: changed at most 5 of 109 on each of the two sets, sixth set made-up stays at most 3 of 30, guesses at most 2 of 10, held kept whole at least 27 of 30, denies 0; then a third stranger's 109. 6c ordered on 6dc46936: splitter abbreviation list, lone first word counts as a name only before a closed confirm-tag list, number-run break at punctuation; the reviewer's three columns run on 6c. D-435 still holds for a closed gate (tier 1).
+Why: The frozen keep-list changed 3 of 109 natural replies from the first stranger and 64 of 109 from a second (bar 5): gener
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
