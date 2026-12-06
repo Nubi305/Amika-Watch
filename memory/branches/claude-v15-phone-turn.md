@@ -576,4 +576,28 @@ phone-turn wires, only after true-word's head is frozen and the blind round has 
 Rejected: holding every turn to sentence ends (costs ordinary talk its word-by-word feel).
 Why: The lead asked both branches to record the agreed interface; the names are agreed, not yet in code.
 
+**Superseded 2026-12-06:** The lead added the mac_away_with_her case: DeedSignal carries awayLineSaid.; replaced by D-17702
+
+<!-- librarian {"since":"2026-12-06","updated":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-macneed-17700 MacNeed precision case: climate questions ("this time of year", season + weather words) are taken as .tools
+Held-out stop-h1 "What's the weather like in Kyoto this time of year?" is a climate question, not a live lookup, but `MacNeed.of` returns `.tools`, so the route sends it to a paired Mac or says MacAway's line first with no Mac. The lead (2026-12-06): not urgent; fix with a closed list of frames (season / "this time of year" / "in spring" etc. beside weather words = talk) next time MacNeedTalk is touched (D-431: enumerate what it takes). Weather as a live ask stays MacNeed .tools.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-17702 Deed care interface (true-word ↔ phone-turn), with awayLineSaid for the mac_away_with_her path
+Agreed 2026-12-06 between true-word (`claude/v15-true-word`) and phone-turn (`claude/v15-phone-turn`), per the lead's calls.
+
+true-word owns new pure files (`BrainDeedCare.swift` + Python twin with the same keys as a dict):
+- `struct DeedSignal { booked: [DeedBooked]; lookOn: Bool; macPaired: Bool; actedNow: Bool; awayLineSaid: Bool }`, `DeedBooked { kind: .reminder|.timer|.alarm, at: Date? }` (no words). A reminder/alarm/timer claim stands when `booked` holds that kind (and the same hour:minute when she says a time and `at` is set).
+- `DeedCare.wants(_ his:)`, `DeedCare.live(_ his:, context: String, signal:)` (context = her context line).
+- `final class DeedTurn(his:context:signal:)`: `.gate` = wants || live || awayLineSaid; `.check(sentence:) -> (text, fired)`, text "" = dropped. Pure `DeedCare.check(sentence:his:signal:)` too.
+- awayLineSaid (the lead, 2026-12-06): true on route `mac_away_with_her` (`PhoneTurnRoute.path == .macAwayWithHer`; the eval's turn `path`). Her sentences claiming a deed or stating a live value are dropped; deed care adds no can't line (MacAway's fixed line said it); if none of hers is left the fixed line stands alone. Weather stays MacNeed .tools.
+
+phone-turn wires, only after true-word's head is frozen and the blind round has run; B2 (1fa627d, reverted in ed2b481) comes back with it:
+1. Only when `gate`: Lite/FM text deltas held to sentence ends in `PhoneReplyStream`, each sentence checked before `voice()` in `PhoneBrainTurn.run`. Other turns stream word by word.
+2. Her mind: in `BrainTurn.take` before `surface()`; `deed` in `BrainFired`.
+3. Signal: PhoneHands' booked list, Look setting, paired = Mac token stored, route from PhoneTurnRoute. `actedNow` false on every iPhone model turn.
+Rejected: holding every turn to sentence ends.
+
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
