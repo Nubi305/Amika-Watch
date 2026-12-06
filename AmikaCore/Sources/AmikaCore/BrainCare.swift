@@ -184,7 +184,7 @@ public enum BrainRecallCare {
     /// Does he ask her to remember something of his or of theirs?
     public static func asks(_ text: String) -> Bool {
         let t = text.replacingOccurrences(of: "’", with: "'", options: .literal)
-        guard BrainRules.recallHis.found(t) else { return false }
+        guard !BrainRules.recallCount.found(t), BrainRules.recallHis.found(t) else { return false }
         return BrainRules.recallAsks.found(t) || (t.unicodeScalars.contains("?") && BrainRules.recallPoints.found(t))
             || (t.unicodeScalars.contains("?") && (BrainRules.recallParticular.found(t) || BrainRules.recallLife.found(t))
                 && !BrainRules.recallGuess.found(t))

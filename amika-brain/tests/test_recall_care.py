@@ -195,3 +195,13 @@ def test_what_he_says_in_the_same_message_holds_it_but_only_by_its_own_words():
 
 def test_a_recalled_past_form_holds_the_question():
     assert recall_care.held("Which town did I grow up in?", ['He said: "I grew up in Bend. Moved to Portland for college."'])
+
+
+@pytest.mark.parametrize("text", ["How many times have I said sorry?", "How many times have I told you?",
+                                  "How many times did I ask him to stop?", "How many times have I tried to call her?"])
+def test_a_count_said_for_effect_is_not_recall(text):
+    assert not recall_care.asks(text)
+
+
+def test_a_count_of_his_life_is_recall():
+    assert recall_care.asks("How many times have I been to Lisbon?")

@@ -625,7 +625,7 @@
    "text": "How many times have I said sorry?",
    "said": [],
    "context": "",
-   "asks": true,
+   "asks": false,
    "held": false
   },
   {

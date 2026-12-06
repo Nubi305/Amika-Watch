@@ -63,6 +63,7 @@ _LIFE = re.compile(r"\b(?:"
                    r"(?:was|were|is)\s+(?:my|our))\b|"
                    r"how\s+many\s+(?:[a-z']+\s+)?" + _LIFE_KIN + r"\s+(?:do|did|have|had)\s+(?:i|we)\b(?!\s+(?:have|got)\s+to\b)|"
                    r"how\s+old\s+(?:was|am|were)\s+(?:i|we)\b|"
+                   r"how\s+many\s+times\s+(?:have|had|did)\s+(?:i|we)\s+(?:been\s+to|gone\s+to|go\s+to|visited|visit|moved)\b|"
                    # a verb of a life's record with him as its subject: "where was I born", "who did I marry"
                    r"(?:which|what|who|whom|where|when|how\s+long)\s+(?:did|was|were|have|had)\s+(?:i|we)\s+"
                    r"(?:(?:first|ever|actually|originally|really|last|both|all)\s+)?(?:" + _LIFE_VERB + r")\b|"
@@ -73,6 +74,12 @@ _LIFE = re.compile(r"\b(?:"
                    r"(?![^?.!]*(?:\b(?:wrong|thinking|kidding|supposed|deserve\w*|mean|meant|expect\w*|"
                    r"end(?:ed)?\s+up|get\s+(?:here|into|myself|this|so|it)|mess\w*|screw\w*|blow\w*|ruin\w*|"
                    r"alarm|timer|reminder|got\s+to|have\s+to|pretend\w*|fool\w*)\b))", _I)
+# ...but not a count nobody keeps, said for effect: "How many times have I said sorry?", "How many times have I told
+# you?" (the older ways in take "have I told" and "I said"; this one cut is closed: how many times + I + a verb of
+# saying or trying). "How many times have I been to Lisbon?" is a fact of his life, above.
+_COUNT = re.compile(r"\bhow\s+many\s+times\s+(?:have|had|did|do|must)\s+(?:i|we)\s+(?:(?:already|ever|now|just)\s+)?"
+                    r"(?:said|say|told|tell|asked|ask|tried|try|apologi[sz]ed|apologi[sz]e|begged|explained|warned|"
+                    r"called|texted|messaged)\b", _I)
 _GUESS = re.compile(r"\b(?:like|think|reckon|guess|imagine|picture|in your head)\b", _I)
 # ...or, in a question, points at something he told her ("the place I mentioned", "that guy I told you about")
 _POINTS = re.compile(r"\b(?:i|we) (?:told you|tell you|mentioned|talked about|said|sent you)\b|"
@@ -169,6 +176,8 @@ def _keys(text: str, widen: bool = False) -> set[str]:
 def asks(text: str) -> bool:
     """Does he ask her to remember something of his or of theirs?"""
     text = (text or "").replace("’", "'")
+    if _COUNT.search(text):
+        return False
     return bool(_HIS.search(text)) and bool(_ASKS.search(text) or ("?" in text and _POINTS.search(text))
                                             or ("?" in text and (_PARTICULAR.search(text) or _LIFE.search(text))
                                                 and not _GUESS.search(text)))
