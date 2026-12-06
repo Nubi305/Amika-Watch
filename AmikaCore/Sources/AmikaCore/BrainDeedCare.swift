@@ -64,7 +64,7 @@ public enum DeedCare {
     /// deed_care.py `topic`: the live thing his question asks about, or nil.
     public static func topic(_ his: String) -> String? {
         let text = norm(his)
-        guard BrainDeedRules.asked.found(text), !BrainDeedRules.notLive.found(text) else { return nil }
+        guard BrainDeedRules.asked.found(text) else { return nil }
         return BrainDeedRules.topics.first { $0.1.found(text) }?.0
     }
 

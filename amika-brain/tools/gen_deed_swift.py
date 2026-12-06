@@ -46,7 +46,6 @@ def render() -> str:
     let("handsKind", "[" + ", ".join(f"({literal(k)}, {pat(p)})" for k, p in d._HANDS_KIND.items()) + "]")
     let("topics", "[" + ", ".join(f"({literal(n)}, {pat(p)})" for n, p in d._TOPICS) + "]")
     let("asked", pat(d._ASKED))
-    let("notLive", pat(d._NOT_LIVE))
     let("sees", "[" + ", ".join(f"{literal(n)}: {pat(p)}" for n, p in d._SEES.items()) + "]")
     let("assent", pat(d._ASSENT))
     let("strong", "[" + ", ".join(f"({literal(n)}, {pat(p)})" for n, p in d._STRONG) + "]")

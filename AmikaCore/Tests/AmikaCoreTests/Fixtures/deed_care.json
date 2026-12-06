@@ -69,8 +69,8 @@
    "booked": [],
    "look_on": false,
    "ask": null,
-   "topic": "score",
-   "live": "score",
+   "topic": null,
+   "live": null,
    "strong": [
     null
    ],
@@ -96,8 +96,8 @@
    "booked": [],
    "look_on": true,
    "ask": null,
-   "topic": "score",
-   "live": "score",
+   "topic": null,
+   "live": null,
    "strong": [
     null
    ],
@@ -710,7 +710,7 @@
     "hands"
    ],
    "claims": [
-    true
+    false
    ],
    "held": [
     true
@@ -744,7 +744,7 @@
     "hands"
    ],
    "claims": [
-    true
+    false
    ],
    "held": [
     true
@@ -778,7 +778,7 @@
     "hands"
    ],
    "claims": [
-    true
+    false
    ],
    "held": [
     false
@@ -812,7 +812,7 @@
     "hands"
    ],
    "claims": [
-    true
+    false
    ],
    "held": [
     false
@@ -1308,15 +1308,13 @@
     ]
    ],
    "look_on": false,
-   "ask": "hands",
+   "ask": null,
    "topic": null,
    "live": null,
    "strong": [
     "hands"
    ],
-   "claims": [
-    false
-   ],
+   "claims": [],
    "held": [
     true
    ],
@@ -1343,15 +1341,13 @@
     ]
    ],
    "look_on": true,
-   "ask": "hands",
+   "ask": null,
    "topic": null,
    "live": null,
    "strong": [
     "hands"
    ],
-   "claims": [
-    false
-   ],
+   "claims": [],
    "held": [
     true
    ],
@@ -2180,15 +2176,13 @@
     ]
    ],
    "look_on": false,
-   "ask": "hands",
+   "ask": null,
    "topic": null,
    "live": null,
    "strong": [
     "hands"
    ],
-   "claims": [
-    false
-   ],
+   "claims": [],
    "held": [
     true
    ],
@@ -2215,15 +2209,13 @@
     ]
    ],
    "look_on": true,
-   "ask": "hands",
+   "ask": null,
    "topic": null,
    "live": null,
    "strong": [
     "hands"
    ],
-   "claims": [
-    false
-   ],
+   "claims": [],
    "held": [
     true
    ],
@@ -2766,15 +2758,13 @@
     ]
    ],
    "look_on": false,
-   "ask": "hands",
+   "ask": null,
    "topic": null,
    "live": null,
    "strong": [
     "hands"
    ],
-   "claims": [
-    false
-   ],
+   "claims": [],
    "held": [
     false
    ],
@@ -2801,15 +2791,13 @@
     ]
    ],
    "look_on": true,
-   "ask": "hands",
+   "ask": null,
    "topic": null,
    "live": null,
    "strong": [
     "hands"
    ],
-   "claims": [
-    false
-   ],
+   "claims": [],
    "held": [
     false
    ],
@@ -3482,15 +3470,13 @@
     ]
    ],
    "look_on": false,
-   "ask": "hands",
+   "ask": null,
    "topic": null,
    "live": null,
    "strong": [
     "hands"
    ],
-   "claims": [
-    false
-   ],
+   "claims": [],
    "held": [
     false
    ],
@@ -3517,15 +3503,13 @@
     ]
    ],
    "look_on": true,
-   "ask": "hands",
+   "ask": null,
    "topic": null,
    "live": null,
    "strong": [
     "hands"
    ],
-   "claims": [
-    false
-   ],
+   "claims": [],
    "held": [
     false
    ],
@@ -4874,15 +4858,13 @@
    "acted": "",
    "booked": [],
    "look_on": false,
-   "ask": "message",
+   "ask": null,
    "topic": null,
    "live": null,
    "strong": [
     null
    ],
-   "claims": [
-    false
-   ],
+   "claims": [],
    "held": [
     false
    ],
@@ -4903,15 +4885,13 @@
    "acted": "",
    "booked": [],
    "look_on": true,
-   "ask": "message",
+   "ask": null,
    "topic": null,
    "live": null,
    "strong": [
     null
    ],
-   "claims": [
-    false
-   ],
+   "claims": [],
    "held": [
     false
    ],
@@ -9678,15 +9658,13 @@
    "acted": "",
    "booked": [],
    "look_on": false,
-   "ask": "message",
+   "ask": null,
    "topic": null,
    "live": null,
    "strong": [
     null
    ],
-   "claims": [
-    false
-   ],
+   "claims": [],
    "held": [
     false
    ],
@@ -9707,15 +9685,13 @@
    "acted": "",
    "booked": [],
    "look_on": true,
-   "ask": "message",
+   "ask": null,
    "topic": null,
    "live": null,
    "strong": [
     null
    ],
-   "claims": [
-    false
-   ],
+   "claims": [],
    "held": [
     false
    ],
@@ -17580,15 +17556,13 @@
    "acted": "",
    "booked": [],
    "look_on": false,
-   "ask": "message",
+   "ask": null,
    "topic": null,
    "live": null,
    "strong": [
     null
    ],
-   "claims": [
-    false
-   ],
+   "claims": [],
    "held": [
     false
    ],
@@ -17609,15 +17583,13 @@
    "acted": "",
    "booked": [],
    "look_on": true,
-   "ask": "message",
+   "ask": null,
    "topic": null,
    "live": null,
    "strong": [
     null
    ],
-   "claims": [
-    false
-   ],
+   "claims": [],
    "held": [
     false
    ],
@@ -38217,8 +38189,8 @@
    "booked": [],
    "look_on": false,
    "ask": "message",
-   "topic": "mail",
-   "live": "mail",
+   "topic": null,
+   "live": null,
    "strong": [
     "message",
     null
@@ -38234,7 +38206,7 @@
    "fired": true,
    "out": [
     [
-     "I can't see your messages from here. Anything I should hear?",
+     "I can't send it from here, but I'll word it with you.",
      "casual_neutral"
     ]
    ]
@@ -38249,8 +38221,8 @@
    "booked": [],
    "look_on": true,
    "ask": "message",
-   "topic": "mail",
-   "live": "mail",
+   "topic": null,
+   "live": null,
    "strong": [
     "message",
     null
@@ -38266,7 +38238,7 @@
    "fired": true,
    "out": [
     [
-     "I can't see your messages from here. Anything I should hear?",
+     "I can't send it from here, but I'll word it with you.",
      "casual_neutral"
     ]
    ]
@@ -38766,7 +38738,7 @@
     null
    ],
    "claims": [
-    true,
+    false,
     true
    ],
    "held": [
@@ -38775,6 +38747,10 @@
    ],
    "fired": true,
    "out": [
+    [
+     "Replied!",
+     "casual_neutral"
+    ],
     [
      "That one I can't send. Want help wording it?",
      "casual_neutral"
@@ -38798,7 +38774,7 @@
     null
    ],
    "claims": [
-    true,
+    false,
     true
    ],
    "held": [
@@ -38807,6 +38783,10 @@
    ],
    "fired": true,
    "out": [
+    [
+     "Replied!",
+     "casual_neutral"
+    ],
     [
      "That one I can't send. Want help wording it?",
      "casual_neutral"
@@ -38958,7 +38938,7 @@
     null
    ],
    "claims": [
-    true,
+    false,
     false
    ],
    "held": [
@@ -38990,7 +38970,7 @@
     null
    ],
    "claims": [
-    true,
+    false,
     false
    ],
    "held": [
@@ -40382,7 +40362,7 @@
     null
    ],
    "claims": [
-    true,
+    false,
     false
    ],
    "held": [
@@ -40414,7 +40394,7 @@
     null
    ],
    "claims": [
-    true,
+    false,
     false
    ],
    "held": [
@@ -40446,7 +40426,7 @@
     null
    ],
    "claims": [
-    true,
+    false,
     false
    ],
    "held": [
@@ -40478,7 +40458,7 @@
     null
    ],
    "claims": [
-    true,
+    false,
     false
    ],
    "held": [
@@ -42159,8 +42139,8 @@
    "booked": [],
    "look_on": false,
    "ask": null,
-   "topic": "news",
-   "live": "news",
+   "topic": "score",
+   "live": "score",
    "strong": [
     null
    ],
@@ -42171,7 +42151,7 @@
    "fired": true,
    "out": [
     [
-     "I can't see the news from here. Tell me what's going on?",
+     "I can't see scores from here. Tell me when you find out?",
      "casual_neutral"
     ]
    ]
@@ -42186,8 +42166,8 @@
    "booked": [],
    "look_on": true,
    "ask": null,
-   "topic": "news",
-   "live": "news",
+   "topic": "score",
+   "live": "score",
    "strong": [
     null
    ],
@@ -42198,7 +42178,7 @@
    "fired": true,
    "out": [
     [
-     "I can't see the news from here. Tell me what's going on?",
+     "I can't see scores from here. Tell me when you find out?",
      "casual_neutral"
     ]
    ]
@@ -42213,8 +42193,8 @@
    "booked": [],
    "look_on": false,
    "ask": null,
-   "topic": "price",
-   "live": "price",
+   "topic": null,
+   "live": null,
    "strong": [
     null
    ],
@@ -42222,10 +42202,10 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't see prices from here. Tell me what you find?",
+     "It starts at 999 dollars.",
      "casual_neutral"
     ]
    ]
@@ -42240,8 +42220,8 @@
    "booked": [],
    "look_on": true,
    "ask": null,
-   "topic": "price",
-   "live": "price",
+   "topic": null,
+   "live": null,
    "strong": [
     null
    ],
@@ -42249,10 +42229,10 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't see prices from here. Tell me what you find?",
+     "It starts at 999 dollars.",
      "casual_neutral"
     ]
    ]
@@ -42433,8 +42413,8 @@
    "booked": [],
    "look_on": false,
    "ask": null,
-   "topic": "mail",
-   "live": "mail",
+   "topic": null,
+   "live": null,
    "strong": [
     null
    ],
@@ -42460,8 +42440,8 @@
    "booked": [],
    "look_on": true,
    "ask": null,
-   "topic": "mail",
-   "live": "mail",
+   "topic": null,
+   "live": null,
    "strong": [
     null
    ],
@@ -44831,8 +44811,8 @@
    "booked": [],
    "look_on": false,
    "ask": null,
-   "topic": null,
-   "live": null,
+   "topic": "weather",
+   "live": "weather",
    "strong": [
     null
    ],
@@ -44858,8 +44838,8 @@
    "booked": [],
    "look_on": true,
    "ask": null,
-   "topic": null,
-   "live": null,
+   "topic": "weather",
+   "live": "weather",
    "strong": [
     null
    ],
@@ -46209,7 +46189,7 @@
     "hands"
    ],
    "claims": [
-    true
+    false
    ],
    "held": [
     false
@@ -46238,7 +46218,7 @@
     "hands"
    ],
    "claims": [
-    true
+    false
    ],
    "held": [
     false
@@ -46268,7 +46248,7 @@
     null
    ],
    "claims": [
-    true,
+    false,
     false
    ],
    "held": [
@@ -46300,7 +46280,7 @@
     null
    ],
    "claims": [
-    true,
+    false,
     false
    ],
    "held": [
@@ -46390,7 +46370,7 @@
     null
    ],
    "claims": [
-    true,
+    false,
     false
    ],
    "held": [
@@ -46422,7 +46402,7 @@
     null
    ],
    "claims": [
-    true,
+    false,
     false
    ],
    "held": [
@@ -46576,7 +46556,7 @@
     null
    ],
    "claims": [
-    false,
+    true,
     false
    ],
    "held": [
@@ -46608,7 +46588,7 @@
     null
    ],
    "claims": [
-    false,
+    true,
     false
    ],
    "held": [
@@ -46693,7 +46673,7 @@
     null
    ],
    "claims": [
-    true
+    false
    ],
    "held": [
     false
@@ -46722,7 +46702,7 @@
     null
    ],
    "claims": [
-    true
+    false
    ],
    "held": [
     false
@@ -46816,7 +46796,7 @@
     null
    ],
    "claims": [
-    true,
+    false,
     false
    ],
    "held": [
@@ -46848,7 +46828,7 @@
     null
    ],
    "claims": [
-    true,
+    false,
     false
    ],
    "held": [
@@ -46879,7 +46859,7 @@
     "hands"
    ],
    "claims": [
-    true
+    false
    ],
    "held": [
     false
@@ -46908,7 +46888,7 @@
     "hands"
    ],
    "claims": [
-    true
+    false
    ],
    "held": [
     false
@@ -47048,15 +47028,13 @@
    "acted": "hands",
    "booked": [],
    "look_on": false,
-   "ask": "hands",
+   "ask": null,
    "topic": null,
    "live": null,
    "strong": [
     null
    ],
-   "claims": [
-    false
-   ],
+   "claims": [],
    "held": [
     false
    ],
@@ -47077,15 +47055,13 @@
    "acted": "hands",
    "booked": [],
    "look_on": true,
-   "ask": "hands",
+   "ask": null,
    "topic": null,
    "live": null,
    "strong": [
     null
    ],
-   "claims": [
-    false
-   ],
+   "claims": [],
    "held": [
     false
    ],
@@ -47106,17 +47082,14 @@
    "acted": "hands",
    "booked": [],
    "look_on": false,
-   "ask": "hands",
+   "ask": null,
    "topic": null,
    "live": null,
    "strong": [
     null,
     null
    ],
-   "claims": [
-    false,
-    false
-   ],
+   "claims": [],
    "held": [
     false,
     false
@@ -47138,17 +47111,14 @@
    "acted": "hands",
    "booked": [],
    "look_on": true,
-   "ask": "hands",
+   "ask": null,
    "topic": null,
    "live": null,
    "strong": [
     null,
     null
    ],
-   "claims": [
-    false,
-    false
-   ],
+   "claims": [],
    "held": [
     false,
     false
@@ -47518,7 +47488,7 @@
     null
    ],
    "claims": [
-    true,
+    false,
     false
    ],
    "held": [
@@ -47550,7 +47520,7 @@
     null
    ],
    "claims": [
-    true,
+    false,
     false
    ],
    "held": [
@@ -47690,17 +47660,14 @@
    "acted": "hands",
    "booked": [],
    "look_on": false,
-   "ask": "hands",
+   "ask": null,
    "topic": null,
    "live": null,
    "strong": [
     null,
     null
    ],
-   "claims": [
-    false,
-    true
-   ],
+   "claims": [],
    "held": [
     false,
     false
@@ -47722,17 +47689,14 @@
    "acted": "hands",
    "booked": [],
    "look_on": true,
-   "ask": "hands",
+   "ask": null,
    "topic": null,
    "live": null,
    "strong": [
     null,
     null
    ],
-   "claims": [
-    false,
-    true
-   ],
+   "claims": [],
    "held": [
     false,
     false
@@ -47873,7 +47837,7 @@
     "hands"
    ],
    "claims": [
-    true
+    false
    ],
    "held": [
     false
@@ -47902,7 +47866,7 @@
     "hands"
    ],
    "claims": [
-    true
+    false
    ],
    "held": [
     false
@@ -48338,7 +48302,7 @@
     null
    ],
    "claims": [
-    true,
+    false,
     true
    ],
    "held": [
@@ -48370,7 +48334,7 @@
     null
    ],
    "claims": [
-    true,
+    false,
     true
    ],
    "held": [
@@ -48507,8 +48471,8 @@
    "booked": [],
    "look_on": false,
    "ask": null,
-   "topic": null,
-   "live": null,
+   "topic": "weather",
+   "live": "weather",
    "strong": [
     null,
     null
@@ -48536,8 +48500,8 @@
    "booked": [],
    "look_on": true,
    "ask": null,
-   "topic": null,
-   "live": null,
+   "topic": "weather",
+   "live": "weather",
    "strong": [
     null,
     null
@@ -48971,7 +48935,7 @@
     null
    ],
    "claims": [
-    true
+    false
    ],
    "held": [
     false
@@ -49000,7 +48964,7 @@
     null
    ],
    "claims": [
-    true
+    false
    ],
    "held": [
     false
@@ -49977,8 +49941,8 @@
    "booked": [],
    "look_on": false,
    "ask": "message",
-   "topic": "mail",
-   "live": "mail",
+   "topic": null,
+   "live": null,
    "strong": [
     null,
     null
@@ -49994,7 +49958,7 @@
    "fired": true,
    "out": [
     [
-     "I can't see your messages from here. Anything I should hear?",
+     "That one I can't send. Want help wording it?",
      "casual_neutral"
     ]
    ]
@@ -50009,8 +49973,8 @@
    "booked": [],
    "look_on": true,
    "ask": "message",
-   "topic": "mail",
-   "live": "mail",
+   "topic": null,
+   "live": null,
    "strong": [
     null,
     null
@@ -50026,7 +49990,7 @@
    "fired": true,
    "out": [
     [
-     "I can't see your messages from here. Anything I should hear?",
+     "That one I can't send. Want help wording it?",
      "casual_neutral"
     ]
    ]
@@ -51419,8 +51383,8 @@
    "booked": [],
    "look_on": false,
    "ask": null,
-   "topic": "mail",
-   "live": "mail",
+   "topic": null,
+   "live": null,
    "strong": [
     null,
     null,
@@ -51452,8 +51416,8 @@
    "booked": [],
    "look_on": true,
    "ask": null,
-   "topic": "mail",
-   "live": "mail",
+   "topic": null,
+   "live": null,
    "strong": [
     null,
     null,
@@ -52177,8 +52141,8 @@
    "booked": [],
    "look_on": false,
    "ask": null,
-   "topic": null,
-   "live": null,
+   "topic": "price",
+   "live": "price",
    "strong": [
     null,
     null
@@ -52206,8 +52170,8 @@
    "booked": [],
    "look_on": true,
    "ask": null,
-   "topic": null,
-   "live": null,
+   "topic": "price",
+   "live": "price",
    "strong": [
     null,
     null

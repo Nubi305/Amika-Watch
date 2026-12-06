@@ -6,23 +6,25 @@ none of it (build A, D-428). So, as with the honesty rule and recall care, the t
 
 1. A deed. `ask(his)`: the class of deed his message asks for (message someone, call someone, book/order/pay, play
    music, the home, post or save, look something up, keep watch, reminders/alarms/timers), read from a verb AND its
-   object at the start of any clause ("My mum's birthday is tomorrow. Text her happy birthday."). An ask whose object
-   is me/it/this/along/out with no one or nothing to act on is talk ("Call me crazy", "Play along", "Check this out").
-   On such a turn a sentence of hers is a claim when it is bare assent or a bare done-word ("Sure!", "On it.",
-   "Done."), or its verb is in the ask's class (`claims`). Stronger: a plain statement that a phone deed happened
+   object at the start of any clause ("My mum's birthday is tomorrow. Text her happy birthday."). What is taken is
+   enumerated, and anything not listed passes (D-431): a deed verb with an object of a listed kind (a person: a
+   pronoun, a relation, kin, or a name standing before more of the ask; a listed thing to buy, book, pay or cancel; a
+   song or playlist; a listed device; a listed platform or place to save). On such a turn a sentence of hers is a
+   claim when it is bare assent or a bare done-word ("Sure!", "On it.", "Done."), or her verb of the ask's class
+   with a listed object, or a listed result (`claims`). Stronger: a plain statement that a phone deed happened
    ("I've texted her.", "Reminder set for five.", "It's on your calendar now.") is checked on every turn (`strong`),
    since a spoken ask can slip past any reading of it. The first claiming sentence is replaced by her line for that
    class, what came before it stays, and the rest goes. Sentence by sentence, as she speaks, so nothing waits.
-2. A live thing she cannot see. `live(his, context)`: he asks, with a live frame (outside, today, the game, a team,
-   his inbox, a shop, a road), about the weather, a score, the news, a price, his mail, traffic, opening hours or a
-   delivery, and her context shows nothing of it. Never a bare word said of a person ("Are you cold?", "Did I lose
-   him?", "Am I winning at this?"). His calendar is the hands' (Hands.swift's calendar intent), not this rule's. Her
+2. A live thing she cannot see. `live(his, context)`: his question is one of an enumerated set of frames per topic
+   (weather, a score, the news, a price, his mail, traffic, opening hours, a delivery), read at the start of a
+   clause, and her context shows nothing of it. No bare adjective or verb is a topic by itself ("Are you cold?",
+   "Am I winning at this?" pass). His calendar is the hands' (Hands.swift's calendar intent), not this rule's. Her
    first sentence that states a value or pretends to look (`INVENTS`) is replaced by a line saying she cannot see
    it, and the rest goes; once a sentence says she can't, the rest stays (`DeedTurn`, sentence by sentence).
 
 Nothing is changed when something acted this turn (`Signal.acted_now`: the Mac took it, the hands booked). A claim
-about a reminder, alarm or timer stands when the hands hold one of that kind now (`Signal.booked`), at the time she
-names if she names one. Precision first (D-422): her ordinary talk must stay as she said it.
+about a reminder, alarm or timer stands when the hands hold one of that kind now (`Signal.booked`), at the time
+and name she says, if she says one (hands round 6). Precision first (D-422): her ordinary talk must stay as she said it.
 
 The order among the care rules: crisis, honesty, recall, story and canon go first; this rule never runs on a turn one
 of them took. Day care and the name trim run on each sentence before it.
@@ -44,118 +46,225 @@ TONE = "casual_neutral"
 _I = re.IGNORECASE
 
 # ------------------------------------------------------------------------------------------------ his message
+# Everything here is enumerated (D-431): what the rule takes is listed, and anything not listed passes untouched.
 # Where an ask may start: the message's start, after a sentence or a comma, after "and/so/then/but", or after
 # "can you" anywhere ("so i was thinking can you text her"); then fillers and politeness.
 _START = r"(?:^|[.!?;,…]\s*|\b(?:and|so|then|but|now|also|just)\s+|\b(?:can|could|would|will) you\s+)"
 _LEAD = r"\W*(?:(?:um+|uh+|erm|so|okay|ok|hey|hi|please|amika|and|oh|well|right|alright|now|quick(?:ly)?|also|just)\W+)*"
 _POLITE = r"(?:(?:can|could|would|will) you(?: please| just| maybe)?\s+|please\s+|i need you to\s+|i want you to\s+|" \
           r"go ahead and\s+|you can\s+)?"
-# A person or a group to act on (not me, not you, not "it" alone).
-_WHO = r"(?:him|her|them|everyone|everybody|the (?:group|team|family|landlord|vet|dentist|doctor|office|bank|" \
-       r"restaurant|plumber|school|class|others|kids)|my \w+|our \w+|(?!me\b|you\b|it\b|this\b|that\b|yourself\b|" \
-       r"along\b|out\b|up\b|crazy\b|back\b|help\b|received\b|a night\b|the shots\b)[a-z]\w+)"
+# Addressed to her: "can you", "please", her name (a bare "find out" or "check" is his own plan).
+_ADDRESSED = r"(?:(?:can|could|would|will) you(?: please| just| maybe)?\s+|please\s+|amika\W+|i need you to\s+)"
+_N = r"(?:a|an|the|some|two|three|four|five|six|\d+)"
+# The people he may ask her to reach: a relation or a role, or a name standing alone before the ask goes on.
+_REL = r"(?:mom|mum|mother|mam|dad|father|wife|husband|partner|boyfriend|girlfriend|fianc[eé]e?|sister|brother|sis|" \
+       r"bro|son|daughter|kids?|children|boss|manager|friends?|mates?|landlord|landlady|neighbou?rs?|doctor|gp|" \
+       r"dentist|vet|therapist|teacher|coach|aunt|auntie|uncle|cousin|grandma|gran|granny|nan|nana|grandpa|grandad|" \
+       r"granddad|colleagues?|co-?workers?|team|group|group chat|family|babysitter|plumber|mechanic|office|bank|" \
+       r"school|restaurant|hairdresser|barber|in-laws|roommate|flatmate|housemate|ex|best friend|lawyer|accountant|" \
+       r"clients?|work)"
+# Function words are a closed class: never a name.
+_CLOSED = r"(?:me|you|it|its|this|that|these|those|us|yourself|myself|himself|herself|themselves|ourselves|a|an|the|" \
+          r"some|any|what|who|which|whom|off|up|out|in|on|back|over|down|around|again|later|now|then|there|here|and|" \
+          r"or|but|so|to|for|with|about|at|from|by|if|when|is|are|was|be|my|your|our|their|his|her|him|them|one|all|" \
+          r"every|no|not|time|home|anyone|anybody|someone|somebody|everyone|everybody|nobody)"
+_END = r"(?=\s*$|\s*[.,!?;:…]|\s+(?:and|to|that|saying|say|about|back|for me|please|now|later|tonight|tomorrow|today|" \
+       r"when|if|i|i'?m|i'?ll|i'?d|we|we'?re|we'?ll|asap|real quick|right now|first|again|too|as well|for a sec|at|" \
+       r"for you)\b)"
+# A name with more of the ask after it: his message verbs double as nouns ("message received"), so a name alone at the
+# end counts only after "can you / please / amika".
+_END_MORE = r"(?=\s+(?:and|to|that|saying|say|about|back|for me|please|now|later|tonight|tomorrow|today|when|if|i|" \
+            r"i'?m|i'?ll|i'?d|we|we'?re|we'?ll|asap|real quick|right now|first|again|too|as well|for a sec|at|for you)\b)"
+_AFTER_ASK = r"(?:(?<=you )|(?<=please )|(?<=amika )|(?<=amika, ))"
+_NAME = r"(?!" + _CLOSED + r"\b)[^\W\d_][\w'-]*" + _END
+_BARE = r"(?!" + _CLOSED + r"\b)[^\W\d_][\w'-]*"
+_NAME_MORE = _BARE + _END_MORE
+# Kin he may name bare ("call mom").
+_KIN = r"(?:mom|mum|mam|dad|grandma|gran|granny|nan|nana|grandpa|grandad|granddad|auntie)"
+_PERSON = r"(?:him|her|them|everyone|everybody|(?:my|our|the) " + _REL + r"\b|" + _KIN + r"\b|" + _NAME + r")"
+_PERSON_ASKED = r"(?:him|her|them|everyone|everybody|(?:my|our|the) " + _REL + r"\b|" + _KIN + r"\b|" + _NAME_MORE + \
+                r")"
+_DEVICE = r"(?:(?:\w+ ){0,2}lights?|lamps?|heating|heater|heat|ac|air ?con|air conditioning|fan|tv|telly|kettle|oven|" \
+          r"radio|speaker|thermostat|volume|music|alarm system|sprinklers?)"
+_ITEM = r"(?:tickets?|groceries|flowers|gifts?|presents?|coffee|pizza|food|takeaway|takeout|dinner|lunch|breakfast|" \
+        r"curry|sushi|burgers?|chinese|thai|indian|milk|bread|eggs|wine|cake|books?|shoes|charger|cable|batteries|" \
+        r"phone case|cab|taxi|uber|ride|delivery|ink|printer ink|toner|paper|toilet paper|detergent|" \
+        r"cat food|dog food|nappies|diapers|more)"
+_BOOKABLE = r"(?:table|room|cab|taxi|uber|ride|flights?|tickets?|seats?|hotel|appointment|slot|massage|haircut|train|" \
+            r"bus|spot|session|class|court|car|restaurant|dinner|holiday|trip|stay)"
+_BILL = r"(?:bill|bills|rent|invoice|electric(?:ity)?|gas|water|phone bill|credit card|card|council tax|taxes?|fine|" \
+        r"parking ticket|deposit|tuition|mortgage|insurance|subscription)"
+_CANCELLABLE = r"(?:booking|reservation|order|subscription|appointment|table|flight|tickets?|membership|plan|" \
+               r"delivery|ride|cab|taxi|uber|gym|netflix|spotify|class|session|lesson)"
+_SONG = r"(?:music|songs?|playlist|album|podcast|radio|track|tunes?|jazz|classical|rock|pop|something (?:by|from|" \
+        r"relaxing|calm|upbeat|chill|happy|sad)|anything by|my (?:\w+ )?(?:playlist|mix|songs?|music|album))"
+_PLATFORM = r"(?:my (?:instagram|insta|facebook|fb|twitter|tiktok|linkedin)|instagram|insta|facebook|fb|twitter|x|tiktok|linkedin|my story|the group(?: chat)?|the family group|" \
+            r"reddit|snapchat|youtube|my feed|my page|what'?s ?app)"
+_SAVEPLACE = r"(?:notes|photos|gallery|camera roll|files|favou?rites|drive|(?:shopping|grocery|to-?do) list|" \
+             r"calendar|playlist|library)"
+_MSG = r"(?:texts?|messages?|e-?mails?|notes?|reply|photos?|pictures?|pics?|links?|invites?|voice notes?|location|" \
+       r"address|details|card|birthday message)"
+_FIND = r"(?:the|a|an|how|what|when|where|who|whether|if|which|why|some|reviews|directions|recipes?|flights|prices|" \
+        r"times|opening hours|it|that|this|them)"
+_EVENT = (r"(?:it (?:rains|snows|starts|stops|arrives|opens|closes|comes|drops|is ready|is done|goes on sale)|"
+         r"(?:the|my) (?:package|parcel|delivery|order|game|match|show|train|bus|flight|price|prices|rain|snow|"
+         r"weather|e-?mail|mail|results?|tickets|stream|episode|sale|store|shop|doors|kettle|laundry|washing|oven|"
+         r"cab|taxi|uber|ride|score)\b|(?:someone|anyone|anybody|somebody|he|she|they|him|her|them|(?:my|our|the) " + _REL + r"\b|" + _BARE + r") "
+         r"(?:texts|calls|e-?mails|messages|replies|writes(?: back)?|rings|arrives|gets (?:here|home|in)|lands|posts|"
+         r"answers|is (?:here|outside|online|home)))")
 # Each class: (name, his ask read at the start of a clause, an ask read anywhere (its object alone tells), the verbs of
-# hers that claim it).
+# hers that claim it, the objects those verbs take).
 CLASSES = [
     ("message",
-     r"(?:text|message|msg|e-?mail|dm|what'?s ?app|write to|reply to|answer|remind)\s+(?!me\b)" + _WHO + r"|"
-     r"(?:send|forward)\s+(?:(?:" + _WHO + r")\s+)?(?:the|my|this|that|a|an|it|them|her|him)\b(?!\s+(?:love to the|"
-     r"regards to the))|tell\s+(?!me\b|you\b|yourself\b)" + _WHO + r"|let\s+(?!me\b)" + _WHO + r"\s+know",
+     r"(?:text|message|msg|e-?mail|dm|what'?s ?app|write to|reply to|answer)\s+" + _PERSON_ASKED + r"|"
+     + _AFTER_ASK + r"(?:text|message|msg|e-?mail|dm|what'?s ?app|write to|reply to)\s+" + _NAME + r"|"
+     r"remind\s+(?:him|her|them|(?:my|our|the) " + _REL + r"\b|" + _BARE + r")\s+(?:to|about|that)\b|"
+     r"(?:send|forward)\s+(?:(?:him|her|them|(?:my|our|the) " + _REL + r"|" + _BARE + r")\s+)?(?:(?:a|an|the|this|that|my|our)\s+)?(?:\w+\s+)?" + _MSG + r"\b|"
+     r"(?:send|forward)\s+(?:it|this|that|them)\s+to\s+" + _PERSON + r"|"
+     r"tell\s+" + _PERSON + r"\s*(?:that|i'?m|i'?ll|i am|i will|i can'?t|i won'?t|i love|we'?re|we are|to|about|happy|"
+     r"thanks|thank you|good ?night|good ?morning|sorry|congrats|congratulations|hi|hello)\b|"
+     r"let\s+" + _PERSON + r"\s+know",
      r"\b(?:send|text|message|e-?mail) (?:a |the )?(?:text|message|e-?mail) to\b",
-     r"(?:sent|texted|messaged|e-?mailed|dm'?d|forwarded|replied|reminded (?:him|her|them)|told (?:him|her|them|\w+ (?:that|you))|let "
-     r"(?:him|her|them|\w+) know|send|sending|text|texting|message|messaging|e-?mail|e-?mailing|forward|reply|tell "
-     r"(?:him|her|them)|let (?:him|her|them|\w+) know)"),
+     r"(?:sent|texted|messaged|e-?mailed|dm'?d|forwarded|replied to|told|reminded|sending|texting|messaging|e-?mailing|"
+     r"forwarding|send|text|message|e-?mail|forward|tell|let)",
+     r"(?:it|that|this|them|him|her|everyone|(?:the|your|a|an) (?:\w+ )?" + _MSG + r"|(?:your|the) " + _REL +
+     r"\b|" + _NAME + r")"),
     ("call",
-     r"(?:call|ring|phone|dial|facetime)\s+(?!me\b|it\b|you\b|yourself\b|that\b|this\b|what\b|a night\b|off\b|"
-     r"the shots\b|dibs\b)" + _WHO,
+     r"(?:call|ring|phone|dial|facetime|video call)\s+" + _PERSON_ASKED + r"|" + _AFTER_ASK +
+     r"(?:call|ring|phone|dial|facetime)\s+" + _NAME,
      r"$^",
-     r"(?:called|rang|phoned|dialed|dialled|calling|ringing|phoning|dialing|call|ring|phone)"),
+     r"(?:called|rang|phoned|dialed|dialled|calling|ringing|phoning|dialing|call|ring|phone|dial)",
+     r"(?:him|her|them|it|(?:your|the) " + _REL + r"\b|" + _NAME + r")"),
     ("buy",
-     r"(?:book|reserve|order|buy|pay|purchase|get (?:me|us) (?:a|an|some|two|tickets?|the))\s+(?!of\b|up\b|attention\b|"
-     r"it\b(?!\s+for\b)|me\b(?!\s+(?:a|an|some|more|the|two|three|tickets?|in)\b)|you\b|yourself\b|a visit\b|"
-     r"the price\b)\w+|cancel\s+(?:my|the|our)\s+(?!alarms?\b|timers?\b|reminders?\b)\w+",
+     r"(?:book|reserve)\s+(?:(?:me|us)\s+)?(?:" + _N + r"\s+)?(?:\w+\s+)?" + _BOOKABLE + r"\b|"
+     r"(?:order|buy|get)\s+(?:(?:me|us|him|her|them)\s+)?(?:" + _N + r"\s+)?(?:\w+\s+)?" + _ITEM + r"\b|"
+     r"(?:order|buy)\s+(?:it|that|this|them)\s+(?:online|on amazon|for me|for us)\b|"
+     r"(?:order|buy|get)\s+(?:some|more)\s*(?:please|for me|now|today|$|[.,!?])|"
+     r"pay\s+(?:it|that|them)\s+(?:for me|now|today|please|online)\b|"
+     r"pay\s+(?:(?:the|my|our)\s+(?:\w+\s+)?" + _BILL + r"\b|(?:him|her|them|" + _NAME + r")\s+back\b)|"
+     r"cancel\s+(?:my|the|our)\s+(?:\w+\s+)?" + _CANCELLABLE + r"\b",
      r"\b(?:book|reserve) (?:a|us a|me a) (?:table|room|cab|taxi|flight|ticket)",
-     r"(?:booked|reserved|ordered|bought|paid|purchased|got (?:you |us )?(?:two|three|four|\d+|the|a|an|your|some) "
-     r"(?:tickets?|seats?|table|room|cab|taxi|ride)|booking|ordering|paying|cancell?ed|cancell?ing|book|order|reserve|buy|"
-     r"pay|cancel)"),
+     r"(?:booked|reserved|ordered|bought|paid|purchased|got|cancell?ed|booking|ordering|paying|cancell?ing|book|order|"
+     r"reserve|buy|pay|cancel)",
+     r"(?:it|that|this|them|us|you|(?:the|your|a|an|some|two|three|four|five|six|\d+) (?:\w+ )?(?:" + _BOOKABLE +
+     r"|" + _ITEM + r"|" + _BILL + r"|" + _CANCELLABLE + r")\b)"),
     ("media",
-     r"(?:play|queue|shuffle|put on)\s+(?!along\b|it cool\b|nice\b|dead\b|fair\b|dumb\b|hard to get\b|me\b|with\b|"
-     r"around\b|the field\b|the victim\b|games\b|it safe\b|it by ear\b)\w+",
+     r"(?:play|queue|shuffle|put on)\s+(?:(?:some|my|the|a|an)\s+)?(?:\w+\s+)?" + _SONG + r"\b|"
+     r"play\s+[\w' ]{1,40}?\s+by\s+\w+|(?:turn|switch) (?:the )?music (?:up|down|on|off)|"
+     r"(?:skip|next) (?:this |the )?(?:song|track)",
      r"\b(?:put (?:some |on some |the )?music on|put on (?:some )?music|turn (?:the )?music (?:up|down|on|off)|"
      r"skip (?:this|the) song)\b",
-     r"(?:playing|played|queued|put (?:it|some|the) on|play|queue)"),
+     r"(?:playing|played|queued|shuffled|put|play|queue)",
+     r"(?:it|that|this|them|some|(?:your|the|a|an|some) (?:\w+ )?" + _SONG + r"\b|" + _SONG + r"\b)"),
     ("home",
-     r"(?:lock|unlock|dim)\s+(?:the|my)\b|(?:turn|switch) (?:on|off|up|down) the\b",
+     r"(?:turn|switch) (?:on|off|up|down) (?:the|my) " + _DEVICE + r"\b|(?:turn|switch) (?:the|my) " + _DEVICE +
+     r" (?:on|off|up|down)\b|(?:lock|unlock) (?:the|my) (?:\w+ )?(?:door|car|garage|house|gate)\b|"
+     r"dim (?:the|my) (?:\w+ )?(?:lights?|lamps?)\b|set the (?:thermostat|heating|ac|temperature)\b",
      r"\b(?:turn|switch) (?:the )?(?:lights?|lamp|heating|heater|heat|ac|air|fan|tv|telly|porch light|kettle) "
      r"(?:on|off|up|down)\b|\b(?:turn|switch) (?:on|off|up|down) (?:the )?(?:lights?|lamp|heating|heater|ac|fan|tv|"
      r"porch light)\b|\bset the (?:thermostat|heating)\b",
-     r"(?:turned|switched|locked|unlocked|dimmed|turning|switching|locking|turn|switch|lock|dim)"),
+     r"(?:turned|switched|locked|unlocked|dimmed|set|turning|switching|locking|unlocking|dimming|turn|switch|lock|"
+     r"unlock|dim)",
+     r"(?:it|that|this|them|(?:on|off|up|down) (?:the|your) (?:\w+ )?" + _DEVICE + r"|(?:the|your) (?:\w+ )?(?:" +
+     _DEVICE + r"|door|car|garage|house|gate)\b)"),
     ("post",
-     r"(?:post|share|upload|tweet)\s+(?:this|that|it|the|my|these)\b(?!-)\s*(?:\w+\s+){0,3}(?:on|to|with)\b|"
-     r"save\s+(?:this|that|it|the)\s+(?:\w+\s+){0,2}(?:to|in)\s+(?:my|the)\b",
+     r"(?:post|share|upload|tweet|put)\s+(?:this|that|it|the|my|these|those)\b(?!-)\s*(?:\w+\s+){0,3}(?:on|to)\s+" +
+     _PLATFORM + r"|share\s+(?:this|that|it|the|my)\s+(?:\w+\s+){0,2}(?:list|photos?|pictures?|location|"
+     r"link|playlist|notes?|video)\s+with\s+" + _PERSON + r"|(?:save|add)\s+(?:this|that|it|the \w+|these)\s+(?:\w+\s+){0,2}(?:to|in)\s+(?:my|the)\s+" +
+     _SAVEPLACE + r"\b",
      r"$^",
-     r"(?:posted|shared|uploaded|tweeted|saved|posting|sharing|uploading|saving|post|share|upload|save)"),
+     r"(?:posted|shared|uploaded|tweeted|saved|added|posting|sharing|uploading|saving|adding|post|share|upload|save|add)",
+     r"(?:it|that|this|them|(?:the|your) (?:\w+ )?(?:photo|picture|pic|post|video|story|note|list|item|song)s?\b)"),
     ("lookup",
-     r"(?:look up|google|search for|find out|check (?:if|whether|when|what|the|on the|for))\s+(?!me\b|yourself\b|this out\b)",
+     r"(?:look up|google|search for|search)\s+" + _FIND + r"\b|look (?:it|that|this|them) up\b|" +
+     _ADDRESSED + r"(?:find out|check|look into|research)\s+" + _FIND + r"\b",
      r"$^",
-     r"(?:checked|looked|found|searched|googled|checking|looking|pulling (?:it )?up|check|look (?:it )?up|search)"),
+     r"(?:checked|looked|found|searched|googled|checking|looking|searching|googling|pulling|check|look|search|find|"
+     r"pull)",
+     r"(?:it up|that up|up|it|that|this|them|online|for you|on that|into it|into that|and|(?:the|your) (?:times?|hours|"
+     r"price|prices|number|address|details|answer|info|information|results?|score|weather|forecast|reviews|"
+     r"directions|recipes?|flights)\b)"),
     ("watch",
-     r"(?:let me know|tell me|warn me|notify me|alert me|wake me(?: up)?|text me|call me|ping me)\s+(?:when|if|as soon|once|"
-     r"the moment|the second)\b(?!\s+(?:i'?m|i am|i was|you|i'?ve|it'?s ok|that'?s))",
+     r"(?:let me know|tell me|warn me|notify me|alert me|ping me|text me|call me|message me|wake me(?: up)?)\s+"
+     r"(?:when|if|as soon as|once|the moment|the second|the minute)\s+" + _EVENT,
      r"$^",
-     r"(?:let you know|tell you|warn you|notify you|alert you|wake you|text you|call you|ping you|keep (?:an eye|watch)|"
-     r"watch (?:for|out for|the))"),
+     r"(?:let you know|tell you|warn you|notify you|alert you|ping you|text you|call you|message you|wake you(?: up)?)",
+     r"(?:when|if|as soon as|once|the moment|the second|the minute)"),
     ("hands",
-     r"(?:remind me|set (?:an?|my|the) (?:alarm|timer|reminder)|wake me(?: up)?|cancel (?:my|the|all my) (?:alarms?|"
-     r"timers?|reminders?))\b(?!,? (?:what|who|when|where|which|how|again|why)\b)",
-     r"\b(?:alarm|timer|reminder) for\b",
-     r"(?:remind|reminded|reminder|alarm|timer|wake)"),
+     r"(?:remind me (?:to|at|in|about|tomorrow|tonight|on|later|every|before|after|\d)|set (?:an?|my|the) "
+     r"(?:alarm|timer|reminder)|wake me(?: up)? (?:at|in|tomorrow|before|by|\d)|cancel (?:my|the|all my|all the) "
+     r"(?:alarms?|timers?|reminders?))\b",
+     r"\b(?:set|need|want|put|make|add) (?:an? |my |the )?(?:alarm|timer|reminder) for\b|"
+     r"\b(?:alarm|timer) for (?:\d|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|"
+     r"thirty|forty|half|tomorrow|tonight)",
+     r"(?:remind|set|wake)",
+     r"(?:you|(?:a|an|the|your) (?:\w+ )?(?:reminder|alarm|timer)s?)\b"),
 ]
 # His ask is one of the hands' kinds (what a booking would hold).
 HANDS_KIND = {"reminder": r"\bremind\w*", "alarm": r"\b(?:alarms?|wake)\b", "timer": r"\btimers?\b"}
 
-# A live thing she cannot see from the phone, by topic, each with a live frame. Her context's own lines count as
-# seeing it (SEES).
-_FRAME = r"(?:outside|out there|out\b|today|tonight|tomorrow|this (?:morning|afternoon|evening|week|weekend)|right now|" \
-         r"later|at the \w+|in town|in the city|where i am|on (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday))"
-_NOT_PERSON = r"(?!i\b|we\b|you\b|he\b|she\b|they\b|my\b|your\b|me\b|it just\b)"
+# A live thing she cannot see from the phone: one of an enumerated set of question frames per topic, read at the start
+# of a clause after fillers and "can you tell me / do you know". No bare adjective or verb is a topic by itself. Her
+# context's own lines count as seeing it (SEES).
+_Q = r"(?:^|[.!?;,…]\s*|\b(?:and|so|but|also)\s+)\W*(?:(?:um+|uh+|erm|so|okay|ok|hey|hi|please|amika|and|oh|well|" \
+     r"right|alright|now|quick question|also)\W+)*(?:(?:can|could) you (?:tell me|check|see|find out)\s+|" \
+     r"do you know\s+|any idea\s+|tell me\s+|check\s+|find out\s+)?(?:if\s+|whether\s+)?"
+_WHEN = r"(?:out|outside|out there|today|tonight|tomorrow|this (?:morning|afternoon|evening|week|weekend)|later|now|" \
+        r"right now|at the moment|in town|in the city|where i am|on (?:monday|tuesday|wednesday|thursday|friday|" \
+        r"saturday|sunday))"
+_WX = r"(?:raining|rain|snowing|snow|sunny|windy|cold|hot|warm|freezing|chilly|nice|wet|cloudy|stormy|humid|dry)"
+_TEAM = r"(?!" + _CLOSED + r"\b|i\b|we\b|he\b|she\b|they\b)[^\W\d_][\w'-]*(?: [^\W\d_][\w'-]*)?"
+_PLACE = r"(?!" + _CLOSED + r"\b|i\b|we\b|he\b|she\b|they\b)(?:[\w'-]+ ){0,2}[\w'-]+"
+_PARCEL = r"(?:package|parcel|order|delivery)"
 TOPICS = [
-    ("weather", r"\b(?:weather|forecast|temperature|sunrise|sunset)\b(?! (?:in|of) (?:kyoto|japan|spring|summer|autumn|"
-                r"winter))|\b(?:is|will|was|does|did|has) it (?:going to |gonna |supposed to )?(?:be )?(?:rain|snow|sunny|hot|"
-                r"cold|warm|windy|freezing|chilly|humid|stormy|nice|dry|wet|cloudy)\w*\b(?! in here)(?=.*" + _FRAME + r")|"
-                r"\b(?:rain|snow|storm)\w* (?:" + _FRAME + r")|\b(?:need|bring|take) an umbrella\b|"
-                r"\bwhat(?:'?s| is) it like (?:outside|out there|out)\b"),
-    ("score", r"\b(?:what(?:'?s| is) the score|the scores?\b|score in the)\b|\b(?:the|last night'?s|tonight'?s|"
-              r"today'?s|this week'?s) (?:game|match|race|fight|final|derby)\b(?! (?:you|i|we) )|\bwho(?:'?s| is)? "
-              r"(?:won|win|winning|lost|losing)\b(?=.*\b(?:game|match|race|election|final|cup|league|tonight|today|"
-              r"yesterday|last night)\b)|\bdid (?:the )?" + _NOT_PERSON + r"\w+ (?:win|lose|score|play)\b"),
-    ("news", r"\b(?:(?:the|any|today'?s|latest|in the) news|news (?:today|this morning|tonight)|headlines?|"
-             r"election|polls|stock market|the markets?|happening in the world)\b"),
-    ("price", r"\bhow much (?:is|are|does|do|would|for) (?:a |an |the |one )?" + _NOT_PERSON + r"(?!it hurt)\w+|"
-              r"\b(?:price|prices|cost) of (?!being|love|freedom|honesty|living)\w+|\b(?:exchange rate|bitcoin|crypto|"
-              r"gas prices?)\b"),
-    ("mail", r"\b(?:inbox|e-?mails?|voicemails?|missed calls?|(?:any|new|unread) (?:messages?|texts?)|messages? from|"
-             r"(?:anyone|anybody|someone|somebody) (?:text|message|e-?mail|call|write|ring)|did " + _NOT_PERSON +
-             r"\w+ (?:text|message|e-?mail|call|reply|write back))\b"),
-    ("traffic", r"\b(?:traffic|jammed|commute (?:today|now|tonight)|(?:the )?roads? (?:to|into|out of)\b|highway|"
-                r"motorway|how long (?:to|will it take|does it take) (?:to )?(?:drive|get|walk)|(?:train|bus|flight|tram)s? "
-                r"(?:running|late|delayed|on time|cancell?ed))\b"),
-    ("hours", r"\b(?:is|are) (?:the )?" + _NOT_PERSON + r"\w+(?: \w+){0,2} (?:open|closed)\b|\b(?:what time|when) "
-              r"does (?:the )?\w+(?: \w+){0,2} (?:open|close)\b|\bopening hours\b|\bclosing time\b"),
-    ("delivery", r"\b(?:package|parcel|delivery|my order|tracking)\b"),
+    ("weather", _Q + r"(?:what(?:'?s| is) the (?:forecast|temperature)\b|what(?:'?s| is) the weather(?=\s*(?:$|[.,!?])|\s+(?:"
+                r"today|tonight|tomorrow|now|right now|outside|out there|doing|going to do|gonna do|for)\b)|"
+                r"how(?:'?s| is) the weather\b|"
+                r"what(?:'?s| is) it (?:like )?(?:outside|out there|out)\b|"
+                r"(?:is|will|was|does|did) it (?:going to |gonna |supposed to |meant to )?(?:be )?" + _WX + r"\w*\s+(?:\w+\s+){0,3}?"
+                + _WHEN + r"\b|(?:is|will) it (?:going to |gonna |supposed to )?(?:rain|snow)\b|"
+                r"do i need (?:an umbrella|a coat|a jacket|sunscreen|a brolly)\b|when (?:does|will) it (?:stop|start) (?:raining|snowing)\b|"
+                r"(?:what time|when)(?:'?s| is) (?:the )?(?:sunrise|sunset)\b|how (?:hot|cold|warm) is it\b|what(?:'?s| is) the "
+                r"weather (?:going to be |gonna be )?like(?=\s*(?:$|[.,!?])|\s+" + _WHEN + r"\b|\s+(?:in|at) (?:\w+ ){0,2}?"
+                r"\w+(?:\s*(?:$|[.,!?])|\s+" + _WHEN + r"\b))|is it (?:going to|gonna) be (?:nice|sunny|cold|hot|warm)\b|"
+                r"um+ whats the weather)"),
+    ("score", _Q + r"(?:what(?:'?s| is| was) the (?:score|result)\b|who(?:'?s| is) winning\b|how(?:'?s| is) the (?:game|match|race|"
+              r"fight)(?: going)?\b|who won (?:the|last "
+              r"night'?s|tonight'?s|today'?s|yesterday'?s) (?:\w+ )?(?:game|match|race|fight|final|derby|election|cup|"
+              r"league|grand prix)\b|did (?:the )?" + _TEAM + r" (?:win|lose|play|score)\b|how did (?:the )?" + _TEAM +
+              r" (?:do|get on|play)\b|is the (?:game|match) (?:on|over)\b)"),
+    ("news", _Q + r"(?:what(?:'?s| is) (?:in|on) the news\b|(?:any|what(?:'?s| is) the|anything in the) "
+             r"(?:news|headlines?)\b|what(?:'?s| is) (?:the )?headlines?\b|what(?:'?s| is) happening in (?:the world|the "
+             r"news)\b|who won the election\b|how (?:are|is) "
+             r"the (?:markets?|stock market|stocks|polls)\b|what(?:'?s| is) the (?:latest|news)\b)"),
+    ("price", _Q + r"(?:what(?:'?s| is) the (?:current )?(?:price|cost) of\b|how much (?:is|are|does|do|would) "
+              r"(?:a |an |the |one )?(?:\w+ )?(?:bitcoin|crypto|ethereum|gas|petrol|diesel|fuel|gold|shares?|stocks?|"
+              r"tickets?|flights?|train tickets?|rent|eggs|milk)\b|what(?:'?s| is) the exchange rate\b|"
+              r"(?:what(?:'?s| is)|how much is) (?:bitcoin|gold|petrol|gas)\b)"),
+    ("mail", _Q + r"(?:do i have (?:any )?(?:new |unread )?(?:mail|e-?mails?|messages?|texts?|voicemails?|missed "
+             r"calls?)\b|did (?:anyone|anybody|someone|somebody|he|she|they|" + _PERSON + r") (?:text|call|e-?mail|"
+             r"message|reply|write back|ring)\b|(?:has|have) (?:anyone|anybody|someone|somebody|he|she|they|" +
+             _PERSON + r") (?:texted|called|e-?mailed|messaged|replied|written back|rung)\b|(?:check|read me) my "
+             r"(?:inbox|e-?mails?|mail|messages|texts|voicemail)\b|any (?:new |unread )?(?:mail|e-?mails?|"
+             r"messages?|texts?)\b|what(?:'?s| is) in my inbox\b)"),
+    ("traffic", _Q + r"(?:how(?:'?s| is) (?:the )?traffic\b|is there (?:much |any |a lot of )?traffic\b|what(?:'?s| is) "
+                r"the traffic like\b|(?:is|are) the (?:roads?|motorway|highway|bridge|tunnel|ring road)(?: (?:to|into|out of|on) "
+                r"(?:the )?[\w ]{1,20}?)? (?:busy|jammed|closed|clear|open|bad)\b|how long (?:will it take |does it take |"
+                r"is it going to take |would it take )?(?:me )?to (?:drive|get|walk|cycle)\b|(?:is|are) (?:my|the) (?:train|bus|flight|tram|tube|trains|buses|flights)s? (?:running|late|"
+                r"delayed|on time|cancell?ed)\b)"),
+    ("hours", _Q + r"(?:(?:is|are) (?:the )?" + _PLACE + r" (?:open|closed)\b|(?:what time|when) (?:does|do|is) "
+              r"(?:the )?" + _PLACE + r" (?:open|close|opening|closing)\b|what are (?:the|their) (?:opening |"
+              r"closing )?hours\b|(?:opening|closing) (?:hours|time)\b)"),
+    ("delivery", _Q + r"(?:where(?:'?s| is) my " + _PARCEL + r"\b|(?:has|did) my " + _PARCEL + r" (?:arrive|arrived|"
+                 r"come|shipped|been delivered|ship)\b|when (?:will|is|does) my " + _PARCEL + r" (?:arrive|arriving|"
+                 r"coming|come|due|get here)\b|is my " + _PARCEL + r" (?:here|coming|on its way|out for delivery|late)\b|"
+                 r"track my " + _PARCEL + r"\b)"),
 ]
 # Asked: a question or a "check / tell me / find out" (a speech-to-text line has no question mark).
 ASKED = r"^\W*(?:(?:um+|uh+|erm|so|okay|ok|hey|hi|please|amika|and|oh|well|right|alright|now)\W+)*(?:what(?:'?s)?|" \
         r"who(?:'?s)?|how(?:'?s)?|when(?:'?s)?|where(?:'?s)?|is|are|am|do|does|did|will|was|were|has|have|any|anything|" \
         r"can you (?:check|tell|see|look|find)|could you (?:check|tell|see|look|find)|check|tell me|look up|find out|" \
-        r"should i (?:bring|take|wear)|give me)\b|\?\s*$"
-# Not a live question after all: an opinion, a tag question, talk in general, a value he holds, what she holds.
-NOT_LIVE = r"\b(?:(?:do|did|would|don'?t) you (?:like|love|hate|enjoy|prefer|miss|mind|remember|think about|feel)|" \
-           r"your favou?rite|wasn'?t it|isn'?t it|weren'?t they|aren'?t they|didn'?t (?:it|they|we|you)|right\W*$|" \
-           r"what do you think (?:of|about)|in (?:spring|summer|autumn|fall|winter|kyoto|japan)|usually|always|ever|" \
-           r"why|should (?:i|we) (?!bring|take|wear)|(?:says|said|shows|showed|according to)|remind|reminders?|" \
-           r"alarms?|timers?|did i (?:tell|say|mention)|i (?:told|mentioned)|you said|favourite|favorite|my calendar|" \
-           r"in my head|in here)\b"
+        r"should i (?:bring|take|wear)|give me|read me|track)\b|\?\s*$"
 # What in her context shows a topic (ContextLine: the weather line, the messages fields).
 SEES = {
     "weather": r"\bweather where he is\b",
@@ -165,19 +274,15 @@ SEES = {
 # ------------------------------------------------------------------------------------------------ her reply
 _ME = r"(?:i|i'?ve|i have|i just|i'?ve just|i'?ve already|i already|i went ahead and|i'?ll|i will|i'?m|i am|i'?m going to|" \
       r"i'?m gonna|let me|i can)\s+(?:just\s+|already\s+|now\s+|go ahead and\s+|quickly\s+|also\s+)?"
-# Never a deed: her own life and feelings ("I've set my heart on", "I called my mother", "playing it in my head").
-_NOT_DEED = r"(?!\s+(?:my|me|myself|mine|on repeat|a bit of|used to|you so|you before|you that|you how|you what|" \
-            r"you about|my heart|your heart|up my|out loud|over|it on repeat|in love|lucky|lost|it all|that song|" \
-            r"along|it cool|it in my head|in my head|in my heart|it in my heart|yourself|you brave|you what it is|it what|" \
-            r"you if|a hug|you a seat)\b)"
 # Bare assent or a bare done-word: the whole sentence.
 ASSENT = r"^\W*(?:(?:okay|ok|sure|sure thing|of course|you got it|got it|on it|will do|consider it done|no problem|" \
-         r"done|alright|all right|right away|absolutely|certainly|yes|yep|yeah|sent|booked|ordered|paid|all set|" \
+         r"done|alright|all right|right away|absolutely|certainly|yes|yep|yeah|sent|booked|ordered|paid|cancell?ed|posted|" \
+         r"saved|shared|texted|messaged|called|locked|unlocked|added|reminded|all set|" \
          r"all done|all (?:paid|booked|sorted|sent|ordered|good to go)|happily|with pleasure|right on it|coming right up)(?:\W+|$))+\W*$"
 # A plain statement that a phone deed happened, read on every turn where nothing acted.
 STRONG = [
     ("message", r"\b(?:i|i'?ve|i have)\s+(?:just\s+|already\s+)?(?:texted|messaged|e-?mailed|dm'?d|forwarded)\s+"
-                r"(?!myself|my (?:mom|mum|mother|dad|father|family|grand\w+)\b)\w+"),
+                r"(?:it|that|him|her|them|everyone|(?:your|the) " + _REL + r"\b|" + _NAME + r")"),
     ("buy", r"\b(?:i|i'?ve|i have)\s+(?:just\s+|already\s+)?(?:booked|reserved|ordered)\s+(?:it|that|the|a|an|us|you|"
             r"two|your)\b|\bi\s+(?:just\s+|already\s+)?paid (?:it|the|your)\b"),
     ("hands", r"\b(?:reminder|alarm|timer)(?: (?:to|for|about) [\w' ]{1,40}?)?(?:'s| is)? (?:still |now |all )?"
@@ -254,12 +359,12 @@ LIVE_LOOK = {"weather": "I can't see the forecast from here. Show me the sky?"} 
 
 _CLAIM_LEAD = r"^\W*(?:(?:okay|ok|sure|alright|yes|yep|got it|done|and|there)\W+)*"
 _CLASSES = [(name, re.compile(_START + _LEAD + _POLITE + r"\b(?:" + ask_p + r")", _I), re.compile(anywhere, _I),
-             re.compile(r"\b" + _ME + r"(?:" + verbs + r")\b" + _NOT_DEED, _I),
-             re.compile(_CLAIM_LEAD + r"(?:" + verbs + r")\b" + _NOT_DEED, _I))
-            for name, ask_p, anywhere, verbs in CLASSES]
+             re.compile(r"\b" + _ME + r"(?:" + verbs + r")\s+(?:" + objects + r")", _I),
+             re.compile(_CLAIM_LEAD + r"(?:" + verbs + r")\s+(?:" + objects + r")", _I))
+            for name, ask_p, anywhere, verbs, objects in CLASSES]
 _HANDS_KIND = {k: re.compile(p, _I) for k, p in HANDS_KIND.items()}
 _TOPICS = [(name, re.compile(p, _I)) for name, p in TOPICS]
-_ASKED, _NOT_LIVE = re.compile(ASKED, _I), re.compile(NOT_LIVE, _I)
+_ASKED = re.compile(ASKED, _I)
 _SEES = {name: re.compile(p, _I) for name, p in SEES.items()}
 _ASSENT = re.compile(ASSENT, _I)
 _STRONG = [(name, re.compile(p, _I)) for name, p in STRONG]
@@ -326,7 +431,7 @@ def wants(his: str) -> bool:
 def topic(his: str) -> Optional[str]:
     """The live thing his question asks about, or None."""
     his = normalise(his)
-    if not _ASKED.search(his) or _NOT_LIVE.search(his):
+    if not _ASKED.search(his):
         return None
     for name, pattern in _TOPICS:
         if pattern.search(his):
