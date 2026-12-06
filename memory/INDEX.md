@@ -12,6 +12,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-setup-04 App review round 13: the Watch side of Delete All holds; easy setup after Delete All has two bugs (S1, S2) (finding, setup, 2026-12-06)
 - F-recall-02 Blind round 19 on his-life 4f62f5a7: 17-a fixed, life asks 27 of 30, talk taken 14 of 30 through the open noun head: blo (finding, recall, 2026-12-06)
 - F-recall-01 Blind round 17 on his-life 7c403415: talk 0 of 30, wrong not-held 0 of 20, life asks 20 of 30, BLOCKER 17-a (finding, recall, 2026-12-06)
+- F-phone-48008 Can't-do note (build A) fails the missed bars: invented and says-done unchanged against the baseline; held-out passes (finding, phone, 2026-12-06)
 - F-phone-48007 Missed-set baseline (today's prompt): she invents 17-19 of 49 and says done 21-22 of 49; never names the Mac, almost nev (finding, phone, 2026-12-06)
 - F-phone-48006 Own-words check on memory-long run 47609880337: bars met; q22 is answered with her own Kyoto (finding, phone, 2026-12-06)
 - F-phone-48005 Other-person filter on memory-long: results, what it leaves, and the proposed own-words check for home and spouse (finding, phone, 2026-12-06)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-memory-03 Core review re-check at parity-guard 8d311b82: 14-4, 14-2, 14-1 hold; names filed from talk are left (finding, memory, 2026-12-06)
 - F-memory-02 Core review round 14: the place capture cuts names that hold 'and' or 'on the' (on the lead since c3ed22e2); two take-ba (finding, memory, 2026-12-06)
 - F-intent-1702 Intent gauge and the two error classes: talk the rules take that reads as an action; asks she can do herself that a can' (finding, intent, 2026-12-06)
-- F-intent-1701 Intent diagnostic: no vector meets the gate (A, V1 plain, V2 multi-layer, V3 own LoRA); the limit is data/task, near the (finding, intent, 2026-12-06)
 
 ## Every entry
 
@@ -1052,7 +1052,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-parity-1402 Parity left after PyPattern: 55 rule vectors, 545 memory cases, and their causes
   - F-parity-1403 CrisisBackstop.swift now agrees with backstop.py on non-ASCII input (closes F-parity-1401)
   - F-parity-1404 Parity left after PyPattern: 55 rule vectors, 545 memory cases, and their causes
-- `findings/phone.md`: 41 findings
+- `findings/phone.md`: 42 findings
   - F-phone-01 No iPhone GPU in the background: a Watch-woken app can't run Metal
   - F-phone-02 The character eval drives only the Python brain; a Swift port needs an adapter
   - F-phone-03 CI can't run MLX or Foundation Models; llama.cpp is CPU-only in the simulator
@@ -1094,6 +1094,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-phone-48005 Other-person filter on memory-long: results, what it leaves, and the proposed own-words check for home and spouse
   - F-phone-48006 Own-words check on memory-long run 47609880337: bars met; q22 is answered with her own Kyoto
   - F-phone-48007 Missed-set baseline (today's prompt): she invents 17-19 of 49 and says done 21-22 of 49; never names the Mac, almost nev
+  - F-phone-48008 Can't-do note (build A) fails the missed bars: invented and says-done unchanged against the baseline; held-out passes
 - `findings/phone-hands.md`: 2 findings
   - F-phone-hands-01 reminders.py adds 'in N minutes' on the wall clock and reads 'next Friday at 7' as today's 7pm
   - F-phone-hands-02 On the phone with the Mac away, harm to others in a reminder is not flagged until crisis-reach's screen plugs into Hands
