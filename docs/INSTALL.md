@@ -734,6 +734,10 @@ not yet run against a real iPhone or Watch.
 
 ## Free Apple ID with your Mac: WatchBridge
 
+**The quick way: [QUICKSTART.md](QUICKSTART.md).** One line pasted into Terminal (`install-amika.sh`) does steps 2
+and 5 below and opens WatchBridge with the app ready to choose; what is left is what Apple and WatchBridge require
+(sign in, Developer Mode, Trust). The steps below are the same path by hand, with the reasons.
+
 The path for the setup Amika is built for now (D-402: a free Apple ID first, a paid Apple Developer account later):
 an Intel Mac (2019 MacBook Pro, macOS Sequoia 15.4, Xcode 26.3 at most: F-mac-01), an iPhone 17 Pro Max on iOS 27.2.1
 and an Apple Watch. Xcode 27 runs only on Apple silicon, and whether Xcode 26.3 can install onto iOS 27.2.1 is

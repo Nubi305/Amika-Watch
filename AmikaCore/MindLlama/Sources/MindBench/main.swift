@@ -10,8 +10,8 @@ import MindLlama
 //       greedy (temperature 0) replies with a restored prefix against a cold prefill of the whole prompt
 //   MindBench speed --model GGUF --sha SHA256 --turns eval_turns.json [--runs 5] [--new 250] [--threads 2] [--out JSON]
 //       one cold turn, then a restored prefix and 250 new tokens read: restore, prefill, first token, decode (the runner proxy)
-//   MindBench chat --model GGUF --sha SHA256 --turns eval_turns.json [--reuse 1] [--side 1] [--learn 1] [--state DIR]
-//                  [--chat-turns 14] [--max 32] [--out JSON]
+//   MindBench chat --model GGUF --sha SHA256 --turns eval_turns.json [--reuse 1] [--side 1] [--side-ctx 512]
+//                  [--learn 1] [--state DIR] [--chat-turns 14] [--max 32] [--out JSON]
 //       a made-up 14-turn chat as BrainSession lays it out, with or without cross-turn KV reuse: per-turn first token,
 //       tokens kept and read, prefill tok/s, a hash of each reply (to compare the two modes), peak RSS, n_ctx, KV bytes
 //
@@ -274,6 +274,7 @@ func chat() throws {
     var c = config(folder)
     c.reuseAcrossTurns = arg("reuse", "0") == "1"
     c.sideSequence = arg("side", "0") == "1"
+    c.sideContextTokens = Int32(arg("side-ctx", "0")) ?? 0  // > 0: the learn call in a context of its own, this size
     let learn = arg("learn", "0") == "1"  // the learn call after each turn but the last (the app's prompt, JSON grammar)
     let loadStart = Date()
     let e = MindLlamaEngine(config: c)
@@ -324,13 +325,13 @@ func chat() throws {
             rows[rows.count - 1]["learn_read"] = learnCounts.readTokens
             rows[rows.count - 1]["learn_generated"] = learnCounts.generatedTokens
             rows[rows.count - 1]["learn_side"] = e.lastSideSequence
-            FileHandle.standardError.write(Data("learn after turn \(turn + 1) (\(e.lastSideSequence ? "side" : "first") sequence): read \(learnCounts.readTokens), generated \(learnCounts.generatedTokens), \(Int(learnMs)) ms\n".utf8))
+            FileHandle.standardError.write(Data("learn after turn \(turn + 1) (\(e.lastSideSequence ? (c.sideContextTokens > 0 ? "side context" : "side sequence") : "first sequence")): read \(learnCounts.readTokens), generated \(learnCounts.generatedTokens), \(Int(learnMs)) ms\n".utf8))
         }
     }
     let size = e.contextSize
     let budget = e.budget
     var out: [String: Any] = ["engine": MindLlamaConfig.llamaBuild, "reuse": c.reuseAcrossTurns, "turns": rows,
-                              "side": c.sideSequence, "learn": learn]
+                              "side": c.sideSequence, "side_ctx": Int(c.sideContextTokens), "learn": learn]
     out["threads"] = Int(arg("threads", "4")) ?? 4
     out["load_s"] = (loadSeconds * 100).rounded() / 100
     out["retokenize_mismatches"] = mismatches

@@ -255,6 +255,23 @@ struct StreamFirstSentenceParityTests {
 // str.capitalize() on the cases the judge found, each expectation what Python gives.
 @Suite("Parity: str.lower and str.capitalize as Python gives them (final sigma, title case)")
 struct PyCaseParityTests {
+    @Test("pyLower's fast way (no capital sigma: lowercased()) equals the slow way on every code point")
+    func theFastLowerEqualsTheSlowOnEveryCodePoint() {
+        var differ: [UInt32] = []
+        for value in UInt32(0)...0x10FFFF {
+            guard let c = Unicode.Scalar(value), c != "\u{3A3}" else { continue }
+            if String(c).lowercased().unicodeScalars.elementsEqual(String.pyLowered([c], 0)) { continue }
+            differ.append(value)
+        }
+        #expect(differ.isEmpty, "lowercased() differs from the per-code-point lower at \(differ.prefix(5))")
+        // and in a text, around marks and with other Greek letters that share the lead byte
+        for text in ["I’M HERE", "ΑΒΓ ΔΕΖ", "É\u{301}COLE Ⅷ ǅ", "İstanbul", "ẞ and ß", "ΆΈΉ ΊΌΎ"] {
+            let slow = String(String.UnicodeScalarView(Array(text.unicodeScalars).indices.flatMap {
+                Array(String.pyLowered(Array(text.unicodeScalars), $0)) }))
+            #expect(text.pyLower.unicodeScalars.elementsEqual(slow.unicodeScalars), "\(text)")
+        }
+    }
+
     @Test func lowerGivesFinalSigma() {
         #expect("ΑΣ".pyLower == "ας")
         #expect("ΑΣ ΣΑ".pyLower == "ας σα")
