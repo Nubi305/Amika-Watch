@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fails on a test wait bounded below 600 s (F-ci-113).
+"""Fails on a test wait bounded below 600 s (F-ci-113), and on a test that starts its work on a global queue.
 
 A test that waits for something to happen must poll and give up only after 600 s: a busy CI runner can be more than a
 minute late, and a short bound turns that lateness into a red run nobody can reproduce (lead's rule, 2026-12-06). The
@@ -13,6 +13,13 @@ A wait that expects `.timedOut` is a check that something did NOT happen, and is
 point of the test (it must happen at once) is marked on its line or the line above with `// wait-lint: timing` and a
 sentence saying why. Single sleeps outside a loop are pacing, not waits, and are not read.
 
+A global queue in a test: `DispatchQueue.global(...)` in test code (not in a string or a comment). swift-testing runs
+tests on Swift concurrency's pool, one thread per core, and a test that blocks holds its thread; on GitHub's 3-core
+macOS runner three tests blocked at once, each waiting for a block they had put on a global queue, the queues got no
+thread while the pool's were held, and the run stood still (Compile run 47679608659's stack sample). What a test waits
+for starts on a thread of its own (`OffPool.start`, AmikaCoreTests/OffPool.swift), and a body that blocks runs in
+`OffPool.run`. A deliberate use is marked `// wait-lint: queue` with a sentence saying why.
+
     python3 .github/scripts/lint_test_waits.py [files or folders...]   (default: AmikaCore/Tests)
 """
 from __future__ import annotations
@@ -25,6 +32,9 @@ ROOT = Path(__file__).resolve().parents[2]
 DEFAULT = ("AmikaCore/Tests",)
 LIMIT = 600.0
 OPT_OUT = "wait-lint: timing"
+QUEUE_OPT_OUT = "wait-lint: queue"
+GLOBAL_QUEUE = re.compile(r"\bDispatchQueue\s*\.\s*global\s*\(")
+STRING = re.compile(r'"(?:\\.|[^"\\])*"')
 
 NUM = r"([0-9][0-9_]*(?:\.[0-9_]+)?)"
 LOOP = re.compile(r"\bfor\s+_\s+in\s+0\s*\.\.<\s*" + NUM + r"\s*(where\b[^{]*)?\{")
@@ -104,6 +114,18 @@ def problems(text: str) -> list[tuple[int, str, float]]:
     return found
 
 
+def global_queues(text: str) -> list[tuple[int, str]]:
+    """(line number, the line) for each global queue used in test code: not in a string literal, not in a comment."""
+    lines = text.split("\n")
+    found: list[tuple[int, str]] = []
+    for index, line in enumerate(lines):
+        if QUEUE_OPT_OUT in line or (index > 0 and QUEUE_OPT_OUT in lines[index - 1]):
+            continue
+        if GLOBAL_QUEUE.search(code(STRING.sub('""', line))):
+            found.append((index + 1, line.strip()))
+    return found
+
+
 def main(argv: list[str]) -> int:
     targets = [Path(a) for a in argv] or [ROOT / d for d in DEFAULT]
     files = [f for t in targets for f in ([t] if t.is_file() else sorted(t.rglob("*.swift")) if t.is_dir() else [])]
@@ -114,9 +136,19 @@ def main(argv: list[str]) -> int:
             shown = file.relative_to(ROOT) if file.is_relative_to(ROOT) else file
             print(f"{shown}:{line_number}: a test wait bounded at {bound:g} s, under {LIMIT:g} s: poll until it happens "
                   f"and give up at 600 s, or mark a deliberate short bound `// {OPT_OUT}` with why: {line}")
+    queues = 0
+    for file in files:
+        for line_number, line in global_queues(file.read_text(encoding="utf-8")):
+            queues += 1
+            shown = file.relative_to(ROOT) if file.is_relative_to(ROOT) else file
+            print(f"{shown}:{line_number}: a test puts its work on a global queue: start it on a thread of its own "
+                  f"(OffPool.start) and block only inside OffPool.run, or mark a deliberate use `// {QUEUE_OPT_OUT}` "
+                  f"with why: {line}")
     if bad:
         print(f"{bad} short test wait(s)")
-    return 1 if bad else 0
+    if queues:
+        print(f"{queues} global queue(s) in tests")
+    return 1 if bad or queues else 0
 
 
 if __name__ == "__main__":

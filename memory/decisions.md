@@ -3098,3 +3098,9 @@ For his-life round 6, on a gated turn (asks() true): (1) one grounding set = his
 Why: Blind round 25 on ceda9371: the allow-list core held (made-up values 30 of 30, guesses 0 of 10, wrong names and numbers
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-437 Nothing-done context note: built behind a switch, ships on only after three measured arms
+Two asks to phone-turn (2026-12-06). Ask 1: the BrainTurn.swift call site for true-word's deed care (take() after day care and trimNames, finish() once, its text said whenever non-empty). Ask 2: a context note on every turn her mind answers and nothing acted (NothingDone.swift, amika_brain/nothing_done.py, one wording, in his newest message's context line only so the cached prefix does not change), off by default: NothingDone.inApp false, mind.json nothing_done_note for the eval. It turns on only when phone-eval has measured three arms on the missed set with her real mind (deed care only, note only, both): says-done at or under 3 of 49, looks at or under 1, invented at or under 5 of 30, can't-to-a-can-do 0 of 12, Mac named 0, held-out within 0.04, first sound not worse. The note and the deed care rules are not tuned against each other. phone-turn 8491300e holds ask 2 (gate 0, Compile 47679397200 green).
+Why: true-word 2b on her real mind still said done 15 of 49: a rule on her reply cannot catch every claim, a line in her cont
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->

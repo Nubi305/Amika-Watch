@@ -152,3 +152,12 @@ def test_a_store_at_the_cap_with_a_long_history_opens_quickly(tmp_path):
     took = time.monotonic() - began
     assert len(store.facts()) == 2000 and all(f.key != M._key_for(f.text.replace("’", " "), "life") for f in store.facts())
     assert took < 2.0, took
+
+
+def test_17b_1_two_spellings_of_one_letter_are_both_straightened(tmp_path):
+    """Review 17b-1 (Swift held the two keys as one String): "é" as one code point and as e + combining acute are two
+    keys, each straightened."""
+    rows = [f"INSERT INTO facts (key, kind, text, at, person) VALUES ('{k}', 'person', '{t}', 10, 'x')"
+            for k, t in (("person:josé’", "José’ is his friend."), ("person:josé’", "José’ is his mate."))]
+    store = opened(old(tmp_path, rows))
+    assert sorted(f.key for f in store.facts()) == sorted(["person:josé'", "person:josé'"])
