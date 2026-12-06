@@ -86,7 +86,7 @@ class ReminderAnswer(BaseModel):
 _CLAUSE_END = re.compile(r"[,;!?]+|\.(?=\s|$)|\s[-\u2013\u2014]+\s|\s+(?:and then|and|then|so|but)\s+", re.I)
 _OPENS_AS_REQUEST = re.compile(
     r"^\W*(?:(?:hey|hi|ok|okay|so|and|then|also|just|amika|um|uh|oh|well|now|alright|right)\b\W*)*"
-    r"(?:remind|set|start|make|put|create|cancel|delete|remove|clear|stop|turn|wake|check|read|show|tell|list|give|run|begin|get rid|forget|never ?mind|snooze"
+    r"(?:remind|set|start|make|put|create|cancel|delete|remove|clear|stop|turn|switch|shut|wake|check|read|show|tell|list|give|run|begin|get rid|forget|never ?mind|snooze"
     r"|timers?|alarms?|reminders?|an?|\d|one|two|three|four|five|ten|fifteen|twenty|thirty|half"
     r"|what|what's|which|when|when's|where|where's|how|how's|do|does|did|have|has|is|are|am|any|anything|can|could|would|will|please|let|time"
     r"|i (?:need|want|would like) (?:you|a|an|to set|to be reminded)|i'd like (?:you|a|an|to set|to be reminded)"
@@ -128,10 +128,19 @@ _TO_BOOK = re.compile(_ORDER + r"(?:\s+" + _TIME_WORD + r")*\s+(?:to|about)" + _
 _THAT_BOOK = re.compile(_ORDER + r"(?:\s+" + _TIME_WORD + r")*\s+(?:that|of)" + _THING, re.I)
 # Nothing after the order but the time: "remind me at 6", "remind me in 45 minutes", "remind me tomorrow".
 _TIME_ONLY = re.compile(_ORDER + r"(?:\s+" + _TIME_WORD + r")+[^\w]*$", re.I)
+# The order with nothing after it, when its time came first: "At six, remind me." (round 5)
+_ORDER_ENDS = re.compile(_ORDER + r"[^\w]*$", re.I)
+# A slot's answer, or the words before an order, that are only a time or a duration (HandsSlot.onlyTime).
+_ONLY_TIME = re.compile(
+    r"^\W*(?:(?:ok|okay|um|uh|so|make it|let's say|for|at|in|on|by|about|please|thanks|a|an|half|and|hours?|hrs?|minutes?"
+    r"|mins?|seconds?|secs?|noon|midnight|midday|tomorrow|tonight|today|this|next|morning|afternoon|evening|monday|tuesday"
+    r"|wednesday|thursday|friday|saturday|sunday|a\.?m\.?|p\.?m\.?|o'?clock|one|two|three|four|five|six|seven|eight|nine"
+    r"|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|forty-five"
+    r"|fifty|quarter|past|to|of|oh|\d[\w:.]*)\b\W*)+$", re.I)
 # Where a spelled-out time ends: "at nine tonight", "for seven.", "by eight to call"; not "for one thing", "at one with",
 # "by two votes". Read only in a reminder order (HandsReminder.clockWords).
 _TIME_ENDS = (r"(?=\s*(?:$|[,.;!?]|a\.?m\b|p\.?m\b|o'?clock\b|tonight\b|tomorrow\b|today\b|this\b|in the\b|on\b|to\b"
-              r"|and\b|please\b|then\b|sharp\b))")
+              r"|and\b|please\b|then\b|sharp\b|remind\b|wake\b))")
 _HOUR_WORD = "(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve"
 _SPELLED_HOUR = re.compile(r"\b(at|for|by)\s+" + _HOUR_WORD + r")\b" + _TIME_ENDS, re.I)
 _QUARTER_HOUR = re.compile(r"\b(at|for|by)\s+(?:a\s+)?(quarter|half)\s+(past|after|to)\s+" + _HOUR_WORD + r"|\d{1,2})\b"
@@ -213,9 +222,29 @@ def asks_for_reminder(text: str) -> bool:
             continue
         # What to book may sit past a dash or the dot of "a.m."; in a reminder order a spelled-out hour is a time.
         tail = clock_words(" ".join([c] + parts[i + 1:]))
-        if _has_time(tail) and (_TO_BOOK.search(tail) or _THAT_BOOK.search(tail) or _TIME_ONLY.search(tail)):
+        # The time may come first (round 5): "In twenty minutes remind me to ...", "Tomorrow at nine, remind me about".
+        before = time_before(parts, i, c)
+        if not _has_time(tail) and before is None:
+            continue
+        if _TO_BOOK.search(tail) or _THAT_BOOK.search(tail) or _TIME_ONLY.search(tail):
+            return True
+        if before is not None and _ORDER_ENDS.search(tail):
             return True
     return False
+
+
+def time_before(parts: list[str], i: int, order: str) -> Optional[str]:
+    """The time said before an order: the words before it in its clause, or the clause before when the order opens its
+    own, when they are only time words and carry a time; spelled-out hours as digits (Hands.timeBefore)."""
+    clause, before = parts[i], ""
+    if clause.lower().endswith(order.lower()):
+        before = clause[:len(clause) - len(order)].strip()
+    if not before and i > 0:
+        before = parts[i - 1]
+    if not before or not _ONLY_TIME.search(before):
+        return None
+    digits = clock_words(before)
+    return digits if _has_time(digits) else None
 
 
 def _now(context_time: Optional[str], zone: Optional[str], fallback: datetime) -> datetime:

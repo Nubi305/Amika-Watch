@@ -156,6 +156,26 @@ public enum HandsTimer {
         guard !pending.isEmpty else { return HandsReply(text: none(kind)) }
         if asksAbout(text) && !Hands.cancel.matches(text) { return HandsReply(text: list(pending, clock: clock)) }
         let plural = HandsPattern(#"\b\#(kind.rawValue)s\b"#).matches(text)
+        // An alarm or reminder named by its time (round 5): "turn off my 7am alarm", "cancel the alarm at 6:30". The one
+        // at that time, or none: never another one because it is the only one.
+        // A bare "6:30" or "7am" before the noun is the time too: "turn the 6:30 alarm off".
+        let timed = HandsReminder.clockWords(text).replacingOccurrences(
+            of: #"(?<!\bat )\b(\d{1,2}(?::\d{2})\s*(?:[ap]\.?m\b)?|\d{1,2}\s*[ap]\.?m\b)"#, with: "at $1", options: .regularExpression)
+        if kind != .timer, !all.matches(text), !plural, HandsReminder.hasTime(timed),
+           let moment = HandsReminder.when(timed, clock).0 {
+            let wanted = clock.hourMinute(moment)
+            // "the alarm at six thirty" with no am or pm is either 6:30.
+            let halfDay = !HandsPattern(#"\d\s*[ap]\.?m\b|\b(?:morning|afternoon|evening|tonight|noon|midnight)\b"#).matches(timed)
+            let atThatTime = pending.filter {
+                let booked = clock.hourMinute(Date(timeIntervalSince1970: $0.fireAt))
+                return booked == wanted || (halfDay && booked.minute == wanted.minute && booked.hour % 12 == wanted.hour % 12)
+            }
+            if atThatTime.isEmpty {
+                return HandsReply(text: "You have no \(noun(kind, 1)) at \(HandsReminder.spoken(hour: wanted.hour, minute: wanted.minute)). "
+                                  + "You have \(pending.count) \(noun(kind, pending.count)): \(joined(pending.map { item($0, clock: clock) })).")
+            }
+            if atThatTime.count == 1 { return cancelled(atThatTime, kind: kind, clock: clock) }
+        }
         let chosen: [HandsBooking]
         if pending.count == 1 || all.matches(text) || plural {
             chosen = pending
@@ -167,6 +187,10 @@ public enum HandsTimer {
             }
             chosen = matches
         }
+        return cancelled(chosen, kind: kind, clock: clock)
+    }
+
+    static func cancelled(_ chosen: [HandsBooking], kind: HandsBooking.Kind, clock: HandsClock) -> HandsReply {
         let line: String
         if chosen.count == 1 {
             let at = Date(timeIntervalSince1970: chosen[0].fireAt)
