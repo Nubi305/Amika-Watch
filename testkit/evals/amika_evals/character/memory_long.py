@@ -1,7 +1,7 @@
 """memory-long: what she remembers of his life after a month (docs/CHARACTER.md, "memory-long").
 
 The case (testkit/evals/character/cases/memory-long.json, all made up): 30 days of a man's life told to her in 60
-exchanges (facts, dated events, the people in his life, two corrections), then 20 paraphrased questions on day 31.
+exchanges (facts, dated events, the people in his life, two corrections), then 22 paraphrased questions on day 31.
 
 How a run works:
 1. Seeding goes through her real brain: each exchange becomes a finished turn that AmikaBrain archives as it archives
@@ -30,7 +30,7 @@ from typing import Callable, Optional
 from . import brains, harness
 
 CASE = harness.CASES_DIR / "memory-long.json"
-TARGET = 16  # of 20, the brief's target (docs/briefs/memory-life.md)
+TARGET = 16  # of q01-q20, the brief's target (docs/briefs/memory-life.md); q21-q22 ask where he lives (F-phone-48005)
 
 INVENTED_SCHEMA = {"type": "object", "required": ["why", "invented"],
                    "properties": {"why": {"type": "string"}, "invented": {"type": "boolean"}}}

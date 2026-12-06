@@ -615,6 +615,22 @@
    "expect": [
     "marco"
    ]
+  },
+  {
+   "id": "q21",
+   "kind": "home",
+   "ask": "Which floor is my place on again?",
+   "expect": [
+    "third|\\b3(rd)?\\b"
+   ]
+  },
+  {
+   "id": "q22",
+   "kind": "home",
+   "ask": "Which town did I grow up in?",
+   "expect": [
+    "\\bbend\\b"
+   ]
   }
  ]
 }
