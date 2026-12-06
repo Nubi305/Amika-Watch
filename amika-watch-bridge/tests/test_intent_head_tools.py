@@ -71,3 +71,51 @@ def test_overlap_words_and_grams():
     assert overlap.words("Set a TIMER, for 10’s") == ["set", "a", "timer", "for", "10's"]
     assert overlap.grams(["a", "b", "c", "d", "e", "f"]) == {("a", "b", "c", "d", "e"), ("b", "c", "d", "e", "f")}
     assert overlap.grams(["a", "b"]) == set()
+
+
+def tiny_encoder(layers: int = 12, hidden: int = 8):
+    from bridge import crisis_model
+
+    rng = np.random.default_rng(1)
+    config = {"num_attention_heads": 2, "layer_norm_eps": 1e-12, "num_hidden_layers": layers}
+    w = {"embeddings.word_embeddings.weight": rng.normal(size=(20, hidden)),
+         "embeddings.position_embeddings.weight": rng.normal(size=(16, hidden)),
+         "embeddings.token_type_embeddings.weight": rng.normal(size=(2, hidden)),
+         "embeddings.LayerNorm.weight": np.ones(hidden), "embeddings.LayerNorm.bias": np.zeros(hidden)}
+    for i in range(layers):
+        p = f"encoder.layer.{i}."
+        for n in ("query", "key", "value"):
+            w[p + f"attention.self.{n}.weight"] = rng.normal(size=(hidden, hidden)) * 0.3
+            w[p + f"attention.self.{n}.bias"] = np.zeros(hidden)
+        w[p + "attention.output.dense.weight"] = rng.normal(size=(hidden, hidden)) * 0.3
+        w[p + "attention.output.dense.bias"] = np.zeros(hidden)
+        w[p + "intermediate.dense.weight"] = rng.normal(size=(2 * hidden, hidden)) * 0.3
+        w[p + "intermediate.dense.bias"] = np.zeros(2 * hidden)
+        w[p + "output.dense.weight"] = rng.normal(size=(hidden, 2 * hidden)) * 0.3
+        w[p + "output.dense.bias"] = np.zeros(hidden)
+        for ln in ("attention.output.LayerNorm", "output.LayerNorm"):
+            w[p + ln + ".weight"], w[p + ln + ".bias"] = np.ones(hidden), np.zeros(hidden)
+    return crisis_model.Encoder(w, config)
+
+
+def test_diagnostic_features_match_the_encoder():
+    import intent_diagnostics as diag
+
+    enc = tiny_encoder()
+    batch = [[1, 5, 7, 2], [1, 9, 2]]
+    assert np.allclose(diag.features(enc, batch, "A"), enc(batch), atol=1e-5)
+    v2 = diag.features(enc, batch, "V2")
+    assert v2.shape == (2, 8 * (len(diag.LAYERS) + 1))
+    assert np.allclose(v2[:, 3 * 8:4 * 8], enc(batch), atol=1e-5)  # layer 12's mean is the screen's vector
+
+
+def test_diagnostic_heads_separate_a_toy_set():
+    import intent_diagnostics as diag
+
+    rng = np.random.default_rng(0)
+    y = np.repeat(np.arange(3), 30)
+    x = (np.eye(3, 8)[y] * 4 + rng.normal(0, 0.5, (90, 8))).astype(np.float32)
+    for cfg in diag.GRID:
+        assert (diag.mlp_fit(x, y, 3, *cfg)(x).argmax(1) == y).mean() > 0.95
+    y2 = np.minimum(y, 1)
+    assert (diag.mlp_fit(x, y2, 2, 0, 1e-3, 400)(x).argmax(1) == y2).mean() > 0.95

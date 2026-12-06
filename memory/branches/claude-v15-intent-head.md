@@ -12,3 +12,9 @@ A head on the crisis screen's own vector (the encoder with the crisis adapter me
 Why: The lead's go for option A: report and stop if the dev gate fails
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-ci-1700 A merge commit without [skip ci] on top of a push starts CI even when the commits under it carry [skip ci]
+GitHub reads only the head commit's message. git merge --no-edit FETCH_HEAD writes 'Merge branch ...' with no [skip ci], so pushing that merge started CI (run 47612185834) and Swift coverage (47612185811) on claude/v15-intent-head. Both were cancelled at once with gh api -X POST repos/nubi305/amika-watch/actions/runs/<id>/cancel. Fix: merge with -m '... [skip ci]' (or amend the merge message) before the push.
+Why: intent-head's push of 3270538 started CI and Swift coverage during the macOS jam; both were cancelled within a minute
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
