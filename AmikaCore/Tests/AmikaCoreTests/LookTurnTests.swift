@@ -31,7 +31,10 @@ struct LookTurnTests {
     @Test func herLookAnswerFollowsTheTalkVoiceRuleAndTheCharger() {
         var settings = AmikaSettings()
         settings.voice = true
-        let calendar = Calendar(identifier: .gregorian)
+        // noon here is 12:00 UTC: in the process's own zone it can fall inside the default quiet hours (it did under
+        // Los Angeles, Kiritimati and GMT+12), so the test names its zone.
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
         let noon = Date(timeIntervalSince1970: 1_764_590_400)  // 2025-12-01 12:00 UTC
         for charging in [true, false, nil] as [Bool?] {
             for source in [LookSource.watchButton, .phoneButton, .autoLook] {
@@ -72,7 +75,10 @@ struct LookTurnTests {
         var settings = AmikaSettings()
         settings.voice = true
         settings.presence = true
-        let calendar = Calendar(identifier: .gregorian)
+        // noon here is 12:00 UTC: in the process's own zone it can fall inside the default quiet hours (it did under
+        // Los Angeles, Kiritimati and GMT+12), so the test names its zone.
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
         let noon = Date(timeIntervalSince1970: 1_764_590_400)
         let all = Set(PresenceClipID.allCases)
         func choose(_ s: AmikaSettings, here: Bool = true, available: Set<PresenceClipID> = all,
