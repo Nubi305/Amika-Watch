@@ -289,6 +289,12 @@ public struct MemoryDay: Comparable, Hashable, Sendable, CustomStringConvertible
     public var description: String { iso }
 
     public func adding(days: Int) -> MemoryDay { MemoryDay(ordinal: ordinal + days) }
+    /// `date + timedelta(days=n)` where Python's OverflowError is no date: nil past 9999-12-31 or before 0001-01-01,
+    /// and for a count too large for an Int (F-parity-1404).
+    func addingChecked(days: Int) -> MemoryDay? {
+        let (sum, overflow) = ordinal.addingReportingOverflow(days)
+        return overflow || !(1...3_652_059).contains(sum) ? nil : MemoryDay(ordinal: sum)
+    }
     public static func - (a: MemoryDay, b: MemoryDay) -> Int { a.ordinal - b.ordinal }
     public static func < (a: MemoryDay, b: MemoryDay) -> Bool { a.ordinal < b.ordinal }
 
@@ -408,12 +414,24 @@ public enum MemoryRules {
     /// him goes (`forgetCachedText`: Delete All, a store closed, a memory warning). At most 50,000 words and 40,000 texts.
     private final class Cache: @unchecked Sendable {
         let lock = NSLock()
-        var stem: [String: String] = [:]
-        var stems: [String: Set<String>] = [:]
+        var stem: [ScalarKey: String] = [:]
+        var stems: [ScalarKey: Set<String>] = [:]
         var forgets = 0
         var observer: NSObjectProtocol?
     }
     private static let cache = Cache()
+
+    /// A cache key compared by code point, as Python's dict compares str. Swift's String == holds "Café" and
+    /// "Cafe\u{301}" equal, so one would be given the other's stems (F-parity-1404).
+    struct ScalarKey: Hashable {
+        let text: String
+        init(_ text: String) { self.text = text }
+        static func == (a: ScalarKey, b: ScalarKey) -> Bool { a.text.utf8.elementsEqual(b.text.utf8) }
+        func hash(into hasher: inout Hasher) {
+            var copy = text
+            copy.withUTF8 { hasher.combine(bytes: UnsafeRawBufferPointer($0)) }
+        }
+    }
 
     /// Drops every word and text the stem caches hold (they hold his words as their keys), her turn's gates' too
     /// (BrainWords).
@@ -456,8 +474,8 @@ public enum MemoryRules {
     /// Whether the stem caches hold `word` in any of their keys (Delete All's test: none of his).
     static func cacheHolds(_ word: String) -> Bool {
         cache.lock.lock(); defer { cache.lock.unlock() }
-        let word = word.lowercased()
-        return cache.stem.keys.contains { $0.lowercased().contains(word) } || cache.stems.keys.contains { $0.lowercased().contains(word) }
+        let word = word.pyLower
+        return cache.stem.keys.contains { $0.text.pyLower.contains(word) } || cache.stems.keys.contains { $0.text.pyLower.contains(word) }
     }
 
     /// The system's memory warning (UIApplication.didReceiveMemoryWarningNotification, by its name: AmikaCore has no
@@ -475,13 +493,13 @@ public enum MemoryRules {
     /// A light English stem: "dog's" and "dogs" find "dog", "running" finds "run", "married" finds "marry".
     public static func stem(_ word: String) -> String {
         cache.lock.lock()
-        if let known = cache.stem[word] { cache.lock.unlock(); return known }
+        if let known = cache.stem[ScalarKey(word)] { cache.lock.unlock(); return known }
         cache.lock.unlock()
         let out = computeStem(word)
         cache.lock.lock()
         if mayKeepLocked() {
             if cache.stem.count > 50_000 { cache.stem.removeAll(keepingCapacity: true) }
-            cache.stem[word] = out
+            cache.stem[ScalarKey(word)] = out
         }
         cache.lock.unlock()
         return out
@@ -568,7 +586,7 @@ public enum MemoryRules {
             }
             current = String.UnicodeScalarView()
         }
-        for u in text.lowercased().unicodeScalars {
+        for u in text.pyLower.unicodeScalars {
             if ("a"..."z").contains(u) || ("0"..."9").contains(u) || u == "'" { current.append(u) } else if !current.isEmpty { flush() }
         }
         if !current.isEmpty { flush() }
@@ -578,7 +596,7 @@ public enum MemoryRules {
     /// The stems of the words in `text` that carry meaning.
     public static func stems(_ text: String) -> Set<String> {
         cache.lock.lock()
-        if let known = cache.stems[text] { cache.lock.unlock(); return known }
+        if let known = cache.stems[ScalarKey(text)] { cache.lock.unlock(); return known }
         cache.lock.unlock()
         var out = Set<String>()
         for w in words(text) {
@@ -588,7 +606,7 @@ public enum MemoryRules {
         cache.lock.lock()
         if mayKeepLocked() {
             if cache.stems.count > 40_000 { cache.stems.removeAll(keepingCapacity: true) }
-            cache.stems[text] = out
+            cache.stems[ScalarKey(text)] = out
         }
         cache.lock.unlock()
         return out
@@ -637,7 +655,7 @@ public enum MemoryRules {
     static let calledOff = PyRegex(#"\b(?:out of|can'?t|cannot|won'?t be able|no longer|not going|cancel+ed|called off|postponed|pulled out|dropped out)\b"#, ignoreCase: true)
 
     private static func monthNumber(_ name: String) -> Int {
-        let key = String(name.lowercased().prefix(3))
+        let key = String(name.pyLower.prefix(3))
         return (months.firstIndex { $0.pyStartsWith(key) } ?? 0) + 1
     }
 
@@ -645,7 +663,7 @@ public enum MemoryRules {
     /// is about the past. (Python raises where "Feb 29" said more than 60 days later moves to a year with none; here
     /// that day is nil.)
     public static func eventDate(_ text: String, said: MemoryDay) -> MemoryDay? {
-        let lowered = text.lowercased()
+        let lowered = text.pyLower
         if birthdayDay.test(lowered) { return nil }
         for (kind, pattern) in datePatterns {
             guard let m = pattern.finditer(text).first(where: { !notDay.test(String(text[..<$0.start])) }) else { continue }
@@ -665,22 +683,22 @@ public enum MemoryRules {
                 }
                 return d
             case .weekday:
-                let name = (m.group(2) ?? "").lowercased()
+                let name = (m.group(2) ?? "").pyLower
                 if PyRegex(#"\blast\s+"# + name).test(lowered) { return nil }
                 var ahead = ((weekdays.firstIndex(of: name) ?? 0) - said.weekday + 7) % 7
-                if (m.group(1) ?? "").lowercased() == "next" && ahead == 0 { ahead = 7 }
-                return said.adding(days: ahead)
+                if (m.group(1) ?? "").pyLower == "next" && ahead == 0 { ahead = 7 }
+                return said.addingChecked(days: ahead)
             case .relative:
-                let word = (m.group(1) ?? "").lowercased()
+                let word = (m.group(1) ?? "").pyLower
                 if word == "today" || word == "tonight" { return said }
-                if word == "tomorrow" { return said.adding(days: 1) }
-                if word == "day after tomorrow" { return said.adding(days: 2) }
-                if word == "next week" { return said.adding(days: 7 - said.weekday) }
+                if word == "tomorrow" { return said.addingChecked(days: 1) }
+                if word == "day after tomorrow" { return said.addingChecked(days: 2) }
+                if word == "next week" { return said.addingChecked(days: 7 - said.weekday) }
                 let n = m.group(2) ?? ""
                 guard let count = Py.isDigitString(n) ? Py.int(n) : numbers[n] else { return nil }
-                return said.adding(days: count)
+                return said.addingChecked(days: count)
             }
-            if day < said.adding(days: -60) {
+            if let back = said.addingChecked(days: -60), day < back {
                 guard let next = MemoryDay(year: day.year + 1, month: day.month, day: day.day) else { return nil }
                 day = next
             }
@@ -748,7 +766,7 @@ public enum MemoryRules {
 
     static func bare(_ text: String) -> String {
         let inner = bareRule.fullmatch(text)?.group(1) ?? text
-        return Py.split(inner.lowercased()).joined(separator: " ")
+        return Py.split(inner.pyLower).joined(separator: " ")
     }
 
     public static func asksAboutFood(_ message: String) -> Bool { foodAsk.test(message) }
@@ -766,7 +784,7 @@ public enum MemoryRules {
             }
             current = ""
         }
-        for u in text.lowercased().unicodeScalars {
+        for u in text.pyLower.unicodeScalars {
             if ("a"..."z").contains(u) || ("0"..."9").contains(u) { current.unicodeScalars.append(u) } else { flush() }
         }
         flush()
@@ -830,14 +848,14 @@ public enum MemoryRules {
         for sentence in sentences(Py.prefix(userText, 600)) {
             let s = Py.strip(sentence)
             if s.isEmpty || s.pyEndsWith("?") { continue }
-            if let m = nameRule.search(s), let name = m.group(1), !notNames.contains(name.lowercased()) {
+            if let m = nameRule.search(s), let name = m.group(1), !notNames.contains(name.pyLower) {
                 out.append(("name", "core", "His name is \(Py.capFirst(name))."))
             }
             if let m = favorite.search(s) {
-                let thing = Py.strip(m.group(1) ?? "").lowercased()
+                let thing = Py.strip(m.group(1) ?? "").pyLower
                 out.append(("favorite:\(thing)", "said", "His favorite \(thing) is \(Py.strip(m.group(2) ?? ""))."))
             } else if let m = named.search(s) {
-                let thing = Py.strip(m.group(1) ?? "").lowercased()
+                let thing = Py.strip(m.group(1) ?? "").pyLower
                 out.append(("named:\(thing)", "said", "His \(thing) is called \(Py.strip(m.group(2) ?? ""))."))
             }
             if let m = moved.search(s) {
@@ -915,7 +933,7 @@ public enum MemoryRules {
     public static func followUpMoment(_ message: String) -> FollowUpMoment? {
         let text = Py.strip(message)
         if Py.eq(text, followUpPeek) { return .peek }
-        if Py.contains(text.lowercased(), followUpMark) { return .note }
+        if Py.contains(text.pyLower, followUpMark) { return .note }
         return opensWithGreeting(text) ? .greeting : nil
     }
 
@@ -954,15 +972,15 @@ public enum MemoryRules {
         let text = oneLine(userText, limit: 1200)
         for m in person.finditer(text) {
             let name = m.group(2) ?? ""
-            if let last = Py.split(name).last, !notAName.contains(last) { found.append((name, (m.group(1) ?? "").lowercased())) }
+            if let last = Py.split(name).last, !notAName.contains(last) { found.append((name, (m.group(1) ?? "").pyLower)) }
         }
         for m in personIs.finditer(text) {
             let name = m.group(1) ?? ""
-            if let last = Py.split(name).last, !notAName.contains(last) { found.append((name, (m.group(2) ?? "").lowercased())) }
+            if let last = Py.split(name).last, !notAName.contains(last) { found.append((name, (m.group(2) ?? "").pyLower)) }
         }
         for m in child.finditer(text) {
-            let parent = m.group(1) ?? "", kind = (m.group(2) ?? "").lowercased(), kid = m.group(3) ?? ""
-            let relation = Py.split(known[parent.lowercased()] ?? "").last ?? ""
+            let parent = m.group(1) ?? "", kind = (m.group(2) ?? "").pyLower, kid = m.group(3) ?? ""
+            let relation = Py.split(known[parent.pyLower] ?? "").last ?? ""
             let boy = kind == "boy" || kind == "son"
             if relation == "sister" || relation == "brother" {
                 found.append((kid, boy ? "nephew" : "niece"))
@@ -1000,7 +1018,7 @@ public enum MemoryRules {
 
     /// The names, numbers and days in `text` that `said` does not have.
     public static func unsaid(_ text: String, said: String, initial: Bool = false) -> [String] {
-        let lowered = said.lowercased()
+        let lowered = said.pyLower
         var out: [String] = []
         for sentence in sentences(iso.sub(text, " ")) {
             var index = 0
@@ -1024,7 +1042,7 @@ public enum MemoryRules {
                 if w.pyEndsWith("'s") { w = String(w.dropLast(2)) }
                 let first = w.unicodeScalars.first
                 let name = first.map { ("A"..."Z").contains($0) } == true && (index > 0 || initial) && !["I", "He", "His", "Him"].contains(w)
-                let low = w.lowercased()
+                let low = w.pyLower
                 if (name || w.unicodeScalars.contains { ("0"..."9").contains($0) } || weekdays.contains(low) || months.contains(low))
                     && !wordStart(low, in: lowered) {
                     out.append(w0)
@@ -1038,7 +1056,7 @@ public enum MemoryRules {
     public static func statedName(_ userText: String) -> String {
         for s in sentences(userText) {
             if Py.rstrip(s).pyEndsWith("?") { continue }
-            if let m = nameRule.search(s), let name = m.group(1), !notNames.contains(name.lowercased()) { return Py.capFirst(name) }
+            if let m = nameRule.search(s), let name = m.group(1), !notNames.contains(name.pyLower) { return Py.capFirst(name) }
         }
         return ""
     }

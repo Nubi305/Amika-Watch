@@ -399,3 +399,32 @@ def test_a_new_job_makes_the_boss_he_named_before_his_old_boss(life):
     assert any(f.text == "Priya is his boss." for f in life.history())
     life.test_clock.set("2026-11-18")
     assert "Priya is his old boss." in life.recall("Who's my boss at the new job?").facts
+
+
+# ------------------------------------------------------------------------------------------------ F-parity-1404
+@pytest.mark.parametrize("text", ["in 5000000 days the comet returns", "in 99999999999999999999 days"])
+def test_a_day_past_the_year_9999_is_no_day(text):
+    said = date(2026, 12, 6)
+    assert event_date(text, said) is None and memory.event_day(text, said) is None and memory.thread_of(text, said) is None
+    assert event_date("tomorrow", date(9999, 12, 31)) is None
+    assert event_date("in 3 days the comet returns", said) == date(2026, 12, 9)  # a near one still counts
+
+
+def test_a_far_day_does_not_stop_what_is_learned_from_his_turn(tmp_path):
+    store = MemoryStore(tmp_path / "m.db")
+    assert store.learn_from("In 5000000 days the comet returns. I love climbing.") > 0
+    assert any("climbing" in f.text for f in store.facts())
+
+
+def test_a_far_day_in_an_old_turn_does_not_stop_the_backfill(tmp_path):
+    path = tmp_path / "m.db"
+    store = MemoryStore(path)
+    store.add_turn("t1", "In 5000000 days the comet returns.", "Wow.", "Wow.")
+    store.add_turn("t2", "I love climbing.", "Nice.", "Nice.")
+    store.close()
+    with sqlite3.connect(path) as db:  # a memory from before her life memory: only rule facts
+        db.execute("DELETE FROM meta WHERE name = 'life'")
+        db.execute("DELETE FROM facts")
+    store = MemoryStore(path)  # opening it runs the backfill
+    assert any("climbing" in f.text for f in store.facts())
+    store.close()

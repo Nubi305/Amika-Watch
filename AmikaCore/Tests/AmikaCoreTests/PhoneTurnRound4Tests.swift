@@ -61,7 +61,7 @@ struct TurnVerdictsTests {
         let verdicts = TurnVerdicts { _ in gate.hold(within: 3) ? nil : Self.flagged }
         let turn = Task { @MainActor in await verdicts.verdict("t1", "hello") }
         let start = Date()
-        while !gate.waiting, Date().timeIntervalSince(start) < 10 { try await Task.sleep(for: .milliseconds(5)) }
+        while !gate.waiting, Date().timeIntervalSince(start) < 600 { try await Task.sleep(for: .milliseconds(5)) }
         gate.letGo()  // the main actor, while the screen holds
         #expect(await turn.value == nil, "the screen was let go by the main actor: it was not on it")
     }

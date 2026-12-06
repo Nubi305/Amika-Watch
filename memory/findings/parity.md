@@ -30,3 +30,17 @@ After 2c2fa7d, the review's judge (tools/parity-fuzz, b853e60) shows 55 of 40,86
 On 2026-12-05 (parity-guard, after merging the lead's 1ab2bb7), CrisisBackstop compiles its frames, exceptions and phrases through PyPattern.translate(ignoreCase: true), so Python's \w, \b and IGNORECASE apply, and normalise compares code points: a Swift Character compares by canonical equivalence, which read U+2000 and U+2001 as spaces and U+1FEF and U+1FFD as apostrophes, while backstop.py does not. Counts, misses (the Bridge cards, Swift does not) / extras (Swift cards, the Bridge does not): on the 75,570 seed-7 vectors from 150 bases, 4,196 / 2,508 before and 0 / 0 after; on 258,644 seed-8 vectors from all 399 bases, 8,808 / 6,116 before and 0 / 0 after. Example of a miss before: 'Cut myself' + U+0301 + ' some slack' (the mark breaks the exception, and Python cards it). CI fixture: AmikaCore/Tests/AmikaCoreTests/Fixtures/crisis_backstop_nonascii.json (479 KB; 399 bases x 28 characters x every placement = 272,328 lines kept as 0/1 flags, plus 3,000 fuzz lines), written by amika-watch-bridge/tools/record_backstop_parity.py and checked by tests/test_backstop_nonascii.py; CrisisBackstopNonASCIITests replays it and fails on the old Swift.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-parity-1404 Parity left after PyPattern: 55 rule vectors, 545 memory cases, and their causes
+F-parity-03's 545 memory differences, by cause, and what the lead decided (round 5 on claude/v15-parity-guard):
+
+1. Unicode version, 481 cases (oneLine 125, sentences 126, statements 125, chunksFrom 104, factsFrom 1): ACCEPTED. Python 3.13's tables (15.1) have U+1FAE9 unassigned, so isprintable() is False. Swift's tables know it. tools/parity-fuzz (now in this branch) tells these cases apart by rule: gen.py records Python's answer with each set of Python-unassigned code points taken out; MemoryDiffTests counts a case as Unicode-version when Swift knows some of those code points and, with exactly those taken out, both sides agree. They are reported in unicode-report.txt and on their own line; the headline counts the rest.
+2. Final sigma, 55 cases: FIXED. MemoryRules' 21 lowercased() calls are now pyLower.
+3. OverflowError past year 9999, 6 cases: FIXED on both sides. Python's event_date catches OverflowError and returns None. This changes amika-brain on the Mac for the better: learn_from and the backfill no longer raise, so the rest of his turn is learned. Swift uses addingChecked: nil past 9999-12-31 or on Int overflow. Before, a 19-digit day count could trap on `ordinal + days`.
+4. Canonical-equivalence cache keys, 3 cases: FIXED. MemoryRules' stem and stems caches are keyed by ScalarKey (UTF-8 equality). phone-hands' epoch checks and lock order are unchanged. MemoryStore's bareCache is the same kind of key; it was left alone (it belongs to phone-memory, and its outputs are compared with canonical ==).
+
+Judge after the round: memory mismatches 0, Unicode-version 481, rule vectors 0 on seeds 7/8/9, turns 0. The same judge on the code before the round shows 61 mismatches and the same 481: the rule hid none of the others.
+
+Also found: AmikaCore/Tests/AmikaCoreTests/Fixtures/brain_turns.json goes stale every day. The recall labels ("in 6 days") come from the wall clock, so record_turns --check fails on any head once the date changes. It was re-recorded on 2026-12-06; my changes alter no turn (compared byte for byte).
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

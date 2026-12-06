@@ -2947,3 +2947,37 @@ parity-guard fixes causes 2, 3 and 4 (64 cases): pyLower at MemoryRules' lowerca
 Why: parity-guard's breakdown (F-parity-1404): 481 are Python 3.13's Unicode 15.1 tables not knowing two Unicode 16 emoji tha
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-420 Easy install round 1 answers: Mail and late permissions leave first run; 30-day build retention; an app icon is needed;
+easy-setup: Mail's screen is skipped with no Mac and shown after Add my Mac; Health and Camera move to first use where the feature already asks in context (a test per moved permission), Notifications and Microphone stay; one application context with a setup sub-dictionary; SetupWire beside ResilienceWire; a DEBUG-only model-host override for the UI test with the pinned checks kept. phone-ship (easy-install, local head e8420af): WatchBridge 0.1.8 has no command line or URL, so choosing the .ipa stays one click (path copied for Cmd-Shift-G); pins are trust-on-first-download (2026-12-06); ipa.yml artifact kept 30 days; install-macos gets one step; watchbridge-pin.yml is dispatch-only; the public .ipa step stays inert until the user says yes; ITSAppUsesNonExemptEncryption is left for the account holder. The repo has no asset catalog, so no app icon on iPhone or Watch (F-install-1601): phone-ship wires AppIcon sets with a generated placeholder and check_ipa fails without an icon; the lead showed the user one candidate (pink heart with a waveform, scratchpad only, not committed) and waits for their verdict. phone-mind: its session refused a second proxy run and the lead does not start it in its place; sideContextTokens ships at 0 with a Lab switch for 512, and the Device day report gets the fields that decide it on the real phone. Deferred to KNOWN_ISSUES: settled() without a bound, take-back rows staying until the next write.
+Why: The user's ask of 2026-12-05 (easy install, easy Watch connection, maybe the Mac) and the two workers' first reports
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-14503 Phone-ship's compile check runs compile.yml after the lead pushes, not a ci.yml dispatch
+Decision: phone-ship checks the iPhone and Watch compile by pushing one commit that changes only docs/compile/REQUEST.md (no [skip ci]) to trigger compile.yml (D-333), once the lead has pushed claude/epic-brown-wgr4lg. ci.yml is not dispatched on claude/v15-phone-ship.
+Why: the lead's correction: "do NOT dispatch ci.yml on your branch (R-011 keeps it for deciding runs)".
+Rejected: dispatching ci.yml on claude/v15-phone-ship (the earlier plan).
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L1221 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1787 tool","fa7f166a:L1795 tool","fa7f166a:L1808 agent","fa7f166a:L1842 agent"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L1221 tool"]} -->
+
+## D-14507 Crisis screen file is built in CI, never committed; bundled in the app, never downloaded
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## D-14508 Phone crisis screen ships fp16 weights, not int8
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## D-14509 Export merges LoRA in float64 element-wise sums, not BLAS
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## D-421 Hands.intent reads who does the verb: talk that mentions an alarm, a timer or a meeting goes to her brain
+phone-hands 80fa7d5c, merged at fd70ca51. Each clause (split at , ; ! ? a full stop, a dash, and/then/so/but) counts only when it opens as an order or a question to her; 'I/we + verb', 'my ...', 'the ...' do not. A question that lists or reads his things may carry at most one word outside a fixed calendar/time vocabulary. 'Don't remind me' books nothing. Numbers: reviewer's talk taken 4 of 18 -> 0 of 18; phone-hands' held-out set (HandsTalkTests, committed in 139c575 before the rule changed) talk taken 17 of 40 -> 0 of 40 (1 of 40 before one change made with the result in view: the clean figure), requests lost 2 of 40 before and after ('How many timers are running', 'What do I have on Friday'). Flagged turns unchanged: a booking line with crisis words books nothing. Not changed: HandsReminder.asks (the Bridge parity port) and bridge/reminders.py, which still read 'I wish someone would remind me why...' as a reminder on the Mac. Next (phone-hands round 2): the two lost request classes against a second held-out set written first, then the same reading on the Bridge from one JSON read by both languages. Not measured on a phone.
+Why: fable app review round 8: the hands took 4 of the reviewer's 18 talk lines
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
