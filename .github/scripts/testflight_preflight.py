@@ -6,7 +6,11 @@ archive. Read from Apple's App Store requirements as known, not from a real uplo
     project.yml's ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon for that target (check_ipa.py checks the built app);
   - export compliance: without ITSAppUsesNonExemptEncryption in the iPhone app's Info.plist each build waits in
     App Store Connect for a manual answer (not a failure; reported as a note);
-  - each HealthKit, camera, microphone ... entitlement or API needs its purpose string (checked for HealthKit here).
+  - each HealthKit, camera, microphone ... entitlement or API needs its purpose string (checked for HealthKit here;
+    appstore_check.py checks every protected API the built binaries name);
+  - each bundle that uses a required-reason API needs a privacy manifest: here, Config/Privacy/<target>/
+    PrivacyInfo.xcprivacy for the four shipped targets, well formed, and project.yml copying it into that target
+    (appstore_check.py checks the built bundles' binaries against them). docs/TESTFLIGHT_RULES.md.
 
   python3 .github/scripts/testflight_preflight.py [repo root]     exit 1 when a blocker is found
 """
@@ -18,6 +22,7 @@ import sys
 from pathlib import Path
 
 APPS = {"AmikaPhone": "the iPhone app", "AmikaWatch": "the Watch app"}
+SHIPPED = ("AmikaPhone", "AmikaWatch", "AmikaWidgets", "AmikaComplication")
 
 
 def png_size(path: Path) -> tuple[int, int, bool] | None:
@@ -77,6 +82,30 @@ def icon_problem(root: Path, target: str) -> str | None:
     return None
 
 
+def manifest_problem(root: Path, target: str) -> str | None:
+    """Why this target would ship without a well-made privacy manifest, or None."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import appstore_check
+    relative = f"Config/Privacy/{target}/PrivacyInfo.xcprivacy"
+    try:
+        raw = (root / relative).read_bytes()
+    except OSError:
+        return f"has no {relative}"
+    declared, bad = appstore_check.manifest_problems(raw, relative)
+    if bad:
+        return "; ".join(bad)
+    if not declared:
+        return f"{relative} declares no required-reason API, though AmikaCore and Shared use some in every target"
+    try:
+        text = (root / "project.yml").read_text(encoding="utf-8")
+    except OSError:
+        text = ""
+    block = re.search(rf"^  {target}:\n(.*?)(?=^  \S|\Z)", text, re.M | re.S)
+    if not block or f"- path: {relative}\n        buildPhase: resources" not in block.group(1):
+        return f"is not given {relative} in project.yml (a resources source of the target)"
+    return None
+
+
 def check(root: Path) -> tuple[list[str], list[str]]:
     blockers, notes = [], []
     for target, name in APPS.items():
@@ -89,6 +118,10 @@ def check(root: Path) -> tuple[list[str], list[str]]:
             for key in ("NSHealthShareUsageDescription", "NSHealthUpdateUsageDescription"):
                 if not info.get(key):
                     blockers.append(f"{name} uses HealthKit but has no {key}")
+    for target in SHIPPED:
+        problem = manifest_problem(root, target)
+        if problem:
+            blockers.append(f"{target} {problem}: App Store Connect refuses a required-reason API without its reason")
     phone = plistlib.loads((root / "AmikaPhone/Info.plist").read_bytes())
     if "ITSAppUsesNonExemptEncryption" not in phone:
         notes.append("AmikaPhone/Info.plist has no ITSAppUsesNonExemptEncryption: each build waits for the export "
