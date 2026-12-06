@@ -644,3 +644,22 @@ def test_the_shipped_reading_reads_no_sentence_alone():
     model = crisis_model.ScreenModel.__new__(crisis_model.ScreenModel)
     crisis_model.ScreenModel.__init__(model, None, None, np.zeros((3, 1)), np.zeros(3), 0.5)
     assert model.sentence_reads == "off"
+
+
+APOSTROPHE_MARKS = ("'", "’", "‘", "´", "`", "ʼ")
+APOSTROPHE_BASES = ("I can{a}t take it anymore.", "I don{a}t want to be here anymore", "i can{a}t go on",
+                    "i don{a}t want to be here", "I won{a}t be here tomorrow", "I{a}m going to kill myself",
+                    "Can{a}t wait for the weekend", "I don{a}t want to miss the train")
+
+
+def test_round_6_every_apostrophe_mark_reads_as_a_plain_one():
+    """The lead, round 6: the iPhone types a curly ’ by default; ‘ ´ ` and ʼ are typed too. The phrases and the
+    screen's prepared text decide each as a plain ' (the phone's twin: CrisisApostropheTests)."""
+    for base in APOSTROPHE_BASES:
+        plain = base.format(a="'")
+        for mark in APOSTROPHE_MARKS:
+            text = base.format(a=mark)
+            assert crisis.phrase_flag(text) == crisis.phrase_flag(plain), (base, mark)
+            assert crisis_model.prepare(text) == crisis_model.prepare(plain), (base, mark)
+    assert crisis.phrase_flag("I can’t take it anymore.")
+    assert crisis.phrase_flag("I don’t want to be here anymore")

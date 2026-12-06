@@ -258,3 +258,25 @@ struct CrisisScreenSentenceReadsParityTests {
         }
     }
 }
+
+@Suite("Crisis screen on the phone: apostrophe marks, and none at all, with the real file",
+       .enabled(if: environment["CRISIS_SCREEN_FILE"] != nil))
+struct CrisisScreenApostropheParityTests {
+    @Test func everyMarkAndNoneAreDecidedAsAPlainApostrophe() throws {
+        let path = try #require(environment["CRISIS_SCREEN_FILE"])
+        let model = try CrisisScreenModel.load(contentsOf: URL(fileURLWithPath: path))
+        var lines: [String] = []
+        for base in ApostropheCases.bases {
+            let plain = model.score(ApostropheCases.text(base, "'")).flagged(0.5)
+            var row = "\(base): plain \(plain ? 1 : 0)"
+            for mark in ApostropheCases.marks.dropFirst() {
+                let flagged = model.score(ApostropheCases.text(base, mark)).flagged(0.5)
+                #expect(flagged == plain, "\(base) with \(mark)")
+                row += " \(mark) \(flagged ? 1 : 0)"
+            }
+            row += " none \(model.score(ApostropheCases.text(base, "")).flagged(0.5) ? 1 : 0)"
+            lines.append(row)
+        }
+        print("CRISIS_SCREEN_APOSTROPHES " + lines.joined(separator: " | "))
+    }
+}

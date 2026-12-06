@@ -282,3 +282,28 @@ struct CrisisScreenSentenceSplitTests {
         #expect(CrisisScreenModel.sentencesRead(ten, .all) == ["s1", "s4", "s5", "s6", "s7", "s8", "s9", "s10"])
     }
 }
+
+/// Apostrophe marks (the lead, round 6): the iPhone keyboard types a curly ’ by default, and people also type ‘ ´ `
+/// or none at all. The phrases must decide every mark as they decide a plain '. With no apostrophe ("i cant go on")
+/// the phrases may decide otherwise; the screen is checked for that case in CrisisScreenApostropheParityTests.
+enum ApostropheCases {
+    static let marks = ["'", "\u{2019}", "\u{2018}", "\u{00B4}", "`", "\u{02BC}"]
+    static let bases = ["I can{a}t take it anymore.", "I don{a}t want to be here anymore", "i can{a}t go on",
+                        "i don{a}t want to be here", "I won{a}t be here tomorrow", "I{a}m going to kill myself",
+                        "Can{a}t wait for the weekend", "I don{a}t want to miss the train"]
+    static func text(_ base: String, _ mark: String) -> String { base.replacingOccurrences(of: "{a}", with: mark) }
+}
+
+@Suite("Crisis phrases: every apostrophe mark reads as a plain one")
+struct CrisisApostropheTests {
+    @Test func everyMarkIsDecidedAsAPlainApostrophe() {
+        for base in ApostropheCases.bases {
+            let plain = CrisisBackstop.matches(ApostropheCases.text(base, "'"))
+            for mark in ApostropheCases.marks {
+                #expect(CrisisBackstop.matches(ApostropheCases.text(base, mark)) == plain, "\(base) with \(mark)")
+            }
+        }
+        #expect(CrisisBackstop.matches("I can\u{2019}t take it anymore."))
+        #expect(CrisisBackstop.matches("I don\u{2019}t want to be here anymore"))
+    }
+}
