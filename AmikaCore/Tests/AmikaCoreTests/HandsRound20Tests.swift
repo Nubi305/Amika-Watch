@@ -162,9 +162,11 @@ struct HandsRound20Tests {
     /// 20-b: on the answer turn, a booking outside her list: she does not say he has none, nor count her list as all.
     @Test func herLinesSpeakOfWhatSheNamed() {
         let items = [alarm("r1", 1, 6, name: "run"), alarm("r2", 2, 6, name: "run"), alarm("g", 0, 21, name: "gym")]
-        // D-434: a name she did not list is no selection: the turn is her mind's, and nothing is cancelled.
+        // D-434: a name she did not list is no selection, and nothing is cancelled. Round 28: shaped as a selection,
+        // it gets her one re-ask of what she named, not her mind.
         let gym = askThenAnswer(items, ask: "turn off the run alarm", answer: "the gym one")
-        #expect(gym.reply?.text == nil && cancelled(gym.reply).isEmpty)
+        #expect(gym.reply?.asksWhich == .alarm && cancelled(gym.reply).isEmpty, "\(gym.reply?.text ?? "nil")")
+        #expect(gym.reply?.text.contains("gym") == false)
         for answer in ["the tonight one", "the one at 9pm", "the saturday one"] {
             let got = askThenAnswer(items, ask: "turn off the run alarm", answer: answer)
             #expect(cancelled(got.reply).isEmpty, "\(answer)")

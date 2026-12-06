@@ -49,6 +49,8 @@ targets:
         buildPhase: resources
     dependencies:
       - package: AmikaCore
+      - package: AmikaCore
+        product: AmikaSeal  # Keep her memory's ciphers: CryptoKit on iOS (swift-crypto is Linux only, links nothing here)
       - package: AmikaVoiceKit
       - package: MindLlama
         product: MindLlama

@@ -24,6 +24,22 @@ enum ReminderBooking {
 
     /// One notification at its time; the same id replaces what was booked.
     static func book(_ note: ReminderNotification) {
+        let (content, trigger) = request(note)
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: note.identifier, content: content, trigger: trigger)) { @Sendable _ in }
+    }
+
+    /// Round 28 (PhoneHands): booked and iOS's own answer awaited: true when it took it, false on its error.
+    static func bookWaiting(_ note: ReminderNotification) async -> Bool {
+        do {
+            let (content, trigger) = request(note)
+            try await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: note.identifier, content: content, trigger: trigger))
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    static func request(_ note: ReminderNotification) -> (UNMutableNotificationContent, UNCalendarNotificationTrigger) {
         let content = UNMutableNotificationContent()
         content.title = note.title
         content.body = note.body
@@ -34,7 +50,7 @@ enum ReminderBooking {
         content.userInfo = [NotificationRouter.deepLinkKey: AmikaLinks.booked(identifier: note.identifier).string]
         let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: note.fireDate)
         let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
-        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: note.identifier, content: content, trigger: trigger)) { @Sendable _ in }
+        return (content, trigger)
     }
 
     /// Delete All: the pending reminders carry his words.
