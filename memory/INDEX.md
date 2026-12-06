@@ -38,7 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
   - R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
   - R-013 Use the Opus model; Fable 5.2 is also available, to review work or for anything else it's needed for
-- `decisions.md`: 443 decisions
+- `decisions.md`: 444 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -482,6 +482,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-425 Easy setup is on the lead (easy-setup 1035cf2): phone-first first run, Setup card, the Watch's setup line
   - D-426 The own-history sentence does not ship; a question about his life gets a rule (worker his-life)
   - D-427 Keep her memory: a passphrase-protected export file and an import that replaces, built by phone-memory
+  - D-428 The can't-do note and the own-history sentence do not ship; a rule in the turn (true-word) answers for her instead
 - `findings/apps.md`: 35 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -723,7 +724,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-78 ollama.version() raises when Ollama is not running
   - F-character-79 Run 47490543858: python and python-pipe prompts match wherever their histories match
   - F-character-80 Phone-engine smoke test on stories260K overflows the 4,096-token context with the harness prompt; gemma3's tokenizer cou
-- `findings/ci.md`: 123 findings
+- `findings/ci.md`: 124 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -847,6 +848,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-1700 A merge commit without [skip ci] on top of a push starts CI even when the commits under it carry [skip ci]
   - F-ci-114 Lead probe on the merged tree (run 47624691203, 672cb778): the setup and Device day paths pass; the Lab audit fails only
   - F-ci-115 Lead probe on a2b3035b: 6 of 6 green (Compile 47632459320); a Watch Talk's crisis screen p95 304.4 ms on the simulator
+  - F-ci-116 Lead probe on e7f221ee: 5 of 6, the short Setup card test red (test-side); IPA 47636350888 green with four privacy manif
 - `findings/crisis.md`: 20 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)

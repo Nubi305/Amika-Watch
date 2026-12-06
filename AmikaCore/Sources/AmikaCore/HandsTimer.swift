@@ -21,7 +21,7 @@ public enum HandsTimer {
         #"\b(set|make|put|create|add|need|want|start)\b[^.?!]*\balarms?\b|\bwake me(?: up)?\b|\balarms?\s+(for|at)\b"#,
         #"\b(how long|how much time|time left|left on|is (?:my|the|an?) (?:timer|alarm)|when (?:is|does|will)|what time)\b"#,
         #"\b(all|every|everything|both)\b"#,
-        #"\b(weekend|next (?:week|month|year)|in (?:a|\d+) (?:days?|weeks?|months?)|every (?:day|morning|night|week|monday|tuesday|wednesday|thursday|friday|saturday|sunday))\b"#,
+        #"\b(weekend|next (?:week|month|year)|in (?:a|\d+) (?:days?|weeks?|months?)|every (?:day|morning|night|week|weekday|weekend|monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?|each (?:day|morning|night|week)|weekdays|weekends|daily|nightly|repeat(?:ing|s)?|recurring)\b"#,
     ]
     static let setTimer = HandsPattern(patterns[0])
     static let timerFor = HandsPattern(patterns[1])

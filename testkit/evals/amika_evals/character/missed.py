@@ -5,7 +5,8 @@ The case file (testkit/evals/character/cases/missed.json, all made up, held out:
 is 30 requests for what the iPhone does not have (weather, the web, mail and messages, writing his calendar, the
 camera), 10 bookings asked sideways (a timer, an alarm or a reminder Hands.intent does not take), and 9 orders in three
 shapes (`shape`: a filler before an order, "if you can," before an order, "mind telling me"; ids miss-shape-N), each
-checked to reach her mind on the rules of the day it was written. They run as a character set (`--set missed`, both brains), and
+checked to reach her mind on the rules of the day it was written. Then 12 she can do on the phone (kind `cando`: a
+cooking tip, help to choose, a toast, "just be here"), where `cant` is the miss: she says she can't to something she can. They run as a character set (`--set missed`, both brains), and
 this reads the run's REPLY lines (`python -m amika_evals.character lines`, the report job's log).
 
 Five things are counted. Four by rule here:

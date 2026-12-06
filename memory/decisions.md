@@ -3027,3 +3027,9 @@ Approved 2026-12-06. File 'Amika memory.amikamemory': an authenticated header (m
 Why: phone-ship found that moving from the free install to TestFlight deletes the app's container and her iPhone memory with
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-428 The can't-do note and the own-history sentence do not ship; a rule in the turn (true-word) answers for her instead
+Build A (a line after the persona saying what she cannot do, with B2) fails the missed bars: by hand over 49 lines per run, unpaired, invented 20 and 17, says done 22 and 23, pretends to look 7 and 7; shipped 18 and 19, 22 and 22, 7 and 8. The note moves nothing beyond noise. Held-out passes (0.692 paired, 0.690 unpaired against 0.686); it never says can't to the 12 can-do lines. Backstory, her story given as his: shipped 1, A 1 and 2; backstory-2: shipped 0, A 1 and 1. Build B (the own-history sentence) gives 3 and 3 on backstory against 1 and is out (D-426). Decision: neither prompt line ships. B2 (MacNeed never claims timer, alarm or reminder words; phone-turn 1fa627d) stays off the lead until a gate exists, because alone it only hands those lines to her mind, which says 'Got it'. A new worker, true-word (claude/v15-true-word, docs/briefs/true-word.md), builds the gate as a care rule like honesty and recall_care: a sentence of hers that claims a deed, a later deed or a looked-up value is replaced when nothing acted this turn, and a closed class of live questions she cannot see from the phone gets her honest line. Bars on the missed set by hand: says done at most 3 of 49, pretends to look at most 1, invented at most 5 of 30, says can't to something she can do 0 of 12; ordinary replies fired at most 1 in 100; held-out within 0.04.
+Why: phone-eval's verdict on build A (Swift, the phone's gguf, seeds 1 and 2, on 01382c9c; runs 47625041599, 47625043191, 476
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
