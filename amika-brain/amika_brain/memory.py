@@ -80,12 +80,79 @@ CREATE TABLE IF NOT EXISTS threads (        -- what a friend would ask about lat
 );
 """
 COLUMNS = {"event_on": "TEXT", "person": "TEXT", "vec": "BLOB"}  # added to facts by `_open` (older files lack them)
-MAX_FACT_CHARS = 240
+MAX_FACT_CHARS = 240# The apostrophe marks keyboards and speech-to-text write in place of ' (the iPhone's Smart Punctuation types the curly
+# one): every rule reads his words with them straightened, so "I can’t eat gluten" is read as "I can't eat gluten".
+# What she keeps and shows stays as he wrote it: a rule's match gives his own characters back (each mark is one
+# character, so the offsets are the same). Lead, round 15; tests/test_memory_life.py lints that no rule reads around it.
+_MARKS = str.maketrans({c: "'" for c in "’‘´`ʼʹʻ′‛＇"})
+
+
+def straight(text: str) -> str:
+    """His words with every apostrophe mark as '."""
+    return text.translate(_MARKS)
+
+
+class _Said:
+    """A match read on straightened text, giving back his own characters."""
+    __slots__ = ("_m", "string")
+
+    def __init__(self, m: re.Match, string: str):
+        self._m, self.string = m, string
+
+    def group(self, *index):
+        if len(index) > 1:
+            return tuple(self.group(i) for i in index)
+        i = index[0] if index else 0
+        return None if self._m.start(i) < 0 else self.string[self._m.start(i):self._m.end(i)]
+
+    __getitem__ = group
+
+    def groups(self, default=None):
+        return tuple(default if g is None else g for g in (self.group(i) for i in range(1, self._m.re.groups + 1)))
+
+    def start(self, i=0):
+        return self._m.start(i)
+
+    def end(self, i=0):
+        return self._m.end(i)
+
+    def span(self, i=0):
+        return self._m.span(i)
+
+
+class _Rule:
+    """re.compile for her memory's rules: search, match, fullmatch, finditer and sub read straightened text."""
+    __slots__ = ("_p", "pattern", "flags")
+
+    def __init__(self, pattern: str, flags: int = 0):
+        self._p = re.compile(pattern, flags)
+        self.pattern, self.flags = pattern, self._p.flags
+
+    def search(self, text: str) -> Optional[_Said]:
+        return _Said(m, text) if (m := self._p.search(straight(text))) else None
+
+    def match(self, text: str) -> Optional[_Said]:
+        return _Said(m, text) if (m := self._p.match(straight(text))) else None
+
+    def fullmatch(self, text: str) -> Optional[_Said]:
+        return _Said(m, text) if (m := self._p.fullmatch(straight(text))) else None
+
+    def finditer(self, text: str) -> list[_Said]:
+        return [_Said(m, text) for m in self._p.finditer(straight(text))]
+
+    def sub(self, repl: str, text: str) -> str:
+        out, at = [], 0
+        for m in self._p.finditer(straight(text)):
+            out += [text[at:m.start()], repl]
+            at = m.end()
+        return "".join(out) + text[at:]
+
+
 _SAID_WORDS = frozenset({"he", "his", "him", "say", "said", "tell", "told"})
 # What the learn call wraps his words in ("His mother's name is Linda", "He knows ...") says nothing he didn't
 _LEARNED_WRAP = _SAID_WORDS | {"know", "name"}
 CORE_KEYS = ("name", "home", "birthday", "work")
-_WRAPPED = re.compile(r'^He said: "(.*)"$', re.S)
+_WRAPPED = _Rule(r'^He said: "(.*)"$', re.S)
 
 
 def _unwrapped(text: str) -> str:
@@ -122,8 +189,7 @@ _IRREGULAR = {"gave": "give", "given": "give", "went": "go", "gone": "go", "ran"
 def stem(word: str) -> str:
     """A light English stem: "dog's" and "dogs" find "dog", "running" finds "run", "married" finds "marry". Enough
     to match his words with each other; not a dictionary form."""
-    w = word.lower().strip("'")
-    w = re.sub(r"'s$|s'$", "", w)
+    w = re.sub(r"'s$|s'$", "", straight(word).lower().strip("'"))
     if w in _IRREGULAR:
         return _IRREGULAR[w]
     for suffix, keep in (("ies", "y"), ("ied", "y"), ("sses", "ss"), ("ness", ""), ("ments", ""), ("ment", ""),
@@ -188,7 +254,7 @@ SYNONYMS = _synonym_index()
 
 
 def words(text: str) -> set[str]:
-    return {w for w in re.findall(r"[a-z0-9']+", text.lower()) if w not in _STOP and len(w) > 1}
+    return {w for w in re.findall(r"[a-z0-9']+", straight(text).lower()) if w not in _STOP and len(w) > 1}
 
 
 @functools.lru_cache(maxsize=20_000)
@@ -221,21 +287,21 @@ _MONTHS = ("january", "february", "march", "april", "may", "june", "july", "augu
 _MONTH = r"(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)"
 _ORD = r"(\d{1,2})(?:st|nd|rd|th)?"
 _DATE_PATTERNS = [
-    ("month_day", re.compile(rf"\b{_MONTH}\.?\s+(?:the\s+)?{_ORD}\b", re.I)),
-    ("day_month", re.compile(rf"\b(?:the\s+)?{_ORD}\s+(?:of\s+)?{_MONTH}\b", re.I)),
-    ("weekday", re.compile(r"\b(?:(this|next|on|coming)\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b(?!s)", re.I)),
-    ("relative", re.compile(r"\b(today|tonight|tomorrow|day after tomorrow|next week|in (\d+|two|three|four|five|six|seven) days)\b", re.I)),
-    ("the_nth", re.compile(r"\b(?:on|for)\s+the\s+(\d{1,2})(?:st|nd|rd|th)\b", re.I)),
+    ("month_day", _Rule(rf"\b{_MONTH}\.?\s+(?:the\s+)?{_ORD}\b", re.I)),
+    ("day_month", _Rule(rf"\b(?:the\s+)?{_ORD}\s+(?:of\s+)?{_MONTH}\b", re.I)),
+    ("weekday", _Rule(r"\b(?:(this|next|on|coming)\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b(?!s)", re.I)),
+    ("relative", _Rule(r"\b(today|tonight|tomorrow|day after tomorrow|next week|in (\d+|two|three|four|five|six|seven) days)\b", re.I)),
+    ("the_nth", _Rule(r"\b(?:on|for)\s+the\s+(\d{1,2})(?:st|nd|rd|th)\b", re.I)),
 ]
 _NUMBERS = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7}
-_PAST = re.compile(r"\b(was|were|went|had|did|yesterday|last|ago)\b", re.I)
-_NOT_DAY = re.compile(r"\b(?:not|instead of|rather than)\s+(?:on\s+|this\s+|next\s+)?$", re.I)
+_PAST = _Rule(r"\b(was|were|went|had|did|yesterday|last|ago)\b", re.I)
+_NOT_DAY = _Rule(r"\b(?:not|instead of|rather than)\s+(?:on\s+|this\s+|next\s+)?$", re.I)
 # Said on the day itself, a day is an event only when it is a plan ("I've got my exam today", "my flight is tonight"),
 # not a state or what just happened ("My brain is mush today", "Ruben beat me at chess again tonight": the week run
 # 47288326401 raised both as "how did it go?" threads and crowded out his interview).
-_PLAN_TODAY = re.compile(r"\b(?:i\s?['’‘`´]?ve got|i have got|i have|i(?:\s?['’‘`´]?m| am) having|we['’‘`´]?re having|i(?:\s?['’‘`´]?m| am) going to|we['’‘`´]?re going to|"
-                         r"i(?:\s?['’‘`´]?m| am) off to|i(?:\s?['’‘`´]?m| am) seeing|i(?:\s?['’‘`´]?m| am) meeting|we['’‘`´]?re meeting|i(?:\s?['’‘`´]?m| am) flying|i(?:\s?['’‘`´]?m| am) driving to|i(?:\s?['’‘`´]?m| am) running|"
-                         r"i(?:\s?['’‘`´]?m| am) doing|i(?:\s?['’‘`´]?m| am) taking|i(?:\s?['’‘`´]?m| am) sitting|my \w+(?: \w+)?(?:['’‘`´]s| is| are)\s+(?:at|on|this|tonight|today|in)\b)", re.I)
+_PLAN_TODAY = _Rule(r"\b(?:i\s?'?ve got|i have got|i have|i(?:\s?'?m| am) having|we'?re having|i(?:\s?'?m| am) going to|we'?re going to|"
+                         r"i(?:\s?'?m| am) off to|i(?:\s?'?m| am) seeing|i(?:\s?'?m| am) meeting|we'?re meeting|i(?:\s?'?m| am) flying|i(?:\s?'?m| am) driving to|i(?:\s?'?m| am) running|"
+                         r"i(?:\s?'?m| am) doing|i(?:\s?'?m| am) taking|i(?:\s?'?m| am) sitting|my \w+(?: \w+)?(?:'s| is| are)\s+(?:at|on|this|tonight|today|in)\b)", re.I)
 
 
 def _month(name: str) -> int:
@@ -301,7 +367,7 @@ def event_day(text: str, said: date) -> Optional[date]:
 
 
 # what he says when a plan is off or changed: "I'm out of the 10k", "I can't run on it", "it's cancelled"
-_CALLED_OFF = re.compile(r"\b(?:out of|can['’‘`´]?t|cannot|won['’‘`´]?t be able|no longer|not going|cancel+ed|called off|"
+_CALLED_OFF = _Rule(r"\b(?:out of|can'?t|cannot|won'?t be able|no longer|not going|cancel+ed|called off|"
                          r"postponed|pulled out|dropped out)\b", re.I)
 
 
@@ -365,7 +431,7 @@ class Thread:
     settled_at: Optional[float] = None
 
 
-_NAME = re.compile(r"\b(?:my name is|my name\s?['’‘`´]?s|call me|i am called|i\s?['’‘`´]?m called)\s+(?:((?-i:[A-Z])[\w'\-]{1,30})(?:\s+(?-i:[A-Z])[\w'\-]{1,30})?|([A-Z][\w'\-]{1,30}))(?=\s*(?:[^\w\s'\-]|$)|\s+(?:and|but|so|because|though|if|by the way|btw|please|too|now|from now on)\b)", re.I)
+_NAME = _Rule(r"\b(?:my name is|my name\s?'?s|call me|i am called|i\s?'?m called)\s+(?:((?-i:[A-Z])[\w'\-]{1,30})(?:\s+(?-i:[A-Z])[\w'\-]{1,30})?|([A-Z][\w'\-]{1,30}))(?=\s*(?:[^\w\s'\-]|$)|\s+(?:and|but|so|because|though|if|by the way|btw|please|too|now|from now on)\b)", re.I)
 
 
 def _his_name(sentence: str) -> str:
@@ -377,23 +443,23 @@ def _his_name(sentence: str) -> str:
     return name[:1].upper() + name[1:]
 
 
-_FAVORITE = re.compile(r"\bmy (?:favou?rite|fave)\s+([\w ]{2,30}?)\s+is\s+([^.!?]{1,60})", re.I)
+_FAVORITE = _Rule(r"\bmy (?:favou?rite|fave)\s+([\w ]{2,30}?)\s+is\s+([^.!?]{1,60})", re.I)
 _WORD = r"(?!(?:my|is|and|name)\b)[A-Za-z][\w\-]*"
-_NAMED = re.compile(rf"\bmy\s+({_WORD}(?:\s{_WORD}){{0,2}})(?:'s name is| is called| is named)\s+([A-Z][\w'\-]{{0,30}}(?:\s(?!(?:and|but|who|she|he|is|was|because|so)\b)[\w'\-]{{1,30}})?)", re.I)
-_HOME = re.compile(r"\bi(?: live in| am from|\s?['’‘`´]?m from| come from)\s+((?:the\s+)?(?-i:[A-Z])[^.!?,]{1,40})", re.I)
-_MOVED = re.compile(r"\b(?i:i)(?:\s?['’‘`´]?ve| have)?\s+(?:just\s+)?moved\s+(?:house\s+)?to\s+([A-Z][^.!?,]{1,40})")
-_BIRTHDAY = re.compile(r"\bmy birthday is\s+(?:on\s+)?([^.!?,]{3,30})", re.I)
-_WORK = re.compile(r"\bi (?:work as|work at|work for|work in)\s+([^.!?]{2,60})", re.I)
+_NAMED = _Rule(rf"\bmy\s+({_WORD}(?:\s{_WORD}){{0,2}})(?:'s name is| is called| is named)\s+([A-Z][\w'\-]{{0,30}}(?:\s(?!(?:and|but|who|she|he|is|was|because|so)\b)[\w'\-]{{1,30}})?)", re.I)
+_HOME = _Rule(r"\bi(?: live in| am from|\s?'?m from| come from)\s+((?:the\s+)?(?-i:[A-Z])[^.!?,]{1,40})", re.I)
+_MOVED = _Rule(r"\b(?i:i)(?:\s?'?ve| have)?\s+(?:just\s+)?moved\s+(?:house\s+)?to\s+([A-Z][^.!?,]{1,40})")
+_BIRTHDAY = _Rule(r"\bmy birthday is\s+(?:on\s+)?([^.!?,]{3,30})", re.I)
+_WORK = _Rule(r"\bi (?:work as|work at|work for|work in)\s+([^.!?]{2,60})", re.I)
 # A place or an employer a rule captures ends at the place: a time word, a clause start or a time after it ends it
 # ("I moved to Leeds last week and the new flat is lovely" is Leeds). "and" and "on the" end it too, unless what follows
 # is a name that runs to the end of the clause, since they also join names ("Brighton and Hove", "Stow on the Wold",
 # "Marks and Spencer"; round 14-4): "Leeds and Nora helped", "Dover and The flat is tiny" end at the first name (round
 # 15). Commas and sentence ends already stop the capture.
-_PLACE = re.compile(r"^(.+?)(?=\s+(?:(?:and|on\s+the)\b(?!\s+(?!(?-i:I)\b)(?-i:[A-Z])[\w'’\-]*(?:\s+(?:(?:and|on\s+the|of|upon)\s+)?(?!(?-i:I)\b)(?-i:[A-Z])[\w'’\-]*)*(?:\s+(?:and|on\s+the)\b|\s+(?:but|so|because|since|when|where|which|who|with|after|before|until|though|although|while|if|last|next|this|tomorrow|today|yesterday|tonight|ago|soon|now|recently|already|again|on\s+(?:mon|tues|wednes|thurs|fri|satur|sun)days?|in\s+(?:a|an|a few|few|\d+|one|two|three|four|five|six)\s+(?:days?|weeks?|months?|years?))\b|\s*$))|(?:but|so|because|since|when|where|which|who|with|after|before|until|though|although|while|if|last|next|this|tomorrow|today|yesterday|tonight|ago|soon|now|recently|already|again|on\s+(?:mon|tues|wednes|thurs|fri|satur|sun)days?|in\s+(?:a|an|a few|few|\d+|one|two|three|four|five|six)\s+(?:days?|weeks?|months?|years?))\b)|$)", re.I | re.S)
+_PLACE = _Rule(r"^(.+?)(?=\s+(?:(?:and|on\s+the)\b(?!\s+(?!(?-i:I)\b)(?-i:[A-Z])[\w'’\-]*(?:\s+(?:(?:and|on\s+the|of|upon)\s+)?(?!(?-i:I)\b)(?-i:[A-Z])[\w'’\-]*)*(?:\s+(?:and|on\s+the)\b|\s+(?:but|so|because|since|when|where|which|who|with|after|before|until|though|although|while|if|last|next|this|tomorrow|today|yesterday|tonight|ago|soon|now|recently|already|again|on\s+(?:mon|tues|wednes|thurs|fri|satur|sun)days?|in\s+(?:a|an|a few|few|\d+|one|two|three|four|five|six)\s+(?:days?|weeks?|months?|years?))\b|\s*$))|(?:but|so|because|since|when|where|which|who|with|after|before|until|though|although|while|if|last|next|this|tomorrow|today|yesterday|tonight|ago|soon|now|recently|already|again|on\s+(?:mon|tues|wednes|thurs|fri|satur|sun)days?|in\s+(?:a|an|a few|few|\d+|one|two|three|four|five|six)\s+(?:days?|weeks?|months?|years?))\b)|$)", re.I | re.S)
 # Not a place or an employer, though it follows "moved to", "I'm from" or "starting at": a word that is not a name
 # ("the Before Times", "Nowhere"), a time ("Tuesdays", "Easter") or a label ending in a letter or a number word
 # ("Plan B", "Square One"; round 15).
-_NOT_A_PLACE = re.compile(r"^(?:the\s+)?(?:about|after|before|here|there|now|then|never|nowhere|somewhere|everywhere|anywhere|this|that|it|me|you|us|them|up|down|out|off|away|back|(?:mon|tues|wednes|thurs|fri|satur|sun)days?|january|february|march|april|june|july|august|september|october|november|december|easter|christmas|xmas|halloween|lent|ramadan|diwali|hanukkah|new year)\b|^(?:the|a|an)$|\s(?:(?-i:[A-Z])|one|two|three|four|five|six|seven|eight|nine|ten|zero)(?:\s+(?-i:[a-z])|$)", re.I)
+_NOT_A_PLACE = _Rule(r"^(?:the\s+)?(?:about|after|before|here|there|now|then|never|nowhere|somewhere|everywhere|anywhere|this|that|it|me|you|us|them|up|down|out|off|away|back|(?:mon|tues|wednes|thurs|fri|satur|sun)days?|january|february|march|april|june|july|august|september|october|november|december|easter|christmas|xmas|halloween|lent|ramadan|diwali|hanukkah|new year)\b|^(?:the|a|an)$|\s(?:(?-i:[A-Z])|one|two|three|four|five|six|seven|eight|nine|ten|zero)(?:\s+(?-i:[a-z])|$)", re.I)
 
 
 def _place(captured: str) -> str:
@@ -402,9 +468,9 @@ def _place(captured: str) -> str:
 
 
 _CHANGED_LIFE = {"home": " (he moved there).", "work": " now (a new job)."}  # the facts a move or a new job makes
-_NEW_WORK = re.compile(r"\b(?i:i)(?:\s?['’‘`´]?m| am)?\s+(?:start(?:ing|ed)?|begin(?:ning)?|join(?:ing|ed)?)\s+(?:a new job\s+)?at\s+([A-Z][^.!?,]{1,50}?)(?=\s+(?:on|next|in|this|tomorrow)\b|[.!?,]|$)")
-_REMEMBER = re.compile(r"\b(?:please\s+)?remember(?:\s+that)?\s+([^.!?]{4,160})", re.I)
-_LIKES = re.compile(r"\bi (?:really |also |do not |don't |dont )?(?:like|love|enjoy|hate|prefer)\s+[^.!?]{2,120}", re.I)
+_NEW_WORK = _Rule(r"\b(?i:i)(?:\s?'?m| am)?\s+(?:start(?:ing|ed)?|begin(?:ning)?|join(?:ing|ed)?)\s+(?:a new job\s+)?at\s+([A-Z][^.!?,]{1,50}?)(?=\s+(?:on|next|in|this|tomorrow)\b|[.!?,]|$)")
+_REMEMBER = _Rule(r"\b(?:please\s+)?remember(?:\s+that)?\s+([^.!?]{4,160})", re.I)
+_LIKES = _Rule(r"\bi (?:really |also |do not |don't |dont )?(?:like|love|enjoy|hate|prefer)\s+[^.!?]{2,120}", re.I)
 # What he can't or won't eat (mem-h5): kept as a fact of its own and given to her whenever he asks about food, whatever
 # words he asks with ("I'm ordering pizza. What should I not get?" shares none with "I'm allergic to mushrooms").
 _FOODS = (r"food|meat|beef|pork|ham|bacon|chicken|lamb|fish|shellfish|seafood|prawns?|shrimp|crab|lobster|mussels?|egg|eggs|"
@@ -412,20 +478,20 @@ _FOODS = (r"food|meat|beef|pork|ham|bacon|chicken|lamb|fish|shellfish|seafood|pr
           r"sweets|chocolate|salt|spicy|chill?i|garlic|onions?|mushrooms?|olives?|tomato(?:es)?|peppers?|beans|lentils|"
           r"coriander|cilantro|parsley|basil|mint|ginger|curry|sushi|avocado|banana|strawberr(?:y|ies)|fruit|vegetables?|"
           r"coffee|caffeine|alcohol|beer|wine|liver|offal|kale|broccoli|cabbage|celery|sesame|mustard")
-_DIET = re.compile(r"\b(?:allerg\w*|intoleran\w*|vegetarian|vegan|pescatarian|coeliac|celiac|lactose|diabetic|halal|kosher|"
+_DIET = _Rule(r"\b(?:allerg\w*|intoleran\w*|vegetarian|vegan|pescatarian|coeliac|celiac|lactose|diabetic|halal|kosher|"
                    r"(?:can'?t|cannot|don'?t|do not|never|won'?t) (?:eat|have|digest|touch)|keep off|stay off|cut (?:down on|out)|"
                    r"makes? (?:me|my) (?:\w+ ){0,2}(?:ill|sick|swell\w*|itch\w*|throw up|bloat\w*)|"
                    r"gives? me (?:hives|a rash|migraines?|heartburn|a stomach ?ache)|wrecks? my stomach)\b", re.I)
 # Other ways he says it ("Dairy wrecks me", "Eggs are off the menu for me"): only beside a food or drink
-_DISLIKE = re.compile(r"\b(?:can'?t stand|hate|don'?t like|can'?t bear|detest|loathe|"
+_DISLIKE = _Rule(r"\b(?:can'?t stand|hate|don'?t like|can'?t bear|detest|loathe|"
                       r"(?:wrecks?|destroys?|kills?|tears?|upsets?|wipes? out) (?:me|my (?:stomach|gut|insides))|"
                       r"(?:and me|and i) (?:don'?t|do not) get (?:along|on)|(?:doesn'?t|don'?t|does not|do not) agree with me|"
                       r"(?:sends?|puts?|landed|lands?) me in (?:the )?(?:hospital|a&e|er)|sends? me to (?:the )?(?:hospital|a&e|er)|"
                       r"i (?:swell|break out|come out in)|"
                       r"off (?:the menu|limits) for me|(?:is|are|'s|'re) off[ -]limits|(?:is|are|'s|'re) a (?:hard |big )?no(?: for me)?|"
                       r"not something i (?:eat|drink|touch)|i (?:avoid|steer clear of|stay away from))\b", re.I)
-_FOOD = re.compile(rf"\b(?:{_FOODS}|tastes?|tasting)\b", re.I)
-_FOOD_ASK = re.compile(r"\b(?:eat|eating|ate|food|meal|dinner|lunch|breakfast|brunch|supper|dessert|pudding|snack|"
+_FOOD = _Rule(rf"\b(?:{_FOODS}|tastes?|tasting)\b", re.I)
+_FOOD_ASK = _Rule(r"\b(?:eat|eating|ate|food|meal|dinner|lunch|breakfast|brunch|supper|dessert|pudding|snack|"
                        r"cook|cooking|bake|baking|recipe|takeaway|takeout|delivery|restaurant|caf[eé]|deli|menu|pizza|"
                        r"curry|sandwich|burger|barbecue|bbq|grill|salad|soup|pasta|sushi|tacos?|plate|latte|coffee|tea|"
                        r"\w*cakes?|chocolate|sweets|ice cream|bakery|grocer\w*|supermarket|seafood|steak\w*|hungry|starving|"
@@ -452,18 +518,18 @@ def _bare(text: str) -> str:
 def asks_about_food(message: str) -> bool:
     return bool(_FOOD_ASK.search(message or ""))
 _NOT_NAMES = frozenset("called named a an the not so very really just here there fine good okay ok sorry tired happy sad going sometime later back anytime tomorrow tonight soon again now".split())
-_PERSON = re.compile(rf"(?i:\bmy\s+(?:(?:little|big|older|younger|old|new|lovely)\s+)?({_RELATION}))"
+_PERSON = _Rule(rf"(?i:\bmy\s+(?:(?:little|big|older|younger|old|new|lovely)\s+)?({_RELATION}))"
                      rf"(?:\s+(?i:there|here|at work|now))?(?:\s+(?i:is called|is named|'s name is|is|called|named),?)?\s+({_NAME_WORD})")
-_PERSON_IS = re.compile(rf"\b({_NAME_WORD})\s+(?i:is|'s)\s+my\s+(?i:(?:little|big|older|younger|new)\s+)?({_RELATION})\b")
-_CHILD = re.compile(rf"\b({_NAME_WORD})\s+(?i:has|had)\s+(?i:a\s+)?(?i:baby\s+|little\s+)?(?i:(boy|girl|son|daughter))\s+(?i:called|named)\s+({_NAME_WORD})")
-_CHANGE = re.compile(r"\b(moved|changed?|switched?|quit|resigned|no longer|any ?more|anymore|instead|actually|used to|"
+_PERSON_IS = _Rule(rf"\b({_NAME_WORD})\s+(?i:is|'s)\s+my\s+(?i:(?:little|big|older|younger|new)\s+)?({_RELATION})\b")
+_CHILD = _Rule(rf"\b({_NAME_WORD})\s+(?i:has|had)\s+(?i:a\s+)?(?i:baby\s+|little\s+)?(?i:(boy|girl|son|daughter))\s+(?i:called|named)\s+({_NAME_WORD})")
+_CHANGE = _Rule(r"\b(moved|changed?|switched?|quit|resigned|no longer|any ?more|anymore|instead|actually|used to|"
                      r"from now on|sold|broke up|split up|cancell?ed|postponed|not .{0,20} any ?more)\b", re.I)
 # He is out of something he planned ("I'm out of the 10k", "the dinner's off", "I can't make it on Saturday"): the
 # event is over before it happened (week run 47288326401: "Am I running today?" got "You are. The Riverside 10k.").
-_CANCEL = re.compile(r"\b(?:(?:i\s?['’‘`´]?m|i am|we['’‘`´]?re|we are)\s+(?:out of|not (?:going|doing|running|racing|coming|playing))|"
+_CANCEL = _Rule(r"\b(?:(?:i\s?'?m|i am|we'?re|we are)\s+(?:out of|not (?:going|doing|running|racing|coming|playing))|"
                      r"pull(?:ed|ing)? out of|drop(?:ped|ping)? out of|call(?:ed|ing)? off|cancell?(?:ed|ing)|"
-                     r"(?:is|was|['’‘`´]s) off\b|isn['’‘`´]?t happening|not happening|"
-                     r"can['’‘`´]?t (?:make it|go|do it|run|race|come|play)|won['’‘`´]?t be (?:going|doing|running|racing|coming|able))\b", re.I)
+                     r"(?:is|was|'s) off\b|isn'?t happening|not happening|"
+                     r"can'?t (?:make it|go|do it|run|race|come|play)|won'?t be (?:going|doing|running|racing|coming|able))\b", re.I)
 _CANCEL_WORDS = frozenset(stem(w) for w in "out pulled pull dropped drop called call off cancelled canceled cancel can't "
                           "cannot won't make able going doing coming happening isn't not".split())
 _CHANGE_WORDS = frozenset(stem(w) for w in "moved move change changed switch switched quit resigned longer anymore instead "
@@ -506,8 +572,11 @@ def chunks_from(user_text: str, limit: int = 200, skip: Iterable[str] = ()) -> l
 
 
 def _feels(text: str) -> bool:
-    return bool(re.search(r"\bi(?:\s?['’‘`´]?m| am| feel| felt)\s+(?:so\s+|a bit\s+|really\s+|very\s+)?(nervous|worried|scared|terrified|"
-                          r"happy|sad|tired|stressed|excited|anxious|lonely|angry|upset|proud|exhausted)", text, re.I))
+    return bool(_FEELS.search(text))
+
+
+_FEELS = _Rule(r"\bi(?:\s?'?m| am| feel| felt)\s+(?:so\s+|a bit\s+|really\s+|very\s+)?(nervous|worried|scared|terrified|"
+                          r"happy|sad|tired|stressed|excited|anxious|lonely|angry|upset|proud|exhausted)", re.I)
 
 
 def facts_from(user_text: str) -> list[tuple[str, str, str]]:
@@ -557,30 +626,30 @@ FOLLOW_UP_PEEK = "(follow-up check)"  # the Bridge's scheduler asks the recall r
 DATED_DAYS_AFTER = 3     # a dated one is raised from the day after its day, up to 3 days after
 UNDATED_DAYS = (1, 2)    # an undated one from the day after he said it to 2 days after ("within two days")
 MAX_THREADS = 60
-_ONGOING = re.compile(
+_ONGOING = _Rule(
     r"\b(?:ill|sick|unwell|poorly|in (?:the )?hospital|surgery|(?:an |the |his |her |my )operation|diagnos\w*|cancer|chemo|"
     r"injur\w*|recovering|broke (?:his|her|my) \w+|"
     r"(?:twisted|sprained|pulled|strained|hurt|bruised|broken|fractured|cut) (?:his|her|my) (?:ankle|knee|wrist|back|foot|"
-    r"leg|arm|hand|shoulder|neck|hip|toe|finger|ribs?|hamstring|calf)|the move|moving (?:house|flat|home|out|in|to)|(?:we['’‘`´]re|i\s?['’‘`´]?m|we are|i am) moving|"
+    r"leg|arm|hand|shoulder|neck|hip|toe|finger|ribs?|hamstring|calf)|the move|moving (?:house|flat|home|out|in|to)|(?:we're|i\s?'?m|we are|i am) moving|"
     r"house[- ]hunting|flat[- ]hunting|job[- ]hunt\w*|looking for (?:a )?(?:new )?(?:job|work|flat|place|house|room)|"
     r"appl(?:ied|ying) (?:for|to)|waiting (?:to hear|on|for) (?:back|the results|results|news|an answer)|(?:test|exam|scan|blood) results|"
     r"fell out|falling out|(?:a )?row with|(?:an )?argument with|not speaking|split up|broke up|breaking up|"
     r"struggling|stressed about|worried about|nervous about|anxious about|scared about|redundan\w*|laid off|"
     r"lost (?:my|his|her) job|pregnant|expecting a baby|renovat\w*|court case|visa)\b", re.I)
-_DISTRESS = re.compile(
+_DISTRESS = _Rule(
     r"\b(?:kill (?:my|him|her)?self|killing myself|end it(?: all)?|end my life|suicid\w*|(?:want|wanna|going) to die|"
     r"don'?t want to (?:be here|live|wake up|exist)|hurt(?:ing)? myself|self[- ]harm|can'?t (?:go on|do this anymore|take (?:it|this) anymore)|"
     r"no point (?:in )?(?:living|anything|any more|anymore)|hopeless|worthless|better off without me|overdose)\b", re.I)
-_LOW = re.compile(r"\b(?:sad|awful|terrible|horrible|rough|bad day|crying|cried|upset|depressed|lonely|angry|furious|scared|"
+_LOW = _Rule(r"\b(?:sad|awful|terrible|horrible|rough|bad day|crying|cried|upset|depressed|lonely|angry|furious|scared|"
                   r"miserable|devastated|heartbroken|exhausted|panic\w*|not (?:okay|ok|good|great|well))\b", re.I)
-_LONG_AGO = re.compile(r"\b(?:last (?:year|month|week|summer|winter|spring|autumn)|years? ago|months? ago|used to|when i was)\b", re.I)
+_LONG_AGO = _Rule(r"\b(?:last (?:year|month|week|summer|winter|spring|autumn)|years? ago|months? ago|used to|when i was)\b", re.I)
 _END = r"(?=\s*(?:[.!,;]|$|please\b|amika\b|ok\b|okay\b))"  # "drop it." but not "drop it off"
-_FORGET = re.compile(rf"(?<!don't )(?<!dont )(?<!not )(?<!never )\b(?:forget (?:that|it|about (?:that|it)){_END}|"
+_FORGET = _Rule(rf"(?<!don't )(?<!dont )(?<!not )(?<!never )\b(?:forget (?:that|it|about (?:that|it)){_END}|"
                      rf"forget (?:i said that|what i (?:said|told you))|never mind (?:that|about (?:that|it)){_END}|"
                      rf"don'?t (?:ask(?: me)?|bring (?:it|that) up)(?: about (?:it|that))?(?: again)?{_END}|drop it{_END})", re.I)
-_GREETING = re.compile(r"^\W*(?:hi|hey|hello|hiya|heya|hey there|yo|howdy|morning|evening|afternoon|good (?:morning|afternoon|evening|day))"
+_GREETING = _Rule(r"^\W*(?:hi|hey|hello|hiya|heya|hey there|yo|howdy|morning|evening|afternoon|good (?:morning|afternoon|evening|day))"
                        r"\b[\s,!.~-]*(?:amika\b)?[\s,!.~-]*", re.I)
-_HOW_ARE_YOU = re.compile(r"^(?:how(?:'s| is| are| was|'re)? (?:you|ya|u|it going|things|your day|life|everything|you doing)|"
+_HOW_ARE_YOU = _Rule(r"^(?:how(?:'s| is| are| was|'re)? (?:you|ya|u|it going|things|your day|life|everything|you doing)|"
                           r"what'?s up|whats up|you (?:there|around|okay|ok|up)|how have you been|how'?ve you been)\b", re.I)
 _WHEN_WORDS = frozenset(stem(w) for w in _WEEKDAYS + _MONTHS + ("next", "week", "tomorrow", "tonight", "today", "weekend",
                                                                  "morning", "afternoon", "evening", "coming", "soon"))
@@ -689,7 +758,7 @@ _WORK_PEOPLE = r"boss|manager|team lead|supervisor|coworker|co-worker|colleague"
 
 
 def _person_line(name: str, relation: str) -> str:
-    return f"{name} is his {relation}." if "'" not in relation else f"{name} is {relation}."
+    return f"{name} is his {relation}." if "'" not in straight(relation) else f"{name} is {relation}."
 
 
 def _pack(vector: Sequence[float]) -> bytes:
@@ -710,7 +779,10 @@ def _cosine(a: Sequence[float], b: Sequence[float]) -> float:
     return dot / (na * nb) if na and nb else 0.0
 
 
-_ISO = re.compile(r"\b20\d\d-\d\d-\d\d\b")
+_ISO = _Rule(r"\b20\d\d-\d\d-\d\d\b")
+
+
+_WORD_IN = _Rule(r"[A-Za-z0-9][A-Za-z0-9'\-]*")
 
 
 def unsaid(text: str, said: str, initial: bool = False) -> list[str]:
@@ -719,11 +791,11 @@ def unsaid(text: str, said: str, initial: bool = False) -> list[str]:
     lowered = (said or "").lower()
     out = []
     for sentence in _sentences(_ISO.sub(" ", text)):
-        for index, word in enumerate(re.findall(r"[A-Za-z0-9][A-Za-z0-9'\-]*", sentence)):
-            w = re.sub(r"'s$", "", word)
+        for index, word in enumerate(m.group(0) for m in _WORD_IN.finditer(sentence)):
+            w = word[:-2] if straight(word[-2:]) == "'s" else word
             name = w[:1].isupper() and (index > 0 or initial) and w not in ("I", "He", "His", "Him")
             if (name or any(c.isdigit() for c in w) or w.lower() in _WEEKDAYS or w.lower() in _MONTHS) \
-                    and not re.search(rf"\b{re.escape(w.lower())}", lowered):
+                    and not re.search(rf"\b{re.escape(straight(w).lower())}", straight(lowered)):
                 out.append(word)
     return out
 
@@ -1169,7 +1241,7 @@ class MemoryStore:
                 except ValueError:
                     day = None
             name, relation = item.get("person"), item.get("relation")
-            if isinstance(name, str) and isinstance(relation, str) and re.fullmatch(_NAME_WORD + r"(?:\s[A-Z][a-z'\-]+)?", name.strip()) \
+            if isinstance(name, str) and isinstance(relation, str) and re.fullmatch(_NAME_WORD + r"(?:\s[A-Z][a-z'\-]+)?", straight(name.strip())) \
                     and 0 < len(relation) <= 40 and name.split()[-1] not in _NOT_A_NAME \
                     and name.strip().lower() not in self.people():  # who someone is in his own words stays
                 count += self.learn(f"person:{name.strip().lower()}", "person", _person_line(name.strip(), one_line(relation, 40).lower()),

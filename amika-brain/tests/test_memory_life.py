@@ -684,3 +684,36 @@ def test_plans_cancels_moves_and_feelings_take_each_spelling(i_am):
     assert memory._CALLED_OFF.search(f"I can{i_am[1:-1]}t make it.")
     assert memory._PLAN_TODAY.search("Ive got my exam today.")
     assert not memory._ONGOING.search("we were moving the sofa.")
+
+
+# ---- round 15, the lead's call: every rule reads his words with their apostrophe marks straightened, at one entry
+# (memory.straight); what she keeps stays as he wrote it. ApostropheMarksTests in Swift.
+_DIET_LINES = ["I can’t eat gluten.", "I can´t eat mushrooms.", "I don`t eat pork.", "I can‘t eat shellfish.", "I won´t touch dairy."]
+_DISLIKE_LINES = ["I can´t stand olives.", "I don`t like coriander.", "I can‘t bear raw onion.", "I don´t like mushrooms.",
+                  "Cheese doesn`t agree with me."]
+_DISTRESS_LINES = ["I can’t take it anymore.", "I don´t want to be here anymore.", "I can`t go on.", "I can‘t do this anymore.",
+                   "I don´t want to live."]
+
+
+@pytest.mark.parametrize("said", _DIET_LINES + _DISLIKE_LINES)
+def test_what_he_cannot_eat_is_read_whatever_mark_he_types(said):
+    assert memory.is_diet(said)
+    assert memory.diet_rank(said) == (1 if said in _DISLIKE_LINES else 0)
+
+
+@pytest.mark.parametrize("said", _DISTRESS_LINES)
+def test_words_of_crisis_are_read_whatever_mark_he_types(said):
+    assert memory._DISTRESS.search(said)
+
+
+@pytest.mark.parametrize("said", ["I cant eat gluten.", "I dont eat pork.", "I wont touch dairy.", "Cheese doesnt agree with me.",
+                                  "I cant go on.", "I dont want to live."])
+def test_the_same_without_an_apostrophe(said):
+    assert memory.is_diet(said) or memory._DISTRESS.search(said)
+
+
+def test_what_she_keeps_stays_as_he_wrote_it():
+    assert ("work", "core", "About his work, he said: \"I work at Joe’s Café\"") in memory.facts_from("I work at Joe’s Café.")
+    assert any(text == "He said: \"I can’t eat gluten.\"" for _, _, text in memory.facts_from("I can’t eat gluten."))
+    assert memory._WORK.search("I work at Joe’s Café").group(1) == "Joe’s Café"
+    assert memory.straight("I can’t, I won´t, I don`t, I‘m, Iʼm") == "I can't, I won't, I don't, I'm, I'm"
