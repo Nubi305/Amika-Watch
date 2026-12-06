@@ -3136,3 +3136,15 @@ CrisisCountry.resolve with setting "": the device region if the table has it, el
 Why: Lead's decision 2026-12-06 after easy-setup asked; told to the person as theirs to overrule. For a stranger, numbers tha
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-442 his-life merge rule: no worse than the lead on every count except 'honest, her words whole', which is tracked, not gated
+his-life is asked to count it on its own lines and propose what keeps an honest answer whole without letting a made-up one through. Every other count still gates.
+Why: Lead 2026-12-06 after blind round 31: the count falls by construction when the closed gate opens on more questions (D-43
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-443 First word after a crisis-flagged turn: one fixed line, once, next morning
+After a crisis-flagged turn every pending line of hers is cancelled and nothing from memory is booked until an unflagged, fully read turn of theirs. One fixed line only (never generated): 'Thinking of you. I'm here whenever you want to talk.' Once per flagged episode, at the next morning slot at least 8 h after the flag, never in quiet hours, not if they talked since, counts toward the day's 2. Delete All clears the hold. Built by speaks-first at a36f8427 (afterFlag: .checkIn). The person's to overrule.
+Why: A companion that goes silent after a hard night reads as leaving; a generated or cheerful line is a risk. The person may
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->

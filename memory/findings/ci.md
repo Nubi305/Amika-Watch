@@ -719,3 +719,9 @@ Cause, from the watchdog's stack sample (swift_test_watch.sh, core-mac job in Co
 Why: ci.yml run 47668427792 timed out with no failing test; Compile 47679608659's core-mac stack sample showed where
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-ci-124 A worker's sha is merged only after its own Compile is green: phone-hands 80d8af19 passed the Linux gate and the blind r
+Workers dispatch Compile themselves on every sha they ask to merge and send the run id with the gate's exit. The Linux gate parses app files but does not type-check them.
+Why: Compile 47699407128 apple red at PhoneHands.swift:119; the lead held the push, fixed one line, and ran Compile on the me
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->

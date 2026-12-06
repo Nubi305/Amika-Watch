@@ -251,6 +251,32 @@ public enum PhoneLinkText {
     }
 }
 
+/// Home's words for this person's setup (the gap check, docs/COMPANION_NEXT.md item 7): a person who never paired a
+/// Mac never meets Mac or Bridge words outside setup, and nothing says "offline" while her mind on the iPhone can
+/// answer. Tested in PhoneOnlyWordingTests.
+public enum PhoneOnlyWording {
+    /// Home's link banner; nil when nothing should show. No Mac paired: the link is not hers to lose, so nothing.
+    /// A Bridge that is simply offline stays the digest's own banner on Home (LinkBanners), as before.
+    public static func linkBanner(_ cause: BridgeDownCause?, macPaired: Bool, herMindReady: Bool) -> String? {
+        guard macPaired, let cause, cause != .offline else { return nil }
+        return herMindReady ? macAway(cause) : PhoneLinkText.bridgeDown(cause)
+    }
+
+    /// The Mac can't be reached, and she answers on the iPhone.
+    public static func macAway(_ cause: BridgeDownCause) -> String {
+        switch cause {
+        case .airplane: "Airplane Mode - she answers on this iPhone; the Mac is out of reach"
+        case .noInternet: "No internet - she answers on this iPhone; the Mac is out of reach"
+        case .pcAsleep: "Mac asleep - she answers on this iPhone"
+        case .offline: "Mac out of reach - she answers on this iPhone"
+        }
+    }
+
+    /// Our Story is the Mac's nightly journal (docs/STORY.md): with no Mac paired there is nothing to show, so Home
+    /// leaves the row out instead of "Bridge offline - Check Mac is on".
+    public static func showsOurStory(macPaired: Bool) -> Bool { macPaired }
+}
+
 /// What the iPhone knows about its own link, sent to the Watch after each health check and network change.
 public struct PhoneLinkReport: Sendable, Equatable {
     public var network: NetworkState
