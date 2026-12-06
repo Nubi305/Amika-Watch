@@ -138,12 +138,12 @@ final class AuditEvidenceUITests: XCTestCase {
                         if !isIgnored {
                             // Everything the issue carries, and what lies under its frame, at the moment it is reported
                             // (the lead's question: what did the audit sample on a text measured 20:1 or more?).
-                            Self.describe(issue, element, in: app, screen: screen, step: step)
+                            Self.describe(issue, element, in: XCUIApplication(), screen: screen, step: step)
                             let shot = XCTAttachment(screenshot: element.screenshot())
                             shot.name = "named-fails-\(screen)-\(step)-\(name)"
                             shot.lifetime = .keepAlways
                             box.shots.append(shot)
-                            let whole = XCTAttachment(screenshot: app.screenshot())
+                            let whole = XCTAttachment(screenshot: XCUIApplication().screenshot())  // not the captured app: the handler is `sending` (Swift 6, probe 47596702068)
                             whole.name = "named-fails-screen-\(screen)-\(step)-\(name)"
                             whole.lifetime = .keepAlways
                             box.shots.append(whole)
