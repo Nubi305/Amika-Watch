@@ -1264,6 +1264,16 @@ public enum MemoryRules {
         return true
     }
 
+    /// memory.py `_LEARNED_PLACE`: a learned line that places him, and the word it places him at (round 19).
+    static let learnedPlace = PyRegex(#"\b(?:he\s+(?:lives|lived|is living|moved|is moving|moves|is from|comes from|came from|grew up|is based|is staying|stays)|he\s?'?s\s+(?:living|moving|from|based|staying)|his\s+(?:location|home|hometown|home town|city|town|country|place of origin)\s+is)\s+(?:(?:in|to|at|from)\s+)?(?:the\s+)?([^\s.,!?;:]+)"#, ignoreCase: true)
+
+    /// memory.py `dated_place`: a learned line places him at a month or a weekday.
+    public static func datedPlace(_ text: String) -> Bool {
+        guard let m = learnedPlace.search(text), let word = m.group(1) else { return false }
+        let w = straight(word).pyLower
+        return months.contains(w) || weekdays.contains(w)
+    }
+
     public static func unsaid(_ text: String, said: String, initial: Bool = false) -> [String] {
         let lowered = said.pyLower
         var out: [String] = []

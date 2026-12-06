@@ -85,3 +85,18 @@ def test_the_list_holds_no_common_word():
     assert not names & {"my", "see", "else", "love", "queen", "page", "america", "china", "india", "summer", "winter",
                         "mark", "will", "grace", "bill", "honey", "frank", "rob", "grant", "ray"}
     assert {"mike", "jack", "nick", "john", "tom", "ben", "matt", "henry", "gary", "austin", "lawrence", "eugene"} <= names
+
+
+def test_a_learned_line_carrying_the_prompts_own_wording_drops():
+    for fact in ("His lasting like is his origin.", "His name will still be Tobin Vale next month.", "He likes his name.",
+                 "He told me where he lives."):
+        assert learn_empty(fact), fact
+    for fact in ("He likes his job at the mill.", "He hates small talk.", "He is moving to Leeds on 2027-01-04."):
+        assert not learn_empty(fact), fact
+
+
+def test_a_month_or_weekday_is_never_where_he_lives():
+    for text in ("He moved to March.", "His location is March.", "He lives in May.", "He is from Sunday.", "He's from June."):
+        assert M.dated_place(text), text
+    for text in ("He moved to Leeds.", "He lives in Leeds.", "He moved to Leeds in March.", "His name is Sam.", "He likes March."):
+        assert not M.dated_place(text), text

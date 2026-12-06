@@ -984,6 +984,19 @@ def unframed_name(text: str, said: str) -> bool:
     return True
 
 
+# A learned line that places him ("He moved to March.", "His location is March.", learn-shapes run 47692927184 line 11,
+# round 19), and the word it places him at.
+_LEARNED_PLACE = _Rule(r"\b(?:he\s+(?:lives|lived|is living|moved|is moving|moves|is from|comes from|came from|grew up|is based|"
+                       r"is staying|stays)|he\s?'?s\s+(?:living|moving|from|based|staying)|his\s+(?:location|home|hometown|"
+                       r"home town|city|town|country|place of origin)\s+is)\s+(?:(?:in|to|at|from)\s+)?(?:the\s+)?([^\s.,!?;:]+)", re.I)
+
+
+def dated_place(text: str) -> bool:
+    """Whether a learned line places him at a month or a weekday: never a place, any more than it is his name (round
+    19). A line that places him nowhere is not one."""
+    return bool((m := _LEARNED_PLACE.search(text)) and straight(m.group(1)).lower() in _MONTHS + _WEEKDAYS)
+
+
 def unsaid(text: str, said: str, initial: bool = False) -> list[str]:
     """The names, numbers and days in `text` that `said` does not have (a name: a capitalised word not at the start of
     a sentence, or anywhere with `initial`; an ISO day is the learn call's own way of writing a day)."""
@@ -1506,7 +1519,7 @@ class MemoryStore:
             text = one_line(item.get("text") if isinstance(item.get("text"), str) else "")
             if len(text) < 8 or (len(words(text)) < 2 and not (said is not None and _one_name(text))):
                 continue
-            if said is not None and (unsaid(text, said) or unframed_name(text, said) or (isinstance(item.get("person"), str)
+            if said is not None and (unsaid(text, said) or unframed_name(text, said) or dated_place(text) or (isinstance(item.get("person"), str)
                                                                                          and unsaid(item["person"], said, initial=True))):
                 continue
             day = None

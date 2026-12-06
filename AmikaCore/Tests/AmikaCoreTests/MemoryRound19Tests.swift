@@ -49,4 +49,18 @@ struct MemoryRound19Tests {
         for said in ["My name is Tobin.", "Don't call me Toby.", "my sister used to call me jojo"] { _ = try store.learnFrom(said, at: MemoryRound17Tests.at) }
         #expect(try store.facts().filter { $0.key == "name" }.map(\.text) == ["His name is Tobin."])
     }
+
+    @Test func aLearnedLineCarryingThePromptsWordingDropsAndAMonthIsNeverWhereHeLives() {
+        for fact in ["His lasting like is his origin.", "His name will still be Tobin Vale next month.", "He likes his name.",
+                     "He told me where he lives."] { #expect(MemoryLearnCall.empty(fact), "\(fact)") }
+        for fact in ["He likes his job at the mill.", "He hates small talk.", "He is moving to Leeds on 2027-01-04."] {
+            #expect(!MemoryLearnCall.empty(fact), "\(fact)")
+        }
+        for text in ["He moved to March.", "His location is March.", "He lives in May.", "He is from Sunday.", "He's from June."] {
+            #expect(MemoryRules.datedPlace(text), "\(text)")
+        }
+        for text in ["He moved to Leeds.", "He lives in Leeds.", "He moved to Leeds in March.", "His name is Sam.", "He likes March."] {
+            #expect(!MemoryRules.datedPlace(text), "\(text)")
+        }
+    }
 }

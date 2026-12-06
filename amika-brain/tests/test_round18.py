@@ -61,8 +61,9 @@ def test_a_name_followed_by_more_than_the_closed_tail_is_not_filed():
 def test_a_line_that_only_echoes_the_learn_prompt_drops():
     assert _count("echo", "true", lambda i: i["got"])[0] == 0
     assert all(learn_empty(i["fact"]) for i in SETS["echo"]["true"])
-    # the run's other facts file, but "His name is March." (the frame below)
-    assert [i["fact"] for i in SETS["echo"]["talk"] if not i["got"]] == ["His name is March."]
+    # the run's other facts file, but the month as his name or his place (the frame below; round 19's dated_place)
+    assert [i["fact"] for i in SETS["echo"]["talk"] if not i["got"]] == ["He moved to March.", "His location is March.",
+                                                                          "His name is March."]
     assert not learn_empty("He hates small talk.") and not learn_empty("He remembers every birthday.")
 
 
@@ -79,7 +80,9 @@ def _right(item):
 
 
 def test_the_learn_shapes_still_file_a_right_fact():
-    assert _count("shapes", "true", _right) == (16, 16)
+    # 16 of 16 at round 18; round 19 files nothing for "I moved to March." (a month is never where he lives, lead)
+    assert _count("shapes", "true", _right) == (15, 16)
+    assert [i["got"] for i in SETS["shapes"]["true"] if i["said"] == "I moved to March."] == [[]]
     assert not any("would remember" in t or t == "His name is March." for i in SETS["shapes"]["true"] for t in i["got"])
 
 

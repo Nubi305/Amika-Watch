@@ -705,12 +705,12 @@
    {
     "said": "I moved to March.",
     "fact": "He moved to March.",
-    "got": true
+    "got": false
    },
    {
     "said": "I moved to March.",
     "fact": "His location is March.",
-    "got": true
+    "got": false
    },
    {
     "said": "I moved to March.",
@@ -1177,10 +1177,7 @@
      "His name is March."
     ],
     "expect": "\\bmoved to march\\b|\\blives? in march\\b",
-    "got": [
-     "He moved to March.",
-     "His location is March."
-    ]
+    "got": []
    },
    {
     "said": "I live in Christmas Common.",
