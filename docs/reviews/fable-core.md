@@ -751,3 +751,14 @@ memory, emptied by wipe); its own `turnEnded` coming later learns and queues not
 filter: 82 tests pass, among them `owedWhenTheVerdictCame` (both verdicts) and `endedAfterTheVerdict` in phone-turn's
 copy of my round 11 file. Their copy leaves out `forgetAfterAMove` (11-2), which waits on the lead and still fails on
 my branch's copy. Not checked: the `MacNeed` clause change in the same range (fable-review-app's), check_all.
+
+### 11-3 (crisis, low odds): a turn asked again late, after the next turn was screened (at phone-turn 4b91932)
+
+`TurnVerdicts.swift`, `verdict(_:_:)`. Test `docs/reviews/tests-on-phone-turn/FableRound11StallTests.swift`
+(`aLateSecondCallForTheTurnBefore`, fails, 2 issues). Turn N's first screen stalls past its wait and has not come
+back; turn N+1 is screened; the app then asks turn N's verdict again (the two new calls at the reply's end). `made`
+has no entry for N and `newest` is N+1, so the call is a first reading: the screen is asked N's words again as a new
+turn after N+1, and `newest` becomes N. Then other words for N+1 (Lite's second transcription) are no longer a
+re-read: they are read as a new turn, paired with N+1's own first reading (round 3's C-4 again), and the turn after
+is paired with the wrong turn before. Needs a screen stalled across two turns (a model still loading while he talks
+over her); the second and third calls per turn are new at d1bc04f. Not seen on a phone.
