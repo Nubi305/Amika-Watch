@@ -214,11 +214,12 @@ def facts(values: dict[str, str]) -> dict[str, str]:
     """What the report says about the build and the engine, not judged."""
     turns = count(values, "script.turns") or 0
     prefixes: dict[str, int] = {}
-    metal = 0
+    metal = unknown = 0
     for i in range(1, turns + 1):
         p = values.get(f"script.t{i}.prefix", "-")
         prefixes[p] = prefixes.get(p, 0) + 1
         metal += values.get(f"script.t{i}.metal") == "1"
+        unknown += values.get(f"script.t{i}.metal", "-") == "-"
     return {
         "build": values.get("build", "-"),
         "model_sha256": values.get("model_sha256", "-"),
@@ -228,7 +229,7 @@ def facts(values: dict[str, str]) -> dict[str, str]:
         "decode_tps_median": values.get("script.decode_tps_median", "-"),
         "first_token_median_ms": values.get("script.first_token_median_ms", "-"),
         "prefix": ", ".join(f"{k} {v}" for k, v in sorted(prefixes.items())) or "-",
-        "metal_turns": f"{metal}/{turns}",
+        "metal_turns": f"{metal}/{turns}" + (f", {unknown} unknown" if unknown else ""),
         "script_failures": values.get("script.failures", "-"),
         "pocket_hours": values.get("pocket.hours", "-"),
     }

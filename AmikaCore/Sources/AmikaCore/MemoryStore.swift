@@ -329,6 +329,9 @@ public final class MemoryStore: @unchecked Sendable {
         }
     }
 
+    /// Closed (Delete All): nothing is read or kept again.
+    public var isClosed: Bool { lock.withLock { db == nil } }
+
     public func close() {
         lock.lock(); defer { lock.unlock() }
         db?.close()
