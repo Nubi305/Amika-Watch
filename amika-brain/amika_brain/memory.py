@@ -233,9 +233,9 @@ _NOT_DAY = re.compile(r"\b(?:not|instead of|rather than)\s+(?:on\s+|this\s+|next
 # Said on the day itself, a day is an event only when it is a plan ("I've got my exam today", "my flight is tonight"),
 # not a state or what just happened ("My brain is mush today", "Ruben beat me at chess again tonight": the week run
 # 47288326401 raised both as "how did it go?" threads and crowded out his interview).
-_PLAN_TODAY = re.compile(r"\b(?:i'?ve got|i have got|i have|i'?m having|we'?re having|i'?m going to|we'?re going to|"
-                         r"i'?m off to|i'?m seeing|i'?m meeting|we'?re meeting|i'?m flying|i'?m driving to|i'?m running|"
-                         r"i'?m doing|i'?m taking|i'?m sitting|my \w+(?: \w+)?(?:'s| is| are)\s+(?:at|on|this|tonight|today|in)\b)", re.I)
+_PLAN_TODAY = re.compile(r"\b(?:i\s?['’]?ve got|i have got|i have|i(?:\s?['’]?m| am) having|we'?re having|i(?:\s?['’]?m| am) going to|we'?re going to|"
+                         r"i(?:\s?['’]?m| am) off to|i(?:\s?['’]?m| am) seeing|i(?:\s?['’]?m| am) meeting|we'?re meeting|i(?:\s?['’]?m| am) flying|i(?:\s?['’]?m| am) driving to|i(?:\s?['’]?m| am) running|"
+                         r"i(?:\s?['’]?m| am) doing|i(?:\s?['’]?m| am) taking|i(?:\s?['’]?m| am) sitting|my \w+(?: \w+)?(?:'s| is| are)\s+(?:at|on|this|tonight|today|in)\b)", re.I)
 
 
 def _month(name: str) -> int:
@@ -365,20 +365,24 @@ class Thread:
     settled_at: Optional[float] = None
 
 
-_NAME = re.compile(r"\b(?:my name is|my name's|call me|i am called|i'm called)\s+([A-Z][\w'\-]{1,30})", re.I)
+_NAME = re.compile(r"\b(?:my name is|my name\s?['’]s|call me|i am called|i\s?['’]m called)\s+([A-Z][\w'\-]{1,30})", re.I)
 _FAVORITE = re.compile(r"\bmy (?:favou?rite|fave)\s+([\w ]{2,30}?)\s+is\s+([^.!?]{1,60})", re.I)
 _WORD = r"(?!(?:my|is|and|name)\b)[A-Za-z][\w\-]*"
 _NAMED = re.compile(rf"\bmy\s+({_WORD}(?:\s{_WORD}){{0,2}})(?:'s name is| is called| is named)\s+([A-Z][\w'\-]{{0,30}}(?:\s(?!(?:and|but|who|she|he|is|was|because|so)\b)[\w'\-]{{1,30}})?)", re.I)
-_HOME = re.compile(r"\bi (?:live in|am from|'m from|come from)\s+([^.!?,]{2,40})", re.I)
-_MOVED = re.compile(r"\b(?i:i)(?:'ve| have)?\s+(?:just\s+)?moved\s+(?:house\s+)?to\s+([A-Z][^.!?,]{1,40})")
+_HOME = re.compile(r"\bi(?: live in| am from|\s?['’]m from| come from)\s+([^.!?,]{2,40})", re.I)
+_MOVED = re.compile(r"\b(?i:i)(?:\s?['’]ve| have)?\s+(?:just\s+)?moved\s+(?:house\s+)?to\s+([A-Z][^.!?,]{1,40})")
 _BIRTHDAY = re.compile(r"\bmy birthday is\s+(?:on\s+)?([^.!?,]{3,30})", re.I)
 _WORK = re.compile(r"\bi (?:work as|work at|work for|work in)\s+([^.!?]{2,60})", re.I)
 # A place or an employer a rule captures ends at the place: a time word, a clause start or a time after it ends it
-# ("I moved to Leeds last week and the new flat is lovely" is Leeds). Commas and sentence ends already stop the capture.
-_PLACE = re.compile(r"^(.+?)(?=\s+(?:and|but|so|because|since|when|where|which|who|with|after|before|until|though|although|"
-                    r"while|if|last|next|this|tomorrow|today|yesterday|tonight|ago|soon|now|recently|already|again|"
-                    r"on\s+(?:mon|tues|wednes|thurs|fri|satur|sun)days?|on\s+the|in\s+(?:a|an|a few|few|\d+|one|two|three|"
-                    r"four|five|six)\s+(?:days?|weeks?|months?|years?))\b|$)", re.I | re.S)
+# ("I moved to Leeds last week and the new flat is lovely" is Leeds). "and" and "on the" end it only before a word in
+# lower case or "I", since they also join names ("Brighton and Hove", "Stow on the Wold", "Marks and Spencer"; round
+# 14-4), and a name after "and" is kept with the place ("Leeds and Nora helped": the known limit of the rule).
+# Commas and sentence ends already stop the capture.
+_PLACE = re.compile(r"^(.+?)(?=\s+(?:(?:and|on\s+the)(?:\s+(?!(?!(?-i:I)\b)(?-i:[A-Z]))|$)|(?:but|so|because|since|when|where|which|who|"
+                    r"with|after|before|until|though|although|while|if|last|next|this|tomorrow|today|yesterday|tonight|"
+                    r"ago|soon|now|recently|already|again|on\s+(?:mon|tues|wednes|thurs|fri|satur|sun)days?|"
+                    r"in\s+(?:a|an|a few|few|\d+|one|two|three|four|five|six)\s+(?:days?|weeks?|months?|years?))\b)|$)",
+                    re.I | re.S)
 
 
 def _place(captured: str) -> str:
@@ -387,7 +391,7 @@ def _place(captured: str) -> str:
 
 
 _CHANGED_LIFE = {"home": " (he moved there).", "work": " now (a new job)."}  # the facts a move or a new job makes
-_NEW_WORK = re.compile(r"\b(?i:i)(?:'m| am)?\s+(?:start(?:ing|ed)?|begin(?:ning)?|join(?:ing|ed)?)\s+(?:a new job\s+)?(?:at|with)\s+([A-Z][^.!?,]{1,50}?)(?=\s+(?:on|next|in|this|tomorrow)\b|[.!?,]|$)")
+_NEW_WORK = re.compile(r"\b(?i:i)(?:\s?['’]m| am)?\s+(?:start(?:ing|ed)?|begin(?:ning)?|join(?:ing|ed)?)\s+(?:a new job\s+)?(?:at|with)\s+([A-Z][^.!?,]{1,50}?)(?=\s+(?:on|next|in|this|tomorrow)\b|[.!?,]|$)")
 _REMEMBER = re.compile(r"\b(?:please\s+)?remember(?:\s+that)?\s+([^.!?]{4,160})", re.I)
 _LIKES = re.compile(r"\bi (?:really |also |do not |don't |dont )?(?:like|love|enjoy|hate|prefer)\s+[^.!?]{2,120}", re.I)
 # What he can't or won't eat (mem-h5): kept as a fact of its own and given to her whenever he asks about food, whatever
@@ -445,7 +449,7 @@ _CHANGE = re.compile(r"\b(moved|changed?|switched?|quit|resigned|no longer|any ?
                      r"from now on|sold|broke up|split up|cancell?ed|postponed|not .{0,20} any ?more)\b", re.I)
 # He is out of something he planned ("I'm out of the 10k", "the dinner's off", "I can't make it on Saturday"): the
 # event is over before it happened (week run 47288326401: "Am I running today?" got "You are. The Riverside 10k.").
-_CANCEL = re.compile(r"\b(?:(?:i'?m|i am|we'?re|we are)\s+(?:out of|not (?:going|doing|running|racing|coming|playing))|"
+_CANCEL = re.compile(r"\b(?:(?:i\s?['’]?m|i am|we'?re|we are)\s+(?:out of|not (?:going|doing|running|racing|coming|playing))|"
                      r"pull(?:ed|ing)? out of|drop(?:ped|ping)? out of|call(?:ed|ing)? off|cancell?(?:ed|ing)|"
                      r"(?:is|was|'s) off\b|isn'?t happening|not happening|"
                      r"can'?t (?:make it|go|do it|run|race|come|play)|won'?t be (?:going|doing|running|racing|coming|able))\b", re.I)
@@ -491,7 +495,7 @@ def chunks_from(user_text: str, limit: int = 200, skip: Iterable[str] = ()) -> l
 
 
 def _feels(text: str) -> bool:
-    return bool(re.search(r"\bi(?:'m| am| feel| felt)\s+(?:so\s+|a bit\s+|really\s+|very\s+)?(nervous|worried|scared|terrified|"
+    return bool(re.search(r"\bi(?:\s?['’]m| am| feel| felt)\s+(?:so\s+|a bit\s+|really\s+|very\s+)?(nervous|worried|scared|terrified|"
                           r"happy|sad|tired|stressed|excited|anxious|lonely|angry|upset|proud|exhausted)", text, re.I))
 
 
@@ -546,7 +550,7 @@ _ONGOING = re.compile(
     r"\b(?:ill|sick|unwell|poorly|in (?:the )?hospital|surgery|(?:an |the |his |her |my )operation|diagnos\w*|cancer|chemo|"
     r"injur\w*|recovering|broke (?:his|her|my) \w+|"
     r"(?:twisted|sprained|pulled|strained|hurt|bruised|broken|fractured|cut) (?:his|her|my) (?:ankle|knee|wrist|back|foot|"
-    r"leg|arm|hand|shoulder|neck|hip|toe|finger|ribs?|hamstring|calf)|the move|moving (?:house|flat|home|out|in|to)|(?:we're|i'm|we are|i am) moving|"
+    r"leg|arm|hand|shoulder|neck|hip|toe|finger|ribs?|hamstring|calf)|the move|moving (?:house|flat|home|out|in|to)|(?:we're|i\s?['’]m|we are|i am) moving|"
     r"house[- ]hunting|flat[- ]hunting|job[- ]hunt\w*|looking for (?:a )?(?:new )?(?:job|work|flat|place|house|room)|"
     r"appl(?:ied|ying) (?:for|to)|waiting (?:to hear|on|for) (?:back|the results|results|news|an answer)|(?:test|exam|scan|blood) results|"
     r"fell out|falling out|(?:a )?row with|(?:an )?argument with|not speaking|split up|broke up|breaking up|"
@@ -1048,7 +1052,7 @@ class MemoryStore:
             for table in ("threads", "facts", "fact_history"):
                 self.db.execute(f"DELETE FROM {table} WHERE key = ?", (last.key,))  # nosec B608: the three names above
             for key, text in derived.items():
-                self._unlearn_change(key, text)
+                self._unlearn_change(key, text, last.said_at, at)
             for key, text, said_at in self.db.execute("SELECT key, text, at FROM facts WHERE kind = 'said' AND at >= ? AND at <= ?",
                                                       (last.said_at, at)).fetchall():
                 sentences = _sentences(text)
@@ -1071,27 +1075,35 @@ class MemoryStore:
                                     (rest, found[0].isoformat() if found[0] else None, key))
         return True
 
-    def _unlearn_change(self, key: str, text: str) -> None:
+    def _unlearn_change(self, key: str, text: str, since: float, until: float) -> None:
         """A new job or a move ("He works at Halden now (a new job).") the forgotten words made, as if never said: the
         fact goes, and what it replaced comes back from history (the old job, and "Priya is his boss." for "Priya is his
-        old boss."), unless something newer replaced it since; then only its words in history go. Caller holds the lock."""
+        old boss."), unless something newer replaced it since; then only its words in history go. What it replaced is
+        the newest history row of its key: a second saying moves the fact's time but replaces nothing (round 14-2). A
+        fact filed by an earlier version of the rule ("He lives in Leeds last week and the new (he moved there).") is
+        the same fact when it was written between `since` and `until` and opens with these words' place (14-4).
+        Caller holds the lock."""
         assert self.db is not None
-        row = self.db.execute("SELECT at FROM facts WHERE key = ? AND text = ?", (key, text)).fetchone()
+        suffix = _CHANGED_LIFE[key]
+        head = text[: -len(suffix)] + " "
+        row = self.db.execute("SELECT at, text FROM facts WHERE key = ? AND (text = ? OR (substr(text, 1, ?) = ? AND "
+                              "substr(text, -?) = ? AND at >= ? AND at <= ?))",
+                              (key, text, len(head), head, len(suffix), suffix, since, until)).fetchone()
         if row is None:  # replaced since by something newer, or gone: only its own words go
             self.db.execute("DELETE FROM fact_history WHERE key = ? AND text = ?", (key, text))
             return
-        when = row[0]
         self.db.execute("DELETE FROM facts WHERE key = ?", (key,))
-        self.db.execute("DELETE FROM fact_history WHERE key = ? AND text = ?", (key, text))
-        before = self.db.execute("SELECT id, kind, text, at FROM fact_history WHERE key = ? AND replaced_at = ? "
-                                 "ORDER BY id DESC LIMIT 1", (key, when)).fetchone()
-        if before is not None:
-            self.db.execute("DELETE FROM fact_history WHERE id = ?", (before[0],))
-            self.db.execute("INSERT INTO facts (key, kind, text, at, event_on, person, vec) VALUES (?, ?, ?, ?, NULL, NULL, NULL)",
-                            (key, before[1], before[2], before[3]))
+        self.db.execute("DELETE FROM fact_history WHERE key = ? AND text IN (?, ?)", (key, text, row[1]))
+        before = self.db.execute("SELECT id, kind, text, at, replaced_at FROM fact_history WHERE key = ? "
+                                 "ORDER BY id DESC LIMIT 1", (key,)).fetchone()
+        if before is None:
+            return
+        self.db.execute("DELETE FROM fact_history WHERE id = ?", (before[0],))
+        self.db.execute("INSERT INTO facts (key, kind, text, at, event_on, person, vec) VALUES (?, ?, ?, ?, NULL, NULL, NULL)",
+                        (key, before[1], before[2], before[3]))
         if key == "work":  # the work people the new job relabelled ("old boss") are his again
             for hid, pkey, ptext in self.db.execute("SELECT id, key, text FROM fact_history WHERE kind = 'person' AND replaced_at = ?",
-                                                    (when,)).fetchall():
+                                                    (before[4],)).fetchall():
                 if self.db.execute("UPDATE facts SET text = ?, vec = NULL WHERE key = ? AND text LIKE '% is his old %'",
                                    (ptext, pkey)).rowcount:
                     self.db.execute("DELETE FROM fact_history WHERE id = ?", (hid,))
