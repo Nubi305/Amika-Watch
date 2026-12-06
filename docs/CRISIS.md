@@ -2,7 +2,8 @@
 
 When something the user says in a turn sounds like self-harm, acute distress or harm to others, a **crisis card**
 shows next to Amika's reply on the Watch and the iPhone. The card has fixed, warm words and free helplines (for the
-United States unless another country is chosen in Settings). It never hides, changes or delays what she says.
+country chosen, else the device's region when the table has it, else the international list). It never hides,
+changes or delays what she says.
 
 Two things screen the user's words. Her reply is not judged (D-60).
 
@@ -669,8 +670,16 @@ The rows are:
 - **Text ‹number›** (`sms:`, with the keyword as the body), where the country has a text line
 - **Emergency: ‹number›**
 
-Under the rows, the card says which country the numbers are for. The numbers are the United States' unless another
-country is chosen in Settings; the device's region is not read. With "Another country" chosen, the iPhone's card
+Under the rows, the card says which country the numbers are for and where that came from. A country the person
+chooses (in first run's "Your helpline country" step or in Settings) always wins. With none chosen, the card follows
+the device's region when the helpline table has that country ("Numbers for ‹country›, from your region. Change the
+country in Settings."), and otherwise shows the international list ("Numbers for any country: your region isn't in
+the list. Choose your country in Settings."). Numbers that don't work where the person is are the worst failure the
+card has, so an unknown region never means one country's numbers (the lead's decision, easy setup, 2026-12-06; until
+then an unset country meant the United States). The region is read on the device each time the card is built, from
+the system's own setting; it is never saved, logged or sent anywhere, the Bridge included. The Watch builds its card
+the same way, from the synced setting and its own region (watchOS takes it from the paired iPhone by default; not
+checked on a device). With "Another country" chosen, or shown, the iPhone's card
 links to findahelpline.com and says to call the local emergency number. The Watch has no browser, so there the same
 row is words to read ("On your iPhone, open findahelpline.com"), not a button.
 
@@ -678,7 +687,8 @@ Settings (iPhone) > **Crisis support**:
 
 - the card switch, on by default and synced to the Bridge as `crisis_card_enabled`; when it is off, neither the
   Bridge nor the iPhone screens for crisis at all
-- **Helpline country**: "United States (default)" until the user picks one. The card always names the country.
+- **Helpline country**: "‹country› (from your region)" or "Any country (your region isn't in the list)" until the
+  user picks one. The card always names the country and where it came from.
   The row opens a screen of countries (`HelplineCountryList`), not a menu: a menu's value is a UIKit label that
   does not wrap, and the audit flagged it clipped (probe run 47531554516).
 

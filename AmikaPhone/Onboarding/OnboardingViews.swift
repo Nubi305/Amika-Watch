@@ -573,7 +573,7 @@ private struct TryStep: View {
 // MARK: - The helpline country (the lead's gap check, problem 7 (c)): one screen, skippable, after Try
 
 /// The crisis card's country, suggested from this iPhone's region (read here, saved only on Continue, never logged),
-/// so the card's numbers are right from the first day. Skip keeps the card's stated default (the United States).
+/// so the card's numbers are right from the first day. Skip leaves it unset: the region, else the international list.
 private struct CrisisCountryStep: View {
     let onboarding: PhoneOnboarding
     @State private var choice = OnboardingText.crisisCountrySuggestion(region: Locale.current.region?.identifier)

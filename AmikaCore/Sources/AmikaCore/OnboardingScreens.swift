@@ -132,15 +132,13 @@ public enum OnboardingText {
     public static let crisisCountryTitle = "Your helpline country"
     public static let crisisCountryText = "If things ever get hard, Amika shows free helplines you can call or text. "
         + "Pick your country so the numbers are right from day one. You can change it in Settings."
-    public static let crisisCountrySkipped = "Skip, and she shows the United States' numbers until you choose."
+    public static let crisisCountrySkipped = "Skip, and she shows your region's numbers, or the international list, until you choose."
 
     /// The country the screen suggests: the device's region when the helpline table has it, "Another country" (the
     /// international list) for a region it doesn't or for no region at all (the lead: one country's numbers shown to a
     /// person somewhere else is the worse mistake). Read on the device, passed in; never saved until Continue.
     public static func crisisCountrySuggestion(region: String?) -> String {
-        let code = CrisisCountry.sanitized(region ?? "")
-        guard !code.isEmpty else { return HelplineTable.internationalCode }
-        return HelplineTable.entries.contains { $0.code == code } ? code : HelplineTable.internationalCode
+        CrisisCountry.suggested(region: region)
     }
 
     public static let tryLiteNote = "Until her mind is ready she answers as \"lite\": shorter, on this iPhone."

@@ -71,32 +71,76 @@ struct CrisisTests {
         #expect(HelplineTable.lookup("U5").code == HelplineTable.internationalCode)
     }
 
-    @Test func theHelplinesAreTheUnitedStatesUnlessAnotherCountryIsChosen() throws {
-        #expect(CrisisCountry.resolve(setting: "DE").helpline.code == "DE")
-        #expect(CrisisCountry.resolve(setting: "DE").source == .chosen)
-        let unset = CrisisCountry.resolve(setting: "")
-        #expect(unset.helpline.code == "US" && unset.source == .unitedStatesDefault)
-        #expect(unset.helpline.call?.url?.absoluteString == "tel:988")
-        let garbage = CrisisCountry.resolve(setting: "U5")
-        #expect(garbage.helpline.code == "US" && garbage.source == .unitedStatesDefault)
-        #expect(CrisisCountry.resolve(setting: "INTL").helpline.code == "INTL")
-        #expect(CrisisCountry.suggested == "US")
-        let card = try #require(CrisisCard.forReply(CareNotice(categories: [.selfHarm]), settings: AmikaSettings()))
-        #expect(card.compactRows.map(\.title) == ["Call 988", "Text 988", "Emergency: 911"])
-        #expect(card.countryNote == "Numbers for the United States. Change the country in Settings.")
+    /// The lead's decision (easy setup, 2026-12-06): an unset country follows the device's region when the table has
+    /// it, else the international list; a chosen country always wins. Regions here are test values, never anyone's.
+    @Test func aChosenCountryWinsOverAnyRegion() {
+        for region in ["GB", "JP", "AQ", nil] as [String?] {
+            let r = CrisisCountry.resolve(setting: "DE", region: region)
+            #expect(r.helpline.code == "DE" && r.source == .chosen, "\(String(describing: region))")
+        }
+        #expect(CrisisCountry.resolve(setting: "INTL", region: "GB").helpline.code == "INTL")
+        #expect(CrisisCountry.resolve(setting: "UK", region: "DE").helpline.code == "GB", "UK still reads as GB")
+    }
+
+    @Test func unsetFollowsARegionInTheTable() {
+        let r = CrisisCountry.resolve(setting: "", region: "DE")
+        #expect(r.helpline.code == "DE" && r.source == .fromRegion)
+        #expect(CrisisCountry.resolve(setting: "", region: "uk").helpline.code == "GB")
+        #expect(CrisisCountry.resolve(setting: "", region: "US").helpline.call?.url?.absoluteString == "tel:988")
+    }
+
+    @Test func unsetWithAnUnknownOrMissingRegionIsTheInternationalList() {
+        for region in ["AQ", "001", "", nil] as [String?] {
+            let r = CrisisCountry.resolve(setting: "", region: region)
+            #expect(r.helpline.code == HelplineTable.internationalCode && r.source == .noRegionMatch,
+                    "\(String(describing: region))")
+        }
+        // Garbage in the setting reads as unset.
+        #expect(CrisisCountry.resolve(setting: "U5", region: "DE").source == .fromRegion)
+        #expect(CrisisCountry.resolve(setting: "U5", region: nil).helpline.code == HelplineTable.internationalCode)
+    }
+
+    @Test func theCardSaysWhereItsCountryCameFrom() throws {
+        let care = CareNotice(categories: [.selfHarm])
+        let fromRegion = try #require(CrisisCard.forReply(care, settings: AmikaSettings(), region: "US"))
+        #expect(fromRegion.compactRows.map(\.title) == ["Call 988", "Text 988", "Emergency: 911"])
+        #expect(fromRegion.countryNote == "Numbers for United States, from your region. Change the country in Settings.")
+        let none = try #require(CrisisCard.forReply(care, settings: AmikaSettings(), region: nil))
+        #expect(none.rows.map(\.url?.host) == ["findahelpline.com"])
+        #expect(none.countryNote == "Numbers for any country: your region isn't in the list. Choose your country in Settings.")
+        var chosen = AmikaSettings()
+        chosen.crisisCountry = "GB"
+        #expect(try #require(CrisisCard.forReply(care, settings: chosen, region: "US")).countryNote == "Numbers for United Kingdom")
         #expect(CrisisCountry.choices.count == Self.required.count + 1 && CrisisCountry.choices.last?.code == "INTL")
     }
 
-    /// Settings' country screen: the default row first, then every choice; the row's value names the current setting.
-    @Test func settingsListsTheDefaultFirstAndNamesTheChoice() {
-        let list = CrisisCountry.settingsChoices
-        #expect(list.first?.code == "" && list.first?.name == "United States (default)")
+    /// The Watch builds its card with the same CrisisCard.forReply from the synced setting and its own region (watchOS
+    /// takes the region from the paired iPhone by default; not checked on a device): the same inputs, the same card.
+    @Test func theWatchShowsTheSameCountryAsTheIPhoneForTheSameSettingAndRegion() throws {
+        let care = CareNotice(categories: [.distress])
+        for setting in ["", "DE", "INTL"] {
+            for region in ["GB", "AQ", nil] as [String?] {
+                var phone = AmikaSettings()
+                phone.crisisCountry = setting
+                let watch = AmikaSettings(wc: phone.wcDictionary())  // the Watch's copy, over WatchConnectivity
+                let a = CrisisCard.forReply(care, settings: phone, region: region)
+                let b = CrisisCard.forReply(care, settings: watch, region: region)
+                #expect(a == b && a != nil, "\(setting) \(String(describing: region))")
+            }
+        }
+    }
+
+    /// Settings' country screen: the unset row first, named for what it shows now, then every choice.
+    @Test func settingsListsTheUnsetRowFirstAndNamesTheChoice() {
+        let list = CrisisCountry.settingsChoices(region: "DE")
+        #expect(list.first?.code == "" && list.first?.name == "Germany (from your region)")
         #expect(Array(list.dropFirst()).map(\.code) == CrisisCountry.choices.map(\.code))
         #expect(Set(list.map(\.code)).count == list.count)
-        #expect(CrisisCountry.settingsName("") == "United States (default)")
-        #expect(CrisisCountry.settingsName("DE") == HelplineTable.lookup("DE").country)
-        #expect(CrisisCountry.settingsName("INTL") == "Another country")
-        #expect(CrisisCountry.settingsName("U5") == "United States")  // garbage: the default's helplines, by name
+        #expect(CrisisCountry.settingsChoices(region: nil).first?.name == "Any country (your region isn't in the list)")
+        #expect(CrisisCountry.settingsName("", region: "DE") == "Germany (from your region)")
+        #expect(CrisisCountry.settingsName("DE", region: "GB") == HelplineTable.lookup("DE").country)
+        #expect(CrisisCountry.settingsName("INTL", region: "GB") == "Another country")
+        #expect(CrisisCountry.settingsName("U5", region: "AQ") == "Any country (your region isn't in the list)")
     }
 
     @Test func theCardsWordsAreFixed() throws {

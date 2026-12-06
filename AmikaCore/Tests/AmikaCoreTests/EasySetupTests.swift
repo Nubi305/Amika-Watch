@@ -1139,7 +1139,7 @@ struct CrisisCountryStepTests {
         let handled = flow.handle(.skip)
         #expect(handled)
         #expect(flow.settings.crisisCountry == "" && flow.step == .defaults)
-        #expect(CrisisCountry.resolve(setting: flow.settings.crisisCountry).source == .unitedStatesDefault)
+        #expect(CrisisCountry.resolve(setting: flow.settings.crisisCountry, region: "AQ").source == .noRegionMatch)
     }
 
     @Test func theSuggestionFollowsTheRegion() {
