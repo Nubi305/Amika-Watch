@@ -47,4 +47,18 @@ struct PhoneOnlyWordingTests {
             }
         }
     }
+
+    // The lead (gap check, item 1b): "Lite Amika: Mac asleep or out of reach" must not reach a person who never paired a Mac.
+    @Test func liteLineForAPhoneOnlyPersonSaysWhatIsTrue() {
+        for reason in [LiteReason.pcAsleep, .brainDown, .turnFailed] {
+            #expect(PhoneOnlyWording.liteBanner(reason, macPaired: false, herMindReady: false)
+                    == "Light mode: short answers on this iPhone until her full mind is ready. No memory or tools.")
+            // Her mind answers: nothing to say about light mode.
+            #expect(PhoneOnlyWording.liteBanner(reason, macPaired: false, herMindReady: true) == nil)
+            // A paired Mac keeps the line it has today.
+            #expect(PhoneOnlyWording.liteBanner(reason, macPaired: true, herMindReady: false) == reason.banner)
+            let line = PhoneOnlyWording.liteBanner(reason, macPaired: false, herMindReady: false) ?? ""
+            #expect(!line.contains("Mac") && !line.contains("Bridge") && !line.contains("OpenAmika") && !line.contains("offline"))
+        }
+    }
 }
