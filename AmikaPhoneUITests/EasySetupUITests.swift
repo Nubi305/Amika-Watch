@@ -112,7 +112,7 @@ final class EasySetupUITests: XCTestCase {
             _ = XCTWaiter().wait(for: [XCTestExpectation(description: "a frame read 0.5 s on")], timeout: 0.5)
             let now = watched.map { $0.frame }
             if now != last {
-                print("EASY-SETUP moved: \(last) -> \(now)")
+                print("AUDIT-EASYSETUP-PLACE moved: \(last) -> \(now)")
                 last = now
                 stillSince = Date()
             } else if Date().timeIntervalSince(stillSince) >= quiet {
@@ -154,13 +154,13 @@ final class EasySetupUITests: XCTestCase {
             let down: CGFloat = zone.top - lowest.minY  // the cut element wholly inside the zone, the group moving down
             let up: CGFloat = lowest.maxY - edge + 1    // or wholly off screen, the group moving up
             if end() + down <= zone.bottom {
-                print("EASY-SETUP [\(name)] element at \(lowest) cut by the top edge: moved down \(down) into the zone")
+                print("AUDIT-EASYSETUP-PLACE [\(name)] element at \(lowest) cut by the top edge: moved down \(down) into the zone")
                 drag(app, by: down)
             } else if first.frame.minY - up >= zone.top {
-                print("EASY-SETUP [\(name)] element at \(lowest) cut by the top edge: moved up \(up) off screen")
+                print("AUDIT-EASYSETUP-PLACE [\(name)] element at \(lowest) cut by the top edge: moved up \(up) off screen")
                 drag(app, by: -up)
             } else {
-                print("EASY-SETUP [\(name)] element at \(lowest) cut by the top edge, and neither move keeps the group in the zone")
+                print("AUDIT-EASYSETUP-PLACE [\(name)] element at \(lowest) cut by the top edge, and neither move keeps the group in the zone")
                 return
             }
         }
@@ -182,7 +182,7 @@ final class EasySetupUITests: XCTestCase {
         clearTheTopEdge(app, above: first, end: end, name)
         waitStill(app, [first, last])
         let zone = clearZone(app)
-        print("EASY-SETUP [\(name)] span \(first.frame.minY)...\(end()) in zone \(zone.top)...\(zone.bottom), tab bar \(AuditRules.tabBarFrame(app))")
+        print("AUDIT-EASYSETUP-PLACE [\(name)] span \(first.frame.minY)...\(end()) in zone \(zone.top)...\(zone.bottom), tab bar \(AuditRules.tabBarFrame(app))")
         XCTAssertTrue(first.frame.minY >= zone.top && end() <= zone.bottom,
                       "\(name): \(first.frame.minY)...\(end()) not in \(zone.top)...\(zone.bottom)")
     }
@@ -214,7 +214,7 @@ final class EasySetupUITests: XCTestCase {
             }
             index += 1
         }
-        let edges = anchors.map { $0.frame.minY } + [end.frame.maxY]  // section i runs edges[i] ..< edges[i + 1]
+        var edges: [CGFloat] = anchors.map { $0.frame.minY } + [end.frame.maxY]  // section i: edges[i] ..< edges[i + 1]
         // A group's lead-in: the texts and buttons ending in the band above its first anchor (the top bars' height),
         // which with the group placed would sit across the top of the screen. Run 4ab6a2c0: Home's notice 'OK' ended
         // 95 pt above group 2's first anchor, too close to move wholly off screen, and the audit failed it at y -27
@@ -241,20 +241,35 @@ final class EasySetupUITests: XCTestCase {
         var start = 0
         while start < anchors.count {
             var lead = leadIn(anchors[start])
-            if edges[start + 1] - lead.top > room { lead = (anchors[start], edges[start]) }  // no room for a lead-in
+            if edges[start + 1] - lead.top > room, lead.top < edges[start] {
+                // The lead-in and the first section don't fit together (run 28292a17: Home's 'OK' above group 2):
+                // cut that section again inside, at the furthest text or button that fits after the lead-in.
+                let low: CGFloat = edges[start] + 1, high: CGFloat = edges[start + 1] - 1, leadTop: CGFloat = lead.top
+                var cut: Int?
+                for (k, f) in frames.enumerated() where f.minY > low && f.minY < high && f.minY - leadTop <= room {
+                    let best: CGFloat = cut.map { frames[$0].minY } ?? -CGFloat.infinity
+                    if f.minY > best { cut = k }
+                }
+                if let k = cut {
+                    anchors.insert(elements[k], at: start + 1)
+                    edges.insert(frames[k].minY, at: start + 1)
+                } else {
+                    lead = (anchors[start], edges[start])  // no room for a lead-in
+                }
+            }
             var to = start + 1
             while to < anchors.count, edges[to + 1] - lead.top <= room { to += 1 }
             groups.append((start, to, lead.element))
             start = to
         }
-        print("EASY-SETUP [\(name)] sections at \(edges), zone \(zone.top)...\(zone.bottom), groups \(groups.map { ($0.from, $0.to, $0.lead.frame.minY) })")
+        print("AUDIT-EASYSETUP-PLACE [\(name)] sections at \(edges), zone \(zone.top)...\(zone.bottom), groups \(groups.map { ($0.from, $0.to, $0.lead.frame.minY) })")
         for (n, group) in groups.enumerated() {
             let screen = groups.count == 1 ? name : "\(name)-\(n + 1)"
             let last = group.to < anchors.count ? anchors[group.to] : end
             place(app, group.lead, last, screen, upToLastsTop: group.to < anchors.count)
             shot(app, screen)
             try audit(app, screen)
-            print("EASY-SETUP [\(screen)] after the audit: first \(anchors[group.from].frame), tab bar \(AuditRules.tabBarFrame(app))")
+            print("AUDIT-EASYSETUP-PLACE [\(screen)] after the audit: first \(anchors[group.from].frame), tab bar \(AuditRules.tabBarFrame(app))")
         }
     }
 
