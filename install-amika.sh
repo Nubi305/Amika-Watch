@@ -210,7 +210,7 @@ elif [ "$CHECK" = 1 ]; then
     say "WatchBridge: not installed (a run without --check installs $WB_VERSION after asking)."
 else
     say "WatchBridge is a third-party tool (MIT licence, version $WB_VERSION) that signs and installs apps with a free Apple ID."
-    say "It is not notarized by Apple; this script checks the file is the same one we read on $WB_READ_ON (SHA-256)."
+    say "It is ad-hoc signed, with no developer identity, and not notarized by Apple; this script checks the file is the same one we read on $WB_READ_ON (SHA-256)."
     if [ "$YES" != 1 ]; then
         printf 'Install WatchBridge %s in %s? [y/N] ' "$WB_VERSION" "$APPS"
         answer=""

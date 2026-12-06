@@ -122,6 +122,8 @@ def test_a_mac_without_watchbridge_gets_the_pinned_file_checked_mounted_copied_u
     assert r.returncode == 0, r.stderr
     assert "Mac: macOS 15.6, Intel; WatchBridge's file for it: WatchBridge-0.1.8-x86_64.dmg." in r.stdout
     assert "third-party tool (MIT licence, version 0.1.8)" in r.stdout and "not notarized by Apple" in r.stdout
+    assert "ad-hoc signed, with no developer identity" in r.stdout  # read by watchbridge-pin.yml's codesign, 47597902918
+    assert "ad-hoc signed, with no developer identity" in (ROOT / "docs/QUICKSTART.md").read_text().replace("\n  ", " ")
     assert "checks the file is the same one we read on 2026-12-06 (SHA-256)" in r.stdout
     assert "System Settings > Privacy & Security > Open Anyway" in r.stdout
     assert "WatchBridge 0.1.8 installed in" in r.stdout and "(SHA-256 checked)" in r.stdout
