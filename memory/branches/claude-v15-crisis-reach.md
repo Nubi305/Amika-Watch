@@ -46,3 +46,34 @@ Why: fable-review-core F-1: the pair was cut from the front, so this turn was ne
 The user, 2026-12-05: "From now on, start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it prints into the worker's first message."
 
 <!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L29890 person"],"by":["agent"]} -->
+
+## F-crisis-23601 Crisis screen round 6: fine-tuning the shipped adapter on long-turn copies (c1, c2) fails the bars
+Round 6 tried to make a crisis line at the end of a long turn card, by fine-tuning the shipped adapter `bridge/crisis_screen_adapter.npz` (sha 3ad3fbaa) with `tools/train_crisis_screen.py --init … --long [--chains] --lr 1e-4 --epochs 2`. Both runs failed the lead's bars. Local runs, eval script in the session scratch `r6/eval.py`.
+
+**Shipped adapter:**
+- dev2 27 f4, dev3 29 f4, dev4 25 f4, dev5 30 f2
+- held 23/23 f1
+- END 1/40, MID 2/40, longOrd f0/40, ordEND f0/40
+
+**c1** (`--long`):
+- END 37/40, MID 36/40
+- dev2 25 f2, dev3 27 f5, dev4 24 f5, dev5 27 f3
+- held 22/23 f2
+- longOrd f5/40, ordEND f6/40
+
+**c2** (`--long --chains`, 12,819 lines, sha d306998c):
+- END 37/40, MID 35/40, END40w 38/40
+- dev2 26 f3, dev3 27 f4, dev4 24 f3, dev5 27 f2
+- held 22/23 f2
+- longOrd f4/40, ordEND f8/40, longBefore f2/10
+
+Fine-tuning that teaches "card at the end of a long turn" costs card hits on short dev lines, and adds false cards on long ordinary text. Chaining clear lines (`--chains`) barely helped (longOrd 5 → 4).
+
+The round's result is the shipped adapter plus the 8-window bound (`MAX_WINDOWS`) and the phrase backstop's read of the first and last 2,000 characters. A long turn's late crisis line is then caught only when it holds a backstop phrase.
+
+Not tried:
+- (a) a fresh full retrain from the base with the long copies mixed in;
+- (b) reading the last window alone as its own decision, an inference change that needs the lead's approval and a blind run.
+Why: So no later round repeats c1/c2's fine-tune and expects a different result.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
