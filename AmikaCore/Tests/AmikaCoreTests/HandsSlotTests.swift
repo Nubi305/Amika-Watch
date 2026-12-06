@@ -8,7 +8,7 @@ import Testing
 private let t0 = Date(timeIntervalSince1970: 1_796_000_000)
 private let ny = HandsClock(now: t0, timeZone: TimeZone(identifier: "America/New_York")!)
 
-private func reply(_ r: (intent: HandsIntent, text: String, among: [String]?)?, at now: Date = t0, bridge: StreamCare? = nil) -> HandsReply? {
+private func reply(_ r: (intent: HandsIntent, text: String, among: HandsListed?)?, at now: Date = t0, bridge: StreamCare? = nil) -> HandsReply? {
     guard let r else { return nil }
     return Hands.reply(to: r.text, intent: r.intent, clock: HandsClock(now: now, timeZone: ny.timeZone), ledger: HandsLedger(),
                        bridge: bridge, id: "slot1")
@@ -135,7 +135,7 @@ struct HandsSlotTests {
         var slot = HandsSlot()
         _ = slot.turn("Could you set a timer for me please", now: t0)
         let asked = Mirror(reflecting: slot.asked as Any).children.first.map { Mirror(reflecting: $0.value) }
-        #expect(asked?.children.map(\.label) == ["kind", "at", "among"])  // among: booking ids she listed (round 18-a), never his words
-        #expect(Mirror(reflecting: slot).children.map(\.label) == ["asked", "begun"])  // begun: a count of turns
+        #expect(asked?.children.map(\.label) == ["kind", "at", "among", "askedAgain"])  // among: booking ids she listed (round 18-a), never his words; askedAgain: round 22
+        #expect(Mirror(reflecting: slot).children.map(\.label) == ["asked", "begun", "answered", "notPicked"])  // begun: a count of turns; answered: the question his last turn answered (round 22); notPicked: a kind (round 24-c)
     }
 }

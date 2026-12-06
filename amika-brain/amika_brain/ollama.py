@@ -279,6 +279,8 @@ class OllamaMind:
         # so the Talk after the window drops read 460 tokens (11.5 to 12.1 s against 5.9 to 7.1 s), and 12 turns of it
         # would not fit a 4096 context after her persona. Her held-out score was within the noise (character run 47074107463).
         self.exact_history = False
+        # The lead's context note (nothing_done.py): off until phone-eval measures it on and off.
+        self.nothing_done_note = False
         # Can her model see a photo (a Look, docs/LOOK.md)? Asked once, at the first warm-up or the first Look; None:
         # not asked yet. When it cannot, the Bridge has its describer look and tells her what it saw.
         self.sees: Optional[bool] = None

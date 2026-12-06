@@ -2,7 +2,10 @@
 # gets before the lead's deciding run. Two UI-test files were first compiled by deciding run 47505213291 and failed
 # it (F-build-75); a Linux `swiftc -parse` cannot see Swift 6's isolation errors.
 # Start it on a branch: push a commit that changes only docs/compile/REQUEST.md, WITHOUT [skip ci] (ci.yml ignores a
-# docs-only push), or dispatch it once this file is on main. One macOS job (R-010, R-011): it is not a deciding run.
+# docs-only push), or dispatch it once this file is on main. It is not a deciding run (R-010, R-011).
+# A second job, core-mac, runs AmikaCore's `swift test` on macOS under a watchdog (.github/scripts/
+# swift_test_watch.sh): ci.yml runs that step only on its schedule, and scheduled run 47668427792 found it stalled a
+# day after the change that stalled it. A stall prints a stack sample of the test process.
 # A probe: when the request's last line ends in "probe: AmikaPhoneUITests/Class[/testMethod] ...", those iPhone UI
 # tests then run alone on a simulator, once, with their screenshots printed into the log (.github/scripts/
 # compile_probe.py). Evidence for a UI failure in minutes, not another deciding run. A probe gates nothing; the app
@@ -120,3 +123,20 @@ jobs:
             base64 -i /tmp/shot.jpg | fold -w 1000
             echo "SCREENSHOT-END"
           done
+
+  # AmikaCore's own tests on macOS (the code behind `#if canImport(...)` is compiled only here), watched: when the
+  # run prints nothing for 150 s it samples the test process and ends, so a stall names its stacks.
+  core-mac:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain (as ci.yml's apple job)
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          sysctl -n hw.ncpu
+      - name: AmikaCore swift test (watched)
+        timeout-minutes: 20
+        run: .github/scripts/swift_test_watch.sh
