@@ -18,11 +18,53 @@ computer. That shape is not taken. Single ideas are.
 - Read at the source: Apple's pages on watchOS background time, extended runtime sessions, CallKit,
   LiveCommunicationKit and free provisioning; openWakeWord's licence page; the gateway project's README on GitHub
   (MIT licence).
-- **Not verified, source unreachable from this session:** the gateway's own documentation site (security, approvals,
-  API, wake word, voice), the Watch client's site, and the field report the list quotes for "the engine tap returns
-  silence on watchOS" and "no WebSocket from the Watch". Those claims are treated as risks to test on the real
-  Watch, not as facts.
+- Read at the source later the same day (the three hosts were added to the session's network): the gateway's pages
+  on security, its API server, voice mode and wake word; the Watch client's two pages; and the field report. What
+  they say is in "Read at the source" below. They describe other people's software and one developer's Watch: they
+  are risks to design for and ideas to take, not measurements of this app.
 - Nothing below was run on a real iPhone or Watch. Every code finding is from reading the files named.
+
+## Read at the source
+
+**The Watch field report** (one developer, 2026-09-21, a voice app on a real Watch):
+- An `AVAudioEngine` input tap on the Watch gave files "of exactly the right length containing nothing. No error ...
+  just zeros." They record with `AVAudioRecorder` to a file (16 kHz mono 16-bit). Our Watch mic is an engine tap.
+- "The first audio-session activation after launch takes about five seconds", so they warm it when the screen
+  appears; starting the recorder "can block for seconds", so it runs off the main thread with a timeout that says so.
+- "watchOS allows one such session per app": ending one extended runtime session ended the other page's. Their fix
+  is one shared keeper with reference counting that starts a fresh session if the system ends it while needed.
+- A player per reply chunk "re-activates the audio session for every 2-second chunk and cuts at each boundary";
+  they schedule buffers back to back on one player node with a 1.2 s pre-buffer.
+- "Scene phase inactive is the screen dimming; background is leaving the app."
+- Numbered events meant "a wrist-down suspension mid-turn loses nothing". On relaunch a reset counter replayed old
+  audio; they drop unplayed audio when a new turn starts and never serve audio older than 60 seconds.
+- A WebSocket from the Watch failed on every interface ("Path was denied by NECP policy"); HTTP tasks worked. We use
+  WatchConnectivity only.
+
+**The gateway's voice and wake pages:**
+- Stop phrase: "the whole utterance (case-insensitive, surrounding punctuation ignored) must equal a configured
+  phrase"; default list is "stop"; it applies only while a voice chat is open.
+- Talk-over: the detector "calibrates its noise floor against the quiet room at turn start (never against the
+  playback itself)"; a multiplier of 3.0 over the floor and a 0.5 s grace after playback starts.
+- Phantom text: the speech-to-text model "sometimes generates phantom text from silence or background noise"; they
+  drop a closed list of known phrases. We have no such check: talk-flow measures whether ours needs one.
+- Wake word: off by default, local, three engines; one detects a typed phrase with no training and no key.
+
+**The gateway's security and API pages:**
+- Approvals: modes smart, manual, off; a prompt with no answer in 300 s is denied; "an expired prompt cannot be
+  reopened"; sessions nobody attends deny by default; a short list of catastrophic commands is refused in every mode.
+- "A messaging approval never asks you to approve a command you cannot read in full." Our Watch card cuts the
+  detail at 160 characters and still offers Approve: needs-you fixes that (no Approve on a card that is cut).
+- Pairing: an 8-character code from a 32-character alphabet without look-alikes, one hour to live, at most three
+  pending, five wrong tries lock for an hour, codes never logged.
+- API: `POST /v1/runs`, `GET /v1/runs/{id}`, `GET /v1/runs/{id}/events`, `POST /v1/runs/{id}/stop`,
+  `POST /v1/runs/{id}/approval`, `POST /v1/runs/{id}/clarify`; it listens on 127.0.0.1:8642 with a bearer key. This
+  is what bigger-brain would call from the person's computer.
+
+**The Watch client's pages:** an approval on the Watch shows "what and why" with two buttons, "Approve once" and
+"Deny"; approving by voice exists only if the person allows it; "a real call, even with the phone locked" when a
+job is done or needs an answer; notifications are sealed on the person's computer and opened on the iPhone, and the
+relay sees routing data only. The Apple mechanism behind the call is not named on the pages.
 
 ## Real problems found in our code (ordered by harm)
 
