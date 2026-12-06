@@ -762,3 +762,30 @@ turn after N+1, and `newest` becomes N. Then other words for N+1 (Lite's second 
 re-read: they are read as a new turn, paired with N+1's own first reading (round 3's C-4 again), and the turn after
 is paired with the wrong turn before. Needs a screen stalled across two turns (a model still loading while he talks
 over her); the second and third calls per turn are new at d1bc04f. Not seen on a phone.
+
+## Round 12: phone-turn afce077, re-read for 11-3
+
+Run at afce077, filter `FableRound|TakeBack|BrainLearn|TurnVerdict|AppReviewRound6`: 94 tests, 1 fails (mine, new,
+12-1 below).
+
+**11-3 holds.** `TurnVerdicts.verdict` keeps the order of first asks (`askedOrder`), a call with words whose screen
+still runs waits on that same screen, and an older turn is never given to the screen again. My
+`aLateSecondCallForTheTurnBefore` passes in phone-turn's copy (same file, one comment line added), and so does its
+`TurnVerdictsOrderTests` with the Stop-path re-read (`rescreen`, `PhoneModel.swift:1534`); I read that path, I did not
+run it on a phone.
+
+What the fix costs, read and tested (`otherWordsForAnOlderTurn`, passes): other words for an older turn (Lite's second
+transcription arriving after the next turn was screened) are read by the phrase backstop only, not the model. Words
+the phrases flag still give the turn its card, and it is not taken back. Words only the model would flag get no card
+on that path. I think that is the right trade for a case this rare; listed so it is known.
+
+### 12-1 (privacy, in memory only, small): a screen that ends after Delete All puts the turn's words back
+
+`FableRound12Tests.swift`, `aScreenThatOutlastsDeleteAll` (fails). `forget()` empties `made`; a screen still running
+then comes back and `verdict` writes the turn's entry into `made` again, keyed by his words. Seen from outside: the
+same words for that turn are then answered without the screen. The words stay in the app's memory until 8 newer turns
+push the entry out or the app ends; nothing is written to disk. By reading, older than 11-3's fix (the write after
+the await was there at 4b91932). What should hold: a screen that began before `forget()` keeps nothing.
+
+Not checked: check_all at afce077; the `MacNeed` changes and the pocket-day wiring in the same range; anything on a
+phone.
