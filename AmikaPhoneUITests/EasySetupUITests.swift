@@ -166,12 +166,30 @@ final class EasySetupUITests: XCTestCase {
         guard !anchors.isEmpty else { return XCTFail("\(name): nothing to audit") }
         waitStill(app, anchors + [end])
         let zone = clearZone(app)
+        let room = zone.bottom - zone.top
+        // A section taller than the zone (run a0c82a4: the notice to the card's header, 816 pt at the largest size)
+        // is cut again at the top of the text or button inside it that reaches furthest while still fitting.
+        var anchors = anchors
+        var index = 0
+        while index < anchors.count {
+            let top = anchors[index].frame.minY
+            let next = index + 1 < anchors.count ? anchors[index + 1].frame.minY : end.frame.maxY
+            if next - top > room {
+                let inside = (app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex)
+                    .filter { $0.frame.height > 0 && $0.frame.minY > top + 1 && $0.frame.minY < next - 1 }
+                    .sorted { $0.frame.minY < $1.frame.minY }
+                if let cut = inside.last(where: { $0.frame.minY - top <= room }) ?? inside.first {
+                    anchors.insert(cut, at: index + 1)
+                }
+            }
+            index += 1
+        }
         let edges = anchors.map { $0.frame.minY } + [end.frame.maxY]  // section i runs edges[i] ..< edges[i + 1]
         var groups: [(from: Int, to: Int)] = []
         var start = 0
         while start < anchors.count {
             var to = start + 1
-            while to < anchors.count, edges[to + 1] - edges[start] <= zone.bottom - zone.top { to += 1 }
+            while to < anchors.count, edges[to + 1] - edges[start] <= room { to += 1 }
             groups.append((start, to))
             start = to
         }
