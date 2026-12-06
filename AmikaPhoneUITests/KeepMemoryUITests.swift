@@ -69,8 +69,12 @@ final class KeepMemoryUITests: XCTestCase {
         }
         if !confirm.waitForExistence(timeout: 5) { describe(app, "export sheet's Export") }
         XCTAssertTrue(confirm.exists, "no Export button on the export sheet")
-        XCTAssertFalse(confirm.isEnabled, "Export is off before a passphrase")
+        XCTAssertTrue(confirm.isEnabled, "Export is never greyed out: a tap says what is missing")
         try AuditRules.steadyAudit(app, prefix: prefix, screen: "export", tabBar: .zero, in: self)
+        if !confirm.isHittable { app.swipeUp() }
+        confirm.tap()  // no passphrase yet: it says so, and nothing is sealed
+        XCTAssertTrue(app.staticTexts["keepMemoryExportFailure"].firstMatch.waitForExistence(timeout: 5),
+                      "Export with no passphrase says what is missing")
         let cancel = app.buttons["keepMemoryExportCancel"].firstMatch  // the form's last row, under Export
         swipes = 0
         while !(cancel.exists && cancel.isHittable) && swipes < 6 {

@@ -32,11 +32,8 @@ struct AmikaPhoneApp: App {
                 PhoneFirstRunGate(model: model) { PhoneRootView(model: model) }
                     .onOpenURL { AppNavigator.shared.open($0) }  // the amika:// scheme (Info.plist CFBundleURLTypes)
                     // and an .amikamemory file opened in Amika (Info.plist UTExportedTypeDeclarations): Keep her memory
-                    // A full-screen cover, not a sheet: behind a sheet, Settings' texts stayed in the accessibility tree,
-                    // and the audit measured them against the sheet's pixels (Compile 47682390407). Each screen has its
-                    // own Cancel or Done.
-                    .fullScreenCover(item: Bindable(AppNavigator.shared).memorySheet) { sheet in
-                        // Its own .amikaTheme(): this cover hangs outside PhoneRootView's, and without it the rows were
+                    .sheet(item: Bindable(AppNavigator.shared).memorySheet) { sheet in
+                        // Its own .amikaTheme(): this sheet hangs outside PhoneRootView's, and without it the rows were
                         // the system's light ones under the dark palette's white text (Compile 47673338827's shot).
                         Group {
                             switch sheet.kind {

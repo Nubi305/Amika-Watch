@@ -341,10 +341,13 @@ struct KeepMemoryExportSheet: View {
                     Text(KeepMemoryWords.exportFooter(passphrase: passphrase, again: again)).foregroundStyle(.amikaText)
                 }
                 Section {
+                    // Never greyed out for a passphrase not yet right: a tap says what is missing instead. The grey
+                    // Export failed contrast, by name at the largest size and with no element at the default size,
+                    // where the audit then measured Settings' texts behind the sheet (Compile 47685011626).
                     Button { seal() } label: {
                         Text("Export").frame(maxWidth: .infinity, minHeight: AmikaSpacing.minTap)
                     }
-                    .disabled(working || KeepMemoryWords.problem(passphrase: passphrase, again: again) != nil)
+                    .disabled(working)
                     .accessibilityIdentifier("keepMemoryExportConfirm")
                     // Cancel in the form in the text colour, not in the bar: the bar's pink Cancel on its glass failed
                     // contrast at the largest size (Compile 47677600093).
@@ -402,6 +405,10 @@ struct KeepMemoryExportSheet: View {
     }
 
     private func seal() {
+        if let problem = KeepMemoryWords.problem(passphrase: passphrase, again: again) {
+            fail(problem)  // shown under the form and said to VoiceOver; nothing is sealed
+            return
+        }
         working = true
         failure = nil
         let phrase = passphrase
