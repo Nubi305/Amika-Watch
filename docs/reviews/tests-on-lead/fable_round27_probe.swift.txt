@@ -1,0 +1,26 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+@Test func probeR27() throws {
+    let env = ProcessInfo.processInfo.environment
+    guard let setPath = env["R27SET"], let outPath = env["R27OUT"] else { return }
+    let d = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: setPath))) as! [String: Any]
+    var out: [String: Any] = [:]
+    func text(_ s: [BrainSegment]) -> String { s.map(\.text).joined(separator: " ") }
+    func row(_ x: [String: Any]) -> [String: Any] {
+        let ask = x["ask"] as! String, said = (x["said"] as? [String]) ?? [], context = (x["context"] as? String) ?? ""
+        let ground = BrainRecallCare.Ground([ask] + said + [context])
+        let (line, idx) = BrainRecallCare.fallback(ask, last: nil)
+        let seg = [BrainSegment(x["reply"] as! String, "casual_neutral")]
+        let (r, rf) = BrainRecallCare.repair(seg, ground: ground, line: line)
+        let (c, cf) = BrainRecallCare.check(seg, ground: ground, line: line)
+        return ["asks": BrainRecallCare.asks(ask), "held": BrainRecallCare.held(ask, said: said, context: context), "idx": idx,
+                "r_out": text(r), "r_fired": rf, "c_out": text(c), "c_fired": cf]
+    }
+    for (k, v) in d {
+        if let rows = v as? [[String: Any]] { out[k] = rows.map(row) }
+        else if let lines = v as? [String] { out[k] = lines.map { BrainRecallCare.asks($0) } }
+    }
+    try JSONSerialization.data(withJSONObject: out, options: [.sortedKeys]).write(to: URL(fileURLWithPath: outPath))
+}

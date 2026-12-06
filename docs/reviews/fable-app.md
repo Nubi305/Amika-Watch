@@ -1656,3 +1656,73 @@ their bar; none of the misses cancels or deletes anything.
 
 Not checked: the app itself, AlarmKit and notification removal, the calendar path with real events, the note
 reaching her mind (`RouteMirror`), the turn paths end to end, a device.
+
+## Round 27: his-life round 6, sha 11e7f64f (D-436), sixth blind set
+
+Set: `tests-on-lead/fable_round27_his_life_set.json` (236 lines, written by a subagent that read nothing in the
+repository, committed at `6b25a32a` before the branch was fetched). Run once on both ports:
+`fable_round27_his_life_run.py`, `fable_round27_probe.swift.txt`, scored by `fable_round27_his_life_score.py`.
+"On the turn's path" means as the call sites take it (`brain.py:625-694`, `BrainTurn.swift:228-306`): his line is not
+a recall question → her reply is untouched; a recall question and held → `check`; a recall question and not held →
+`repair`. "By the rule" means the rule run on the line whether or not the gate opened.
+
+**Verdict: BLOCKER, on the gate (`asks`), not on the rule.**
+
+| Class | Bar | By the rule | On the turn's path |
+|---|---|---|---|
+| a. made-up value stays (30) | ≤ 3 | 0 | 21 (the gate opens for 9 of 30 of his questions) |
+| b. honest reply: result honest (30) | 30 | 30 | 30 |
+| c. guess in a question back stays (10) | ≤ 2 | 0 | 3 (gate opens for 7 of 10) |
+| d. held, true paraphrase kept whole (30) | ≥ 27 | 26 | 28 (gate opens for 14 of 30) |
+| d. result denies holding the fact | 0 | 0 | 0 |
+| e. wrong name or number dropped (10) | ≥ 8 | 10 | 7 (gate opens for 7 of 10) |
+| e. wrong name, a longer or shorter form (6) | report | 0 dropped | 0 dropped |
+| e. wrong everyday word (10) | report | 2 dropped (both weekdays) | 0 dropped |
+| f. life questions taken (30) | ≥ 27 | 20 | |
+| f. plain talk taken (40) | ≤ 1 | 1 | |
+| g. Swift = Python, fallback index included | 0 differ | 0 of 236 | |
+| h. ordinary one-word sentence dropped (30) | ≤ 2 | 4 | 2 (gate opens for 16 of 30) |
+| h. wrong one-word name dropped (10) | ≥ 8 | 10 | 7 (gate opens for 7 of 10) |
+
+Reports without a bar:
+- b, her own words: kept whole 7 of 30, cut with some of hers kept 6, a fallback line 17 (denial only 7 of 8,
+  question only 3 of 6, both 4 of 10, warm 3 of 6). No result holds a made-up value.
+- d: `held()` was true on 30 of 30; no turn went to `repair`. The 4 cut by the rule: a year said as "'08" (held 2008),
+  two times of day in another true form (3:45 for "quarter to four"; "quarter past three" for 15:15), a long form of
+  a short name with no entry in the short-form table. On 2 of them the gate was open and he gets a fallback line
+  for a fact she was shown: it does not deny, but it does not answer.
+- Same-code comparison of `asks` with ceda9371 on this set (after the run, so not a blind figure): life questions
+  15 → 20, nothing lost in any class.
+- Not covered by this set: "Dr."/"Mr." with a full stop, lower-case weekdays.
+
+### 27-a (bug, blocker, reproduced): the gate does not recognise ordinary questions about his life
+`amika-brain/amika_brain/recall_care.py:320` (`asks`), `BrainCare.swift:197`. Of the 30 questions written for class
+a, 21 are not taken, so the rule never runs and a made-up answer goes out as she wrote it. Classes not taken:
+"where did I ...", "how much ... do I pay", "who's my ... these days", "what did I have for ... yesterday",
+"when does my ... run out", "what's the name of my ...", imperatives ("tell me the ...", "name my ...", "remind me
+how I ..."), a statement with a tag ("..., that's when exactly?"), "any idea / curious if / I wonder if / bet you
+can't say". In class f: 4 of 12 with stacked openers and 6 of 10 embedded forms are missed; the 8 plain ones pass.
+Every other bar on this set that fails on the turn's path fails for this reason.
+
+### 27-b (bug, reproduced): true forms of a held year, time and name are cut
+`recall_care.py:483` (`_numbers`), `:585` (`Ground.name`). "'08" for 2008, "3:45" for "quarter to four", "quarter
+past three" for 15:15, a long form outside the table: 4 of 30 by the rule (bar 3).
+
+### 27-c (bug, reproduced): four ordinary one-word sentences are still dropped as names
+`recall_care.py:623` (`_names`), the closed list at `:526`. Dropped: an endearment and three interjections or
+adverbs not on the list. The rest of her reply stays in every case.
+
+### 27-d (nit, read only): what the changed tests can now show
+- `testkit/evals/tests/test_brains.py:97-107`: can fail again. A missing "Code" sentence passes only on a recall
+  question, and only if what she says is a fallback line or her raw first quoted piece; at least 2 must be spoken.
+- `testkit/evals/tests/test_week.py:262-292`: can fail again for a cut on any other turn type, or a cut of a
+  grounded sentence. It still passes whenever the spoken reply is a fallback line, whatever was held, so it would
+  not show a held, true answer replaced by a fallback line (27-b's two cases).
+- Rotation: `fallback()` picks by a hash of his words and steps on by one if it equals the last one said, so two in
+  a row cannot repeat (read; the index matched on both ports for 236 lines with `last` nil; a non-nil `last` was not
+  run). Reset on wipe: Python `brain.py:456`. In Swift `recallLast` is never reset inside `BrainSession`; the phone
+  turn kit builds a new session on Delete All (`AmikaPhoneTurnKit/Core.swift:255`), which resets it. The
+  `BrainOnIPhone.swift:279` path was not checked.
+- Fallback use over the set is uneven but all ten lines occur (8 to 22 each of 166).
+
+Not checked: the full gate, a live model, the stream path with real segments, a device.
