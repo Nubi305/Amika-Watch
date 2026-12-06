@@ -663,3 +663,9 @@ GitHub reads only the head commit's message. git merge --no-edit FETCH_HEAD writ
 Why: intent-head's push of 3270538 started CI and Swift coverage during the macOS jam; both were cancelled within a minute
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-ci-114 Lead probe on the merged tree (run 47624691203, 672cb778): the setup and Device day paths pass; the Lab audit fails only
+Compile 47624691203 on 672cb778 built the iPhone app, the Watch app and the device build. Probe: 5 of 6 UI tests pass: EasySetupUITests testTheDefaultPathReachesHomeWithNoMacAndNoSettings and testLaterWithNoMacIsLiveOnLiteNotDemo, OnboardingUITests testAFreshInstallWalksEveryStepAndEveryStepPassesTheAudit, DeviceDayUITests both (a Watch Talk's crisis-screen time is in the report). PhoneLabUITests testLabPassesTheAccessibilityAudit fails on 'Report' alone, a header the audit names while its text measures 18.81:1 (the D-416 class); the 4.00:1 line phone-amika fixed (cfaa827) no longer fails. IPA 47624692769 on the same sha: 170.4 MB of 200, check_ipa ok, artifact 15977825884 (kept to 2027-01-05); iPhone app 198.6 MB installed, Watch app 29.6 MB installed. Not measured: anything on a real iPhone or Watch.
+Why: The first macOS run of easy setup, the Delete All fixes, hands round 4 and phone-pocket's Watch-talk timing together
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
