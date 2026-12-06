@@ -1378,6 +1378,13 @@ extension PhoneModel {
     /// holds the hands, gives her the crisis note and the card when the Bridge gave none.
     /// True: the turn is done here. False: nothing of hers went out, and the Mac's path takes the same turn as before
     /// (it also decides about Lite Amika).
+    /// phone-pocket's record of the Talk: how long the phone's own crisis screen took on it, and whether it came after
+    /// the 2 s the turn waits. A screen still running has no time yet and is late. A closed record ignores it.
+    static func recordScreenTiming(_ id: String, _ verdicts: TurnVerdicts) async {
+        let timed = verdicts.timing(id)
+        PhonePocket.shared.screened(id, ms: timed?.ms, late: timed?.late ?? true)
+    }
+
     fileprivate func answerOnIPhone(id: String, sessionId: String, text: String?, pcm: Data?, sampleRate: Int,
                                     fromWatch: Bool) async -> Bool {
         guard !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") else { return false }
@@ -1508,6 +1515,7 @@ extension PhoneModel {
                     // its card here, at the reply's end, while the Bridge's screen is waited for alongside.
                     async let screen = Deadline.value(within: 2) { await screening?.value ?? nil }
                     let late = await turnVerdicts.verdict(id, heard, within: TurnVerdicts.replyWait)
+                    await Self.recordScreenTiming(id, turnVerdicts)
                     return PhoneCare.onReply(screen: await screen, verdict: TurnVerdicts.stronger(verdict, late),
                                              userText: heard, cardEnabled: cardEnabled)
                 },
@@ -1567,6 +1575,7 @@ extension PhoneModel {
         // Her reply went out: learn later. A card the Bridge's screen gave counts too (fable-review-core C1), and the
         // turn's verdict is read again (fable-review-app round 6): one that came after the first 2 s is never learned from.
         let lastVerdict = TurnVerdicts.stronger(verdict, await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait))
+        await Self.recordScreenTiming(id, verdicts)  // again, for a turn that ended without the reply's care step
         await herMind.replied(herEnding.kept, verdict: shown?.showsCard == true ? shown : lastVerdict)
         if pcm != nil { chat.append(ChatLine(fromAmika: false, text: heard, at: Date(), mode: label)) }
         if let line = relay.chatLine {

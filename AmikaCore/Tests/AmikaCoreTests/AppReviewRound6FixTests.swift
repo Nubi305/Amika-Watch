@@ -235,3 +235,16 @@ struct AskedNotToldTests {
         #expect(log.all.last?.1 == false, "a new turn is a first reading")
     }
 }
+
+/// The lead: phone-pocket's record of a Talk gets the phone's own screen time (PhonePocket.shared.screened), from
+/// TurnVerdicts.timing, at the reply's care step and again at the turn's end.
+@Suite("The pocket day records the screen's time")
+struct PocketScreenTimingWiring {
+    @Test func answerOnIPhoneRecordsIt() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let model = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
+        #expect(model.contains("PhonePocket.shared.screened(id, ms: timed?.ms, late: timed?.late ?? true)"))
+        #expect(model.components(separatedBy: "await Self.recordScreenTiming(id, ").count == 3)
+    }
+}
