@@ -221,6 +221,17 @@ final class EasySetupUITests: XCTestCase {
         }
     }
 
+    /// The copy of button `id` that can be tapped now (a sheet's, not Home's behind it), scrolling up to find it.
+    private func inSheet(_ app: XCUIApplication, _ id: String) -> XCUIElement? {
+        let matches = app.buttons.matching(identifier: id)
+        _ = matches.firstMatch.waitForExistence(timeout: 10)
+        for i in 0..<10 {
+            if let hit = matches.allElementsBoundByIndex.first(where: { $0.exists && $0.isHittable }) { return hit }
+            scrollUp(app, i)
+        }
+        return nil
+    }
+
     private func waitGone(_ target: XCUIElement, timeout: TimeInterval = 5) -> Bool {
         let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: target)
         return XCTWaiter().wait(for: [gone], timeout: timeout) == .completed
@@ -450,8 +461,9 @@ final class EasySetupUITests: XCTestCase {
         // A row's action inside Show all swaps the sheet for its own (review, 453d68d: not checked until now). SwiftUI's
         // sheet(item:): when the item changes while a sheet is up, that sheet is dismissed and the new one presented.
         // Her mind's Download first (its card, nothing requested), then, from Show all again, Add my Mac.
-        let mindAction = app.buttons["setupAction-mind"].firstMatch
-        XCTAssertTrue(reveal(app, mindAction), "her mind's action inside Show all")
+        // Home's own short card has the same row behind the sheet (run 47632254030: firstMatch was Home's Download,
+        // not hittable under Show all), so the copy that can be tapped is the sheet's.
+        guard let mindAction = inSheet(app, "setupAction-mind") else { return XCTFail("her mind's action inside Show all") }
         mindAction.tap()
         XCTAssertTrue(app.buttons["mindDownloadStart"].firstMatch.waitForExistence(timeout: 10), "her mind's card replaces Show all")
         app.buttons["setupSheetDone"].firstMatch.tap()
@@ -462,8 +474,7 @@ final class EasySetupUITests: XCTestCase {
         place(app, showAll, showAll, "xxxl-show-all-again")
         showAll.tap()
         XCTAssertTrue(app.staticTexts["setupLine-mac"].firstMatch.waitForExistence(timeout: 10), "Show all again")
-        let addMac = app.buttons["setupAction-mac"].firstMatch
-        XCTAssertTrue(reveal(app, addMac), "Add my Mac inside Show all")
+        guard let addMac = inSheet(app, "setupAction-mac") else { return XCTFail("Add my Mac inside Show all") }
         addMac.tap()
         XCTAssertTrue(app.staticTexts["macCommand"].firstMatch.waitForExistence(timeout: 10), "the Mac's sheet replaces Show all")
         app.buttons["setupSheetDone"].firstMatch.tap()
@@ -479,7 +490,13 @@ final class EasySetupUITests: XCTestCase {
 
     private func auditNewScreens(scheme: String, largest: Bool) throws {
         var arguments = ["-AmikaScheme", scheme]
-        if largest { arguments += ["-UIPreferredContentSizeCategoryName", Self.largest] }
+        if largest {
+            // Apple's audit scrolls Home to its composer before it samples (F-ci-79; run 47632254030: after every audit
+            // 'Message Amika' sat at y 500 and the Setup card 839 pt lower than at the evidence shot), so at this size
+            // the card's groups were measured off screen. The composer is hidden here (HomeBisect, UI tests only);
+            // PhoneHomeUITests audit it at this size.
+            arguments += ["-UIPreferredContentSizeCategoryName", Self.largest, HomeBisect.argument, "composer"]
+        }
         let app = launch(arguments)
         let tag = "\(scheme)\(largest ? "-xxxl" : "")"
         func check(_ screen: String) throws {
