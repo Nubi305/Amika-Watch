@@ -115,7 +115,14 @@ final class DynamicTypeUITests: XCTestCase {
                               "\(key.screen): \(link) not reachable in Settings > \(group.title) at \(sizeName)")
                 answerSystemAlert(wait: 1)
             }
-            if contentSize != nil && key.auditKeyText { auditClipped(app, screen: key.screen, at: "top") }
+            if contentSize != nil && key.auditKeyText {
+                // The bar's cut cleared before the audit at the top as well (the lead, after run 47668427792: Pair's
+                // element-less 'Text clipped' at 'top' came with 'Scan the code' across the bar at 298, and the
+                // straddle move ran only later, before the key text's audit). At the top the list cannot move down,
+                // so the cut text goes whole under the bar first.
+                clearBars(app, keeping: key.query(app), screen: key.screen, upFirst: true)
+                auditClipped(app, screen: key.screen, at: "top")
+            }
             let element = key.query(app)
             let reached = scrollIntoReach(app, element)
             XCTAssertTrue(reached, "\(key.screen): key text not reachable at \(sizeName)")
@@ -268,7 +275,7 @@ final class DynamicTypeUITests: XCTestCase {
     /// So the top bar's cut is the likelier cause, not the foot's: an inference from four states, not shown. Pair passed
     /// in run 47545200417 with a text cut by the top bar, but mostly hidden under it (143 to 360, bar at 298).
     /// Every drag adds 12 pt for touch slop (run 47538123209: 63 pt asked moved 53, and 10 pt did not move the list).
-    private func clearBars(_ app: XCUIApplication, keeping key: XCUIElement, screen: String) {
+    private func clearBars(_ app: XCUIApplication, keeping key: XCUIElement, screen: String, upFirst: Bool = false) {
         let bar = app.navigationBars.firstMatch
         guard bar.exists else { return }
         for _ in 0..<4 {
@@ -283,7 +290,10 @@ final class DynamicTypeUITests: XCTestCase {
             let down = barBottom - cut.frame.minY + 4  // the cut text comes out whole below the bar
             let up = -(cut.frame.maxY - barBottom + 4)  // or goes whole under it
             let dy: CGFloat
-            if keyFrame.isEmpty || keyFrame.minY + down < listEnd - 40 {
+            let keyStaysBelowBar: Bool = keyFrame.isEmpty || keyFrame.minY + up > barBottom
+            if upFirst, keyStaysBelowBar {
+                dy = up
+            } else if keyFrame.isEmpty || keyFrame.minY + down < listEnd - 40 {
                 dy = down
             } else if keyFrame.minY + up > barBottom {
                 dy = up

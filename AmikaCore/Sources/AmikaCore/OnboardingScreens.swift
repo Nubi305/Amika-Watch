@@ -97,6 +97,37 @@ public enum OnboardingText {
     // Try her: the path that is real at this moment, labelled.
     public static let sayHi = "Say hi"
     public static func tryLabel(herMind: Bool) -> String { herMind ? "Her mind" : "Lite" }
+    /// Her mind on this iPhone when setup's "Say hi" is answered with no Mac (what the app reads from MindDownload).
+    public enum FirstReplyMind: Sendable, Equatable {
+        case ready
+        case downloading(percent: Int?)
+        case notDownloaded
+    }
+
+    /// What setup shows for "Say hi" with no Mac (the lead's gap check, problem 7 (a)): her mind's reply, labelled;
+    /// a real Lite reply, labelled; else a plain line about her mind. Never the Mac or the Bridge: a person who never
+    /// paired one could otherwise read "Lite: Bridge offline - Check Mac is on". `reply`: her line and its mode, or
+    /// nil when none came.
+    public static func firstReplyWithNoMac(reply: (text: String, mode: ReplyMode)?, mind: FirstReplyMind) -> String {
+        if let reply, !reply.text.isEmpty, !speaksOfAMac(reply.text) {
+            return "\(tryLabel(herMind: reply.mode == .phone)): \(reply.text)"
+        }
+        switch mind {
+        case .ready:
+            return "Her mind didn't answer this time. Try Say hi again."
+        case .downloading(let percent):
+            let done = percent.map { " (\($0)%)" } ?? ""
+            return "Her mind is still downloading\(done). She'll answer here as soon as it's ready."
+        case .notDownloaded:
+            return "Her mind isn't on this iPhone yet. Download it in Setup and she'll answer here."
+        }
+    }
+
+    /// A line about the Mac or the Bridge (their error texts, "Lite Amika: Mac asleep...").
+    static func speaksOfAMac(_ text: String) -> Bool {
+        ["Mac", "Bridge", "PC is on"].contains { text.contains($0) }
+    }
+
     public static let tryLiteNote = "Until her mind is ready she answers as \"lite\": shorter, on this iPhone."
     public static let mindReadyNotice = "Her mind is ready"
     public static let mindReadyBody = "Amika now thinks with her own mind, on this iPhone."

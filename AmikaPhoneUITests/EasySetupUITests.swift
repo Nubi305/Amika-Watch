@@ -10,6 +10,11 @@ import AmikaCore
 /// audit at the default and the largest text size, light and dark, with the shared AuditRules (unchanged, D-210).
 final class EasySetupUITests: XCTestCase {
     private static let largest = "UICTContentSizeCategoryAccessibilityXXXL"
+
+    /// Mac or Bridge wording, which a person who never paired a Mac must not read (the lead's gap check, 7 (a)).
+    private static func speaksOfAMac(_ text: String) -> Bool {
+        ["Mac", "Bridge", "PC is on"].contains { text.contains($0) }
+    }
     /// The default path's Continue-style taps (AmikaCore EasySetupTests: tapsToFirstReply 8, tapsToHome 10; Health
     /// and Camera are asked at first use).
     private static let tapsToFirstReply = 8
@@ -432,6 +437,7 @@ final class EasySetupUITests: XCTestCase {
         print("EASY-SETUP first reply: '\(reply.label)'")
         XCTAssertTrue(reply.label.hasPrefix("Her mind:") || reply.label.hasPrefix("Lite:"), "labelled: '\(reply.label)'")
         XCTAssertFalse(reply.label.hasPrefix("Demo"), "not Demo Mode once her mind is chosen")
+        XCTAssertFalse(Self.speaksOfAMac(reply.label), "no Mac wording with no Mac paired: '\(reply.label)'")
         shot(app, "try")
         tap(app, "onboardingNext")
 
@@ -503,6 +509,13 @@ final class EasySetupUITests: XCTestCase {
         waitForTitle(app, "Your Mac (optional)")
         tap(app, "onboardingJustPhone")
         waitForTitle(app, "Try her out")
+        // The lead's gap check, problem 7 (a): with no Mac and her mind not downloaded, Say hi never reads "Lite:
+        // Bridge offline - Check Mac is on": a real reply, labelled, or a plain line about her mind.
+        tap(app, "onboardingTry-talk", counts: false)
+        let reply = app.staticTexts["onboardingTryResult-talk"].firstMatch
+        XCTAssertTrue(reply.waitForExistence(timeout: 70), "Say hi gives a line")
+        print("EASY-SETUP first reply after Later: '\(reply.label)'")
+        XCTAssertFalse(Self.speaksOfAMac(reply.label), "no Mac wording with no Mac paired: '\(reply.label)'")
         tap(app, "onboardingNext")
         waitForTitle(app, "Pick your defaults")
         tap(app, "onboardingFinish")

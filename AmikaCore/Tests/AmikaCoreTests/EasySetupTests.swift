@@ -995,3 +995,41 @@ struct SetupReadyNoticeContrastTests {
         }
     }
 }
+
+/// The lead's gap check (docs/COMPANION_NEXT.md, problem 7 (a)): a person who never paired a Mac never sees Mac wording.
+/// Read from the code: with no Mac and no Apple Intelligence, setup's "Say hi" could show "Lite: Bridge offline - Check
+/// Mac is on" (PhoneOnboarding.tryOut, when the turn gave nothing or gave the Bridge's error line). What setup shows
+/// is her mind's reply, a real Lite reply, or a plain line about her mind; never the Mac or the Bridge.
+@Suite("Easy setup: the first reply with no Mac never speaks of a Mac")
+struct FirstReplyWithNoMacTests {
+    static let macWords = ["Mac", "Bridge", "PC is on"]
+
+    static func hasMacWording(_ text: String) -> Bool { macWords.contains { text.contains($0) } }
+
+    @Test func herMindsReplyIsShownAsHers() {
+        let shown = OnboardingText.firstReplyWithNoMac(reply: ("Hi! Nice to meet you.", .phone), mind: .ready)
+        #expect(shown == "Her mind: Hi! Nice to meet you.")
+    }
+
+    @Test func aRealLiteReplyIsShownAsLite() {
+        let shown = OnboardingText.firstReplyWithNoMac(reply: ("Hello there.", .lite), mind: .downloading(percent: 40))
+        #expect(shown == "Lite: Hello there.")
+    }
+
+    @Test(arguments: [nil, "Bridge offline - Check Mac is on", "Bridge offline - Check PC is on",
+                      "Lite Amika: Mac asleep or out of reach. On-device, no memory or tools."])
+    func noReplyOrAnErrorNeverShowsMacWording(_ text: String?) {
+        let reply: (String, ReplyMode)? = text.map { ($0, .lite) }
+        let states: [OnboardingText.FirstReplyMind] = [.ready, .downloading(percent: 40), .downloading(percent: nil),
+                                                       .notDownloaded]
+        for mind in states {
+            let shown = OnboardingText.firstReplyWithNoMac(reply: reply, mind: mind)
+            #expect(!Self.hasMacWording(shown), "\(mind): \(shown)")
+            #expect(!shown.isEmpty)
+        }
+        #expect(OnboardingText.firstReplyWithNoMac(reply: reply, mind: .downloading(percent: 40))
+            == "Her mind is still downloading (40%). She'll answer here as soon as it's ready.")
+        #expect(OnboardingText.firstReplyWithNoMac(reply: reply, mind: .notDownloaded)
+            == "Her mind isn't on this iPhone yet. Download it in Setup and she'll answer here.")
+    }
+}
