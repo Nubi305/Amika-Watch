@@ -140,7 +140,7 @@ enum HandsNames {
             var words: [(String, Int)] = []
             let scanner = tail as NSString
             var i = 0
-            while i < scanner.length, words.count < 4 {
+            while i < scanner.length, words.count < 6 {
                 while i < scanner.length, scanner.character(at: i) == 32 { i += 1 }
                 let start = i
                 while i < scanner.length, let u = UnicodeScalar(scanner.character(at: i)),
@@ -149,12 +149,14 @@ enum HandsNames {
                 words.append((scanner.substring(with: NSRange(location: start, length: i - start)).lowercased(), i))
                 if i < scanner.length, scanner.character(at: i) != 32 { break }  // a comma or a stop ends it
             }
+            // Round 28: an article opening the name is not part of it ("named the morning dog walk" is "morning dog walk").
+            if words.count > 1, ["the", "a", "an"].contains(words[0].0) { words.removeFirst() }
             guard let first = words.first, !nameEnds.contains(first.0) else { return nil }
             // A name that starts with a time word runs through time words and then ordinary ones ("morning run"); an
             // ordinary one stops at the first time word ("gym" in "gym tomorrow").
             var timeRun = timeWord(first.0)
             var taken = 1
-            while taken < min(words.count, 3) {
+            while taken < min(words.count, 4) {
                 let w = words[taken].0
                 // Round 26: "in"/"on" inside a name when one plain word follows and ends what he said ("called bread
                 // in oven"); with anything after it, or a time word, it ends the name as before.
@@ -171,6 +173,9 @@ enum HandsNames {
                 if timeRun && !timeWord(w) { timeRun = false }
                 taken += 1
             }
+            // Round 28: never a name cut short. When what follows the words taken is not a word that ends a name (a
+            // joining word, a time, the end), the name runs on past what she can keep: no name is read.
+            if taken < words.count, taken == 4, !nameEnds.contains(words[taken].0), !timeWord(words[taken].0) { return nil }
             let name = words[..<taken].map(\.0).joined(separator: " ")
             let end = words[taken - 1].1
             return (name, tidy(ns.replacingCharacters(in: NSRange(location: m.range.location, length: m.range.length + end), with: " ")))
@@ -192,12 +197,17 @@ enum HandsNames {
         return HandsReminder.asks(order) ? order : nil
     }
 
+    static let weekdayName = HandsPattern(#"\b(?:a|an|my|the)\s+(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\s+alarm\s+(?:for|on)\s+(?:next\s+|this\s+)?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b"#)
+
     /// The name he gave a timer or an alarm, or nil.
     static func name(in text: String) -> String? {
         let flat = spelledBeforeNoun(MemoryRules.straight(text))
         for pattern in [called, forAfterTime, afterDuration, before, forWhat] {
             if let m = pattern.search(flat), let phrase = m.group(1), let name = isName(phrase) { return name }
         }
+        // Round 28: a weekday right before "alarm" names it when another weekday, after "for" / "on", is its day: "a
+        // friday alarm for thursday at 8am" is the friday alarm on Thursday. One weekday alone is the day, never a name.
+        if let m = weekdayName.search(flat.lowercased()), let named = m.group(1), let day = m.group(2), named != day { return named }
         return nil
     }
 
