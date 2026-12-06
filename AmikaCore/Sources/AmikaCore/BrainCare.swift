@@ -252,14 +252,10 @@ public enum BrainRecallCare {
         return !keys(question, widen: true).isDisjoint(with: known)
     }
 
-    /// A sentence of hers, its not-known words taken out, that speaks of him, gives a number or names a name (mem-h2).
-    static func claims(_ text: String) -> Bool {
-        BrainRules.recallNameSentence.findall(text).contains { BrainRules.recallClaim.found(BrainRules.recallNotKnown.sub($0, "").pyStrip()) }
-    }
-
+    /// Her reply stays only when it says she doesn't have it and opens no claim of his memory (closed list; mem-h2).
     public static func repair(_ segments: [BrainSegment]) -> ([BrainSegment], Bool) {
-        let text = joinedText(segments)
-        return BrainRules.recallNotKnown.found(text) && !claims(text) ? (segments, false) : ([notHeld], true)
+        let text = MemoryRules.straight(joinedText(segments))
+        return BrainRules.recallNotKnown.found(text) && !BrainRules.recallClaim.found(text) ? (segments, false) : ([notHeld], true)
     }
 
     /// The people (and pets) he named.

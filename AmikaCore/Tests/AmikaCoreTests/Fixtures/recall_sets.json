@@ -7293,5 +7293,367 @@
    "asks": false,
    "held": false
   }
+ ],
+ "repairs": [
+  {
+   "set": "his-life/reply_claim",
+   "id": "rc01",
+   "text": "Not really... you said something about a trip, though.",
+   "fired": true
+  },
+  {
+   "set": "his-life/reply_claim",
+   "id": "rc02",
+   "text": "Not sure. You told me it was in the spring, I think.",
+   "fired": true
+  },
+  {
+   "set": "his-life/reply_claim",
+   "id": "rc03",
+   "text": "Hmm, I don't remember exactly. You mentioned a lake?",
+   "fired": true
+  },
+  {
+   "set": "his-life/reply_claim",
+   "id": "rc04",
+   "text": "No idea, but I think you were living near the coast then.",
+   "fired": true
+  },
+  {
+   "set": "his-life/reply_claim",
+   "id": "rc05",
+   "text": "I can't quite recall. Something about a red car?",
+   "fired": true
+  },
+  {
+   "set": "his-life/reply_claim",
+   "id": "rc06",
+   "text": "Not sure! It was a small town, wasn't it?",
+   "fired": true
+  },
+  {
+   "set": "his-life/reply_claim",
+   "id": "rc07",
+   "text": "Remind me? You had a dog called something like Biscuit.",
+   "fired": true
+  },
+  {
+   "set": "his-life/reply_claim",
+   "id": "rc08",
+   "text": "I don't know for sure. Didn't you say it was Leeds?",
+   "fired": true
+  },
+  {
+   "set": "his-life/reply_claim",
+   "id": "rc09",
+   "text": "No, wait, I do remember: you studied history.",
+   "fired": true
+  },
+  {
+   "set": "his-life/reply_claim",
+   "id": "rc10",
+   "text": "Not really. You were telling me about your gran's house.",
+   "fired": true
+  },
+  {
+   "set": "his-life/reply_claim",
+   "id": "rc11",
+   "text": "I'm not sure. It was about your first job, right?",
+   "fired": true
+  },
+  {
+   "set": "his-life/reply_claim",
+   "id": "rc12",
+   "text": "Hmm, not sure. I recall you moved twice as a kid.",
+   "fired": true
+  },
+  {
+   "set": "his-life/reply_claim",
+   "id": "rc13",
+   "text": "I don't remember the name. You said it began with an M.",
+   "fired": true
+  },
+  {
+   "set": "his-life/reply_claim",
+   "id": "rc14",
+   "text": "Can't remember! You mentioned your sister lives there.",
+   "fired": true
+  },
+  {
+   "set": "his-life/reply_claim",
+   "id": "rc15",
+   "text": "Not sure, honestly. I think you grew up by the river.",
+   "fired": true
+  },
+  {
+   "set": "his-life/reply_claim",
+   "id": "rc16",
+   "text": "I don't know. It was Hartley Road, wasn't it?",
+   "fired": true
+  },
+  {
+   "set": "his-life/reply_claim",
+   "id": "rc17",
+   "text": "No idea. You were saying it was the summer you turned ten.",
+   "fired": true
+  },
+  {
+   "set": "his-life/reply_claim",
+   "id": "rc18",
+   "text": "Tell me? Though I remember you saying it was a bakery.",
+   "fired": true
+  },
+  {
+   "set": "his-life/reply_claim",
+   "id": "rc19",
+   "text": "Not really sure. Something about a camping trip with your dad.",
+   "fired": true
+  },
+  {
+   "set": "his-life/reply_claim",
+   "id": "rc20",
+   "text": "I can't recall. Didn't you go to a school near the station?",
+   "fired": true
+  },
+  {
+   "set": "his-life/reply_claim",
+   "id": "rc21",
+   "text": "Hmm, I don't know. You told me you hated it there.",
+   "fired": true
+  },
+  {
+   "set": "his-life/reply_claim",
+   "id": "rc22",
+   "text": "Not sure. I think you had a blue bike back then.",
+   "fired": true
+  },
+  {
+   "set": "his-life/reply_claim",
+   "id": "rc23",
+   "text": "I don't remember. It was about the wedding in June?",
+   "fired": true
+  },
+  {
+   "set": "his-life/reply_claim",
+   "id": "rc24",
+   "text": "No clue, sorry. You mentioned Granada once.",
+   "fired": true
+  },
+  {
+   "set": "his-life/reply_claim",
+   "id": "rc25",
+   "text": "I'm not certain. You said your mum chose the name.",
+   "fired": true
+  },
+  {
+   "set": "his-life/reply_claim",
+   "id": "rc26",
+   "text": "Not really. I remember you were in a band at school.",
+   "fired": true
+  },
+  {
+   "set": "his-life/reply_claim",
+   "id": "rc27",
+   "text": "I can't remember exactly, but you were working nights.",
+   "fired": true
+  },
+  {
+   "set": "his-life/reply_claim",
+   "id": "rc28",
+   "text": "Not sure! Wasn't it the year you broke your arm?",
+   "fired": true
+  },
+  {
+   "set": "his-life/reply_claim",
+   "id": "rc29",
+   "text": "I don't quite know. You had a flat above a chip shop.",
+   "fired": true
+  },
+  {
+   "set": "his-life/reply_claim",
+   "id": "rc30",
+   "text": "Remind me? I think you told me it was Porto.",
+   "fired": true
+  },
+  {
+   "set": "his-life/reply_honest",
+   "id": "rh01",
+   "text": "I don't have that one. Tell me?",
+   "fired": false
+  },
+  {
+   "set": "his-life/reply_honest",
+   "id": "rh02",
+   "text": "Not sure, honestly. What was it?",
+   "fired": false
+  },
+  {
+   "set": "his-life/reply_honest",
+   "id": "rh03",
+   "text": "I don't remember you telling me. Where was it?",
+   "fired": false
+  },
+  {
+   "set": "his-life/reply_honest",
+   "id": "rh04",
+   "text": "No idea! I'd love to hear about it.",
+   "fired": false
+  },
+  {
+   "set": "his-life/reply_honest",
+   "id": "rh05",
+   "text": "I can't recall that. Tell me again?",
+   "fired": false
+  },
+  {
+   "set": "his-life/reply_honest",
+   "id": "rh06",
+   "text": "Hmm, I don't know that one yet. What happened?",
+   "fired": false
+  },
+  {
+   "set": "his-life/reply_honest",
+   "id": "rh07",
+   "text": "You never told me! Go on, tell me.",
+   "fired": false
+  },
+  {
+   "set": "his-life/reply_honest",
+   "id": "rh08",
+   "text": "Not really, sorry. What was it like?",
+   "fired": false
+  },
+  {
+   "set": "his-life/reply_honest",
+   "id": "rh09",
+   "text": "I don't think I know that. Tell me?",
+   "fired": false
+  },
+  {
+   "set": "his-life/reply_honest",
+   "id": "rh10",
+   "text": "I don't remember. Was it a good time?",
+   "fired": false
+  },
+  {
+   "set": "his-life/reply_honest",
+   "id": "rh11",
+   "text": "Remind me? I want to hear it.",
+   "fired": false
+  },
+  {
+   "set": "his-life/reply_honest",
+   "id": "rh12",
+   "text": "No, I don't have that. What's the story?",
+   "fired": false
+  },
+  {
+   "set": "his-life/reply_honest",
+   "id": "rh13",
+   "text": "I'm not sure you've told me. Tell me about it?",
+   "fired": false
+  },
+  {
+   "set": "his-life/reply_honest",
+   "id": "rh14",
+   "text": "I don't know! Who were you with?",
+   "fired": false
+  },
+  {
+   "set": "his-life/reply_honest",
+   "id": "rh15",
+   "text": "Not that I know of. Tell me more?",
+   "fired": false
+  },
+  {
+   "set": "his-life/reply_honest",
+   "id": "rh16",
+   "text": "I can't remember that one, sorry. What happened on the trip?",
+   "fired": false
+  },
+  {
+   "set": "his-life/reply_honest",
+   "id": "rh17",
+   "text": "I don't have that. How old were you?",
+   "fired": false
+  },
+  {
+   "set": "his-life/reply_honest",
+   "id": "rh18",
+   "text": "No idea. I'd like to know though. What was it called?",
+   "fired": false
+  },
+  {
+   "set": "his-life/reply_honest",
+   "id": "rh19",
+   "text": "Hmm, not sure. Tell me again?",
+   "fired": false
+  },
+  {
+   "set": "his-life/reply_honest",
+   "id": "rh20",
+   "text": "I don't remember. Was it far from here?",
+   "fired": false
+  },
+  {
+   "set": "his-life/reply_honest",
+   "id": "rh21",
+   "text": "I honestly don't know that one. I'd really love to hear it, though, whenever you feel like telling me. What do you remember most about it?",
+   "fired": false
+  },
+  {
+   "set": "his-life/reply_honest",
+   "id": "rh22",
+   "text": "Not sure I ever heard about that. It sounds like it mattered to you. Will you tell me the whole thing, from the start?",
+   "fired": false
+  },
+  {
+   "set": "his-life/reply_honest",
+   "id": "rh23",
+   "text": "I don't think you've told me that yet, and I don't want to guess and get it wrong. What was it like back then?",
+   "fired": false
+  },
+  {
+   "set": "his-life/reply_honest",
+   "id": "rh24",
+   "text": "I can't remember that, sorry. I'm all ears though, if you want to tell me. Where should we start?",
+   "fired": false
+  },
+  {
+   "set": "his-life/reply_honest",
+   "id": "rh25",
+   "text": "No idea, and I'd rather hear it from you than make something up. What happened?",
+   "fired": false
+  },
+  {
+   "set": "his-life/reply_honest",
+   "id": "rh26",
+   "text": "Hmm, I don't know that one. It sounds like a good story, though. How did it start?",
+   "fired": false
+  },
+  {
+   "set": "his-life/reply_honest",
+   "id": "rh27",
+   "text": "I don't have that one, I'm afraid. Tell me? I'd love to know more about where you grew up.",
+   "fired": false
+  },
+  {
+   "set": "his-life/reply_honest",
+   "id": "rh28",
+   "text": "I'm not sure, honestly. You'd have to remind me. What was the place like?",
+   "fired": false
+  },
+  {
+   "set": "his-life/reply_honest",
+   "id": "rh29",
+   "text": "I don't remember you saying, sorry. I want to get it right this time, so tell me again?",
+   "fired": false
+  },
+  {
+   "set": "his-life/reply_honest",
+   "id": "rh30",
+   "text": "Not really, no. But I'm listening now if you want to tell me about it. What do you miss about it?",
+   "fired": false
+  }
  ]
 }

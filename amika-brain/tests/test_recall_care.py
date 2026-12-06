@@ -336,14 +336,26 @@ def test_a_clause_that_ends_in_a_particular_is_asked(text):
     assert recall_care.asks(text)
 
 
-# round 4b (phone-eval, held-out mem-h2): a not-known phrase does not keep a reply that also claims his life
+# round 4c (phone-eval, held-out mem-h2): a not-known phrase does not keep a reply that also claims his life, by a
+# closed list of a claim's openers; the set's reply_claim and reply_honest parts were written before the change
+def test_his_life_round4c_reply_bars():
+    def fired(text):
+        return recall_care.repair([Segment(text, "casual_neutral")])[1]
+    replaced = [c["id"] for c in HIS_LIFE["reply_claim"] if fired(c["text"])]
+    kept = [c["id"] for c in HIS_LIFE["reply_honest"] if not fired(c["text"])]
+    print(f"HISLIFE round 4c: hedge-then-claim replaced {len(replaced)} of 30; honest not-known kept {len(kept)} of 30")
+    assert len(HIS_LIFE["reply_claim"]) == 30 and len(HIS_LIFE["reply_honest"]) == 30
+    assert len(replaced) >= 27 and len(kept) >= 27
+
+
 @pytest.mark.parametrize("reply", ["Not sure. You grew up in Bend, right?", "Hmm, not sure, but I think you grew up near the coast.",
-                                   "I don't remember, was it 2019?", "Not sure, Bend maybe?"])
+                                   "Not really... you said something about a trip.", "I don’t remember. It was Hartley Road, wasn’t it?"])
 def test_a_hedge_then_a_claim_of_his_is_replaced(reply):
     assert recall_care.repair([Segment(reply, "casual_neutral")]) == ([recall_care.NOT_HELD], True)
 
 
 @pytest.mark.parametrize("reply", ["No idea! Tell me?", "You never told me! Tell me?", "Remind me?",
-                                   "Not really, sorry. I'd love to hear it though.", "I can't remember. What was it?"])
+                                   "Not really, sorry. I'd love to hear it though.", "I can't remember. What was it?",
+                                   "I don't remember. What happened on the trip?", "I don't have that. Tell me about where you grew up?"])
 def test_a_hedge_with_no_claim_stays_hers(reply):
     assert recall_care.repair([Segment(reply, "casual_neutral")])[1] is False

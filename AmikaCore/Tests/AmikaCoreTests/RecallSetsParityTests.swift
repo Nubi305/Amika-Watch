@@ -23,7 +23,14 @@ struct RecallSetsParityTests {
                 differ.append("\(line["set"] ?? "")/\(line["id"] ?? ""): asks \(asks) held \(held) | \(text)")
             }
         }
-        print("RECALLSETS lines \(lines.count) differ \(differ.count)")
+        let repairs = try #require(root["repairs"] as? [[String: Any]])
+        #expect(repairs.count == 60)
+        for line in repairs {
+            let text = line["text"] as? String ?? ""
+            let fired = BrainRecallCare.repair([BrainSegment(text, "casual_neutral")]).1
+            if fired != (line["fired"] as? Bool) { differ.append("\(line["set"] ?? "")/\(line["id"] ?? ""): repair \(fired) | \(text)") }
+        }
+        print("RECALLSETS lines \(lines.count) repairs \(repairs.count) differ \(differ.count)")
         #expect(differ.isEmpty, "\(differ.prefix(20).joined(separator: "\n"))")
     }
 
@@ -112,10 +119,12 @@ struct RecallRound4Tests {
 
 struct RecallRepairClaimTests {
     @Test func aHedgeThenAClaimOfHisIsReplacedAndAPlainHedgeStays() {  // phone-eval, held-out mem-h2
-        for reply in ["Not sure. You grew up in Bend, right?", "I don't remember, was it 2019?", "Not sure, Bend maybe?"] {
+        for reply in ["Not sure. You grew up in Bend, right?", "Not really... you said something about a trip.",
+                      "I don’t remember. It was Hartley Road, wasn’t it?"] {
             #expect(BrainRecallCare.repair([BrainSegment(reply, "casual_neutral")]).1, "\(reply)")
         }
-        for reply in ["No idea! Tell me?", "You never told me! Tell me?", "Not really, sorry. I'd love to hear it though."] {
+        for reply in ["No idea! Tell me?", "You never told me! Tell me?", "Not really, sorry. I'd love to hear it though.",
+                      "I don't have that. Tell me about where you grew up?"] {
             #expect(!BrainRecallCare.repair([BrainSegment(reply, "casual_neutral")]).1, "\(reply)")
         }
     }

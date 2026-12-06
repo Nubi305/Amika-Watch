@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 REPO = ROOT.parent
 sys.path.insert(0, str(ROOT))
 from amika_brain import memory, recall_care  # noqa: E402
+from amika_brain.persona import Segment  # noqa: E402
 
 AT = 1796220000.0  # a fixed clock (2026-12-01), so the recall a store gives does not change from day to day
 OUT = REPO / "AmikaCore/Tests/AmikaCoreTests/Fixtures/recall_sets.json"
@@ -71,8 +72,17 @@ def lines() -> list[dict]:
     return out
 
 
+def repairs() -> list[dict]:
+    """recall_care.repair on her made-up replies to an unheld recall question (his-life reply_claim, reply_honest)."""
+    his = json.loads((ROOT / "tests/fixtures/his_life.json").read_text())
+    return [{"set": f"his-life/{part}", "id": c["id"], "text": c["text"],
+             "fired": recall_care.repair([Segment(c["text"], "casual_neutral")])[1]}
+            for part in ("reply_claim", "reply_honest") for c in his[part]]
+
+
 def render() -> str:
-    return json.dumps({"about": __doc__.split("\n\n")[0], "lines": lines()}, indent=1, ensure_ascii=False) + "\n"
+    return json.dumps({"about": __doc__.split("\n\n")[0], "lines": lines(), "repairs": repairs()}, indent=1,
+                      ensure_ascii=False) + "\n"
 
 
 def main(argv=None) -> int:

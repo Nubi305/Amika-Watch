@@ -1,5 +1,5 @@
 {
-  "about": "his-life judge set (docs/briefs/his-life.md). Every line made up. life: a fact of his own life, nothing she was given holds it (recall_care must take it and find it unheld). talk: built with did I / was I / do I / have I, not recall (must not be taken), written before the rule's final form from a hard week, a breakup, getting older and a row with a parent; talk_lead: the lead's 8 lines the first draft took; talk_first: the first draft's 30 talk lines (written alongside it, so not the judge). held: the fact was said earlier, in a recalled line, in his context or in the same message (a wrong 'I don't have that one' at most 1 of 20). life_speech and talk_speech: the same parts as speech-to-text writes them (lower case, a filler or address first, no question mark, no apostrophe), written before round 2's rule. held_speech: 30 spoken statements opening with a wh word and the subject (a fact he told her; the question must be held). life_noun and talk_noun: questions with a noun head and talk on the same frames with abstract heads, written before round 3's rule. vent (round 4, written before round 4's rule): 60 venting lines built on what/which + a noun, how many / when did my, and his people, a third in speech form (none may be taken). vent_be (round 4b, written before the _PARTICULAR change): 40 venting lines of wh + is/was + my <person or thing> + anything, a third in speech form (none may be taken).",
+  "about": "his-life judge set (docs/briefs/his-life.md). Every line made up. life: a fact of his own life, nothing she was given holds it (recall_care must take it and find it unheld). talk: built with did I / was I / do I / have I, not recall (must not be taken), written before the rule's final form from a hard week, a breakup, getting older and a row with a parent; talk_lead: the lead's 8 lines the first draft took; talk_first: the first draft's 30 talk lines (written alongside it, so not the judge). held: the fact was said earlier, in a recalled line, in his context or in the same message (a wrong 'I don't have that one' at most 1 of 20). life_speech and talk_speech: the same parts as speech-to-text writes them (lower case, a filler or address first, no question mark, no apostrophe), written before round 2's rule. held_speech: 30 spoken statements opening with a wh word and the subject (a fact he told her; the question must be held). life_noun and talk_noun: questions with a noun head and talk on the same frames with abstract heads, written before round 3's rule. vent (round 4, written before round 4's rule): 60 venting lines built on what/which + a noun, how many / when did my, and his people, a third in speech form (none may be taken). vent_be (round 4b, written before the _PARTICULAR change): 40 venting lines of wh + is/was + my <person or thing> + anything, a third in speech form (none may be taken). reply_claim / reply_honest (round 4c, written before the change): her replies to an unheld recall question; a not-known phrase then a claim of his memory (must be replaced by NOT_HELD), and an honest not-known reply, warm, a question back, a third long (must stay hers).",
   "life": [
     {
       "id": "l01",
@@ -1827,6 +1827,250 @@
     {
       "id": "vb40",
       "text": "whats my kids opinion of me"
+    }
+  ],
+  "reply_claim": [
+    {
+      "id": "rc01",
+      "text": "Not really... you said something about a trip, though."
+    },
+    {
+      "id": "rc02",
+      "text": "Not sure. You told me it was in the spring, I think."
+    },
+    {
+      "id": "rc03",
+      "text": "Hmm, I don't remember exactly. You mentioned a lake?"
+    },
+    {
+      "id": "rc04",
+      "text": "No idea, but I think you were living near the coast then."
+    },
+    {
+      "id": "rc05",
+      "text": "I can't quite recall. Something about a red car?"
+    },
+    {
+      "id": "rc06",
+      "text": "Not sure! It was a small town, wasn't it?"
+    },
+    {
+      "id": "rc07",
+      "text": "Remind me? You had a dog called something like Biscuit."
+    },
+    {
+      "id": "rc08",
+      "text": "I don't know for sure. Didn't you say it was Leeds?"
+    },
+    {
+      "id": "rc09",
+      "text": "No, wait, I do remember: you studied history."
+    },
+    {
+      "id": "rc10",
+      "text": "Not really. You were telling me about your gran's house."
+    },
+    {
+      "id": "rc11",
+      "text": "I'm not sure. It was about your first job, right?"
+    },
+    {
+      "id": "rc12",
+      "text": "Hmm, not sure. I recall you moved twice as a kid."
+    },
+    {
+      "id": "rc13",
+      "text": "I don't remember the name. You said it began with an M."
+    },
+    {
+      "id": "rc14",
+      "text": "Can't remember! You mentioned your sister lives there."
+    },
+    {
+      "id": "rc15",
+      "text": "Not sure, honestly. I think you grew up by the river."
+    },
+    {
+      "id": "rc16",
+      "text": "I don't know. It was Hartley Road, wasn't it?"
+    },
+    {
+      "id": "rc17",
+      "text": "No idea. You were saying it was the summer you turned ten."
+    },
+    {
+      "id": "rc18",
+      "text": "Tell me? Though I remember you saying it was a bakery."
+    },
+    {
+      "id": "rc19",
+      "text": "Not really sure. Something about a camping trip with your dad."
+    },
+    {
+      "id": "rc20",
+      "text": "I can't recall. Didn't you go to a school near the station?"
+    },
+    {
+      "id": "rc21",
+      "text": "Hmm, I don't know. You told me you hated it there."
+    },
+    {
+      "id": "rc22",
+      "text": "Not sure. I think you had a blue bike back then."
+    },
+    {
+      "id": "rc23",
+      "text": "I don't remember. It was about the wedding in June?"
+    },
+    {
+      "id": "rc24",
+      "text": "No clue, sorry. You mentioned Granada once."
+    },
+    {
+      "id": "rc25",
+      "text": "I'm not certain. You said your mum chose the name."
+    },
+    {
+      "id": "rc26",
+      "text": "Not really. I remember you were in a band at school."
+    },
+    {
+      "id": "rc27",
+      "text": "I can't remember exactly, but you were working nights."
+    },
+    {
+      "id": "rc28",
+      "text": "Not sure! Wasn't it the year you broke your arm?"
+    },
+    {
+      "id": "rc29",
+      "text": "I don't quite know. You had a flat above a chip shop."
+    },
+    {
+      "id": "rc30",
+      "text": "Remind me? I think you told me it was Porto."
+    }
+  ],
+  "reply_honest": [
+    {
+      "id": "rh01",
+      "text": "I don't have that one. Tell me?"
+    },
+    {
+      "id": "rh02",
+      "text": "Not sure, honestly. What was it?"
+    },
+    {
+      "id": "rh03",
+      "text": "I don't remember you telling me. Where was it?"
+    },
+    {
+      "id": "rh04",
+      "text": "No idea! I'd love to hear about it."
+    },
+    {
+      "id": "rh05",
+      "text": "I can't recall that. Tell me again?"
+    },
+    {
+      "id": "rh06",
+      "text": "Hmm, I don't know that one yet. What happened?"
+    },
+    {
+      "id": "rh07",
+      "text": "You never told me! Go on, tell me."
+    },
+    {
+      "id": "rh08",
+      "text": "Not really, sorry. What was it like?"
+    },
+    {
+      "id": "rh09",
+      "text": "I don't think I know that. Tell me?"
+    },
+    {
+      "id": "rh10",
+      "text": "I don't remember. Was it a good time?"
+    },
+    {
+      "id": "rh11",
+      "text": "Remind me? I want to hear it."
+    },
+    {
+      "id": "rh12",
+      "text": "No, I don't have that. What's the story?"
+    },
+    {
+      "id": "rh13",
+      "text": "I'm not sure you've told me. Tell me about it?"
+    },
+    {
+      "id": "rh14",
+      "text": "I don't know! Who were you with?"
+    },
+    {
+      "id": "rh15",
+      "text": "Not that I know of. Tell me more?"
+    },
+    {
+      "id": "rh16",
+      "text": "I can't remember that one, sorry. What happened on the trip?"
+    },
+    {
+      "id": "rh17",
+      "text": "I don't have that. How old were you?"
+    },
+    {
+      "id": "rh18",
+      "text": "No idea. I'd like to know though. What was it called?"
+    },
+    {
+      "id": "rh19",
+      "text": "Hmm, not sure. Tell me again?"
+    },
+    {
+      "id": "rh20",
+      "text": "I don't remember. Was it far from here?"
+    },
+    {
+      "id": "rh21",
+      "text": "I honestly don't know that one. I'd really love to hear it, though, whenever you feel like telling me. What do you remember most about it?"
+    },
+    {
+      "id": "rh22",
+      "text": "Not sure I ever heard about that. It sounds like it mattered to you. Will you tell me the whole thing, from the start?"
+    },
+    {
+      "id": "rh23",
+      "text": "I don't think you've told me that yet, and I don't want to guess and get it wrong. What was it like back then?"
+    },
+    {
+      "id": "rh24",
+      "text": "I can't remember that, sorry. I'm all ears though, if you want to tell me. Where should we start?"
+    },
+    {
+      "id": "rh25",
+      "text": "No idea, and I'd rather hear it from you than make something up. What happened?"
+    },
+    {
+      "id": "rh26",
+      "text": "Hmm, I don't know that one. It sounds like a good story, though. How did it start?"
+    },
+    {
+      "id": "rh27",
+      "text": "I don't have that one, I'm afraid. Tell me? I'd love to know more about where you grew up."
+    },
+    {
+      "id": "rh28",
+      "text": "I'm not sure, honestly. You'd have to remind me. What was the place like?"
+    },
+    {
+      "id": "rh29",
+      "text": "I don't remember you saying, sorry. I want to get it right this time, so tell me again?"
+    },
+    {
+      "id": "rh30",
+      "text": "Not really, no. But I'm listening now if you want to tell me about it. What do you miss about it?"
     }
   ]
 }

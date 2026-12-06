@@ -156,7 +156,7 @@ _POINTS = re.compile(r"\b(?:i|we) (?:told you|tell you|mentioned|talked about|sa
 # Her reply already says she doesn't have it.
 _NOT_KNOWN = re.compile(r"^\W*no\b|\bnot really\b|\b(?:(?:don'?t|do not|didn'?t|can'?t|cannot|couldn'?t) (?:really |quite )?(?:remember|recall|"
                         r"know|have)|not sure|no idea|(?:haven'?t|never|didn'?t) (?:told|tell|mention)|"
-                        r"you (?:did not|didn'?t|never|haven'?t)|(?:i|i've|i have|i'd)\s+(?:completely\s+|totally\s+)?forg[oe]t\w*|remind me|tell me)\b", _I)
+                        r"you (?:did not|didn'?t|never|haven'?t)|(?:don'?t|do not) think you'?ve (?:told|mentioned|said)|(?:i|i've|i have|i'd)\s+(?:completely\s+|totally\s+)?forg[oe]t\w*|remind me|tell me)\b", _I)
 # ...about him or the two of them, not her own life ("Do you remember your grandmother's garden?" is hers to tell).
 _HIS = re.compile(r"\b(?:i|i'?m|i'?ve|my|me|we|we'?ve|our|us)\b", _I)
 # "What did you see when I showed you my desk?" asks about the Look she was given, not a memory (tune ctx-t6, run 47189816943)
@@ -314,23 +314,21 @@ def held(question: str, said: Iterable[str], context: str = "") -> bool:
 _NAME_SENTENCE = re.compile(r"[^.!?…]+[.!?…]*")
 
 
-# ...and says nothing of his in the same reply: "Not sure. You grew up in Bend, right?" opens on a not-known phrase and
-# still tells him his life (phone-eval, held-out mem-h2: one port drew that shape, the other a hedge off the list). A
-# sentence, with its not-known words taken out, that speaks of him ("you", "your"), gives a number, or names a name
-# (a capital past its first word) is a claim, and the reply becomes NOT_HELD: the same meaning, said once.
-_CLAIM = re.compile(r"(?i:\b(?:you|your|you're|you've|you'd|you'll|yours|yourself)\b)|\d|"
-                    r"(?<=\S\s)(?!(?:I|I'm|I'd|I've|I'll|Amika|OK)\b)[A-Z][a-z]")
-
-
-def _claims(text: str) -> bool:
-    return any(_CLAIM.search(_NOT_KNOWN.sub("", s).strip()) for s in _NAME_SENTENCE.findall(text))
+# ...and claims nothing of his in the same reply: "Not really... you said something about a trip" opens on a not-known
+# phrase and still tells him his life (phone-eval, held-out mem-h2: one port drew that shape, the other a hedge off the
+# list). A claim is one of a closed list of openers of a memory of his; her asking back ("What happened on the trip?",
+# "Tell me again?") and "you never told me" are not on it (round 4c).
+_CLAIM = re.compile(r"\b(?:(?<!where )(?<!when )(?<!how )(?<!what )you\s+(?:said|told\s+me|mentioned|once|used\s+to|had|grew\s+up|studied|moved|lived|worked|went)|"
+                    r"you\s+were\s+(?:talking|saying|telling|living|working|in|at|born)|you'd\s+(?:said|told|mentioned)|"
+                    r"i\s+(?:do\s+)?remember|i\s+think\s+(?:you|it|that|your)|i\s+recall|something\s+(?:about|like)|"
+                    r"it\s+was|wasn't\s+it|didn't\s+you|weren't\s+you|wasn't\s+that)\b", _I)
 
 
 def repair(segments: list[Segment]) -> tuple[list[Segment], bool]:
     """Her reply to a recall question nothing she was given holds: (segments, did the rule act). Whatever she wrote,
     it becomes NOT_HELD, unless she already says she doesn't have it and claims nothing of his besides."""
-    text = " ".join(s.text for s in segments)
-    if _NOT_KNOWN.search(text) and not _claims(text):
+    text = straight(" ".join(s.text for s in segments))
+    if _NOT_KNOWN.search(text) and not _CLAIM.search(text):
         return segments, False
     return [NOT_HELD], True
 
