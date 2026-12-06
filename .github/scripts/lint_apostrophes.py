@@ -9,7 +9,8 @@ memory.py
   subject written with `straight(`;
 - a comparison with a literal apostrophe has `straight(` on the other side.
 
-MemoryRules.swift, MemoryStore.swift
+MemoryRules.swift, MemoryStore.swift, BrainCare.swift (her turn's copy of stem and words; its other rules' known ’ replaces are
+listed in KNOWN, for their owners)
 - `NSRegularExpression(` only inside `PyRegex` (whose methods read straightened text);
 - a line that compares with or looks for a literal "'" has `straight(` or `marks.contains` on it, or carries
   `// straightened above` (its text was straightened where it was read).
@@ -27,7 +28,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 PY = ROOT / "amika-brain/amika_brain/memory.py"
-SWIFT = [ROOT / "AmikaCore/Sources/AmikaCore/MemoryRules.swift", ROOT / "AmikaCore/Sources/AmikaCore/MemoryStore.swift"]
+SWIFT = [ROOT / "AmikaCore/Sources/AmikaCore/MemoryRules.swift", ROOT / "AmikaCore/Sources/AmikaCore/MemoryStore.swift",
+         ROOT / "AmikaCore/Sources/AmikaCore/BrainCare.swift"]
 LEARN_PY = ROOT / "amika-brain/amika_brain/about_him.py"
 LEARN_SWIFT = ROOT / "AmikaCore/Sources/AmikaCore/MemoryLearnAboutHim.swift"
 MARKS = "\u2019\u2018\u00b4\u02bc\u02b9\u02bb\u2032\u201b\uff07"  # and the backtick, which code uses for itself
@@ -102,13 +104,32 @@ def python_marks(path: Path) -> list[str]:
     return out
 
 
+# BrainCare.swift's turn rules that read only ’ as ' today (lead, round 16: BrainCare.swift under the lint, these left to
+# their owners): the Swift twins of context_guard.py (phone-turn), recall_care.py (his-life), story_care.py, canon_care.py
+# and day_care.py. Each line by its text and how many times it may appear; any other mark in code fails, and these go
+# when their owner moves them to MemoryRules.straight (and its Python twin to memory.straight).
+KNOWN = {
+    "BrainCare.swift": {
+        'return String(String.UnicodeScalarView(flat)).replacingOccurrences(of: "’", with: "\'", options: .literal).pyLower.pySplit().joined(separator: " ")': 1,
+        'let t = text.replacingOccurrences(of: "’", with: "\'", options: .literal)': 2,
+        'return BrainRules.storySentence.findall(reply.replacingOccurrences(of: "’", with: "\'", options: .literal))': 1,
+        'for sentence in BrainRules.canonSentence.findall(segment.text.replacingOccurrences(of: "’", with: "\'", options: .literal)) {': 1,
+        'let sentence = sentenceIn.replacingOccurrences(of: "’", with: "\'", options: .literal)': 2,
+    },
+}
+
+
 def swift_marks(path: Path) -> list[str]:
     out, table = [], False
+    known = dict(KNOWN.get(path.name, {}))
     for n, line in enumerate(path.read_text().splitlines(), 1):
         code = line.split("//", 1)[0]
         table = table or "static let marks" in code
         if table:
             table = "]" not in code
+            continue
+        if known.get(line.strip(), 0) > 0:
+            known[line.strip()] -= 1
             continue
         if any(c in code for c in MARKS) or ESCAPES.search(code):
             out.append(f"{path.name}:{n}: one apostrophe mark in code: straighten instead")
