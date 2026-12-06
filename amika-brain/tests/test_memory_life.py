@@ -717,3 +717,29 @@ def test_what_she_keeps_stays_as_he_wrote_it():
     assert any(text == "He said: \"I can’t eat gluten.\"" for _, _, text in memory.facts_from("I can’t eat gluten."))
     assert memory._WORK.search("I work at Joe’s Café").group(1) == "Joe’s Café"
     assert memory.straight("I can’t, I won´t, I don`t, I‘m, Iʼm") == "I can't, I won't, I don't, I'm, I'm"
+
+
+@pytest.mark.parametrize("he", ["He's", "He’s", "Hes", "He´s"])
+def test_the_learn_call_reads_a_pronoun_whatever_mark_he_types(he):
+    from amika_brain.about_him import about_him
+    said = f"Nora has a baby boy called Leo. {he} eight months old."
+    assert about_him("He is eight months old.", said) == "Leo is eight months old."
+
+
+def test_the_learn_call_gives_back_his_own_characters():
+    from amika_brain.about_him import about_him
+    said = "My friend Sean O’Neil plays guitar in a covers band."
+    assert about_him("He plays guitar in a covers band.", said) == "His friend Sean O’Neil plays guitar in a covers band."
+    assert about_him("He is married.", "I’m married, ten years in May.") == "He is married."
+
+
+def test_each_mark_is_one_character_as_the_apostrophe_is():
+    """_Rule gives back his own characters at the straightened match's offsets: each mark maps one code point (and one
+    UTF-16 unit, Swift's NSString offsets) to one."""
+    marks = [chr(code) for code in memory._MARKS]
+    assert len(marks) == 10
+    for c in marks:
+        assert len(c) == 1 and len(c.encode("utf-16-le")) == 2 and memory.straight(c) == "'"
+    text = "".join(f"I{c}m" for c in marks) + "😀 é"
+    assert len(memory.straight(text)) == len(text)
+    assert len(memory.straight(text).encode("utf-16-le")) == len(text.encode("utf-16-le"))

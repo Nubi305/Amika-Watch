@@ -13,6 +13,12 @@ MemoryRules.swift, MemoryStore.swift
 - `NSRegularExpression(` only inside `PyRegex` (whose methods read straightened text);
 - a line that compares with or looks for a literal "'" has `straight(` or `marks.contains` on it, or carries
   `// straightened above` (its text was straightened where it was read).
+
+about_him.py, MemoryLearnAboutHim.swift (the learn call)
+- the entry (`about_him`, `aboutHim`) straightens both the fact and his words before anything reads them.
+
+Every file: no code handles one mark on its own (a ’ or \u2019 outside comments and docstrings, other than the table
+of marks itself): that is a rule reading around the straightening.
 """
 import ast
 import re
@@ -22,6 +28,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 PY = ROOT / "amika-brain/amika_brain/memory.py"
 SWIFT = [ROOT / "AmikaCore/Sources/AmikaCore/MemoryRules.swift", ROOT / "AmikaCore/Sources/AmikaCore/MemoryStore.swift"]
+LEARN_PY = ROOT / "amika-brain/amika_brain/about_him.py"
+LEARN_SWIFT = ROOT / "AmikaCore/Sources/AmikaCore/MemoryLearnAboutHim.swift"
+MARKS = "\u2019\u2018\u00b4\u02bc\u02b9\u02bb\u2032\u201b\uff07"  # and the backtick, which code uses for itself
+ESCAPES = re.compile(r"\\u\{?0*(?:2019|2018|b4|2bc|2b9|2bb|2032|201b|ff07)\}?", re.I)
 RE_READS = {"search", "match", "fullmatch", "findall", "finditer", "sub", "split"}
 
 
@@ -75,10 +85,54 @@ def swift_findings(path: Path) -> list[str]:
     return out
 
 
+def python_marks(path: Path) -> list[str]:
+    """A mark in a string of code: not a docstring, not the table of marks (`_MARKS = ...`)."""
+    tree, out = ast.parse(path.read_text()), []
+    skip = set()
+    for node in ast.walk(tree):
+        body = getattr(node, "body", None)
+        if isinstance(body, list) and body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant):
+            skip.add(id(body[0].value))
+        if isinstance(node, ast.Assign) and any(isinstance(n, ast.Name) and n.id == "_MARKS" for n in node.targets):
+            skip |= {id(n) for n in ast.walk(node)}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in skip \
+                and any(c in node.value for c in MARKS):
+            out.append(f"{path.name}:{node.lineno}: a string of code with one apostrophe mark: straighten instead")
+    return out
+
+
+def swift_marks(path: Path) -> list[str]:
+    out, table = [], False
+    for n, line in enumerate(path.read_text().splitlines(), 1):
+        code = line.split("//", 1)[0]
+        table = table or "static let marks" in code
+        if table:
+            table = "]" not in code
+            continue
+        if any(c in code for c in MARKS) or ESCAPES.search(code):
+            out.append(f"{path.name}:{n}: one apostrophe mark in code: straighten instead")
+    return out
+
+
+def entry_findings(path: Path, entry: str, swift: bool) -> list[str]:
+    src = path.read_text()
+    m = re.search((rf"func {entry}\(" if swift else rf"def {entry}\(") + r"[\s\S]*?(?=\n    (?:public |private )?(?:static )?func |\ndef |\Z)", src)
+    body = m.group(0) if m else ""
+    if not all(re.search(rf"straight\({arg}\)", body) for arg in ("fact", "said")):
+        return [f"{path.name}: {entry} does not straighten both the fact and his words first"]
+    return []
+
+
 def main(argv: list[str]) -> int:
     py = Path(argv[1]) if len(argv) > 1 else PY
     swift = [Path(p) for p in argv[2:]] or SWIFT
     findings = python_findings(py) + [f for p in swift for f in swift_findings(p)]
+    if len(argv) <= 1:
+        findings += python_marks(py) + [f for p in swift for f in swift_marks(p)]
+        findings += python_marks(LEARN_PY) + swift_marks(LEARN_SWIFT)
+        findings += entry_findings(LEARN_PY, "about_him", False) + entry_findings(LEARN_SWIFT, "aboutHim", True)
+        print(f"lint_apostrophes: {3 + len(swift)} files covered")
     for f in findings:
         print(f)
     print(f"lint_apostrophes: {len(findings)} finding(s)")

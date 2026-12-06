@@ -37,3 +37,34 @@ struct ApostropheMarksTests {
         #expect(MemoryRules.straight("I can’t, I won´t, I don`t, I‘m, Iʼm") == "I can't, I won't, I don't, I'm, I'm")
     }
 }
+
+/// The learn call (about_him.py): his words read straightened at its entry, the same cases as test_memory_life.py.
+struct ApostropheMarksLearnTests {
+    @Test(arguments: ["He's", "He’s", "Hes", "He´s"])
+    func theLearnCallReadsAPronounWhateverMarkHeTypes(he: String) {
+        let said = "Nora has a baby boy called Leo. \(he) eight months old."
+        #expect(MemoryLearnCall.aboutHim("He is eight months old.", said: said) == "Leo is eight months old.")
+    }
+
+    @Test func theLearnCallGivesBackHisOwnCharacters() {
+        let said = "My friend Sean O’Neil plays guitar in a covers band."
+        #expect(MemoryLearnCall.aboutHim("He plays guitar in a covers band.", said: said) == "His friend Sean O’Neil plays guitar in a covers band.")
+        #expect(MemoryLearnCall.aboutHim("He is married.", said: "I’m married, ten years in May.") == "He is married.")
+    }
+}
+
+/// PyRegex gives back his own characters at the straightened match's offsets: each mark maps one code point and one
+/// UTF-16 unit to one, as in memory.py.
+struct ApostropheMarksOffsetsTests {
+    @Test func eachMarkIsOneCharacterAsTheApostropheIs() {
+        #expect(MemoryRules.marks.count == 10)
+        for c in MemoryRules.marks {
+            let s = String(Character(c))
+            #expect(s.unicodeScalars.count == 1 && s.utf16.count == 1 && (s as NSString).length == 1 && MemoryRules.straight(s) == "'")
+        }
+        let text = MemoryRules.marks.map { "I\(Character($0))m" }.joined() + "😀 e\u{0301}"
+        let straight = MemoryRules.straight(text)
+        #expect(straight.utf16.count == text.utf16.count && straight.unicodeScalars.count == text.unicodeScalars.count
+                && (straight as NSString).length == (text as NSString).length)
+    }
+}

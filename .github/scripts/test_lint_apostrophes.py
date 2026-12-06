@@ -43,3 +43,20 @@ def test_swift_reads_outside_pyregex_are_found(tmp_path):
     assert len(swift(tmp_path, "if w.pyEndsWith(\"'s\") { }\n")) == 1
     assert swift(tmp_path, "if straight(w).pyEndsWith(\"'s\") { }\n") == []
     assert swift(tmp_path, "if u == \"'\" { }  // straightened above\n") == []
+
+
+def test_one_mark_handled_on_its_own_is_found(tmp_path):
+    f = tmp_path / "about_him.py"
+    f.write_text('"""Doc with ’ is fine."""\n_MARKS = str.maketrans({c: "\'" for c in "\\u2019"})\nX = "’s"\n')
+    assert [x.split(":")[1] for x in lint.python_marks(f)] == ["3"]
+    s = tmp_path / "Learn.swift"
+    s.write_text('static let marks: Set<Unicode.Scalar> = ["\\u{2019}",\n    "\\u{2018}"]\n/// ’ in a comment\nlet t = PyRe("[a-z\\u{2019}]")\n')
+    assert [x.split(":")[1] for x in lint.swift_marks(s)] == ["4"]
+
+
+def test_the_learn_call_entry_straightens_both(tmp_path):
+    f = tmp_path / "about_him.py"
+    f.write_text("def about_him(fact, said):\n    return _filed(fact, said)\n")
+    assert len(lint.entry_findings(f, "about_him", False)) == 1
+    f.write_text("def about_him(fact, said):\n    f, s = straight(fact), straight(said)\n    return _filed(f, s)\n")
+    assert lint.entry_findings(f, "about_him", False) == []
