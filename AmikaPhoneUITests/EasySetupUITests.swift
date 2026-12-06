@@ -606,6 +606,36 @@ final class EasySetupUITests: XCTestCase {
         try audit(app, "low-space")
     }
 
+    /// The memory check (the lead's gap check 7 (b)): under her mind's measured peak, a plain warning with what she
+    /// does without it; Download stays open (the phone's own footprint is not measured) and Later still goes on.
+    func testTooLittleMemoryWarnsAndSaysWhatSheDoesWithoutIt() throws {
+        let app = launch(["-AmikaUITestLowMemory"])
+        waitForTitle(app, "Meet Amika on your wrist")
+        tap(app, "onboardingNext")
+        tap(app, "onboardingAgree")
+        waitForTitle(app, "Her mind")
+        XCTAssertTrue(element(app, "onboardingMindMemory").waitForExistence(timeout: 10), "the memory line")
+        XCTAssertTrue(labelled(app, "of memory while she thinks").exists)
+        XCTAssertTrue(labelled(app, "Amika still answers as Lite").exists)
+        XCTAssertTrue(app.buttons["onboardingMindDownload"].isEnabled, "a warning, not a block")
+        shot(app, "low-memory")
+        try audit(app, "low-memory")
+        tap(app, "onboardingMindLater", counts: false)
+        waitForTitle(app, "Notifications")
+    }
+
+    /// With no reading (the simulator, like any device where os_proc_available_memory is 0) it says so.
+    func testNoMemoryReadingSaysNotMeasured() {
+        let app = launch([])
+        waitForTitle(app, "Meet Amika on your wrist")
+        tap(app, "onboardingNext")
+        tap(app, "onboardingAgree")
+        waitForTitle(app, "Her mind")
+        XCTAssertTrue(element(app, "onboardingMindMemory").waitForExistence(timeout: 10), "the memory line")
+        XCTAssertTrue(labelled(app, "not measured on this iPhone").exists)
+        XCTAssertTrue(app.buttons["onboardingMindDownload"].isEnabled)
+    }
+
     // MARK: - The audits: each new screen at default and largest size, light and dark
 
     /// At the largest text size Home's Setup card is short: the row the user is on and Show all, which opens the whole

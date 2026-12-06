@@ -200,6 +200,46 @@ struct EasySetupFlowTests {
     }
 }
 
+/// The lead's gap check 7 (b): before the 2.5 GB mind is offered, enough memory for it, in plain words, with what she
+/// does without it. The bar is phone-mind's measured peak (macOS runner, CPU, run 47581414656: 3,012,100,096 B peak
+/// RSS); the phone's own footprint with Metal is not measured, so a reading under the bar warns and does not block, and
+/// no reading (0 off a device) says "not measured".
+@Suite("Easy setup: the memory check before her mind is offered")
+struct MindMemoryTests {
+    @Test func theBarIsPhoneMindsMeasuredPeak() {
+        #expect(MindMemory.needed == 3_012_100_096)
+    }
+
+    @Test func aReadingIsJudgedAgainstTheBar() {
+        #expect(MindMemory.verdict(availableBytes: nil) == .notMeasured)
+        #expect(MindMemory.verdict(availableBytes: 0) == .notMeasured, "0 off a device: unknown, not too little")
+        #expect(MindMemory.verdict(availableBytes: MindMemory.needed) == .enough)
+        #expect(MindMemory.verdict(availableBytes: MindMemory.needed - 1) == .tooLittle(available: MindMemory.needed - 1))
+    }
+
+    @Test func eachVerdictInPlainWordsWithWhatSheDoesWithoutIt() {
+        #expect(MindMemory.line(.enough) == nil)
+        #expect(MindMemory.line(.tooLittle(available: 2_000_000_000))
+            == "Her mind needs about 3.0 GB of memory while she thinks, and this iPhone gives Amika 2.0 GB now. "
+            + "You can still download her mind, but it may not load. " + MindMemory.withoutHerMind)
+        #expect(MindMemory.line(.notMeasured)
+            == "Memory for her mind: not measured on this iPhone. " + MindMemory.withoutHerMind)
+        #expect(MindMemory.withoutHerMind == "Without her mind, Amika still answers as Lite: shorter replies, on this iPhone.")
+    }
+
+    @Test func theSpaceLineSaysWhatSheDoesWithoutHerMindToo() {
+        let line = MindSpace.shortLine(fileBytes: SetupStatusTests.mindBytes, shortBy: 1_489_757_856)
+        #expect(line.hasSuffix(MindMemory.withoutHerMind))
+    }
+
+    @Test func neverAMacWord() {
+        for verdict in [MindMemory.Verdict.notMeasured, .tooLittle(available: 1_000_000_000)] {
+            let line = MindMemory.line(verdict) ?? ""
+            #expect(!FirstReplyWithNoMacTests.hasMacWording(line), "\(line)")
+        }
+    }
+}
+
 @Suite("Easy setup: free space, the hello, SetupStatus, the Watch's line, the wire")
 struct SetupStatusTests {
     let now = Date(timeIntervalSince1970: 1_764_979_200)
@@ -212,7 +252,8 @@ struct SetupStatusTests {
         #expect(MindSpace.shortBy(fileBytes: file, freeBytes: file + MindSpace.margin - 1) == 1)
         #expect(MindSpace.shortBy(fileBytes: file, freeBytes: 2_000_000_000) == 1_489_757_856)
         let line = MindSpace.shortLine(fileBytes: file, shortBy: 1_489_757_856)
-        #expect(line == "Her mind needs 3.5 GB free (2.5 GB and 1.0 GB to spare). Free 1.5 GB on this iPhone, then tap Check again.")
+        #expect(line == "Her mind needs 3.5 GB free (2.5 GB and 1.0 GB to spare). Free 1.5 GB on this iPhone, then tap Check again. "
+            + MindMemory.withoutHerMind)
         #expect(SetupBytes.text(350_000_000) == "350 MB" && SetupBytes.percent(done: 1_075_000_000, of: Self.mindBytes) == 43)
         #expect(SetupBytes.percent(done: 5, of: 0) == 0 && SetupBytes.percent(done: 20, of: 10) == 100)
     }

@@ -139,6 +139,16 @@ private struct MindStep: View {
                 SecondaryButton(SetupAction.checkSpace.title) { setup.refreshFreeSpace() }
                     .accessibilityIdentifier("onboardingMindCheckSpace")
             }
+            // Memory (the lead's gap check 7 (b)): warns under phone-mind's measured peak, never blocks (the phone's
+            // own footprint is not measured); "not measured" when there is no reading.
+            let memory = MindMemory.verdict(availableBytes: setup.availableMemory)
+            if let line = MindMemory.line(memory) {
+                if case .tooLittle = memory {
+                    Banner(.warning, title: line).accessibilityIdentifier("onboardingMindMemory")
+                } else {
+                    StepText(line, token: AmikaType.phoneCallout).accessibilityIdentifier("onboardingMindMemory")
+                }
+            }
             AmikaCard {
                 Toggle(MindDownloadText.allowCellular, isOn: $allowCellular)
                     .amikaFont(AmikaType.phoneBody)

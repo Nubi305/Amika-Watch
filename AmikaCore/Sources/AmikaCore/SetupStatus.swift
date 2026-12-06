@@ -40,7 +40,47 @@ public enum MindSpace {
     /// "Her mind needs 3.5 GB free (2.5 GB and 1.0 GB to spare). Free 1.2 GB on this iPhone, then tap Check again."
     public static func shortLine(fileBytes: Int64, shortBy: Int64) -> String {
         "Her mind needs \(SetupBytes.text(fileBytes + margin)) free (\(SetupBytes.text(fileBytes)) and "
-            + "\(SetupBytes.text(margin)) to spare). Free \(SetupBytes.text(shortBy)) on this iPhone, then tap Check again."
+            + "\(SetupBytes.text(margin)) to spare). Free \(SetupBytes.text(shortBy)) on this iPhone, then tap Check again. "
+            + MindMemory.withoutHerMind
+    }
+}
+
+// MARK: - Memory before the ask
+
+/// Before her mind's Download: memory for her to think in (the lead's gap check 7 (b)). The bar is phone-mind's
+/// measured peak: gemma-3-4b Q4_K_M, ctx 4096, on a macOS runner's CPU (run 47581414656), 3,012,100,096 B peak RSS.
+/// The iPhone's own footprint with Metal and its memory limit are not measured (only a real phone shows them), so a
+/// reading under the bar warns and never blocks, and no reading (os_proc_available_memory is 0 off a device) says
+/// "not measured".
+public enum MindMemory {
+    public static let needed: UInt64 = 3_012_100_096
+
+    public enum Verdict: Sendable, Equatable {
+        case enough
+        case tooLittle(available: UInt64)
+        case notMeasured
+    }
+
+    public static let withoutHerMind = "Without her mind, Amika still answers as Lite: shorter replies, on this iPhone."
+
+    /// `availableBytes`: os_proc_available_memory, what the app may still allocate; nil or 0 is unknown.
+    public static func verdict(availableBytes: UInt64?) -> Verdict {
+        guard let availableBytes, availableBytes > 0 else { return .notMeasured }
+        return availableBytes >= needed ? .enough : .tooLittle(available: availableBytes)
+    }
+
+    /// The line under her mind's ask, or nil when there is enough.
+    public static func line(_ verdict: Verdict) -> String? {
+        switch verdict {
+        case .enough:
+            return nil
+        case .tooLittle(let available):
+            return "Her mind needs about \(SetupBytes.text(Int64(needed))) of memory while she thinks, and this iPhone "
+                + "gives Amika \(SetupBytes.text(Int64(available))) now. You can still download her mind, but it may not load. "
+                + withoutHerMind
+        case .notMeasured:
+            return "Memory for her mind: not measured on this iPhone. " + withoutHerMind
+        }
     }
 }
 
