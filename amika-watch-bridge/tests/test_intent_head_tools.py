@@ -21,10 +21,11 @@ def norm(text: str) -> str:
 
 
 def test_data_files_are_well_formed_and_apart():
-    train, dev = trainer.read_lines(trainer.TRAIN), trainer.read_lines(trainer.DEV)
+    train = trainer.read_lines(trainer.TRAIN) + trainer.read_lines(trainer.DATA / "intent_train_extra.tsv")
+    dev = trainer.read_lines(trainer.DEV)
     for lines in (train, dev):
         assert {label for label, _ in lines} == {0, 1, 2}
-    assert len(train) >= 1500 and len(dev) >= 400
+    assert len(train) >= 2200 and len(dev) >= 400
     # Dev is never trained on: no line of it in train, and no shared run of 5 words.
     dev_exact = {norm(t) for _, t in dev}
     dev_grams = set().union(*(overlap.grams(overlap.words(t)) for _, t in dev))
@@ -119,3 +120,33 @@ def test_diagnostic_heads_separate_a_toy_set():
         assert (diag.mlp_fit(x, y, 3, *cfg)(x).argmax(1) == y).mean() > 0.95
     y2 = np.minimum(y, 1)
     assert (diag.mlp_fit(x, y2, 2, 0, 1e-3, 400)(x).argmax(1) == y2).mean() > 0.95
+
+
+def test_gauge_counts_match_the_swift_test_and_show_no_text(capsys):
+    import intent_gauge as gauge
+
+    labels = gauge.labels()
+    assert len(labels) == 406
+    assert [lab for lab, _ in trainer.read_lines(trainer.DEV)] == [("talk", "hands", "mac").index(x) for x in labels]
+    verdicts = json.loads((trainer.DATA / "intent_dev_gauge_verdicts.json").read_text(encoding="utf-8"))
+    c = gauge.count(labels, verdicts)
+    # Loose: true for any rules (the verdict file is the rules at one commit; the gauge never gates a rule change).
+    assert c["talk"] + c["hands"] + c["mac"] == 406
+    for fam in ("hands", "mac"):
+        assert c[f"{fam}_right"] + c[f"{fam}_wrong"] + c[f"{fam}_nobody"] == c[fam]
+    lines = gauge.report(c)
+    texts = [line["text"] for line in json.loads(gauge.FIXTURE.read_text(encoding="utf-8"))["lines"]]
+    assert not any(t in out for t in texts if len(t) > 3 for out in lines)  # counts only
+
+
+def test_gauge_counting_follows_the_families():
+    import intent_gauge as gauge
+
+    labels = ["talk", "talk", "hands", "hands", "hands", "mac", "mac", "mac"]
+    a, b, none = {"hands": True, "mac": False}, {"hands": False, "mac": True}, {"hands": False, "mac": False}
+    c = gauge.count(labels, [a, b, a, none, b, b, a, none])
+    assert (c["talk_by_hands"], c["talk_by_mac"], c["talk_taken"], c["talk_taken_lines"]) == (1, 1, 2, [1, 2])
+    assert (c["hands_right"], c["hands_wrong"], c["hands_nobody"]) == (1, 1, 1)
+    assert (c["mac_right"], c["mac_wrong"], c["mac_nobody"]) == (1, 1, 1)
+    with pytest.raises(ValueError):
+        gauge.count(labels, [a])
