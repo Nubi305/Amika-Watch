@@ -438,6 +438,36 @@ struct DeviceDayParserTests {
         #expect(ran.status == 3 && ran.err.contains("gone early") && ran.out.isEmpty)
     }
 
+    /// The report as the app writes it, disk and speech counts included, read back into the phone's numbers.
+    @Test func thePhonesNumbersReadBackFromTheRealReport() throws {
+        var day = PocketDay(startedAt: 0)
+        for i in 0..<8 {
+            day.add(PocketTalkRecord(t: Double(i) * 1800, firstVoiceMs: 1000 + Double(i) * 100, locked: i % 2 == 1,
+                                     background: i > 3, relaunched: false, engine: .cpu, answered: i != 7, taskEnd: .finished,
+                                     tokensPerSecond: 12, thermal: i == 7 ? .fair : .nominal, battery: 0.9 - Double(i) * 0.01,
+                                     peakFootprintMB: 3000))
+        }
+        var speech = SpeechPathCounts()
+        speech.heard("Hello there.", path: .analyzer)
+        speech.heard("and then", path: .recognizer)
+        let meta = DeviceDayMeta(appBuild: "1", modelSHA256: nil, device: "iPhone18,2", os: "27.2.1", simulator: false)
+        let text = DeviceDayReport.text(meta: meta, script: [], day: day, now: 4 * 3600, footprintNowMB: 3000, footprintPeakMB: 3100,
+                                        disk: DeviceDisk(bundleMB: 200, dataMB: 2600, modelsMB: 2500), speech: speech)
+        let ran = try Self.run(["python3", Self.repo.appendingPathComponent("tools/device_day_report.py").path, "--json"],
+                               input: text)
+        try #require(ran.status == 0, "tools/device_day_report.py exited \(ran.status): \(ran.err)")
+        let json = try #require(try JSONSerialization.jsonObject(with: ran.out) as? [String: Any])
+        let a = try #require(json["answers"] as? [String: String])
+        #expect(a["talks_locked"] == "3 of 4 answered, 1 failed")
+        #expect(a["talks_background"] == "3 of 4 answered, 1 failed")
+        #expect(a["battery"] == "battery 90% to 83% over 3.5 h")
+        #expect(a["heat"] == "heat nominal to fair")
+        #expect(a["memory_peak"] == "3100 MB")
+        #expect(a["disk"] == "2800 MB (bundle 200 MB, data 2600 MB, of it downloaded models 2500 MB)")
+        #expect(a["speech_paths"] == "analyzer: turns 1, sentence_ends 1; recognizer: turns 1, sentence_ends 0", "\(a)")
+        #expect(a["first_sound_talk_locked"]?.hasPrefix("p50 ") == true)
+    }
+
     /// A made-up good day on the phone: every bar the report can show passes when read back.
     @Test func aGoodDayReadsBackAsPasses() throws {
         var day = PocketDay(startedAt: 0)
