@@ -8,6 +8,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-watch-01 Watch idle tick deactivates the shared audio session twice a second (read in code, not run on a Watch) (finding, watch, 2026-12-06)
 - F-setup-05 App review re-check at easy-setup 453d68d: S1 to S4 hold; one nit (F1) and the largest-size audit still fails on moving (finding, setup, 2026-12-06)
 - F-setup-04 App review round 13: the Watch side of Delete All holds; easy setup after Delete All has two bugs (S1, S2) (finding, setup, 2026-12-06)
 - F-recall-04 Round 6 beside the lead on the sixth set: better on the turn, worse on held turns (finding, recall, 2026-12-06)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-phone-48003 Held-out baseline on the fixed clock harness (run 47591315479): swift 0.689/0.683, python 0.685/0.675; the leak moved on (finding, phone, 2026-12-06)
 - F-phone-48002 Learn call: starting a fact with the other person's name did not stop other people's facts being filed as his (run 47579 (finding, phone, 2026-12-06)
 - F-memory-05 Apostrophe marks change stored keys: an older memory gets a second copy, and Forget that leaves the old one; re-key on o (finding, memory, 2026-12-06)
-- F-memory-04 Keep her memory review (round 15, f003add7): format and ciphers hold; pin, traces and the import event to fix before mer (finding, memory, 2026-12-06)
 
 ## Every entry
 
@@ -38,7 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
   - R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
   - R-013 Use the Opus model; Fable 5.2 is also available, to review work or for anything else it's needed for
-- `decisions.md`: 455 decisions
+- `decisions.md`: 457 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -494,6 +494,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-436 his-life round 6: one grounding set, a fallback true either way, numbers by value, names by form; her own honest wording
   - D-437 Nothing-done context note: built behind a switch, ships on only after three measured arms
   - D-438 his-life round 7: two gates with two strengths; round 6 merges if no worse than the lead
+  - D-439 Gap list from an agent gateway's clients: take single ideas, never the thin-client shape; five workers started
+  - D-440 his-life tier 2: under the wide gate her reply is cut only by closed positive claim shapes; the keep-list is dropped
 - `findings/apps.md`: 35 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -1222,4 +1224,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-13 Listen-ahead pause set: ears start 0.544 s after his last word (was 1.836 s), 0 early; the Watch's own 1.5 s end cuts 25
   - F-voice-14 Intel run 47483169948: reading a provisional turn in 16-token pieces missed the drop bars and slowed every new-round Tal
   - F-voice-15 Intel run 47489307714: her model server at niceness 10 did not keep a dropped read off his ears (6.34 s vs 0.54 s); roun
+- `findings/watch.md`: 1 finding
+  - F-watch-01 Watch idle tick deactivates the shared audio session twice a second (read in code, not run on a Watch)
 - `ARCHIVE.md`: 98 superseded or retired entries
