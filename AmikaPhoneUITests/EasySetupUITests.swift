@@ -97,28 +97,54 @@ final class EasySetupUITests: XCTestCase {
         from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.3)))
     }
 
-    /// Scrolls a little at a time until the element's bottom is above the floating tab bar (at most four drags).
-    private func clearOfTabBar(_ app: XCUIApplication, _ target: XCUIElement) {
-        for _ in 0..<4 {
-            let bar = AuditRules.tabBarFrame(app)
-            guard !bar.isEmpty, target.exists, target.frame.maxY > bar.minY - AuditRules.bottomEdgeBand else { return }
-            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.6))
-            from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.4)))
-        }
+    /// The top of the safe area on the probe's iPhone Pro Max simulators (the clock sits at y 22-42, run 9a41a0d).
+    private static let topSafe: CGFloat = 62
+
+    /// Where an audited element is judged on the palette: below the top safe area plus the edge band, above the tab
+    /// bar's top less the edge band (lead, probe 47610355484; D-210: placed, no rule widened).
+    private func clearZone(_ app: XCUIApplication) -> (top: CGFloat, bottom: CGFloat) {
+        let window = app.windows.firstMatch.frame
+        let bar = AuditRules.tabBarFrame(app)
+        let floor = bar.isEmpty ? window.maxY : bar.minY
+        return (window.minY + Self.topSafe + AuditRules.bottomEdgeBand, floor - AuditRules.bottomEdgeBand)
     }
 
-    /// Down from the top edge band too (the navigation area's fade), for an element judged on its own.
-    private func clearOfTop(_ app: XCUIApplication, _ target: XCUIElement) {
-        for _ in 0..<4 {
-            guard target.exists, target.frame.minY < app.windows.firstMatch.frame.minY + 2 * AuditRules.bottomEdgeBand else { return }
-            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.4))
-            from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)))
+    /// Frames at rest: two reads 0.5 s apart identical, polled up to `timeout` (bounded), else a failure with the
+    /// frames (run 9a41a0d: every element moved 32 pt between the evidence and the audit).
+    private func waitStill(_ elements: [XCUIElement], timeout: TimeInterval = 10) {
+        var last = elements.map { $0.frame }
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            _ = XCTWaiter().wait(for: [XCTestExpectation(description: "a frame read 0.5 s on")], timeout: 0.5)
+            let now = elements.map { $0.frame }
+            if now == last { return }
+            last = now
         }
+        XCTFail("still moving after \(Int(timeout)) s: \(last)")
     }
 
-    private func waitGone(_ target: XCUIElement, timeout: TimeInterval = 5) -> Bool {
-        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: target)
-        return XCTWaiter().wait(for: [gone], timeout: timeout) == .completed
+    /// Scrolls by the exact difference (a slow drag held before release, so it doesn't fling) until `first`'s top and
+    /// `last`'s bottom lie in the clear zone, centring the span; then waits for rest and asserts it, printing the numbers.
+    private func place(_ app: XCUIApplication, _ first: XCUIElement, _ last: XCUIElement, _ name: String) {
+        for _ in 0..<5 {
+            waitStill([first, last])
+            let zone = clearZone(app)
+            let top = first.frame.minY, bottom = last.frame.maxY
+            if top >= zone.top, bottom <= zone.bottom { break }
+            let shift = (zone.top + zone.bottom) / 2 - (top + bottom) / 2  // > 0 moves the content down
+            let step = max(-300, min(300, shift))
+            let x = app.windows.firstMatch.frame.maxX - 12
+            let y0 = app.windows.firstMatch.frame.midY - step / 2
+            let origin = app.coordinate(withNormalizedOffset: .zero)
+            origin.withOffset(CGVector(dx: x, dy: y0)).press(
+                forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: x, dy: y0 + step)),
+                withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
+        waitStill([first, last])
+        let zone = clearZone(app)
+        print("EASY-SETUP [\(name)] span \(first.frame.minY)...\(last.frame.maxY) in zone \(zone.top)...\(zone.bottom), tab bar \(AuditRules.tabBarFrame(app))")
+        XCTAssertTrue(first.frame.minY >= zone.top && last.frame.maxY <= zone.bottom,
+                      "\(name): \(first.frame.minY)...\(last.frame.maxY) not in \(zone.top)...\(zone.bottom)")
     }
 
     private func reveal(_ app: XCUIApplication, _ target: XCUIElement) -> Bool {
@@ -366,24 +392,12 @@ final class EasySetupUITests: XCTestCase {
         // scroll edge bands, 'Not added.' at y 765 above the bar and 'Talk' at y 74, were sampled against the fade
         // though each measured 7.5:1 or more).
         try check("home")
-        // "Her mind is ready" on its own, clear of the tab bar and below the top edge band (run 9a41a0d: scrolled up
-        // with the card it sat at y 42, its texts sampled against the fade though measured 7.97:1 and more), then OK.
-        let notice = element(app, "mindReadyNoticeHome")
-        if reveal(app, notice) {
-            clearOfTabBar(app, notice)
-            clearOfTop(app, notice)
-            print("EASY-SETUP [\(tag)] notice at \(notice.frame)")
-            shot(app, "\(tag)-home-notice")
-            try audit(app, "\(tag)-home-notice")
-            let ok = notice.buttons["OK"].firstMatch
-            if ok.exists { ok.tap() } else { app.buttons["OK"].firstMatch.tap() }
-            XCTAssertTrue(waitGone(notice), "OK dismisses the notice")
-        }
-        // Then the card with its buttons clear of the floating tab bar, so they are judged on the palette, not skipped.
+        // Then the notice and the Setup card in one position, from the notice's top to Hide, inside the clear zone and
+        // at rest (run 9a41a0d: over-scrolled under the status bar, and still moving 32 pt when the audit began).
         let hide = app.buttons["setupCardHide"].firstMatch
         XCTAssertTrue(reveal(app, hide), "the Setup card on Home, with Hide")
-        clearOfTabBar(app, hide)
-        print("EASY-SETUP [\(tag)] Hide at \(hide.frame), tab bar at \(AuditRules.tabBarFrame(app))")
+        let notice = element(app, "mindReadyNoticeHome")
+        place(app, notice.exists ? notice : app.staticTexts["setupLine-mind"].firstMatch, hide, "\(tag)-home-setup")
         shot(app, "\(tag)-home-setup")
         try audit(app, "\(tag)-home-setup")
 
@@ -395,7 +409,7 @@ final class EasySetupUITests: XCTestCase {
         try check("settings-setup")
         let addMac = app.buttons["setupAction-mac"].firstMatch
         XCTAssertTrue(reveal(app, addMac), "Add my Mac on the Setup card")
-        clearOfTabBar(app, addMac)  // run 42fa11c: tapped under the bar, the sheet never opened
+        place(app, addMac, addMac, "\(tag)-settings-add-mac")  // run 42fa11c: tapped under the bar, no sheet
         addMac.tap()
         XCTAssertTrue(app.buttons["setupSheetDone"].waitForExistence(timeout: 10))
         try check("settings-add-mac")
