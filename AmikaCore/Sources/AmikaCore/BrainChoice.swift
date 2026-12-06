@@ -205,11 +205,33 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
         // Her hands on the iPhone (Hands.intent): a reminder, a timer, an alarm, a read of his calendar. Before mail:
         // "remind me at 5 to answer Dana's email" is a reminder.
         if Hands.intent(text) != nil { return nil }
-        let asks = has(requestWords)
-        if has(mailWords) || (asks && has(mailTalkWords)) { return .mail }
-        if has(approvalWords) || (asks && has(approvalTalkWords)) { return .approvals }
-        if has(toolWords) || (asks && has(toolTalkWords)) { return .tools }
+        // A word of ordinary talk counts only just after a request ("do I have a meeting", "check the weather"), not
+        // anywhere beside one ("do I have to go to this meeting, I feel sick about it": fable-review-app rounds 5-6).
+        let asked = afterRequests(flat)
+        func asks(_ talk: [String]) -> Bool { asked.contains { tail in talk.contains { tail.contains(" " + $0 + " ") } } }
+        if has(mailWords) || asks(mailTalkWords) { return .mail }
+        if has(approvalWords) || asks(approvalTalkWords) { return .approvals }
+        if has(toolWords) || asks(toolTalkWords) { return .tools }
         return nil
+    }
+
+    /// How many words after a request a word of ordinary talk still belongs to it ("do I have anything on my calendar").
+    static let requestReach = 4
+
+    /// For each request in `flat` (spaced, lowercased words): its own words ("what's the weather", "to my calendar")
+    /// and those that follow it, up to `requestReach`.
+    private static func afterRequests(_ flat: String) -> [String] {
+        let words = flat.split(separator: " ").map(String.init)
+        var tails: [String] = []
+        for phrase in requestWords {
+            let parts = phrase.split(separator: " ").map(String.init)
+            guard parts.count <= words.count else { continue }
+            for start in 0...(words.count - parts.count) where Array(words[start..<(start + parts.count)]) == parts {
+                let end = start + parts.count
+                tails.append(" " + words[start..<min(words.count, end + requestReach)].joined(separator: " ") + " ")
+            }
+        }
+        return tails
     }
 
     static let lookWords = ["camera", "take a photo", "take a picture", "take a look", "look at this", "look at that", "look at my",

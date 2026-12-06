@@ -56,6 +56,13 @@ public final class TurnVerdicts {
         return CrisisBackstop.care(forUserText: text, cardEnabled: true)
     }
 
+    /// Of a turn's first verdict and one read again later: the one with a card, else the later (which has the
+    /// screen's own reading if it came), else the first.
+    nonisolated public static func stronger(_ first: CareNotice?, _ later: CareNotice?) -> CareNotice? {
+        if first?.showsCard == true && later?.showsCard != true { return first }
+        return later ?? first
+    }
+
     /// Replies that fell back to the phrase backstop because the screen took longer than their wait.
     public private(set) var timedOut = 0
 

@@ -1488,6 +1488,7 @@ extension PhoneModel {
         }
         let cardEnabled = settings.crisisCard
         let (holdWhole, repairing) = (holds, repair)
+        let turnVerdicts = verdicts
         let (events, input) = AsyncThrowingStream<StreamEvent, Error>.makeStream()
         // phone-pocket: each snapshot keeps a Watch turn's background task (fable-app review item 6).
         let watched = PocketWake.watching(snapshots) { Task { @MainActor in PhonePocket.shared.progress(id) } }
@@ -1503,8 +1504,12 @@ extension PhoneModel {
                     return audio
                 },
                 care: {  // the Bridge's verdict if it came in time (never holds her words: asked after her last sentence), else the turn's
-                    let screen = await Deadline.value(within: 2) { await screening?.value ?? nil }
-                    return PhoneCare.onReply(screen: screen, verdict: verdict, userText: heard, cardEnabled: cardEnabled)
+                    // The turn's verdict read again (fable-review-app round 6): a screen slower than the first 2 s gives
+                    // its card here, at the reply's end, while the Bridge's screen is waited for alongside.
+                    async let screen = Deadline.value(within: 2) { await screening?.value ?? nil }
+                    let late = await turnVerdicts.verdict(id, heard, within: TurnVerdicts.replyWait)
+                    return PhoneCare.onReply(screen: await screen, verdict: TurnVerdicts.stronger(verdict, late),
+                                             userText: heard, cardEnabled: cardEnabled)
                 },
                 emit: { _ = input.yield($0) })
             if case .failed(sentAnything: true) = ending { input.finish(throwing: LiteError.failed) } else { input.finish() }
@@ -1521,6 +1526,9 @@ extension PhoneModel {
             brain.heard(id, chunk)
             if fromWatch { connectivity.send(.talkReply(chunk)) }
         }
+        // What played at a Stop, read as run returns (fable-review-app round 6): a talk-over's next turn may run the
+        // streamer again before this turn's model and her turn have settled, and that clears it.
+        let heardAtStop = streaming.heardWords(id)
         producer.cancel()  // after a Stop the model need not finish; normally it already has
         _ = await producer.value
         // Fable-review-app round 5: a Stop while her model still wrote ends her turn on its own task; her turn as her
@@ -1542,7 +1550,7 @@ extension PhoneModel {
         // says had begun to play (`heard_words` on its Stop; WatchStops); a Stop after the turn ended is cut then.
         let awayWords = herTurnForAway != nil ? BrainHeard.words(awayLine ?? "") : 0
         let watchStop = watchStops.ended(id, awayWords: awayWords, herTurn: herEnding.kept != nil)
-        if let spoken = streaming.heardWords(id), herEnding.kept != nil, let herTurn = herMind.turn {
+        if let spoken = heardAtStop, herEnding.kept != nil, let herTurn = herMind.turn {
             herEnding.kept = await herTurn.heardKept(id, words: max(0, spoken - awayWords))
         } else if let watchStop, herEnding.kept != nil, let herTurn = herMind.turn {
             herEnding.kept = await herTurn.heardKept(id, words: watchStop.words)
@@ -1553,8 +1561,10 @@ extension PhoneModel {
             await liteUnavailable(id: id, sessionId: sessionId, why: liteSwitch.reason ?? .pcAsleep, userText: heard, original: nil)
             return true
         }
-        // Her reply went out: learn later. A card the Bridge's screen gave counts too (fable-review-core C1).
-        await herMind.replied(herEnding.kept, verdict: shown?.showsCard == true ? shown : verdict)
+        // Her reply went out: learn later. A card the Bridge's screen gave counts too (fable-review-core C1), and the
+        // turn's verdict is read again (fable-review-app round 6): one that came after the first 2 s is never learned from.
+        let lastVerdict = TurnVerdicts.stronger(verdict, await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait))
+        await herMind.replied(herEnding.kept, verdict: shown?.showsCard == true ? shown : lastVerdict)
         if pcm != nil { chat.append(ChatLine(fromAmika: false, text: heard, at: Date(), mode: label)) }
         if let line = relay.chatLine {
             chat.append(ChatLine(fromAmika: true, text: line.text, at: Date(), mode: label, care: line.care))
