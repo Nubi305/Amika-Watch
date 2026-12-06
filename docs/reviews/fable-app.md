@@ -886,3 +886,28 @@ The 8 requests the hands left to her mind, by kind:
 All 12 plain requests were taken, the spelled-out ones included ("twenty minutes", "half past five", "a quarter to
 seven", "an hour and a half", "one hour"). Not checked: what the hands booked for each (only that they took it);
 what her mind says to the 8 it is handed (D-422: say what she cannot do, never invent).
+
+## Easy setup after Delete All, re-read (easy-setup 453d68d)
+
+Reproduced in part: `swift test --filter EasySetup` on 453d68d with my four easy-setup tests copied in: 47 tests in 5
+suites pass. The app-side changes were read, not run.
+
+- **S1** closed as read: `MindDownload.wipe` (`ModelDownloads.swift`) now bumps `wipes`, pauses, clears `failure` and
+  the consent before the keep-files guard; a run begun before the wipe ends without setting `ready` or `failure`.
+  `networkChanged` does not restart it (no consent).
+- **S2** closed as read: `PhoneSetup.deletedAll()` resets `dismissedFromHome`, `mindReadyNotice` and `sheet`, called
+  from `PhoneOnboarding.deletedAll()`.
+- **S3** closed as read: `failure = nil` in the wipe.
+- **S4** closed as read: `pushStage` takes first run as done only when `flow == nil && !restartPending` and Delete All
+  is not under way, so the Watch is told `.finishOnPhone` from the wipe's start until the first run ends again, and
+  `readySince` is not set in that gap.
+
+Two notes, neither a defect I can show:
+
+- A download that completes in the instant of the wipe leaves a whole file with `ready` false until the next launch
+  (`refreshReady`) or the next Download tap; nothing is requested meanwhile.
+- New on this head: Home's short Setup card at accessibility sizes, with "Show all" presenting `SetupScreen` as the
+  `.all` sheet. A row's action inside that sheet sets `setup.sheet` to another case while `.all` is showing; whether
+  the sheet swaps cleanly was not checked (needs a device or the UI test).
+
+**Verdict: holds.** Not checked: the UI tests, anything on a device, text at the largest size.
