@@ -12,6 +12,8 @@ public struct HandsAsked: Sendable, Equatable {
     public enum Kind: String, Sendable, Equatable { case timer, alarm, reminder, cancelTimer, cancelAlarm, cancelReminder }
     public let kind: Kind
     public let at: Date
+    /// For "Which one should I cancel?": the ids of the bookings she listed (round 18-a). Ids, never his words.
+    public var among: [String] = []
     /// How long the slot waits for his answer.
     public static let lasts: TimeInterval = 120
 }
@@ -26,36 +28,55 @@ public struct HandsSlot: Sendable, Equatable {
 
     /// The hands' reading of this turn, and the slot for the next one. Every turn passes here: what is not the answer
     /// the slot waits for empties it. `text`: what to give Hands.reply (for an answer, the order it completes).
-    public mutating func turn(_ said: String, now: Date) -> (intent: HandsIntent, text: String)? {
+    /// `among`: for his answer to "Which one should I cancel?", the ids she listed; Hands.reply must get it, so the
+    /// answer reaches only those (round 18-a). nil for any other turn.
+    public mutating func turn(_ said: String, now: Date) -> (intent: HandsIntent, text: String, among: [String]?)? {
         let waiting = asked.flatMap { now.timeIntervalSince($0.at) <= HandsAsked.lasts && now >= $0.at && begun <= 1 ? $0 : nil }
         asked = nil
         begun = 0
         if let waiting, let order = Self.answer(said, to: waiting.kind) {
             switch waiting.kind {
-            case .cancelTimer: return (.cancelTimer, order)
-            case .cancelAlarm: return (.cancelAlarm, order)
-            case .cancelReminder: return (.cancelReminders, order)
-            case .timer, .alarm, .reminder: if let intent = Hands.intent(order) { return (intent, order) }
+            case .cancelTimer: return (.cancelTimer, order, waiting.among)
+            case .cancelAlarm: return (.cancelAlarm, order, waiting.among)
+            case .cancelReminder: return (.cancelReminders, order, waiting.among)
+            case .timer, .alarm, .reminder: if let intent = Hands.intent(order) { return (intent, order, nil) }
             }
         }
-        if let intent = Hands.intent(said) { return (intent, said) }
+        if let intent = Hands.intent(said) {
+            // A cancel of the same kind on the answer turn ("cancel all my alarms") is still his answer: it reaches
+            // only what she listed (round 18-a).
+            if let waiting, Self.cancels(waiting.kind) == intent { return (intent, said, waiting.among) }
+            return (intent, said, nil)
+        }
         guard let kind = Self.bareOrder(said) else { return nil }
         asked = HandsAsked(kind: kind, at: now)
         switch kind {
-        case .timer: return (.timer, said)
-        case .alarm: return (.alarm, said)
-        case .reminder: return (.reminder, said)
+        case .timer: return (.timer, said, nil)
+        case .alarm: return (.alarm, said, nil)
+        case .reminder: return (.reminder, said, nil)
         case .cancelTimer, .cancelAlarm, .cancelReminder: return nil
+        }
+    }
+
+    static func cancels(_ kind: HandsAsked.Kind) -> HandsIntent? {
+        switch kind {
+        case .cancelTimer: return .cancelTimer
+        case .cancelAlarm: return .cancelAlarm
+        case .cancelReminder: return .cancelReminders
+        case .timer, .alarm, .reminder: return nil
         }
     }
 
     /// She asked "Which one should I cancel?" (HandsReply.asksWhich): his next turn may name it ("the Tuesday one",
     /// "both", "the gym one"); "never mind" or anything else empties the slot and cancels nothing.
-    public mutating func askedWhich(_ kind: HandsBooking.Kind, now: Date) {
+    /// `among`: the ids of the bookings she listed (HandsReply.listed); his answer reaches only those. With none
+    /// listed, nothing waits.
+    public mutating func askedWhich(_ kind: HandsBooking.Kind, among: [String], now: Date) {
+        guard !among.isEmpty else { return }
         switch kind {
-        case .timer: asked = HandsAsked(kind: .cancelTimer, at: now)
-        case .alarm: asked = HandsAsked(kind: .cancelAlarm, at: now)
-        case .reminder: asked = HandsAsked(kind: .cancelReminder, at: now)
+        case .timer: asked = HandsAsked(kind: .cancelTimer, at: now, among: among)
+        case .alarm: asked = HandsAsked(kind: .cancelAlarm, at: now, among: among)
+        case .reminder: asked = HandsAsked(kind: .cancelReminder, at: now, among: among)
         }
         begun = 0
     }

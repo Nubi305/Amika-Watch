@@ -127,16 +127,16 @@ struct HandsRound6Tests {
             slot.began()
             let first = slot.turn("turn off my alarm", now: tue.now)
             guard let first, let asked = reply(first.text, intent: first.intent, ledger: l), let kind = asked.asksWhich else { return nil }
-            slot.askedWhich(kind, now: tue.now)
+            slot.askedWhich(kind, among: asked.listed, now: tue.now)
             slot.began()
             guard let next = slot.turn(answer, now: tue.now.addingTimeInterval(8)) else { return nil }
-            return reply(next.text, intent: next.intent, ledger: l)
+            return Hands.reply(to: next.text, intent: next.intent, clock: tue, ledger: l, id: "r6", among: next.among)
         }
         #expect(reply("turn off my alarm", ledger: l)?.asksWhich == .alarm)
         #expect(cancelled(ask(then: "The Thursday one.")) == ["thu"])
         #expect(cancelled(ask(then: "the run one")) == ["run"])
         #expect(cancelled(ask(then: "um, the one at 6")) == ["run"])
-        #expect(Set(cancelled(ask(then: "both"))) == ["thu", "fri", "run"])
+        #expect(cancelled(ask(then: "both")).isEmpty)  // three listed: "both" is not all of them (round 18-a)
         #expect(Set(cancelled(ask(then: "all of them please"))) == ["thu", "fri", "run"])
         #expect(ask(then: "the Friday one")?.text.hasSuffix("Which one should I cancel?") == true)  // two on Friday
         for answer in ["never mind", "neither", "actually leave them", "the Monday one", "how was your day"] {
@@ -144,7 +144,7 @@ struct HandsRound6Tests {
         }
         // The slot waits one turn only.
         var slot = HandsSlot()
-        slot.askedWhich(.alarm, now: tue.now)
+        slot.askedWhich(.alarm, among: ["thu"], now: tue.now)
         slot.began()
         slot.began()
         #expect(slot.turn("the Thursday one", now: tue.now.addingTimeInterval(20)) == nil)
@@ -152,7 +152,8 @@ struct HandsRound6Tests {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
         let hands = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Services/PhoneHands.swift"), encoding: .utf8)
-        #expect(hands.contains("if let kind = reply.asksWhich { slot.askedWhich(kind, now: Date()) }"))
+        #expect(hands.contains("if let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: Date()) }"))
+        #expect(hands.contains("id: id, among: among)"))
     }
 
     /// A repeating alarm: she says she can't, and books nothing.

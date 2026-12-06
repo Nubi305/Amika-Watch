@@ -188,10 +188,29 @@ public enum HandsTimer {
     /// Cancel: all of them when he says so (or names them in the plural); else the ones he names by time, day, name or
     /// part of the day (round 6) — those or none, never another because it is the only one; else the only one; else the
     /// one whose words he names ("cancel the reminder to call mom"); else she lists them and asks which.
-    static func cancel(_ said: String, kind: HandsBooking.Kind, pending: [HandsBooking], clock: HandsClock) -> HandsReply {
-        guard !pending.isEmpty else { return HandsReply(text: none(kind)) }
+    /// `answering`: his answer to "Which one should I cancel?"; `pending` is then only what she listed, in her order
+    /// (Hands.reply's `among`), and nothing outside it is ever cancelled (round 18-a).
+    static func cancel(_ said: String, kind: HandsBooking.Kind, pending: [HandsBooking], clock: HandsClock,
+                       answering: Bool = false) -> HandsReply {
+        guard !pending.isEmpty else {
+            return HandsReply(text: answering ? "Those are gone already, so I cancelled nothing." : none(kind))
+        }
         let text = HandsNames.spelledBeforeNoun(said.replacingOccurrences(of: "\u{2019}", with: "'"))
         if asksAbout(text) && !Hands.cancel.matches(text) { return HandsReply(text: list(pending, clock: clock)) }
+        if answering {
+            // "both" is two: with another number listed she asks again and cancels nothing.
+            if HandsPattern(#"\bboth\b"#).matches(text) && pending.count != 2 {
+                return askWhich(pending, kind: kind, clock: clock, lead: "I listed \(pending.count), not two")
+            }
+            // "the first one", "the second one", "the last one": in the order she said them.
+            if let m = HandsPattern(#"\b(first|second|third|fourth|fifth|last)\b"#).search(text), let word = m.group(1)?.lowercased() {
+                let index = word == "last" ? pending.count - 1 : ["first", "second", "third", "fourth", "fifth"].firstIndex(of: word) ?? -1
+                guard pending.indices.contains(index) else {
+                    return askWhich(pending, kind: kind, clock: clock, lead: "I listed only \(pending.count)")
+                }
+                return cancelled([pending[index]], kind: kind, clock: clock)
+            }
+        }
         let plural = HandsPattern(#"\b\#(kind.rawValue)s\b"#).matches(text)
         if all.matches(text) || plural { return cancelled(pending, kind: kind, clock: clock) }
         var chosen = pending
@@ -242,14 +261,21 @@ public enum HandsTimer {
                 return HandsReply(text: "You have no \(([thing] + when).joined(separator: " ")). " + listed)
             }
             if chosen.count == 1 { return cancelled(chosen, kind: kind, clock: clock) }
-            return HandsReply(text: "You have \(chosen.count) \(noun(kind, chosen.count)) like that: \(joined(chosen.map { item($0, clock: clock) })). Which one should I cancel?",
-                              asksWhich: kind)
+            return askWhich(chosen, kind: kind, clock: clock, lead: "You have \(chosen.count) \(noun(kind, chosen.count)) like that")
         }
         if pending.count == 1 { return cancelled(pending, kind: kind, clock: clock) }
         let asked = HandsReminder.askedFor(text).lowercased()
         let matches = asked == HandsReminder.defaultText ? [] : pending.filter { $0.text.lowercased().contains(asked) || asked.contains($0.text.lowercased()) }
         if matches.count == 1 { return cancelled(matches, kind: kind, clock: clock) }
-        return HandsReply(text: listed + " Which one should I cancel?", asksWhich: kind)
+        return askWhich(pending, kind: kind, clock: clock, lead: "You have \(pending.count) \(noun(kind, pending.count))")
+    }
+
+    /// "<lead>: <the ones she lists>. Which one should I cancel?", with the ids of exactly the ones she said (her list
+    /// names at most `listed`): his answer can reach only those.
+    static func askWhich(_ among: [HandsBooking], kind: HandsBooking.Kind, clock: HandsClock, lead: String) -> HandsReply {
+        let shown = Array(among.prefix(listed))
+        return HandsReply(text: "\(lead): \(joined(among.map { item($0, clock: clock) })). Which one should I cancel?",
+                          asksWhich: kind, listed: shown.map(\.id))
     }
 
     static func cancelled(_ chosen: [HandsBooking], kind: HandsBooking.Kind, clock: HandsClock) -> HandsReply {
@@ -262,7 +288,8 @@ public enum HandsTimer {
             case .alarm: line = "Okay. I cancelled your \(chosen[0].name.map { "\($0) " } ?? "")alarm \(spokenWhen(at, clock: clock))."
             }
         } else {
-            line = "Okay. I cancelled all \(chosen.count) of your \(noun(kind, chosen.count))."
+            // Each named: by its name, day and time (round 18-a).
+            line = "Okay. I cancelled \(chosen.count) \(noun(kind, chosen.count)): \(joined(chosen.map { item($0, clock: clock) }))."
         }
         return HandsReply(text: line, actions: [.cancel(chosen)])
     }
