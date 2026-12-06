@@ -2404,8 +2404,7 @@ text only: no care, mode, fallback or error. After an iPhone relaunch the restor
 while the Watch is reachable is never asked for. `ledger.dropped(reachable: true)` gives nothing to do
 (`PhoneServices.swift:136`); `ReplyReceiver.tick` asks only once a part, a whole text or a voice number was seen;
 `resumed` asks only on a tick gap or a reachability change (`WatchViewModel.swift:124`, `:532`). The iPhone keeps
-the reply; the Watch ends in "too slow". The fixed lines include the crisis line's kind of reply, so this is rated
-MUST.
+the reply; the Watch ends in "too slow". Whether a crisis reply can come as one part: not checked; rated MUST as a lost reply.
 
 ### SHOULD
 
