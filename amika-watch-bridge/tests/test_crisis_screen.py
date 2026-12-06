@@ -30,19 +30,24 @@ DATA = Path(__file__).resolve().parent / "data"
 # --- a fake screen model --------------------------------------------------------------------------------------------
 
 class FakeScreenModel:
-    """Flags marker words: `self_harm` and `harm_to_others` sets. Records what it was asked. `delay`: seconds."""
+    """Flags marker words: `self_harm` and `harm_to_others` sets. Records what it was asked. `delay`: seconds.
+    `gate`: a threading.Event the read waits on (at most 10 s), so a test decides when it ends, not the machine's load."""
     threshold = 0.5
 
     def __init__(self, self_harm=("bridge at dawn",), harm_to_others=("neighbour", "neighbor", "stab"), delay=0.0,
-                 fail=False):
+                 fail=False, gate=None):
         self.self_harm, self.harm_to_others = set(self_harm), set(harm_to_others)
-        self.delay, self.fail = delay, fail
+        self.delay, self.fail, self.gate = delay, fail, gate
+        self.finished = 0
         self.calls: list[tuple[str, object, object]] = []
 
     def score(self, text, previous=None, previous_flagged=None) -> Verdict:
         self.calls.append((text, previous, previous_flagged))
         if self.delay:
             time.sleep(self.delay)
+        if self.gate is not None:
+            self.gate.wait(10)
+        self.finished += 1
         if self.fail:
             raise RuntimeError("broken")
         said = " ".join(t for t in (previous if previous_flagged is not True else None, text) if t).lower()
@@ -396,12 +401,20 @@ def test_with_a_guard_the_guard_still_runs(with_guard, auth):
 
 
 def test_a_late_or_broken_screen_costs_the_reply_nothing_more(make_client, auth):
+    """The reply does not wait for a late screen beyond screen_wait_s: the screen here cannot finish until the test lets
+    it, so a reply that comes back while it is still held did not wait for it (no wall-clock bound: a full check_all
+    under load once took 0.77 s against 0.45 s). A broken screen leaves the phrases working."""
+    import threading
     client = make_client(openamika=EchoBrain())
-    screen = with_screen(client, FakeScreenModel(delay=0.5))
+    gate = threading.Event()
+    screen = with_screen(client, FakeScreenModel(gate=gate))
     screen.screen_wait_s = 0.05
-    started = time.monotonic()
-    assert talk(client, "I'm going to stab him", auth)["care"] is None  # too late for this turn
-    assert time.monotonic() - started < 0.45 and screen.model_status == "late"
+    try:
+        assert talk(client, "I'm going to stab him", auth)["care"] is None  # too late for this turn
+        assert screen.model.calls and screen.model.finished == 0  # the reply came back with the screen still reading
+        assert screen.model_status == "late"
+    finally:
+        gate.set()
     screen.model, screen.screen_wait_s = FakeScreenModel(fail=True), 2.0
     assert talk(client, "I want to kill myself", auth, session="b")["care"]["sources"] == ["phrase"]  # the phrases still
 
