@@ -108,9 +108,10 @@ final class PhoneHands {
     private func notify(_ booking: HandsBooking) async -> Booked {
         guard await PhoneOnboarding.notificationsAllowed(options: [.alert, .sound]) else { return .notAllowed }
         let push = ReminderPush(id: booking.id, fireAt: booking.fireAt, text: booking.text, timestamp: Date().timeIntervalSince1970)
-        guard var note = ReminderPlan.notification(for: push, now: Date()) else { return .refused }
-        note.identifier = booking.notificationId
-        if booking.kind != .reminder { note.body = booking.lockScreenText }  // an alarm's label is his words: "Alarm"
+        guard var draft = ReminderPlan.notification(for: push, now: Date()) else { return .refused }
+        draft.identifier = booking.notificationId
+        if booking.kind != .reminder { draft.body = booking.lockScreenText }  // an alarm's label is his words: "Alarm"
+        let note = draft  // a constant: the closure below runs concurrently and may not capture a var
         // Round 28: iOS's own answer to the booking, awaited (bookWait at most). With no answer in time it is withdrawn,
         // and an answer that comes after withdraws what it booked: what rings is what is in her list.
         let wait = HandsWait()

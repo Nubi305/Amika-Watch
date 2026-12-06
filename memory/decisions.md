@@ -3130,3 +3130,9 @@ Rejected for now: moving them into the iPhone-only `AmikaSeal` target before the
 Why: The lead's call: the Watch's 0.1 MB is not worth a module move before the review.
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-441 An unset crisis country is the iPhone's region when it is in the table, else the international list; never the United St
+CrisisCountry.resolve with setting "": the device region if the table has it, else INTL. A country the person chose always wins. The card and Settings name the country and say it came from the region. The region is read on the device, never logged, never sent. The Mac path is not changed: if a contract fixture pins "" to US there, easy-setup reports and stops. Built by easy-setup; docs/CRISIS.md and the comment at CrisisCountry.defaultCode are rewritten with it. Tests use made-up regions.
+Why: Lead's decision 2026-12-06 after easy-setup asked; told to the person as theirs to overrule. For a stranger, numbers tha
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
