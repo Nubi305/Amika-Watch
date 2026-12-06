@@ -60,6 +60,13 @@ final class KeepMemoryUITests: XCTestCase {
         if !opened { describe(app, "export sheet") }
         XCTAssertTrue(opened, "the export sheet did not open")
         let confirm = app.buttons["keepMemoryExportConfirm"].firstMatch
+        // Export is the form's last row since d4c61bc1: below the fold at the largest size (Compile 47675538860's shot),
+        // where the lazy form has not made it yet.
+        var swipes = 0
+        while !(confirm.exists && confirm.isHittable) && swipes < 6 {
+            app.swipeUp()
+            swipes += 1
+        }
         if !confirm.waitForExistence(timeout: 5) { describe(app, "export sheet's Export") }
         XCTAssertTrue(confirm.exists, "no Export button on the export sheet")
         XCTAssertFalse(confirm.isEnabled, "Export is off before a passphrase")
