@@ -1519,3 +1519,9 @@ Stumps: 0. Every piece that is not hers whole is a whole line of the rule's; no 
 
 Not checked: the rule inside a full brain turn (only the rule's own entry points were driven); crisis turns by run;
 AmikaPhone wiring (does not build on Linux); tones beyond whole-reply equality across ports.
+
+Round 2e, added after the lead's rulings: "crisis turn untouched" by run, Swift (`FableRound2eCrisisTests.swift`,
+BrainSession.turn with a replayed model, c3bba452): 16 of 16 flagged turns (4 claim shapes x 4 messages) count no deed
+care and say the same words as with deed care switched off; the same 16 unflagged fire deed care 15 times. HOLDS.
+Python's brain.py turn: still by reading only. The lead accepted bar 2 (the rule's design, bounded by bar 4); bar 5
+blocks the merge until 2f-min.
