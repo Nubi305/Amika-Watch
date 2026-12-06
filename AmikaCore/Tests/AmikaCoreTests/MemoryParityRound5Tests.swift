@@ -42,4 +42,22 @@ struct MemoryParityRound5Tests {
         #expect(a != b && a == MemoryRules.ScalarKey("Caf\u{E9}"))
         #expect(Set([a, b, MemoryRules.ScalarKey("Caf\u{E9}")]).count == 2)
     }
+
+    /// The fast key (one memcmp over contiguous UTF-8) is the byte-for-byte key it was: equal and hashed alike exactly
+    /// when the UTF-8 is, for the empty text, a different length, one byte apart, and a bridged text whose UTF-8 is not
+    /// contiguous (the fallback).
+    @Test func theFastScalarKeyIsEqualExactlyWhenTheBytesAre() {
+        let texts = ["", "a", "ab", "ba", "Caf\u{E9}", "Cafe\u{301}", "\u{1F600}x", "interview at the cannery on Friday",
+                     "interview at the cannery on Fridax", String(repeating: "\u{3A3}", count: 300)]
+        for x in texts {
+            for y in texts {
+                let same = Array(x.utf8) == Array(y.utf8)
+                #expect((MemoryRules.ScalarKey(x) == MemoryRules.ScalarKey(y)) == same, "\(x) / \(y)")
+                if same { #expect(MemoryRules.ScalarKey(x).hashValue == MemoryRules.ScalarKey(y).hashValue) }
+            }
+            let bridged = NSString(string: x).appending("") as String  // a Foundation text, maybe not native UTF-8
+            #expect(MemoryRules.ScalarKey(bridged) == MemoryRules.ScalarKey(x))
+            #expect(MemoryRules.ScalarKey(bridged).hashValue == MemoryRules.ScalarKey(x).hashValue)
+        }
+    }
 }

@@ -428,3 +428,105 @@ def test_a_far_day_in_an_old_turn_does_not_stop_the_backfill(tmp_path):
     store = MemoryStore(path)  # opening it runs the backfill
     assert any("climbing" in f.text for f in store.facts())
     store.close()
+
+
+def _everything(store: MemoryStore) -> list[str]:
+    return ([f"fact: {f.text}" for f in store.facts()] + [f"thread: {t.text}" for t in store.threads()]
+            + [f"history: {h.text}" for h in store.history()])
+
+
+@pytest.mark.parametrize("change", ["Actually the interview at the cannery is on Monday now.",
+                                    "I'm not going to the interview at the cannery anymore."])
+def test_forget_that_after_a_move_or_a_cancel_leaves_nothing_of_it(life, change):
+    """Reviewer finding 11-2 (privacy): "Forget that" after he moved or called off an event deleted one key; his
+    correcting words stayed in her prompt and the event's first words in fact_history. Now none of it stays."""
+    tell(life, "2026-10-19", "I have an interview at the cannery on Friday.")
+    tell(life, "2026-10-20", change)
+    assert any("cannery" in line for line in _everything(life))
+    tell(life, "2026-10-21", "Forget that.")
+    assert not [line for line in _everything(life) if "cannery" in line]
+
+
+def test_forget_that_keeps_other_corrections_and_facts(life):
+    """Only his words about the thing he asked her to forget go: another correction, and a fact sharing one word, stay."""
+    tell(life, "2026-10-19", "Football is on Tuesday this week.", "I have an interview at the cannery on Friday.",
+         "My cousin works at the cannery.")
+    tell(life, "2026-10-20", "Actually football is on Thursday now.", "Actually the interview at the cannery is on Monday now.")
+    tell(life, "2026-10-21", "Forget that.")
+    left = _everything(life)
+    assert not [line for line in left if "interview" in line]
+    assert any("football is on Thursday" in line for line in left), left
+    assert any("cousin" in line for line in left), left
+
+
+def test_forget_that_takes_only_the_moving_sentence_from_a_message_that_said_more(life):
+    """The sentence that moved it goes; the rest of the same message stays, with no day it no longer says."""
+    tell(life, "2026-10-19", "I have an interview at the cannery on Friday.")
+    tell(life, "2026-10-20", "Actually the interview at the cannery is on Monday now. My sister had a baby girl named Ivy.")
+    tell(life, "2026-10-21", "Forget that.")
+    left = _everything(life)
+    assert not [line for line in left if "cannery" in line], left
+    ivy = [f for f in life.facts() if "Ivy" in f.text and f.kind == "said"]
+    assert ivy and ivy[0].event_on is None and "Monday" not in ivy[0].text, ivy
+
+
+NEW_JOB = "I'm starting at Halden next Monday. My first day is going to be scary."
+OLD_JOB = "I work at Harbor Books. My boss there is Priya."
+
+
+def _words(store: MemoryStore, *words: str) -> list[str]:
+    return [line for line in _everything(store) if any(w in line for w in words)]
+
+
+def test_forget_that_after_a_new_job_brings_the_old_job_and_boss_back(life):
+    tell(life, "2026-10-19", OLD_JOB)
+    before = {f.key: f.text for f in life.facts() if f.key in ("work", "person:priya")}
+    tell(life, "2026-10-20", NEW_JOB)
+    assert any("Halden" in f.text for f in life.facts() if f.key == "work")
+    tell(life, "2026-10-20", "Forget that.")
+    after = {f.key: f.text for f in life.facts() if f.key in ("work", "person:priya")}
+    assert after == before  # "I work at Harbor Books", and "Priya is his boss." again
+    assert not _words(life, "Halden", "first day")
+    assert not [h for h in life.history() if h.key in ("work", "person:priya")]
+
+
+def test_forget_that_after_a_move_brings_the_old_home_back(life):
+    tell(life, "2026-10-19", "I live in Leeds.")
+    home = [f.text for f in life.facts() if f.key == "home"]
+    tell(life, "2026-10-20", "I've moved to Porto, the movers come back on Friday. The flat is tiny.")
+    assert any("Porto" in f.text for f in life.facts() if f.key == "home")
+    tell(life, "2026-10-20", "Forget that.")
+    assert [f.text for f in life.facts() if f.key == "home"] == home and home
+    assert not _words(life, "Porto", "movers")
+
+
+def test_forget_that_with_no_job_before_restores_nothing(life):
+    tell(life, "2026-10-20", NEW_JOB)
+    tell(life, "2026-10-20", "Forget that.")
+    assert not [f for f in life.facts() if f.key == "work"] and not _words(life, "Halden")
+
+
+def test_forget_that_keeps_a_newer_job_and_only_drops_the_forgotten_one(life):
+    tell(life, "2026-10-19", OLD_JOB)
+    tell(life, "2026-10-20", NEW_JOB)
+    tell(life, "2026-10-21", "I'm starting at Marlow Foods on Friday.")
+    tell(life, "2026-10-21", "Forget that.")
+    assert [f.text for f in life.facts() if f.key == "work"] == ["He works at Marlow Foods now (a new job)."]
+    assert not _words(life, "Halden")
+    assert any("Harbor Books" in h.text for h in life.history())  # replaced before; the newer job replaced Halden, not it
+
+
+def test_forget_that_twice_does_nothing_the_second_time(life):
+    tell(life, "2026-10-19", OLD_JOB)
+    tell(life, "2026-10-20", NEW_JOB)
+    tell(life, "2026-10-20", "Forget that.")
+    once = _everything(life)
+    tell(life, "2026-10-20", "Forget that.")
+    assert _everything(life) == once
+
+
+def test_forget_that_keeps_a_move_said_beside_the_forgotten_thread(life):
+    """'I moved to Leeds.' opens no thread itself: forgetting 'my mum's been ill' said with it keeps his new home."""
+    tell(life, "2026-10-20", "I moved to Leeds. My mum's been ill.")
+    tell(life, "2026-10-20", "Forget that.")
+    assert any("Leeds" in f.text for f in life.facts() if f.key == "home")

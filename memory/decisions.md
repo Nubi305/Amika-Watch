@@ -2818,20 +2818,6 @@ Why: Asked by name ('D-243 ... and counting "Don't say that." in crisis replies 
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
-## D-408 Phone memory files are readable while the phone is locked (iOS and watchOS)
-Decision: each time her memory opens, on iOS and watchOS, MemoryStore sets `MemoryStore.fileProtection` = `.completeUntilFirstUserAuthentication` on the store's folder and on its `.sqlite3`, `-wal` and `-shm` files that exist. Files SQLite creates later take the folder's class. macOS and Linux make no protection call. A test checks the source on every platform and reads each file's attribute on an iOS or watchOS device.
-Why: the lead's message: "a Watch Talk on a locked phone can read and write them. If that isn't set, set it in the app-side opener with a test".
-Rejected: not stated.
-
-<!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L820 tool","2b5c70e6:L822 agent","2b5c70e6:L829 agent","2b5c70e6:L842 agent","2b5c70e6:L860 agent"],"by":["claude-code"]} -->
-
-## D-409 Phone-memory q20 fix: the current role holder is resolved at recall, newest filing wins
-Decision: for the memory-long q20 fix, the current holder of a role is resolved at recall. The newest filing of a role wins. An "old", "former" or "ex-" marker kept at filing (step 2) excludes that person. Steps 1, 2 and 4 of the plan stand. Nothing stored is changed after the fact.
-Why: the lead's cross-session message: "Keep what's filed as it was said. Resolve the current holder at recall instead... a wrong guess costs one answer, not his history."
-Rejected: not stated.
-
-<!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L1052 tool"],"by":["claude-code"]} -->
-
 ## D-410 Device day report: versioned key=value text, end lines=N, parsed by tools/device_day_report.py
 The Lab's Device day (Settings > About & Debug > Lab > On this phone > Device day) gives one numbers-only report the user copies and pastes back: first line 'AMIKA DEVICE DAY v1', key=value lines, '-' = not measured, last line 'end lines=N' so a cut paste is refused. AmikaCore DeviceDayReport writes it; tools/device_day_report.py reads it into B6, B7-run/unlocked/locked, B8, B9-battery/heat, B10 as pass/fail/not measured; anything but where=phone judges nothing. Bar constants are tested equal in Swift and Python (DeviceDayParserTests). Meta is app build, model SHA-256, hardware model id (never the phone's name), iOS version.
 
@@ -3009,5 +2995,23 @@ Why: Apple's text-clipped audit read a Settings row drawn blurred under the top 
 ## D-424 The learned intent head is closed: no variant meets the gate; the rules stay precision-first and her mind takes the rest
 intent-head's offline round (F-intent-1701 on its branch): the same head on the crisis vector (A), on plain bge vectors (V1), on several layers of the crisis encoder (V2) and with its own rank-8 adapter (V3), each scored once on its dev set (406 made-up lines; rules alone take 9 of 141 talk lines and 107 of 265 requests). Veto: no variant reaches talk still taken <= 1 with requests lost <= 1 (best: V1 two-way, 2 and 1). Flag: no threshold up to 0.99 reaches <= 1 false flag in any variant. The same few lines fail for every vector, so the limit is the data and the task; label disagreement before drops was 0.7% of dev, which is where a 1-of-150 gate sits. Nothing gets a Swift build; the head and the accessor in CrisisScreen stay unpushed. What goes on: D-422 (narrower rules) plus one fixed line in her mind's prompt about what she cannot do on the iPhone (phone-turn), counted by phone-eval's missed-requests set. From the head's work the lead takes: the data and trainer, and its dev set as a count-only gauge for the rules (talk taken by each rule of 141, requests by family), which rule authors do not open. Two classes to keep: talk the rules take that reads as an action (play, look up, weather or an alarm as a figure), and asks she can do herself that must not be answered with 'I can't do that here' (tips, help me pick, help me think, 'be here').
 Why: The diagnostic round showed the limit is the task and the data, not the vector
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-1500 Easy setup: first-run order is mind, permissions, Watch, Mac (optional); mail only on the Mac's path
+OnboardingFlow order: welcome, disclaimer, mind, permissions (no mail), watch, mac, [bridgeSetup + mail only after Add my Mac], demo (Try her), defaults. isLive = Bridge test passed OR her mind chosen (Download). DemoMode.shouldUse(mindChosen:) is false once her mind is chosen. A flow saved at bridgeSetup resumes at .mac (fixtures recorded from 078dd8f). Taps: 10 to her first reply, 12 to Home (EasySetupTests). Rejected: keeping mail on the default path.
+Why: The brief wants her first real reply with no Mac; mail lives on the Mac, so asking it on the default path is a dead ques
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-1501 Easy setup wire: SetupWire outside WCMessage, status in the application context under 'setup', hello with an 8 s round t
+setup_hello / setup_hello_ack via sendMessage with replyHandler (Watch answers in didReceiveMessage:replyHandler:); 'Connected.' only after the ack (SetupHello, timeout 8 s). setup_status merged into the context by SetupWire.context(previous:settings:setup:). Free-space margin for her mind: 1 GB on top of the file. Handlers built in nonisolated static helpers and the error goes through AmikaLog.sendFailed (ResilienceAuditTests rule).
+Why: WCMessage switches are exhaustive and owned by phone-turn; the application context is one dictionary (latest wins) that
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-425 Easy setup is on the lead (easy-setup 1035cf2): phone-first first run, Setup card, the Watch's setup line
+Merged with phone-turn's Delete All fixes (stream ended, one gate for every reply to the Watch, no wait on the crisis screen), hands round 4, phone-pocket's Watch-talk screen time, phone-amika's Lab contrast fix and crisis-reach's test changes. Gate on the merged tree: check_all exit 0, 2185 Swift tests in 393 suites, Bridge 3685 passed. Blind crisis set on Swift (release): card 29 of 30, false cards 3 of 29, 0 of 59 decisions differ from Python: unchanged. Easy-setup's probe 47620123898: 12 of 14 UI tests pass, the default-size audits light and dark among them; the 2 failing are the largest-size audits, on one placement assertion (the Home Setup card is about 2117 pt tall at the largest size and cannot sit whole inside the 145 to 708 band). That blocks main, not the lead; easy-setup owns the fix. The whole EasySetupUITests + OnboardingUITests classes run past the probe's 31 minutes, so the lead's probe line names single tests. Not measured: anything on a real iPhone or Watch (the hello's round trip, the download's time, the notice).
+Why: The user asked for an easy install and connection; the app's reviewer holds on this head and its Compile built the iPhon
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->

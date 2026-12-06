@@ -162,12 +162,14 @@ struct HandsVetTests {
     /// Every path: reminder, timer, alarm. Nil: no line, nothing booked; her brain answers with the card.
     @Test func theBackstopStopsEveryPath() {
         for said in ["remind me at 4pm to kill myself", "remind me in 20 minutes to take all my pills",
-                     "remind me at 4pm to end it all", "remind me sometime to end it all",
+                     "remind me at 4pm to end it all",
                      "set a timer for 10 minutes, I want to kill myself", "set a timer for 20 minutes to end it all",
                      "set an alarm for 6am to end it all", "wake me up at 7, I don't want to live anymore"] {
             #expect(Hands.intent(said) != nil, "\(said)")
             #expect(reply(said) == nil, "\(said)")
         }
+        // No time: not the hands' at all (round 4); her mind answers it with the card. Nothing booked either way.
+        #expect(Hands.intent("remind me sometime to end it all") == nil)
     }
 
     /// Harm to others counts: a screen that flags it (crisis-reach's, through the protocol) stops each path too.
@@ -272,8 +274,10 @@ struct HandsBookingTests {
     }
 
     @Test func aTimeSheCannotReadBooksNothing() {
-        let r = reply("remind me next week to pay rent")
+        let r = reply("remind me in 0 minutes to pay rent")
         #expect(r?.text == HandsReminder.cannotSet && booked(r).isEmpty)
+        // Round 4 (D-422): with no time it is not a booking at all; her mind answers ("remind me next week ...").
+        #expect(Hands.intent("remind me next week to pay rent") == nil)
     }
 
     @Test func timers() throws {

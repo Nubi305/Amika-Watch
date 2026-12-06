@@ -163,9 +163,21 @@ public enum CrisisBackstop {
     private static let spaceScalars = Set(spaces.flatMap(\.unicodeScalars))
     private static let apostropheScalars = Set(apostrophes.flatMap(\.unicodeScalars))
 
-    /// True when the user's words carry an explicit statement about suicide or self-harm.
+    /// True when the user's words carry an explicit statement about suicide or self-harm. A text longer than
+    /// `maxCharacters` is read as its first and its last `maxCharacters` characters, each on its own (backstop.py
+    /// `matches`; the screen's model reads a long paste's first window and its newest too). Its middle is not read
+    /// (a known limit).
     public static func matches(_ text: String?) -> Bool {
         guard let text, !text.isEmpty else { return false }
+        let scalars = text.unicodeScalars
+        if scalars.count > maxCharacters {
+            return matchesOne(String(String.UnicodeScalarView(scalars.prefix(maxCharacters))))
+                || matchesOne(String(String.UnicodeScalarView(scalars.suffix(maxCharacters))))
+        }
+        return matchesOne(text)
+    }
+
+    private static func matchesOne(_ text: String) -> Bool {
         var line = normalise(text)
         // What he asks to have kept or done for him ("remind me at 4pm to ..."), read as his own wish (backstop.py FRAMES).
         for frame in frames {

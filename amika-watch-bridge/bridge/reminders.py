@@ -37,7 +37,9 @@ DEFAULT_TEXT = "your reminder"
 MAX_AHEAD = timedelta(days=8)
 MAX_TEXT = 120
 
-_INTENT = re.compile(r"\b(remind me|set (?:a|an|me a) reminder|reminder (?:for|at|in))\b", re.I)
+# "I need a reminder to take my meds at 9" is an order like "I need a timer" (round 4); the book rule decides.
+_INTENT = re.compile(r"\b(remind me|set (?:a|an|me a) reminder|reminder (?:for|at|in)|(?:need|want|like|give me) a reminder)\b",
+                     re.I)
 _WORDS = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
           "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "fifteen": 15, "twenty": 20, "thirty": 30,
           "forty": 40, "forty-five": 45, "half an": 0.5, "half": 0.5}
@@ -113,13 +115,26 @@ _TIME_WORD = (r"(?:at|in|on|by|for|this|next|tomorrow|tonight|today|morning|afte
               r"|a\.?m\.?|p\.?m\.?|o'?clock|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty"
               r"|thirty|forty-five|\d[\w:.]*)")
 _ORDER = r"\b(?:remind(?:ing)? me|set (?:a|an|me a) reminder|reminder)"
-_TO_BOOK = re.compile(_ORDER + r"(?:\s+" + _TIME_WORD + r")*\s+(?:to|about)\s+\w", re.I)
-_THAT_BOOK = re.compile(_ORDER + r"(?:\s+" + _TIME_WORD + r")*\s+(?:that|of)\s+\w", re.I)
-_TIME_FIRST = re.compile(
-    _ORDER + r"\s+(?:(?:at|in|on|by|for)\s+)?(?:\d[\w:.]*|noon|midnight|midday|tomorrow|tonight|today"
-    r"|this\s+(?:morning|afternoon|evening)|next\s+\w+|monday|tuesday|wednesday|thursday|friday|saturday|sunday"
-    r"|an?\s+(?:minute|hour)|half\s+an\s+hour|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen"
-    r"|twenty|thirty|forty)\b", re.I)
+# What is booked is a thing, not a time: "remind me about tonight" is not "remind me tonight about ...".
+_THING = (r"\s+(?!(?:tomorrow|tonight|today|yesterday|noon|midnight|midday|last|next|this\s+(?:morning|afternoon|evening|week"
+          r"|weekend))\b)\w")  # "about Sunday dinner" is a thing
+_TO_BOOK = re.compile(_ORDER + r"(?:\s+" + _TIME_WORD + r")*\s+(?:to|about)" + _THING, re.I)
+_THAT_BOOK = re.compile(_ORDER + r"(?:\s+" + _TIME_WORD + r")*\s+(?:that|of)" + _THING, re.I)
+# Nothing after the order but the time: "remind me at 6", "remind me in 45 minutes", "remind me tomorrow".
+_TIME_ONLY = re.compile(_ORDER + r"(?:\s+" + _TIME_WORD + r")+[^\w]*$", re.I)
+# A spelled-out hour right after at/for/by, where the hour ends (only read in a reminder order): "at nine tonight",
+# "by eight to call"; not "for one thing", "at one with", "by two votes".
+_SPELLED_HOUR = re.compile(
+    r"\b(at|for|by)\s+(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b(?=\s*(?:$|[,.;!?]|a\.?m\b|p\.?m\b"
+    r"|o'?clock\b|tonight\b|tomorrow\b|today\b|this\b|in the\b|on\b|to\b|and\b|please\b|then\b|sharp\b))", re.I)
+_HOUR_WORDS = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]
+
+
+def clock_words(text: str) -> str:
+    """A spelled-out hour after at/for/by as digits ("at nine tonight" -> "at 9 tonight"), for a reminder order only
+    (HandsReminder.clockWords)."""
+    return _SPELLED_HOUR.sub(lambda m: m.group(0)[:m.start(2) - m.start()] + str(_HOUR_WORDS.index(m.group(2).lower()) + 1),
+                             text)
 
 
 def clauses(text: str) -> list[str]:
@@ -158,8 +173,9 @@ def asks_for_reminder(text: str) -> bool:
         c = order_clause(clause)
         if c is None or not _INTENT.search(c) or _NOT_REMINDED.search(c) or _FIGURE.search(c):
             continue
-        tail = " ".join([c] + parts[i + 1:])  # what to book may sit past a dash or the dot of "a.m."
-        if _TO_BOOK.search(tail) or (_has_time(tail) and (_TIME_FIRST.search(tail) or _THAT_BOOK.search(tail))):
+        # What to book may sit past a dash or the dot of "a.m."; in a reminder order a spelled-out hour is a time.
+        tail = clock_words(" ".join([c] + parts[i + 1:]))
+        if _has_time(tail) and (_TO_BOOK.search(tail) or _THAT_BOOK.search(tail) or _TIME_ONLY.search(tail)):
             return True
     return False
 
@@ -308,7 +324,7 @@ def answer(text: str, context_time: Optional[str] = None, zone: Optional[str] = 
     if not asks_for_reminder(text):
         return None
     local_now = _now(context_time, zone, now or datetime.now(dt_timezone.utc))
-    moment, rest = _when(text, local_now)
+    moment, rest = _when(clock_words(text), local_now)
     if moment is None or _utc(moment) <= _utc(local_now) or _utc(moment) - _utc(local_now) > MAX_AHEAD:
         return ReminderAnswer(text=CANNOT_SET)
     joiner, what = _what(rest)
