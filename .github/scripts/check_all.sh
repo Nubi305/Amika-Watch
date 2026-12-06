@@ -39,6 +39,8 @@ step "evals pytest"         $PY -m pytest -q -p no:cacheprovider testkit/evals/t
 step "art pytest"           $PY -m pytest -q -p no:cacheprovider art
 # phone-pocket's Device day report parser and the memory vectors recorder (tools/).
 step "tools pytest"         $PY -m pytest -q -p no:cacheprovider tools/test_device_day_report.py tools/test_memory_vectors.py
+# The memory-parity vectors are what memory.py, its tests and the eval scripts record now (about 30 s: two pytest runs).
+step "memory vectors"       $PY tools/memory_vectors.py --check
 # A file the diff names but the tree lacks (deleted here, or added on the lead and not merged yet) is skipped, not a
 # failure: "[ -f ] && swiftc || exit 1" stopped check_all on a branch that had fetched the lead and not merged it.
 step "app files parse"      bash -c 'for f in $(git diff --name-only origin/claude/epic-brown-wgr4lg -- "*.swift" | grep -v "^AmikaCore/"); do [ -f "$f" ] || continue; '"$SWIFT"'/swiftc -parse "$f" || exit 1; done'
