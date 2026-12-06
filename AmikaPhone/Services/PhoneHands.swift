@@ -54,7 +54,7 @@ final class PhoneHands {
             Hands.reply(to: said, intent: intent, clock: HandsClock(now: Date(), timeZone: .current), ledger: ledger,
                         calendar: calendar, bridge: care, id: id, among: among)
         }
-        guard var reply = decide() else { slot.forget(); return nil }  // flagged: nothing waits
+        guard var reply = decide() else { slot.forget(keep: care == nil); return nil }  // flagged: nothing waits; his answer to her mind: the question waits a turn
         if reply.actions.contains(.askCalendar) {
             _ = await calendar.requestAccess()  // in context: he just asked about his calendar
             reply = decide() ?? reply

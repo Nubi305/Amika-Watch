@@ -123,6 +123,7 @@ public enum Hands {
         // at 8am" is read without "named monday"; "set an alarm called seven" is an alarm with no time (she asks).
         guard let l = HandsNames.labelled(text) else { return nil }
         if let found = readWhole(l.rest), found == .alarm || found == .timer { return found }
+        if HandsNames.labelledReminder(text) != nil { return .reminder }
         switch HandsNames.bareKind(l.rest) {
         case .alarm: return .alarm
         case .timer: return .timer
@@ -416,10 +417,15 @@ public struct HandsReply: Sendable, Equatable {
     /// The ids of the bookings she listed in that question, in the order she said them: his answer can reach only
     /// these (round 18-a).
     public var listed: [String]
+    /// Round 26: her line as it goes into her history, when it differs from the spoken `text` (calendar titles in
+    /// quotation marks). nil: `text`. The app's turn path files `historyLine` (phone-turn wires it).
+    public var history: String?
+    public var historyLine: String { history ?? text }
 
     public init(text: String, actions: [Action] = [], ifBookingFails: String? = nil, asksWhich: HandsBooking.Kind? = nil,
-                listed: [String] = []) {
+                listed: [String] = [], history: String? = nil) {
         self.text = text
+        self.history = history
         self.actions = actions
         self.ifBookingFails = ifBookingFails
         self.asksWhich = asksWhich
@@ -460,7 +466,7 @@ extension Hands {
         }
         switch intent {
         case .reminder:
-            guard let answer = HandsReminder.answer(text, clock: clock, id: id) else {
+            guard let answer = HandsReminder.answer(HandsNames.labelledReminder(text) ?? text, clock: clock, id: id) else {
                 // A bare "remind me": the hands ask when (the one-turn slot, HandsSlot).
                 return HandsSlot.bareOrder(text) == .reminder ? HandsReply(text: HandsReminder.cannotSet) : nil
             }
