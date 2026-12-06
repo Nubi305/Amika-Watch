@@ -535,3 +535,22 @@ queued, so they are not compiled as far as I know, and nothing ran on a device. 
 
 ### Not checked
 Core rounds 9-10 in this range (readAlone removed, the take-back on every crisis verdict); anything on a device.
+
+## Round 8: phone-turn 4b91932 (head b2ed174), MacNeed by clause, 01:55 UTC, 6 Dec
+
+Run on Linux: my round 5, 6 and 7 tests as written all pass on that tree. Only `MacNeed` was looked at this round;
+the app and Watch code was not re-read. New failing test:
+`docs/reviews/tests-on-lead/FableAppReviewRound8Tests.swift` (2 tests, 11 issues).
+
+- **Closed:** round 7's five missed requests and two talk sentences. Of 33 made-up requests, 29 read as the
+  Mac's. Of the 4 that do not, one is a plain miss ("Forward the meeting invite to my sister"); the others are a
+  question that is really talk, a calendar read after a comma, and a contrived one.
+- **Open (bug; test fails): telling her is read as asking her.** 10 of 18 new talk sentences read as a request.
+  The writing words are the main cause: "I can't send another message to him, it hurts too much", "I wanted to
+  write a note to my mom before she passed", "I keep wanting to send a message to my dad even though he's gone",
+  "I draft a message to her every night and never send it" all read as `.mail`. This matters most on the setup
+  the goal names: with no Mac paired, each of these opens with "Checking your messages needs a Mac, and no Mac is
+  set up with me, so I can't do it here." before her reply (a flagged turn gets care first; that part holds).
+  The rule looks at which words are in the clause, not at who does the verb. A request is an order ("send her
+  ...", "check my ...") or asks her ("can you", "could you", "please", "I need you to"); "I" followed by the verb
+  ("I can't send", "I wanted to write", "I draft", "I check") is him talking about himself.
