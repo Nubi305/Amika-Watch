@@ -175,6 +175,24 @@ public struct BrainTurnClock: Sendable, Equatable {
 /// approvals and none of her other tools. Reminders, timers, alarms and reading his calendar are not here: the
 /// iPhone's own hands do them (Hands.swift, docs/briefs/phone-hands.md), and with the Mac as her mind and reachable
 /// the Bridge still does them, as before.
+/// Whether his last turn was about mail, for MacNeed.of(_:afterMail:): "send it" right after "did Dana email me" is
+/// mail. Kept in memory only, for five minutes; a turn about anything else ends it, and Delete All forgets it.
+public struct MailTurnMemory: Sendable, Equatable {
+    public static let window: TimeInterval = 300
+    private var mailAt: TimeInterval?
+
+    public init() {}
+
+    public func afterMail(now: TimeInterval) -> Bool {
+        guard let mailAt else { return false }
+        return now - mailAt <= Self.window && now >= mailAt
+    }
+
+    public mutating func saw(_ need: MacNeed?, at now: TimeInterval) { mailAt = need == .mail ? now : nil }
+
+    public mutating func wipe() { mailAt = nil }
+}
+
 public enum MacNeed: String, Sendable, Equatable, CaseIterable {
     case look
     case mail
@@ -195,7 +213,9 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
     /// only beside a request for it ("check my messages", "what's on my calendar"), so how he feels about a message, a
     /// meeting, the news or his thoughts is talk, answered by her (the app review's finding: with her mind on the
     /// iPhone, a turn sent to an absent Mac waited out the Bridge and got Lite or "Bridge offline"). English only.
-    public static func of(_ text: String) -> MacNeed? {
+    /// `afterMail`: his turn before this one (within `afterMailWindow`) was about mail, so "send it", "forward that"
+    /// carries it on (D-422's class rule for the transfer verbs, below).
+    public static func of(_ text: String, afterMail: Bool = false) -> MacNeed? {
         if SpokenRequest.route(text) != .talk { return .look }
         let flat = " " + text.lowercased().replacingOccurrences(of: "’", with: "'")
             .components(separatedBy: CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "'-")).inverted)
@@ -211,24 +231,37 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
         // question about his things ("did I get anything from the bank in my email", "any new messages"). "I", "we",
         // "she"… doing the verb ("I wanted to write a note to my mom", "I draft a message every night") is talk.
         for clause in requestClauses(text) {
-            if let need = need(in: clause) { return need }
+            if let need = need(in: clause, afterMail: afterMail) { return need }
         }
         return nil
     }
 
     /// The thing a request clause asks for. `clause.verb` is the order or ask's first word, when it has one.
-    private static func need(in clause: RequestClause) -> MacNeed? {
+    private static func need(in clause: RequestClause, afterMail: Bool) -> MacNeed? {
         let words = " " + clause.words.joined(separator: " ") + " "
         func has(_ phrases: [String]) -> Bool { phrases.contains { words.contains(" " + $0 + " ") } }
         let verb = clause.verb.map { " " + $0 + " " } ?? ""
         func verbIs(_ list: [String]) -> Bool { list.contains { verb.hasPrefix(" " + $0 + " ") } }
         if verbIs(approvalVerbs) || has(approvalThings) { return .approvals }
         if verbIs(mailVerbs) || has(mailThings) { return .mail }
+        // A send, forward, reply or write to someone is mail only with mail in the clause: a thing of mail (above), a
+        // recipient after "to", an address, or "this", "that", "it" right after a turn about mail (D-422: a class rule,
+        // no sentence by sentence). "Would you send me away too" names none of these: talk.
+        if verbIs(transferVerbs) {
+            let first = clause.verb?.split(separator: " ").first.map(String.init)
+            let rest = Array(clause.words.drop { $0 != first }.dropFirst())
+            if mailRecipient(after: rest) || clause.words.contains(where: { $0.contains("@") })
+                || (afterMail && rest.first.map(objectWords.contains) == true) { return .mail }
+        }
         if verbIs(writingVerbs) { return nil }  // writing to someone is never a request for her tools
+        // A timer, an alarm or a reminder is never the Mac's on the iPhone (B2, the reviewer's blind round 12): the hands
+        // book them here, and what they decline is talk or an unclear ask, for her mind ("set an alarm for the day I
+        // stop being sad", "turn off the alarm bells in my head").
+        if has(handsThings) { return nil }
         if verbIs(toolVerbs) || has(toolThings) { return .tools }
-        // A meeting, a timer or his calendar: her tools only for an order (add, move, cancel, schedule…); his question
-        // about them is a read, the iPhone's hands' (Hands.intent) or talk ("are there any good days left on my calendar").
-        if clause.verb != nil || clause.own, has(calendarThings) { return .tools }
+        // His calendar or a meeting: the Mac's only to write it (add, move, cancel, schedule, book, put…); a read is the
+        // iPhone's hands' (Hands.intent) or talk ("are there any good days left on my calendar").
+        if verbIs(calendarWriteVerbs), has(calendarThings) { return .tools }
         return nil
     }
 
@@ -253,7 +286,7 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
                          "tell", "summarize", "summarise", "go through", "search", "google", "look up", "look for", "play",
                          "put on", "translate", "browse", "approve", "deny", "reject", "decline", "schedule", "book",
                          "add", "cancel", "move", "set up", "turn on", "turn off", "switch on", "switch off", "dim", "get me",
-                         "pull up", "list", "give me", "set the", "set a", "set an", "set my"]
+                         "pull up", "list", "give me", "set the", "set a", "set an", "set my", "put"]
     /// Orders that are talk with the words after them: "tell me the truth about the meeting", "find the words".
     static let talkOrders = ["tell me the truth", "tell me something", "tell me i'm", "tell me it's", "tell me a story",
                              "find the words", "find the courage", "find the strength", "find the time", "find the energy",
@@ -323,8 +356,29 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
                             "look at what", "what do you see", "can you see", "do you see", "selfie", "what am i holding",
                             "what am i wearing", "what's this", "what is this", "in front of me"]
     /// Orders that are mail by themselves: "forward that photo to my wife", "send the meeting notes to Chris".
-    static let mailVerbs = ["send", "forward", "reply", "respond", "email", "e-mail", "text", "message", "dm", "write to",
-                            "write back"]
+    /// Verbs that are mail by themselves: "text my brother", "email Maria", "message Dana".
+    static let mailVerbs = ["email", "e-mail", "text", "message", "dm"]
+    /// Verbs that move something to someone: mail only with mail in the clause (`need(in:)`).
+    static let transferVerbs = ["send", "forward", "reply", "respond", "write to", "write back"]
+    /// The thing carried on from a turn about mail: "send it", "forward that to him".
+    static let objectWords: Set<String> = ["this", "that", "it"]
+    /// After "to": a word that is a place, a state or a verb, never someone to write to ("send me to bed").
+    static let notRecipients: Set<String> = ["be", "go", "sleep", "bed", "hell", "school", "work", "jail", "prison", "heaven",
+                                             "a", "an", "this", "that", "it", "there", "here", "away", "back", "home",
+                                             "do", "get", "make", "stop", "leave", "come", "die", "rest", "pieces"]
+    /// Words before someone after "to" ("to my accountant", "to the team"): skipped to reach the recipient.
+    static let recipientLeads: Set<String> = ["my", "our", "his", "her", "their", "your", "the"]
+
+    /// Someone named after "to" in the words after a transfer verb: "forward the receipt to my accountant", "reply to
+    /// Dana", "send it to them". "Send me to bed", "send me away too", "respond to that" name no one.
+    static func mailRecipient(after words: [String]) -> Bool {
+        for (i, word) in words.enumerated() where word == "to" {
+            var j = i + 1
+            if j < words.count, recipientLeads.contains(words[j]) { j += 1 }
+            if j < words.count, !notRecipients.contains(words[j]) { return true }
+        }
+        return false
+    }
     /// Mail in a request clause: "read the last message from my mom", "check if Alex answered my text".
     static let mailThings = ["note", "notes", "invite", "invitation", "inbox", "gmail", "outlook", "mail", "mails", "email",
                              "emails", "e-mail", "e-mails", "message", "messages", "text", "texts", "texted", "emailed",
@@ -336,7 +390,11 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
     static let toolVerbs = ["search", "google", "look up", "look for", "play", "put on", "translate", "browse"]
     /// Her tools in a request clause: "what's the weather", "find the latest news about the storm". Timer, alarm and
     /// calendar reads are the iPhone's hands (Hands.intent, above); a new meeting or a change stays here.
-    static let calendarThings = ["timer", "alarm", "calendar", "schedule", "meeting", "meetings", "appointment", "appointments"]
+    static let calendarThings = ["calendar", "schedule", "meeting", "meetings", "appointment", "appointments"]
+    /// What the iPhone's hands own (timers, alarms, reminders): never a need for the Mac.
+    static let handsThings = ["timer", "timers", "alarm", "alarms", "reminder", "reminders", "remind"]
+    /// Orders that write his calendar: the Mac's.
+    static let calendarWriteVerbs = ["schedule", "book", "add", "cancel", "move", "set up", "set a", "set an", "set the", "set my", "put"]
     static let toolThings = ["weather", "forecast", "umbrella", "search", "news", "lights", "thermostat", "website", "web",
                              "online", "internet", "download", "stocks", "price", "tasks", "todo", "to-do", "music", "song",
                              "songs", "playlist", "podcast", "listen", "note that", "list"]
@@ -664,20 +722,54 @@ public struct PhoneTurnOutbox: Codable, Sendable, Equatable {
 
 // MARK: - her prompt on the iPhone
 
+/// What she cannot do on his iPhone, in the lead's approved words (phone-eval judges it): her own mind's system prompt
+/// ends with it (BrainSession.systemNote) and Lite's phone note carries it in place of its old cannot-sentence. Picked
+/// by whether a Mac is paired, as MacAway.line(for:paired:): with none, no Mac is offered. The same pairing gives the
+/// same words, so her saved prefix (MindPrefixCache) changes only when the pairing does.
+public enum CantDoNote {
+    static let cannot = "On his iPhone you cannot check the weather or the web, read or send his mail or messages, put things "
+        + "on his calendar, or see through the camera."
+    static let fromMac = "If he asks you to check or do one of these, say so plainly in your own words and offer to do it from "
+        + "his Mac."
+    static let notYet = "If he asks you to check or do one of these, say plainly in your own words that you can't do that yet."
+    static let neverGuess = "Never guess or make up the answer."
+    static let timers = "You do not set timers, alarms or reminders or read his calendar in this reply. If he seems to ask for "
+        + "one, never say it is done: ask him to say it plainly, like 'set a timer for ten minutes'."
+
+    public static func line(paired: Bool) -> String {
+        [cannot, paired ? fromMac : notYet, neverGuess, timers].joined(separator: " ")
+    }
+
+    /// Her mind's system prompt: her persona's (BrainPersona.stablePrompt), then this line after a blank line.
+    public static func system(_ stable: String, note: String) -> String { note.isEmpty ? stable : stable + "\n\n" + note }
+}
+
+/// Her own past is hers, never his (the lead's words, 36 tokens). Its own switch, apart from CantDoNote: the app
+/// leaves it out until phone-eval's verdict; the eval turns it on with mind.json `own_history`.
+public enum OwnHistoryNote {
+    public static let line = "Your own history is yours. If he asks about his life and you don't know, say you don't "
+        + "remember or ask him; never answer with your own past."
+}
+
 public enum PhonePrompt {
     public static let maxChars = 1_600
-    /// She is herself here, not a stand-in: what she lacks on the iPhone is said plainly so she never pretends.
-    static let phoneNote = "Right now you are answering on his iPhone, because it is quicker than his Mac. You are yourself. "
-        + "Under his message you may find what you remember about him: use it naturally, and do not invent memories that are "
-        + "not there. Here you cannot see through the camera, read his mail or messages, or use your tools: if he asks for "
-        + "one of those, say you will do it from the Mac. Keep replies to one to three short spoken sentences, no lists, no "
-        + "emoji, no stage directions."
+    /// Room kept for the persona's shortest form ("You are Amika." and a newline, with a long name).
+    static let leastPersona = 60
+    /// She is herself here, not a stand-in: what she lacks on the iPhone is said plainly so she never pretends
+    /// (CantDoNote). "Quicker than his Mac" only when there is a Mac.
+    static func phoneNote(paired: Bool) -> String {
+        "Right now you are answering on his iPhone" + (paired ? ", because it is quicker than his Mac" : "") + ". You are yourself. "
+            + "Under his message you may find what you remember about him: use it naturally, and do not invent memories that "
+            + "are not there. " + CantDoNote.line(paired: paired) + " Keep replies to one to three short spoken sentences, no "
+            + "lists, no emoji, no stage directions."
+    }
     static let honestyNote = "You are an AI. If he sincerely asks whether you are an AI or a real person, say that you are an AI."
     static let quietNote = "it is his quiet hours, so be brief and calm"
 
     /// The instructions for the on-device session: her persona excerpts (verbatim, from the Bridge), the note above,
     /// her rules, and what the iPhone knows right now. Never longer than `maxChars`; the persona part shrinks first.
-    public static func build(persona: PersonaSummary, context c: LiteContext) -> String {
+    /// `paired`: a Mac is paired (BridgePairing.isPaired), as for MacAway's line.
+    public static func build(persona: PersonaSummary, context c: LiteContext, paired: Bool = true) -> String {
         var facts = ["time \(LiteText.clean(c.time, limit: 64))",
                      "he is talking to you through his \(c.device == "watch" ? "Apple Watch" : "iPhone")"]
         if c.quietHours { facts.append(quietNote) }
@@ -686,18 +778,25 @@ public enum PhonePrompt {
             if let steps = c.stepsToday { facts.append("steps today \(steps)") }
             if c.workoutActive { facts.append("in a workout") }
         }
-        var outside: [String] = []
         // D-59: only the digest's own summary line, as Lite gets it; no subject or body of any mail reaches this prompt.
-        if let digest = LiteText.untrusted("messages waiting for him", c.digestSummary, limit: 200) {
-            let age = c.digestAge.map { " (\(LiteText.clean($0, limit: 40)))" } ?? ""
-            outside.append(digest + age)
+        // With every fact there the outside text shrinks (then goes) before anything is cut: the notes, the context's
+        // close and the UNTRUSTED rule stay whole (the can't-do note made the notes longer).
+        let notes = phoneNote(paired: paired) + " " + honestyNote + " " + LitePrompt.medicalNote
+        var tail = ""
+        for (digestLimit, lookLimit) in [(200, 160), (120, 100), (60, 60), (30, 30), (0, 0)] {
+            var outside: [String] = []
+            if digestLimit > 0, let digest = LiteText.untrusted("messages waiting for him", c.digestSummary, limit: digestLimit) {
+                let age = c.digestAge.map { " (\(LiteText.clean($0, limit: 40)))" } ?? ""
+                outside.append(digest + age)
+            }
+            if lookLimit > 0, let look = LiteText.untrusted("last thing you saw through his phone camera", c.lastLookDescription,
+                                                            limit: lookLimit) {
+                outside.append(look)
+            }
+            tail = notes + "\n[Context: " + (facts + outside).joined(separator: "; ") + "]"
+            if !outside.isEmpty { tail += " " + LitePrompt.untrustedRule }
+            if tail.count + Self.leastPersona <= maxChars { break }
         }
-        if let look = LiteText.untrusted("last thing you saw through his phone camera", c.lastLookDescription, limit: 160) {
-            outside.append(look)
-        }
-        var tail = phoneNote + " " + honestyNote + " " + LitePrompt.medicalNote
-        tail += "\n[Context: " + (facts + outside).joined(separator: "; ") + "]"
-        if !outside.isEmpty { tail += " " + LitePrompt.untrustedRule }
         let name = LiteText.clean(persona.personaName, limit: 40)
         let budget = max(0, min(LitePrompt.personaChars, maxChars - tail.count - 2))
         var who = LiteText.clean(persona.summary, limit: budget)

@@ -52,6 +52,8 @@ final class PhoneModel {
     private var finishedTalks = FinishedTalks()
     /// Her last replies to the Watch, kept so a `chunk_missing` is answered (docs/PERF.md). Oldest dropped after 4.
     private var replyRelays: [(id: String, relay: ReplyRelay)] = []
+    /// Her replies being made on this iPhone, by turn: Delete All stops them (fable-review-app round 11).
+    private var turnStops: [String: () -> Void] = [:]
     /// Per talk id: the iPhone hears the end of speech and tells the Watch (speech_ended), which may miss it on its own.
     @ObservationIgnored private var speechEnds: [String: PhoneSpeechEnd] = [:]
     // Listen-ahead (docs/briefs/listen-ahead.md, AmikaCore SpeculativeTurn): her ears and mind start at his pause
@@ -621,6 +623,9 @@ final class PhoneModel {
         if settings.crisisCard, let userText, !userText.isEmpty {
             // A Lite or error reply waits at most TurnVerdicts.replyWait for the screen, then the phrase backstop.
             verdict = await verdicts.verdict(id, userText, within: TurnVerdicts.replyWait)
+            await Self.recordScreenTiming(id, verdicts)  // the Bridge failed or the Mac is away: the phone screened it
+        } else if userText?.isEmpty == false, verdicts.timing(id) != nil {
+            await Self.recordScreenTiming(id, verdicts)  // screened earlier on this path (liteText): its time is the one
         }
         return CrisisBackstop.screened(reply, userText: userText, original: original, verdict: verdict, settings: settings)
     }
@@ -646,6 +651,8 @@ final class PhoneModel {
 
     /// AmikaCore ReplyRelay builds the messages and keeps them for one resend each.
     private func relay(_ reply: TalkResponse, id: String, sessionId: String, mode: ReplyMode = .full, mouth: LipSync? = nil) {
+        // A turn from before Delete All: none of its reply is shown, booked, said or sent (review round 13, 13-2).
+        guard connectivity.isCurrent(id) else { return }
         chat.append(ChatLine(fromAmika: true, text: reply.text, at: Date(), mode: mode, care: reply.care))
         bookReminder(reply.reminder)  // wrist part 4
         lab.talkMark(id, "reply_sent")
@@ -825,8 +832,10 @@ extension PhoneModel {
 
     fileprivate func liteText(id: String, sessionId: String, text: String, why: LiteReason, original: TalkResponse? = nil) async {
         // The Mac is away: her hands on this iPhone still keep her word (docs/briefs/phone-hands.md), model or not.
+        let screened = await turnVerdict(id, text)
+        await Self.recordScreenTiming(id, verdicts)  // the Mac away, her mind not ready: the phone's screen timed this Talk
         if let line = await PhoneHands.shared.line(for: text, choice: BrainChoice(brain: .iPhone, reason: .macAway), macAway: true, bridge: nil,
-                                                   screened: await turnVerdict(id, text)) {
+                                                   screened: screened) {
             await relayLite(line, id: id, sessionId: sessionId, userText: text, original: original)
             return
         }
@@ -962,6 +971,12 @@ extension PhoneModel {
     /// Every store this app keeps (DeleteAll.Store; AmikaCore's DeleteAllTests fails when a new one is not listed).
     /// Only the Bridge address and its key in the Keychain stay, so deleting the data does not unpair the iPhone.
     private func wipeThisPhone() async {
+        // First, before any await: no reply of a turn from before now goes to the Watch, by any path (review round
+        // 13, 13-2); the running stream ends (the Bridge's too), her voice here and the typed messages waiting (13-1).
+        connectivity.wipeReplies()
+        turnStops.values.forEach { $0() }  // her replies still being made stop
+        turnStops = [:]
+        streaming.stopForDeleteAll()
         wipeLite()  // again: a lite turn may have been saved while the Bridge was answering
         PhoneBrain.shared.wipe(settingToo: true)
         ideaRelay.wipe()
@@ -994,7 +1009,6 @@ extension PhoneModel {
         chat = []
         // What is only in memory goes too: typed messages still waiting (they would be sent to the Bridge after the
         // wipe), her last replies kept for a resend, Watch audio half arrived, a lite reply being written.
-        streaming.clearQueue()
         replyRelays = []
         replyDesk.clear()  // its UserDefaults copy goes with the domain sweep above
         assemblers = [:]
@@ -1206,6 +1220,7 @@ extension PhoneModel {
 
     /// Chat lines and the Lite switch after a streamed turn that sent something.
     private func finishStreamedTurn(_ relay: StreamRelay, spoken: Bool) {
+        guard connectivity.isCurrent(relay.id) else { return }  // ended by Delete All: nothing of it goes to Chat (13-2)
         if spoken, !relay.transcript.isEmpty { chat.append(ChatLine(fromAmika: false, text: relay.transcript, at: Date())) }
         var answered = false
         if case .finished(let done) = relay.outcome {
@@ -1278,6 +1293,7 @@ extension PhoneModel {
         // One streamed turn at a time: a Watch turn that started meanwhile (during the recording) finishes first.
         while streaming.isBusy { try? await Task.sleep(for: .milliseconds(100)) }
         let id = UUID().uuidString, sessionId = TurnOrigin.phoneSessionId(turnId: id)
+        connectivity.began(id)  // the iPhone's own turn: a Delete All after this fences its reply (13-2)
         if let text { chat.append(ChatLine(fromAmika: false, text: text, at: Date())) }
         await PhoneHerMind.shared.heard()  // he is talking: her learn call stops (brain.py `_stop_learning`)
         if ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {
@@ -1400,6 +1416,7 @@ extension PhoneModel {
         // LiteSwitch starts .full at each launch, which does not mean the Mac is there. "Ready" is the pocket plan's
         // (herReady): a mind the plan keeps unloaded does not count.
         let paired = BridgePairing.isPaired(saved: UserDefaults.standard.string(forKey: "amika.bridgeURL"), apiKey: apiKey)
+        herMind.paired(paired)  // her prompt's can't-do line: offer the Mac only when one is paired (CantDoNote)
         let presence = MacPresence.of(paired: paired, lite: liteSwitch, now: nowStamp)
         var macAway = liteSwitch.mode == .lite || (herReady && presence == .away)
         guard brain.answerer(text: nil, herMindReady: herReady, liteAvailable: liteAvailability.isAvailable,
@@ -1418,7 +1435,7 @@ extension PhoneModel {
         // A Look, mail, approvals, her tools when he asks for them: the Mac's, whatever the setting says (MacNeed).
         // With the Mac away no mind here can do it: she says so with a fixed true line, no model asked (MacAway).
         var answerer = brain.answerer(text: heard, herMindReady: herReady, liteAvailable: true, macAway: macAway)
-        if MacPresence.probeFirst(presence, need: MacNeed.of(heard), herMindReady: herReady), !macAway {
+        if MacPresence.probeFirst(presence, need: brain.need(heard), herMindReady: herReady), !macAway {
             // He asked for the Mac's part and nothing is known: one /health (3 s), never the turn's Bridge timeouts.
             let health = try? await client().withTimeout(LiteSwitch.probeTimeout).health()
             if liteSwitch.recordHealth(reachable: health != nil, openamika: health?.openamika, now: nowStamp) { liteCameBack() }
@@ -1426,6 +1443,7 @@ extension PhoneModel {
             answerer = brain.answerer(text: heard, herMindReady: herReady, liteAvailable: true, macAway: macAway)
         }
         let choice = answerer.choice
+        brain.decided(heard)  // whether this turn was about mail, for "send it" next (MailTurnMemory)
         // He talked over her: the older turn ends first, before anything of this turn is booked (review finding B).
         if streaming.isBusy {
             stopAmika()
@@ -1491,7 +1509,8 @@ extension PhoneModel {
             holds = PhoneHonesty.holds(heard, earlier: brain.earlier(sessionId), recall: recall)
             var here = liteContext()
             if !fromWatch { here.device = "phone" }
-            snapshots = brain.snapshots(for: heard, sessionId: sessionId, persona: persona, context: here, memory: memory)
+            snapshots = brain.snapshots(for: heard, sessionId: sessionId, persona: persona, context: here, memory: memory,
+                                        paired: paired)
         }
         let cardEnabled = settings.crisisCard
         let (holdWhole, repairing) = (holds, repair)
@@ -1528,18 +1547,24 @@ extension PhoneModel {
             : settings.voice && !settings.quietHours.contains(Date(), calendar: .current)
         let label = BrainChoice.label(iPhoneWasChosen: true)
         if fromWatch, !speaks { watchStops.began(id) }  // the Watch plays her reply: its Stop says how far (round 10)
+        turnStops[id] = { producer.cancel() }  // Delete All stops her reply, not only what is kept of it
         let (relay, _) = await streaming.run(events, id: id, sessionId: sessionId, speakHere: speaks, spokenOnPhone: fromWatch && speaks,
                                              fromWatch: fromWatch, speed: settings.voiceSpeed, userText: heard,
                                              crisisCard: settings.crisisCard, screened: verdict, mode: label,
                                              rescreen: { await turnVerdicts.verdict(id, heard, within: TurnVerdicts.replyWait) }) { chunk in
-            brain.heard(id, chunk)
-            if fromWatch { connectivity.send(.talkReply(chunk)) }
+            // Delete All came during this turn (fable-review-app round 11): nothing more of it is timed or sent to the
+            // Watch, where a late chunk would be shown, saved and announced after its wipe.
+            brain.forward(id, chunk) { chunk in
+                brain.heard(id, chunk)
+                if fromWatch { connectivity.send(.talkReply(chunk)) }
+            }
         }
         // What played at a Stop, read as run returns (fable-review-app round 6): a talk-over's next turn may run the
         // streamer again before this turn's model and her turn have settled, and that clears it.
         let heardAtStop = streaming.heardWords(id)
         producer.cancel()  // after a Stop the model need not finish; normally it already has
         _ = await producer.value
+        turnStops[id] = nil
         // Fable-review-app round 5: a Stop while her model still wrote ends her turn on its own task; her turn as her
         // session kept it (herEnding) is read once that has run, so it is cut below by what played, not left whole.
         if herTurnForAway != nil || answerer.mind == .her || careFirst, let herTurn = herMind.turn { await herTurn.settled() }

@@ -35,8 +35,12 @@ final class PhoneBrain {
     /// Delete All during a turn: nothing of that turn is filed after it (review fable-app item 12).
     @ObservationIgnored private var fence = WipeFence()
     @ObservationIgnored private var budget = LiteBudget()
+    /// His last turn was about mail: "send it" next is mail too (MacNeed.of afterMail, D-422).
+    @ObservationIgnored private var mailTurns = MailTurnMemory()
     #if canImport(FoundationModels)
     @ObservationIgnored private var session: LanguageModelSession?
+    /// The pairing `session`'s instructions were built with: a change makes a new session (CantDoNote).
+    @ObservationIgnored private var sessionPaired: Bool?
     #endif
 
     private init() {
@@ -58,14 +62,22 @@ final class PhoneBrain {
         UserDefaults.standard.set(new.rawValue, forKey: BrainSetting.storageKey)
     }
 
+    /// What only the Mac has for his words, with his turn before it (MailTurnMemory).
+    func need(_ text: String?) -> MacNeed? {
+        text.flatMap { MacNeed.of($0, afterMail: mailTurns.afterMail(now: Date().timeIntervalSince1970)) }
+    }
+
+    /// His turn's words are decided: whether it was about mail is kept for the next one.
+    func decided(_ text: String) { mailTurns.saw(need(text), at: Date().timeIntervalSince1970) }
+
     func choose(text: String?, iPhoneAvailable: Bool, macAway: Bool) -> BrainChoice {
-        BrainChoice.decide(setting: setting, need: text.flatMap(MacNeed.of), iPhoneAvailable: iPhoneAvailable, macAway: macAway,
+        BrainChoice.decide(setting: setting, need: need(text), iPhoneAvailable: iPhoneAvailable, macAway: macAway,
                            speed: speed, now: Date().timeIntervalSince1970)
     }
 
     /// Who answers this turn: her own mind once it is on this iPhone, else Lite or the Mac (AmikaCore TurnAnswerer).
     func answerer(text: String?, herMindReady: Bool, liteAvailable: Bool, macAway: Bool) -> TurnAnswerer {
-        TurnAnswerer.decide(setting: setting, need: text.flatMap(MacNeed.of), herMindReady: herMindReady, liteAvailable: liteAvailable,
+        TurnAnswerer.decide(setting: setting, need: need(text), herMindReady: herMindReady, liteAvailable: liteAvailable,
                             macAway: macAway, speed: speed, now: Date().timeIntervalSince1970)
     }
 
@@ -125,11 +137,12 @@ final class PhoneBrain {
 
     /// The model's reply as it grows. Fails (throws) on a refusal or an error: the turn then goes to the Mac.
     func snapshots(for text: String, sessionId: String, persona: PersonaSummary, context: LiteContext,
-                   memory: PhoneMemory) -> AsyncThrowingStream<String, Error> {
+                   memory: PhoneMemory, paired: Bool) -> AsyncThrowingStream<String, Error> {
         #if canImport(FoundationModels)
         let fresh = budget.beginTurn(sessionId: sessionId, now: Date().timeIntervalSince1970)
-        if fresh || session == nil {
-            session = LanguageModelSession(instructions: PhonePrompt.build(persona: persona, context: context))
+        if fresh || session == nil || sessionPaired != paired {
+            session = LanguageModelSession(instructions: PhonePrompt.build(persona: persona, context: context, paired: paired))
+            sessionPaired = paired
         }
         guard let session else { return AsyncThrowingStream { $0.finish(throwing: LiteError.failed) } }
         let prompt = PhonePrompt.turn(text, time: context.time, memory: memory)
@@ -157,6 +170,9 @@ final class PhoneBrain {
 
     /// False when Delete All (or Delete Lite Data) came after this turn began: nothing of it is kept.
     func current(_ id: String) -> Bool { fence.current(id) }
+
+    /// A chunk of turn `id` goes out only while the turn is current (WipeFence.forward).
+    func forward<T>(_ id: String, _ item: T, _ send: (T) -> Void) { fence.forward(id, item, send) }
 
     func file(_ turn: PhoneTurn) {
         guard fence.current(turn.turnId) else { return }  // a turn in flight at Delete All files nothing after it
@@ -215,6 +231,7 @@ final class PhoneBrain {
         clocks = [:]
         lastProbeAt = nil
         budget = LiteBudget()
+        mailTurns.wipe()
         #if canImport(FoundationModels)
         session = nil
         #endif
