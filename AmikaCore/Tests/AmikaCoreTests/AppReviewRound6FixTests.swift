@@ -245,6 +245,27 @@ struct PocketScreenTimingWiring {
             .deletingLastPathComponent().deletingLastPathComponent()
         let model = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
         #expect(model.contains("PhonePocket.shared.screened(id, ms: timed?.ms, late: timed?.late ?? true)"))
-        #expect(model.components(separatedBy: "await Self.recordScreenTiming(id, ").count == 3)
+        #expect(model.components(separatedBy: "await Self.recordScreenTiming(id, ").count == 6)
+    }
+
+    /// The lead's item C (phone-pocket's simulator run): with the Mac away and her mind not ready, liteText and onPhone
+    /// screen the Talk on the phone; each records the screen's time (a later record for the same id replaces it).
+    @Test func liteTextAndOnPhoneRecordIt() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let model = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
+        func body(_ start: String) throws -> Substring {
+            let from = try #require(model.range(of: start))
+            let rest = model[from.upperBound...]
+            return rest[..<(rest.range(of: "\n    }\n")?.lowerBound ?? rest.endIndex)]
+        }
+        let lite = try body("fileprivate func liteText(")
+        let screened = try #require(lite.range(of: "let screened = await turnVerdict(id, text)"))
+        let recorded = try #require(lite.range(of: "await Self.recordScreenTiming(id, verdicts)"))
+        #expect(screened.upperBound <= recorded.lowerBound, "recorded after the screen")
+        #expect(lite.contains("screened: screened)"))
+        let phone = try body("private func onPhone(")
+        #expect(phone.components(separatedBy: "await Self.recordScreenTiming(id, verdicts)").count == 3)
+        #expect(phone.contains("verdicts.timing(id) != nil"), "no record of a screen that never ran")
     }
 }

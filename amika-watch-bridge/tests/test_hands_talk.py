@@ -38,8 +38,8 @@ def test_talk_is_not_a_reminder_and_every_reminder_is_read():
     assert counts() == {"reviewer_talk_taken": 0, "reviewer_mac_requests_as_reminders": 0,
                         "held_out_1_talk_taken": 0, "held_out_1_requests_wrong": 0,
                         "held_out_2_talk_taken": 0, "held_out_2_requests_wrong": 0,
-                        # D-422's one known: "Remind me to breathe, I can't" (KNOWN_ISSUES.md)
-                        "held_out_3_talk_taken": 1, "held_out_3_requests_wrong": 0}
+                        # round 4: the one known of round 3 ("Remind me to breathe, I can't") is no longer taken
+                        "held_out_3_talk_taken": 0, "held_out_3_requests_wrong": 0}
 
 
 def test_who_does_the_verb():

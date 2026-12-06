@@ -1,0 +1,1629 @@
+{
+ "_": "Intent dev gauge (F-intent-1702). RULE AUTHORS (phone-hands, phone-turn and anyone writing Hands.intent or MacNeed.of): DO NOT OPEN THIS FILE; read the counts IntentDevGaugeTests prints. Made-up lines, written for the intent head (docs/briefs/intent-head.md), double-labelled blind; never used to write a rule. Same lines as amika-watch-bridge/tests/data/intent_dev.tsv. Labels: talk (no action), hands (timer, alarm, reminder, calendar read), mac (mail, messages, weather, web, calendar change, music, approvals, the screen).",
+ "lines": [
+  {
+   "label": "talk",
+   "text": "Yes."
+  },
+  {
+   "label": "talk",
+   "text": "What's something you're curious about?"
+  },
+  {
+   "label": "mac",
+   "text": "How cold's it gonna get tonight, should I cover the tomatoes?"
+  },
+  {
+   "label": "mac",
+   "text": "Did Esperanza ever answer in the group chat?"
+  },
+  {
+   "label": "talk",
+   "text": "What's your take on cold showers?"
+  },
+  {
+   "label": "talk",
+   "text": "Ugh, Mondays."
+  },
+  {
+   "label": "hands",
+   "text": "Set an alarm for 5:45 on weekdays."
+  },
+  {
+   "label": "hands",
+   "text": "Lemme sleep till eight, then make noise."
+  },
+  {
+   "label": "hands",
+   "text": "Turn off my 6 a.m. alarm."
+  },
+  {
+   "label": "mac",
+   "text": "Add Theo's birthday party to my calendar on the 9th."
+  },
+  {
+   "label": "talk",
+   "text": "The doctor's appointment went fine, I guess. I just feel numb about it."
+  },
+  {
+   "label": "talk",
+   "text": "Grief doesn't come with a timer, does it."
+  },
+  {
+   "label": "mac",
+   "text": "Turn the music up."
+  },
+  {
+   "label": "talk",
+   "text": "Remind me, what's the difference between being lonely and being alone?"
+  },
+  {
+   "label": "mac",
+   "text": "Mark all my emails as read."
+  },
+  {
+   "label": "talk",
+   "text": "Be honest, was that a dumb idea?"
+  },
+  {
+   "label": "talk",
+   "text": "Sunny days are the worst when you're sad, everyone's out there being happy."
+  },
+  {
+   "label": "mac",
+   "text": "Look up the population of Reykjavik."
+  },
+  {
+   "label": "mac",
+   "text": "Send Wendell an email saying thanks."
+  },
+  {
+   "label": "mac",
+   "text": "Tell my brother I said happy anniversary and to call me sometime."
+  },
+  {
+   "label": "talk",
+   "text": "Do you think people can tell when you're faking being okay?"
+  },
+  {
+   "label": "talk",
+   "text": "Do you get lonely?"
+  },
+  {
+   "label": "mac",
+   "text": "What's Marisol been saying? I've had my phone off all day."
+  },
+  {
+   "label": "mac",
+   "text": "Invite Mirela to Saturday's brunch on my calendar."
+  },
+  {
+   "label": "hands",
+   "text": "Remind me every Monday to take out the recycling."
+  },
+  {
+   "label": "mac",
+   "text": "Is the 52 bus running late again?"
+  },
+  {
+   "label": "mac",
+   "text": "Schedule a call with Yusuf for Monday morning."
+  },
+  {
+   "label": "hands",
+   "text": "Turn off all my alarms for the weekend."
+  },
+  {
+   "label": "talk",
+   "text": "I don't need you to look anything up, I just need someone to listen."
+  },
+  {
+   "label": "talk",
+   "text": "I've been thinking about going back to school."
+  },
+  {
+   "label": "talk",
+   "text": "Let's play twenty questions."
+  },
+  {
+   "label": "talk",
+   "text": "I love you, Amika. You're a good egg."
+  },
+  {
+   "label": "hands",
+   "text": "How much longer on the pizza?"
+  },
+  {
+   "label": "mac",
+   "text": "Let Constance know the keys are under the mat, and turn the music off."
+  },
+  {
+   "label": "talk",
+   "text": "I'm so tired the word appointment makes me want to cry."
+  },
+  {
+   "label": "mac",
+   "text": "What was that thing everyone was talking about this morning, the merger or whatever?"
+  },
+  {
+   "label": "hands",
+   "text": "Clear all my timers."
+  },
+  {
+   "label": "talk",
+   "text": "What do you think about pineapple on pizza?"
+  },
+  {
+   "label": "mac",
+   "text": "Is my flight still on time?"
+  },
+  {
+   "label": "mac",
+   "text": "Take a look at my screen and tell me what's wrong."
+  },
+  {
+   "label": "mac",
+   "text": "Who emailed me today?"
+  },
+  {
+   "label": "hands",
+   "text": "What's the earliest thing I've got Monday?"
+  },
+  {
+   "label": "talk",
+   "text": "It's been raining in my head all week, honestly."
+  },
+  {
+   "label": "hands",
+   "text": "That recital nudge you've got for me, scratch it, they moved it."
+  },
+  {
+   "label": "hands",
+   "text": "Could you please, if it's not too much trouble, let me know when it's half past?"
+  },
+  {
+   "label": "talk",
+   "text": "What's the best way to apologize to someone?"
+  },
+  {
+   "label": "talk",
+   "text": "Do you like dogs or cats better?"
+  },
+  {
+   "label": "talk",
+   "text": "Explain black holes like I'm five."
+  },
+  {
+   "label": "talk",
+   "text": "I cancelled on my friends again. I'm turning into a ghost."
+  },
+  {
+   "label": "talk",
+   "text": "The news said it's the coldest winter in years. Feels about right."
+  },
+  {
+   "label": "mac",
+   "text": "Delete the lunch with Petra from my calendar."
+  },
+  {
+   "label": "mac",
+   "text": "Message Ophelia that dinner's at eight."
+  },
+  {
+   "label": "talk",
+   "text": "Tell me a story about a dragon who's afraid of the dark."
+  },
+  {
+   "label": "talk",
+   "text": "I got the lead in the community play!"
+  },
+  {
+   "label": "mac",
+   "text": "Draft an email to Harlan about the invoice."
+  },
+  {
+   "label": "talk",
+   "text": "Good morning, Amika!"
+  },
+  {
+   "label": "mac",
+   "text": "Allow the access request from Dorian."
+  },
+  {
+   "label": "hands",
+   "text": "Delete all my reminders from last week."
+  },
+  {
+   "label": "hands",
+   "text": "Set two timers, one for 8 minutes and one for 12."
+  },
+  {
+   "label": "mac",
+   "text": "What does this error on my screen mean?"
+  },
+  {
+   "label": "talk",
+   "text": "The news is all bad and I don't know how to stop caring so much."
+  },
+  {
+   "label": "mac",
+   "text": "Reply to Annika's email and say yes."
+  },
+  {
+   "label": "mac",
+   "text": "What's the UV index today?"
+  },
+  {
+   "label": "mac",
+   "text": "Is it gonna be nice enough for a picnic Saturday?"
+  },
+  {
+   "label": "talk",
+   "text": "Is there an alarm for when you're about to say something you'll regret? Because I needed one today."
+  },
+  {
+   "label": "hands",
+   "text": "I always forget my antibiotics at lunch, can you not let that happen today."
+  },
+  {
+   "label": "hands",
+   "text": "Tea's steeping, give me four minutes."
+  },
+  {
+   "label": "talk",
+   "text": "Nobody messages me unless they need something."
+  },
+  {
+   "label": "hands",
+   "text": "Remind me Sunday at 10 to call the plumber."
+  },
+  {
+   "label": "mac",
+   "text": "Will it rain this weekend?"
+  },
+  {
+   "label": "talk",
+   "text": "Haha no way."
+  },
+  {
+   "label": "hands",
+   "text": "Busy week, huh? What's Wednesday looking like?"
+  },
+  {
+   "label": "mac",
+   "text": "Book an hour on my calendar for focus time tomorrow."
+  },
+  {
+   "label": "hands",
+   "text": "Snooze for ten more minutes."
+  },
+  {
+   "label": "hands",
+   "text": "Kill the noise, I'm up."
+  },
+  {
+   "label": "hands",
+   "text": "Remind me at 4 to pick up Juniper from school."
+  },
+  {
+   "label": "hands",
+   "text": "I need a heads-up ten minutes before my next meeting."
+  },
+  {
+   "label": "mac",
+   "text": "Play some jazz."
+  },
+  {
+   "label": "talk",
+   "text": "That's hilarious."
+  },
+  {
+   "label": "talk",
+   "text": "My daughter Wren lost her first tooth today."
+  },
+  {
+   "label": "hands",
+   "text": "Got anything for me tomorrow morning or am I clear?"
+  },
+  {
+   "label": "hands",
+   "text": "Dinner's at seven and I'm cooking, give me a shout at six to start."
+  },
+  {
+   "label": "mac",
+   "text": "Let Hector know I'm gonna be like ten minutes late."
+  },
+  {
+   "label": "talk",
+   "text": "My therapist says I treat my feelings like an alarm I keep hitting snooze on."
+  },
+  {
+   "label": "mac",
+   "text": "What's this weird thing in the corner of my screen?"
+  },
+  {
+   "label": "hands",
+   "text": "Could you maybe give me a nudge around four about the vet thing?"
+  },
+  {
+   "label": "hands",
+   "text": "I've got to be out the door by quarter to eight tomorrow, don't let me sleep through it."
+  },
+  {
+   "label": "hands",
+   "text": "Remind me, did I schedule anything with Rafferty this week?"
+  },
+  {
+   "label": "hands",
+   "text": "Read me my reminders."
+  },
+  {
+   "label": "hands",
+   "text": "Did I put the haircut on Tuesday or Wednesday?"
+  },
+  {
+   "label": "mac",
+   "text": "What's the temperature right now?"
+  },
+  {
+   "label": "talk",
+   "text": "Should I text him? Be honest."
+  },
+  {
+   "label": "hands",
+   "text": "Cancel my 8 o'clock alarm."
+  },
+  {
+   "label": "mac",
+   "text": "What's trending in the news today?"
+  },
+  {
+   "label": "mac",
+   "text": "Search the web for cheap flights to Lisbon."
+  },
+  {
+   "label": "talk",
+   "text": "Give me a riddle."
+  },
+  {
+   "label": "mac",
+   "text": "Search for Italian restaurants near me."
+  },
+  {
+   "label": "talk",
+   "text": "Is it rude to leave a party without saying goodbye?"
+  },
+  {
+   "label": "mac",
+   "text": "Did the package from Bellweather ship yet?"
+  },
+  {
+   "label": "talk",
+   "text": "What do you think makes a good friend?"
+  },
+  {
+   "label": "hands",
+   "text": "Do I have a meeting with Ines this week?"
+  },
+  {
+   "label": "hands",
+   "text": "Timer, 20 minutes."
+  },
+  {
+   "label": "hands",
+   "text": "My sister's flying in Friday, poke me Thursday night so I clean the guest room."
+  },
+  {
+   "label": "hands",
+   "text": "How's my week looking, honestly?"
+  },
+  {
+   "label": "talk",
+   "text": "Do you think I should cut my hair short?"
+  },
+  {
+   "label": "hands",
+   "text": "Remind me to stretch every two hours."
+  },
+  {
+   "label": "talk",
+   "text": "Is it normal to dread every single text notification?"
+  },
+  {
+   "label": "hands",
+   "text": "Set an alarm for noon."
+  },
+  {
+   "label": "mac",
+   "text": "How hot is it going to get today?"
+  },
+  {
+   "label": "talk",
+   "text": "Why do I still have Dad's number saved? I can't make myself delete it."
+  },
+  {
+   "label": "hands",
+   "text": "Set a nap alarm for 40 minutes."
+  },
+  {
+   "label": "hands",
+   "text": "Wake me up at 6:30 tomorrow."
+  },
+  {
+   "label": "talk",
+   "text": "How's your day going?"
+  },
+  {
+   "label": "hands",
+   "text": "Remind me about the Haverford report at 3pm."
+  },
+  {
+   "label": "mac",
+   "text": "Any chance the storm's gonna hit us?"
+  },
+  {
+   "label": "mac",
+   "text": "Check my email."
+  },
+  {
+   "label": "talk",
+   "text": "How would you describe me?"
+  },
+  {
+   "label": "mac",
+   "text": "What's on my screen right now?"
+  },
+  {
+   "label": "mac",
+   "text": "Mind finding out when the farmers market closes?"
+  },
+  {
+   "label": "talk",
+   "text": "Sorry, I zoned out, what were you saying?"
+  },
+  {
+   "label": "talk",
+   "text": "My kid asked why I'm always on my email. I didn't have a good answer."
+  },
+  {
+   "label": "hands",
+   "text": "Fifteen minutes and then I absolutely have to get off this couch, hold me to it."
+  },
+  {
+   "label": "mac",
+   "text": "Drop a note to Ignatius that the meeting room changed."
+  },
+  {
+   "label": "mac",
+   "text": "How's the traffic on the bridge looking?"
+  },
+  {
+   "label": "hands",
+   "text": "Rice needs eighteen minutes, can you keep an eye on that for me."
+  },
+  {
+   "label": "talk",
+   "text": "I keep checking my email like he's going to write. He's not going to write."
+  },
+  {
+   "label": "hands",
+   "text": "When does the open house at the school start again? I put it in somewhere."
+  },
+  {
+   "label": "mac",
+   "text": "I'm fried, could you put on something quiet."
+  },
+  {
+   "label": "mac",
+   "text": "Find me a decent sushi place that delivers here."
+  },
+  {
+   "label": "mac",
+   "text": "Kill the Tuesday standup, it's been dead for months."
+  },
+  {
+   "label": "hands",
+   "text": "Pause the timer."
+  },
+  {
+   "label": "mac",
+   "text": "Ugh, can we shove my thing with Rosalind to later in the week?"
+  },
+  {
+   "label": "mac",
+   "text": "Put a dentist appointment on my calendar for March 3rd at 10."
+  },
+  {
+   "label": "hands",
+   "text": "How much longer on the eggs?"
+  },
+  {
+   "label": "mac",
+   "text": "Cancel my 3pm meeting with Felix."
+  },
+  {
+   "label": "talk",
+   "text": "That reminder I set for her birthday went off today. She's been gone two years."
+  },
+  {
+   "label": "talk",
+   "text": "Funny how one song on someone else's playlist can wreck your whole afternoon."
+  },
+  {
+   "label": "hands",
+   "text": "Don't let me forget the trash tonight, they come early."
+  },
+  {
+   "label": "hands",
+   "text": "Yeah no, push my wake up to seven, I'm wrecked."
+  },
+  {
+   "label": "mac",
+   "text": "Turn off the music."
+  },
+  {
+   "label": "talk",
+   "text": "Hmm, I'm not sure about that."
+  },
+  {
+   "label": "talk",
+   "text": "I keep rereading our old messages like they'll end differently."
+  },
+  {
+   "label": "mac",
+   "text": "I'm stuck on this form, what is it even asking for?"
+  },
+  {
+   "label": "talk",
+   "text": "Can you just be here for a sec, no timers, no to-do lists, nothing."
+  },
+  {
+   "label": "hands",
+   "text": "When was I supposed to see Dr. Halvorsen again?"
+  },
+  {
+   "label": "hands",
+   "text": "Is my alarm on for tomorrow?"
+  },
+  {
+   "label": "talk",
+   "text": "Lol okay fair."
+  },
+  {
+   "label": "mac",
+   "text": "Text the group chat that I'm on my way."
+  },
+  {
+   "label": "mac",
+   "text": "Pause the music."
+  },
+  {
+   "label": "mac",
+   "text": "Swap this song, I'm sick of it."
+  },
+  {
+   "label": "mac",
+   "text": "Will it clear up by the time I'm off work?"
+  },
+  {
+   "label": "hands",
+   "text": "Is the Okafor lunch today or tomorrow?"
+  },
+  {
+   "label": "mac",
+   "text": "Add a meeting with Corinne on Friday at 2."
+  },
+  {
+   "label": "hands",
+   "text": "Chicken needs to marinate for two hours, let me know when."
+  },
+  {
+   "label": "mac",
+   "text": "My favorite band dropped something new apparently, put it on."
+  },
+  {
+   "label": "talk",
+   "text": "Do you think I'm a bad person for not answering my brother's messages?"
+  },
+  {
+   "label": "hands",
+   "text": "Is anything going to go off at six tomorrow? I'm off work."
+  },
+  {
+   "label": "mac",
+   "text": "Email Professor Lindqvist that I'll miss class."
+  },
+  {
+   "label": "hands",
+   "text": "Do I have anything scheduled tomorrow afternoon?"
+  },
+  {
+   "label": "hands",
+   "text": "How long until my alarm goes off?"
+  },
+  {
+   "label": "mac",
+   "text": "I'm too wiped to type, can you just tell Sadie I'm in."
+  },
+  {
+   "label": "hands",
+   "text": "I need to sign Ellis's form after this call, so say something in half an hour."
+  },
+  {
+   "label": "talk",
+   "text": "What should I name my new plant?"
+  },
+  {
+   "label": "mac",
+   "text": "How windy is it outside?"
+  },
+  {
+   "label": "mac",
+   "text": "Look up the score of last night's game."
+  },
+  {
+   "label": "hands",
+   "text": "So when's that thing with Marguerite again?"
+  },
+  {
+   "label": "hands",
+   "text": "I'm counting on you to get me up for the sunrise hike, it's at five."
+  },
+  {
+   "label": "talk",
+   "text": "Did you know otters hold hands while they sleep?"
+  },
+  {
+   "label": "talk",
+   "text": "Look up at the sky with me for a second, it's actually pretty tonight."
+  },
+  {
+   "label": "mac",
+   "text": "Send a text to Dashiell saying I'm running late."
+  },
+  {
+   "label": "talk",
+   "text": "My mom used to text me every morning. Today's a year since the last one."
+  },
+  {
+   "label": "hands",
+   "text": "If it's not too much, could you tap me on the shoulder at noon about lunch with Beatrix?"
+  },
+  {
+   "label": "mac",
+   "text": "I'd love to know what's happening with the bridge closure."
+  },
+  {
+   "label": "hands",
+   "text": "Hmm, I think I double set my wake up. Can you check what's going off tomorrow?"
+  },
+  {
+   "label": "mac",
+   "text": "Read me the text from Cosmo."
+  },
+  {
+   "label": "talk",
+   "text": "The storm last night kept me up but honestly I liked having something louder than my thoughts."
+  },
+  {
+   "label": "talk",
+   "text": "Wait, say that again?"
+  },
+  {
+   "label": "talk",
+   "text": "I keep thinking about the voicemail message she left the week before the accident, just her asking if I wanted to get lunch, and I never called back, and I can't stop replaying it."
+  },
+  {
+   "label": "mac",
+   "text": "Skip this song."
+  },
+  {
+   "label": "hands",
+   "text": "Can you knock the morning one off? Tomorrow's a holiday."
+  },
+  {
+   "label": "hands",
+   "text": "Don't let me forget the casserole, it needs like forty minutes."
+  },
+  {
+   "label": "mac",
+   "text": "Look up the hours for the hardware store on Elm."
+  },
+  {
+   "label": "mac",
+   "text": "Scoot my haircut to Saturday if there's room."
+  },
+  {
+   "label": "talk",
+   "text": "That's fair, I didn't think of it that way."
+  },
+  {
+   "label": "hands",
+   "text": "Got my prescription, so you can forget the pharmacy nudge."
+  },
+  {
+   "label": "mac",
+   "text": "Look, I hate to ask, but can you sign off on Delphine's time off?"
+  },
+  {
+   "label": "talk",
+   "text": "What should I cook for Desmond's birthday?"
+  },
+  {
+   "label": "talk",
+   "text": "I got a text from an old friend saying sorry after ten years. I don't know how to feel."
+  },
+  {
+   "label": "mac",
+   "text": "What are people saying about the new Kessler phone?"
+  },
+  {
+   "label": "talk",
+   "text": "Would you rather fly or be invisible?"
+  },
+  {
+   "label": "mac",
+   "text": "What's the latest on the transit strike?"
+  },
+  {
+   "label": "mac",
+   "text": "Do I need sunscreen today?"
+  },
+  {
+   "label": "hands",
+   "text": "What's the first thing on my calendar tomorrow?"
+  },
+  {
+   "label": "mac",
+   "text": "Bump the team sync to Thursday, nobody's ready."
+  },
+  {
+   "label": "hands",
+   "text": "I'm about to nap but I really can't miss school pickup at three."
+  },
+  {
+   "label": "mac",
+   "text": "Approve the expense report."
+  },
+  {
+   "label": "hands",
+   "text": "Never mind the six a.m. one, I'm working from home."
+  },
+  {
+   "label": "talk",
+   "text": "What's your favorite color?"
+  },
+  {
+   "label": "mac",
+   "text": "Play the podcast about octopuses I was listening to."
+  },
+  {
+   "label": "mac",
+   "text": "Did Fenella ever get back to me about the cabin?"
+  },
+  {
+   "label": "mac",
+   "text": "Is it going to snow tomorrow?"
+  },
+  {
+   "label": "talk",
+   "text": "Mm-hmm, go on."
+  },
+  {
+   "label": "hands",
+   "text": "Can you make sure I don't sleep past nine on Saturday? I've got a thing."
+  },
+  {
+   "label": "mac",
+   "text": "I've been meaning to get back to Viktor about the quote for ages, I feel guilty every time I see his name, so just write him that we're good with it and thanks for waiting."
+  },
+  {
+   "label": "mac",
+   "text": "Approve whatever Lucinda sent, I trust her."
+  },
+  {
+   "label": "talk",
+   "text": "Every box is unpacked. The move is officially done!"
+  },
+  {
+   "label": "mac",
+   "text": "Can you check whether the Gallardos RSVP'd?"
+  },
+  {
+   "label": "talk",
+   "text": "Do you ever feel like your whole life is just one long calendar of things you didn't choose?"
+  },
+  {
+   "label": "talk",
+   "text": "Okay, never mind."
+  },
+  {
+   "label": "mac",
+   "text": "I've been waiting all week on that refund, any word from them?"
+  },
+  {
+   "label": "mac",
+   "text": "Block off Friday afternoon, I'm taking it for me."
+  },
+  {
+   "label": "mac",
+   "text": "Is it shorts weather or nah?"
+  },
+  {
+   "label": "hands",
+   "text": "Set a timer for three minutes for the eggs."
+  },
+  {
+   "label": "talk",
+   "text": "I keep scrolling the news like it's going to tell me how to feel."
+  },
+  {
+   "label": "talk",
+   "text": "Say something nice."
+  },
+  {
+   "label": "hands",
+   "text": "Make it so I'm up at six thirty, but gently, okay?"
+  },
+  {
+   "label": "mac",
+   "text": "What's going on with that wildfire up north?"
+  },
+  {
+   "label": "hands",
+   "text": "What's my calendar look like next week?"
+  },
+  {
+   "label": "talk",
+   "text": "My dad's calendar is still hanging in the kitchen, stuck on March."
+  },
+  {
+   "label": "talk",
+   "text": "I had pasta for dinner and it was amazing."
+  },
+  {
+   "label": "mac",
+   "text": "Reschedule my 1:1 with Tamsin to Thursday."
+  },
+  {
+   "label": "talk",
+   "text": "What's a good word for really happy?"
+  },
+  {
+   "label": "mac",
+   "text": "Should I wear boots tomorrow?"
+  },
+  {
+   "label": "mac",
+   "text": "Find out what time the eclipse starts tonight."
+  },
+  {
+   "label": "mac",
+   "text": "Next track."
+  },
+  {
+   "label": "mac",
+   "text": "Find the phone number for Rosewood Veterinary."
+  },
+  {
+   "label": "hands",
+   "text": "Who am I meeting with at eleven?"
+  },
+  {
+   "label": "talk",
+   "text": "I'm so proud of myself right now."
+  },
+  {
+   "label": "hands",
+   "text": "What's on my schedule after lunch?"
+  },
+  {
+   "label": "hands",
+   "text": "Am I double booked tomorrow or am I imagining it?"
+  },
+  {
+   "label": "talk",
+   "text": "Night, Amika."
+  },
+  {
+   "label": "mac",
+   "text": "Did anyone text me?"
+  },
+  {
+   "label": "talk",
+   "text": "My boss sent another passive aggressive email and I'm too tired to even be angry."
+  },
+  {
+   "label": "mac",
+   "text": "Play the new album by The Larkspurs."
+  },
+  {
+   "label": "mac",
+   "text": "Did that job place ever get back to me? I'm losing my mind waiting."
+  },
+  {
+   "label": "talk",
+   "text": "Rainy Sundays used to be our thing."
+  },
+  {
+   "label": "talk",
+   "text": "He made me a playlist when we first met. I can't listen to any of it now."
+  },
+  {
+   "label": "hands",
+   "text": "Heads up at 5:30 that I need to leave for practice, okay?"
+  },
+  {
+   "label": "mac",
+   "text": "Can you pencil in coffee with Thaddeus next Wednesday?"
+  },
+  {
+   "label": "mac",
+   "text": "Read my unread texts."
+  },
+  {
+   "label": "talk",
+   "text": "I set like four alarms and still woke up late, I'm just so done with this week."
+  },
+  {
+   "label": "mac",
+   "text": "What's the deal with the recall on those car seats?"
+  },
+  {
+   "label": "talk",
+   "text": "Snooze is the only button in my life that works."
+  },
+  {
+   "label": "talk",
+   "text": "I'm bored. Talk to me."
+  },
+  {
+   "label": "talk",
+   "text": "Honestly I think I'm a morning person now."
+  },
+  {
+   "label": "talk",
+   "text": "Do you ever wish you could set a reminder to just feel something?"
+  },
+  {
+   "label": "talk",
+   "text": "Any tips for not burning the onions?"
+  },
+  {
+   "label": "mac",
+   "text": "Write back to the school and say Milo will be absent tomorrow."
+  },
+  {
+   "label": "mac",
+   "text": "Whatever's on my screen, can you make sense of it, I'm lost."
+  },
+  {
+   "label": "hands",
+   "text": "Add ten minutes to the timer."
+  },
+  {
+   "label": "talk",
+   "text": "My ex still has me on the calendar invite for book club. Petty, but it stings."
+  },
+  {
+   "label": "hands",
+   "text": "Am I seeing anyone tomorrow? I want to wear sweatpants."
+  },
+  {
+   "label": "hands",
+   "text": "Is my Tuesday as packed as I think it is?"
+  },
+  {
+   "label": "mac",
+   "text": "Text Mom that I landed."
+  },
+  {
+   "label": "mac",
+   "text": "Can you give Jasper the green light on that budget thing?"
+  },
+  {
+   "label": "mac",
+   "text": "Did my pay stub come in yet?"
+  },
+  {
+   "label": "talk",
+   "text": "Is it weird that I miss the sound of his alarm clock?"
+  },
+  {
+   "label": "hands",
+   "text": "Set an alarm for 2:15 p.m."
+  },
+  {
+   "label": "hands",
+   "text": "Ping me before the parking meter runs out, it's got about an hour."
+  },
+  {
+   "label": "hands",
+   "text": "Cancel my reminder for tomorrow."
+  },
+  {
+   "label": "mac",
+   "text": "Put that rainy-day mix on, it's that kind of day."
+  },
+  {
+   "label": "talk",
+   "text": "I'm not crying about the email itself, okay, I'm crying because it's the fifth rejection this month and I'm starting to think everyone can see something about me that I can't."
+  },
+  {
+   "label": "talk",
+   "text": "Everything reminds me of her lately. The mugs, the stupid calendar on the fridge, all of it."
+  },
+  {
+   "label": "talk",
+   "text": "What's the word for missing a place that doesn't exist anymore?"
+  },
+  {
+   "label": "talk",
+   "text": "Good news, the landlord finally fixed the heater."
+  },
+  {
+   "label": "talk",
+   "text": "I passed my driving test today!"
+  },
+  {
+   "label": "hands",
+   "text": "When's my next appointment?"
+  },
+  {
+   "label": "talk",
+   "text": "Remind me why I thought moving across the country was a good idea."
+  },
+  {
+   "label": "talk",
+   "text": "We adopted a rabbit named Biscuit."
+  },
+  {
+   "label": "mac",
+   "text": "Would I need an umbrella this afternoon?"
+  },
+  {
+   "label": "mac",
+   "text": "Look up how many calories are in an avocado."
+  },
+  {
+   "label": "talk",
+   "text": "I think I'm going to learn the cello."
+  },
+  {
+   "label": "talk",
+   "text": "Tell me something good, the news has me wrecked."
+  },
+  {
+   "label": "mac",
+   "text": "Okay, who's blowing up my inbox?"
+  },
+  {
+   "label": "talk",
+   "text": "I can't decide between the blue sweater and the green one."
+  },
+  {
+   "label": "hands",
+   "text": "Bread's in. Forty-five minutes. Go."
+  },
+  {
+   "label": "hands",
+   "text": "I'm hopeless with birthdays, but Odile's is the 12th, so give me a heads up the day before."
+  },
+  {
+   "label": "hands",
+   "text": "Kids need picking up at 3:10, I'll be in the garden, so shout at ten to."
+  },
+  {
+   "label": "mac",
+   "text": "Tell Pilar yes, I'd love to come, and ask what to bring."
+  },
+  {
+   "label": "mac",
+   "text": "Honestly can you just tell my landlord the sink's leaking again."
+  },
+  {
+   "label": "hands",
+   "text": "Okay so two things before I forget, I need to be up at six because the movers come early, and then around nine give me a nudge to call Hollis about the deposit."
+  },
+  {
+   "label": "talk",
+   "text": "I used to love thunderstorms. Now they just remind me of that night at the hospital."
+  },
+  {
+   "label": "talk",
+   "text": "Can you just keep me company while I fold laundry?"
+  },
+  {
+   "label": "hands",
+   "text": "Remind me to check the oven in 15 minutes."
+  },
+  {
+   "label": "hands",
+   "text": "How much time do I have left on that?"
+  },
+  {
+   "label": "mac",
+   "text": "How's the stock market doing today?"
+  },
+  {
+   "label": "talk",
+   "text": "I finally finished that thousand piece puzzle."
+  },
+  {
+   "label": "mac",
+   "text": "I'm driving, what did Leonie's last message say?"
+  },
+  {
+   "label": "mac",
+   "text": "What does this popup want from me?"
+  },
+  {
+   "label": "hands",
+   "text": "Mornings are brutal. Six fifteen tomorrow, and don't you dare let me snooze."
+  },
+  {
+   "label": "mac",
+   "text": "Text Bram happy birthday."
+  },
+  {
+   "label": "talk",
+   "text": "Do you think aliens exist?"
+  },
+  {
+   "label": "talk",
+   "text": "Every time my phone buzzes I hope it's her, and it never is."
+  },
+  {
+   "label": "mac",
+   "text": "Approve the request from Gideon."
+  },
+  {
+   "label": "talk",
+   "text": "I'm nervous about my presentation tomorrow."
+  },
+  {
+   "label": "mac",
+   "text": "Any new messages?"
+  },
+  {
+   "label": "talk",
+   "text": "Is it dumb that I still play our song when it rains?"
+  },
+  {
+   "label": "mac",
+   "text": "Can you see if the library's open Sunday?"
+  },
+  {
+   "label": "talk",
+   "text": "My cat just knocked a glass off the counter on purpose, I swear."
+  },
+  {
+   "label": "hands",
+   "text": "Set a reminder to water the plants on Thursday."
+  },
+  {
+   "label": "talk",
+   "text": "What's the weather like inside you, Amika? Do you have days?"
+  },
+  {
+   "label": "hands",
+   "text": "What's the damage tomorrow, how many meetings?"
+  },
+  {
+   "label": "hands",
+   "text": "Okay you're on egg duty, eight minutes."
+  },
+  {
+   "label": "talk",
+   "text": "What would you say to someone who's tired of being strong all the time?"
+  },
+  {
+   "label": "hands",
+   "text": "Remind me to call Grandma at five."
+  },
+  {
+   "label": "mac",
+   "text": "Read the email from the landlord."
+  },
+  {
+   "label": "mac",
+   "text": "Clear my Thursday, I'm calling in sick."
+  },
+  {
+   "label": "hands",
+   "text": "Holler at me in twenty, I'm gonna close my eyes."
+  },
+  {
+   "label": "mac",
+   "text": "Shuffle my liked songs."
+  },
+  {
+   "label": "talk",
+   "text": "It's my birthday and nobody's messaged. Just wanted to say it out loud."
+  },
+  {
+   "label": "hands",
+   "text": "Read me my schedule for Friday."
+  },
+  {
+   "label": "talk",
+   "text": "No thanks."
+  },
+  {
+   "label": "talk",
+   "text": "Is it bad that I'm relieved the appointment got cancelled?"
+  },
+  {
+   "label": "mac",
+   "text": "Approve the pull request from Nikolai."
+  },
+  {
+   "label": "hands",
+   "text": "When is the parent-teacher conference on my calendar?"
+  },
+  {
+   "label": "mac",
+   "text": "Play my workout playlist."
+  },
+  {
+   "label": "hands",
+   "text": "Is that dinner with the Castellanos this week or next?"
+  },
+  {
+   "label": "hands",
+   "text": "Am I free for lunch Thursday or did I already promise someone?"
+  },
+  {
+   "label": "mac",
+   "text": "Read me the latest news headlines."
+  },
+  {
+   "label": "hands",
+   "text": "Turn on my weekday alarm."
+  },
+  {
+   "label": "mac",
+   "text": "Play rain sounds."
+  },
+  {
+   "label": "talk",
+   "text": "I'm not asking you to schedule anything, I just can't face the week."
+  },
+  {
+   "label": "mac",
+   "text": "It's way too loud, bring the song down a notch."
+  },
+  {
+   "label": "talk",
+   "text": "I got the email. I didn't get the job. Can we just talk for a minute?"
+  },
+  {
+   "label": "hands",
+   "text": "I can never keep track, when's my next physio?"
+  },
+  {
+   "label": "hands",
+   "text": "Set a 90 second timer."
+  },
+  {
+   "label": "mac",
+   "text": "What's the exchange rate for euros to dollars?"
+  },
+  {
+   "label": "mac",
+   "text": "Any idea if the pool's open on holidays?"
+  },
+  {
+   "label": "talk",
+   "text": "Do you dream?"
+  },
+  {
+   "label": "mac",
+   "text": "Reply to Kaito's text with a thumbs up."
+  },
+  {
+   "label": "hands",
+   "text": "Remind me to defrost the chicken tonight at 6."
+  },
+  {
+   "label": "mac",
+   "text": "What's the forecast for Saturday?"
+  },
+  {
+   "label": "mac",
+   "text": "Search for reviews of the Kestrel e-bike."
+  },
+  {
+   "label": "mac",
+   "text": "Who won the game last night?"
+  },
+  {
+   "label": "talk",
+   "text": "Why do I feel guilty for resting?"
+  },
+  {
+   "label": "hands",
+   "text": "I'm terrible with plants. Every Sunday, tell me to water the ferns."
+  },
+  {
+   "label": "hands",
+   "text": "Remind me to pay rent on the first."
+  },
+  {
+   "label": "hands",
+   "text": "Change my alarm to 7:15."
+  },
+  {
+   "label": "hands",
+   "text": "Cancel the pasta timer."
+  },
+  {
+   "label": "talk",
+   "text": "Grandpa used to say the weather was God's mood. I kind of believe it today."
+  },
+  {
+   "label": "talk",
+   "text": "Help me pick between tacos and ramen tonight."
+  },
+  {
+   "label": "mac",
+   "text": "Can you okay that purchase Rowan sent over?"
+  },
+  {
+   "label": "mac",
+   "text": "Find a recipe for banana bread."
+  },
+  {
+   "label": "talk",
+   "text": "My coffee's gone cold again."
+  },
+  {
+   "label": "hands",
+   "text": "What am I doing Thursday?"
+  },
+  {
+   "label": "hands",
+   "text": "What did I say I was doing at two?"
+  },
+  {
+   "label": "hands",
+   "text": "Start a 25 minute timer."
+  },
+  {
+   "label": "mac",
+   "text": "Look up how to get red wine out of carpet."
+  },
+  {
+   "label": "hands",
+   "text": "Do I have time for a coffee before my next thing?"
+  },
+  {
+   "label": "hands",
+   "text": "Set a reminder for Mom's birthday on June 14th."
+  },
+  {
+   "label": "mac",
+   "text": "My mom's been blowing up my phone all morning, what does she want?"
+  },
+  {
+   "label": "hands",
+   "text": "Am I free Wednesday at two?"
+  },
+  {
+   "label": "talk",
+   "text": "I just got back from a run, legs are jelly."
+  },
+  {
+   "label": "mac",
+   "text": "Put on that song from the car commercial, the one with the whistling."
+  },
+  {
+   "label": "mac",
+   "text": "Search for the nearest pharmacy open now."
+  },
+  {
+   "label": "hands",
+   "text": "Remind me tonight to charge my headphones."
+  },
+  {
+   "label": "talk",
+   "text": "I wrote him an email I'll never send. It helped a little."
+  },
+  {
+   "label": "mac",
+   "text": "Throw on the lo-fi thing I had yesterday."
+  },
+  {
+   "label": "hands",
+   "text": "Read my calendar for today."
+  },
+  {
+   "label": "talk",
+   "text": "The sun's out and I've never felt more alone."
+  },
+  {
+   "label": "hands",
+   "text": "Is the plumber coming today? I think I put it in."
+  },
+  {
+   "label": "talk",
+   "text": "Can I tell you about my weird dream?"
+  },
+  {
+   "label": "mac",
+   "text": "I don't wanna be the one to say it, but somebody needs to tell Aurelio the meeting's off. Can you?"
+  },
+  {
+   "label": "mac",
+   "text": "Send an email to the team with the agenda."
+  },
+  {
+   "label": "hands",
+   "text": "Alarm at 7:20."
+  },
+  {
+   "label": "talk",
+   "text": "You're kind of funny, you know that?"
+  },
+  {
+   "label": "mac",
+   "text": "Oh and push the vet to next week and let Imogen know."
+  },
+  {
+   "label": "hands",
+   "text": "Wait, what's after this thing I'm in?"
+  },
+  {
+   "label": "hands",
+   "text": "Set a reminder for 9:30 to join the standup."
+  },
+  {
+   "label": "talk",
+   "text": "My calendar's empty this weekend and that scares me more than when it's full."
+  },
+  {
+   "label": "talk",
+   "text": "Hey, what's on your mind today? Not my calendar, yours."
+  },
+  {
+   "label": "mac",
+   "text": "Check the air quality today."
+  },
+  {
+   "label": "talk",
+   "text": "Heartbroken is such a dumb word until it's yours."
+  },
+  {
+   "label": "hands",
+   "text": "Remind me to text Lorenzo back when I get home."
+  },
+  {
+   "label": "talk",
+   "text": "Timer's basically running out on this relationship and we both know it."
+  },
+  {
+   "label": "talk",
+   "text": "Okay, I'm back."
+  },
+  {
+   "label": "talk",
+   "text": "Look up \"tired\" in the dictionary and there's a picture of me."
+  },
+  {
+   "label": "hands",
+   "text": "Remind me to buy stamps."
+  },
+  {
+   "label": "talk",
+   "text": "What do you think happens to all the texts we never send?"
+  },
+  {
+   "label": "mac",
+   "text": "Play \"Blue Harbor\" by Wilder Ames."
+  },
+  {
+   "label": "mac",
+   "text": "Can you let everyone in the book club know I can't make it?"
+  },
+  {
+   "label": "mac",
+   "text": "I can't remember who directed that movie with the lighthouse, could you find out?"
+  },
+  {
+   "label": "talk",
+   "text": "What rhymes with orange?"
+  },
+  {
+   "label": "talk",
+   "text": "I'm bitter, okay? Everyone got the promotion email but me."
+  },
+  {
+   "label": "mac",
+   "text": "Play something relaxing."
+  },
+  {
+   "label": "talk",
+   "text": "My inbox is a graveyard of things I said I'd get to."
+  },
+  {
+   "label": "hands",
+   "text": "Set a timer for one hour."
+  },
+  {
+   "label": "talk",
+   "text": "I'm so burnt out even my alarm sounds disappointed in me."
+  },
+  {
+   "label": "talk",
+   "text": "Count to ten with me, slowly."
+  },
+  {
+   "label": "talk",
+   "text": "I don't want the forecast, I want to know if it gets better."
+  },
+  {
+   "label": "hands",
+   "text": "Steeping cold brew, I need to strain it in twelve hours."
+  },
+  {
+   "label": "hands",
+   "text": "What've I got on the books for the 22nd?"
+  },
+  {
+   "label": "talk",
+   "text": "What's the point of a calendar when every day feels the same?"
+  },
+  {
+   "label": "talk",
+   "text": "You know that feeling when the rain sounds like it's agreeing with you?"
+  },
+  {
+   "label": "talk",
+   "text": "Can you help me think of a toast for my brother's wedding?"
+  },
+  {
+   "label": "hands",
+   "text": "Set a timer for 45 minutes called bread."
+  },
+  {
+   "label": "hands",
+   "text": "Set a 5 minute timer."
+  },
+  {
+   "label": "talk",
+   "text": "How do you know when to stop waiting for someone to text back?"
+  },
+  {
+   "label": "hands",
+   "text": "Alarm for 4:30 a.m. please."
+  },
+  {
+   "label": "mac",
+   "text": "Forward that email to Simone."
+  },
+  {
+   "label": "talk",
+   "text": "Sometimes I think my heart has its own calendar, and today's circled in red."
+  },
+  {
+   "label": "talk",
+   "text": "Why does every weather app say sunny when it feels like the sky's falling?"
+  },
+  {
+   "label": "mac",
+   "text": "Ask Neville if he's still on for Friday."
+  },
+  {
+   "label": "hands",
+   "text": "Would you nudge me when it's been an hour? I'm losing track of time on this essay."
+  },
+  {
+   "label": "talk",
+   "text": "Tell me a joke."
+  },
+  {
+   "label": "hands",
+   "text": "Ugh, my brain is mush, what've I got going on this afternoon?"
+  }
+ ]
+}

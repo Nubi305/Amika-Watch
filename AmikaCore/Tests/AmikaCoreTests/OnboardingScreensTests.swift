@@ -17,7 +17,7 @@ struct OnboardingScreensTests {
         let skipped = flow.handle(.useDemoMode)
         #expect(!skipped && flow.step == .disclaimer)
         flow.handle(.next)
-        #expect(flow.step == .permission(.notifications) && flow.canUseDemoMode)
+        #expect(flow.step == .mind && !flow.canUseDemoMode, "Later is the way on here")
     }
 
     @Test func theTermsSayWhatTheSpecAsks() {
@@ -52,11 +52,12 @@ struct OnboardingScreensTests {
 
     @Test func healthStaysOffWhenSkippedOrRefused() {
         for event in [OnboardingEvent.skip, .answered(granted: false)] {
-            var flow = OnboardingFlow(known: [.notifications: .granted, .microphone: .later])
-            for _ in 0..<3 { flow.handle(.next) }
+            // A flow saved on Health by the version before (Health is now asked at first use) still answers it.
+            var flow = OnboardingFlow.saved(at: .permission(.health),
+                                            from: OnboardingFlow(known: [.notifications: .granted, .microphone: .later]))
             #expect(flow.step == .permission(.health))
             flow.handle(event)
-            #expect(!flow.settings.healthContext && flow.step == .permission(.camera))
+            #expect(!flow.settings.healthContext && flow.step == .watch, "Camera is asked at first use, not next")
         }
     }
 
@@ -64,16 +65,24 @@ struct OnboardingScreensTests {
         var flow = OnboardingFlow()
         #expect(flow.position == nil, "the checks run behind Welcome")
         flow.skipChecksScreen()
-        #expect(flow.position?.index == 1 && flow.position?.count == 10)
+        // Welcome, disclaimer, her mind, Notifications and Microphone (Health and Camera at first use, mail is the
+        // Mac's), Watch, Mac, Try, defaults.
+        #expect(flow.position?.index == 1 && flow.position?.count == 9)
         #expect(OnboardingText.progress((2, 10)) == "Step 2 of 10")
-        for event in [OnboardingEvent.next, .next, .answered(granted: true), .next, .skip, .skip, .skip] { flow.handle(event) }
-        #expect(flow.step == .bridgeSetup && flow.position?.index == 8)
+        for event in [OnboardingEvent.next, .next, .chooseMind(.later), .answered(granted: true), .next, .next] {
+            flow.handle(event)
+        }
+        #expect(flow.step == .mac && flow.position?.index == 7 && flow.position?.count == 9)
+        flow.handle(.addMac)  // the Bridge and mail join the count
+        #expect(flow.step == .bridgeSetup && flow.position?.index == 8 && flow.position?.count == 11)
         flow.handle(.useDemoMode)
         #expect(flow.position == nil && flow.mode == .demo)
 
         var known = OnboardingFlow(known: [.notifications: .granted, .camera: .denied])
         known.skipChecksScreen()
         #expect(known.position?.count == 8)
+        let onHealth = OnboardingFlow.saved(at: .permission(.health), from: OnboardingFlow())
+        #expect(onHealth.position?.index == 6 && onHealth.position?.count == 10, "an old flow on Health counts it")
         let moved = OnboardingFlow.reonboarding(settings: AmikaSettings(), known: [:])
         #expect(moved.position?.index == 1 && moved.position?.count == 1)
     }
@@ -204,6 +213,9 @@ struct OnboardingReviewTests {
         flow.handle(.next)
         flow.handle(.next)
         flow.handle(.next)
+        flow.handle(.chooseMind(.later))
+        flow.handle(.next)
+        flow.handle(.addMac)
         return flow
     }
 
@@ -211,10 +223,9 @@ struct OnboardingReviewTests {
     func healthSkipTurnsOff() {
         var settings = AmikaSettings()
         settings.healthContext = true
-        var flow = OnboardingFlow(known: [.notifications: .granted, .microphone: .granted], settings: settings)
-        flow.handle(.next)
-        flow.handle(.next)
-        flow.handle(.next)
+        var flow = OnboardingFlow.saved(at: .permission(.health),
+                                        from: OnboardingFlow(known: [.notifications: .granted, .microphone: .granted],
+                                                             settings: settings))
         #expect(flow.step == .permission(.health))
         flow.handle(.skip)
         #expect(flow.settings.healthContext == false)

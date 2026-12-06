@@ -41,6 +41,8 @@ final class HealthKitManager {
     var settingsKnown: () -> Bool = { false }
     /// The stress check-in pattern matched (MomentsWatch asks the Bridge's cap).
     var onStressPattern: () -> Void = {}
+    /// Easy setup: Health is about to be asked; the Watch shows WatchFirstRun.healthReason before the system prompt.
+    var onWillAsk: () -> Void = {}
     /// Amika's own Companion Mode is running (voice at :00 sets it: `{ CompanionMode.shared.isActive }`). Its
     /// HKWorkoutSession only keeps the Watch awake: not exercise (AmikaCore ExerciseSignal).
     var companionActive: () -> Bool = { false }
@@ -57,6 +59,8 @@ final class HealthKitManager {
     }
 
     private var needed: Bool { settings().healthContext || settings().momentStress }
+    /// requestAuthorizationIfNeeded would show the system prompt now.
+    private var willAsk: Bool { available && needed && !asked }
 
     /// At app launch (AmikaWatchApp.init), before any view: when Health was asked on an earlier run, the observer
     /// queries are set up at once, so a background launch by HealthKit's delivery finds them. Never prompts.
@@ -71,6 +75,10 @@ final class HealthKitManager {
     func start() {
         guard !uiTest, !observing, settingsKnown(), needed || asked else { return }
         Task {
+            if willAsk {  // easy setup: her one-line reason on the Watch first, then watchOS's prompt
+                onWillAsk()
+                try? await Task.sleep(for: .seconds(WatchFirstRun.healthReasonSeconds))
+            }
             await requestAuthorizationIfNeeded()
             if authorized { beginObserving() }
         }
@@ -90,7 +98,7 @@ final class HealthKitManager {
 
     /// Asks once; never again, whatever the answer (spec 17.8).
     func requestAuthorizationIfNeeded() async {
-        guard available, needed, !asked else { return }
+        guard willAsk else { return }
         await reader.requestAuthorization()
         asked = true
         UserDefaults.standard.set(true, forKey: Keys.asked)
