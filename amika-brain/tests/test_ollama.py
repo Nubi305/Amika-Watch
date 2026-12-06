@@ -166,13 +166,14 @@ def test_a_fact_saying_the_exchange_did_not_tell_is_not_kept_and_does_not_use_up
     fake_ollama.facts = lambda body: ["His sister's name is not mentioned.", "He has a dog called Max.", "His job is Unknown.",
                                       "His address is NOT SPECIFIED.", "His age is not known.", "He knows Ana.",
                                       "His name is unspecified.", "His job is not stated.", "He is known for his jokes.",
-                                      "He mentioned Tampa.", "He likes tea.", "He runs."]
+                                      "He mentioned Tampa.", "His name is not provided.", "He likes tea.", "He runs."]
     facts = mind_for(fake_ollama).facts("Max and I visited Ana.", "Did Max behave?", threading.Event())
     assert facts == ["He has a dog called Max.", "He knows Ana.", "He is known for his jokes.", "He mentioned Tampa.",
                      "He likes tea."]
     assert [learn_empty(f) for f in ("unknown", "UNKNOWN", "unKnown", "Not mentioned", "He is not mentioning it", "",
-                                     "UNSPECIFIED", "Not stated", "He stated his plans.")] == [
-        True, True, False, True, False, False, True, True, False]  # A-Z is folded, nothing else (AmikaCore MemoryLearnCall.empty)
+                                     "UNSPECIFIED", "Not stated", "He stated his plans.",
+                                     "Not Provided", "He provided the snacks.")] == [
+        True, True, False, True, False, False, True, True, False, True, False]  # A-Z is folded, nothing else (AmikaCore MemoryLearnCall.empty)
 
 
 @pytest.mark.parametrize("gb, machine, tier, route", [

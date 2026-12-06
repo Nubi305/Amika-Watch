@@ -126,7 +126,8 @@
    "not known",
    "not stated",
    "unknown",
-   "unspecified"
+   "unspecified",
+   "not provided"
   ],
   "cases": [
    {
@@ -211,6 +212,22 @@
    },
    {
     "fact": "He is not stating it.",
+    "empty": false
+   },
+   {
+    "fact": "His name is not provided.",
+    "empty": true
+   },
+   {
+    "fact": "His job is NOT PROVIDED",
+    "empty": true
+   },
+   {
+    "fact": "He provided the snacks.",
+    "empty": false
+   },
+   {
+    "fact": "He is not providing it.",
     "empty": false
    }
   ]

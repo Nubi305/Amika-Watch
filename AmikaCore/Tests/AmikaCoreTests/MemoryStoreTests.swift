@@ -64,6 +64,9 @@ struct MemoryStoreTests {
         for c in v.learn_empty.cases {
             #expect(MemoryLearnCall.empty(c.fact) == c.empty, "empty(\(c.fact))")
         }
+        // run 47579050144 kept "His name is not provided." on swift: it is no fact about him
+        #expect(MemoryLearnCall.empty("His name is not provided.") && MemoryLearnCall.empty("NOT PROVIDED")
+                && !MemoryLearnCall.empty("He provided the snacks."))
     }
 
     // MARK: Delete All

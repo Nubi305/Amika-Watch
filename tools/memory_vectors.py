@@ -385,7 +385,8 @@ LEARN_EMPTY_FACTS = [
     "He knows a lot.", "He is known for his jokes.", "He mentioned his sister.", "He is not mentioning it.",
     "His job is \u0130 unknown", "His job is un\u212anown.", "His job is unknow n.", "", "He likes tea.",
     "His name is unspecified.", "His age is UNSPECIFIED", "His job is not stated.", "Not Stated", "He stated his plans.",
-    "He specified the date.", "He is not stating it.",
+    "He specified the date.", "He is not stating it.", "His name is not provided.", "His job is NOT PROVIDED",
+    "He provided the snacks.", "He is not providing it.",
 ]
 
 

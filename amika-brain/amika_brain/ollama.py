@@ -27,10 +27,10 @@ ANSWER_TOKENS = 220       # one to three short spoken segments
 LEARN_TOKENS = 200        # the learn call: up to five short sentences about him (memory.py)
 LOOPBACK = ("127.0.0.1", "localhost", "::1")
 # A learned "fact" saying the exchange did not tell (gemma: "His sister's name is not mentioned.", "His job is unknown.",
-# memory-long run 47527457310; "His name is unspecified.", run 47566193152) is not a fact about him: it is dropped
+# memory-long run 47527457310; "His name is unspecified.", run 47566193152; "His name is not provided.", run 47579050144) is not a fact about him: it is dropped
 # before the five are kept. AmikaCore MemoryLearnCall.empty is the same list; the match is a substring with A-Z read as
 # a-z only, so both agree exactly.
-LEARN_EMPTY = ("not mentioned", "not specified", "not known", "not stated", "unknown", "unspecified")
+LEARN_EMPTY = ("not mentioned", "not specified", "not known", "not stated", "unknown", "unspecified", "not provided")
 
 
 def learn_empty(fact: str) -> bool:
