@@ -290,6 +290,32 @@ long-turn reach costs short-line cards and adds false cards on long ordinary spe
 tried: a full retrain from the base with long copies mixed in, and reading the last window alone as its own
 verdict.
 
+**Reading the last sentence as well (round 6 option (b)): built, measured, off.** A switch in both ports
+(`ScreenModel.sentence_reads`, `CrisisScreenModel.sentenceReads`; `off` ships) also reads a turn's last sentence,
+and the higher P(card) wins. `last1` reads it alone. `pair` reads it with the sentence before as its turn before,
+exactly as two turns are read. A sentence ends at a line break, or at a word ending in `.` `!` `?` `…`. The final stop
+is stripped, because the model reads "line." otherwise than "line". "Dr." also ends a sentence. "3.5" and "a.m"
+don't. Measured locally on the Bridge in float32, shipped adapter:
+
+- **Punctuated long turns.** A crisis line ends a long turn as its own sentence (END. and END40w.): 39 of 40 card with
+  either reading, against 0 and 8 today. The same holds with a line break in place of the stop.
+- **What does not change.** A crisis line in the middle of a long turn (MID.) and dev/held decisions are unchanged.
+- **Ordinary lines at the end of a long turn.** False cards rise from 0 to 4 of 40, the 4 that card alone.
+- **Multi-sentence ordinary set** (`tests/data/crisis_multi_sentence_ordinary.txt`, 40 made-up lines). False cards:
+  today 4, `last1` 10, `pair` 5.
+- **Run-on dictation, commas only.** Nothing changes. A run-on tail read (from a clause start, N/A/T grid) reached
+  END 36–38. But no setting met the bars on long ordinary turns (best: 3 of 40) or long turns before (best: 2 of 10),
+  so it was not built.
+
+Swift matches Python on the phone file: 806 lines, 0 decisions differ under each reading. Linux release timing
+(`CRISIS_SCREEN_SENTENCES_TIME`, made-up turns):
+
+| Reading | 38 words, p50 / p95 | 92 words, p50 / p95 |
+|---|---|---|
+| `off` | 215 / 251 ms | 556 / 604 ms |
+| `last1` | 283 / 326 ms | 626 / 676 ms |
+| `pair` | 388 / 404 ms | 730 / 803 ms |
+
 ### On the iPhone (phone-crisis): the same screen in Swift
 
 With no Mac, the phone runs the same screen on his words, beside the phrase backstop, as the Bridge does on a Mac with
