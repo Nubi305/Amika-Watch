@@ -38,6 +38,7 @@ def render() -> str:
         lines.append(f"    static let {name} = {value}")
 
     let("tone", literal(d.TONE))
+    let("opened", pat(d._OPENED))
     let("named", "[" + ", ".join(pat(p) for p in d._NAMED) + "]")
     let("generic", "Set<String>(" + strings(d.GENERIC) + ")")
     let("word", pat(d._WORD))

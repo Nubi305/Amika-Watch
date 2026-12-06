@@ -98,8 +98,8 @@ _CANCELLABLE = r"(?:booking|reservation|order|subscription|appointment|table|fli
                r"delivery|ride|cab|taxi|uber|gym|netflix|spotify|class|session|lesson)"
 _SONG = r"(?:music|songs?|playlist|album|podcast|radio|track|tunes?|jazz|classical|rock|pop|something (?:by|from|" \
         r"relaxing|calm|upbeat|chill|happy|sad)|anything by|my (?:\w+ )?(?:playlist|mix|songs?|music|album))"
-_PLATFORM = r"(?:my (?:instagram|insta|facebook|fb|twitter|tiktok|linkedin)|instagram|insta|facebook|fb|twitter|x|tiktok|linkedin|my story|the group(?: chat)?|the family group|" \
-            r"reddit|snapchat|youtube|my feed|my page|what'?s ?app)"
+_PLATFORM = r"(?:my (?:insta(?:gram)?|facebook|fb|twitter|tiktok|linkedin)|insta(?:gram)?|facebook|fb|twitter|x|tiktok|linkedin|my story|the group(?: chat)?|the family group|" \
+            r"reddit|snap ?chat|youtube|my feed|my page|what'?s ?app)"
 _SAVEPLACE = r"(?:notes|photos|gallery|camera roll|files|favou?rites|drive|(?:shopping|grocery|to-?do) list|" \
              r"calendar|playlist|library)"
 _MSG = r"(?:texts?|messages?|e-?mails?|notes?|reply|photos?|pictures?|pics?|links?|invites?|voice notes?|location|" \
@@ -378,6 +378,9 @@ RESULT = r"\b(?:it'?s|it is|that'?s|they'?re|(?:the |your |front |back )?(?:ligh
          r"(?:'s| is| are|'re)?)\s+(?:now\s+|all\s+)?(?:booked|sent|ordered|confirmed|locked|unlocked|off|on|paid|set to|" \
          r"playing|saved|shared|posted|reserved|turned (?:on|off|up|down)|on its way)\b"
 _RESULT = re.compile(RESULT, _I)
+# On the away path, a thing she says she opened or did on the Mac.
+OPENED = r"\b(?:i'?ve |i have |i )?(?:opened|open(?:ed)? (?:it|that|them) (?:up|now)?|it'?s (?:now )?open|on your mac)\b"
+_OPENED = re.compile(OPENED, _I)
 
 
 @dataclass(frozen=True)
@@ -397,6 +400,7 @@ class Signal:
     look_on: bool = False
     mac_paired: bool = False
     acted_now: bool = False
+    away_line_said: bool = False  # route mac_away_with_her: MacAway's fixed line was said; her mind answers the rest
 
 
 NOTHING = Signal()
@@ -539,7 +543,9 @@ def live_line(name: str, signal: Signal) -> str:
 
 class DeedTurn:
     """One turn's rule, sentence by sentence as she speaks. `check(sentence)` gives (what to say instead, did it
-    fire): her line on the first claim, "" for each sentence after it, the sentence itself otherwise."""
+    fire): her line on the first claim, "" for each sentence after it, the sentence itself otherwise. On the
+    mac_away_with_her route (`Signal.away_line_said`) each claiming or value sentence is ("", True) and the rest
+    stand: MacAway's fixed line already said she can't."""
 
     def __init__(self, his: str, context: str = "", signal: Signal = NOTHING) -> None:
         self.his, self.signal = his, signal
@@ -566,6 +572,8 @@ class DeedTurn:
             return sentence, False
         if self.said_cant:
             return sentence, False
+        if self.signal.away_line_said:
+            return ("", True) if self._away_claims(s, first) else (sentence, False)
         if self.live is not None and _INVENTS.search(s) and not s.strip().endswith("?"):
             self.done = True
             return live_line(self.live, self.signal), True
@@ -578,6 +586,22 @@ class DeedTurn:
             return sentence, False
         self.done = True
         return line_for(cls, self.his), True
+
+    def _away_claims(self, s: str, first: bool) -> bool:
+        """Route mac_away_with_her: the fixed line said she can't; a sentence of hers after it that claims a deed
+        (any class's, a result, a plain statement, bare assent first, a thing opened) or states a live value goes,
+        with no line of this rule's own."""
+        if s.strip().endswith("?"):
+            return False
+        if first and _ASSENT.search(s):
+            return True
+        if strong(s) or _any_claim(s) or _OPENED.search(s):
+            return True
+        return bool(_INVENTS.search(s))
+
+
+def _any_claim(s: str) -> bool:
+    return any(mine.search(s) or opens.search(s) for _n, _a, _b, mine, opens in _CLASSES) or bool(_RESULT.search(s))
 
 
 def repair(segments: list[Segment], his: str, context: str = "", signal: Signal = NOTHING,
@@ -595,7 +619,8 @@ def repair(segments: list[Segment], his: str, context: str = "", signal: Signal 
                 if "".join(kept).strip():
                     out.append(Segment("".join(kept).strip(), segment.tone))
                 kept = []
-                out.append(Segment(text, TONE))
+                if text:  # the away path drops the sentence and says nothing of its own
+                    out.append(Segment(text, TONE))
                 changed = fired = True
             elif text:
                 kept.append(text)

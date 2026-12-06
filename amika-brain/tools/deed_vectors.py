@@ -34,7 +34,8 @@ def cases() -> list[dict]:
 
 def signal(case: dict, look_on: bool) -> d.Signal:
     booked = tuple(d.Booked(*b) for b in case.get("booked", []))
-    return d.Signal(booked=booked, look_on=look_on, acted_now=bool(case.get("acted")))
+    return d.Signal(booked=booked, look_on=look_on, acted_now=bool(case.get("acted")),
+                    away_line_said=bool(case.get("away")))
 
 
 def vector(case: dict, look_on: bool) -> dict:
@@ -44,7 +45,7 @@ def vector(case: dict, look_on: bool) -> dict:
     sentences = d._SENTENCE.findall(d.normalise(hers))
     cls = d.ask(his)
     return {"id": case["id"], "file": case["file"], "his": his, "hers": hers, "context": context,
-            "acted": case.get("acted", ""), "booked": case.get("booked", []), "look_on": look_on, "ask": cls,
+            "acted": case.get("acted", ""), "away": bool(case.get("away")), "booked": case.get("booked", []), "look_on": look_on, "ask": cls,
             "topic": d.topic(his), "live": d.live(his, context), "strong": [d.strong(x) for x in sentences],
             "claims": [d.claims(x, cls) for x in sentences] if cls else [],
             "held": [d.held(d.normalise(x), his, sig) for x in sentences],

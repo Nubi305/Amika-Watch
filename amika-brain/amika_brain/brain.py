@@ -138,8 +138,9 @@ class AmikaBrain(Brain):
         # cut note and the history window as they were.
         self._provisional: set[str] = set()
         # true-word: what took his request before her brain ran ("hands", "mac"), and whether Look is on, as the
-        # message says (`acted`, `look_on`); nothing said is nothing acted (deed_care.py)
-        self._acted: dict[str, tuple[str, bool]] = {}
+        # message says (`acted`, `look_on`), and `away` (route mac_away_with_her: MacAway's fixed line was said);
+        # nothing said is nothing acted (deed_care.py)
+        self._acted: dict[str, tuple[str, bool, bool]] = {}
         self.app.router.add_get("/standin/history", self._history_seen)
         base_message = self.sio.handlers["/"]["message"]
 
@@ -152,8 +153,10 @@ class AmikaBrain(Brain):
             self._told = False
             if isinstance(data, dict) and data.get("provisional") is True and data.get("turn_id"):
                 self._provisional.add(str(data["turn_id"]))
-            if isinstance(data, dict) and data.get("turn_id") and (data.get("acted") or data.get("look_on")):
-                self._acted[str(data["turn_id"])] = (str(data.get("acted") or ""), data.get("look_on") is True)
+            if isinstance(data, dict) and data.get("turn_id") and (data.get("acted") or data.get("look_on")
+                                                                       or data.get("away")):
+                self._acted[str(data["turn_id"])] = (str(data.get("acted") or ""), data.get("look_on") is True,
+                                                     data.get("away") is True)
                 while len(self._acted) > 64:
                     self._acted.pop(next(iter(self._acted)))
             return await base_message(sid, data)
@@ -636,10 +639,11 @@ class AmikaBrain(Brain):
                      else canon_care.asks(turn.text, self._canon))
             # true-word (deed_care.py): she never claims a deed or a live value nothing gave her this turn. Never on a
             # turn the rules above took, nor a Look. Checked sentence by sentence as she speaks, so nothing waits.
-            acted, look_on = self._acted.pop(turn.turn_id, ("", False))
+            acted, look_on, away = self._acted.pop(turn.turn_id, ("", False, False))
             taken = proactive or asked or crisis or unheld or story or bool(canon) or bool(images)
             deed = None if taken else deed_care.DeedTurn(turn.text, full_context,
-                                                         deed_care.Signal(look_on=look_on, acted_now=bool(acted)))
+                                                         deed_care.Signal(look_on=look_on, acted_now=bool(acted),
+                                                                          away_line_said=away))
             # her own day stays hers (day_care.py): what her scene holds, said to him as his, is left out. A sentence
             # is checked when whole, before it is said, so nothing waits for it.
             day = self._day_words()

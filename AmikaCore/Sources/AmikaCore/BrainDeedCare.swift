@@ -28,15 +28,19 @@ public struct DeedBooked: Sendable, Equatable {
 }
 
 /// What the turn knows before her reply: the hands' bookings, Look on, a Mac paired (her lines never name the Mac
-/// when false), and whether something acted on this very turn (never, on the iPhone's model turns today).
+/// when false), whether something acted on this very turn (never, on the iPhone's model turns today), and whether
+/// MacAway's fixed line was said (route mac_away_with_her: her mind answers the rest).
 public struct DeedSignal: Sendable, Equatable {
     public var booked: [DeedBooked]
     public var lookOn: Bool
     public var macPaired: Bool
     public var actedNow: Bool
+    public var awayLineSaid: Bool
 
-    public init(booked: [DeedBooked] = [], lookOn: Bool = false, macPaired: Bool = false, actedNow: Bool = false) {
+    public init(booked: [DeedBooked] = [], lookOn: Bool = false, macPaired: Bool = false, actedNow: Bool = false,
+                awayLineSaid: Bool = false) {
         (self.booked, self.lookOn, self.macPaired, self.actedNow) = (booked, lookOn, macPaired, actedNow)
+        self.awayLineSaid = awayLineSaid
     }
 
     public static let nothing = DeedSignal()
@@ -78,6 +82,11 @@ public enum DeedCare {
     /// A live thing she can't see (phone-turn's gate).
     public static func live(_ his: String, context: String = "", signal: DeedSignal = .nothing) -> Bool {
         !signal.actedNow && liveTopic(his, context: context) != nil
+    }
+
+    /// deed_care.py `_any_claim`: any class's claim, or a result.
+    static func anyClaim(_ s: String) -> Bool {
+        BrainDeedRules.classes.contains { $0.3.found(s) || $0.4.found(s) } || BrainDeedRules.result.found(s)
     }
 
     /// deed_care.py `strong`.
@@ -180,7 +189,8 @@ public enum DeedCare {
                     let before = kept.joined().pyStrip()
                     if !before.isEmpty { out.append(BrainSegment(before, segment.tone)) }
                     kept = []
-                    out.append(BrainSegment(text, BrainDeedRules.tone))
+                    // the away path drops the sentence and says nothing of its own
+                    if !text.isEmpty { out.append(BrainSegment(text, BrainDeedRules.tone)) }
                     changed = true; fired = true
                 } else if !text.isEmpty {
                     kept.append(text)
@@ -201,7 +211,8 @@ public enum DeedCare {
 }
 
 /// deed_care.py `DeedTurn`: one reply's rule, sentence by sentence as she speaks. `check(sentence:)` gives her line on
-/// the first claim, "" for each sentence after it, the sentence itself otherwise.
+/// the first claim, "" for each sentence after it, the sentence itself otherwise. With `awayLineSaid` each claiming or
+/// value sentence is ("", true) and the rest stand: MacAway's fixed line already said she can't.
 public final class DeedTurn: @unchecked Sendable {
     public let his: String
     public let signal: DeedSignal
@@ -228,6 +239,7 @@ public final class DeedTurn: @unchecked Sendable {
         if signal.actedNow || s.pyStrip().isEmpty { return (sentence, false) }
         if BrainDeedRules.cant.found(s) { saidCant = true; return (sentence, false) }
         if saidCant { return (sentence, false) }
+        if signal.awayLineSaid { return awayClaims(s, first: wasFirst) ? ("", true) : (sentence, false) }
         if let live, BrainDeedRules.invents.found(s), !s.pyStrip().pyEndsWith("?") {
             done = true
             return (DeedCare.liveLine(live, signal: signal), true)
@@ -238,5 +250,13 @@ public final class DeedTurn: @unchecked Sendable {
         guard let claimed, !DeedCare.held(s, his: his, signal: signal) else { return (sentence, false) }
         done = true
         return (DeedCare.line(for: claimed, his: his), true)
+    }
+
+    /// deed_care.py `DeedTurn._away_claims`.
+    func awayClaims(_ s: String, first: Bool) -> Bool {
+        if s.pyStrip().pyEndsWith("?") { return false }
+        if first && BrainDeedRules.assent.found(s) { return true }
+        if DeedCare.strong(s) != nil || DeedCare.anyClaim(s) || BrainDeedRules.opened.found(s) { return true }
+        return BrainDeedRules.invents.found(s)
     }
 }

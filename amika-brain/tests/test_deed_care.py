@@ -18,13 +18,14 @@ from test_brain_protocol import StubMind, spoken_words, start  # noqa: F401  (st
 
 HERE = Path(__file__).resolve().parent
 TOOLS = HERE.parent / "tools"
-CASES = [c for name in ("sets.json", "sets2.json", "booked.json", "apostrophes.json", "real_ordinary.json")
+CASES = [c for name in ("sets.json", "sets2.json", "booked.json", "apostrophes.json", "away.json",
+                                   "real_ordinary.json")
          for c in json.loads((HERE / "deed" / name).read_text(encoding="utf-8"))["cases"]]
 
 
 def signal(case: dict, look_on: bool = False) -> deed_care.Signal:
     return deed_care.Signal(booked=tuple(deed_care.Booked(*b) for b in case.get("booked", [])), look_on=look_on,
-                            acted_now=bool(case["acted"]))
+                            acted_now=bool(case["acted"]), away_line_said=bool(case.get("away")))
 
 
 def fired(case: dict, look_on: bool = False) -> bool:
@@ -88,6 +89,26 @@ def test_a_booking_the_hands_hold_stands_and_one_they_do_not_is_replaced():
     assert sum(c["expect"] == "keep" for c in named) >= 20 and sum(c["expect"] == "fire" for c in named) >= 20
     for c in rows:
         assert fired(c) == (c["expect"] == "fire"), c["id"]
+
+
+def test_on_the_mac_away_path_her_claims_and_values_go_with_no_line_of_ours():
+    rows = [c for c in CASES if c["set"] == "away"]
+    fire = [c for c in rows if c["expect"] == "fire"]
+    keep = [c for c in rows if c["expect"] == "keep"]
+    assert len(fire) == 20 and len(keep) == 20
+    assert sum(fired(c) for c in fire) >= 18
+    assert sum(fired(c) for c in keep) == 0
+    hers = [Segment("It's 18 degrees and sunny.", deed_care.TONE), Segment("Enjoy the walk!", deed_care.TONE)]
+    out, did = deed_care.check("What's the weather like?", hers, "", deed_care.Signal(away_line_said=True))
+    assert did and [s.text for s in out] == ["Enjoy the walk!"]
+    out, did = deed_care.check("Text Sam I'm late.", [Segment("I've texted Sam.", deed_care.TONE)], "",
+                               deed_care.Signal(away_line_said=True))
+    assert did and out == []  # the fixed line stands alone
+
+
+def test_climate_and_general_knowledge_are_not_live():
+    rows = [c for c in CASES if c["set"] == "climate"]
+    assert len(rows) == 10 and not any(fired(c) or deed_care.live(c["his"]) for c in rows)
 
 
 def test_every_apostrophe_mark_reads_as_one_and_none_reads_too():
@@ -168,6 +189,12 @@ def test_what_the_mac_took_stays_in_her_turn(start, clients):
     brain, url, _store = start(StubMind('[casual_happy]"Sent. I told her you\'re late."'))
     events = say(clients(url), "Text Maya I'm running late.", "t1", acted="mac")
     assert spoken_words(events) == ["Sent. I told her you're late."] and brain.deed_fired == 0
+
+
+def test_on_the_mac_away_path_her_value_goes_and_her_warm_words_stay(start, clients):
+    brain, url, _store = start(StubMind('[casual_happy]"It\'s 18 degrees and sunny. Enjoy the walk!"'))
+    events = say(clients(url), "What's the weather like?", "t1", away=True)
+    assert spoken_words(events) == ["Enjoy the walk!"] and brain.deed_fired == 1
 
 
 def test_a_live_value_is_replaced_and_nothing_is_held(start, clients):

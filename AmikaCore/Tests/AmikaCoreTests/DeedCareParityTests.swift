@@ -19,7 +19,8 @@ struct DeedCareParityTests {
             let at = (pair[1] as? String).map { t -> Int in let p = t.split(separator: ":"); return Int(p[0])! * 60 + Int(p[1])! }
             return DeedBooked(kind: kind, minuteOfDay: at, name: pair.count > 2 ? pair[2] as? String : nil)
         }
-        return DeedSignal(booked: booked, lookOn: row["look_on"] as? Bool ?? false, actedNow: !((row["acted"] as? String) ?? "").isEmpty)
+        return DeedSignal(booked: booked, lookOn: row["look_on"] as? Bool ?? false, actedNow: !((row["acted"] as? String) ?? "").isEmpty,
+                          awayLineSaid: row["away"] as? Bool ?? false)
     }
 
     @Test func everyLineOfEverySetIsTheSameInSwift() throws {
