@@ -844,3 +844,35 @@ range (not mine to judge this round); anything on a phone.
 tested: a call that does not come through `TurnVerdicts` carries no start time and is never taken as begun before
 Delete All. Not checked: check_all at 74e4501, anything on a phone; the main-actor wait on the screen's lock during a
 model load is as before (not measured).
+
+## Round 13: phone-turn 94973fd, a reply chunk after Delete All (fix e76a323, asked by phone-turn)
+
+Run at 94973fd on Linux, filter `LateChunk|FableRound1|WipeFence|DeleteAll`: 59 tests pass. The app and the Watch do
+not build on Linux: everything about them below is by reading.
+
+**13-1 (build, by reading; check before anything else): `streaming.stop()` has no method to call.**
+`PhoneModel.swift:1002`, in `wipeThisPhone`, calls `streaming.stop()`. `streaming` is a `StreamingRelay`
+(`PhoneModel.swift:746`), and `StreamingRelay` (`StreamingRelay.swift:203` on) has no `stop()`: the only `stop()` in
+that file is `PhoneStreamVoice.stop()` (`:105`), and the relay's own is `markStopped()` (`:447`). I found no
+extension that adds one. If that is right the iPhone app does not compile at this head. No Compile run exists for
+e76a323, 1ba73b9 or 94973fd (the last on the branch is 1d8143d); check_all does not build `AmikaPhone`; and
+`LateChunkAfterDeleteAllTests.theIPhoneIsWired` only looks for the text "streaming.stop()" in the file. Not compiled
+here.
+
+**What holds, by reading:**
+- The iPhone brain's stream (`PhoneModel.swift:1543-1547`): a chunk goes through `WipeFence.forward`, so after
+  Delete All nothing of that turn is timed or sent. `theIPhoneSendsNothingOfADeletedTurn` passes.
+- The Watch: `wipeThisWatch` empties `talkId` and `lookId`, and `TalkReplyMatch` never matches an empty id, so a
+  chunk that arrives after the Watch's wipe changes nothing. The Look case (`:539`, `r.id == lookId && talkId !=
+  lookId`) cannot match either once both are empty.
+
+**13-2 (privacy, small): four other senders are not fenced on the iPhone.** Only the iPhone brain's stream goes
+through the fence. Still sending with no check: the Bridge's stream (`PhoneModel.swift:1173`), a reply made here by
+Lite or an error line (`relay`, `:670`, which also appends to Chat), both Look streams (`:1658`, `:1679`), and the
+resend of a lost chunk (`:410`, `:412`; `replyRelays` is emptied at the wipe, the streamer's own copy I did not
+trace). After Delete All these rest on the Watch's rule alone, which holds only once the Watch has carried out
+`delete_all`; a chunk that reaches the Watch before it is shown and spoken, then wiped. I would fence all of them the
+same way.
+
+Not checked: a compile of the app or the Watch; whether the Bridge's stream is ended at Delete All by something
+else; the Watch on a device; `MacNeed` in 1ba73b9.
