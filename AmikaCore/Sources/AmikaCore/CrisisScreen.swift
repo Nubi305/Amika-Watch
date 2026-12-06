@@ -33,6 +33,13 @@ public final class CrisisScreen: @unchecked Sendable {
     private var _status: Status = .notLoaded
     private var model: CrisisScreenModel?
     private var last: Turn?
+    /// The turn before `last`: what a second reading of `last`'s turn is paired with (fable-review-core round 3, C-4).
+    private var beforeLast: Turn?
+
+    /// Set by TurnVerdicts while it screens other words for a turn already screened (the Lite path's second
+    /// transcription): the words are read with the turn before that turn, and they take its first reading's place as
+    /// the turn before for the next turn, never becoming its own turn before.
+    @TaskLocal public static var rereading = false
     private var _loadRanOnMainThread: Bool?
 
     struct Turn { var text: String; var at: Date; var flagged: Bool? }
@@ -82,7 +89,7 @@ public final class CrisisScreen: @unchecked Sendable {
     }
 
     /// Delete All: the user's last turn goes too.
-    public func forget() { locked { last = nil } }
+    public func forget() { locked { last = nil; beforeLast = nil } }
 
     /// The phrase backstop on the user's words, and on the user's turn before and this one read as one
     /// (crisis.phrase_flag). The turn before never adds the card on its own: when it alone matches, the pair is not
@@ -104,10 +111,20 @@ public final class CrisisScreen: @unchecked Sendable {
         guard cardEnabled else { return nil }
         loadLocked()
         let now = clock()
-        var before = last
+        let rereading = Self.rereading && last != nil
+        var before = rereading ? beforeLast : last
         if let b = before, now.timeIntervalSince(b.at) > Self.pairWindow || now < b.at { before = nil }
         var turn = Turn(text: text, at: now, flagged: nil)
-        defer { last = turn }
+        let reread = rereading ? last : nil
+        defer {
+            if let reread {
+                turn.at = reread.at  // the same turn: its time stays
+                turn.flagged = (turn.flagged ?? false) || (reread.flagged ?? false)  // a flag is never taken back
+            } else {
+                beforeLast = last
+            }
+            last = turn
+        }
 
         var sources: [String] = [], categories: [CrisisCategory] = []
         if let model {
@@ -125,6 +142,8 @@ public final class CrisisScreen: @unchecked Sendable {
         turn.flagged = !sources.isEmpty
         guard !sources.isEmpty else { return nil }
         let order = CrisisCategory.allCases
+        // The turn before is taken back on every crisis verdict (lead, fable-review-core round 10): whether his words
+        // alone were flagged is no longer read.
         return CareNotice(categories: categories.sorted { order.firstIndex(of: $0)! < order.firstIndex(of: $1)! },
                           sources: sources)
     }

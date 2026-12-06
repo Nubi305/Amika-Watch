@@ -252,6 +252,9 @@ public struct PlaybackBuffer: Sendable {
     }
 
     /// Chunks ready to play now, in order. Empty while buffering or waiting for the next index.
+    /// The index of the next chunk to hand to the player.
+    public var next: Int { nextIndex }
+
     public mutating func takePlayable() -> [Data] {
         if !started {
             let buffered = (nextIndex..<(nextIndex + 2)).allSatisfy { chunks[$0] != nil }

@@ -14,10 +14,32 @@ public final class TurnVerdicts {
     private let keep: Int
     /// Per turn: each set of words screened and its verdict, newest turn last.
     private var made: [(id: String, words: [String: CareNotice?])] = []
+    /// The turn whose first screen started last (it may still run).
+    private var newest: String?
+    /// Turns in the order they were first asked about (their first screen started), newest last.
+    private var askedOrder: [String] = []
+    /// Counted up by forget(): a screen that began before Delete All keeps nothing when it ends (fable-review-core 12-1).
+    private var epoch = 0
+    /// Screens running now, by turn and words: a second call with the same words waits for the same screen.
+    private var screening: [(id: String, text: String, task: Task<CareNotice?, Never>)] = []
 
-    nonisolated public init(keep: Int = 8, screen: @escaping Screen) {
+    /// Per turn: how long its first screen took, in ms, newest last (phone-pocket's record, PocketTalkRecord).
+    private var timed: [(id: String, ms: Double)] = []
+    private let clock: @Sendable () -> TimeInterval
+
+    nonisolated public init(keep: Int = 8, clock: @escaping @Sendable () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
+                            screen: @escaping Screen) {
         self.screen = screen
         self.keep = max(1, keep)
+        self.clock = clock
+    }
+
+    /// How long turn `id`'s first screen took (ms), and whether that was past `replyWait` (a reply made on the iPhone
+    /// went on with the phrase backstop's verdict). nil until that screen has ended. How often it is late on a phone
+    /// is not measured: phone-pocket's day reports it (pocket.screen.*).
+    public func timing(_ id: String) -> (ms: Double, late: Bool)? {
+        guard let ms = timed.last(where: { $0.id == id })?.ms else { return nil }
+        return (ms, ms > Self.replyWait * 1000)
     }
 
     /// The verdict for turn `id` on `text`: screened the first time these words come for the turn (off the main
@@ -26,7 +48,44 @@ public final class TurnVerdicts {
     /// ignored the words).
     public func verdict(_ id: String, _ text: String) async -> CareNotice? {
         if let known = made.first(where: { $0.id == id })?.words[text] { return strongest(id, known) }
-        let care = await Self.offMain(text, screen)
+        // These words for this turn are being screened now (a reply that stopped waiting, read again at its end):
+        // wait for that screen, never a second first reading (fable-review-core round 11, 11-3).
+        if let running = screening.first(where: { $0.id == id && $0.text == text })?.task {
+            let care = await running.value
+            return strongest(id, made.first(where: { $0.id == id })?.words[text] ?? care)
+        }
+        // The lead's rule (fable-review-core round 11, 11-3): a turn is first read once, in the order turns were first
+        // asked about; any later call for it, answered or not, is a re-read of THAT turn. `newest` never moves back.
+        // Other words for the newest turn: read with the turn before it, in its first reading's place (CrisisScreen
+        // rereading). Other words for an older turn: the screen's pair state is the newer turn's now, so it is not
+        // asked again (it would pair that turn with the turn after it): the phrase backstop reads them, alone, and
+        // a card the turn was given stays (`strongest`).
+        let asked = askedOrder.contains(id)
+        let began = epoch
+        if asked && newest != id {
+            let earlier = await screening.first(where: { $0.id == id })?.task.value  // its first screen, if it still runs
+            let care = TurnVerdicts.stronger(earlier, CrisisBackstop.care(forUserText: text, cardEnabled: true))
+            guard epoch == began else { return care }  // Delete All came while it waited: keep nothing
+            if let i = made.firstIndex(where: { $0.id == id }) {
+                if made[i].words[text] == nil { made[i].words[text] = .some(care) }
+            } else {
+                made = Array((made + [(id: id, words: [text: care])]).suffix(keep))
+            }
+            return strongest(id, care)
+        }
+        let rereading = asked
+        let first = !asked
+        if first {  // its first screen starts
+            newest = id
+            askedOrder = Array((askedOrder + [id]).suffix(keep * 4))
+        }
+        let started = clock()
+        let task = Task { [screen] in await Self.offMain(text, rereading: rereading, screen) }
+        screening.append((id, text, task))
+        let care = await task.value
+        guard epoch == began else { return care }  // Delete All came while it ran: its words and verdict are not kept
+        screening.removeAll { $0.id == id && $0.text == text }
+        if first { timed = Array((timed.filter { $0.id != id } + [(id, (clock() - started) * 1000)]).suffix(keep)) }
         if let i = made.firstIndex(where: { $0.id == id }) {
             if made[i].words[text] == nil { made[i].words[text] = .some(care) }  // a second caller with these words may have won
             return strongest(id, made[i].words[text] ?? care)
@@ -34,6 +93,29 @@ public final class TurnVerdicts {
         made = Array((made + [(id: id, words: [text: care])]).suffix(keep))
         return care
     }
+
+    /// How long a reply made on the iPhone (Lite, an error line) waits for the screen (fable-review-app round 3): the
+    /// same 2 s the hands wait for the Bridge's screen.
+    public static let replyWait: TimeInterval = 2
+
+    /// `verdict`, but never more than `seconds`: a screen that stalls gives the phrase backstop's verdict instead
+    /// (CrisisBackstop, card on), and its own verdict is still kept for the turn when it comes.
+    public func verdict(_ id: String, _ text: String, within seconds: TimeInterval) async -> CareNotice? {
+        struct Found: Sendable { let care: CareNotice? }
+        if let found = await Deadline.value(within: seconds, { Found(care: await self.verdict(id, text)) }) { return found.care }
+        timedOut += 1
+        return CrisisBackstop.care(forUserText: text, cardEnabled: true)
+    }
+
+    /// Of a turn's first verdict and one read again later: the one with a card, else the later (which has the
+    /// screen's own reading if it came), else the first.
+    nonisolated public static func stronger(_ first: CareNotice?, _ later: CareNotice?) -> CareNotice? {
+        if first?.showsCard == true && later?.showsCard != true { return first }
+        return later ?? first
+    }
+
+    /// Replies that fell back to the phrase backstop because the screen took longer than their wait.
+    public private(set) var timedOut = 0
 
     /// `care`, or a card the turn was given on other words when `care` has none.
     private func strongest(_ id: String, _ care: CareNotice?) -> CareNotice? {
@@ -43,10 +125,12 @@ public final class TurnVerdicts {
     }
 
     /// Delete All: no verdict of an earlier turn is kept.
-    public func forget() { made = [] }
+    public func forget() { made = []; newest = nil; timed = []; screening = []; askedOrder = []; epoch += 1 }
 
     /// Runs `screen` on the global executor, never on the main thread, whoever calls.
-    nonisolated public static func offMain(_ text: String, _ screen: @escaping Screen) async -> CareNotice? {
-        await Task.detached(priority: .userInitiated) { await screen(text) }.value
+    nonisolated public static func offMain(_ text: String, rereading: Bool = false, _ screen: @escaping Screen) async -> CareNotice? {
+        await Task.detached(priority: .userInitiated) {
+            await CrisisScreen.$rereading.withValue(rereading) { await screen(text) }
+        }.value
     }
 }

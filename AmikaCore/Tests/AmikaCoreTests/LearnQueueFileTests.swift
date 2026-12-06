@@ -71,9 +71,8 @@ struct LearnQueueFileTests {
         #expect(await learner.queued == 1)
         #expect(file.load().first?.cuts == 1, "the cut is saved with the exchange")
         await learner.resume()
-        let end = Date().addingTimeInterval(600)
-        while mind.prompts.count < 2, Date() < end { try await Task.sleep(for: .milliseconds(10)) }
-        #expect(mind.prompts.count == 2, "asked once more")
+        #expect(await mind.waitStarted(2), "asked once more")  // on the call itself, not a deadline
+        #expect(mind.prompts.count == 2)
         await learner.turnStarted()
         await learner.settled()
         #expect(await learner.queued == 0)

@@ -47,10 +47,29 @@ public final class BrainPhoneTurn {
         chain.then { await MemoryRules.forgettingAgainIfEmptied(since: asked) { () -> Void in box.value.session.heard(turnId, words: words) } }
     }
 
+    /// The same cut, for the app once the relay ended (a Stop while she still spoke a reply her model had finished):
+    /// her turn as he heard it once it is cut, nil when nothing of it stays (D-2: her learn call gets only that).
+    /// `words` nil: a Watch that sends no count (an older build) stopped it: her first sentence is kept (round 10).
+    /// It runs on its caller's executor (nonisolated(nonsending)): the app calls it on the main actor with her turn
+    /// held there, which a plain nonisolated async call would send off it (compile run 47566985901, Swift 6).
+    nonisolated(nonsending)
+    public func heardKept(_ turnId: String, words: Int?) async -> BrainKeptTurn? {
+        let box = UncheckedBox(self)
+        let kept = HeardKept()
+        await chain.then {
+            let session = box.value.session
+            let what = session.heard(turnId, words: words ?? session.firstSentenceWords(turnId))
+            kept.set(what == .dropped ? nil : box.value.session.kept(turnId))
+        }.value
+        return kept.value
+    }
+
     /// Her memory was closed (Delete All) since this turn object was made: a turn still waiting is not hers to answer.
     var memoryClosed: Bool { (session.memory as? MemoryStoreBrainMemory)?.store.isClosed ?? false }
 
-    /// Every turn and cut queued so far has run.
+    /// Every turn and cut queued so far has run. On its caller's executor (the app awaits it on the main actor with
+    /// her turn held there; see heardKept).
+    nonisolated(nonsending)
     public func settled() async { await chain.settled() }
 
     /// `includeHealth`: his Health Context switch. `extra`: the day parts (`BrainContextLine.dayParts`).
@@ -78,4 +97,11 @@ public final class BrainPhoneTurn {
             return BrainPhoneTurnResult(turn: turn, contextLine: line, care: medical ? CrisisBackstop.withMedicalNote(care) : care)
         }
     }
+}
+
+private final class HeardKept: @unchecked Sendable {
+    private let lock = NSLock()
+    private var turn: BrainKeptTurn?
+    var value: BrainKeptTurn? { lock.lock(); defer { lock.unlock() }; return turn }
+    func set(_ t: BrainKeptTurn?) { lock.lock(); turn = t; lock.unlock() }
 }

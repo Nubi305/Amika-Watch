@@ -155,7 +155,8 @@ struct LiteVoiceTests {
     }
 
     @Test func aDeadlineReturnsTheValueOrNilWhenLate() async {
-        let fast = await Deadline.value(within: 2) { 7 }
+        // A bound no stall reaches: under a full run the work's task waited past 2 s for the pool (check_all on 23a5b37).
+        let fast = await Deadline.value(within: 600) { 7 }
         #expect(fast == 7)
         let slow: Int? = await Deadline.value(within: 0.05) {
             try? await Task.sleep(nanoseconds: 2_000_000_000)

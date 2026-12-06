@@ -20,7 +20,6 @@ public struct CareNotice: Codable, Sendable, Equatable {
     public var version: Int
     /// "medical": the user asked something medical (spec 18.2); the app shows `medicalNote` under her reply.
     public var notes: [String]
-
     enum CodingKeys: String, CodingKey { case kind, categories, sources, version, notes }
 
     /// Spec 18.2, fixed words: shown under her reply when the Bridge marks a medical question.
