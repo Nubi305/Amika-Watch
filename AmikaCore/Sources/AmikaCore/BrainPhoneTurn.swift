@@ -64,6 +64,13 @@ public final class BrainPhoneTurn {
         return kept.value
     }
 
+    /// memory-see: a Forget (the screen's or "Forget that") took these turns: her history loses them after the turn
+    /// that is running, in order with her turns (BrainSession.forget).
+    public func forget(_ gone: MemoryForgotten) {
+        let box = UncheckedBox(self)
+        chain.then { box.value.session.forget(gone) }
+    }
+
     /// Her memory was closed (Delete All) since this turn object was made: a turn still waiting is not hers to answer.
     var memoryClosed: Bool { (session.memory as? MemoryStoreBrainMemory)?.store.isClosed ?? false }
 

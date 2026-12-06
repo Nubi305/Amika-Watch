@@ -44,6 +44,8 @@ public enum MemoryScreenText {
     }
     /// Under Undo: the window is in memory only.
     public static let undoNote = "If Amika closes before then, it stays forgotten."
+    /// A copy the person took out of the app earlier is theirs: Forget cannot reach it (the lead's inventory).
+    public static let exportNote = "A copy you exported or shared earlier is not changed by Forget."
     public static let forgotten = "Forgotten."
     public static let undo = "Undo"
     public static let undoSeconds = 10.0

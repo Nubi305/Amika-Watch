@@ -372,6 +372,6 @@ struct MemoryStoreForgetTests {
     // MARK: speaks-first's booked lines (their call does not exist yet)
 
     @Test("After Forget, the words are in no defaults key and no pending or delivered notification",
-          .disabled("speaks-first's call that drops a booked line by thread key is not there yet; the app's hook is PhoneMemoryAccess.forgot (MemoryViews.swift, HOOK(speaks-first))"))
+          .disabled("speaks-first's call that drops a booked line by thread key is not there yet; the app's hook is PhoneForget.forgot (PhoneForget.swift, HOOK(speaks-first))"))
     func speaksFirstLinesGo() {}
 }

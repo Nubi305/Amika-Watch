@@ -114,7 +114,10 @@ public actor BrainLearner {
                 learnsHisWords: Bool = false) {
         (self.mind, self.store, self.idle, self.now, self.zone, self.file) = (mind, store, idle, now, zone, file)
         self.learnsHisWords = learnsHisWords
-        queue = (file?.load() ?? []).filter { !store.wasForgotten(turnId: $0.turnId) }
+        let loaded = file?.load() ?? []
+        queue = loaded.filter { !store.wasForgotten(turnId: $0.turnId) }
+        // didSet does not run in init: a forgotten turn's words leave the file now, not at the next change.
+        if queue.count != loaded.count { file?.save(queue) }
     }
 
     /// Her mind is loaded and the app is in front (a launch, a return from the background): what waits is asked
@@ -405,11 +408,15 @@ public actor BrainLearner {
             guard let parsed = MemoryLearnCall.parseChecked(reply.text) else { counts.malformed += 1; continue }
             let found = MemoryLearnCall.his(parsed, said: first.user)  // another's fact is filed under them or dropped
             let at = store.clock()
-            if store.wasForgotten(turnId: first.turnId) { continue }  // forgotten on the memory screen meanwhile
-            if !found.isEmpty, let stored = try? store.learnInferred(found.map(MemoryJSON.string), at: at, said: first.user,
-                                                                         turnId: first.turnId) {
-                counts.factsStored += stored
+            // Forgotten meanwhile (the screen, or "Forget that"): checked and stored under one hold of the store's
+            // lock, so a Forget cannot land between the two (review finding 8).
+            let stored: Int? = store.lock.withLock {
+                if store.wasForgotten(turnId: first.turnId) { return nil }
+                if found.isEmpty { return 0 }
+                return try? store.learnInferred(found.map(MemoryJSON.string), at: at, said: first.user, turnId: first.turnId)
             }
+            guard let stored else { continue }
+            counts.factsStored += stored
             // The "She learned" card (memory-see): what this turn kept, its rules' and this call's, if anything.
             if let onKept, let kept = try? store.keptBy(turnId: first.turnId), !kept.isEmpty {
                 onKept(MemoryLearnedCard(turnId: first.turnId, entries: kept))

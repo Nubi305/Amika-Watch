@@ -163,6 +163,15 @@ public final class BrainSession {
         return .cut
     }
 
+    /// memory-see: a Forget took these turns, or turns holding these words (MemoryForgotten.reaches): her history
+    /// loses them, so the next prompt cannot bring a forgotten thing back in the same talk.
+    public func forget(_ gone: MemoryForgotten) {
+        history.removeAll { turn in
+            gone.turnIds.contains(turn.turnId) || gone.needles.matches(turn.text) || gone.needles.matches(turn.reply)
+                || gone.needles.matches(turn.sent ?? "")
+        }
+    }
+
     /// The words of her first sentence in turn `turnId` (0 when she has none): what a Stop from a Watch that sends no
     /// count keeps (round 10; an older Watch build).
     public func firstSentenceWords(_ turnId: String) -> Int {

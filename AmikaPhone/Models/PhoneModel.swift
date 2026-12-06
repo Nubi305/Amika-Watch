@@ -822,6 +822,11 @@ extension PhoneModel {
         return saved
     }
 
+    /// memory-see: a Forget takes its turns from the Lite turns waiting for the Bridge (PhoneForget).
+    func forgetLite(_ gone: MemoryForgotten) {
+        if liteHistory.forget(gone) > 0 { saveLiteHistory() }
+    }
+
     private func saveLiteHistory() {
         if let data = try? JSONEncoder().encode(liteHistory) { UserDefaults.standard.set(data, forKey: LiteKeys.history) }
     }

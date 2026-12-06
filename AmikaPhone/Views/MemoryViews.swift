@@ -35,9 +35,6 @@ enum PhoneMemoryAccess {
         } else {
             LearnQueueFile(folder: PhoneMemoryFiles.folder()).drop(turnIds: gone.turnIds)
         }
-        // HOOK(speaks-first): a follow-up line booked for this thread (a local notification, its words in
-        // UserDefaults) goes too, by the thread key `gone.key`, through speaks-first's single call once it is named.
-        // Until then the store's test for it is disabled with this reason (MemoryStoreForgetTests.speaksFirstLinesGo).
     }
 }
 
@@ -76,12 +73,13 @@ final class MemoryScreenModel {
         guard let store = PhoneMemoryAccess.store(), let gone = try? store.forget(key: entry.key) else { return }
         undo.hold(gone, now: now)
         refresh()
-        Task { await PhoneMemoryAccess.forgot(gone) }
+        // Chat, her history and the learn queue hear of it through the store (PhoneForget.listen).
         expiry?.cancel()
         expiry = Task { [weak self] in
             try? await Task.sleep(for: .seconds(MemoryScreenText.undoSeconds))
             guard !Task.isCancelled, let self else { return }
             self.undo.expire(now: self.now)
+            PhoneForget.expire()
         }
     }
 
@@ -95,6 +93,7 @@ final class MemoryScreenModel {
         guard let store = PhoneMemoryAccess.store(), let gone = undo.take(now: now) else { return }
         expiry?.cancel()
         try? store.restore(gone)
+        PhoneForget.undo(gone)
         refresh()
     }
 
@@ -109,6 +108,7 @@ final class MemoryScreenModel {
     func leave() {
         expiry?.cancel()
         undo.expire(now: now, force: true)
+        PhoneForget.expire()
     }
 }
 
@@ -189,6 +189,14 @@ struct MemoryView: View {
                     .foregroundStyle(colors.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("memoryLimits")
+                    .listRowBackground(Color.clear)
+            }
+            if memory.loaded && !memory.entries.isEmpty {
+                Text(MemoryScreenText.exportNote)
+                    .amikaFont(AmikaType.phoneCaption)
+                    .foregroundStyle(colors.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("memoryExportNote")
                     .listRowBackground(Color.clear)
             }
             if !memory.loaded {

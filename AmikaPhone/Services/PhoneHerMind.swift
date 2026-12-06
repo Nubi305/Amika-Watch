@@ -134,6 +134,7 @@ final class PhoneHerMind {
         } catch {
             Self.log.error("her mind: memory store not opened")  // never his words or a path
         }
+        if let store { PhoneForget.listen(store) }  // memory-see: every Forget reaches Chat, her history, the queue
         return store
     }
 
@@ -203,6 +204,7 @@ final class PhoneHerMind {
     func memory() -> MemoryStore? {
         if store == nil {
             store = try? HerMemoryFiles.open(folder: PhoneMemoryFiles.folder(), files: PhoneProtectedFolders(), reprotectFailed: {})
+            if let store { PhoneForget.listen(store) }
         }
         return store
     }

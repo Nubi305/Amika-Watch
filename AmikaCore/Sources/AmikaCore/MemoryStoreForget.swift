@@ -22,9 +22,83 @@ public struct MemoryForgotten: Sendable, Equatable {
     /// Turns removed with it (their ids): a learn call still waiting on one of them must drop it (LearnQueueFile).
     public let turnIds: [String]
     let rows: [String: [[MemoryValue]]]
+    /// The distinctive words it took (MemoryStore.forgetNeedles): a copy elsewhere that holds them goes too.
+    public internal(set) var needles = ForgetNeedles()
+
+    /// A line on this iPhone and its turn in her memory are one when their times are this close (not measured on a
+    /// device: both are the iPhone's clock, taken when the line is shown and when the turn is kept).
+    public static let sameMoment: Double = 10
 
     /// How many of the person's turns went with it.
     public var turns: Int { rows["turns"]?.count ?? 0 }
+
+    /// What each removed turn said, both sides, with its time: a copy of a line elsewhere (Chat's cache, the Watch)
+    /// is found by these words within ChatCache.sameTurnWindow of this time.
+    public var spoken: [(text: String, at: Double)] {
+        (rows["turns"] ?? []).flatMap { row -> [(text: String, at: Double)] in
+            guard let at = row[2].real ?? row[2].int.map(Double.init) else { return [] }
+            return [row[4], row[5], row[6]].compactMap { $0.text }.filter { !$0.isEmpty }.map { ($0, at) }
+        }
+    }
+
+    /// Whether a line kept somewhere else is one this Forget took: the same distinctive words as a removed turn's
+    /// (white space folded) said within the window of it, or a line that holds the fact's words (ForgetNeedles).
+    public func reaches(text: String, at: Double) -> Bool {
+        let t = MemoryStore.fold(text)
+        // Distinctive words within the window (two clocks: the iPhone's and the Mac's); words like "Oh, nice." or
+        // "Yes." only within `sameMoment`, as the same turn on the same clock, not another turn near it.
+        let window = MemoryStore.distinctive(t) ? ChatCache.sameTurnWindow : MemoryForgotten.sameMoment
+        if spoken.contains(where: { MemoryStore.fold($0.text) == t && abs($0.at - at) <= window }) { return true }
+        return needles.matches(text)
+    }
+}
+
+/// The words of a forgotten fact, as other lines are matched against them: a line goes when it holds one of the
+/// distinctive sentences, or the distinctive words of one of its texts (two of them, or the one when it has one).
+public struct ForgetNeedles: Sendable, Equatable {
+    var phrases: [String] = []
+    var groups: [[String]] = []
+
+    public var isEmpty: Bool { phrases.isEmpty && groups.isEmpty }
+
+    public func matches(_ text: String) -> Bool {
+        if isEmpty || text.isEmpty { return false }
+        if MemoryStore.holds(text, phrases) { return true }
+        guard !groups.isEmpty else { return false }
+        let words = Set(MemoryStore.fold(text).split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init))
+        return groups.contains { group in group.filter(words.contains).count >= min(2, group.count) }
+    }
+}
+
+/// Who hears of a Forget once it has committed (the app: Chat's cache, the Watch's lines, a booked line). One per
+/// store; the call comes after the outermost transaction, under the store's lock, so it must only hand work off.
+final class ForgetListeners: @unchecked Sendable {
+    static let shared = ForgetListeners()
+    private let lock = NSLock()
+    private struct Entry { weak var store: MemoryStore?; var handler: (@Sendable (MemoryForgotten) -> Void)?; var pending: [MemoryForgotten] }
+    private var entries: [ObjectIdentifier: Entry] = [:]
+
+    func set(_ store: MemoryStore, _ handler: (@Sendable (MemoryForgotten) -> Void)?) {
+        lock.withLock {
+            entries = entries.filter { $0.value.store != nil }
+            entries[ObjectIdentifier(store), default: Entry(store: store, handler: nil, pending: [])].handler = handler
+        }
+    }
+
+    func hold(_ store: MemoryStore, _ gone: MemoryForgotten) {
+        lock.withLock {
+            guard entries[ObjectIdentifier(store)]?.handler != nil else { return }
+            entries[ObjectIdentifier(store)]?.pending.append(gone)
+        }
+    }
+
+    func take(_ store: MemoryStore) -> (handler: (@Sendable (MemoryForgotten) -> Void)?, pending: [MemoryForgotten]) {
+        lock.withLock {
+            guard let entry = entries[ObjectIdentifier(store)], entry.store === store else { return (nil, []) }
+            entries[ObjectIdentifier(store)]?.pending = []
+            return (entry.handler, entry.pending)
+        }
+    }
 }
 
 /// One fact as the memory screen shows it: what she knows, when, and the words it came from (nil: not known).
@@ -98,6 +172,10 @@ extension MemoryStore {
         ("threads", "id, key, text, said_at, event_on, state, asked_at, settled_at"),
         ("turns", "id, turn_id, at, kind, user_text, reply_text, reply_raw"),
         ("fact_source", "key, turn_id, source"),
+        // Undo puts these back too: a turn's crisis take-back record and its owed mark (review finding 5).
+        ("takeback", "wid, written_at, turn_id, source, recorded_at, tbl, key, existed, rid, kind, text, at, event_on, "
+            + "person, vec, state, asked_at, settled_at"),
+        ("owed", "turn_id, at"),
     ]
 
     /// Called by `open`, once the connection is made.
@@ -228,18 +306,31 @@ extension MemoryStore {
     public func fix(key: String, text rawText: String) throws -> Bool {
         lock.lock(); defer { lock.unlock() }
         let text = MemoryRules.oneLine(rawText)
-        guard !text.isEmpty, let row = try read("SELECT kind, text, event_on, person FROM facts WHERE key = ?", [.text(key)]).first
+        guard !text.isEmpty, let row = try read("SELECT kind, text, event_on, person, at FROM facts WHERE key = ?", [.text(key)]).first
         else { return false }
         if row[1].text == text { return true }
         let at = clock()
         let words = [row[1].text ?? ""] + (try read("SELECT text FROM fact_history WHERE key = ?", [.text(key)])).compactMap { $0[0].text }
         try atomically { try unrecorded {
             // the new words must not be taken for the old (a fix that only adds a word keeps the turn's other facts)
+            // Only the old sentences go, not its single words: what the fix keeps is still true (review finding 4).
             let old = words.filter { Self.fold(text).contains(Self.fold($0)) == false }
-            _ = try forgetRows(key: key, words: old)
+            let thread = try read("SELECT text, said_at, event_on, state, asked_at, settled_at FROM threads WHERE key = ?",
+                                  [.text(key)]).first
+            _ = try forgetRows(key: key, words: old, keywords: false)
+            // The day goes with the words: "Friday" fixed to "Sunday" is Sunday, counted from when it was first said.
+            var eventOn = row[2]
+            if row[2].text != nil, let said = row[4].real,
+               let day = MemoryRules.eventDay(text, said: self.day(said)) { eventOn = .text(day.iso) }
             try write("DELETE FROM facts WHERE key = ?", [.text(key)])
             try write("INSERT INTO facts (key, kind, text, at, event_on, person, vec) VALUES (?, ?, ?, ?, ?, ?, NULL)",
-                      [.text(key), row[0], .text(text), .real(at), row[2], row[3]])
+                      [.text(key), row[0], .text(text), .real(at), eventOn, row[3]])
+            // Her open question on it stays, in the new words and on the new day.
+            if let thread {
+                try write("DELETE FROM threads WHERE key = ?", [.text(key)])
+                try write("INSERT INTO threads (key, text, said_at, event_on, state, asked_at, settled_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                          [.text(key), .text(text), thread[1], thread[2].text != nil ? eventOn : thread[2], thread[3], thread[4], thread[5]])
+            }
             try write("DELETE FROM fact_source WHERE key = ?", [.text(key)])
             try write("INSERT INTO fact_source (key, turn_id, source) VALUES (?, ?, 'person')",
                       [.text(key), .text("fix:\(Int(at))")])
@@ -269,16 +360,29 @@ extension MemoryStore {
         forgetWords()
     }
 
-    /// The words a forgotten fact leaves in another turn or fact: each sentence of it, and its whole words, compared
-    /// with case ignored, white space folded and end marks dropped, on word boundaries. Only distinctive ones
-    /// (`distinctive`): a short or common value never reaches a turn that is not one of the fact's source turns.
-    static func forgetNeedles(_ words: [String]) -> [String] {
-        var out: [String] = []
+    /// What a forgotten fact leaves in another turn or fact (ForgetNeedles): each distinctive sentence of it, and
+    /// its distinctive words. Only distinctive ones (`distinctive`): a short or common value never reaches a turn
+    /// that is not one of the fact's source turns.
+    static func forgetNeedles(_ words: [String], keywords withWords: Bool = true) -> ForgetNeedles {
+        var out = ForgetNeedles()
         for w in words {
             for p in MemoryRules.sentences(w) + [w] {
                 let n = fold(p)
-                if distinctive(n), !out.contains(n) { out.append(n) }
+                if distinctive(n), !out.phrases.contains(n) { out.phrases.append(n) }
             }
+            let keys = withWords ? keywords(w) : []
+            if !keys.isEmpty, !out.groups.contains(keys) { out.groups.append(keys) }
+        }
+        return out
+    }
+
+    /// A text's distinctive single words: five letters or more, all letters, not common (the lead's rule for one
+    /// word). `He said: "..."` and "X is his cousin." wrappers leave nothing of their own.
+    static func keywords(_ text: String) -> [String] {
+        var out: [String] = []
+        for w in fold(text).split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init)
+        where w.count >= 5 && w.allSatisfy(\.isLetter) && !commonWords.contains(w) && !out.contains(w) {
+            out.append(w)
         }
         return out
     }
@@ -307,6 +411,13 @@ extension MemoryStore {
         they thing things think this those though time to today told tomorrow tonight too two up us very want was
         way we week weekend well went were what when where which while who why will with work would yeah year years
         yes yesterday yet you your yours
+        monday tuesday wednesday thursday friday saturday sunday january february march april june july august
+        september october november december morning evening afternoon minute minutes hours month months
+        mother father sister brother cousin family uncle aunt daughter daughters son sons partner husband wife
+        doing having making getting going coming keeps kept called asked remember forget forgot wanted needed
+        trying tried started finished another around before after again little great really maybe could would
+        should might their there where which while whose about above below between through thought though
+        honestly actually probably anyway something anything everything nothing someone everyone people
         """.split(whereSeparator: { $0.isWhitespace }).map(String.init))
 
     static func fold(_ text: String) -> String {
@@ -332,16 +443,16 @@ extension MemoryStore {
 
     /// The turns a Forget of `key` takes: its source turns (by id: the source and take-back records) and the other
     /// turns that mention its distinctive words.
-    func forgetTurnIds(key: String, words: [String]) throws -> (source: Set<String>, mentions: Set<String>) {
+    func forgetTurnIds(key: String, words: [String], keywords: Bool = true) throws -> (source: Set<String>, mentions: Set<String>) {
         var source = Set(try read("SELECT turn_id FROM fact_source WHERE key = ?", [.text(key)]).compactMap { $0[0].text })
         source.formUnion(try read("SELECT turn_id FROM takeback WHERE key = ? AND tbl IN ('facts', 'threads') AND turn_id IS NOT NULL",
                                   [.text(key)]).compactMap { $0[0].text })
         var mentions = Set<String>()
-        let needles = Self.forgetNeedles(words)
+        let needles = Self.forgetNeedles(words, keywords: keywords)
         if !needles.isEmpty {
             for row in try read("SELECT turn_id, user_text, reply_text, reply_raw FROM turns") {
                 guard let id = row[0].text, !source.contains(id) else { continue }
-                if row[1...3].contains(where: { Self.holds($0.text ?? "", needles) }) { mentions.insert(id) }
+                if row[1...3].contains(where: { needles.matches($0.text ?? "") }) { mentions.insert(id) }
             }
         }
         // a source turn id that names no kept turn is not counted as a line of talk
@@ -359,8 +470,8 @@ extension MemoryStore {
 
     /// Inside a transaction, with nothing recorded: removes and returns the rows. `turnsOnly`: the turns (and the
     /// sources pointing at them) only; the fact, thread and history are forgetThread's own to delete.
-    private func forgetRows(key: String, words: [String], turnsOnly: Bool = false) throws -> MemoryForgotten {
-        let needles = Self.forgetNeedles(words)
+    private func forgetRows(key: String, words: [String], turnsOnly: Bool = false, keywords: Bool = true) throws -> MemoryForgotten {
+        let needles = Self.forgetNeedles(words, keywords: keywords)
         var rows: [String: [[MemoryValue]]] = [:]
         func take(_ table: String, _ condition: String, _ params: [MemoryValue]) throws {
             let columns = MemoryStore.forgetColumns.first { $0.table == table }!.columns
@@ -370,14 +481,22 @@ extension MemoryStore {
             try write("DELETE FROM \(table) WHERE \(condition)", params)
         }
         // The turns it came from (by id), and the other turns that mention its distinctive words.
-        let found = try forgetTurnIds(key: key, words: words)
+        let found = try forgetTurnIds(key: key, words: words, keywords: keywords)
         let turnIds = found.source.union(found.mentions)
         let ids = turnIds.sorted()
         for id in ids {
             try write("INSERT OR IGNORE INTO forgotten_turns (turn_id) VALUES (?)", [.text(id)])
             try take("turns", "turn_id = ?", [.text(id)])
-            try write("DELETE FROM owed WHERE turn_id = ?", [.text(id)])
-            try write("DELETE FROM takeback WHERE turn_id = ?", [.text(id)])
+            try take("owed", "turn_id = ?", [.text(id)])
+            try take("takeback", "turn_id = ?", [.text(id)])
+        }
+        // The person's own words in the turns that went: a fact or thread that copies a sentence of them goes too,
+        // whichever fact it is filed under (review finding 2: a second fact from the same turn).
+        var copies = ForgetNeedles()
+        for row in rows["turns"] ?? [] {
+            for p in MemoryRules.sentences(row[4].text ?? "") where Self.distinctive(Self.fold(p)) {
+                copies.phrases.append(Self.fold(p))
+            }
         }
         try take("fact_source", "key = ?", [.text(key)])
         if !turnsOnly {
@@ -385,24 +504,28 @@ extension MemoryStore {
             try take("fact_history", "key = ?", [.text(key)])
             try take("threads", "key = ?", [.text(key)])
             // Another fact, thread or history row that holds its words goes too (with its sources).
-            if !needles.isEmpty {
+            if !needles.isEmpty || !copies.isEmpty {
                 for (table, column) in [("facts", "text"), ("fact_history", "text"), ("threads", "text")] {
-                    for row in try read("SELECT id, key, \(column) FROM \(table)") where Self.holds(row[2].text ?? "", needles) {
+                    for row in try read("SELECT id, key, \(column) FROM \(table)")
+                    where needles.matches(row[2].text ?? "") || copies.matches(row[2].text ?? "") {
                         try take(table, "id = ?", [row[0]])
                         if table != "fact_history", let other = row[1].text { try take("fact_source", "key = ?", [.text(other)]) }
                     }
                 }
             }
-            try write("DELETE FROM takeback WHERE key = ? AND tbl IN ('facts', 'threads')", [.text(key)])
+            try take("takeback", "key = ? AND tbl IN ('facts', 'threads')", [.text(key)])
         }
         // What the take-back record still holds of these words (a "before" row of another write) goes too.
         if !needles.isEmpty {
-            for row in try read("SELECT rowid, text FROM takeback WHERE text IS NOT NULL") where Self.holds(row[1].text ?? "", needles) {
-                try write("DELETE FROM takeback WHERE rowid = ?", [row[0]])
+            for row in try read("SELECT rowid, text FROM takeback WHERE text IS NOT NULL") where needles.matches(row[1].text ?? "") {
+                try take("takeback", "rowid = ?", [row[0]])
             }
         }
         forgetOwed = true
-        return MemoryForgotten(key: key, turnIds: ids, rows: rows)
+        var out = MemoryForgotten(key: key, turnIds: ids, rows: rows)
+        out.needles = needles
+        ForgetListeners.shared.hold(self, out)
+        return out
     }
 
     /// After the outermost transaction that forgot something has committed: every page of the log goes into the file
@@ -410,10 +533,35 @@ extension MemoryStore {
     /// tried again after the next write. Returns whether the log was emptied.
     @discardableResult
     func settleForget() -> Bool {
+        tellForgotten()
         guard forgetOwed else { return true }
         guard let result = try? read("PRAGMA wal_checkpoint(TRUNCATE)").first, (result.first?.int ?? 1) == 0 else { return false }
         forgetOwed = false
         return true
+    }
+}
+
+extension MemoryStore {
+    /// `handler` hears of each Forget once it has committed: the screen's, "Forget that" in talk, and any other.
+    /// It is called under the store's lock: hand the work to another actor, never call back into the store from it.
+    public func onForgot(_ handler: (@Sendable (MemoryForgotten) -> Void)?) {
+        ForgetListeners.shared.set(self, handler)
+    }
+
+    /// Hands what was forgotten to the listener, once the transaction that forgot it has committed. A Forget whose
+    /// transaction was rolled back is dropped here: its turns are not in forgotten_turns, or its fact is still kept.
+    func tellForgotten() {
+        let (handler, pending) = ForgetListeners.shared.take(self)
+        guard let handler else { return }
+        for gone in pending {
+            let committed: Bool
+            if gone.turnIds.isEmpty {
+                committed = ((try? read("SELECT 1 FROM facts WHERE key = ?", [.text(gone.key)])) ?? []).isEmpty
+            } else {
+                committed = gone.turnIds.allSatisfy { wasForgotten(turnId: $0) }
+            }
+            if committed { handler(gone) }
+        }
     }
 }
 

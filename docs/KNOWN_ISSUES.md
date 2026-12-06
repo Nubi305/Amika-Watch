@@ -69,10 +69,51 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   delete the turns that held the thread's words (`forgetsTranscript`, on by default). memory.py has none of it yet:
   its `forget_thread` still keeps those turns, so a Mac brain still quotes them back, and the parity replay runs
   with `forgetsTranscript` off. The Python twin is parity-guard's (never edited from memory-see).
-  Also known: a fact kept before this change has no source row, so Forget finds its turns only by their words (a
-  person fact like "Wren is his sister." does not appear word for word in the turn that said it); Undo of a Forget
-  puts back the fact and its turns but not a learn call that was still waiting on them; Forget and Fix take the
-  whole source turn, other facts learned from that turn stay (they are listed and can be forgotten on their own).
+  Also known: Undo of a Forget puts back the fact, its turns, its take-back record and owed mark, and Chat's lines,
+  but not a learn call that was still waiting on them; Fix keeps the fact's key, which was made from the old words,
+  so saying the fixed sentence again files a second fact (the blind review's finding 4, open); `forgotten_turns`
+  and orphan `fact_source` rows (ids only, no words) are never pruned.
+
+- **Where the person's words rest, and what Forget reaches (memory-see, the lead's inventory, 2026-12-06).** Forget
+  is one path for the screen and for "Forget that" in talk: `MemoryStore.onForgot` hands each committed Forget to
+  `PhoneForget.forgot` (AmikaPhone/Services/PhoneForget.swift). A line elsewhere goes when its turn id is a removed
+  turn's, or it says a removed turn's distinctive words within an hour (ordinary words within 10 s), or it holds the
+  fact's distinctive words (`ForgetNeedles`). Reached, with the test that shows it:
+  - Her memory's db, -wal and -shm: `MemoryStoreForgetTests.forgetIsReal` (bytes absent, -wal 0 bytes),
+    `MemoryForgetReviewTests` (her later question, a second fact from the same turn, facts from before sources).
+  - The learn queue file and a learn call in flight: `MemoryStoreForgetTests` (learner, queue file); spoken
+    "Forget that" too, through the listener; a queue file loaded at launch is rewritten without forgotten turns.
+  - Chat's cache file and Chat on screen: `ChatCacheForgetTests.cacheFileForgets` (bytes absent from the file;
+    Undo brings the lines back, in RAM only).
+  - Her session's history in RAM (a forgotten thing must not come back in the same talk):
+    `BrainSessionForgetTests.nextPromptForgets` (the next prompt holds none of its words).
+  - The turns waiting for the Mac (`PhoneTurnOutbox`), the Lite turns waiting for the Bridge (`LiteHistory`, in
+    UserDefaults), the cached core facts (`PhoneMemoryCache`): `ForgetCopiesTests.copiesForget`; the honesty rule's
+    list of his messages in RAM (`PhoneBrain.said`) is filtered by the same match (no test of its own).
+  - Logs: hold none of the words. Checked by grep over AmikaPhone, AmikaWatch, Shared and AmikaCore/Sources for a
+    log call interpolating text/userText/reply/said/words/prompt/transcript/line/answer/raw/fact/entry (0 hits),
+    and for print/NSLog/os_log (only the AmikaSim command-line tool); the new files log nothing.
+  - App Group defaults (widgets, complication, Live Activity): hold no words (pet snapshot, quiet hours, calendar
+    events; the Live Activity's line is fixed text): nothing to reach.
+  - Spotlight: nothing is donated (no CoreSpotlight, NSUserActivity or intent donation): nothing to reach.
+  Not reached (open):
+  - The Watch's own copies: `WatchViewModel.transcript` (her lines, RAM), `amika.lastText` (her last reply, in the
+    Watch's defaults), `ReplyReplay` (300 s), the Watch's last Look (7 days). There is no message from the iPhone that
+    tells the Watch to drop a line; it needs one (a Watch round). Not measured on a Watch.
+  - Notifications: the Watch's background reply (`amika-reply-<talkId>`, her reply up to 140 characters), hands
+    reminders (his words, by booking id), Send to Phone and Moments carry words; nothing maps a forgotten turn or fact
+    to them. speaks-first's booked lines: `HOOK(speaks-first)` in PhoneForget.forgot, its test disabled with the
+    reason, until speaks-first names its call.
+  - The hands' ledger (`Private/hands-ledger.json`): a booking's words are the reminder he asked for; Forget of a
+    fact does not cancel a reminder (a decision for the lead). `HandsHistory` (RAM, the last 3 lines, read once).
+  - RAM copies cleared only all at once: the Apple model's session transcript (Lite, up to 6 turns or 5 min idle),
+    the crisis screen's last two turns, MemoryRules' stem caches (the store calls `forgetWords` after each Forget).
+  - The Watch's retry queue (`amika.retryQueue`: reply, Send to Phone, quick ideas, 24 h) and the idea outboxes:
+    his words, not talk turns.
+  - A copy the person exported or shared earlier (Export My Data comes from the Mac; the iPhone keeps no file of
+    it): cannot be reached; the memory screen says so in one line (`MemoryScreenText.exportNote`).
+  - The Mac's copy, when one is paired: parity-guard's Python twin (above), open until it lands.
+  - Flash storage under a rewritten file: not measured (the files are in the data-protected folder).
 
 - **Crisis screen, long turns (D-432, the phone and the Bridge alike):** the screen reads the whole turn, plus its
   last sentence paired with the sentence before. Known gaps:

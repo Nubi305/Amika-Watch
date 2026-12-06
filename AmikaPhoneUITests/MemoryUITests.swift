@@ -170,7 +170,7 @@ final class MemoryUITests: XCTestCase {
     func testLearnedCardShowsBothAndForgetLeavesOne() {
         let app = launch(extra: ["-AmikaSeedLearnedCard"])
         let facts = openCard(app)
-        XCTAssertEqual(facts.count, 2, "card facts: \(facts.allElementsBoundByIndex.map(\.label))")
+        XCTAssertEqual(facts.count, 2, "card facts: \(facts.allElementsBoundByIndex.map { $0.label })")
         screenshot(app, "learned-card")
         let forget = app.buttons.matching(identifier: "learnedForget").firstMatch
         XCTAssertTrue(forget.exists)

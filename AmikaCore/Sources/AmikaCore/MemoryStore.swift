@@ -468,8 +468,8 @@ public final class MemoryStore: @unchecked Sendable {
         depth += 1
         do {
             let out = try body()
-            depth -= 1
             try db.query("RELEASE amika_memory")
+            depth -= 1  // after RELEASE: a commit that throws is counted once, in the catch
             if depth == 0 { settleForget() }
             return out
         } catch {

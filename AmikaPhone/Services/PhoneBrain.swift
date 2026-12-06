@@ -217,6 +217,16 @@ final class PhoneBrain {
     // MARK: - Delete All, Delete Lite Data
 
     /// Everything this path keeps about him: his cached facts, the turns waiting, the speed memory, his messages.
+    /// memory-see: a Forget takes its turns from the outbox for the Mac, its facts from the cached core facts, and its
+    /// words from the honesty rule's list (PhoneForget).
+    func forget(_ gone: MemoryForgotten) {
+        if outbox.forget(gone) > 0 { saveOutbox() }
+        if cache.forget(where: { gone.reaches(text: $0, at: Date().timeIntervalSince1970) }) {
+            PhonePrivateFiles.write(PrivateFiles.memoryCache, try? JSONEncoder().encode(cache))
+        }
+        said = said.mapValues { texts in texts.filter { !gone.needles.matches($0) && !gone.reaches(text: $0, at: Date().timeIntervalSince1970) } }
+    }
+
     /// `settingToo`: Delete All (the setting goes back to Auto, as every setting goes back to its default).
     func wipe(settingToo: Bool = false) {
         wipes += 1
