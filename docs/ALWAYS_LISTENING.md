@@ -156,7 +156,9 @@ Settings keys (settings sync, and the Bridge's `/settings` mirror — settings o
   enough ("stop the timer", "don't stop" leave words no list holds), and a question is not taken unless it opens as a
   polite order ("could you stop?") or ends in a tag ("stop, okay?"). Round 1's flat list reached 11 of 40 on the lead's
   blind set (16 of 40 with nothing flagged by the screen); the grammar's dev set (180 lines by a fresh subagent) went
-  from quiet 26/60, end 34/60 to 59/60 and 60/60, ordinary 0/60 both times. Order on every spoken iPhone-answered turn: the crisis screen (any verdict and the rule takes nothing; a screen that
+  from quiet 26/60, end 34/60 to 59/60 and 60/60, ordinary 0/60 both times. The lead's blind set on the grammar
+  (11a9a0b): 34 of 40 taken alone (bar 36), ordinary 0 of 60, crisis 0 of 20; 20 of 40 with today's crisis screen,
+  which flags 19 of the 40 closers (a flagged utterance is never a stop; docs/KNOWN_ISSUES.md). Order on every spoken iPhone-answered turn: the crisis screen (any verdict and the rule takes nothing; a screen that
   has not answered within 2 s means not a stop, never the backstop's timeout verdict), her
   hands (a line from them means they took it: "cancel" with a booking pending, "never mind" on the which-one slot),
   the stop rule, her mind. Taken: her voice stops, a short haptic, nothing goes to her mind, nothing is learned, no

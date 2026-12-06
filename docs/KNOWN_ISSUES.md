@@ -63,6 +63,14 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 
 ## Known bugs
 
+- **Spoken stop phrases miss some closers (talk-flow item 2, AmikaCore `StopPhrase`, grammar frozen at 11a9a0b):**
+  on the lead's blind set (release build, counts only), the closed grammar alone takes 34 of 40 stop and end
+  utterances (bar 36), with ordinary talk taken 0 of 60 and crisis lines taken 0 of 20. With today's crisis screen in
+  front of it, 20 of 40: the screen gives a card to 19 of the 40 closers ("goodbye" or "that's all" read as a
+  farewell), and a flagged utterance is never a stop, by rule. Those closers go on as ordinary turns (her reply,
+  with the card), so the talk does not end by voice. The screen's false cards on closers are crisis-reach's to fix;
+  the stop rule stays as it is. Round 1's flat list: 16 of 40 alone, 11 of 40 with the screen. A stop is also not
+  taken when the screen has not answered within 2 s (the safe side); how often that happens on a phone: not measured.
 - **Crisis screen, long turns (D-432, the phone and the Bridge alike):** the screen reads the whole turn, plus its
   last sentence paired with the sentence before. Known gaps:
   - **A deciding sentence in the middle of a long turn** can be missed (the lead's blind long-turn set: 2 of 8).
