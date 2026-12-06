@@ -21,6 +21,9 @@ import struct
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from appstore_check import doctype_notes  # noqa: E402
+
 APPS = {"AmikaPhone": "the iPhone app", "AmikaWatch": "the Watch app"}
 SHIPPED = ("AmikaPhone", "AmikaWatch", "AmikaWidgets", "AmikaComplication")
 
@@ -127,6 +130,8 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         notes.append("AmikaPhone/Info.plist has no ITSAppUsesNonExemptEncryption: each build waits for the export "
                      "compliance answer in App Store Connect, which the account holder gives "
                      "(docs/TESTFLIGHT_DAY.md, step 9): not set here on purpose")
+    phone["CFBundleIdentifier"] = "$(AMIKA_BUNDLE_PREFIX).amikawatch"  # project.yml's PRODUCT_BUNDLE_IDENTIFIER
+    notes += doctype_notes(phone, "AmikaPhone/Info.plist")
     return blockers, notes
 
 

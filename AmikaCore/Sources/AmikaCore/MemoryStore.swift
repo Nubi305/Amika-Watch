@@ -987,10 +987,36 @@ public final class MemoryStore: @unchecked Sendable {
             let forgotten = try read("SELECT id FROM fact_history WHERE key = ? AND text = ? ORDER BY id DESC LIMIT 1",
                                      [.text(key), .text(derived)]).first?[0]
             let prior = try forgotten.flatMap { id in
-                try read("SELECT kind, text, at FROM fact_history WHERE key = ? AND id < ? AND text != ? ORDER BY id DESC LIMIT 1",
+                try read("SELECT kind, text, at, id, replaced_at FROM fact_history WHERE key = ? AND id < ? AND text != ? ORDER BY id DESC LIMIT 1",
                          [.text(key), id, .text(derived)]).first
             }
             if let prior {
+                // That turn now replaced the prior fact itself: taken back, the prior fact's history row goes with it,
+                // and for a job, the people the forgotten job made "his old boss" are his boss again (round 15).
+                let mine = "FROM takeback t WHERE t.tbl = 'facts' AND t.key = ? AND t.text = ?"
+                let none = "NOT EXISTS (SELECT 1 FROM takeback u WHERE u.wid = t.wid AND u.tbl = ? AND u.key = ?)"
+                var undo: [(tbl: String, key: String, existed: Int64, with: [MemoryValue])] = [
+                    ("fact_history", String(prior[3].int ?? -1), 0, [])]
+                if key == "work" {
+                    for row in try read("SELECT h.id, h.key, h.text, f.id, f.kind, f.at, f.event_on, f.person FROM fact_history h "
+                                        + "JOIN facts f ON f.key = h.key WHERE h.kind = 'person' AND h.replaced_at = ? "
+                                        + "AND f.text LIKE '% is his old %'", [prior[4]]) {
+                        undo.append(("facts", row[1].text ?? "", 1, [row[3], row[4], row[2], row[5], row[6], row[7]]))
+                        undo.append(("fact_history", String(row[0].int ?? -1), 0, []))
+                    }
+                }
+                for u in undo {
+                    if u.existed == 0 {
+                        try write("INSERT INTO takeback (wid, written_at, turn_id, source, recorded_at, tbl, key, existed) "
+                                  + "SELECT t.wid, t.written_at, t.turn_id, t.source, t.recorded_at, ?, ?, 0 \(mine) AND \(none)",
+                                  [.text(u.tbl), .text(u.key), .text(key), .text(derived), .text(u.tbl), .text(u.key)])
+                    } else {
+                        try write("INSERT INTO takeback (wid, written_at, turn_id, source, recorded_at, tbl, key, existed, rid, kind, text, at, "
+                                  + "event_on, person, vec) SELECT t.wid, t.written_at, t.turn_id, t.source, t.recorded_at, ?, ?, 1, ?, ?, ?, ?, ?, ?, "
+                                  + "NULL \(mine) AND \(none)",
+                                  [.text(u.tbl), .text(u.key)] + u.with + [.text(key), .text(derived), .text(u.tbl), .text(u.key)])
+                    }
+                }
                 try write("UPDATE takeback SET kind = ?, text = ?, at = ?, event_on = NULL, person = NULL, vec = NULL "
                           + "WHERE tbl = 'facts' AND key = ? AND text = ?", [prior[0], prior[1], prior[2], .text(key), .text(derived)])
             } else {
