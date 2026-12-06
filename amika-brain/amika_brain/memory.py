@@ -374,11 +374,15 @@ _MOVED = re.compile(r"\b(?i:i)(?:\s?['’]ve| have)?\s+(?:just\s+)?moved\s+(?:ho
 _BIRTHDAY = re.compile(r"\bmy birthday is\s+(?:on\s+)?([^.!?,]{3,30})", re.I)
 _WORK = re.compile(r"\bi (?:work as|work at|work for|work in)\s+([^.!?]{2,60})", re.I)
 # A place or an employer a rule captures ends at the place: a time word, a clause start or a time after it ends it
-# ("I moved to Leeds last week and the new flat is lovely" is Leeds). Commas and sentence ends already stop the capture.
-_PLACE = re.compile(r"^(.+?)(?=\s+(?:and|but|so|because|since|when|where|which|who|with|after|before|until|though|although|"
-                    r"while|if|last|next|this|tomorrow|today|yesterday|tonight|ago|soon|now|recently|already|again|"
-                    r"on\s+(?:mon|tues|wednes|thurs|fri|satur|sun)days?|on\s+the|in\s+(?:a|an|a few|few|\d+|one|two|three|"
-                    r"four|five|six)\s+(?:days?|weeks?|months?|years?))\b|$)", re.I | re.S)
+# ("I moved to Leeds last week and the new flat is lovely" is Leeds). "and" and "on the" end it only before a word in
+# lower case or "I", since they also join names ("Brighton and Hove", "Stow on the Wold", "Marks and Spencer"; round
+# 14-4), and a name after "and" is kept with the place ("Leeds and Nora helped": the known limit of the rule).
+# Commas and sentence ends already stop the capture.
+_PLACE = re.compile(r"^(.+?)(?=\s+(?:(?:and|on\s+the)(?:\s+(?!(?!(?-i:I)\b)(?-i:[A-Z]))|$)|(?:but|so|because|since|when|where|which|who|"
+                    r"with|after|before|until|though|although|while|if|last|next|this|tomorrow|today|yesterday|tonight|"
+                    r"ago|soon|now|recently|already|again|on\s+(?:mon|tues|wednes|thurs|fri|satur|sun)days?|"
+                    r"in\s+(?:a|an|a few|few|\d+|one|two|three|four|five|six)\s+(?:days?|weeks?|months?|years?))\b)|$)",
+                    re.I | re.S)
 
 
 def _place(captured: str) -> str:
@@ -1048,7 +1052,7 @@ class MemoryStore:
             for table in ("threads", "facts", "fact_history"):
                 self.db.execute(f"DELETE FROM {table} WHERE key = ?", (last.key,))  # nosec B608: the three names above
             for key, text in derived.items():
-                self._unlearn_change(key, text)
+                self._unlearn_change(key, text, last.said_at, at)
             for key, text, said_at in self.db.execute("SELECT key, text, at FROM facts WHERE kind = 'said' AND at >= ? AND at <= ?",
                                                       (last.said_at, at)).fetchall():
                 sentences = _sentences(text)
@@ -1071,27 +1075,35 @@ class MemoryStore:
                                     (rest, found[0].isoformat() if found[0] else None, key))
         return True
 
-    def _unlearn_change(self, key: str, text: str) -> None:
+    def _unlearn_change(self, key: str, text: str, since: float, until: float) -> None:
         """A new job or a move ("He works at Halden now (a new job).") the forgotten words made, as if never said: the
         fact goes, and what it replaced comes back from history (the old job, and "Priya is his boss." for "Priya is his
-        old boss."), unless something newer replaced it since; then only its words in history go. Caller holds the lock."""
+        old boss."), unless something newer replaced it since; then only its words in history go. What it replaced is
+        the newest history row of its key: a second saying moves the fact's time but replaces nothing (round 14-2). A
+        fact filed by an earlier version of the rule ("He lives in Leeds last week and the new (he moved there).") is
+        the same fact when it was written between `since` and `until` and opens with these words' place (14-4).
+        Caller holds the lock."""
         assert self.db is not None
-        row = self.db.execute("SELECT at FROM facts WHERE key = ? AND text = ?", (key, text)).fetchone()
+        suffix = _CHANGED_LIFE[key]
+        head = text[: -len(suffix)] + " "
+        row = self.db.execute("SELECT at, text FROM facts WHERE key = ? AND (text = ? OR (substr(text, 1, ?) = ? AND "
+                              "substr(text, -?) = ? AND at >= ? AND at <= ?))",
+                              (key, text, len(head), head, len(suffix), suffix, since, until)).fetchone()
         if row is None:  # replaced since by something newer, or gone: only its own words go
             self.db.execute("DELETE FROM fact_history WHERE key = ? AND text = ?", (key, text))
             return
-        when = row[0]
         self.db.execute("DELETE FROM facts WHERE key = ?", (key,))
-        self.db.execute("DELETE FROM fact_history WHERE key = ? AND text = ?", (key, text))
-        before = self.db.execute("SELECT id, kind, text, at FROM fact_history WHERE key = ? AND replaced_at = ? "
-                                 "ORDER BY id DESC LIMIT 1", (key, when)).fetchone()
-        if before is not None:
-            self.db.execute("DELETE FROM fact_history WHERE id = ?", (before[0],))
-            self.db.execute("INSERT INTO facts (key, kind, text, at, event_on, person, vec) VALUES (?, ?, ?, ?, NULL, NULL, NULL)",
-                            (key, before[1], before[2], before[3]))
+        self.db.execute("DELETE FROM fact_history WHERE key = ? AND text IN (?, ?)", (key, text, row[1]))
+        before = self.db.execute("SELECT id, kind, text, at, replaced_at FROM fact_history WHERE key = ? "
+                                 "ORDER BY id DESC LIMIT 1", (key,)).fetchone()
+        if before is None:
+            return
+        self.db.execute("DELETE FROM fact_history WHERE id = ?", (before[0],))
+        self.db.execute("INSERT INTO facts (key, kind, text, at, event_on, person, vec) VALUES (?, ?, ?, ?, NULL, NULL, NULL)",
+                        (key, before[1], before[2], before[3]))
         if key == "work":  # the work people the new job relabelled ("old boss") are his again
             for hid, pkey, ptext in self.db.execute("SELECT id, key, text FROM fact_history WHERE kind = 'person' AND replaced_at = ?",
-                                                    (when,)).fetchall():
+                                                    (before[4],)).fetchall():
                 if self.db.execute("UPDATE facts SET text = ?, vec = NULL WHERE key = ? AND text LIKE '% is his old %'",
                                    (ptext, pkey)).rowcount:
                     self.db.execute("DELETE FROM fact_history WHERE id = ?", (hid,))

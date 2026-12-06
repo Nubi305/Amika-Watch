@@ -27,6 +27,10 @@ for name, said in [
     ("forget_newer_job", ["I work at Harbor Books. My boss there is Priya.", "I'm starting at Halden next Monday. My first day is going to be scary.", "I'm starting at Marlow Foods on Friday.", "Forget that."]),
     ("forget_home", ["I live in Leeds.", "I've moved to Porto, the movers come back on Friday. The flat is tiny.", "Forget that."]),
     ("forget_beside", ["I moved to Leeds. My mum's been ill.", "Forget that."]),
+    ("forget_job_twice", ["I work at Harbor Books. My boss there is Priya.", "I'm starting at Halden next Monday. My first day is going to be scary.", "I'm starting at Halden next Monday.", "Forget that."]),
+    ("forget_joined_place", ["I live in York.", "I've moved to Brighton and Hove and the movers come back on Friday. The flat is tiny.", "Forget that."]),
+    ("places_joined", ["I moved to Stow on the Wold last week.", "I'm starting at Marks and Spencer next Monday.", "I live in Trinidad and Tobago.", "I moved to Leeds and I love it.", "I live in Leeds and"]),
+    ("i_am_each_way", ["I’m from York.", "i 'm starting at Halden next Monday.", "My name’s Sam.", "I’ve moved to Leeds.", "I am seeing Nora tonight.", "I’m so nervous about tomorrow."]),
 ]:
     scenario([["turn", "%s%d" % (name, i), text, T0 + i * DAY / 4] for i, text in enumerate(said)], name)
 # a fact that shares exactly half of what the message could match (float summing order)

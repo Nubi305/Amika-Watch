@@ -542,6 +542,16 @@ def test_forget_that_keeps_a_move_said_beside_the_forgotten_thread(life):
     ("I am from nowhere and proud of it.", "He said he lives in or comes from nowhere."),
     ("I'm starting at Halden and I'm scared.", "He works at Halden now (a new job)."),
     ("I'm starting at Marlow Foods in two weeks.", "He works at Marlow Foods now (a new job)."),
+    # round 14-4: "and" and "on the" join names too; they end the place only before a word in lower case or "I"
+    ("I've moved to Brighton and Hove.", "He lives in Brighton and Hove (he moved there)."),
+    ("I moved to Stow on the Wold last week.", "He lives in Stow on the Wold (he moved there)."),
+    ("I live in Trinidad and Tobago.", "He said he lives in or comes from Trinidad and Tobago."),
+    ("I'm starting at Marks and Spencer next Monday.", "He works at Marks and Spencer now (a new job)."),
+    ("I'm starting at Bed Bath and Beyond in two weeks.", "He works at Bed Bath and Beyond now (a new job)."),
+    ("I moved to Leeds and the flat is tiny.", "He lives in Leeds (he moved there)."),
+    ("I moved to Leeds and I love it.", "He lives in Leeds (he moved there)."),
+    ("I moved to Porto on the 5th.", "He lives in Porto (he moved there)."),
+    ("I live in Leeds and", "He said he lives in or comes from Leeds."),
 ])
 def test_a_place_or_a_new_employer_ends_at_the_place(said, fact):
     # lead, 2026-12-06: the move rule filed "Leeds last week and the new flat is lovel" as his home.
@@ -585,3 +595,36 @@ def test_feelings_plans_and_called_off_plans_take_each_way_of_writing_i_am(i_am)
 
 def test_a_word_with_i_inside_is_not_i_am():
     assert [t for k, _kind, t in memory.facts_from("Tim moved to Leeds. Kim's from York.") if k == "home"] == []
+
+
+def test_forget_that_after_the_new_job_was_said_twice_brings_the_old_job_back(life):
+    # round 14-2: the second saying moved the fact's time; what the new job replaced is still the old job.
+    tell(life, "2026-10-19", OLD_JOB)
+    before = {f.key: f.text for f in life.facts() if f.key in ("work", "person:priya")}
+    tell(life, "2026-10-20", NEW_JOB, "I'm starting at Halden next Monday.")
+    tell(life, "2026-10-20", "Forget that.")
+    assert {f.key: f.text for f in life.facts() if f.key in ("work", "person:priya")} == before
+    assert not _words(life, "Halden")
+
+
+def test_forget_that_reaches_a_move_filed_by_an_earlier_version_of_the_rule(life):
+    # round 14-4: before the place ended at the place, the move was filed with the rest of the sentence. The fact
+    # written by the forgotten words opens with their place and was written with them, so it is the same fact.
+    tell(life, "2026-10-19", "I live in York.")
+    tell(life, "2026-10-20", "I've moved to Leeds and the movers come back on Friday. The flat is tiny.")
+    moved_at = next(f.at for f in life.facts() if f.key == "home")
+    life.learn("home", "core", "He lives in Leeds and the movers come back on Friday (he moved there).", at=moved_at)
+    tell(life, "2026-10-20", "Forget that.")
+    assert [f.text for f in life.facts() if f.key == "home"] == ["He said he lives in or comes from York."]
+    assert not _words(life, "Leeds", "movers")
+
+
+def test_an_earlier_rules_move_written_at_another_time_is_not_taken(life):
+    """Only the fact these words wrote: one with the same opening written at another time is another saying."""
+    tell(life, "2026-10-19", "I live in York.")
+    tell(life, "2026-10-20", "I've moved to Leeds and the movers come back on Friday. The flat is tiny.")
+    moved_at = next(f.at for f in life.facts() if f.key == "home")
+    life.learn("home", "core", "He lives in Leeds and the movers come back on Friday (he moved there).", at=moved_at - 86_400)
+    tell(life, "2026-10-20", "Forget that.")
+    assert [f.text for f in life.facts() if f.key == "home"] == [
+        "He lives in Leeds and the movers come back on Friday (he moved there)."]

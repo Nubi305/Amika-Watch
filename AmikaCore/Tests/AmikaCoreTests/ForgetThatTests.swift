@@ -166,6 +166,15 @@ struct PlaceEndsAtThePlaceTests {
         ("I am from nowhere and proud of it.", "He said he lives in or comes from nowhere."),
         ("I'm starting at Halden and I'm scared.", "He works at Halden now (a new job)."),
         ("I'm starting at Marlow Foods in two weeks.", "He works at Marlow Foods now (a new job)."),
+        ("I've moved to Brighton and Hove.", "He lives in Brighton and Hove (he moved there)."),
+        ("I moved to Stow on the Wold last week.", "He lives in Stow on the Wold (he moved there)."),
+        ("I live in Trinidad and Tobago.", "He said he lives in or comes from Trinidad and Tobago."),
+        ("I'm starting at Marks and Spencer next Monday.", "He works at Marks and Spencer now (a new job)."),
+        ("I'm starting at Bed Bath and Beyond in two weeks.", "He works at Bed Bath and Beyond now (a new job)."),
+        ("I moved to Leeds and the flat is tiny.", "He lives in Leeds (he moved there)."),
+        ("I moved to Leeds and I love it.", "He lives in Leeds (he moved there)."),
+        ("I moved to Porto on the 5th.", "He lives in Porto (he moved there)."),
+        ("I live in Leeds and", "He said he lives in or comes from Leeds."),
     ])
     func aPlaceOrANewEmployerEndsAtThePlace(said: String, fact: String) {
         let kept = MemoryRules.factsFrom(said).filter { ["home", "work"].contains($0.0) }.map(\.2)
@@ -210,5 +219,33 @@ struct IAmEachWayTests {
 
     @Test func aWordWithIInsideIsNotIAm() {
         #expect(MemoryRules.factsFrom("Tim moved to Leeds. Kim's from York.").filter { $0.0 == "home" }.isEmpty)
+    }
+}
+
+/// Round 14-4's second point: "Forget that" reaches a move an earlier version of the place rule filed with more words,
+/// when these words wrote it (its time) and it opens with their place. The same cases as test_memory_life.py.
+struct ForgetAnEarlierRulesFactTests {
+    static let move = "I've moved to Leeds and the movers come back on Friday. The flat is tiny."
+    static let oldText = "He lives in Leeds and the movers come back on Friday (he moved there)."
+
+    @Test func forgetThatReachesAMoveFiledByAnEarlierRule() throws {
+        let s = try ForgetThatTests.Said()
+        try s.tell("I live in York.", day: 0)
+        try s.tell(Self.move, day: 1)
+        let movedAt = try #require(try s.store.facts().first { $0.key == "home" }?.at)
+        _ = try s.store.learn(key: "home", kind: "core", text: Self.oldText, at: movedAt)
+        try s.tell("Forget that.", day: 1)
+        #expect(try s.facts("home") == ["home": "He said he lives in or comes from York."])
+        #expect(try s.lines("Leeds", "movers").isEmpty)
+    }
+
+    @Test func oneWrittenAtAnotherTimeIsNotTaken() throws {
+        let s = try ForgetThatTests.Said()
+        try s.tell("I live in York.", day: 0)
+        try s.tell(Self.move, day: 1)
+        let movedAt = try #require(try s.store.facts().first { $0.key == "home" }?.at)
+        _ = try s.store.learn(key: "home", kind: "core", text: Self.oldText, at: movedAt - 86_400)
+        try s.tell("Forget that.", day: 1)
+        #expect(try s.facts("home") == ["home": Self.oldText])
     }
 }

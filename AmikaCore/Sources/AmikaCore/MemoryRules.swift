@@ -745,8 +745,9 @@ public enum MemoryRules {
     static let work = PyRegex(#"\bi (?:work as|work at|work for|work in)\s+([^.!?]{2,60})"#, ignoreCase: true)
     static let newWork = PyRegex(#"\b(?i:i)(?:\s?['’]m| am)?\s+(?:start(?:ing|ed)?|begin(?:ning)?|join(?:ing|ed)?)\s+(?:a new job\s+)?(?:at|with)\s+([A-Z][^.!?,]{1,50}?)(?=\s+(?:on|next|in|this|tomorrow)\b|[.!?,]|$)"#)
     /// memory.py _PLACE: a place or an employer a rule captures ends at the place (a time word, a clause start or a
-    /// time after it ends it: "I moved to Leeds last week and the new flat is lovely" is Leeds).
-    static let placeEnd = PyRegex(#"^(.+?)(?=\s+(?:and|but|so|because|since|when|where|which|who|with|after|before|until|though|although|while|if|last|next|this|tomorrow|today|yesterday|tonight|ago|soon|now|recently|already|again|on\s+(?:mon|tues|wednes|thurs|fri|satur|sun)days?|on\s+the|in\s+(?:a|an|a few|few|\d+|one|two|three|four|five|six)\s+(?:days?|weeks?|months?|years?))\b|$)"#, ignoreCase: true, dotAll: true)
+    /// time after it ends it: "I moved to Leeds last week and the new flat is lovely" is Leeds). "and" and "on the" end
+    /// it only before a word in lower case or "I": they join names too ("Brighton and Hove", "Stow on the Wold").
+    static let placeEnd = PyRegex(#"^(.+?)(?=\s+(?:(?:and|on\s+the)(?:\s+(?!(?!(?-i:I)\b)(?-i:[A-Z]))|$)|(?:but|so|because|since|when|where|which|who|with|after|before|until|though|although|while|if|last|next|this|tomorrow|today|yesterday|tonight|ago|soon|now|recently|already|again|on\s+(?:mon|tues|wednes|thurs|fri|satur|sun)days?|in\s+(?:a|an|a few|few|\d+|one|two|three|four|five|six)\s+(?:days?|weeks?|months?|years?))\b)|$)"#, ignoreCase: true, dotAll: true)
     /// memory.py _place: the place or employer alone.
     static func place(_ captured: String) -> String {
         let stripped = Py.strip(captured)
