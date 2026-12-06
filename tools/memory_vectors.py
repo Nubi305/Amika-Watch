@@ -563,6 +563,10 @@ ABOUT_HIM_CASES = [
     ["He is married.", "I'm married, ten years in May."],
     ["He has a wife who likes gardening.", "Our wedding was in May. She loves gardening."],
 ]
+# The same cases with the curly mark the iPhone types and with no apostrophe at all (round 15: his words are read with
+# their marks straightened, memory.straight; what is kept gives back his own characters).
+ABOUT_HIM_CASES += [[fact.replace("'", mark), said.replace("'", mark)] for mark in ("’", "")
+                    for fact, said in list(ABOUT_HIM_CASES) if "'" in fact + said]
 
 
 def record_learn(out: Path) -> Path:
