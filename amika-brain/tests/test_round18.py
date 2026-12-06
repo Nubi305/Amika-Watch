@@ -79,3 +79,13 @@ def _right(item):
 def test_the_learn_shapes_still_file_a_right_fact():
     assert _count("shapes", "true", _right) == (16, 16)
     assert not any("would remember" in t or t == "His name is March." for i in SETS["shapes"]["true"] for t in i["got"])
+
+
+def test_a_names_file_that_cannot_be_read_files_no_lower_case_name_and_does_not_crash(tmp_path):
+    assert M._load_given_names(tmp_path / "missing.txt") == frozenset()
+    bad = tmp_path / "bad.txt"
+    bad.write_bytes(b"\xff\xfe alex")
+    assert M._load_given_names(bad) == frozenset()
+    none = frozenset()
+    assert M._his_name("Hi! call me alex", names=none) == "" and M._his_name("call me zoë please", names=none) == ""
+    assert M._his_name("Call me Alex.", names=none) == "Alex"  # a capital files as before

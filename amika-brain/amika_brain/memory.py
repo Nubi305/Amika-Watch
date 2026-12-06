@@ -471,7 +471,7 @@ class Thread:
 _NAME = _Rule(r"\b(?:my name is|my name\s?'?s|call me|i am called|i\s?'?m called)\s+(?:((?-i:[A-Z])[\w'\-]{1,30})(?:\s+(?-i:[A-Z])[\w'\-]{1,30})?|([A-Z][\w'\-]{1,30}))(?=\s*(?:[^\w\s'\-]|$)|\s+(?:and|but|so|because|though|if|by the way|btw|please|too|now|from now on|ok|okay|instead|for short)\b)", re.I)
 
 
-def _his_name(sentence: str) -> str:
+def _his_name(sentence: str, names: Optional[frozenset[str]] = None) -> str:
     """The name this sentence gives him, capitalised, or "". A name is one or two capitalised words, or one word typed in
     lower case, and the clause ends after it ("My name's mud around here", "I'm called every name under the sun" give
     none; round 15). After "call me" the name is only one he typed with a capital: "call me" is said of anything ("Call
@@ -480,7 +480,7 @@ def _his_name(sentence: str) -> str:
     if not (m := _NAME.search(sentence)) or (name := m.group(1) or m.group(2)).lower() in _NOT_NAMES:
         return ""
     if m.group(1) is None and m.group(0)[:7].lower() == "call me" and not (
-            _folded(name) in _given_names() and _CALL_ME_TAIL.match(sentence[m.end():])):
+            _folded(name) in (_given_names() if names is None else names) and _CALL_ME_TAIL.match(sentence[m.end():])):
         return ""
     return name[:1].upper() + name[1:]
 
@@ -494,13 +494,19 @@ _GIVEN_NAMES_FILE = Path(__file__).resolve().parents[2] / "AmikaCore" / "Sources
 _CALL_ME_TAIL = _Rule(r"\s*(?:(?:please|ok|okay|instead|for short|from now on)\s*)*(?:[,.!;]|$)", re.I)
 
 
-@functools.lru_cache(maxsize=1)
-def _given_names() -> frozenset[str]:
+def _load_given_names(path: Path) -> frozenset[str]:
+    """The names in `path`, one a line, "#" lines left out. It fails closed: a file that cannot be read (missing,
+    not UTF-8) is no names, so no lower-case name files after "call me"."""
     try:
-        lines = _GIVEN_NAMES_FILE.read_text(encoding="utf-8").splitlines()
-    except OSError:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError):
         return frozenset()
     return frozenset(line.strip() for line in lines if line.strip() and not line.startswith("#"))
+
+
+@functools.lru_cache(maxsize=1)
+def _given_names() -> frozenset[str]:
+    return _load_given_names(_GIVEN_NAMES_FILE)
 
 
 def _folded(word: str) -> str:

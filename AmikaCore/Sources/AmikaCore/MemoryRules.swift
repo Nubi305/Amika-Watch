@@ -925,12 +925,12 @@ public enum MemoryRules {
 
     /// (key, kind, text) for what he plainly said about himself, by rule.
     /// memory.py _his_name: one or two capitalised words, or one word in lower case, and the clause ends after it.
-    static func hisName(_ sentence: String) -> String {
+    static func hisName(_ sentence: String, names: Set<String>? = nil) -> String {
         guard let m = nameRule.search(sentence), let name = m.group(1) ?? m.group(2), !notNames.contains(name.pyLower) else { return "" }
         // memory.py `_his_name`: after "call me", a name typed in lower case files only when it is one of the given
         // names and ends the clause (D-431; review 17b-2, round 18)
         if m.group(1) == nil, Py.prefix(m.group(0) ?? "", 7).pyLower == "call me",
-           !(givenNames.contains(folded(name)) && callMeTail.match(String(sentence[m.end...])) != nil) { return "" }
+           !((names ?? givenNames).contains(folded(name)) && callMeTail.match(String(sentence[m.end...])) != nil) { return "" }
         return Py.capFirst(name)
     }
 
@@ -938,12 +938,33 @@ public enum MemoryRules {
     static let callMeTail = PyRegex(#"\s*(?:(?:please|ok|okay|instead|for short|from now on)\s*)*(?:[,.!;]|$)"#, ignoreCase: true)
 
     /// memory.py `_given_names`: AmikaCore's Resources/given_names.txt, the same file (tools/given_names.py made it).
-    /// Missing, no lower-case name files after "call me".
-    static let givenNames: Set<String> = {
-        guard let url = Bundle.module.url(forResource: "given_names", withExtension: "txt"),
-              let text = try? String(contentsOf: url, encoding: .utf8) else { return [] }
+    /// It fails closed: a file that cannot be found or read is no names, so no lower-case name files after "call me",
+    /// and nothing crashes (SwiftPM's generated `Bundle.module` stops the app when its bundle is missing, so it is not used).
+    static let givenNames: Set<String> = loadGivenNames(from: givenNamesURL())
+
+    /// The names in `url`, one a line, "#" lines left out; nil or unreadable is none.
+    static func loadGivenNames(from url: URL?) -> Set<String> {
+        guard let url, let text = try? String(contentsOf: url, encoding: .utf8) else { return [] }
         return Set(text.split(separator: "\n").map { Py.strip(String($0)) }.filter { !$0.isEmpty && !$0.hasPrefix("#") })
-    }()
+    }
+
+    private final class BundleMarker {}
+
+    /// Where SwiftPM puts AmikaCore's resources: its bundle beside or inside the app, the extension, the test runner or
+    /// this module's own bundle (".bundle" on Apple, ".resources" on Linux). Nil when it is in none of them.
+    static func givenNamesURL() -> URL? {
+        var places = [Bundle.main.resourceURL, Bundle.main.bundleURL]
+        #if canImport(ObjectiveC)
+        places += [Bundle(for: BundleMarker.self).resourceURL, Bundle(for: BundleMarker.self).bundleURL]
+        #endif
+        for case let place? in places {
+            for name in ["AmikaCore_AmikaCore.bundle", "AmikaCore_AmikaCore.resources"] {
+                if let bundle = Bundle(url: place.appendingPathComponent(name)),
+                   let url = bundle.url(forResource: "given_names", withExtension: "txt") { return url }
+            }
+        }
+        return nil
+    }
 
     /// memory.py `_folded`: lower case with the accents taken off ("Zoë" is "zoe"): marks of combining class 0 stay.
     static func folded(_ word: String) -> String {

@@ -47,6 +47,20 @@ struct MemoryRound18Tests {
         #expect(MemoryRules.folded("Zoë") == "zoe" && MemoryRules.folded("ÉLISE") == "elise")
     }
 
+    @Test func aNamesFileThatCannotBeReadFilesNoLowerCaseNameAndDoesNotCrash() throws {
+        #expect(MemoryRules.givenNamesURL() != nil)  // found where SwiftPM put it, without Bundle.module
+        #expect(MemoryRules.loadGivenNames(from: nil).isEmpty)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("names-\(UUID().uuidString)")
+        #expect(MemoryRules.loadGivenNames(from: folder.appendingPathComponent("missing.txt")).isEmpty)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let bad = folder.appendingPathComponent("bad.txt")
+        try Data([0xFF, 0xFE, 0x20, 0x61, 0x6C, 0x65, 0x78]).write(to: bad)
+        #expect(MemoryRules.loadGivenNames(from: bad).isEmpty)
+        #expect(MemoryRules.hisName("Hi! call me alex", names: []) == "" && MemoryRules.hisName("call me zoë please", names: []) == "")
+        #expect(MemoryRules.hisName("Call me Alex.", names: []) == "Alex")
+    }
+
     @Test func roundFifteensLowerCaseLinesFileAgainAndTalkDoesNot() {
         #expect(MemoryRules.statedName("Hi! call me alex") == "Alex")
         #expect(MemoryRules.statedName("call me zoë please") == "Zoë")
