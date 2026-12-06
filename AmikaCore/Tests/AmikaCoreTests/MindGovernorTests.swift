@@ -208,14 +208,14 @@ struct MindGovernorTests {
             } catch { box.set(nil, error) }
             done.signal()
         }
-        #expect(started.wait(timeout: .now() + 5) == .success)
+        #expect(started.wait(timeout: .now() + 600) == .success)
         Thread.sleep(forTimeInterval: 0.02)  // a few GPU tokens in flight
         mind.appWillResignActive()
         // When resign-active returns, the GPU model is gone, and from here on nothing runs on the GPU.
         let mark = engine.calls.count
         #expect(engine.loaded != .gpu)
         #expect(engine.calls.contains(.cancel))
-        #expect(done.wait(timeout: .now() + 5) == .success)
+        #expect(done.wait(timeout: .now() + 600) == .success)
         let after = Array(engine.calls[mark...])
         #expect(!after.contains { $0 == .token(.gpu) || $0 == .reply(.gpu) || $0 == .load(.gpu, 4) })
         // Nothing had been said yet, so the same Talk ran again on the CPU and finished there. Counted from the

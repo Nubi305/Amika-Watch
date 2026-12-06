@@ -42,8 +42,13 @@ _INTENT = re.compile(r"\b(remind me|set (?:a|an|me a) reminder|reminder (?:for|a
                      re.I)
 _WORDS = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
           "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "fifteen": 15, "twenty": 20, "thirty": 30,
-          "forty": 40, "forty-five": 45, "half an": 0.5, "half": 0.5}
-_NUM = r"(\d{1,3}|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|forty-five|half an)"
+          "forty": 40, "forty-five": 45, "half an": 0.5, "half": 0.5, "thirteen": 13, "fourteen": 14, "sixteen": 16,
+          "seventeen": 17, "eighteen": 18, "nineteen": 19, "fifty": 50}
+# One to fifty-nine as words (round 4: speech to text may write numbers as words): "eleven", "twenty-five", "forty five".
+_UNITS = "one|two|three|four|five|six|seven|eight|nine"
+_NUMBER_WORD = ("(?:(?:twenty|thirty|forty|fifty)(?:[- ](?:" + _UNITS
+                + "))?|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|" + _UNITS + ")")
+_NUM = r"(\d{1,3}|" + _NUMBER_WORD + "|a|an|half an)"
 _IN = re.compile(_NUM + r"\s*(minutes?|mins?|hours?|hrs?)\b", re.I)
 _IN_PHRASE = re.compile(r"\bin\s+" + _NUM + r"\s*(minutes?|mins?|hours?|hrs?)\b", re.I)
 _AT = re.compile(r"\b(?:at|by|for)\s+(\d{1,2})(?:[:.](\d{2}))?\s*(a\.?m\.?|p\.?m\.?|o'?clock)?(?=\W|$)", re.I)
@@ -113,7 +118,8 @@ _BASE_VERB = {
 _TIME_WORD = (r"(?:at|in|on|by|for|this|next|tomorrow|tonight|today|morning|afternoon|evening|noon|midnight|midday|sometime|later"
               r"|please|week|an?|hours?|hrs?|minutes?|mins?|half|monday|tuesday|wednesday|thursday|friday|saturday|sunday"
               r"|a\.?m\.?|p\.?m\.?|o'?clock|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty"
-              r"|thirty|forty-five|\d[\w:.]*)")
+              r"|thirty|forty|fifty|thirteen|fourteen|sixteen|seventeen|eighteen|nineteen"
+              r"|(?:twenty|thirty|forty|fifty)-(?:one|two|three|four|five|six|seven|eight|nine)|quarter|past|oh|\d[\w:.]*)")
 _ORDER = r"\b(?:remind(?:ing)? me|set (?:a|an|me a) reminder|reminder)"
 # What is booked is a thing, not a time: "remind me about tonight" is not "remind me tonight about ...".
 _THING = (r"\s+(?!(?:tomorrow|tonight|today|yesterday|noon|midnight|midday|last|next|this\s+(?:morning|afternoon|evening|week"
@@ -122,19 +128,51 @@ _TO_BOOK = re.compile(_ORDER + r"(?:\s+" + _TIME_WORD + r")*\s+(?:to|about)" + _
 _THAT_BOOK = re.compile(_ORDER + r"(?:\s+" + _TIME_WORD + r")*\s+(?:that|of)" + _THING, re.I)
 # Nothing after the order but the time: "remind me at 6", "remind me in 45 minutes", "remind me tomorrow".
 _TIME_ONLY = re.compile(_ORDER + r"(?:\s+" + _TIME_WORD + r")+[^\w]*$", re.I)
-# A spelled-out hour right after at/for/by, where the hour ends (only read in a reminder order): "at nine tonight",
-# "by eight to call"; not "for one thing", "at one with", "by two votes".
-_SPELLED_HOUR = re.compile(
-    r"\b(at|for|by)\s+(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b(?=\s*(?:$|[,.;!?]|a\.?m\b|p\.?m\b"
-    r"|o'?clock\b|tonight\b|tomorrow\b|today\b|this\b|in the\b|on\b|to\b|and\b|please\b|then\b|sharp\b))", re.I)
+# Where a spelled-out time ends: "at nine tonight", "for seven.", "by eight to call"; not "for one thing", "at one with",
+# "by two votes". Read only in a reminder order (HandsReminder.clockWords).
+_TIME_ENDS = (r"(?=\s*(?:$|[,.;!?]|a\.?m\b|p\.?m\b|o'?clock\b|tonight\b|tomorrow\b|today\b|this\b|in the\b|on\b|to\b"
+              r"|and\b|please\b|then\b|sharp\b))")
+_HOUR_WORD = "(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve"
+_SPELLED_HOUR = re.compile(r"\b(at|for|by)\s+" + _HOUR_WORD + r")\b" + _TIME_ENDS, re.I)
+_QUARTER_HOUR = re.compile(r"\b(at|for|by)\s+(?:a\s+)?(quarter|half)\s+(past|after|to)\s+" + _HOUR_WORD + r"|\d{1,2})\b"
+                           + _TIME_ENDS, re.I)
+_HOUR_MINUTES = re.compile(r"\b(at|for|by)\s+" + _HOUR_WORD + r"|\d{1,2})\s+(oh\s+(?:" + _UNITS + ")|" + _NUMBER_WORD
+                           + r")\b" + _TIME_ENDS, re.I)
 _HOUR_WORDS = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]
 
 
+def _hour(word: Optional[str]) -> Optional[int]:
+    word = (word or "").lower()
+    if word in _HOUR_WORDS:
+        return _HOUR_WORDS.index(word) + 1
+    return int(word) if word.isdigit() and 1 <= int(word) <= 12 else None
+
+
+def _quarter(m) -> str:
+    hour = _hour(m.group(4))
+    if hour is None:
+        return m.group(0)
+    to = m.group(3).lower() == "to"
+    minutes = 30 if m.group(2).lower() == "half" else 15
+    h = (12 if hour == 1 else hour - 1) if to else hour
+    return f"{m.group(1)} {h}:{(60 - minutes if to else minutes):02d}"
+
+
+def _hour_minutes(m) -> str:
+    hour, raw = _hour(m.group(2)), m.group(3).lower()
+    oh = raw.startswith("oh")
+    minute = _number(raw[2:].strip() if oh else raw)
+    if hour is None or minute is None or not 1 <= minute <= 59 or oh != (minute < 10):
+        return m.group(0)
+    return f"{m.group(1)} {hour}:{int(minute):02d}"
+
+
 def clock_words(text: str) -> str:
-    """A spelled-out hour after at/for/by as digits ("at nine tonight" -> "at 9 tonight"), for a reminder order only
-    (HandsReminder.clockWords)."""
-    return _SPELLED_HOUR.sub(lambda m: m.group(0)[:m.start(2) - m.start()] + str(_HOUR_WORDS.index(m.group(2).lower()) + 1),
-                             text)
+    """A spelled-out clock time after at/for/by as digits, where the time ends ("at nine tonight" -> "at 9 tonight",
+    "at six thirty" -> "at 6:30", "a quarter to seven" -> "6:45"), for a reminder order only (HandsReminder.clockWords)."""
+    text = _QUARTER_HOUR.sub(_quarter, text)
+    text = _HOUR_MINUTES.sub(_hour_minutes, text)
+    return _SPELLED_HOUR.sub(lambda m: f"{m.group(1)} {_hour(m.group(2))}", text)
 
 
 def clauses(text: str) -> list[str]:
@@ -205,7 +243,12 @@ def _number(word: str) -> Optional[float]:
     word = word.lower()
     if word.isdigit():
         return float(word)
-    return _WORDS.get(word)
+    if word in _WORDS:
+        return _WORDS[word]
+    parts = word.replace(" ", "-").split("-")  # "twenty-five", "forty five"
+    if len(parts) == 2 and _WORDS.get(parts[0]) in (20, 30, 40, 50) and 1 <= (_WORDS.get(parts[1]) or 0) <= 9:
+        return _WORDS[parts[0]] + _WORDS[parts[1]]
+    return None
 
 
 def _clock(hour: int, minute: int, suffix: str, now: datetime, day_offset: Optional[int], evening: bool) -> Optional[datetime]:

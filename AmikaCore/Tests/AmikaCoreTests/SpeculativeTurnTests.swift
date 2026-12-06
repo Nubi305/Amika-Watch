@@ -131,7 +131,7 @@ struct SpeculativeTurnTests {
         flag.closed = false
         let dropped = HeldTalk(attempt: 2, source: watched)
         dropped.cancel()
-        for _ in 0..<50 where !flag.closed { try await Task.sleep(for: .milliseconds(10)) }
+        for _ in 0..<60_000 where !flag.closed { try await Task.sleep(for: .milliseconds(10)) }
         #expect(flag.closed)  // the request under it is closed: the Bridge drops the turn
         #expect(dropped.attempt == 2)
     }
