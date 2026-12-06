@@ -117,3 +117,7 @@ The iPhone app carries these model files (`PhoneModels/voice`, fetched at build 
 
 - Live2D Cubism Core and the Cubism Web framework (the optional Live2D view, docs/ALIVE.md) are not in this
   repository or the apps: the Bridge serves the user's own OpenAmika copies at run time, under Live2D's own license.
+- swift-crypto 4.5.2 (https://github.com/apple/swift-crypto, Apache-2.0) and its dependency swift-asn1 1.7.6
+  (https://github.com/apple/swift-asn1, Apache-2.0) give AmikaCore's AmikaSeal target (the ciphers of "Keep her
+  memory") CryptoKit's API on Linux only (`condition: .when(platforms: [.linux])`), so it is built and tested there.
+  On iOS, watchOS and macOS AmikaSeal uses the system's CryptoKit: neither package ships in the apps.

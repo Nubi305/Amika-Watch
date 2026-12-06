@@ -163,6 +163,8 @@ enum HandsCancelParse {
     /// What his words name: all, both, a name she knows, a time, a day, a part of the day, a reminder's words.
     struct Pick {
         var all = false, both = false
+        /// Round 28: "one of my timers": one, not all; she asks which when several fit.
+        var one = false
         var names: [String] = []
         var time: Clock?
         var day: (days: Int, said: String)?
@@ -261,7 +263,10 @@ enum HandsCancelParse {
             || c.take(["all"]) || c.take(["every"]) { p.all = true }
         else if c.take(["both", "of", "my"]) || c.take(["both", "of", "the"]) || c.take(["both", "my"]) || c.take(["both", "the"])
             || c.take(["both"]) { p.both = true }
-        else { _ = c.takeOne(["the", "my", "that", "this", "those", "these", "any", "our"]) }
+        // Round 28: "one of my timers", "one of the alarms": the plural noun names one he does not say, as "my".
+        else if c.take(["one", "of", "my"]) || c.take(["one", "of", "the"]) || c.take(["one", "of", "those"]) { p.one = true }
+        // Round 28: "a" / "an" before the noun is as "my", never a name ("cancel a timer": she asks which of several).
+        else { _ = c.takeOne(["the", "my", "that", "this", "those", "these", "any", "our", "a", "an"]) }
         let noun = Set([kind.rawValue, kind.rawValue + "s"])
         // Before the noun: a name she knows, a day, a part of the day, a time (not for a timer: 22-b).
         while let word = c.peek, !noun.contains(word) {
@@ -274,6 +279,7 @@ enum HandsCancelParse {
             c.i += 1
         }
         guard let said = c.takeOne(noun) else { return nil }
+        if p.one, !said.hasSuffix("s") { return nil }  // "one of my timer": not the grammar
         if offAfter { guard c.take(["off"]) else { return nil } }
         // After the noun.
         while !c.done {
@@ -309,7 +315,7 @@ enum HandsCancelParse {
             c.i = at
             return nil
         }
-        if said.hasSuffix("s"), !p.both, !p.filters, p.unknown.isEmpty { p.all = true }
+        if said.hasSuffix("s"), !p.both, !p.one, !p.filters, p.unknown.isEmpty { p.all = true }
         return p
     }
 
@@ -384,7 +390,10 @@ enum HandsCancelParse {
                                          ["i'll", "go", "with"], ["i'd", "go", "with"]]
     static let hedgeTails: [[String]] = [["i", "guess"], ["i", "think"], ["i", "want", "gone"], ["i", "want", "cancelled"],
                                          ["i", "want", "canceled"], ["i", "want", "to", "cancel"], ["i", "meant"], ["i", "mean"],
-                                         ["i'd", "say"]]
+                                         ["i'd", "say"], ["yeah"], ["for", "now"], ["for", "today"], ["if", "you", "can"],
+                                         ["if", "you", "could"], ["i", "suppose"], ["i", "reckon"], ["i", "believe"]]
+    /// Round 28: superlatives, closed, each with what it compares. Only when exactly one she listed wins.
+    static let superlatives: Set<String> = ["longest", "shortest", "soonest", "earliest", "latest"]
     static let leadIns: Set<String> = ["cancel", "delete", "remove", "just", "only", "kill", "scrap", "stop", "clear"]
 
     /// `spoken`: the ids she listed, in her order; `listed`: those still set, in that order.
@@ -427,7 +436,9 @@ enum HandsCancelParse {
         if offAfter { guard body.last == "off" else { return unclear(whole, listed, kind: kind) }; body.removeLast() }
         // both / all, as the whole of it.
         let both: [[String]] = [["both"], ["both", "of", "them"], ["both", "of", "those"], ["them", "both"]]
-        let all: [[String]] = [["all"], ["all", "of", "them"], ["all", "of", "those"], ["everything"], ["them", "all"], ["the", "lot"]]
+        let all: [[String]] = [["all"], ["all", "of", "them"], ["all", "of", "those"], ["everything"], ["them", "all"], ["the", "lot"],
+                               ["every", "one"], ["every", "one", "of", "them"], ["every", "single", "one"], ["each", "one"],
+                               ["the", "whole", "lot"], ["the", "whole", "lot", "of", "them"], ["whole", "lot"], ["all", "of", "em"], ["all", "em"], ["the", "lot", "of", "them"]]
         if both.contains(body) { return spoken.count == 2 ? .pick(listed) : .again("I named \(spoken.count), not two") }
         if all.contains(body) { return .pick(listed) }
         func asWord(_ n: Int) -> String { numberWords.indices.contains(n - 1) ? numberWords[n - 1] : String(n) }
@@ -460,6 +471,26 @@ enum HandsCancelParse {
             guard let b = listed.first(where: { $0.id == spoken[index] }) else { return .gone(ordinal) }
             return .pick([b])
         }
+        // Round 28: a superlative, as the whole of it: "the longest one", "shortest timer", "the earliest". A timer by its
+        // length (longest, shortest) or by when it ends (soonest); an alarm or a reminder by when it goes off (earliest,
+        // soonest, latest). Only when exactly one she listed wins; anything else asks again.
+        if let sup = Self.dropNoun(body, kind: kind).first, Self.dropNoun(body, kind: kind).count == 1, superlatives.contains(sup) {
+            let key: ((HandsBooking) -> Double?)?
+            var most = false
+            switch (kind, sup) {
+            case (.timer, "longest"): key = { $0.lasts }; most = true
+            case (.timer, "shortest"): key = { $0.lasts }
+            case (.timer, "soonest"), (.alarm, "soonest"), (.alarm, "earliest"), (.reminder, "soonest"), (.reminder, "earliest"):
+                key = { $0.fireAt }
+            case (.alarm, "latest"), (.reminder, "latest"): key = { $0.fireAt }; most = true
+            default: key = nil
+            }
+            guard let key, listed.count >= 2 else { return .unclear }
+            let values = listed.compactMap(key)
+            guard values.count == listed.count, let best = most ? values.max() : values.min() else { return .unclear }
+            let wins = listed.filter { key($0) == best }
+            return wins.count == 1 ? .pick(wins) : .again("\(wins.count) of the ones I named are the \(sup)")
+        }
         // NAME: "the one without a name": the only one she listed with none.
         if [["one", "without", "a", "name"], ["one", "with", "no", "name"], ["unnamed", "one"], ["one", "that", "has", "no", "name"],
             ["one", "with", "no", "label"], ["one", "without", "a", "label"]].contains(body) {
@@ -491,6 +522,8 @@ enum HandsCancelParse {
             while !t.done {
                 if p.time == nil, let time = takeTime(&t) { p.time = time; continue }
                 if takeDay(&t, &p, clock: clock) || takePart(&t, &p) { continue }
+                // Round 28: "the 6am one tomorrow": "one" between a time and a day, never the last word.
+                if p.time != nil || p.day != nil, t.peek == "one", t.i + 1 < t.w.count { t.i += 1; continue }
                 // A word that joins a time and a day ("6am on thursday", "thursday at 6"), never the last word.
                 let at = t.i
                 if t.takeOne(["at", "on", "for"]) != nil, !t.done {
@@ -511,9 +544,17 @@ enum HandsCancelParse {
             let fits = listed.filter { $0.lasts == seconds }
             return fits.count == 1 ? .pick(fits) : fits.isEmpty ? .notNamed : .again("\(fits.count) of the ones I named are that long")
         }
-        // Names she listed, by their words, joined by "and": "the gym one and the run one".
+        // Names she listed, by their words, joined by "and": "the gym one and the run one"; "both" before or after two
+        // names is the same two (round 28: "pasta and tea, both", "both the pasta and the tea").
         if kind != .reminder, !body.isEmpty {
-            let groups = body.split(separator: "and").map { part -> [String] in
+            var named = body
+            var saidBoth = false
+            if named.first == "both", named.count > 1 { named.removeFirst(); saidBoth = true }
+            for tail in [["both", "of", "them"], ["both"]] where named.count > tail.count && Array(named.suffix(tail.count)) == tail {
+                named.removeLast(tail.count); saidBoth = true; break
+            }
+            if saidBoth, let f = named.first, ["the", "my"].contains(f) { named.removeFirst() }
+            let groups = named.split(separator: "and").map { part -> [String] in
                 var g = Array(part)
                 if let f = g.first, ["the", "my", "that"].contains(f) { g.removeFirst() }
                 if let l = g.last, noun.contains(l), g.count > 1 { g.removeLast() }
@@ -527,9 +568,39 @@ enum HandsCancelParse {
                 else if fits.count > 1 { return .again("\(fits.count) of the ones I named are \(g.joined(separator: " "))") }
                 else { allNamed = false }
             }
-            if allNamed, !chosen.isEmpty { return .pick(chosen) }
+            if allNamed, !chosen.isEmpty, !saidBoth || chosen.count == 2 { return .pick(chosen) }
+            // Round 28: a name she listed and then a time or a day: "the gym one tomorrow", "gym on wednesday".
+            if !saidBoth, let picked = nameThenWhen(body, kind: kind, listed: listed, clock: clock) { return picked }
         }
         return unclear(whole, listed, kind: kind)
+    }
+
+    /// Round 28: a name she listed, then (after "one" / the noun) a time or a day, as the whole of it. nil: not that shape.
+    static func nameThenWhen(_ body: [String], kind: HandsBooking.Kind, listed: [HandsBooking], clock: HandsClock) -> Answer? {
+        guard kind != .timer else { return nil }
+        let names = Set(listed.compactMap { b -> [String]? in let n = nameWords(b.name ?? ""); return n.isEmpty ? nil : n })
+        for n in names.sorted(by: { $0.count > $1.count }) where body.count > n.count && Array(body.prefix(n.count)) == n {
+            var t = Cursor(Array(body.dropFirst(n.count)))
+            _ = t.takeOne(["one", kind.rawValue])
+            _ = t.takeOne(["at", "on", "for", "from"])
+            guard !t.done else { continue }
+            var p = Pick()
+            while !t.done {
+                if p.time == nil, let time = takeTime(&t) { p.time = time; continue }
+                if takeDay(&t, &p, clock: clock) || takePart(&t, &p) { continue }
+                let at = t.i
+                if t.takeOne(["at", "on", "for"]) != nil, !t.done {
+                    if p.time == nil, let time = takeTime(&t) { p.time = time; continue }
+                    if takeDay(&t, &p, clock: clock) { continue }
+                }
+                t.i = at
+                break
+            }
+            guard t.done, p.time != nil || p.day != nil || p.part != nil else { continue }
+            let chosen = listed.filter { nameWords($0.name ?? "") == n && p.keeps($0, clock: clock) }
+            return chosen.count == 1 ? .pick(chosen) : chosen.isEmpty ? .notNamed : .again("Those are \(chosen.count) of the ones I named")
+        }
+        return nil
     }
 
     /// The body without its last "one" / "ones" / noun, when something is left.
@@ -569,6 +640,12 @@ enum HandsCancelParse {
                 if verb || rest.isEmpty || rest == ["of", "them"] || rest == ["of", "those"] { return .unclear }
             }
         }
+        // Round 28: shaped as a selection though it does not parse ("the noodle one", "the 25 one", "the earliest"
+        // for a timer): a short answer that opens with "the" / "that" and ends with "one" or the noun, or opens with a
+        // superlative. She asks again once rather than handing it to her mind.
+        let core = Array(w.dropFirst(min(lead, w.count)))
+        if w.count <= 5, !core.isEmpty, let l = w.last, after.contains(l), lead > 0 || ["the", "that"].contains(w.first ?? "") { return .unclear }
+        if w.count <= 4, let f = core.first, superlatives.contains(f) { return .unclear }
         for b in listed {
             let n = nameWords(b.name ?? "")
             guard !n.isEmpty, n.count <= w.count else { continue }
