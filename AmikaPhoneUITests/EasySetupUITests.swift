@@ -10,9 +10,10 @@ import AmikaCore
 /// audit at the default and the largest text size, light and dark, with the shared AuditRules (unchanged, D-210).
 final class EasySetupUITests: XCTestCase {
     private static let largest = "UICTContentSizeCategoryAccessibilityXXXL"
-    /// The default path's Continue-style taps (AmikaCore EasySetupTests: tapsToFirstReply 10, tapsToHome 12).
-    private static let tapsToFirstReply = 10
-    private static let tapsToHome = 12
+    /// The default path's Continue-style taps (AmikaCore EasySetupTests: tapsToFirstReply 8, tapsToHome 10; Health
+    /// and Camera are asked at first use).
+    private static let tapsToFirstReply = 8
+    private static let tapsToHome = 10
 
     private var taps = 0
 
@@ -124,7 +125,11 @@ final class EasySetupUITests: XCTestCase {
 
         // Her mind: size and licence first, nothing requested before the tap (D-290).
         waitForTitle(app, "Her mind")
-        XCTAssertTrue(app.staticTexts["onboardingMindAsk"].firstMatch.waitForExistence(timeout: 10), "size and licence")
+        let ask = app.staticTexts["onboardingMindAsk"].firstMatch
+        XCTAssertTrue(ask.waitForExistence(timeout: 10), "size and licence")
+        XCTAssertTrue(ask.label.contains("GB") && ask.label.contains("Wi-Fi unless you allow cellular"), ask.label)
+        XCTAssertTrue(labelled(app, "Licence:").exists, "the licence")
+        XCTAssertFalse(app.buttons["onboardingDemo"].exists, "no Demo Mode on her mind's step: Later is the way on")
         XCTAssertTrue(hostRequests(app, are: 0, timeout: 3), "the fake host was sent a request before the Download tap")
         shot(app, "mind")
         tap(app, "onboardingMindDownload")
@@ -139,12 +144,9 @@ final class EasySetupUITests: XCTestCase {
         tap(app, "onboardingAllow")
         waitForTitle(app, "Microphone")
         tap(app, "onboardingAllow")
-        waitForTitle(app, "Health")
-        tap(app, "onboardingSkip")
-        waitForTitle(app, "Camera")
-        tap(app, "onboardingAllow")
 
-        // Your Apple Watch: one line, never blocks. Mail is not asked on the default path (it lives on the Mac).
+        // Health and Camera are asked at first use; mail lives on the Mac. Your Apple Watch: one line, never blocks.
+        XCTAssertFalse(labelled(app, "Demo").exists, "no Demo once her mind is chosen")
         waitForTitle(app, "Your Apple Watch")
         let watchState = app.staticTexts["onboardingWatchState"].firstMatch
         XCTAssertTrue(watchState.waitForExistence(timeout: 10))
@@ -257,8 +259,6 @@ final class EasySetupUITests: XCTestCase {
         _ = element(app, "mindProgressLine").waitForExistence(timeout: 5)
         try check("progress-line")
         tap(app, "onboardingAllow")
-        tap(app, "onboardingAllow")
-        tap(app, "onboardingSkip")
         tap(app, "onboardingAllow")
         waitForTitle(app, "Your Apple Watch")
         try check("watch")

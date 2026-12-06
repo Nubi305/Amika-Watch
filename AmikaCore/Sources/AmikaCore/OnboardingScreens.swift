@@ -67,6 +67,13 @@ public enum OnboardingText {
     public static let mindLater = "Later"
     public static let mindLaterNote = "You can download it any time from the Setup card on Home."
     public static func mindDownload(bytes: Int) -> String { "Download (\(MindDownloadText.megabytes(bytes)))" }
+    /// The step's ask: the size in GB and Wi-Fi unless cellular is allowed, in two short sentences; the licence next.
+    public static func mindAsk(bytes: Int) -> String {
+        "Her mind is a \(SetupBytes.text(Int64(bytes))) download. It needs Wi-Fi unless you allow cellular."
+    }
+    public static func mindLicence(_ licence: String) -> String { "Licence: \(licence)." }
+    /// Try her's Look and Digest with her mind and no Mac: made-up samples, labelled, never "Demo".
+    public static let madeUp = "Made up"
     public static let mindNone = "Her mind for this iPhone is not chosen yet. Until it is, she answers as \"lite\": quick and private, on this iPhone."
     public static let mindChosen = "Her mind is on its way. You can keep going: it downloads in the background."
 
@@ -135,7 +142,9 @@ extension OnboardingFlow {
         // Mac was optional stands on it).
         let withMac = macChoice == .addMac
         let mailHere = shown.contains(.mail) && (withMac || step == .permission(.mail))
-        let permissions = OnboardingPermission.allCases.filter { shown.contains($0) && $0 != .mail }
+        // Health and Camera are asked at first use: in the count only when a flow saved before stands on them.
+        let permissions = OnboardingPermission.allCases
+            .filter { shown.contains($0) && $0 != .mail && ($0.inFirstRun(withMac: false) || step == .permission($0)) }
             .map(OnboardingStep.permission) + (mailHere && !withMac ? [.permission(.mail)] : [])
         let mac: [OnboardingStep] = withMac ? [.bridgeSetup] + (mailHere ? [.permission(.mail)] : []) : []
         let screens: [OnboardingStep] = reason == .firstRun

@@ -125,7 +125,7 @@ final class PhoneSetup {
 
     // MARK: - The hello
 
-    /// Sends a hello when there is a Watch app to send it to. `again`: "Check again" on the Watch row.
+    /// Sends a hello when there is a Watch app to send it to. `again`: "Try again" on the Watch row.
     func sayHello(again: Bool = false) {
         guard let wire = hello.send(link: link, id: UUID().uuidString, now: Date(), again: again),
               case .hello(let id, _) = wire else { return }

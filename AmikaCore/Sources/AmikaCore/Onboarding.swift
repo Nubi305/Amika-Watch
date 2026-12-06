@@ -54,6 +54,18 @@ public enum OnboardingPermission: String, Sendable, Codable, CaseIterable {
         }
     }
 
+    /// Easy setup: first run asks only what the default path needs before Home. Health and Camera are asked at first
+    /// use: Look asks for the camera when it is undetermined (CameraManager.authorization, the Home camera window),
+    /// and Health Context is a switch in Settings, off by default, whose turning on makes the Watch ask HealthKit
+    /// (HealthKitManager.requestAuthorizationIfNeeded). Mail is connected on the Mac: only after "Add my Mac".
+    public func inFirstRun(withMac: Bool) -> Bool {
+        switch self {
+        case .notifications, .microphone: true
+        case .mail: withMac
+        case .health, .camera: false
+        }
+    }
+
     /// Spec 16.2 allows Skip for Health, Camera and Gmail/Outlook. Notifications and Microphone have no Skip button;
     /// the system prompt can still be denied, and the flow goes on either way.
     public var canSkip: Bool {
@@ -292,7 +304,9 @@ public struct OnboardingFlow: Sendable, Equatable, Codable {
     public var canUseDemoMode: Bool {
         switch step {
         case .checks, .welcome, .disclaimer, .done: false
-        case .mind, .permission, .watch, .mac, .bridgeSetup, .demo, .defaults: !isLive
+        // Her mind's step has its own way on (Later), so "Demo" is never read before she is chosen.
+        case .mind: false
+        case .permission, .watch, .mac, .bridgeSetup, .demo, .defaults: !isLive
         }
     }
 
@@ -374,12 +388,13 @@ public struct OnboardingFlow: Sendable, Equatable, Codable {
         step = .done
     }
 
-    /// Mail is connected on the Mac, so its screen shows only after "Add my Mac" and the Bridge answered; on the
-    /// default path (no Mac) it is not shown. After the permissions: the Watch (before the Mac is chosen), else Try.
+    /// The permissions first run asks (OnboardingPermission.inFirstRun): Notifications and Microphone; mail only after
+    /// "Add my Mac" and the Bridge answered. A flow saved on a step no longer asked (Health, Camera) finishes that step
+    /// and goes on. After the permissions: the Watch (before the Mac is chosen), else Try.
     private func nextPermission(after current: OnboardingPermission?) -> OnboardingStep {
         let all = OnboardingPermission.allCases
         let start = current.flatMap { all.firstIndex(of: $0).map { $0 + 1 } } ?? 0
-        let next = all[start...].first { answers[$0] == nil && ($0 != .mail || macChoice == .addMac) }
+        let next = all[start...].first { answers[$0] == nil && $0.inFirstRun(withMac: macChoice == .addMac) }
         return next.map { .permission($0) } ?? (macChoice == nil ? .watch : .demo)
     }
 }

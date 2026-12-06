@@ -8,11 +8,18 @@ Once the app is on the iPhone, one guided path goes from first launch to her fir
 trip into Settings. The Mac is an optional step near the end.
 
 1. Welcome. 2. Before we start (the disclaimer).
-3. **Her mind**: her size and licence come first, and nothing is requested before the tap (D-290). Download (with
-   "Allow cellular") or Later. A free-space check runs first: short of room, Download waits and the screen says how
+3. **Her mind**: "Her mind is a 2.5 GB download. It needs Wi-Fi unless you allow cellular.", then the licence.
+   Nothing is requested before the tap (D-290). Download (with "Allow cellular") or Later. There is no Demo Mode
+   button on this step: Later is the way on. A free-space check runs first: short of room, Download waits and the screen says how
    much to free (her file plus 1 GB to spare), with "Check again". From here on every step shows her mind's progress
    line, and Home shows it until she is ready.
-4. The permissions: Notifications, Microphone, Health, Camera. Mail is not asked here: it lives on the Mac.
+4. The permissions the default path needs before Home: Notifications and Microphone. The others are asked at
+   first use (`OnboardingPermission.inFirstRun`):
+   - **Camera**: Look asks when access is undetermined (`CameraManager.authorization`, and the Home camera window).
+   - **Health**: Health Context is a switch in Settings, off by default (spec 2.7). The Watch asks HealthKit once a
+     Health switch is on, on the settings sync (`HealthKitManager.start`).
+   - **Mail**: asked only after "Add my Mac" (it is connected on the Mac).
+   A flow saved on Health or Camera by an older version still shows that step, then goes on to the Watch.
 5. **Your Apple Watch**: one line and at most one action for each state (AmikaCore `SetupStatus`): no Watch paired,
    Amika not installed, saying hello, "Connected." It says "Connected." only after the iPhone's `setup_hello`
    was answered by the Watch app (`SetupHello`, 8 s timeout). It never blocks the path.
@@ -20,12 +27,14 @@ trip into Settings. The Mac is an optional step near the end.
    (the old Bridge step) with the one Terminal line and Copy, then pairing (`PairingView`). Mail is asked after the
    Mac. "Not now" goes back to the default path.
 7. Try her out: "Say hi" takes the real path, her mind on the iPhone (or Lite until she is ready), labelled
-   "Her mind:" or "Lite:". With a Mac it is the Mac's reply, as before.
+   "Her mind:" or "Lite:". With a Mac it is the Mac's reply, as before. With her mind and no Mac, Look says it
+   needs the Mac (no photo is taken), and Digest shows made-up mail labelled "Made up". "Demo" and "Bridge" are not
+   read anywhere on the default path.
 8. Pick your defaults, Finish. When her download ends, "Her mind is ready" shows once (on Home, and as a local
    notification only if notifications were already allowed).
 
-Taps on the default path (Download, no Mac), counted by `EasySetupTests` and the iPhone UI test: 10 to her first
-reply, 12 to Home. Before easy setup the shortest way in was 8 taps to Demo Mode, then Settings (about 4 taps to the
+Taps on the default path (Download, no Mac), counted by `EasySetupTests` and the iPhone UI test: 8 to her first
+reply, 10 to Home. Before easy setup the shortest way in was 8 taps to Demo Mode, then Settings (about 4 taps to the
 Bridge's pairing) and a Mac, before a real reply.
 
 **Setup card** (`AmikaPhone/Views/SetupViews.swift`, from AmikaCore `SetupStatus`): rows Her mind, Apple Watch, Mac
@@ -40,7 +49,8 @@ under the `setup` key of the application context (`SetupWire`), merged with the 
 **What `AppMode` means now**: `.live` means she really answers, either through a Mac whose test passed or because her
 mind was chosen for this iPhone (`OnboardingFlow.isLive`). `.demo` means neither: the user tapped Later on her mind
 and added no Mac, or took "Skip Setup, Use Demo Mode". Finishing with no Mac is not Demo Mode once her mind is chosen
-(`DemoMode.shouldUse(mindChosen:)`), on the iPhone and the Watch. The Digest still shows the labelled made-up digest
+(`DemoMode.shouldUse(mindChosen:)`), on the iPhone and the Watch. Look anywhere with her mind and no Mac paired
+answers `LookWithMe.needsMac` instead of a Bridge error. The Digest still shows the labelled made-up digest
 with no Mac, because mail comes through the Mac.
 
 **Old saved flows** decode (new fields are optional). A flow saved at the Bridge step resumes at "Your Mac

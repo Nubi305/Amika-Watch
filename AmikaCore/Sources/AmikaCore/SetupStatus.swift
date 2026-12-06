@@ -87,7 +87,7 @@ public struct SetupHello: Sendable, Equatable {
     }
 
     /// The hello to send now, or nil (no Watch app to send to, one is already waiting for its answer, or the Watch
-    /// already answered and `again` is false: "Check again" sends one anyway).
+    /// already answered and `again` is false: "Try again" sends one anyway).
     public mutating func send(link: WatchLink, id: String, now: Date, again: Bool = false) -> SetupWire? {
         linkChanged(link)
         guard link.activated, link.paired, link.appInstalled else { return nil }
@@ -228,7 +228,7 @@ public enum SetupAction: String, Sendable, CaseIterable {
         case .checkSpace: "Check again"
         case .pairWatch: "Open the Watch app"
         case .installOnWatch: "Open the Watch app"
-        case .helloAgain: "Check again"
+        case .helloAgain: "Try again"
         case .addMac: "Add my Mac"
         case .renewInstall: "How to renew"
         }

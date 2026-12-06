@@ -321,6 +321,10 @@ final class PhoneModel {
         guard settings.manualLook else {
             return LookAnswer(id: id, description: "Look is off in Settings", timestamp: stamp, photoTaken: false, error: "look_off")
         }
+        // Easy setup: her mind with no Mac paired; looking needs the Mac, so no photo is taken and she says so.
+        guard PhoneWiring.uiTestBridge != nil || BridgePairing.isPaired(saved: UserDefaults.standard.string(forKey: "amika.bridgeURL"), apiKey: apiKey) else {
+            return LookAnswer(id: id, description: LookWithMe.needsMac, timestamp: stamp, photoTaken: false, error: "no_mac")
+        }
         do {
             let photo = try await camera.takePhoto(camera: side)
             cameraLog = wiring.photoTaken()

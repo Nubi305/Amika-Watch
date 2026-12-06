@@ -315,8 +315,11 @@ final class PhoneOnboarding {
                 await voice.say(text: shown.text, audio: audio, speed: flow.settings.voiceSpeed)
             }
         case .look:
-            if live, flow.answers[.camera] == .granted {
+            if live {
+                // The camera is asked at first use (easy setup): this tap on Look is that use, so lookNow asks.
                 tryResults[.look] = await model.lookNow().description
+            } else if flow.isLive {
+                tryResults[.look] = LookWithMe.needsMac  // her mind, no Mac: Look needs the Mac; no photo
             } else {
                 tryResults[.look] = "\(DemoMode.label): \(DemoMode.lookLine)"
             }
@@ -328,7 +331,8 @@ final class PhoneOnboarding {
                 tryDigestItems = []
             } else {
                 let mock = DemoMode.digest(now: Date(), timeZone: .current)
-                tryResults[.digest] = "\(DemoMode.label): \(mock.summary)"
+                // Her mind chosen with no Mac: made-up mail, labelled "Made up" (mail comes through the Mac).
+                tryResults[.digest] = "\(flow.isLive ? OnboardingText.madeUp : DemoMode.label): \(mock.summary)"
                 tryDigestItems = mock.items
             }
             send(.tried(.digest))

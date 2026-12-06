@@ -121,8 +121,9 @@ private struct MindStep: View {
         StepTitle(text: OnboardingText.mindTitle)
         switch download.gate {
         case .ask(let bytes, let licence):
-            StepText(MindDownloadText.ask(bytes: bytes, licence: licence))
+            StepText(OnboardingText.mindAsk(bytes: bytes))
                 .accessibilityIdentifier("onboardingMindAsk")
+            StepText(OnboardingText.mindLicence(licence), token: AmikaType.phoneCallout)
             if let link = download.mind.flatMap({ URL(string: $0.licenceURL) }) {
                 Link("Read the licence", destination: link)
                     .amikaFont(AmikaType.phoneHeadline)
@@ -160,7 +161,7 @@ private struct MindStep: View {
             AmikaButton(OnboardingText.next) { onboarding.send(.chooseMind(.download)) }
                 .accessibilityIdentifier("onboardingNext")
         }
-        DemoModeButton(onboarding: onboarding, flow: flow)
+        // No Demo Mode button here: Later is the way on (canUseDemoMode is false on this step).
     }
 }
 

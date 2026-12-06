@@ -147,17 +147,8 @@ final class OnboardingUITests: XCTestCase {
         try check("microphone")
         tap(app, "onboardingAllow")
 
-        waitForTitle(app, "Health")
-        XCTAssertTrue(labelled(app, "Amika's health comments are not medical advice.").exists)
-        try check("health")
-        tap(app, "onboardingSkip")
-
-        waitForTitle(app, "Camera")
-        XCTAssertTrue(labelled(app, "Each photo is deleted right after Amika looks").exists)
-        try check("camera")
-        tap(app, "onboardingAllow")
-
-        // docs/briefs/easy-setup.md: the Watch, then the Mac (optional); mail is asked only on the Mac's path.
+        // docs/briefs/easy-setup.md: Health and Camera are asked at first use; the Watch, then the Mac (optional);
+        // mail is asked only on the Mac's path.
         waitForTitle(app, "Your Apple Watch")
         try check("watch")
         tap(app, "onboardingNext")
@@ -251,9 +242,7 @@ final class OnboardingUITests: XCTestCase {
         let app = launch(["-AmikaResetOnboarding"])
         passWelcome(app)
         tap(app, "onboardingAllow")  // notifications
-        tap(app, "onboardingAllow")  // microphone (the Watch asks)
-        tap(app, "onboardingSkip")   // health
-        tap(app, "onboardingSkip")   // camera
+        tap(app, "onboardingAllow")  // microphone (the Watch asks); Health and Camera are asked at first use
         waitForTitle(app, "Your Apple Watch")
         tap(app, "onboardingNext")
         waitForTitle(app, "Your Mac (optional)")

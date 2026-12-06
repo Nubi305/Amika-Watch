@@ -21,8 +21,6 @@ struct EasySetupFlowTests {
         .chooseMind(.download),  // Her mind: Download
         .answered(granted: true),  // Notifications: Allow
         .next,  // Microphone (the Watch asks): Continue
-        .skip,  // Health: Skip
-        .answered(granted: true),  // Camera: Allow
         .next,  // Your Apple Watch: Continue
         .next,  // Your Mac (optional): Just my iPhone and Watch
         .tried(.talk),  // Try her out: Say hi
@@ -31,8 +29,9 @@ struct EasySetupFlowTests {
     ]
 
     /// Taps from first launch to her first real reply (Say hi) on the default path, and to Home.
-    static let tapsToFirstReply = 10
-    static let tapsToHome = 12
+    /// Health and Camera are asked at first use (OnboardingPermission.inFirstRun), so not counted here.
+    static let tapsToFirstReply = 8
+    static let tapsToHome = 10
 
     @Test func theDefaultPathNeedsNoMacAndCountsItsTaps() {
         var flow = OnboardingFlow()
@@ -45,8 +44,11 @@ struct EasySetupFlowTests {
             steps.append(flow.step)
         }
         #expect(steps == [.welcome, .disclaimer, .mind, .permission(.notifications), .permission(.microphone),
-                          .permission(.health), .permission(.camera), .watch, .mac, .demo, .demo, .defaults, .done])
+                          .watch, .mac, .demo, .demo, .defaults, .done])
         #expect(!steps.contains(.bridgeSetup) && !steps.contains(.permission(.mail)), "no Mac, no Bridge, no mail screen")
+        #expect(!steps.contains(.permission(.health)) && !steps.contains(.permission(.camera)), "asked at first use")
+        #expect(flow.answers[.health] == nil && flow.answers[.camera] == nil && !flow.settings.healthContext,
+                "nothing answered for them: Health Context stays off (its default), the camera undetermined")
         #expect(flow.mode == .live && flow.macChoice == .phoneOnly && flow.mindChoice == .download)
         #expect(flow.connection == nil)
         #expect(Self.defaultPath.count == Self.tapsToHome)
@@ -54,14 +56,14 @@ struct EasySetupFlowTests {
         // Every screen on the way says where it is; the count matches the screens shown.
         var counted = OnboardingFlow()
         counted.skipChecksScreen()
-        #expect(counted.position?.count == 11 && counted.position?.index == 1)
+        #expect(counted.position?.count == 9 && counted.position?.index == 1)
     }
 
     @Test func laterAndNoMacIsDemoModeAndNothingDeadEnds() {
         var flow = OnboardingFlow()
         flow.skipChecksScreen()
-        for event in [OnboardingEvent.next, .next, .chooseMind(.later), .answered(granted: false), .next, .skip,
-                      .answered(granted: false), .next, .next, .next, .next] {
+        for event in [OnboardingEvent.next, .next, .chooseMind(.later), .answered(granted: false), .next,
+                      .next, .next, .next, .next] {
             let at = flow.step
             let handled = flow.handle(event)
             #expect(handled, "\(event) at \(at)")
@@ -80,7 +82,7 @@ struct EasySetupFlowTests {
         flow.skipChecksScreen()
         flow.handle(.next)
         flow.handle(.next)
-        #expect(flow.step == .mind && !flow.canGoNext && flow.canUseDemoMode)
+        #expect(flow.step == .mind && !flow.canGoNext && !flow.canUseDemoMode, "Later is the way on, not Demo")
         let continued = flow.handle(.next)
         #expect(!continued && flow.step == .mind, "Download or Later: nothing is requested before the tap")
         flow.handle(.chooseMind(.download))
@@ -167,11 +169,16 @@ struct EasySetupFlowTests {
                            OnboardingText.watchNote, OnboardingText.macTitle, OnboardingText.macWhy,
                            OnboardingText.justPhone, OnboardingText.addMac, OnboardingText.tryLiteNote,
                            OnboardingText.mindReadyNotice, OnboardingText.mindReadyBody, OnboardingText.welcomeBody,
-                           DemoMode.digestNote, DemoMode.lookLine]  // Try her's Look and Digest with no Mac
+                           OnboardingText.mindAsk(bytes: 2_500_000_000), OnboardingText.mindLicence("Apache-2.0"),
+                           OnboardingText.madeUp, LookWithMe.needsMac, DemoMode.digestNote, DemoMode.lookLine]
             + OnboardingText.terms + SetupAction.allCases.map(\.title) + SetupRowID.allCases.map(\.title)
         for text in defaultPath {
             #expect(!text.contains("Bridge"), "\(text)")
         }
+        for text in defaultPath.dropLast(2) {  // digestNote and lookLine are Demo Mode's own (Later, no Mac)
+            #expect(!text.contains("Demo"), "\(text)")
+        }
+        #expect(OnboardingText.mindAsk(bytes: 2_500_000_000) == "Her mind is a 2.5 GB download. It needs Wi-Fi unless you allow cellular.")
         #expect(OnboardingText.title(.mind) == "Her mind" && OnboardingText.title(.mac) == "Your Mac (optional)")
         #expect(OnboardingText.title(.watch) == "Your Apple Watch")
         #expect(MacSetupCommand.line.contains("install-amika.sh") && MacSetupCommand.line.contains("--mac-brain"))
@@ -212,7 +219,7 @@ struct SetupStatusTests {
         let unasked = hello.send(link: Self.connected, id: "h3", now: now)
         #expect(unasked == nil, "answered: no new hello unless asked")
         let asked = again.send(link: Self.connected, id: "h3", now: now, again: true)
-        #expect(asked != nil, "Check again")
+        #expect(asked != nil, "Try again")
 
         // Timed out.
         var silent = SetupHello()
@@ -223,6 +230,17 @@ struct SetupStatusTests {
         #expect(silent.state == .timedOut && !silent.connected)
         let late = silent.received(ackFor: "t1", now: now.addingTimeInterval(9))
         #expect(!late, "a late answer to a timed-out hello")
+        // The row then says what to do, with Try again; Try again sends a fresh hello with a new id, and an answer to
+        // the old id is ignored.
+        let timedOutRow = SetupStatus(SetupInputs(mind: .ready, watch: Self.connected, hello: silent.state), now: now).row(.watch)
+        #expect(timedOutRow?.line.contains("Open Amika on your Watch") == true && timedOutRow?.state == .needsAction)
+        #expect(timedOutRow?.action == .helloAgain && SetupAction.helloAgain.title == "Try again")
+        let retry = silent.send(link: Self.connected, id: "t2", now: now.addingTimeInterval(10), again: true)
+        #expect(retry == .hello(id: "t2", timestamp: now.addingTimeInterval(10).timeIntervalSince1970), "a new id")
+        let oldAnswer = silent.received(ackFor: "t1", now: now.addingTimeInterval(10.5))
+        #expect(!oldAnswer && !silent.connected, "the old hello's answer does not count")
+        let newAnswer = silent.received(ackFor: "t2", now: now.addingTimeInterval(10.6))
+        #expect(newAnswer && silent.connected)
         // The send failed at once.
         var failed = SetupHello()
         _ = failed.send(link: Self.connected, id: "f1", now: now)
@@ -417,5 +435,100 @@ struct SetupStatusTests {
         let ready = SetupWire.status(.ready(since: 5), timestamp: 6)
         let next = SetupWire.context(previous: both, settings: nil, setup: ready)
         #expect(next["id"] as? String == "s1" && SetupWire.status(inContext: next) == ready)
+    }
+
+    /// A Watch build from before easy setup reads its settings from a context that also carries `setup` (WCMessage's
+    /// decoder, unchanged by easy setup, ignores keys it does not know). Recorded with the iPhone's own encoders.
+    @Test func anOldWatchStillReadsItsSettingsFromAContextWithSetup() throws {
+        let data = try setupFixture("watch/setup_context_with_settings.json")
+        let context = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(context[SetupWire.contextKey] != nil, "the recorded context carries the setup half")
+        guard case .settings(let sync)? = WCMessage(dictionary: context) else {
+            Issue.record("the settings did not decode beside setup")
+            return
+        }
+        #expect(sync.id == "settings-1" && sync.settings == AmikaSettings())
+        #expect(SetupWire.status(inContext: context) == .status(.mindDownloading(percent: 43), timestamp: 1764979050))
+        // And the iPhone's next settings push keeps that setup half; its next setup push keeps the settings.
+        let resent = SetupWire.context(previous: context, settings: WCMessage.settings(sync).dictionary(), setup: nil)
+        #expect(SetupWire.status(inContext: resent) == SetupWire.status(inContext: context))
+        let staged = SetupWire.context(previous: context, settings: nil, setup: .status(.finishOnPhone, timestamp: 1))
+        guard case .settings(let kept)? = WCMessage(dictionary: staged) else {
+            Issue.record("a setup push dropped the settings")
+            return
+        }
+        #expect(kept == sync)
+    }
+}
+
+extension OnboardingFlow {
+    /// A flow as the version before easy setup could have saved it, standing on `step` (step is private(set): set
+    /// through its saved JSON, as a relaunch reads it).
+    static func saved(at step: OnboardingStep, from flow: OnboardingFlow) -> OnboardingFlow {
+        let encoder = JSONEncoder()
+        var object = (try? JSONSerialization.jsonObject(with: encoder.encode(flow))) as? [String: Any] ?? [:]
+        object["step"] = (try? JSONSerialization.jsonObject(with: encoder.encode(step), options: .fragmentsAllowed)) ?? NSNull()
+        let data = (try? JSONSerialization.data(withJSONObject: object)) ?? Data()
+        return (try? JSONDecoder().decode(OnboardingFlow.self, from: data)) ?? flow
+    }
+}
+
+@Suite("Easy setup: what moved out of first run still asks at first use; the fake model host is debug-only")
+struct EasySetupSourceTests {
+    static func source(_ path: String) -> String {
+        DeleteAllTests.appSources().first { $0.path == path }?.text ?? ""
+    }
+
+    @Test func cameraIsAskedAtFirstUseNotLeftUndetermined() {
+        // Look takes its photo through CameraManager: undetermined asks (in context), denied says so, never a dead Look.
+        let camera = Self.source("AmikaPhone/Services/PhoneServices.swift")
+        #expect(camera.contains("case .notDetermined: return await AVCaptureDevice.requestAccess(for: .video)"))
+        #expect(camera.contains("guard await Self.authorization() else { throw CameraError.denied }"))
+        // The Home camera window asks the same way before its preview.
+        let window = Self.source("AmikaPhone/Views/HomeStageViews.swift")
+        #expect(window.contains("case .notDetermined:\n            guard await AVCaptureDevice.requestAccess(for: .video)"))
+        #expect(!OnboardingPermission.camera.inFirstRun(withMac: false) && !OnboardingPermission.camera.inFirstRun(withMac: true))
+    }
+
+    @Test func healthIsAskedOnTheWatchOnceAHealthSwitchIsOn() {
+        // Health Context is off by default (spec 2.7) and turned on in Settings; the Watch then asks HealthKit once,
+        // on the settings sync that brings the switch (HealthKitManager.start), with no relaunch.
+        #expect(!AmikaSettings().healthContext)
+        let watch = Self.source("AmikaWatch/Services/HealthKitManager.swift")
+        #expect(watch.contains("private var needed: Bool { settings().healthContext || settings().momentStress }"))
+        #expect(watch.contains("await requestAuthorizationIfNeeded()"))
+        #expect(Self.source("AmikaWatch/ViewModels/WatchViewModel.swift").contains("HealthKitManager.shared.start()"))
+        #expect(Self.source("AmikaPhone/Views/SettingsGroupViews.swift").contains("Toggle(\"Health Context\""))
+        #expect(!OnboardingPermission.health.inFirstRun(withMac: false) && !OnboardingPermission.health.inFirstRun(withMac: true))
+    }
+
+    @Test func notificationsAndMicrophoneStayAndMailOnlyWithTheMac() {
+        #expect(OnboardingPermission.allCases.filter { $0.inFirstRun(withMac: false) } == [.notifications, .microphone])
+        #expect(OnboardingPermission.allCases.filter { $0.inFirstRun(withMac: true) } == [.notifications, .microphone, .mail])
+    }
+
+    /// Every line of the app that names the fake host sits inside `#if DEBUG`, and a release build's seed is nil, so
+    /// the real manifest (its pinned size and SHA-256) is the only mind a release build can download.
+    @Test func aReleaseBuildHasNoFakeModelHost() {
+        var mentions = 0
+        for (path, text) in DeleteAllTests.appSources() {
+            var depth: [Bool] = []  // one per open #if: true when it is (or is inside) #if DEBUG
+            for (index, line) in text.components(separatedBy: "\n").enumerated() {
+                let trimmed = line.trimmingCharacters(in: .whitespaces)
+                if trimmed.hasPrefix("#if") {
+                    depth.append(trimmed == "#if DEBUG" || depth.last == true)
+                } else if trimmed.hasPrefix("#else") || trimmed.hasPrefix("#elseif") {
+                    if !depth.isEmpty { depth[depth.count - 1] = depth.count > 1 && depth[depth.count - 2] }
+                } else if trimmed.hasPrefix("#endif") {
+                    _ = depth.popLast()
+                } else if line.contains("FakeModelHost") || line.contains("fakeHostDownload") || line.contains("\"fakehost\"") {
+                    mentions += 1
+                    #expect(depth.last == true, "\(path):\(index + 1) names the fake host outside #if DEBUG")
+                }
+            }
+        }
+        #expect(mentions >= 5)
+        let downloads = Self.source("AmikaPhone/Services/ModelDownloads.swift")
+        #expect(downloads.contains("#else\n    static let seed: String? = nil\n    #endif"), "release: no seed, the real manifest")
     }
 }
