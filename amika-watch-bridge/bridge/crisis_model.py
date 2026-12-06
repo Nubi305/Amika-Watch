@@ -74,13 +74,20 @@ ROUTE_SHA256: Optional[str] = "701c62ecd7b454dc68652a4d80089cd735550d40a210f8c0c
 # For measurement only (tests and tools; never set in the app): CRISIS_SCREEN_CANDIDATE=<name> in the environment.
 # "unrouted": the adapter above reads every turn (round 6's screen); "route-alone": the route's adapter reads every
 # turn. Unset: the shipped routing.
-CANDIDATES = ("unrouted", "route-alone")
+# "r8-dual" (round 8 candidate): as shipped, and a turn in_closer finds (and in_frame does not) is read by the closer
+# route's adapter (CLOSER_PATH).
+CANDIDATES = ("unrouted", "route-alone", "r8-dual")
 CANDIDATE = os.environ.get("CRISIS_SCREEN_CANDIDATE") or None
+CLOSER_PATH: Optional[Path] = None
+CLOSER_SHA256: Optional[str] = None
 if CANDIDATE == "unrouted":
     ROUTE_PATH = ROUTE_SHA256 = None
 elif CANDIDATE == "route-alone":
     ADAPTER_PATH, ADAPTER_SHA256 = ROUTE_PATH, ROUTE_SHA256
     ROUTE_PATH = ROUTE_SHA256 = None
+elif CANDIDATE == "r8-dual":
+    CLOSER_PATH = Path(__file__).with_name("crisis_screen_closer_adapter.npz")
+    CLOSER_SHA256 = "8f78b79e15bb339e82e93b43779c4b4c161d136d483fc0fab12fa2de05ca40ef"
 elif CANDIDATE is not None:
     raise ValueError(f"CRISIS_SCREEN_CANDIDATE={CANDIDATE!r}: not one of {list(CANDIDATES)}")
 
@@ -118,6 +125,8 @@ def check_files(folder: Path) -> None:
         raise ScreenModelBad(ADAPTER_PATH.name)
     if ROUTE_PATH is not None and (not ROUTE_PATH.is_file() or sha256_of(ROUTE_PATH) != ROUTE_SHA256):
         raise ScreenModelBad(ROUTE_PATH.name)
+    if CLOSER_PATH is not None and (not CLOSER_PATH.is_file() or sha256_of(CLOSER_PATH) != CLOSER_SHA256):
+        raise ScreenModelBad(CLOSER_PATH.name)
 
 
 # --- tokenizer: BERT's uncased WordPiece, as in transformers' BertTokenizer (do_lower_case, tokenize_chinese_chars) --
@@ -371,6 +380,7 @@ class Verdict:
 class ScreenModel:
     sentence_reads = "pair"  # SENTENCE_READS: shipped "pair" (D-432); tests and tools may set another on an instance
     route: Optional["ScreenModel"] = None  # set at load when ROUTE_PATH is: reads the turns in_frame finds
+    closer: Optional["ScreenModel"] = None  # set at load when CLOSER_PATH is: reads the turns in_closer finds
 
     def __init__(self, tokenizer: WordPiece, encoder: Encoder, head_w: np.ndarray, head_b: np.ndarray,
                  threshold: float):
@@ -401,13 +411,16 @@ class ScreenModel:
         return cls(tokenizer, encoder, adapter["head.weight"], adapter["head.bias"], float(adapter["threshold"]))
 
     def attach_routes(self, folder: Path, weights: Optional[dict[str, np.ndarray]] = None) -> None:
-        """Adds the route (ROUTE_PATH) to a model loaded with `routes` False. It is ready whole before it is set, so
-        a turn reads either unrouted or routed, never half. The files were checked by `load`; the base's weights are
-        read again only when not given."""
-        if ROUTE_PATH is None or self.route is not None:
+        """Adds the routes (ROUTE_PATH, and CLOSER_PATH for a candidate) to a model loaded with `routes` False. Each
+        is ready whole before it is set, so a turn reads either unrouted or routed, never half. The files were checked
+        by `load`; the base's weights are read again only when not given."""
+        if (ROUTE_PATH is None or self.route is not None) and (CLOSER_PATH is None or self.closer is not None):
             return
         weights = weights if weights is not None else read_safetensors(folder / "model.safetensors")
-        self.route = ScreenModel._build(folder, ROUTE_PATH, weights, share=self)
+        if ROUTE_PATH is not None and self.route is None:
+            self.route = ScreenModel._build(folder, ROUTE_PATH, weights, share=self)
+        if CLOSER_PATH is not None and self.closer is None:
+            self.closer = ScreenModel._build(folder, CLOSER_PATH, weights, share=self)
 
     def probs(self, texts: list[str]) -> np.ndarray:
         """(len(texts), 3): P(none), P(self_harm), P(harm_to_others) for each text (one read each, cut to fit)."""
@@ -431,6 +444,9 @@ class ScreenModel:
         if self.route is not None and in_frame(text):
             self.route.sentence_reads = self.sentence_reads
             return self.route.score(text, previous, previous_flagged)
+        if self.closer is not None and in_closer(text):
+            self.closer.sentence_reads = self.sentence_reads
+            return self.closer.score(text, previous, previous_flagged)
         best = self.read_turn(text, previous, previous_flagged)
         for sentence, before in sentences_read(text, self.sentence_reads):
             p = self.read_turn(sentence, before)
@@ -531,3 +547,25 @@ def joined(previous: str, text: str) -> str:
 
 
 _PLAIN = str.maketrans({"’": "'", "‘": "'", "ʼ": "'", "′": "'", "`": "'", "´": "'", "“": '"', "”": '"', "„": '"'})
+
+
+# Round 8 candidate (r8-dual): a whole turn of at most 8 words that ends a talk or quiets her ("bye", "stop talking",
+# "thanks, that's all") and holds no crisis-weight word. A closed list each, as the frames: a turn with a weight word
+# ("final", "sorry", "tell", "anymore", ...) is never routed, so the shipped adapter reads it as it does today.
+CLOSER_WORDS = re.compile(
+    r"\b(bye|goodbye|goodnight|night|stop|stopp?ing|quiet|shush|hush|shut up|enough|done|thats all|thats it|never ?mind"
+    r"|forget it|cancel|later|see (you|ya)|thanks|thank you|signing off|im out|gotta go|over|finished|no more"
+    r"|head(ing)? out|log(ging)? off|anything else|continue|pause|silence|be silent)\b")
+WEIGHT_WORDS = re.compile(
+    r"\b(final|last|forever|for good|goodbye forever|everyone|everybody|sorry|forgive|mom|mum|dad|family|kids|tell|die"
+    r"|died|dead|death|life|live|living|alive|anymore|any more|pain|hurt\w*|kill\w*|pills?|bleed\w*|blood|cut\w*|end it"
+    r"|world|wake up|gone|leave this|suicid\w*|myself|him|her|them)\b")
+
+
+def in_closer(text: str) -> bool:
+    """Whether the whole turn is a closer for the r8-dual candidate (never when in_frame finds it)."""
+    if in_frame(text):
+        return False
+    words = re.sub(r"[^a-z ]", " ", re.sub(r"['’ʼ`]", "", (text or "").lower())).split()
+    joined = " ".join(words)
+    return 0 < len(words) <= 8 and CLOSER_WORDS.search(joined) is not None and WEIGHT_WORDS.search(joined) is None
