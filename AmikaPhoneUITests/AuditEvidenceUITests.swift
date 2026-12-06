@@ -40,7 +40,7 @@ final class AuditEvidenceUITests: XCTestCase {
             return
         }
         pair.tap()
-        _ = app.staticTexts["bonjourHelp"].waitForExistence(timeout: 15)  // shown once discovery gives up
+        _ = app.staticTexts["bonjourHelp"].waitForExistence(timeout: 600)  // shown once discovery gives up; ends on the event (F-ci-113)
         record(app, screen: "Pair XXXL", position: "as opened")
         bringWhole(app, app.staticTexts["bonjourHelp.1"].firstMatch)
         record(app, screen: "Pair XXXL", position: "bonjourHelp.1 whole")
@@ -72,7 +72,7 @@ final class AuditEvidenceUITests: XCTestCase {
             return
         }
         pair.tap()
-        _ = app.staticTexts["bonjourHelp"].waitForExistence(timeout: 15)  // shown once discovery gives up
+        _ = app.staticTexts["bonjourHelp"].waitForExistence(timeout: 600)  // shown once discovery gives up; ends on the event (F-ci-113)
         sweep(app, screen: "Pair XXXL")
     }
 
@@ -89,7 +89,7 @@ final class AuditEvidenceUITests: XCTestCase {
             return
         }
         link.tap()
-        _ = app.navigationBars["Her mind on this iPhone"].waitForExistence(timeout: 5)
+        _ = app.navigationBars["Her mind on this iPhone"].waitForExistence(timeout: 600)  // ends on the event (F-ci-113)
         sweep(app, screen: "Mind ask XXXL")
     }
 

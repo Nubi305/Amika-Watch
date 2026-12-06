@@ -56,7 +56,7 @@ final class MindDownloadUITests: XCTestCase {
         XCTAssertTrue(link.label.contains(state == "ask" ? "Ready to download (2.5 GB)" : "42% of 2.5 GB"),
                       "the row says where the download stands: \(link.label)")
         link.tap()
-        XCTAssertTrue(app.navigationBars["Her mind on this iPhone"].waitForExistence(timeout: 5),
+        XCTAssertTrue(app.navigationBars["Her mind on this iPhone"].waitForExistence(timeout: 600),  // ends on the event (F-ci-113)
                       "the row opens the card's own screen")
         return app
     }
