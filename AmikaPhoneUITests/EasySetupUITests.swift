@@ -215,19 +215,43 @@ final class EasySetupUITests: XCTestCase {
             index += 1
         }
         let edges = anchors.map { $0.frame.minY } + [end.frame.maxY]  // section i runs edges[i] ..< edges[i + 1]
-        var groups: [(from: Int, to: Int)] = []
+        // A group's lead-in: the texts and buttons ending in the band above its first anchor (the top bars' height),
+        // which with the group placed would sit across the top of the screen. Run 4ab6a2c0: Home's notice 'OK' ended
+        // 95 pt above group 2's first anchor, too close to move wholly off screen, and the audit failed it at y -27
+        // (measured 20.30:1). The group starts at the highest of them instead, so each is wholly in the zone.
+        let elements: [XCUIElement] = (app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex)
+            .filter { $0.frame.height > 0 }
+        let frames: [CGRect] = elements.map { $0.frame }
+        let band: CGFloat = zone.top - app.windows.firstMatch.frame.minY
+        func leadIn(_ anchor: XCUIElement) -> (element: XCUIElement, top: CGFloat) {
+            var lead: (element: XCUIElement, top: CGFloat) = (anchor, anchor.frame.minY)
+            for _ in 0..<6 {
+                let top: CGFloat = lead.top
+                var found: Int?
+                for (k, f) in frames.enumerated() where f.maxY <= top + 0.5 && f.maxY > top - band && f.minY < top - 0.5 {
+                    let best: CGFloat = found.map { frames[$0].minY } ?? CGFloat.infinity
+                    if f.minY < best { found = k }
+                }
+                guard let k = found else { break }
+                lead = (elements[k], frames[k].minY)
+            }
+            return lead
+        }
+        var groups: [(from: Int, to: Int, lead: XCUIElement)] = []
         var start = 0
         while start < anchors.count {
+            var lead = leadIn(anchors[start])
+            if edges[start + 1] - lead.top > room { lead = (anchors[start], edges[start]) }  // no room for a lead-in
             var to = start + 1
-            while to < anchors.count, edges[to + 1] - edges[start] <= room { to += 1 }
-            groups.append((start, to))
+            while to < anchors.count, edges[to + 1] - lead.top <= room { to += 1 }
+            groups.append((start, to, lead.element))
             start = to
         }
-        print("EASY-SETUP [\(name)] sections at \(edges), zone \(zone.top)...\(zone.bottom), groups \(groups)")
+        print("EASY-SETUP [\(name)] sections at \(edges), zone \(zone.top)...\(zone.bottom), groups \(groups.map { ($0.from, $0.to, $0.lead.frame.minY) })")
         for (n, group) in groups.enumerated() {
             let screen = groups.count == 1 ? name : "\(name)-\(n + 1)"
             let last = group.to < anchors.count ? anchors[group.to] : end
-            place(app, anchors[group.from], last, screen, upToLastsTop: group.to < anchors.count)
+            place(app, group.lead, last, screen, upToLastsTop: group.to < anchors.count)
             shot(app, screen)
             try audit(app, screen)
             print("EASY-SETUP [\(screen)] after the audit: first \(anchors[group.from].frame), tab bar \(AuditRules.tabBarFrame(app))")
