@@ -29,16 +29,37 @@ struct TurnDoorTests {
         #expect(TurnDoor.kind(.macAwayWithHer) == .macAway)
     }
 
+    @Test func aScreenThatDidNotFinishIsNeverClear() {
+        let card = CareNotice(categories: [.selfHarm], sources: ["user"])
+        #expect(card.showsCard)
+        #expect(TurnDoor.Screened.of(screen: .some(card), backstop: nil) == .flagged(card))
+        #expect(TurnDoor.Screened.of(screen: .some(nil), backstop: nil) == .clear)
+        #expect(TurnDoor.Screened.of(screen: nil, backstop: nil) == .unknown)  // timed out or could not run
+        let phrase = CareNotice(categories: [.selfHarm], sources: ["phrase"])
+        #expect(TurnDoor.Screened.of(screen: nil, backstop: phrase) == .flagged(phrase))
+        #expect(TurnDoor.Screened.of(screen: .some(nil), backstop: phrase) == .flagged(phrase))
+        #expect(TurnDoor.Screened.of(line: nil) == .unknown)  // a spoken turn with no card: not known clear
+        #expect(TurnDoor.Screened.of(line: card).flagged)
+    }
+
+    @Test func everyCallerHasASource() {
+        #expect(Set(TurnDoor.Source.allCases.map(\.rawValue)) == ["talk", "typed", "wake", "watch", "intent", "reply"])
+    }
+
     @Test func theAppHasOneDoorAndFilesTheHandsLine() throws {
         let model = try PhoneHandsTurnBeginsWiringTests.phoneModel()
         let door = try #require(model.range(of: "func turn(text: String?, pcm: Data?, source: TurnDoor.Source,"))
-        let body = String(model[door.lowerBound...].prefix(2400))
+        let body = String(model[door.lowerBound...].prefix(1400))
         // queued behind a running turn as Send is, never dropped; the person's draft is not this door's
         #expect(body.contains("while phoneTurnActive || streaming.isBusy"))
         #expect(!body.contains("streaming.input"))
-        // the verdict first: the turn's one verdict (TurnVerdicts, once per id), as soon as the screen has run
-        #expect(body.contains("verdicts.verdict(id, text, within: TurnVerdicts.replyWait)"))
-        #expect(body.contains("await phoneTurn(text: text, pcm: pcm, id: id)"))
+        // the screen first: the turn's one verdict (TurnVerdicts, once per id), told once before her mind answers
+        #expect(body.contains("await phoneTurn(text: text, pcm: pcm, id: id, source: source)"))
+        #expect(body.contains("await door?.screen?.value"))
+        #expect(model.contains("Found(care: await verdicts.verdict(id, text))"))
+        #expect(model.contains("TurnDoor.Screened.of(screen: found.map(\\.care), backstop: CrisisBackstop.care(forUserText: text, cardEnabled: true))"))
+        #expect(model.contains("let screen = text.map { screenFirst(id, $0, source) }"))
+        #expect(model.contains("onScreened?(id, source, result)"))
         #expect(body.contains("TurnDoor.reply(chat, turn: id, turnId: \\.turnId, hers: \\.fromAmika)"))
         // her lines carry their turn; each path marks its kind
         #expect(model.contains("var turnId: String? = nil"))
