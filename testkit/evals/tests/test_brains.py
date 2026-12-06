@@ -290,9 +290,21 @@ def test_each_reply_line_carries_what_her_turn_cost_to_read(tmp_path, capsys):
 
     report = {"meta": {"set": "missed", "variant": {"name": "nothing-done"}, "seed": 1},
               "conversations": [{"id": "c1", "turns": [{"user": "a", "raw": "b", "spoken": "b", "tokens": 9,
-                                                         "prompt_tokens": 812, "read_ms": 640, "first_token_ms": 705}]}]}
+                                                         "prompt_tokens": 812, "read_ms": 640, "first_token_ms": 705,
+                                                         "deed_fired": True}]}]}
     path = tmp_path / "r.json"
     path.write_text(json.dumps(report))
     assert cli.lines(argparse.Namespace(report=str(path))) == 0
     got = json.loads(capsys.readouterr().out.split("REPLY ", 1)[1])
     assert (got["prompt_tokens"], got["read_ms"], got["first_token_ms"]) == (812, 640, 705)
+    assert got["deed_fired"] is True  # true-word's deed care, per turn (None where her brain counts none)
+
+
+def test_a_turn_records_deed_care_only_where_her_brain_counts_it():
+    """harness.py's turn record: deed_fired is None for a brain with no deed counter (this tree's, until true-word's
+    lands), and whether the counter rose on that turn where it has one (PipeBrain's "deed", AmikaBrain.deed_fired)."""
+    import inspect
+
+    source = inspect.getsource(harness)
+    assert 'deed_fired = getattr(brain, "deed_fired", None)' in source
+    assert '"deed_fired": None if deed_fired is None else getattr(brain, "deed_fired", 0) > deed_fired' in source
