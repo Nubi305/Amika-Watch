@@ -1466,7 +1466,7 @@ public final class MemoryStore: @unchecked Sendable {
     /// facts, fact_history, threads, meta (her learn state) and sqlite_sequence, as the file holds them. Not in it: the
     /// take-back record and the owed turns (the crisis screen's bookkeeping for the minutes after a write), and what she
     /// keeps in RAM to be quick (made again from the rows).
-    public func exportMemory(passphrase: String, iterations: UInt32 = MemoryExport.iterations) throws -> Data {
+    public func exportMemory(passphrase: String, sealer: MemorySealer, iterations: UInt32 = MemoryExport.iterations) throws -> Data {
         guard passphrase.count >= MemoryExport.minimumPassphrase else { throw MemoryExport.Failure.shortPassphrase }
         let snapshot = FileManager.default.temporaryDirectory.appendingPathComponent("amika-export-\(UUID().uuidString).sqlite3")
         defer { MemoryStore.removeSnapshot(snapshot) }
@@ -1481,7 +1481,7 @@ public final class MemoryStore: @unchecked Sendable {
             try copy.query("VACUUM")
             copy.close()
         }
-        return try MemoryExport.seal(try Data(contentsOf: snapshot), passphrase: passphrase, iterations: iterations)
+        return try MemoryExport.seal(try Data(contentsOf: snapshot), passphrase: passphrase, sealer: sealer, iterations: iterations)
     }
 
     /// Brings back a memory he exported. Into an empty memory (a fresh install) it goes straight in; a memory that
@@ -1490,8 +1490,8 @@ public final class MemoryStore: @unchecked Sendable {
     /// never sees), never a silent overwrite. Nothing changes unless all of it comes in. Returns the turns and facts
     /// she holds afterwards.
     @discardableResult
-    public func importMemory(_ file: Data, passphrase: String, replacing: Bool = false) throws -> (turns: Int, facts: Int) {
-        let memory = try MemoryExport.open(file, passphrase: passphrase)
+    public func importMemory(_ file: Data, passphrase: String, sealer: MemorySealer, replacing: Bool = false) throws -> (turns: Int, facts: Int) {
+        let memory = try MemoryExport.open(file, passphrase: passphrase, sealer: sealer)
         guard memory.starts(with: Data("SQLite format 3\u{0}".utf8)) else { throw MemoryExport.Failure.damaged }
         lock.lock(); defer { lock.unlock() }
         if !(try isEmpty()) && !replacing {

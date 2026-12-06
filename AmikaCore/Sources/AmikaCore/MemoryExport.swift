@@ -12,12 +12,32 @@
 //
 // The Mac can read the same file later with Python's `cryptography` (PBKDF2HMAC, HKDF, AESGCM): what comes out is a
 // memory.sqlite3 that amika_brain.memory opens.
+//
+// The ciphers are not here: AmikaCore stays Foundation only (D-07). They come in as a `MemorySealer`, which the
+// AmikaSeal target gives (CryptoKit on Apple, swift-crypto on Linux); this file is the format, its checks and the
+// version rule.
 import Foundation
-#if canImport(CryptoKit)
-import CryptoKit
-#else
-import Crypto
-#endif
+
+/// The two keys his passphrase makes: the cipher's (32 bytes) and the check value (16 bytes).
+public struct MemoryKeys: Sendable, Equatable {
+    public let cipher: Data
+    public let check: Data
+    public init(cipher: Data, check: Data) { self.cipher = cipher; self.check = check }
+}
+
+/// The primitives the file needs (AmikaSeal's CryptoMemorySealer).
+public protocol MemorySealer: Sendable {
+    /// PBKDF2-HMAC-SHA256 of the passphrase over the salt (32 bytes), split by HKDF-SHA256 (info "amika-memory-v1")
+    /// into the cipher key and the check key; the check is the first 16 bytes of HMAC-SHA256(check key,
+    /// "amika-memory-check").
+    func keys(passphrase: Data, salt: Data, iterations: UInt32) -> MemoryKeys
+    /// AES-256-GCM: the ciphertext, then the 16-byte tag.
+    func seal(_ plain: Data, key: Data, nonce: Data, header: Data) throws -> Data
+    /// Throws when the tag does not match.
+    func open(_ sealed: Data, key: Data, nonce: Data, header: Data) throws -> Data
+    /// Bytes from the system's secure generator.
+    func random(_ count: Int) -> Data
+}
 
 public enum MemoryExport {
     /// The file's format. A file with a larger one is from a newer app and is refused; this app reads every one up to
@@ -55,13 +75,13 @@ public enum MemoryExport {
 
     /// Seals `memory` (a SQLite file's bytes) with `passphrase`. `salt` and `nonce` are fresh random bytes unless a
     /// test gives them.
-    public static func seal(_ memory: Data, passphrase: String, iterations: UInt32 = MemoryExport.iterations,
+    public static func seal(_ memory: Data, passphrase: String, sealer: MemorySealer, iterations: UInt32 = MemoryExport.iterations,
                             salt: Data? = nil, nonce: Data? = nil) throws -> Data {
         guard passphrase.count >= minimumPassphrase else { throw Failure.shortPassphrase }
-        let salt = salt ?? random(16)
-        let nonceBytes = nonce ?? random(12)
+        let salt = salt ?? sealer.random(16)
+        let nonceBytes = nonce ?? sealer.random(12)
         precondition(salt.count == 16 && nonceBytes.count == 12)
-        let keys = derive(passphrase, salt: salt, iterations: iterations)
+        let keys = sealer.keys(passphrase: words(passphrase), salt: salt, iterations: iterations)
         var header = magic
         header.append(contentsOf: bigEndian(format))
         header.append(1)
@@ -69,13 +89,12 @@ public enum MemoryExport {
         header.append(salt)
         header.append(nonceBytes)
         header.append(keys.check)
-        let box = try AES.GCM.seal(memory, using: keys.cipher, nonce: AES.GCM.Nonce(data: nonceBytes), authenticating: header)
-        return header + box.ciphertext + box.tag
+        return header + (try sealer.seal(memory, key: keys.cipher, nonce: nonceBytes, header: header))
     }
 
     /// The memory (a SQLite file's bytes) a sealed file holds. Checks in this order: is it one of these files, is it
     /// from a newer app, does the passphrase open it, is every byte as it was written.
-    public static func open(_ file: Data, passphrase: String) throws -> Data {
+    public static func open(_ file: Data, passphrase: String, sealer: MemorySealer) throws -> Data {
         let file = Data(file)  // indices from 0
         guard file.count >= magic.count, file.prefix(magic.count) == magic else { throw Failure.notAMemoryFile }
         guard file.count >= headerSize + tagSize else { throw Failure.damaged }
@@ -87,59 +106,18 @@ public enum MemoryExport {
         let rounds = take(4).reduce(0) { UInt32($0) << 8 | UInt32($1) }
         guard (1...maxIterations).contains(rounds) else { throw Failure.damaged }
         let salt = take(16), nonce = take(12), check = take(16)
-        let keys = derive(passphrase, salt: salt, iterations: rounds)
+        let keys = sealer.keys(passphrase: words(passphrase), salt: salt, iterations: rounds)
         guard keys.check == check else { throw Failure.wrongPassphrase }
-        let body = file.subdata(in: headerSize..<(file.count - tagSize))
-        let tag = file.subdata(in: (file.count - tagSize)..<file.count)
         do {
-            let box = try AES.GCM.SealedBox(nonce: AES.GCM.Nonce(data: nonce), ciphertext: body, tag: tag)
-            return try AES.GCM.open(box, using: keys.cipher, authenticating: file.prefix(headerSize))
+            return try sealer.open(file.subdata(in: headerSize..<file.count), key: keys.cipher, nonce: nonce,
+                                   header: file.prefix(headerSize))
         } catch {
             throw Failure.damaged
         }
     }
 
-    // ------------------------------------------------------------------------------------------------ keys
-
-    static func derive(_ passphrase: String, salt: Data, iterations: UInt32) -> (cipher: SymmetricKey, check: Data) {
-        let master = SymmetricKey(data: pbkdf2(Data(passphrase.precomposedStringWithCanonicalMapping.utf8), salt: salt,
-                                               iterations: iterations, length: 32))
-        let both = HKDF<SHA256>.deriveKey(inputKeyMaterial: master, salt: Data(), info: Data("amika-memory-v1".utf8),
-                                          outputByteCount: 64)
-        let bytes = both.withUnsafeBytes { Data($0) }
-        let checkKey = SymmetricKey(data: bytes.suffix(32))
-        let check = Data(HMAC<SHA256>.authenticationCode(for: Data("amika-memory-check".utf8), using: checkKey)).prefix(16)
-        return (SymmetricKey(data: bytes.prefix(32)), Data(check))
-    }
-
-    /// PBKDF2-HMAC-SHA256 (RFC 8018), on CryptoKit's HMAC: the same code on the iPhone and on Linux.
-    static func pbkdf2(_ password: Data, salt: Data, iterations: UInt32, length: Int) -> Data {
-        let keyed = HMAC<SHA256>(key: SymmetricKey(data: password))  // the keyed state, copied for each round
-        var out = Data()
-        var block: UInt32 = 1
-        while out.count < length {
-            var first = keyed
-            first.update(data: salt + bigEndian(block))
-            var u = Data(first.finalize())
-            var t = [UInt8](u)
-            if iterations > 1 {
-                for _ in 2...iterations {
-                    var next = keyed
-                    next.update(data: u)
-                    u = Data(next.finalize())
-                    for (i, byte) in u.enumerated() { t[i] ^= byte }
-                }
-            }
-            out.append(contentsOf: t)
-            block += 1
-        }
-        return out.prefix(length)
-    }
-
-    static func random(_ count: Int) -> Data {
-        var rng = SystemRandomNumberGenerator()
-        return Data((0..<count).map { _ in UInt8.random(in: .min ... .max, using: &rng) })
-    }
+    /// His passphrase as bytes: UTF-8 of its composed form, so an accent typed either way is the same passphrase.
+    static func words(_ passphrase: String) -> Data { Data(passphrase.precomposedStringWithCanonicalMapping.utf8) }
 
     static func bigEndian<T: FixedWidthInteger>(_ value: T) -> Data { withUnsafeBytes(of: value.bigEndian) { Data($0) } }
 }

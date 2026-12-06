@@ -15,6 +15,10 @@ public enum KeepMemoryWords {
     public static let replaceTitle = "Replace what she knows now?"
     public static let replaceButton = "Replace"
 
+    /// Setup's "Bring her memory from a file" row shows only while her memory here is empty: a fresh install. Once she
+    /// knows anything, bringing a file back is Settings > Privacy's (it replaces, after his OK).
+    public static func showsInSetup(turns: Int, facts: Int) -> Bool { turns == 0 && facts == 0 }
+
     /// Why the Export button is off, or nil when the two passphrases can seal a file.
     public static func problem(passphrase: String, again: String) -> String? {
         if passphrase.count < MemoryExport.minimumPassphrase { return MemoryExport.Failure.shortPassphrase.description }

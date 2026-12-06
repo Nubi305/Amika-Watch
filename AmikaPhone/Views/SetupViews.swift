@@ -34,8 +34,9 @@ extension PhoneSetup {
 }
 
 enum SetupSheet: String, Identifiable {
-    /// `all`: Home's short card's Show all, the whole card (at accessibility text sizes).
-    case mind, mac, renew, all
+    /// `all`: Home's short card's Show all, the whole card (at accessibility text sizes). `memory`: Bring her memory
+    /// from a file (KeepMemoryViews.swift), its file picker and passphrase inside.
+    case mind, mac, renew, all, memory
     var id: String { rawValue }
 }
 
@@ -67,6 +68,7 @@ struct SetupCard: View {
             ForEach(rows, id: \.id) { row in
                 SetupRowView(row: row, primary: status.primary == row.action && row.action != nil)
             }
+            if !short { KeepMemorySetupRow() }  // only while her memory is empty: a fresh install
             if short {
                 CardSecondaryButton(title: "Show all") { setup.sheet = .all }
                     .accessibilityIdentifier("setupCardShowAll")
@@ -85,6 +87,7 @@ struct SetupCard: View {
                     case .mac: MacAddScreen(model: model)
                     case .renew: Form { SideloadExpiryWarning(); SideloadExpiryRow() }.amikaScreenBackground()
                     case .all: SetupScreen(model: model)  // its card shows no sheet of its own here (not the tab's)
+                    case .memory: KeepMemoryImportScreen(file: nil)
                     }
                 }
                 .toolbar {

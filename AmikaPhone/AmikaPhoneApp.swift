@@ -29,6 +29,8 @@ struct AmikaPhoneApp: App {
             } else {
                 PhoneFirstRunGate(model: model) { PhoneRootView(model: model) }
                     .onOpenURL { AppNavigator.shared.open($0) }  // the amika:// scheme (Info.plist CFBundleURLTypes)
+                    // and an .amikamemory file opened in Amika (Info.plist UTExportedTypeDeclarations): Keep her memory
+                    .sheet(item: Bindable(AppNavigator.shared).openedMemory) { KeepMemoryImportSheet(file: $0.data) }
                     .crashPrompt()  // resilience: "Amika crashed last time - Send report?" (spec 21.1)
                     // Amika Pet: a Live Activity can only start in front, so try again when the app comes to the front.
                     .onChange(of: scenePhase) { _, phase in if phase == .active { model.publishPet() } }

@@ -86,6 +86,8 @@ final class PhoneHerMind {
     private init() {}
 
     var ready: Bool { turn != nil }
+    /// Her open memory, for Keep her memory's export and import (KeepMemoryViews.swift): one connection, not two.
+    var openStore: MemoryStore? { store }
 
     /// Makes her mind if her model file is there and checked and it is not made yet. Cheap when it is: called before
     /// each turn and when the download ends.

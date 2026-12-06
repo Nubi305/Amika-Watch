@@ -256,6 +256,12 @@ final class AVSpeechSynthesizerBox {
     }
 }
 
+/// A memory file "Open in Amika" brought (AppNavigator.openedMemory).
+struct OpenedMemoryFile: Identifiable {
+    let id = UUID()
+    let data: Data
+}
+
 /// Which tab the iPhone shows; `amika://` links select one (AmikaCore DeepLink, review of v15-alerts).
 @MainActor
 @Observable
@@ -273,7 +279,17 @@ final class AppNavigator {
         tab = .settings
     }
 
+    /// An .amikamemory file he opened in Amika (Files, the share sheet): its bytes, for the root's import sheet.
+    var openedMemory: OpenedMemoryFile?
+
     func open(_ url: URL) {
+        if url.isFileURL {
+            guard url.pathExtension.lowercased() == KeepMemoryWords.fileExtension else { return }
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            if let data = try? Data(contentsOf: url) { openedMemory = OpenedMemoryFile(data: data) }
+            return
+        }
         if let tab = DeepLink.tab(for: url) { self.tab = tab }
     }
 

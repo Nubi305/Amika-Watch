@@ -1,18 +1,22 @@
 // "Keep her memory" (docs/briefs/phone-memory.md): Settings > Privacy > Export her memory / Bring her memory from a
-// file, and one row in Setup on a fresh install. The file, its passphrase and what it holds: AmikaCore
-// MemoryExport.swift; the words: KeepMemoryWords. Nothing here sends the file anywhere: he picks where it goes.
+// file, Setup's row on a fresh install (SetupViews.swift, SetupSheet.memory), and "Open in Amika" on an .amikamemory
+// file from Files or the share sheet (Info.plist's exported type; AppNavigator.openFile). The file, its passphrase and
+// what it holds: AmikaCore MemoryExport.swift and AmikaSeal; the words: KeepMemoryWords. Nothing here sends the file
+// anywhere: he picks where it goes.
 import AmikaCore
+import AmikaSeal
 import SwiftUI
 import UniformTypeIdentifiers
 
 extension UTType {
-    /// "Amika memory.amikamemory": no declared type, so Files shows it by its extension (and any file can be picked).
-    static let amikaMemory = UTType(filenameExtension: KeepMemoryWords.fileExtension, conformingTo: .data) ?? .data
+    /// The app's own type (Info.plist UTExportedTypeDeclarations, the same identifier in every Amika install, so the
+    /// free install and a TestFlight one side by side both open it).
+    static let amikaMemory = UTType(exportedAs: "app.amika.memory", conformingTo: .data)
 }
 
 /// The sealed file, for the system's save sheet.
 struct AmikaMemoryFile: FileDocument {
-    static var readableContentTypes: [UTType] { [.amikaMemory, .data] }
+    static var readableContentTypes: [UTType] { [.amikaMemory] }
     var data: Data
     init(data: Data) { self.data = data }
     init(configuration: ReadConfiguration) throws { data = configuration.file.regularFileContents ?? Data() }
@@ -23,6 +27,8 @@ struct AmikaMemoryFile: FileDocument {
 /// whose model is still downloading), the memory folder opened for this one call and closed after it.
 @MainActor
 enum PhoneMemoryKeeper {
+    nonisolated static let sealer = CryptoMemorySealer()
+
     static func store() throws -> (store: MemoryStore, owned: Bool) {
         #if canImport(MindLlama)
         if let open = PhoneHerMind.shared.openStore { return (open, false) }
@@ -30,13 +36,52 @@ enum PhoneMemoryKeeper {
         return (try HerMemoryFiles.open(folder: PhoneMemoryFiles.folder(), files: PhoneProtectedFolders()), true)
     }
 
-    /// Runs `body` off the main thread (the passphrase's key takes about a second) on her memory.
+    /// Runs `body` off the main thread (his passphrase's key takes about a second) on her memory.
     static func run<T: Sendable>(_ body: @escaping @Sendable (MemoryStore) throws -> T) async throws -> T {
         let opened = try Self.store()
         return try await Task.detached(priority: .userInitiated) {
             defer { if opened.owned { opened.store.close() } }
             return try body(opened.store)
         }.value
+    }
+
+    /// Setup's row: only while her memory here is empty (KeepMemoryWords.showsInSetup); not while it is shut.
+    static func showsInSetup() async -> Bool {
+        guard let held = try? await run({ try $0.counts() }) else { return false }
+        return KeepMemoryWords.showsInSetup(turns: held.turns, facts: held.facts)
+    }
+}
+
+/// Setup's row, styled as its other rows: shown only while her memory here is empty; its button opens
+/// SetupSheet.memory (SetupCard's one sheet).
+struct KeepMemorySetupRow: View {
+    @State private var shown = false
+    @Environment(\.amikaPalette) private var palette
+
+    var body: some View {
+        Group {
+            if shown {
+                VStack(alignment: .leading, spacing: AmikaSpacing.xs) {
+                    Label {
+                        Text(KeepMemoryWords.setupTitle)
+                            .amikaFont(AmikaType.phoneHeadline)
+                            .foregroundStyle(palette.colors.text)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } icon: {
+                        Image(systemName: "minus.circle").foregroundStyle(palette.colors.text).accessibilityHidden(true)
+                    }
+                    .accessibilityAddTraits(.isHeader)
+                    Text(KeepMemoryWords.setupDetail)
+                        .amikaFont(AmikaType.phoneBody)
+                        .foregroundStyle(palette.colors.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("setupLine-memory")
+                    CardSecondaryButton(title: "Choose the file…") { PhoneSetup.shared.sheet = .memory }
+                        .accessibilityIdentifier("setupAction-memory")
+                }
+            }
+        }
+        .task(id: PhoneSetup.shared.sheet) { shown = await PhoneMemoryKeeper.showsInSetup() }
     }
 }
 
@@ -46,7 +91,6 @@ struct KeepMemorySection: View {
     @State private var exporting = false
     @State private var importing = false
     @State private var line: String?
-    @Environment(\.amikaPalette) private var palette
 
     var body: some View {
         Section {
@@ -55,44 +99,105 @@ struct KeepMemorySection: View {
             Button(KeepMemoryWords.importTitle) { line = nil; importing = true }
                 .accessibilityIdentifier("keepMemoryImport")
             if let line {
-                Text(line).font(.footnote).foregroundStyle(Color(palette.text)).accessibilityIdentifier("keepMemoryLine")
+                Text(line).font(.footnote).foregroundStyle(.amikaText).accessibilityIdentifier("keepMemoryLine")
             }
         } footer: {
             Text(KeepMemoryWords.sectionFooter).foregroundStyle(.amikaText)
         }
-        .listRowBackground(Color(palette.surface))
         .sheet(isPresented: $exporting) { KeepMemoryExportSheet { line = $0 } }
-        .keepMemoryImport(isPresented: $importing) { line = $0 }
+        .sheet(isPresented: $importing) { KeepMemoryImportSheet(file: nil) }
     }
 }
 
-/// Setup: one row while her memory on this iPhone is empty (a fresh install); gone once she knows anything.
-struct KeepMemorySetupRow: View {
-    let model: PhoneModel
-    @State private var empty = false
-    @State private var importing = false
-    @State private var line: String?
+/// The import screen with its own Done, for Settings and for "Open in Amika".
+struct KeepMemoryImportSheet: View {
+    let file: Data?
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        Group {
-            if empty || line != nil {
-                VStack(alignment: .leading, spacing: 4) {
-                    Button(KeepMemoryWords.setupTitle) { line = nil; importing = true }
-                        .accessibilityIdentifier("keepMemorySetupImport")
-                    Text(line ?? KeepMemoryWords.setupDetail).font(.footnote).foregroundStyle(.amikaText)
+        NavigationStack {
+            KeepMemoryImportScreen(file: file)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { dismiss() }.accessibilityIdentifier("keepMemoryDone")
+                    }
                 }
-            }
         }
-        .task { empty = await Self.isEmpty() }
-        .keepMemoryImport(isPresented: $importing) { said in
-            line = said
-            Task { empty = await Self.isEmpty() }
+    }
+}
+
+/// Pick a file (unless "Open in Amika" brought one), type its passphrase, bring her memory back. A memory that holds
+/// something is replaced only after he says so; Cancel is the default and changes nothing.
+struct KeepMemoryImportScreen: View {
+    @State private var file: Data?
+    @State private var picking = false
+    @State private var passphrase = ""
+    @State private var working = false
+    @State private var line: String?
+    @State private var replace: (facts: Int, turns: Int)?
+
+    init(file: Data?) { _file = State(initialValue: file) }
+
+    var body: some View {
+        Form {
+            Section {
+                Button(file == nil ? "Choose the file…" : "Choose another file…") { picking = true }
+                    .accessibilityIdentifier("keepMemoryChoose")
+                if file != nil {
+                    SecureField("Passphrase", text: $passphrase)
+                        .textContentType(.password)
+                        .accessibilityIdentifier("keepMemoryImportPassphrase")
+                    Button("Bring her memory") { bring(replacing: false) }
+                        .disabled(working || passphrase.isEmpty)
+                        .accessibilityIdentifier("keepMemoryBring")
+                }
+                if working { ProgressView() }
+                if let line {
+                    Text(line).font(.footnote).foregroundStyle(.amikaText).accessibilityIdentifier("keepMemoryImportLine")
+                }
+            } footer: {
+                Text(KeepMemoryWords.setupDetail).foregroundStyle(.amikaText)
+            }
+            }
+        .amikaScreenBackground()
+        .navigationTitle("Bring her memory")
+        .navigationBarTitleDisplayMode(.inline)
+        .fileImporter(isPresented: $picking, allowedContentTypes: [.amikaMemory, .data]) { result in
+            guard case let .success(url) = result else { return }
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            line = nil
+            file = try? Data(contentsOf: url)
+            if file == nil { line = KeepMemoryWords.failed(CocoaError(.fileReadUnknown)) }
+        }
+        .alert(KeepMemoryWords.replaceTitle, isPresented: Binding(get: { replace != nil }, set: { if !$0 { replace = nil } })) {
+            Button(KeepMemoryWords.replaceButton, role: .destructive) { bring(replacing: true) }
+            Button("Cancel", role: .cancel) { replace = nil }
+        } message: {
+            Text(KeepMemoryWords.replaceMessage(facts: replace?.facts ?? 0, turns: replace?.turns ?? 0))
         }
     }
 
-    static func isEmpty() async -> Bool {
-        let held = try? await PhoneMemoryKeeper.run { try $0.counts() }
-        return held.map { $0.turns == 0 && $0.facts == 0 } ?? false  // shut (before his first unlock): no row yet
+    private func bring(replacing: Bool) {
+        guard let file else { return }
+        let phrase = passphrase
+        working = true
+        line = nil
+        Task {
+            do {
+                let got = try await PhoneMemoryKeeper.run {
+                    try $0.importMemory(file, passphrase: phrase, sealer: PhoneMemoryKeeper.sealer, replacing: replacing)
+                }
+                passphrase = ""
+                self.file = nil
+                line = KeepMemoryWords.imported(turns: got.turns, facts: got.facts)
+            } catch MemoryExport.Failure.notEmpty(let facts, let turns) {
+                replace = (facts, turns)  // the file and passphrase wait for his answer
+            } catch {
+                line = KeepMemoryWords.failed(error)
+            }
+            working = false
+        }
     }
 }
 
@@ -121,6 +226,7 @@ private struct KeepMemoryExportSheet: View {
                 }
                 if working { ProgressView() }
             }
+            .amikaScreenBackground()
             .navigationTitle("Export her memory")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -148,7 +254,7 @@ private struct KeepMemoryExportSheet: View {
         let phrase = passphrase
         Task {
             do {
-                let data = try await PhoneMemoryKeeper.run { try $0.exportMemory(passphrase: phrase) }
+                let data = try await PhoneMemoryKeeper.run { try $0.exportMemory(passphrase: phrase, sealer: PhoneMemoryKeeper.sealer) }
                 file = AmikaMemoryFile(data: data)
                 saving = true
             } catch {
@@ -156,69 +262,5 @@ private struct KeepMemoryExportSheet: View {
             }
             working = false
         }
-    }
-}
-
-extension View {
-    /// Pick a file, type its passphrase, bring her memory back; a memory that holds something is replaced only after
-    /// he says so. `said` gets the line to show.
-    func keepMemoryImport(isPresented: Binding<Bool>, said: @escaping (String) -> Void) -> some View {
-        modifier(KeepMemoryImport(picking: isPresented, said: said))
-    }
-}
-
-private struct KeepMemoryImport: ViewModifier {
-    @Binding var picking: Bool
-    let said: (String) -> Void
-    @State private var data: Data?
-    @State private var asking = false
-    @State private var passphrase = ""
-    @State private var replace: (facts: Int, turns: Int)?
-
-    func body(content: Content) -> some View {
-        content
-            .fileImporter(isPresented: $picking, allowedContentTypes: [.amikaMemory, .data]) { result in
-                guard case let .success(url) = result else { return }
-                let scoped = url.startAccessingSecurityScopedResource()
-                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-                guard let read = try? Data(contentsOf: url) else { return said(KeepMemoryWords.failed(CocoaError(.fileReadUnknown))) }
-                data = read
-                passphrase = ""
-                asking = true
-            }
-            .alert("Her memory's passphrase", isPresented: $asking) {
-                SecureField("Passphrase", text: $passphrase).accessibilityIdentifier("keepMemoryImportPassphrase")
-                Button("Bring her memory") { bring(replacing: false) }
-                Button("Cancel", role: .cancel) { forget() }
-            }
-            .alert(KeepMemoryWords.replaceTitle, isPresented: Binding(get: { replace != nil }, set: { if !$0 { replace = nil } })) {
-                Button(KeepMemoryWords.replaceButton, role: .destructive) { bring(replacing: true) }
-                Button("Cancel", role: .cancel) { forget() }  // the default: nothing changes
-            } message: {
-                Text(KeepMemoryWords.replaceMessage(facts: replace?.facts ?? 0, turns: replace?.turns ?? 0))
-            }
-    }
-
-    private func bring(replacing: Bool) {
-        guard let file = data else { return }
-        let phrase = passphrase
-        Task {
-            do {
-                let got = try await PhoneMemoryKeeper.run { try $0.importMemory(file, passphrase: phrase, replacing: replacing) }
-                forget()
-                said(KeepMemoryWords.imported(turns: got.turns, facts: got.facts))
-            } catch let MemoryExport.Failure.notEmpty(facts, turns) {
-                replace = (facts, turns)  // the file and passphrase are kept for his answer
-            } catch {
-                forget()
-                said(KeepMemoryWords.failed(error))
-            }
-        }
-    }
-
-    private func forget() {
-        data = nil
-        passphrase = ""
-        replace = nil
     }
 }
