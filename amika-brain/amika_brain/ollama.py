@@ -19,6 +19,7 @@ from datetime import datetime
 from typing import Any, Callable, Iterator, Optional
 from urllib.parse import urlsplit
 
+from .about_him import about_him
 from .persona import NOTE_LEAD, Persona, parse_reply, tagged
 
 DEFAULT_URL = "http://127.0.0.1:11434"
@@ -524,7 +525,9 @@ class OllamaMind:
             return []
         if not isinstance(found, list):
             return []
-        return [f for f in found if isinstance(f, str) and not learn_empty(f)][:5]
+        kept = [f for f in found if isinstance(f, str) and not learn_empty(f)][:5]
+        # a fact of someone else's written as his is filed under that person or dropped (about_him.py)
+        return [his for f in kept if (his := about_him(f, user_text)) is not None]
 
     def note(self, note: str) -> str:
         return NOTE_LEAD + note

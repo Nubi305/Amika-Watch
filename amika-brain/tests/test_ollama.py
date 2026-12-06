@@ -513,3 +513,20 @@ def test_embeddings_come_from_this_macs_ollama(monkeypatch):
     assert sent == [("POST", "/api/embed", {"model": "all-minilm", "input": ["a", "b"], "keep_alive": "30m"})]
     with pytest.raises(MindError):
         ollama.embed("all-minilm", ["only one asked, two given? no: three"] * 3)
+
+
+def test_a_fact_of_someone_else_written_as_his_is_filed_under_them_or_dropped(fake_ollama):
+    # memory-long runs 47564293092 and 47579050144 kept 9 to 13 a seed (F-phone-35/37); about_him.py, AmikaCore
+    # MemoryLearnAboutHim.swift the same (learn.json)
+    said = "My friend Jake from college plays guitar in a covers band."
+    fake_ollama.facts = lambda body: ["He plays guitar in a covers band.", "He went to college.", "His name is Jake.",
+                                      "His name is Marco.", "He likes tea."]
+    assert mind_for(fake_ollama).facts(said, "Nice!", threading.Event()) == [
+        "His friend Jake plays guitar in a covers band.", "He went to college.", "His friend is named Jake.",
+        "His name is Marco.", "He likes tea."]  # "from college" is on Jake, not what Jake does; Marco is not in his words
+    from amika_brain.about_him import about_him
+    assert about_him("His name is Biscuit.", "My dog is called Biscuit. He's a beagle and he snores.") == "His dog is named Biscuit."
+    assert about_him("He owns a snoring beagle.", "My dog is called Biscuit. He's a beagle and he snores.") == "He owns a snoring beagle."
+    assert about_him("He is named Leo.", "Nora had her baby! A little boy named Leo.") is None  # whose Leo is, his words don't say
+    assert about_him("He lives in Spokane.", "My mum Linda lives in Spokane.") == "His mum Linda lives in Spokane."
+    assert about_him("He lives in Spokane.", "I live in Spokane with my mum Linda.") == "He lives in Spokane."  # "I": his own

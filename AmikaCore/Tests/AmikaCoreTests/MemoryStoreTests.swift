@@ -41,6 +41,8 @@ struct MemoryStoreTests {
         let prompts: [Prompt]
         let parses: [Parse]
         let learn_empty: Empty
+        struct His: Decodable { let fact: String; let said: String; let his: String? }
+        let about_him: [His]
     }
 
     @Test("the learn call's prompt and parser are ollama.py's, character for character")
@@ -64,6 +66,14 @@ struct MemoryStoreTests {
         for c in v.learn_empty.cases {
             #expect(MemoryLearnCall.empty(c.fact) == c.empty, "empty(\(c.fact))")
         }
+        // about_him.py: the same fact, or the same drop, for every recorded case (F-phone-35/37)
+        #expect(v.about_him.count >= 90 && v.about_him.contains { $0.his == nil } && v.about_him.contains { $0.his != $0.fact && $0.his != nil })
+        for c in v.about_him {
+            #expect(MemoryLearnCall.aboutHim(c.fact, said: c.said) == c.his, "aboutHim(\(c.fact)) on \(c.said.prefix(50))")
+        }
+        #expect(MemoryLearnCall.his(["He went to college.", "His name is Jake.", "He plays guitar in a covers band."],
+                                    said: "My friend Jake from college plays guitar in a covers band.")
+                == ["He went to college.", "His friend is named Jake.", "His friend Jake plays guitar in a covers band."])
         // run 47579050144 kept "His name is not provided." on swift: it is no fact about him
         #expect(MemoryLearnCall.empty("His name is not provided.") && MemoryLearnCall.empty("NOT PROVIDED")
                 && !MemoryLearnCall.empty("He provided the snacks."))
