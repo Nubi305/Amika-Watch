@@ -36,21 +36,36 @@ final class EasySetupUITests: XCTestCase {
         add(attachment)
     }
 
-    private func audit(_ app: XCUIApplication, _ screen: String) throws {
-        AuditRules.settle(app, timeout: 5)
-        add(AuditRules.evidence(app, "easy-setup-\(screen)"))
-        continueAfterFailure = true
+    /// Contrast first, on its own, then every other check (as CrisisUITests): one audit of every type moved Home
+    /// 419 pt between the evidence shot and the contrast samples (run 47629769364, dark-xxxl-home-setup-1,
+    /// AUDIT-EVIDENCE-SHIFT-ALL dy=419 on every text), so the colours were read on a page the screenshot did not show.
+    /// `watch` (the group's first element) is read before and after each pass and printed when it moved.
+    private func audit(_ app: XCUIApplication, _ screen: String, watch: XCUIElement? = nil) throws {
         let failuresBefore = testRun?.totalFailureCount ?? 0
-        let tabBar = AuditRules.tabBarFrame(app)  // read before the audit, not inside its handler
-        let audited = Result { try app.performAccessibilityAudit { issue in
-            // The floating tab bar on Home (D-25, D-74, D-75): a row under its glass is sampled against the glass.
-            // .zero left that rule off, and run 47601722382 failed the Setup card's buttons there (y 789 to 905).
-            AuditRules.handle(issue, prefix: "AUDIT-EASYSETUP", screen: screen, tabBar: tabBar)
-        } }
-        // Element-less issues (D-416): springboard, every shifted text with its frame, and a full screenshot.
-        if let shot = AuditRules.describeElementless(app, prefix: "AUDIT-EASYSETUP", screen: screen) { add(shot) }
-        continueAfterFailure = false
-        try audited.get()
+        var auditError: Error?
+        for (pass, types) in [("contrast", XCUIAccessibilityAuditType.contrast),
+                              ("other", XCUIAccessibilityAuditType.all.subtracting(.contrast))] {
+            AuditRules.settle(app, timeout: 5)
+            add(AuditRules.evidence(app, "easy-setup-\(screen)-\(pass)"))
+            continueAfterFailure = true
+            let tabBar = AuditRules.tabBarFrame(app)  // read before the audit, not inside its handler
+            let before = watch?.frame
+            let audited = Result { try app.performAccessibilityAudit(for: types) { issue in
+                // The floating tab bar on Home (D-25, D-74, D-75): a row under its glass is sampled against the glass.
+                // .zero left that rule off, and run 47601722382 failed the Setup card's buttons there (y 789 to 905).
+                AuditRules.handle(issue, prefix: "AUDIT-EASYSETUP", screen: "\(screen)-\(pass)", tabBar: tabBar)
+            } }
+            if let watch, let before, watch.frame != before {
+                print("AUDIT-EASYSETUP [\(screen)] moved during the \(pass) audit: '\(watch.label.prefix(40))' \(before) -> \(watch.frame)")
+            }
+            // Element-less issues (D-416): springboard, every shifted text with its frame, and a full screenshot.
+            if let shot = AuditRules.describeElementless(app, prefix: "AUDIT-EASYSETUP", screen: "\(screen)-\(pass)") {
+                add(shot)
+            }
+            continueAfterFailure = false
+            if case .failure(let error) = audited { auditError = error; break }
+        }
+        if let auditError { throw auditError }
         if (testRun?.totalFailureCount ?? 0) > failuresBefore {
             throw AuditFailed(screen: screen)
         }
@@ -201,7 +216,7 @@ final class EasySetupUITests: XCTestCase {
             let last = group.to < anchors.count ? anchors[group.to] : end
             place(app, anchors[group.from], last, screen, upToLastsTop: group.to < anchors.count)
             shot(app, screen)
-            try audit(app, screen)
+            try audit(app, screen, watch: anchors[group.from])
             print("EASY-SETUP [\(screen)] after the audit: first \(anchors[group.from].frame), tab bar \(AuditRules.tabBarFrame(app))")
         }
     }
