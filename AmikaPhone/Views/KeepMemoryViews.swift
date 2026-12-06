@@ -215,7 +215,7 @@ struct KeepMemoryImportScreen: View {
                     // As the export sheet's fields: its name above it, no grey placeholder (Compile 47663893395).
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Passphrase").font(.subheadline).foregroundStyle(.amikaText)
-                            .fixedSize(horizontal: false, vertical: true).accessibilityHidden(true)
+                            .fixedSize(horizontal: false, vertical: true)
                         SecureField(text: $passphrase, prompt: nil) { EmptyView() }
                             .textContentType(.password).foregroundStyle(.amikaText)
                             .frame(minHeight: AmikaSpacing.minTap)
@@ -379,8 +379,9 @@ struct KeepMemoryExportSheet: View {
 
     private func field(_ name: String, _ text: Binding<String>, id: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
+            // Not hidden from VoiceOver: hidden, the audit still judged it as a node with no element and could not
+            // measure it (Compile 47671026585's one element-less contrast failure).
             Text(name).font(.subheadline).foregroundStyle(.amikaText).fixedSize(horizontal: false, vertical: true)
-                .accessibilityHidden(true)  // the field says its own name
             // No placeholder at all (an empty prompt was an empty text node the audit could not measure, Compile
             // 47668466235), and the field's name said to VoiceOver outright (it had none there).
             SecureField(text: text, prompt: nil) { EmptyView() }
