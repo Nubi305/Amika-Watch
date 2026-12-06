@@ -62,7 +62,16 @@ public enum Hands {
         // A question about it: "what's on my calendar", "do I have any meetings", "when is my next appointment".
         #"\b(what(?:'s| is| do i have| have i got)? (?:on|in|for) (?:my|the|today|tomorrow)|what(?:'s| is| are) my (?:next |first )?(?:calendar|agenda|schedule|plans|meetings?|appointments?|events?|day)|what do i have|do i have (?:any|a|an|anything|something|meetings?|appointments?|plans)|have i got (?:any|a|an|anything)|any (?:more )?(?:meetings?|appointments?|events?|plans)|anything on|(?:my|the) next (?:meeting|appointment|event)|when(?:'s| is| are) my|where(?:'s| is) my (?:next )?(?:meeting|appointment|event)|check my (?:calendar|schedule|agenda)|read me my|tell me my|how (?:does|do|is) my (?:day|calendar|schedule|agenda|afternoon|morning|evening|week)|am i (?:free|busy)|is there (?:a|an|anything))"#,
         // His day asked about with no calendar word.
-        #"\b(am i (?:free|busy)|how(?:'s| does| is) my (?:day|afternoon|morning|evening|week|tomorrow) look(?:ing)?)\b"#,
+        #"\b(am i (?:free|busy)|how(?:'s| does| is) my (?:day|afternoon|morning|evening|week|weekend|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday) look(?:ing)?)\b"#
+            // "What do I have on Friday", "what's on tonight", "what have I got today", "do I have anything tomorrow
+            // morning": a question that opens the clause and names a day or a time (plainAsk keeps "what's on my
+            // heart today is my dad" talk).
+            + #"|^\W*(?:what (?:do i have|have i got|am i doing)|what(?:'s|s| is) (?:on|happening)|(?:do i have|have i got|is there) anything)\b"#
+            + #"(?=.*\b(?:today|tonight|tomorrow|morning|afternoon|evening|week|weekend|monday|tuesday|wednesday|thursday|friday|saturday|sunday|at \d|\d\s*(?:am|pm)))"#
+            // "How many meetings do I have today", "what time is my first meeting".
+            + #"|\bhow many (?:meetings|appointments|events|calls)\b|\bwhat time(?:'s| is| are) my\b"#,
+        // A figure of speech: the timer or the alarm of his life, his heart, their fights; set aside.
+        #"\b(?:timers?|alarms?|alarm clocks?|clocks?|calendars?|schedules?)\s+(?:on|in|of|for)\s+(?:my|our|his|her|their|the)\s+(?:life|lives|heart|head|soul|mind|body|marriage|fights?|arguments?|relationship|feelings|grief|pain)\b|\b(?:alarm(?: clock)?|timer)s?\s+(?:aside|down|away)\b"#,
     ]
     static let cancel = HandsPattern(patterns[0])
     static let question = HandsPattern(patterns[1])
@@ -73,36 +82,114 @@ public enum Hands {
     static let calendarWrite = HandsPattern(patterns[6])
     static let calendarRead = HandsPattern(patterns[7])
     static let dayAsked = HandsPattern(patterns[8])
+    static let figure = HandsPattern(patterns[9])
 
     static var allPatternsCompile: Bool {
-        (patterns + HandsReminder.patterns + HandsTimer.patterns).allSatisfy(HandsPattern.compiles)
+        (patterns + talkPatterns + HandsReminder.patterns + HandsTimer.patterns).allSatisfy(HandsPattern.compiles)
     }
 
     /// What his words ask the hands for, or nil (her brain, or the Mac, takes the turn). English only, like the
     /// Bridge's word rules. "Remind me" comes first, as on the Bridge: "remind me in 10 minutes to stop the timer" is
     /// a reminder.
+    ///
+    /// Who does the verb (fable app review round 8, the reading phone-turn uses for MacNeed): an order to her, or a
+    /// question put to her about his own things, is a request; "I/we" + the verb ("I set an alarm on my heart years
+    /// ago"), a figure of speech ("the timer on the oven reminded me of her") or a question about his life ("is there
+    /// any hope left for me after that appointment") is talk, and her brain takes the turn. So each clause is read on
+    /// its own and counts only when it opens as an order or a question to her (`opensAsRequest`), and a question
+    /// that lists or reads his things carries at most one word that is not about them (`plainAsk`).
     public static func intent(_ text: String) -> HandsIntent? {
         let flat = text.replacingOccurrences(of: "\u{2019}", with: "'")
+        let asked = clauses(flat).filter { opensAsRequest.matches($0) }
         if HandsReminder.asks(flat) { return .reminder }
+        for clause in asked {
+            if let found = clauseIntent(clause) { return found }
+        }
+        return nil
+    }
+
+    static func clauseIntent(_ flat: String) -> HandsIntent? {
+        if figure.matches(flat) { return nil }
         let cancels = cancel.matches(flat)
+        let plain = plainAsk(flat)
         if reminderWord.matches(flat) {
             if cancels { return .cancelReminders }
-            if question.matches(flat) { return .listReminders }
+            if question.matches(flat) && plain { return .listReminders }
         }
         if timerWord.matches(flat) {
             if cancels { return .cancelTimer }
-            if HandsTimer.asksAbout(flat) { return .listTimers }
+            if (HandsTimer.asksAbout(flat) || (question.matches(flat) && !HandsTimer.asksForTimer(flat))) && plain { return .listTimers }
             if HandsTimer.asksForTimer(flat) { return .timer }
         }
         if alarmWord.matches(flat) {
             if cancels { return .cancelAlarm }
-            if HandsTimer.asksAbout(flat) || (question.matches(flat) && !HandsTimer.asksForAlarm(flat)) { return .listAlarms }
+            if HandsTimer.asksAbout(flat) || (question.matches(flat) && !HandsTimer.asksForAlarm(flat)) { return plain ? .listAlarms : nil }
             if HandsTimer.asksForAlarm(flat) { return .alarm }
         }
-        if !calendarWrite.matches(flat), dayAsked.matches(flat) || (calendarWord.matches(flat) && calendarRead.matches(flat)) {
+        if !calendarWrite.matches(flat), plain, dayAsked.matches(flat) || (calendarWord.matches(flat) && calendarRead.matches(flat)) {
             return .calendar
         }
         return nil
+    }
+
+    static let talkPatterns: [String] = [
+        // Where a clause ends: , ; ! ? a full stop, a dash, or "and / then / so / but" (speech to text drops commas).
+        #"[,;!?]+|\.(?=\s|$)|\s[-–—]+\s|\s+(?:and then|and|then|so|but)\s+"#,
+        // How an order or a question to her opens, after "hey / ok / so / please / Amika": a verb for her hands, a
+        // question word, "can you", "I need you to", "I'd like a timer". "I/we" + the verb, "my ...", "the ..." do not.
+        #"^\W*(?:(?:hey|hi|ok|okay|so|and|then|also|just|amika|um|uh|oh|well|now|alright|right)\b\W*)*"#
+            + #"(?:remind|set|start|make|put|create|cancel|delete|remove|clear|stop|turn|wake|check|read|show|tell|list|give|run|begin|get rid|forget|never ?mind|snooze"#
+            + #"|timers?|alarms?|reminders?|an?|\d|one|two|three|four|five|ten|fifteen|twenty|thirty|half"#
+            + #"|what|what's|which|when|when's|where|where's|how|how's|do|does|did|have|has|is|are|am|any|anything|can|could|would|will|please|let|time"#
+            + #"|i (?:need|want|would like) (?:you|a|an|to set|to be reminded)|i'd like (?:you|a|an|to set|to be reminded)"#
+            + #"|i (?:don't|do not) need (?:the|my|that|this|those|these|any))\b"#,
+        // "Don't remind me of him" orders nothing booked.
+        #"\b(?:don't|do not|never|stop) remind(?:ing)? me\b|\bremind me (?:why|how|who)\b"#,
+        #"[a-z0-9']+"#,
+    ]
+    static let clauseEnd = HandsPattern(talkPatterns[0])
+    static let opensAsRequest = HandsPattern(talkPatterns[1])
+    static let notReminded = HandsPattern(talkPatterns[2])
+    static let word = HandsPattern(talkPatterns[3])
+
+    static func clauses(_ text: String) -> [String] {
+        guard let regex = clauseEnd.regex else { return [text] }
+        let ns = text as NSString
+        var out: [String] = []
+        var start = 0
+        for m in regex.matches(in: text, range: NSRange(location: 0, length: ns.length)) {
+            out.append(ns.substring(with: NSRange(location: start, length: m.range.location - start)))
+            start = m.range.location + m.range.length
+        }
+        out.append(ns.substring(from: start))
+        return out.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
+
+    /// The words a plain question about his reminders, timers, alarms or calendar is made of. A question that carries
+    /// two or more others ("is there any hope left for me after that appointment", "do I have a reason to get up when
+    /// the alarm rings") is about his life, not his things.
+    static let plainWords: Set<String> = Set(("""
+        what what's whats which when when's where where's how how's is are am was do does did have has got i i'm me my \
+        the a an any anything else more there there's on in at for to from with this these those that it it's next first \
+        last today tomorrow tonight morning afternoon evening night week weekend day days month year now still left much \
+        many long remaining calendar calendars agenda schedule schedules meeting meetings appointment appointments event \
+        events plan plans call calls free busy look looking looks time times check read tell show list give let know \
+        please can could would will you amika hey ok okay so just reminder reminders timer timers alarm alarms set running \
+        up anywhere be to go going o'clock am pm noon midday midnight half quarter past monday tuesday wednesday \
+        thursday friday saturday sunday january february march april may june july august september october november \
+        december one two three four five six seven eight nine ten eleven twelve fifteen twenty thirty forty
+        """).split(whereSeparator: { $0 == " " || $0 == "\n" }).map(String.init))
+
+    static func plainAsk(_ clause: String) -> Bool {
+        guard let regex = word.regex else { return true }
+        let ns = clause.lowercased() as NSString
+        var others = 0
+        for m in regex.matches(in: ns as String, range: NSRange(location: 0, length: ns.length)) {
+            let w = ns.substring(with: m.range)
+            if plainWords.contains(w) || w.allSatisfy({ $0.isNumber }) || w.first?.isNumber == true { continue }
+            others += 1
+        }
+        return others <= 1
     }
 
     /// The iPhone does it when it answers this turn, or when the Mac is away. With the Mac as her mind and reachable,

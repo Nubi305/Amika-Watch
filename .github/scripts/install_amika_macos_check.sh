@@ -19,17 +19,28 @@ SHA=$(shasum -a 256 "$WORK/web/wb/v$VERSION/$FILE" | cut -d' ' -f1)
 
 mkdir -p "$WORK/ipa/Payload/Amika.app/Watch/AmikaWatch.app/PlugIns/AmikaComplication.appex" \
     "$WORK/ipa/Payload/Amika.app/PlugIns/AmikaWidgets.appex"
-for d in Amika.app Amika.app/Watch/AmikaWatch.app Amika.app/Watch/AmikaWatch.app/PlugIns/AmikaComplication.appex \
+for d in Amika.app/Watch/AmikaWatch.app Amika.app/Watch/AmikaWatch.app/PlugIns/AmikaComplication.appex \
     Amika.app/PlugIns/AmikaWidgets.appex; do echo '<plist/>' > "$WORK/ipa/Payload/$d/Info.plist"; done
-(cd "$WORK/ipa" && zip -qry "$WORK/Amika-unsigned.ipa" Payload)
+# The iPhone app's Info.plist carries a bundle ID, read back with the Mac's own PlistBuddy; a second build keeps the
+# placeholder prefix a build without one has (Config/Base.xcconfig), which the script must refuse.
+for id in com.example.amikawatch com.yourname.amikawatch; do
+    printf '<?xml version="1.0"?>\n<plist version="1.0">\n<dict>\n<key>CFBundleIdentifier</key>\n<string>%s</string>\n</dict>\n</plist>\n' \
+        "$id" > "$WORK/ipa/Payload/Amika.app/Info.plist"
+    out="$WORK/Amika-unsigned.ipa"; [ "$id" = com.example.amikawatch ] || out="$WORK/placeholder.ipa"
+    (cd "$WORK/ipa" && zip -qry "$out" Payload)
+done
+(cd "$WORK" && zip -q artifact.zip Amika-unsigned.ipa)
 
 PORT=8765
 (cd "$WORK/web" && exec python3 -m http.server "$PORT" --bind 127.0.0.1 >/dev/null 2>&1) &
 SERVER=$!
-for _ in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null "http://127.0.0.1:$PORT/" && break; sleep 1; done
+# Wait for the server, bounded at 600 s (F-ci-113); it usually answers within a second.
+up=0
+for _ in $(seq 600); do curl -s -o /dev/null "http://127.0.0.1:$PORT/" && { up=1; break; }; sleep 1; done
+test "$up" = 1
 
 export HOME="$WORK/home" AMIKA_TEST_BASE="http://127.0.0.1:$PORT" AMIKA_TEST_APPLICATIONS="$WORK/Applications" \
-    AMIKA_TEST_WB_SHA="$SHA" AMIKA_TEST_WAIT=20 AMIKA_TEST_NO_OPEN=1 PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+    AMIKA_TEST_WB_SHA="$SHA" AMIKA_TEST_WAIT=600 AMIKA_TEST_NO_OPEN=1 PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
 S="$ROOT/install-amika.sh"
 /bin/bash --version | head -1
 
@@ -64,7 +75,7 @@ test ! -e "$WORK/Applications/WatchBridge.app.partial"
 test ! -e "$WORK/Applications/WatchBridge.app/WatchBridge.app.partial"
 test ! -e "$WORK/Applications/WatchBridge.app/Contents/junk"
 if hdiutil info | grep -q "$WORK"; then echo "a disk image is still attached"; exit 1; fi
-grep -q "it holds the iPhone app, the Watch app, the widgets and the complication" "$WORK/first.log"
+grep -q "it holds the iPhone app, the Watch app, the widgets and the complication (bundle ID com.example.amikawatch)" "$WORK/first.log"
 grep -q "iPhone: not on USB" "$WORK/first.log"
 test "$(pbpaste)" = "$WORK/Amika-unsigned.ipa"
 grep -q "(test) would open: $WORK/Applications/WatchBridge.app" "$WORK/first.log"
@@ -81,6 +92,21 @@ grep -q "Reminder already in place" "$WORK/second.log"
 /bin/bash "$S" --no-remind | grep -q "Reminder removed."
 test ! -e "$AGENT"
 if launchctl list | grep -q com.amika.install-reminder; then echo "reminder still loaded"; exit 1; fi
+
+# The placeholder bundle prefix is refused, with one line.
+set +e
+/bin/bash "$S" --ipa "$WORK/placeholder.ipa" 2> "$WORK/placeholder.log"
+CODE=$?
+set -e
+cat "$WORK/placeholder.log"
+test "$CODE" = 1
+grep -q "placeholder bundle ID com.yourname.amikawatch" "$WORK/placeholder.log"
+
+# The browser path with an empty Downloads folder (the before-listing is empty): the zip arrives.
+(sleep 4; cp "$WORK/artifact.zip" "$WORK/home/Downloads/Amika-unsigned-ipa.zip") &
+GH_TOKEN="" GITHUB_TOKEN="" /bin/bash "$S" | tee "$WORK/empty.log"
+grep -q "Found in Downloads: Amika-unsigned-ipa.zip" "$WORK/empty.log"
+rm -f "$WORK/home/Downloads/Amika-unsigned-ipa.zip"
 
 # The browser path, as Safari leaves it: an older zip is already there; the new download arrives unzipped (the .ipa
 # alone, with the build's old date). No gh sign-in and no public download on the fake server, so the browser is next.
