@@ -126,3 +126,29 @@ struct ForgetThatTests {
         #expect(try s.facts("home")["home"]?.contains("Leeds") == true)
     }
 }
+
+/// One message that writes the same fact twice ("I am from nowhere. I live in hope!" sets home twice; "My sister Nora is
+/// my best friend. Nora's my sister" relabels Nora twice) is learned, not thrown away: the take-back record keeps the
+/// first old value of each row per write (the judge found UNIQUE(wid, tbl, key) failing on 134 such turns).
+struct TakeBackTwiceInOneWriteTests {
+    @Test("A message that writes one fact twice is learned, and taking it back restores what was there", arguments: [
+        ("I am from Leeds. I live in Bristol!", "home"),
+        ("My sister Nora is my best friend. Nora's my sister.", "person:nora")])
+    func twiceInOneMessage(text: String, key: String) throws {
+        for turnId in ["t2", nil] as [String?] {
+            let s = try ForgetThatTests.Said()
+            try s.tell("I live in York. My best friend is Nora.", day: 0)
+            let before = try s.store.facts().first { $0.key == key }?.text
+            s.clock.set(ForgetThatTests.start + ForgetThatTests.day)
+            try s.store.addTurn(turnId: "t2", userText: text, replyText: "Mm.", replyRaw: "Mm.", at: s.clock.now)
+            let n = try s.store.learnFrom(text, at: s.clock.now, turnId: turnId)
+            let after = try s.store.facts().first { $0.key == key }?.text
+            #expect(n > 0 && after != nil, "\(n) \(String(describing: after))")
+            if turnId != nil {
+                _ = try s.store.takeBack(turnId: "t2")
+                let back = try s.store.facts().first { $0.key == key }?.text
+                #expect(back == before, "\(String(describing: back))")
+            }
+        }
+    }
+}

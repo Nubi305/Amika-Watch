@@ -185,29 +185,36 @@ public final class MemoryStore: @unchecked Sendable {
         DELETE FROM recording;
         CREATE TEMP TRIGGER IF NOT EXISTS takeback_facts_insert AFTER INSERT ON main.facts BEGIN
             INSERT OR IGNORE INTO takeback (wid, written_at, turn_id, source, recorded_at, tbl, key, existed)
-            SELECT wid, written_at, turn_id, source, recorded_at, 'facts', new.key, 0 FROM recording; END;
+            SELECT wid, written_at, turn_id, source, recorded_at, 'facts', new.key, 0 FROM recording r
+            WHERE NOT EXISTS (SELECT 1 FROM takeback t WHERE t.wid = r.wid AND t.tbl = 'facts' AND t.key = new.key); END;
         CREATE TEMP TRIGGER IF NOT EXISTS takeback_facts_update AFTER UPDATE ON main.facts BEGIN
             INSERT OR IGNORE INTO takeback (wid, written_at, turn_id, source, recorded_at, tbl, key, existed, rid, kind, text, at, event_on, person, vec)
             SELECT wid, written_at, turn_id, source, recorded_at, 'facts', old.key, 1, old.id, old.kind, old.text, old.at,
-                   old.event_on, old.person, old.vec FROM recording; END;
+                   old.event_on, old.person, old.vec FROM recording r
+            WHERE NOT EXISTS (SELECT 1 FROM takeback t WHERE t.wid = r.wid AND t.tbl = 'facts' AND t.key = old.key); END;
         CREATE TEMP TRIGGER IF NOT EXISTS takeback_facts_delete AFTER DELETE ON main.facts BEGIN
             INSERT OR IGNORE INTO takeback (wid, written_at, turn_id, source, recorded_at, tbl, key, existed, rid, kind, text, at, event_on, person, vec)
             SELECT wid, written_at, turn_id, source, recorded_at, 'facts', old.key, 1, old.id, old.kind, old.text, old.at,
-                   old.event_on, old.person, old.vec FROM recording; END;
+                   old.event_on, old.person, old.vec FROM recording r
+            WHERE NOT EXISTS (SELECT 1 FROM takeback t WHERE t.wid = r.wid AND t.tbl = 'facts' AND t.key = old.key); END;
         CREATE TEMP TRIGGER IF NOT EXISTS takeback_threads_insert AFTER INSERT ON main.threads BEGIN
             INSERT OR IGNORE INTO takeback (wid, written_at, turn_id, source, recorded_at, tbl, key, existed)
-            SELECT wid, written_at, turn_id, source, recorded_at, 'threads', new.key, 0 FROM recording; END;
+            SELECT wid, written_at, turn_id, source, recorded_at, 'threads', new.key, 0 FROM recording r
+            WHERE NOT EXISTS (SELECT 1 FROM takeback t WHERE t.wid = r.wid AND t.tbl = 'threads' AND t.key = new.key); END;
         CREATE TEMP TRIGGER IF NOT EXISTS takeback_threads_update AFTER UPDATE ON main.threads BEGIN
             INSERT OR IGNORE INTO takeback (wid, written_at, turn_id, source, recorded_at, tbl, key, existed, rid, text, at, event_on, state, asked_at, settled_at)
             SELECT wid, written_at, turn_id, source, recorded_at, 'threads', old.key, 1, old.id, old.text, old.said_at,
-                   old.event_on, old.state, old.asked_at, old.settled_at FROM recording; END;
+                   old.event_on, old.state, old.asked_at, old.settled_at FROM recording r
+            WHERE NOT EXISTS (SELECT 1 FROM takeback t WHERE t.wid = r.wid AND t.tbl = 'threads' AND t.key = old.key); END;
         CREATE TEMP TRIGGER IF NOT EXISTS takeback_threads_delete AFTER DELETE ON main.threads BEGIN
             INSERT OR IGNORE INTO takeback (wid, written_at, turn_id, source, recorded_at, tbl, key, existed, rid, text, at, event_on, state, asked_at, settled_at)
             SELECT wid, written_at, turn_id, source, recorded_at, 'threads', old.key, 1, old.id, old.text, old.said_at,
-                   old.event_on, old.state, old.asked_at, old.settled_at FROM recording; END;
+                   old.event_on, old.state, old.asked_at, old.settled_at FROM recording r
+            WHERE NOT EXISTS (SELECT 1 FROM takeback t WHERE t.wid = r.wid AND t.tbl = 'threads' AND t.key = old.key); END;
         CREATE TEMP TRIGGER IF NOT EXISTS takeback_history_insert AFTER INSERT ON main.fact_history BEGIN
             INSERT OR IGNORE INTO takeback (wid, written_at, turn_id, source, recorded_at, tbl, key, existed)
-            SELECT wid, written_at, turn_id, source, recorded_at, 'fact_history', CAST(new.id AS TEXT), 0 FROM recording; END;
+            SELECT wid, written_at, turn_id, source, recorded_at, 'fact_history', CAST(new.id AS TEXT), 0 FROM recording r
+            WHERE NOT EXISTS (SELECT 1 FROM takeback t WHERE t.wid = r.wid AND t.tbl = 'fact_history' AND t.key = CAST(new.id AS TEXT)); END;
         """
     static let addedColumns: [(String, String)] = [("event_on", "TEXT"), ("person", "TEXT"), ("vec", "BLOB")]
     /// The tables Delete All empties and the import copies.
