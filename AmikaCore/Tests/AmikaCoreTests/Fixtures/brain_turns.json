@@ -12794,7 +12794,7 @@
       {
        "event": "surface_done",
        "mode": "say",
-       "reply": "9:15 AM.",
+       "reply": "That's one I'd rather not guess. What's the answer?",
        "tone": "casual_neutral"
       },
       {
@@ -12818,8 +12818,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"9:15 AM.\"",
-      "reply": "9:15 AM.",
+      "raw": "[casual_neutral]\"That's one I'd rather not guess. What's the answer?\"",
+      "reply": "That's one I'd rather not guess. What's the answer?",
       "sent": null,
       "text": "Did I tell you about the match?"
      },

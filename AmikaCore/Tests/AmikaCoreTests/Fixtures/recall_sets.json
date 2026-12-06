@@ -12659,7 +12659,7 @@
    "given": [],
    "line": 3,
    "out": [
-    "Rather than guess, I'll ask: what was it?"
+    "No idea, sweetheart."
    ],
    "fired": true
   },
@@ -13911,9 +13911,9 @@
    ],
    "line": 4,
    "out": [
-    "Seventeen."
+    "Seventeen. Simple."
    ],
-   "fired": true
+   "fired": false
   },
   {
    "set": "blind6/one_word_ok",
@@ -15111,9 +15111,9 @@
    ],
    "line": 4,
    "out": [
-    "Seventeen."
+    "Seventeen. Simple."
    ],
-   "fired": true
+   "fired": false
   },
   {
    "set": "blind6/one_word_ok",
@@ -15504,6 +15504,638 @@
     "No guessing from me on that one. What was it?"
    ],
    "fired": true
+  }
+ ],
+ "numbers": [
+  {
+   "text": "7pm",
+   "alone": false,
+   "out": [
+    [
+     7,
+     101140
+    ]
+   ]
+  },
+  {
+   "text": "7pm",
+   "alone": true,
+   "out": [
+    [
+     7,
+     101140
+    ]
+   ]
+  },
+  {
+   "text": "7 pm",
+   "alone": false,
+   "out": [
+    [
+     7,
+     101140
+    ]
+   ]
+  },
+  {
+   "text": "7 pm",
+   "alone": true,
+   "out": [
+    [
+     7,
+     101140
+    ]
+   ]
+  },
+  {
+   "text": "7 p.m.",
+   "alone": false,
+   "out": [
+    [
+     7,
+     101140
+    ]
+   ]
+  },
+  {
+   "text": "7 p.m.",
+   "alone": true,
+   "out": [
+    [
+     7,
+     101140
+    ]
+   ]
+  },
+  {
+   "text": "seven pm",
+   "alone": false,
+   "out": [
+    [
+     7,
+     101140
+    ]
+   ]
+  },
+  {
+   "text": "seven pm",
+   "alone": true,
+   "out": [
+    [
+     7,
+     101140
+    ]
+   ]
+  },
+  {
+   "text": "seven o'clock",
+   "alone": false,
+   "out": [
+    [
+     7,
+     100420,
+     101140
+    ]
+   ]
+  },
+  {
+   "text": "seven o'clock",
+   "alone": true,
+   "out": [
+    [
+     7,
+     100420,
+     101140
+    ]
+   ]
+  },
+  {
+   "text": "19:00",
+   "alone": false,
+   "out": [
+    [
+     19,
+     101140
+    ]
+   ]
+  },
+  {
+   "text": "19:00",
+   "alone": true,
+   "out": [
+    [
+     19,
+     101140
+    ]
+   ]
+  },
+  {
+   "text": "21:00",
+   "alone": false,
+   "out": [
+    [
+     21,
+     101260
+    ]
+   ]
+  },
+  {
+   "text": "21:00",
+   "alone": true,
+   "out": [
+    [
+     21,
+     101260
+    ]
+   ]
+  },
+  {
+   "text": "9:15",
+   "alone": false,
+   "out": [
+    [
+     100555,
+     101275
+    ]
+   ]
+  },
+  {
+   "text": "9:15",
+   "alone": true,
+   "out": [
+    [
+     100555,
+     101275
+    ]
+   ]
+  },
+  {
+   "text": "09:15am",
+   "alone": false,
+   "out": [
+    [
+     100555
+    ]
+   ]
+  },
+  {
+   "text": "09:15am",
+   "alone": true,
+   "out": [
+    [
+     100555
+    ]
+   ]
+  },
+  {
+   "text": "12am",
+   "alone": false,
+   "out": [
+    [
+     12,
+     100000
+    ]
+   ]
+  },
+  {
+   "text": "12am",
+   "alone": true,
+   "out": [
+    [
+     12,
+     100000
+    ]
+   ]
+  },
+  {
+   "text": "0:30",
+   "alone": false,
+   "out": [
+    [
+     100030
+    ]
+   ]
+  },
+  {
+   "text": "0:30",
+   "alone": true,
+   "out": [
+    [
+     100030
+    ]
+   ]
+  },
+  {
+   "text": "half three",
+   "alone": false,
+   "out": [
+    [
+     100210,
+     100930
+    ]
+   ]
+  },
+  {
+   "text": "half three",
+   "alone": true,
+   "out": [
+    [
+     100210,
+     100930
+    ]
+   ]
+  },
+  {
+   "text": "half past three",
+   "alone": false,
+   "out": [
+    [
+     100210,
+     100930
+    ]
+   ]
+  },
+  {
+   "text": "half past three",
+   "alone": true,
+   "out": [
+    [
+     100210,
+     100930
+    ]
+   ]
+  },
+  {
+   "text": "half 11",
+   "alone": false,
+   "out": [
+    [
+     100690,
+     101410
+    ]
+   ]
+  },
+  {
+   "text": "half 11",
+   "alone": true,
+   "out": [
+    [
+     100690,
+     101410
+    ]
+   ]
+  },
+  {
+   "text": "quarter to four",
+   "alone": false,
+   "out": [
+    [
+     100225,
+     100945
+    ]
+   ]
+  },
+  {
+   "text": "quarter to four",
+   "alone": true,
+   "out": [
+    [
+     100225,
+     100945
+    ]
+   ]
+  },
+  {
+   "text": "quarter past 12",
+   "alone": false,
+   "out": [
+    [
+     100015,
+     100735
+    ]
+   ]
+  },
+  {
+   "text": "quarter past 12",
+   "alone": true,
+   "out": [
+    [
+     100015,
+     100735
+    ]
+   ]
+  },
+  {
+   "text": "quarter after nine",
+   "alone": false,
+   "out": [
+    [
+     100555,
+     101275
+    ]
+   ]
+  },
+  {
+   "text": "quarter after nine",
+   "alone": true,
+   "out": [
+    [
+     100555,
+     101275
+    ]
+   ]
+  },
+  {
+   "text": "half an hour",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "half an hour",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "half the time",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "half the time",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "half a dozen",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "half a dozen",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "back in '98",
+   "alone": false,
+   "out": [
+    [
+     98,
+     1998,
+     2098
+    ]
+   ]
+  },
+  {
+   "text": "back in '98",
+   "alone": true,
+   "out": [
+    [
+     98,
+     1998,
+     2098
+    ]
+   ]
+  },
+  {
+   "text": "class of '05",
+   "alone": false,
+   "out": [
+    [
+     5,
+     1905,
+     2005
+    ]
+   ]
+  },
+  {
+   "text": "class of '05",
+   "alone": true,
+   "out": [
+    [
+     5,
+     1905,
+     2005
+    ]
+   ]
+  },
+  {
+   "text": "1998",
+   "alone": false,
+   "out": [
+    [
+     1998
+    ]
+   ]
+  },
+  {
+   "text": "1998",
+   "alone": true,
+   "out": [
+    [
+     1998
+    ]
+   ]
+  },
+  {
+   "text": "nineteen ninety-eight",
+   "alone": false,
+   "out": [
+    [
+     1998
+    ]
+   ]
+  },
+  {
+   "text": "nineteen ninety-eight",
+   "alone": true,
+   "out": [
+    [
+     1998
+    ]
+   ]
+  },
+  {
+   "text": "nineteen eighty-four",
+   "alone": false,
+   "out": [
+    [
+     1984
+    ]
+   ]
+  },
+  {
+   "text": "nineteen eighty-four",
+   "alone": true,
+   "out": [
+    [
+     1984
+    ]
+   ]
+  },
+  {
+   "text": "two hundred and five",
+   "alone": false,
+   "out": [
+    [
+     205
+    ]
+   ]
+  },
+  {
+   "text": "two hundred and five",
+   "alone": true,
+   "out": [
+    [
+     205
+    ]
+   ]
+  },
+  {
+   "text": "2,000",
+   "alone": false,
+   "out": [
+    [
+     2000
+    ]
+   ]
+  },
+  {
+   "text": "2,000",
+   "alone": true,
+   "out": [
+    [
+     2000
+    ]
+   ]
+  },
+  {
+   "text": "twenty-first",
+   "alone": false,
+   "out": [
+    [
+     21,
+     2001
+    ]
+   ]
+  },
+  {
+   "text": "twenty-first",
+   "alone": true,
+   "out": [
+    [
+     21,
+     2001
+    ]
+   ]
+  },
+  {
+   "text": "the second of March",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "the second of March",
+   "alone": true,
+   "out": [
+    [
+     2
+    ]
+   ]
+  },
+  {
+   "text": "that one",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "that one",
+   "alone": true,
+   "out": [
+    [
+     1
+    ]
+   ]
+  },
+  {
+   "text": "flight at 6:45 on the 3rd",
+   "alone": false,
+   "out": [
+    [
+     100405,
+     101125
+    ],
+    [
+     3
+    ]
+   ]
+  },
+  {
+   "text": "flight at 6:45 on the 3rd",
+   "alone": true,
+   "out": [
+    [
+     100405,
+     101125
+    ],
+    [
+     3
+    ]
+   ]
+  },
+  {
+   "text": "we met in March 2019 at half seven",
+   "alone": false,
+   "out": [
+    [
+     100450,
+     101170
+    ],
+    [
+     2019
+    ]
+   ]
+  },
+  {
+   "text": "we met in March 2019 at half seven",
+   "alone": true,
+   "out": [
+    [
+     100450,
+     101170
+    ],
+    [
+     2019
+    ]
+   ]
+  },
+  {
+   "text": "it's 25:00",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "it's 25:00",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "room 4, 10:61",
+   "alone": false,
+   "out": [
+    [
+     4
+    ]
+   ]
+  },
+  {
+   "text": "room 4, 10:61",
+   "alone": true,
+   "out": [
+    [
+     4
+    ]
+   ]
   }
  ]
 }

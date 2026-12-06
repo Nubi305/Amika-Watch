@@ -480,11 +480,69 @@ def _readings(words: list[str]) -> set[int]:
     return out
 
 
+# 6b (D-436 gaps): a time of day is read by value too, as minutes of the day lifted clear of plain numbers (TIME + m),
+# each way its clock can mean it ("7pm" is 19:00, "half three" is 3:30 or 15:30); a time on the hour also holds its
+# hour as a plain number ("seven" stands on "7pm"), a time with minutes compares as a time only.
+TIME = 100000
+_HOUR = {**_UNITS, "ten": 10, "eleven": 11, "twelve": 12, "noon": 12, "midday": 12, "midnight": 0}
+_AP = r"([ap])\.?m\b\.?"
+_TIME = re.compile(r"(?<![\d:])(\d{1,2}):(\d{2})(?!\d)(?:\s*" + _AP + r")?"
+                   r"|(?<![\d:.,])\b(\d{1,2})\s*" + _AP +
+                   r"|\b(" + "|".join(_UNITS) + r"|ten|eleven|twelve)\s+(?:o'clock\s*)?" + _AP +
+                   r"|\b(half|quarter)\s+(past|to|after)\s+(\d{1,2}|" + "|".join(_HOUR) + r")\b"
+                   r"|\bhalf\s+(\d{1,2}|" + "|".join(_UNITS) + r"|ten|eleven|twelve)\b(?!\s+(?:of|a|an|the|my|your|hour|dozen|way))"
+                   r"|\b(\d{1,2}|" + "|".join(_UNITS) + r"|ten|eleven|twelve)\s+o'clock\b")
+_YEAR_SHORT = re.compile(r"'(\d{2})(?![\d'])")  # '98: 98, 1998 or 2098
+
+
+def _clock(h: int, m: int, ap: str | None) -> set[int]:
+    """Every value a clock time can mean: its hour said plainly and minutes of the day, both halves when no am/pm."""
+    if not 0 <= h <= 24 or not 0 <= m <= 59:
+        return set()
+    plain = {h} if m == 0 else set()  # "7pm" holds a plain "seven"; "9:15" compares as a time only
+    if ap:
+        return plain | {TIME + (h % 12 + (12 if ap == "p" else 0)) * 60 + m}
+    if h > 12 or h == 0:
+        return plain | {TIME + (h % 24) * 60 + m}  # "21:00" is not a plain "nine"
+    return plain | {TIME + (h % 12) * 60 + m, TIME + (h % 12 + 12) * 60 + m}
+
+
+def _times(text: str) -> tuple[str, list[set[int]]]:
+    """The times of day in a (lowered, straight) text, and the text with them blanked."""
+    out: list[set[int]] = []
+
+    def hour(w: str) -> int:
+        return int(w) if w.isdigit() else _HOUR[w]
+
+    def take(m: re.Match) -> str:
+        g = m.groups()
+        if g[0]:
+            out.append(_clock(int(g[0]), int(g[1]), g[2]))
+        elif g[3]:
+            out.append(_clock(int(g[3]), 0, g[4]))
+        elif g[5]:
+            out.append(_clock(hour(g[5]), 0, g[6]))
+        elif g[7]:
+            h, mins = hour(g[9]), 30 if g[7] == "half" else 15
+            if g[8] == "to":
+                h, mins = (h - 1) % 12 or 12, 60 - mins
+            out.append(_clock(h, mins, None) if 1 <= h <= 12 else set())
+        elif g[10]:
+            out.append(_clock(hour(g[10]), 30, None))
+        elif g[11]:
+            out.append(_clock(hour(g[11]), 0, None))
+        return " " * len(m.group(0))
+    return _TIME.sub(take, text), [r for r in out if r]
+
+
 def _numbers(text: str, alone: bool = False) -> list[set[int]]:
-    """The numbers in a text, each as the set of values it can mean: digits (with commas) and runs of number words
-    (a lone "one", "first" or "second" only when `alone`: what grounds a turn may hold "the second of March")."""
-    text = straight(text or "").lower()
-    out = [{int(d)} for d in (x.replace(",", "") for x in _DIGITS.findall(text)) if len(d) <= 15]  # no longer number
+    """The numbers in a text, each as the set of values it can mean: times of day, digits (with commas; '98 as 98,
+    1998 and 2098) and runs of number words (a lone "one", "first" or "second" only when `alone`: what grounds a turn
+    may hold "the second of March")."""
+    text, out = _times(straight(text or "").lower())
+    out += [{int(y), 1900 + int(y), 2000 + int(y)} for y in _YEAR_SHORT.findall(text)]
+    text = _YEAR_SHORT.sub("   ", text)
+    out += [{int(d)} for d in (x.replace(",", "") for x in _DIGITS.findall(text)) if len(d) <= 15]  # no longer number
     run: list[str] = []
     for token in _TOKEN.findall(text) + [""]:
         if token in _NUMBER_WORD or (token == "and" and run):
@@ -519,6 +577,23 @@ _SHORT_FORMS = """
     len:leonard ray:raymond ron:ronald ronnie:veronica theo:theodore teddy:theodore em:emily emmy:emma
     ellie:eleanor nell:eleanor nora:eleanor fran:frances frankie:frances frank:francis frank:franklin
     zach:zachary zack:zachary
+    peggy:margaret daisy:margaret polly:mary molly:mary mamie:mary hal:henry harry:harold hal:harold jack:jacob
+    kit:christopher kit:katherine kit:catherine kip:christopher tess:theresa tessa:theresa terry:theresa
+    gerry:gerald jerry:gerald jerry:jerome sandy:sandra sasha:alexandra xander:alexander lex:alexander
+    tash:natasha tasha:natasha nat:natalie nat:nathan nikki:nicola nikki:nicole ginny:virginia ginnie:virginia
+    jenny:jane jen:jane jake:jacob jem:jeremy jez:jeremy jeff:geoffrey geoff:geoffrey len:lennard
+    lenny:leonard nell:helen nellie:helen ellie:helen nora:honora sally:sarah sadie:sarah sal:sarah
+    bea:beatrice trixie:beatrice bertie:robert bertie:albert bertie:herbert bert:herbert bert:robert
+    dot:dorothy dottie:dorothy dolly:dorothy patsy:patricia tricia:patricia rita:margarita rita:margaret
+    sheila:cecilia cissy:cecilia cece:cecilia lottie:charlotte lotte:charlotte charlie:charlotte
+    hattie:harriet hetty:harriet hettie:henrietta etta:henrietta nettie:annette tony:antonia toni:antonia
+    lexie:alexis lucy:lucinda cindy:cynthia cindy:lucinda cindy:cinderella mandy:miranda randy:miranda
+    randy:randolph andy:andrea drea:andrea rosie:rosalind roz:rosalind ros:rosalind
+    hank:henry dick:richard rick:frederick ricky:frederick eric:frederick fritz:frederick
+    chuck:charles chaz:charles chas:charles buck:charles wes:wesley rory:roderick roddy:roderick
+    rod:rodney ned:edmund ted:edmund ted:theodore ed:edwin tad:thaddeus sy:simon si:simon
+    gus:augustus gus:angus gussie:augusta stan:stanley bud:william wim:william wil:wilfred fred:wilfred
+    alf:alfred alfie:alfred bob:roberta bobbie:roberta bobby:roberta
 """
 _SHORT = frozenset(tuple(pair.split(":")) for pair in _SHORT_FORMS.split())
 
@@ -533,6 +608,18 @@ _ORDINARY = frozenset("""
     still also maybe perhaps probably possibly hey hi hello bye goodnight morning evening wait well so hush shh
     sorry please welcome bless snap ooo yum yummy delicious incredible impressive stunning epic legendary iconic
     ace sweet fab fabulous marvellous marvelous splendid superb excellent neat rad sick wicked dope huge big tiny
+    love darling darlin sweetheart sweetie honey hun hon babe baby dear dearest pet petal sugar treasure angel
+    mate pal buddy bud friend lovey ducky duck chuck
+    ahem alas aye nay hurrah hurray huzzah whew yikes jeez geez gee shucks rats drat dang heck jeepers crikey
+    cripes bah meh pfft psst tsk uh-oh oh-oh ooh-la-la okey-dokey righto righty roger alrighty yeah-yeah nah-nah
+    absolutely actually admittedly apparently arguably assuredly briefly candidly certainly conversely evidently
+    exactly finally fortunately frankly generally gladly granted hopefully ideally incidentally instead likewise
+    meanwhile mostly naturally nevertheless nonetheless notably now obviously occasionally often once otherwise
+    overall personally plainly presumably quickly rarely regardless roughly simply slowly sometimes soon
+    supposedly surely technically thankfully then therefore though thus truthfully typically ultimately
+    understandably undoubtedly unfortunately usually yes-yes always never again already almost
+    goodness heavens gracious crumbs cor wowza wowzers omg gawd lordy mercy jings strewth blimey wah whoah
+    simple simples cinch breeze doable effortless straightforward elementary painless trivial manageable sorted
     """.split())
 
 # When nothing of hers can stay: lines in her voice, true whether or not she holds it (she won't guess; she asks him

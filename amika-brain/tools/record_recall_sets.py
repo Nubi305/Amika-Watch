@@ -103,8 +103,23 @@ def repairs() -> list[dict]:
     return out
 
 
+NUMBER_TEXTS = [  # 6b: the number grammar on both sides (times of day, short years, words, digits)
+    "7pm", "7 pm", "7 p.m.", "seven pm", "seven o'clock", "19:00", "21:00", "9:15", "09:15am", "12am", "0:30",
+    "half three", "half past three", "half 11", "quarter to four", "quarter past 12", "quarter after nine",
+    "half an hour", "half the time", "half a dozen", "back in '98", "class of '05", "1998", "nineteen ninety-eight",
+    "nineteen eighty-four", "two hundred and five", "2,000", "twenty-first", "the second of March", "that one",
+    "flight at 6:45 on the 3rd", "we met in March 2019 at half seven", "it's 25:00", "room 4, 10:61",
+]
+
+
+def numbers() -> list[dict]:
+    """recall_care._numbers on fixed texts, both ways (alone or not), each reading sorted."""
+    return [{"text": t, "alone": a, "out": [sorted(r) for r in recall_care._numbers(t, alone=a)]}
+            for t in NUMBER_TEXTS for a in (False, True)]
+
+
 def render() -> str:
-    return json.dumps({"about": __doc__.split("\n\n")[0], "lines": lines(), "repairs": repairs()}, indent=1,
+    return json.dumps({"about": __doc__.split("\n\n")[0], "lines": lines(), "repairs": repairs(), "numbers": numbers()}, indent=1,
                       ensure_ascii=False) + "\n"
 
 

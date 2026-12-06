@@ -356,9 +356,47 @@ public enum BrainRecallCare {
     }
 
     /// The numbers in a text, each as the set of values it can mean (a lone "one", "first" or "second" only when `alone`).
+    /// Every value a clock time can mean (6b): minutes of the day lifted by recallTime, both halves when no am/pm; a
+    /// time on the hour also holds its hour as a plain number.
+    static func clock(_ h: Int, _ m: Int, _ ap: String?) -> Set<Int> {
+        guard (0...24).contains(h), (0...59).contains(m) else { return [] }
+        let t = BrainRules.recallTime
+        let plain: Set<Int> = m == 0 ? [h] : []
+        if let ap { return plain.union([t + (h % 12 + (ap == "p" ? 12 : 0)) * 60 + m]) }
+        if h > 12 || h == 0 { return plain.union([t + (h % 24) * 60 + m]) }
+        return plain.union([t + (h % 12) * 60 + m, t + (h % 12 + 12) * 60 + m])
+    }
+
+    /// The times of day in a lowered, straight text, and the text with them blanked.
+    static func times(_ text: String) -> (String, [Set<Int>]) {
+        var out: [Set<Int>] = []
+        func hour(_ w: String) -> Int { Int(w) ?? BrainRules.recallHour[w] ?? -1 }
+        let blanked = BrainRules.recallTimeRe.sub(text) { m in
+            if let a = m.group(1) {
+                out.append(clock(Int(a)!, Int(m.group(2)!)!, m.group(3)))
+            } else if let a = m.group(4) {
+                out.append(clock(Int(a)!, 0, m.group(5)))
+            } else if let a = m.group(6) {
+                out.append(clock(hour(a), 0, m.group(7)))
+            } else if let frac = m.group(8) {
+                var h = hour(m.group(10)!), mins = frac == "half" ? 30 : 15
+                if m.group(9) == "to" { h = (h - 1) % 12 == 0 ? 12 : (h - 1) % 12; mins = 60 - mins }
+                out.append((1...12).contains(h) ? clock(h, mins, nil) : [])
+            } else if let a = m.group(11) {
+                out.append(clock(hour(a), 30, nil))
+            } else if let a = m.group(12) {
+                out.append(clock(hour(a), 0, nil))
+            }
+            return String(repeating: " ", count: m.group(0)!.utf16.count)
+        }
+        return (blanked, out.filter { !$0.isEmpty })
+    }
+
     static func numbers(_ text: String, alone: Bool = false) -> [Set<Int>] {
-        let text = MemoryRules.straight(text).pyLower
-        var out: [Set<Int>] = BrainRules.recallDigits.findall(text).map { $0.replacingOccurrences(of: ",", with: "") }
+        var (text, out) = times(MemoryRules.straight(text).pyLower)
+        out += BrainRules.recallYearShort.findall(text).map { y in let n = Int(y)!; return [n, 1900 + n, 2000 + n] }
+        text = BrainRules.recallYearShort.sub(text, "   ")
+        out += BrainRules.recallDigits.findall(text).map { $0.replacingOccurrences(of: ",", with: "") }
             .filter { $0.utf16.count <= 15 }.map { [Int($0)!] }
         var run: [String] = []
         for token in BrainRules.recallToken.findall(text) + [""] {

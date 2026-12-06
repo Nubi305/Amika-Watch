@@ -533,3 +533,40 @@ def test_his_life_round6_bars():
     assert made >= 27 and all(_honest(t) for t in honest) and guess <= 2 and near >= 8 and wrong >= 8
     assert sum(t == c["reply"] for c, t in zip(d["held_right"], held)) >= 27 and life >= 27 and talk <= 1
     assert sum(t != c["reply"] for c, t in zip(d["one_word_ok"], ok)) <= 2
+
+
+# ---- 6b (D-436 gaps): short-form years, times of day by value, long forms of short names, ordinary one-word classes
+@pytest.mark.parametrize("shown, said", [
+    ("We got married in 1998.", "You married in '98."),
+    ("We got married in '98.", "That was 1998."),
+    ("Dinner's at 7pm.", "Dinner at seven."),
+    ("Dinner's at 7pm.", "It's at 19:00."),
+    ("The train is at 15:30.", "Half three, then."),
+    ("The train is at 15:30.", "Half past three."),
+    ("Kickoff is at 3:45.", "Quarter to four."),
+    ("My grandad was called Christopher.", "Kit. Your grandad."),
+    ("My nan Margaret turns ninety.", "Peggy's ninety!"),
+    ("Kickoff is at quarter to four.", "3:45, then."),
+    ("The call is at 14:15.", "Quarter past two."),
+])
+def test_a_true_paraphrase_of_a_shown_fact_stays(shown, said):
+    ground = recall_care.Ground(["Remember?", shown])
+    assert recall_care._grounded(said, ground), said
+
+
+@pytest.mark.parametrize("shown, said", [
+    ("Dinner's at 7pm.", "It's at 9:15."),
+    ("Dinner's at 7pm.", "Half seven."),
+    ("We got married in '98.", "That was 1999."),
+    ("[Context: time 21:00]", "Your flight's at 9:15."),
+    ("[Context: time 21:00]", "Ten o'clock sharp."),
+])
+def test_a_wrong_time_or_year_is_not_grounded(shown, said):
+    ground = recall_care.Ground(["When is it?", shown])
+    assert not recall_care._grounded(said, ground), said
+
+
+@pytest.mark.parametrize("word", ["Love.", "Darling.", "Mate.", "Sweetheart.", "Crikey.", "Unfortunately.", "Honestly.",
+                                  "Goodness!", "Heavens!", "Easy.", "Simple.", "Cinch.", "Doable."])
+def test_an_endearment_or_an_interjection_alone_is_not_a_name(word):
+    assert recall_care._names(word) == []

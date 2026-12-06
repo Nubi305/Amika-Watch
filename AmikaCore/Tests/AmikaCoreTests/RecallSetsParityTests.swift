@@ -39,7 +39,14 @@ struct RecallSetsParityTests {
                 differ.append("\(line["set"] ?? "")/\(line["id"] ?? ""): \(fired) \(said.map(\.text)) | \(text)")
             }
         }
-        print("RECALLSETS lines \(lines.count) repairs \(repairs.count) differ \(differ.count)")
+        let numbers = try #require(root["numbers"] as? [[String: Any]])  // 6b: times, short years, words, digits
+        #expect(numbers.count >= 60)
+        for line in numbers {
+            let text = line["text"] as? String ?? "", alone = line["alone"] as? Bool ?? false
+            let got = BrainRecallCare.numbers(text, alone: alone).map { $0.sorted() }
+            if got != (line["out"] as? [[Int]] ?? []) { differ.append("numbers: \(text) alone \(alone) -> \(got)") }
+        }
+        print("RECALLSETS lines \(lines.count) repairs \(repairs.count) numbers \(numbers.count) differ \(differ.count)")
         #expect(differ.isEmpty, "\(differ.prefix(20).joined(separator: "\n"))")
     }
 
