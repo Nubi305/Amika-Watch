@@ -45,6 +45,141 @@ final class AuditEvidenceUITests: XCTestCase {
         record(app, screen: "Pair XXXL", position: "bonjourHelp.1 whole")
     }
 
+    // The lead's question for the user's decision (after probe 47582191431): with every named element brought whole
+    // into view and audited, how many named elements fail, by issue type? A sweep from the screen's top down, 200 pt
+    // at a time; an audit runs at each position where a named element (an accessibility identifier) is whole in the
+    // band that no earlier audit had whole. Element-attached issues are judged by AuditRules.handle (D-210, unchanged);
+    // element-less ones are only counted. Evidence only: prints AUDIT-NAMED-* lines and never fails on what it finds.
+
+    func testVoiceInDarkNamedElementsAuditedWhole() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaScheme", "dark"]
+        app.launch()
+        SettingsNav.open(.voice, in: app)
+        sweep(app, screen: "Voice dark")
+    }
+
+    func testPairAtTheLargestSizeNamedElementsAuditedWhole() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        SettingsNav.open(.bridge, in: app)
+        let pair = app.buttons["pairBridgeButton"].firstMatch
+        for _ in 0..<12 where !(pair.exists && pair.isHittable) { drag(app, by: -200) }
+        guard pair.exists && pair.isHittable else {
+            XCTFail("Pair Bridge not reached in Settings > Bridge & Pairing at accessibilityXXXL")
+            return
+        }
+        pair.tap()
+        _ = app.staticTexts["bonjourHelp"].waitForExistence(timeout: 15)  // shown once discovery gives up
+        sweep(app, screen: "Pair XXXL")
+    }
+
+    func testMindDownloadAskAtTheLargestSizeNamedElementsAuditedWhole() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest", "-AmikaSeedMindDownload", "ask",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        SettingsNav.open(.mind, in: app)
+        let link = app.buttons["mindDownloadLink"].firstMatch
+        for _ in 0..<8 where !(link.exists && link.isHittable) { app.swipeUp() }
+        guard link.exists else {
+            XCTFail("Her Mind's download row not found at accessibilityXXXL")
+            return
+        }
+        link.tap()
+        _ = app.navigationBars["Her mind on this iPhone"].waitForExistence(timeout: 5)
+        sweep(app, screen: "Mind ask XXXL")
+    }
+
+    private func sweep(_ app: XCUIApplication, screen: String) {
+        let started = Date()
+        for _ in 0..<12 {  // to the top: stop once a drag moves nothing
+            let before = MainActor.assumeIsolated { Self.layoutOnMain(app) }
+            drag(app, by: 300)
+            AuditRules.settle(app, timeout: 2)
+            if MainActor.assumeIsolated({ Self.layoutOnMain(app) }) == before { break }
+        }
+        var seen = Set<String>()
+        var covered = Set<String>()
+        var failing: [String: Set<String>] = [:]  // issue type -> named elements that fail with it
+        var ignored: [String: Set<String>] = [:]
+        var elementless: [String: Int] = [:]
+        var audits = 0
+        for step in 0..<20 {
+            AuditRules.settle(app, timeout: 3)
+            let (top, bottom) = band(app)
+            let named = MainActor.assumeIsolated { Self.namedOnMain(app) }
+            seen.formUnion(named.map { $0.0 })
+            let whole = named.filter { $0.1.minY >= top - 0.5 && $0.1.maxY <= bottom + 0.5 }.map { $0.0 }
+            let fresh = Set(whole).subtracting(covered)
+            if !fresh.isEmpty, Date().timeIntervalSince(started) < 9 * 60 {  // three screens inside the probe's 31-minute stop
+                audits += 1
+                print("AUDIT-NAMED-POS [\(screen)] step \(step) band \(Int(top)) to \(Int(bottom)); whole: \(whole.sorted().joined(separator: ", "))")
+                let tabBar = AuditRules.tabBarFrame(app)
+                let box = Issues()
+                do {
+                    try app.performAccessibilityAudit { issue in
+                        let type = issue.compactDescription
+                        guard let element = issue.element, !element.frame.isEmpty else {
+                            box.items.append((type, nil, false))
+                            print("AUDIT-NAMED-ISSUE [\(screen)] step \(step) element-less: \(issue.compactDescription)")
+                            return true
+                        }
+                        let name = element.identifier.isEmpty ? "'\(element.label.prefix(40))'" : element.identifier
+                        let isIgnored = AuditRules.handle(issue, prefix: "AUDIT-NAMED-RULES", screen: screen, tabBar: tabBar)
+                        box.items.append((type, name, isIgnored))
+                        print("AUDIT-NAMED-ISSUE [\(screen)] step \(step) \(isIgnored ? "ignored by the rules" : "FAILS") \(name): \(issue.compactDescription) frame=\(element.frame)")
+                        return true  // evidence only: counted here, never failed
+                    }
+                } catch {
+                    print("AUDIT-NAMED-ISSUE [\(screen)] step \(step) the audit could not run: \(error)")
+                }
+                for (type, name, isIgnored) in box.items {
+                    if let name {
+                        if isIgnored { ignored[type, default: []].insert(name) } else { failing[type, default: []].insert(name) }
+                    } else {
+                        elementless[type, default: 0] += 1
+                    }
+                }
+                covered.formUnion(whole)
+            }
+            let before = MainActor.assumeIsolated { Self.layoutOnMain(app) }
+            drag(app, by: -200)
+            AuditRules.settle(app, timeout: 2)
+            if MainActor.assumeIsolated({ Self.layoutOnMain(app) }) == before { break }  // the foot of the screen
+        }
+        let failCount = Set(failing.values.flatMap { $0 }).count
+        print("AUDIT-NAMED-SUM [\(screen)] \(audits) audit(s), \(Int(Date().timeIntervalSince(started))) s; named elements seen \(seen.count), audited whole \(covered.count), never whole: \(seen.subtracting(covered).sorted().joined(separator: ", ").isEmpty ? "none" : seen.subtracting(covered).sorted().joined(separator: ", "))")
+        print("AUDIT-NAMED-SUM [\(screen)] named elements failing: \(failCount)" + failing.keys.sorted().map { "; \($0): \(failing[$0]!.sorted().joined(separator: ", "))" }.joined())
+        print("AUDIT-NAMED-SUM [\(screen)] named, ignored by the rules: " + (ignored.isEmpty ? "none" : ignored.keys.sorted().map { "\($0): \(ignored[$0]!.sorted().joined(separator: ", "))" }.joined(separator: "; ")))
+        print("AUDIT-NAMED-SUM [\(screen)] element-less issues: " + (elementless.isEmpty ? "none" : elementless.keys.sorted().map { "\($0) x\(elementless[$0]!)" }.joined(separator: "; ")))
+    }
+
+    /// Every element with an accessibility identifier and a frame, in one snapshot (element queries took 60 to 80 s
+    /// per check on the runner, probe run 47575364050).
+    @MainActor
+    private static func namedOnMain(_ app: XCUIApplication) -> [(String, CGRect)] {
+        guard let root = try? app.snapshot() else { return [] }
+        var named: [(String, CGRect)] = []
+        var stack = [root]
+        while let node = stack.popLast() {
+            if !node.identifier.isEmpty, !node.frame.isEmpty { named.append((node.identifier, node.frame)) }
+            stack.append(contentsOf: node.children.reversed())
+        }
+        return named
+    }
+
+    /// The named elements' places as one string, to tell whether a drag moved the screen.
+    @MainActor
+    private static func layoutOnMain(_ app: XCUIApplication) -> String {
+        namedOnMain(app).map { "\($0.0)@\(Int($0.1.minY))" }.joined(separator: ",")
+    }
+
+    private final class Issues: @unchecked Sendable {  // only touched on the test's thread
+        var items: [(String, String?, Bool)] = []
+    }
+
     /// The band, every static text with whether it is whole, crossing an edge or outside, then one full audit with
     /// every issue printed and none failed.
     private func record(_ app: XCUIApplication, screen: String, position: String) {
