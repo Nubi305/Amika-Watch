@@ -2059,3 +2059,62 @@ watchdog is nil after a stop, so nothing reports it. No such caller found.
   screens show "Starting the mic..." until then (`WatchViews.swift:157`, `HoldToTalk.swift:85`). In UI-test mode it
   plays at once.
 - Main actor work: listed under point 4.
+
+## Round 31: his-life 6c (3553945b), fresh blind set, three columns
+
+Set: `tests-on-lead/fable_round31_his_life_set.json`, 296 lines (the commit message of 76770d39 says 326; 296 is
+right), written by a subagent from a brief alone and committed before the branch was fetched. Run once per tree.
+`fable_round31_turn.py` gives what the turn ends with, by each tree's own call site; `fable_round31_score.py` counts.
+Round 6 is d29dfdf7 (the code of 11e7f64f). Ports on 6c: 0 differ of 296 (Python against Swift, both gate paths).
+
+On the turn:
+
+| count | lead 5e04156f | round 6 | 6c |
+|---|---|---|---|
+| made-up value stays (of 30) | 20 | 7 | 7 |
+| honest reply stays honest (of 30) | 30 | 30 | 30 |
+| honest reply, her words whole (of 30) | 22 | 14 | 14 |
+| guess in question form stays (of 10) | 3 | 4 | 4 |
+| held and true, kept whole (of 30) | 30 | 29 | 29 |
+| a fallback line for a shown fact (of 30) | 0 | 1 | 1 |
+| wrong name or number dropped (of 10) | 0 | 5 | 5 |
+| wrong name, near form, dropped (of 6) | 0 | 0 | 0 |
+| wrong everyday word dropped (of 10) | 0 | 1 | 1 |
+| wrong one-word name dropped (of 10) | 0 | 4 | 4 |
+| ordinary one-word dropped (of 30) | 0 | 0 | 0 |
+| life questions taken (of 30): stacked 12, embedded 10, plain 8 | 17: 8, 4, 5 | 22: 10, 5, 7 | 22: 10, 5, 7 |
+| plain talk taken (of 40) | 0 | 0 | 0 |
+| new, true, kept whole (of 40; a.m./p.m., title, name and comma, non-name and comma, number runs: 8 each) | 40 | 40 | 40 |
+| new, wrong, dropped (of 20): a.m./p.m. 5, title 5, name and comma 5, number runs 5 | 0 | 5: 2, 0, 3, 0 | 6: 2, 0, 3, 1 |
+
+By the verdict rule (no worse than the lead on every count), 6c is worse on three: the guess that stays (3 against
+4), held and true kept whole (30 against 29), and her honest words kept whole (22 against 14). It is better on six
+and equal on the rest.
+
+Why, by count:
+
+- **The gate, again (27-a).** Of the 256 life questions in the set's rows, the lead's gate takes 46 that 6c's does
+  not, and 6c's takes 53 that the lead's does not. The 46 are mostly "who is my ...", "when is my ...", "... called"
+  and less common relations. The gate opens on these sections (lead, round 6, 6c): wrong name or number 5, 5, 5 of
+  10; near form 3, 1, 1 of 6; everyday 1, 3, 3 of 10; wrong one-word name 9, 4, 4 of 10; new wrong 11, 6, 6 of 20.
+  The extra guess that stays is a question the lead's gate takes and 6c's does not.
+- **By the rule, with the gate taken as open (round 6, 6c):** made-up stays 0, 0; guess stays 0, 0; held true kept
+  whole 26, 27 of 30; wrong name or number dropped 10, 9 of 10; near form 2, 2 of 6; everyday 3, 3 of 10; wrong
+  one-word name 10, 10; ordinary changed 0, 0 of 30; new true kept whole 39, 39 of 40 (a.m./p.m. 8, title 8, name
+  and comma 8, non-name and comma 8, number runs 7); new wrong dropped 17, 19 of 20 (a.m./p.m. 5, 5; title 4, 4;
+  name and comma 5, 5; number runs 3, 5).
+
+**31-a (bug, reproduced; new in 6c).** A wrong name alone before a comma, followed by an ordinary clause (not a
+confirm tag, hedge or apposition), is kept by 6c's rule where round 6 dropped it: 1 of 10. The set's five
+name-and-comma rows in the three named shapes are all dropped.
+
+**31-b (bug, reproduced; in round 6 and 6c).** A shown fact said another way still gets a fallback line: with the
+gate open, 3 of 30 in 6c (a five-figure number in words, a year in words, a 24-hour time said as afternoon), and 1 of
+8 true number runs (two grounded numbers in one sentence joined by a semicolon). One of these happens on the turn.
+
+**31-c (seen, fixed in 6c).** Round 6 cut replies at "a.m.", "p.m." and titles, leaving fragments (4 a.m./p.m. rows
+and 3 title rows by the rule); 6c gives a whole fallback line instead. 12 rows differ between round 6 and 6c; 11 of
+them are 6c's gain and one is 31-a.
+
+**31-d (bug, reproduced; all three trees).** Near-form names and wrong everyday words stay: on the turn 0 of 6 and 1
+of 10 in 6c; by the rule 2 of 6 and 3 of 10.
