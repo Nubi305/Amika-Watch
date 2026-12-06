@@ -859,3 +859,30 @@ Defects:
 
 Not checked: any of this on a device or simulator; the first run's mind step when her file is already there; the
 UI tests.
+
+## Round 14: a fresh blind set on the lead c3ed22e2 (the hands' round 4 plus spelled-out numbers)
+
+Reproduced: `docs/reviews/tests-on-lead/FableAppReviewRound14BlindTests.swift`, written before reading that head's
+rules, run once on c3ed22e2, then committed (no longer blind). 30 lines of talk and 20 requests, made up; numbers as
+words and sideways bookings in both.
+
+| | Hands.intent | MacNeed.of |
+|---|---|---|
+| Talk taken (of 30) | **0** | 1 (`.tools`: "Set the alarm, lock the door, check the stove, …") |
+| Requests not taken (of 20) | 8 | n/a |
+| Requests claimed for the Mac (of 20) | n/a | 1 ("Turn off my six o'clock alarm", also one of the hands' 8) |
+
+**The bar (talk taken by the hands at most 1 of 30) is met: 0.** MacNeed's 1 is its number before its B2 change.
+
+The 8 requests the hands left to her mind, by kind:
+
+- Sideways wordings with no timer, alarm or "remind me" word, 6: "Could you get me up at six thirty tomorrow",
+  "Don't let me forget the laundry at four", "Give me a nudge in fifteen minutes about the oven", "I need waking at
+  seven", "Ping me in twenty to check the pasta", "Three minutes on the clock for the eggs".
+- The time before the order, 1: "In forty five minutes remind me to move the car".
+- Turning off a named alarm, 1: "Turn off my six o'clock alarm" (MacNeed says `.tools`, so with no Mac she is told
+  it needs the Mac, for an alarm the iPhone holds).
+
+All 12 plain requests were taken, the spelled-out ones included ("twenty minutes", "half past five", "a quarter to
+seven", "an hour and a half", "one hour"). Not checked: what the hands booked for each (only that they took it);
+what her mind says to the 8 it is handed (D-422: say what she cannot do, never invent).
