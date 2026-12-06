@@ -3,6 +3,7 @@ that replace what they correct, a fixed budget in her prompt, relevance before r
 words in her logs. All made up."""
 from __future__ import annotations
 
+import json
 import logging
 import sqlite3
 from datetime import date, datetime
@@ -539,7 +540,7 @@ def test_forget_that_keeps_a_move_said_beside_the_forgotten_thread(life):
     ("I moved to Stoke on Trent.", "He lives in Stoke on Trent (he moved there)."),
     ("I live in Leeds with my girlfriend.", "He said he lives in or comes from Leeds."),
     ("I live in Newcastle upon Tyne now.", "He said he lives in or comes from Newcastle upon Tyne."),
-    ("I am from nowhere and proud of it.", "He said he lives in or comes from nowhere."),
+    ("I am from Leeds and proud of it.", "He said he lives in or comes from Leeds."),
     ("I'm starting at Halden and I'm scared.", "He works at Halden now (a new job)."),
     ("I'm starting at Marlow Foods in two weeks.", "He works at Marlow Foods now (a new job)."),
     # round 14-4: "and" and "on the" join names too; they end the place only before a word in lower case or "I"
@@ -628,3 +629,58 @@ def test_an_earlier_rules_move_written_at_another_time_is_not_taken(life):
     tell(life, "2026-10-20", "Forget that.")
     assert [f.text for f in life.facts() if f.key == "home"] == [
         "He lives in Leeds and the movers come back on Friday (he moved there)."]
+
+
+# ---- round 15 (lead, 2026-12-06): talk is not filed as his name, home or job; each way of writing "I'm" is read; a
+# place joined by "and" keeps a name only when the name runs to the end of the clause. Round15WordsTests in Swift.
+_TALK = Path(__file__).resolve().parents[2] / "AmikaCore/Tests/AmikaCoreTests/Fixtures/memory/talk.json"
+
+
+def _filed(said):
+    return [text for key, _, text in memory.facts_from(said) if key in ("name", "home", "work")]
+
+
+def test_the_fresh_talk_set_is_almost_never_filed():
+    lines = json.loads(_TALK.read_text())["lines"]
+    filed = [line for line in lines if _filed(line)]
+    assert len(lines) == 30 and len(filed) <= 1, filed
+
+
+@pytest.mark.parametrize("said", [
+    "I'm called every name under the sun.", "My name's mud around here.", "I'm from the future, apparently.",
+    "I'm from money.", "I'm from a broken home.", "I'm from here.", "I've moved to Plan B.",
+    "I'm starting at Square One again.", "I am from time to time a bit sad.", "Call me sometime.",
+    "I live in bosnia and herzegovina."])
+def test_talk_is_not_filed(said):
+    assert _filed(said) == []
+
+
+@pytest.mark.parametrize("said,fact", [
+    ("Call me Sam.", "His name is Sam."), ("my name is sam", "His name is Sam."), ("My name is Sam Taylor.", "His name is Sam."),
+    ("call me zoë please", "His name is Zoë."), ("Hi! My name is sam, by the way.", "His name is Sam."),
+    ("Im from Leeds.", "He said he lives in or comes from Leeds."), ("Ive moved to Porto.", "He lives in Porto (he moved there)."),
+    ("my names Tobin.", "His name is Tobin."), ("Im starting at Halden next Monday.", "He works at Halden now (a new job)."),
+    ("I`m from Leeds.", "He said he lives in or comes from Leeds."), ("I´ve moved to Porto.", "He lives in Porto (he moved there)."),
+    ("my name‘s Tobin.", "His name is Tobin."), ("I‘m starting at Halden next Monday.", "He works at Halden now (a new job)."),
+    ("I'm from the UK.", "He said he lives in or comes from the UK."),
+    ("I live in Bosnia and Herzegovina.", "He said he lives in or comes from Bosnia and Herzegovina."),
+    ("I live in Leeds and Work is close.", "He said he lives in or comes from Leeds."),
+    ("I've moved to Dover and The flat is tiny.", "He lives in Dover (he moved there)."),
+    ("I've moved to Leeds and Nora helped.", "He lives in Leeds (he moved there)."),
+    ("I've moved to Brighton and Hove and the movers come back on Friday.", "He lives in Brighton and Hove (he moved there)."),
+])
+def test_what_he_says_is_filed(said, fact):
+    assert _filed(said) == [fact]
+
+
+@pytest.mark.parametrize("i_am", ["Im", "I`m", "I´m", "I‘m"])
+def test_plans_cancels_moves_and_feelings_take_each_spelling(i_am):
+    assert memory._PLAN_TODAY.search(f"{i_am} having a scan today.")
+    assert memory._CANCEL.search(f"{i_am} out of the 10k.")
+    assert memory._ONGOING.search(f"{i_am} moving next month.")
+    assert memory._feels(f"{i_am} so nervous.")
+    we = i_am.replace("I", "we").replace("m", "re")
+    assert memory._CANCEL.search(f"{we} not going.")
+    assert memory._CALLED_OFF.search(f"I can{i_am[1:-1]}t make it.")
+    assert memory._PLAN_TODAY.search("Ive got my exam today.")
+    assert not memory._ONGOING.search("we were moving the sofa.")
