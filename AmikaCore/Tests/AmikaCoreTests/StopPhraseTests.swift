@@ -179,7 +179,9 @@ struct StopPhraseVerdictTests {
     @Test("A clean verdict that came in time: taken")
     func cleanVerdictTaken() async {
         let verdicts = TurnVerdicts { _ in nil }
-        #expect(await StopPhrase.take("that's all", verdicts: verdicts, id: "t1", within: 2) == .endTalk)
+        // A wide bound: the full suite loads the pool and a 2 s bound missed under it (a late verdict is "not a stop",
+        // the safe side); this test pins the clean case, the late one is pinned below.
+        #expect(await StopPhrase.take("that's all", verdicts: verdicts, id: "t1", within: 120) == .endTalk)
     }
 
     @Test("A screen that has not answered in time: not a stop, though the backstop finds nothing")
@@ -192,7 +194,7 @@ struct StopPhraseVerdictTests {
     @Test("A flagged verdict: not a stop")
     func flaggedNotTaken() async {
         let verdicts = TurnVerdicts { _ in CareNotice(categories: [.distress], sources: ["user"]) }
-        #expect(await StopPhrase.take("goodbye", verdicts: verdicts, id: "t3", within: 2) == nil)
+        #expect(await StopPhrase.take("goodbye", verdicts: verdicts, id: "t3", within: 120) == nil)
     }
 
     @Test("Words outside the grammar never wait on the screen")
