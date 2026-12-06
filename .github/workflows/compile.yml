@@ -62,6 +62,17 @@ jobs:
           xcodebuild build-for-testing -scheme AmikaWatch -destination "generic/platform=watchOS Simulator" \
             -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch.log \
             | grep -E "error:|BUILD|TEST BUILD" | awk 'NR<=80 { print; fflush() }'
+      # The simulators are 64-bit; a Watch up to Series 8 and SE is arm64_32, where Int is 32 bits. IPA run 47570501236
+      # failed to archive on `86_400 * 1_000_000` as an Int: the device build finds that here, before an install build.
+      - name: The Watch app for a real Watch (device build, arm64_32, unsigned)
+        if: success() || failure()
+        timeout-minutes: 10
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild build -scheme AmikaWatch -destination "generic/platform=watchOS" \
+            -derivedDataPath build/dd-device CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            2>&1 | tee build/watch-device.log | grep -E "error:|BUILD" | awk 'NR<=80 { print; fflush() }'
       - name: Probe (the iPhone UI tests the request's last line names, if any)
         id: probe
         if: (success() || failure()) && steps.phone.outcome == 'success'

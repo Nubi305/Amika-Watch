@@ -1,0 +1,182 @@
+{
+ "source": "MindBench (mind-next, local) on Linux x86, CPU, llama.cpp b13004, greedy, eval_turns.json calls 0-1, prefix not cached; each candidate's own template (MindChatTemplate .auto)",
+ "candidates": [
+  {
+   "gguf": "gemma-4-E2B-it-Q4_0.gguf",
+   "vocab": "gemma4-vocab.gguf",
+   "end": "<turn|>",
+   "streams": [
+    {
+     "call": 0,
+     "ids": [
+      236840,
+      720,
+      3319,
+      236779,
+      19849,
+      50190,
+      16651,
+      1063,
+      236761,
+      1599,
+      1385,
+      20718,
+      1781
+     ],
+     "text": "[intimate_happy]\"Welcome back. You look tired.\""
+    },
+    {
+     "call": 1,
+     "ids": [
+      236840,
+      720,
+      3319,
+      236779,
+      13856,
+      236762,
+      50190,
+      17531,
+      236761,
+      3764,
+      531,
+      6745,
+      3016,
+      1781
+     ],
+     "text": "[intimate_sleepy]\"Hey. Go to sleep already.\""
+    }
+   ]
+  },
+  {
+   "gguf": "gemma-4-E4B-it-Q4_0.gguf",
+   "vocab": "gemma4-vocab.gguf",
+   "end": "<turn|>",
+   "streams": [
+    {
+     "call": 0,
+     "ids": [
+      236840,
+      720,
+      3319,
+      236779,
+      225135,
+      50190,
+      16651,
+      1063,
+      236761,
+      1599,
+      5057,
+      41608,
+      1781
+     ],
+     "text": "[intimate_tired]\"Welcome back. You sound exhausted.\""
+    },
+    {
+     "call": 1,
+     "ids": [
+      236840,
+      720,
+      3319,
+      236779,
+      13856,
+      236762,
+      50190,
+      23621,
+      236881,
+      1599,
+      236789,
+      500,
+      53004,
+      3016,
+      7462
+     ],
+     "text": "[intimate_sleepy]\"Sam? You're awake already?\""
+    }
+   ]
+  },
+  {
+   "gguf": "Qwen3.5-4B-Q4_K_M.gguf",
+   "vocab": "qwen35-vocab.gguf",
+   "end": "<|im_end|>",
+   "streams": [
+    {
+     "call": 0,
+     "ids": [
+      18078,
+      3316,
+      648,
+      3144,
+      18597,
+      13536,
+      1142,
+      13,
+      1394,
+      1353,
+      18647,
+      1149,
+      198,
+      18078,
+      3316,
+      13165,
+      29960,
+      18597,
+      40,
+      46559,
+      279,
+      71048,
+      321,
+      7338,
+      364,
+      5600,
+      4276,
+      13,
+      4543,
+      353,
+      2688,
+      303,
+      4362,
+      73,
+      27179,
+      440,
+      279,
+      27056,
+      383,
+      1149,
+      198,
+      18078,
+      3316,
+      648,
+      3144,
+      18597,
+      27909,
+      2645,
+      13,
+      353,
+      3172,
+      1236,
+      14799,
+      1149
+     ],
+     "text": "[intimate_caring]\"Welcome back. You look tired.\"\n[intimate_relieved]\"I wiped the shrine and sat for ten minutes. Now I'm in pyjamas with the lamp on.\"\n[intimate_caring]\"Come rest. I'll make tea.\""
+    },
+    {
+     "call": 1,
+     "ids": [
+      18078,
+      3316,
+      47732,
+      88,
+      18597,
+      18103,
+      1076,
+      488,
+      2224,
+      33206,
+      7285
+     ],
+     "text": "[intimate_sleepy]\"Hey... you're awake?\""
+    }
+   ]
+  }
+ ]
+}

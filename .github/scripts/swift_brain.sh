@@ -11,6 +11,8 @@ set -euo pipefail
 : "${GGUF:?GGUF is empty: give the swift brain a GGUF (URL@sha256:HEX) or ollama}"
 : "${RUNNER_TEMP:?}" "${GITHUB_ENV:?}"
 NUM_CTX="${NUM_CTX:-4096}"
+MIND_REUSE="${MIND_REUSE:-0}"  # 1: MindLlamaConfig.reuseAcrossTurns on (character.yml's swift-reuse brain); the app's default is 0
+[[ "$MIND_REUSE" =~ ^[01]$ ]] || { echo "MIND_REUSE must be 0 or 1"; exit 1; }
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 swift_build() {  # dir product: a release build in the Swift image, the tree mounted at its own path (the llama.cpp libraries' path)
   docker run --rm -v "$ROOT:$ROOT" -w "$1" swift:6.2-noble \
@@ -20,6 +22,7 @@ swift_build() {  # dir product: a release build in the Swift image, the tree mou
 }
 
 if [ "$GGUF" = "ollama" ]; then
+  [ "$MIND_REUSE" = 0 ] || { echo "reuse across turns is the phone engine's: not with GGUF=ollama"; exit 1; }
   echo "== amika-phone-turn (wiring: Ollama's model, not the phone's engine)"
   swift_build "$ROOT/AmikaCore" amika-phone-turn
   exe="$ROOT/AmikaCore/.build/release/amika-phone-turn"
@@ -52,7 +55,7 @@ echo "== amika-phone-turn-mind (PhoneEval)"
 swift_build "$ROOT/AmikaCore/PhoneEval" amika-phone-turn-mind
 exe="$ROOT/AmikaCore/PhoneEval/.build/release/amika-phone-turn-mind"
 mkdir -p "$RUNNER_TEMP/mind-state"
-cmd="$exe --gguf $file --sha $sha --state $RUNNER_TEMP/mind-state --threads $(nproc) --ctx $NUM_CTX"
+cmd="$exe --gguf $file --sha $sha --state $RUNNER_TEMP/mind-state --threads $(nproc) --ctx $NUM_CTX --reuse $MIND_REUSE"
 # the whole answer read, then its first line shown (a pipe to head closes under the brain's next line: run 47503796982)
 out=$(printf '{"id":1,"op":"hello"}\n{"id":2,"op":"bye"}\n' | LD_LIBRARY_PATH="$lib" $cmd)
 echo "${out%%$'\n'*}"

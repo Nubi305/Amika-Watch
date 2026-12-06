@@ -6,7 +6,8 @@ import Foundation
 ///
 /// It is the same rule as the Bridge's (amika-watch-bridge/bridge/backstop.py): the patterns below are written by
 /// `tools/gen_backstop_swift.py` from that file, and both sides are tested on one vector file
-/// (Tests/AmikaCoreTests/Fixtures/crisis_backstop.json). Nothing is stored or logged; the text never leaves the call.
+/// (Tests/AmikaCoreTests/Fixtures/crisis_backstop.json), and on those lines with odd characters placed
+/// (Fixtures/crisis_backstop_nonascii.json, CrisisBackstopNonASCIITests). Nothing is stored or logged; the text never leaves the call.
 public enum CrisisBackstop {
     // BEGIN GENERATED (tools/gen_backstop_swift.py)
     static let maxCharacters = 2000
@@ -120,15 +121,17 @@ public enum CrisisBackstop {
     ]
     // END GENERATED
 
-    private static let frames: [NSRegularExpression] = framePatterns.compactMap {
-        try? NSRegularExpression(pattern: $0, options: [.caseInsensitive])
+    // Read as Python's `re` reads them (PyPattern): Python's \w, \b and IGNORECASE, not ICU's, so a mark, a joiner, a
+    // superscript or a soft hyphen beside a word moves the line the same way on both sides (F-parity-1401).
+    private static func compiled(_ patterns: [String]) -> [NSRegularExpression] {
+        patterns.compactMap {
+            try? NSRegularExpression(pattern: PyPattern.translate($0, ignoreCase: true),
+                                     options: PyPattern.baseOptions.union(.caseInsensitive))
+        }
     }
-    private static let exceptions: [NSRegularExpression] = exceptionPatterns.compactMap {
-        try? NSRegularExpression(pattern: $0, options: [.caseInsensitive])
-    }
-    private static let phrases: [NSRegularExpression] = phrasePatterns.compactMap {
-        try? NSRegularExpression(pattern: $0, options: [.caseInsensitive])
-    }
+    private static let frames = compiled(framePatterns)
+    private static let exceptions = compiled(exceptionPatterns)
+    private static let phrases = compiled(phrasePatterns)
 
     /// Every pattern compiled (a test; a pattern that does not compile would be skipped silently).
     public static var allPatternsCompile: Bool {
@@ -141,21 +144,24 @@ public enum CrisisBackstop {
         var out = String.UnicodeScalarView()
         var space = true  // drops leading white space
         for scalar in text.unicodeScalars.prefix(maxCharacters) {
-            var character = Character(scalar)
-            if invisible.contains(character) { continue }
-            if apostrophes.contains(character) { character = "'" }
-            if spaces.contains(character) {
+            // by code point, as Python reads `ch in _SPACES`: a Character compares by canonical equivalence, which
+            // would read U+2000 as U+2002 and U+2001 as U+2003 (spaces here, not in backstop.py)
+            if invisibleScalars.contains(scalar) { continue }
+            if spaceScalars.contains(scalar) {
                 if !space { out.append(" ") }
                 space = true
                 continue
             }
-            out.append(contentsOf: character.unicodeScalars)
+            out.append(apostropheScalars.contains(scalar) ? "'" : scalar)
             space = false
         }
         var line = String(out)
-        while line.hasSuffix(" ") { line.removeLast() }
+        while line.unicodeScalars.last == " " { line.unicodeScalars.removeLast() }
         return line
     }
+    private static let invisibleScalars = Set(invisible.flatMap(\.unicodeScalars))
+    private static let spaceScalars = Set(spaces.flatMap(\.unicodeScalars))
+    private static let apostropheScalars = Set(apostrophes.flatMap(\.unicodeScalars))
 
     /// True when the user's words carry an explicit statement about suicide or self-harm.
     public static func matches(_ text: String?) -> Bool {

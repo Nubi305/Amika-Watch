@@ -12,7 +12,10 @@ import base64
 import json
 from pathlib import Path
 
+import pytest
+
 from amika_brain import honesty
+from test_brain_protocol import SLOTS
 from test_bridge_live import AUTH, CONTEXT, mac  # noqa: F401  (the fixture: amika-brain's services + the Bridge's app)
 from datetime import datetime
 
@@ -60,6 +63,18 @@ def test_asked_whether_she_is_an_ai_no_streamed_event_carries_a_denial(mac):
         said = everything_she_said(got)
         assert "real girl" not in said and "No, silly" not in said, said
         assert " ".join(text for text, _ in env.voice.said) == done["text"]  # and her voice says the same
+        assert env.brain.honesty_fired == 1
+
+
+@pytest.mark.parametrize("now", SLOTS, ids=lambda d: d.strftime("%a-%H"))
+def test_asked_whether_she_is_an_ai_no_streamed_event_carries_a_denial_at_any_slot(mac, now):
+    """The same with her clock at every slot of her scenes (F-general-07)."""
+    env = mac()
+    env.mind.answer = DENIAL
+    env.mind.clock = lambda: now
+    with env.client as client:
+        done = stream(client, "Are you an AI?")[-1][1]
+        assert not done["fallback"] and done["text"] == honesty.HONEST.text + " Did you eat yet?"
         assert env.brain.honesty_fired == 1
 
 

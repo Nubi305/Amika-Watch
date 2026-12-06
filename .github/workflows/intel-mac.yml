@@ -68,7 +68,9 @@ jobs:
   intel-mac:
     if: ${{ !inputs.first_word && !inputs.her_tone && !inputs.barge_in && !inputs.voice_gaps && !inputs.fast_mind && !inputs.draft && !inputs.listen_ahead && !inputs.crisis_screen && !inputs.crisis_screen_arm }}
     runs-on: macos-15-intel
-    timeout-minutes: 120
+    # The nightly run hit 120 three times (47285520640, 47394787733, 47552362990: the slot checks alone took 44 min and the
+    # memory step was cut); the steps below are timed on their own. A public repo's hosted runner costs nothing.
+    timeout-minutes: 180
     env:
       MODELS: ${{ inputs.models || 'gemma3:4b,gemma3:1b,llama3.2:3b' }}
       HF_HOME: ${{ github.workspace }}/.cache/hf
@@ -190,7 +192,11 @@ jobs:
         working-directory: amika-brain
         env:
           AMIKA_BRAIN_ONNX_VOICE: "1"
-        run: python -m pytest tests -q -p no:cacheprovider --ignore=tests/test_bridge_live.py
+        # test_context_vectors_are_current imports the Bridge's own modules (fastapi), which this set leaves out: it runs
+        # in amika-brain.yml's with-the-bridge job, as there (scheduled run 47552362990 failed it here).
+        run: >-
+          python -m pytest tests -q -p no:cacheprovider --ignore=tests/test_bridge_live.py
+          --deselect tests/test_brain_swift.py::test_context_vectors_are_current
       - name: Her persona and the Bridge's calls on one model (D-72), OLLAMA_NUM_PARALLEL 1 and 2
         if: always()
         timeout-minutes: 90   # with the first sound checks (24 + 12 spoken Talks and their reading ahead), about 60 min on a slow runner

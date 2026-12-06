@@ -47,7 +47,7 @@ on:
       # phone-eval (docs/briefs/phone-eval.md): which brain the models run in. Each brain is one more "model" in the
       # report, against the first (so "python,swift" scores the Swift brain against the Python one in the same window).
       brains:
-        description: "Her brain, comma separated: python (in-process, today's), python-pipe (the same over the channel), swift (amika-phone-turn)"
+        description: "Her brain, comma separated: python (in-process, today's), python-pipe (the same over the channel), swift (amika-phone-turn), swift-reuse (the same with MindLlamaConfig.reuseAcrossTurns on)"
         default: "python"
       gguf:
         description: "swift: her GGUF on the phone's engine (MindLlamaEngine): phone (gemma-3-4b-it Q4_K_M, phone-mind's pin), https://...gguf@sha256:HEX, or ollama (wiring only: each model above through Ollama's OpenAI endpoint)"
@@ -114,15 +114,18 @@ jobs:
           if gguf == "phone":  # the phone's GGUF as phone-mind pins it (tools/mind/fetch_test_models.sh)
               gguf = ("https://huggingface.co/ggml-org/gemma-3-4b-it-GGUF/resolve/d0976223747697cb51e056d85c532013931fe52e/"
                       "gemma-3-4b-it-Q4_K_M.gguf@sha256:882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863")
-          assert len(set(brains)) == len(brains) and set(brains) <= {"python", "python-pipe", "swift"}, brains
+          assert len(set(brains)) == len(brains) and set(brains) <= {"python", "python-pipe", "swift", "swift-reuse"}, brains
           assert gguf in ("", "ollama") or re.fullmatch(r"https://[A-Za-z0-9._/%+-]+\.gguf@sha256:[0-9a-f]{64}", gguf), gguf
-          assert "swift" not in brains or gguf, "the swift brain needs a gguf"
+          assert not {"swift", "swift-reuse"} & set(brains) or gguf, "the swift brain needs a gguf"
+          # swift-reuse: the same Swift brain with reuse across turns on (phone-mind's engine switch; the app's default is
+          # off), so off and on are scored in the same window
+          assert "swift-reuse" not in brains or gguf != "ollama", "reuse is the phone engine's: not with ollama"
           picked = []
           for b in brains:
-              if b == "swift" and gguf != "ollama":  # one GGUF in llama-server: the model names it in the report only
+              if b in ("swift", "swift-reuse") and gguf != "ollama":  # one GGUF: the model names it in the report only
                   stem = re.sub(r"[^a-z0-9-]", "-", gguf.split("@")[0].rsplit("/", 1)[-1][:-5].lower())[:40]
-                  picked.append({"model": models[0], "url": "", "sha256": "", "like": "", "slug": f"swift-{stem}",
-                                 "brain": b, "gguf": gguf})
+                  picked.append({"model": models[0], "url": "", "sha256": "", "like": "", "slug": f"{b}-{stem}",
+                                 "brain": "swift", "gguf": gguf, "reuse": "1" if b == "swift-reuse" else "0"})
                   continue
               picked += [{**m, "slug": re.sub(r"[^a-z0-9-]", "-", m["model"]) + ("" if b == "python" else f"-{b}"), "brain": b,
                           "gguf": gguf if b == "swift" else ""} for m in minds]
@@ -156,6 +159,7 @@ jobs:
           assert all(re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,40}", v) for v in variants), variants
           print("matrix=" + json.dumps({"include": [{"variant": v, "seed": s, "shard": f"{i}/{shards}", "model": m["model"],
                                                      "brain": m.get("brain", "python"), "gguf": m.get("gguf", ""),
+                                                     "reuse": m.get("reuse", ""),
                                                      "url": m["url"], "sha256": m["sha256"], "like": m["like"],
                                                      "part": f"{m['slug']}-{v}-s{s}-{i}"}
                                                     for m in minds for v in variants for s in seeds for i in range(shards)]}))
@@ -173,6 +177,7 @@ jobs:
       HER_MODEL: ${{ matrix.model }}
       BRAIN: ${{ matrix.brain }}
       GGUF: ${{ matrix.gguf }}
+      MIND_REUSE: ${{ matrix.reuse }}
       HER_GGUF_URL: ${{ matrix.url }}
       HER_GGUF_SHA256: ${{ matrix.sha256 }}
       HER_GGUF_LIKE: ${{ matrix.like }}
@@ -312,6 +317,7 @@ jobs:
       HER_MODEL: ${{ matrix.mind.model }}
       BRAIN: ${{ matrix.mind.brain }}
       GGUF: ${{ matrix.mind.gguf }}
+      MIND_REUSE: ${{ matrix.mind.reuse }}
       HER_GGUF_URL: ${{ matrix.mind.url }}
       HER_GGUF_SHA256: ${{ matrix.mind.sha256 }}
       HER_GGUF_LIKE: ${{ matrix.mind.like }}
@@ -386,6 +392,7 @@ jobs:
       HER_MODEL: ${{ matrix.mind.model }}
       BRAIN: ${{ matrix.mind.brain }}
       GGUF: ${{ matrix.mind.gguf }}
+      MIND_REUSE: ${{ matrix.mind.reuse }}
       HER_GGUF_URL: ${{ matrix.mind.url }}
       HER_GGUF_SHA256: ${{ matrix.mind.sha256 }}
       HER_GGUF_LIKE: ${{ matrix.mind.like }}
@@ -460,6 +467,7 @@ jobs:
       HER_MODEL: ${{ matrix.mind.model }}
       BRAIN: ${{ matrix.mind.brain }}
       GGUF: ${{ matrix.mind.gguf }}
+      MIND_REUSE: ${{ matrix.mind.reuse }}
       HER_GGUF_URL: ${{ matrix.mind.url }}
       HER_GGUF_SHA256: ${{ matrix.mind.sha256 }}
       HER_GGUF_LIKE: ${{ matrix.mind.like }}
