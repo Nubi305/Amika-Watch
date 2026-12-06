@@ -2999,10 +2999,10 @@ Why: The diagnostic round showed the limit is the task and the data, not the vec
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
 
 ## D-1500 Easy setup: first-run order is mind, permissions, Watch, Mac (optional); mail only on the Mac's path
-OnboardingFlow order: welcome, disclaimer, mind, permissions (no mail), watch, mac, [bridgeSetup + mail only after Add my Mac], demo (Try her), defaults. isLive = Bridge test passed OR her mind chosen (Download). DemoMode.shouldUse(mindChosen:) is false once her mind is chosen. A flow saved at bridgeSetup resumes at .mac (fixtures recorded from 078dd8f). Taps: 10 to her first reply, 12 to Home (EasySetupTests). Rejected: keeping mail on the default path.
+OnboardingFlow order: welcome, disclaimer, mind, permissions (no mail), watch, mac, [bridgeSetup + mail only after Add my Mac], demo (Try her), defaults. isLive = Bridge test passed OR her mind chosen (Download). DemoMode.shouldUse(mindChosen:) is false once her mind is chosen. A flow saved at bridgeSetup resumes at .mac (fixtures recorded from 078dd8f). Taps: 8 to her first reply, 10 to Home (EasySetupTests.theDefaultPathNeedsNoMacAndCountsItsTaps and the UI test assert both; it was 10 and 12 before Health and Camera moved to first use, 23ee236). Rejected: keeping mail on the default path.
 Why: The brief wants her first real reply with no Mac; mail lives on the Mac, so asking it on the default path is a dead ques
 
-<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-06","updated":"2026-12-06","evidence":[],"by":["agent","person"]} -->
 
 ## D-1501 Easy setup wire: SetupWire outside WCMessage, status in the application context under 'setup', hello with an 8 s round t
 setup_hello / setup_hello_ack via sendMessage with replyHandler (Watch answers in didReceiveMessage:replyHandler:); 'Connected.' only after the ack (SetupHello, timeout 8 s). setup_status merged into the context by SetupWire.context(previous:settings:setup:). Free-space margin for her mind: 1 GB on top of the file. Handlers built in nonisolated static helpers and the error goes through AmikaLog.sendFailed (ResilienceAuditTests rule).
@@ -3013,5 +3013,11 @@ Why: WCMessage switches are exhaustive and owned by phone-turn; the application 
 ## D-425 Easy setup is on the lead (easy-setup 1035cf2): phone-first first run, Setup card, the Watch's setup line
 Merged with phone-turn's Delete All fixes (stream ended, one gate for every reply to the Watch, no wait on the crisis screen), hands round 4, phone-pocket's Watch-talk screen time, phone-amika's Lab contrast fix and crisis-reach's test changes. Gate on the merged tree: check_all exit 0, 2185 Swift tests in 393 suites, Bridge 3685 passed. Blind crisis set on Swift (release): card 29 of 30, false cards 3 of 29, 0 of 59 decisions differ from Python: unchanged. Easy-setup's probe 47620123898: 12 of 14 UI tests pass, the default-size audits light and dark among them; the 2 failing are the largest-size audits, on one placement assertion (the Home Setup card is about 2117 pt tall at the largest size and cannot sit whole inside the 145 to 708 band). That blocks main, not the lead; easy-setup owns the fix. The whole EasySetupUITests + OnboardingUITests classes run past the probe's 31 minutes, so the lead's probe line names single tests. Not measured: anything on a real iPhone or Watch (the hello's round trip, the download's time, the notice).
 Why: The user asked for an easy install and connection; the app's reviewer holds on this head and its Compile built the iPhon
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-426 The own-history sentence does not ship; a question about his life gets a rule (worker his-life)
+One rule sentence after a long persona does not outweigh the persona on the small model, so the sentence ('Your own history is yours…', 36 tokens, phone-turn's eval-only switch) stays out of the app. The fix is in two places: recall (phone-memory's irregular-past table, waiting on the user's approval of its memory.py edit in that session) and recall_care.asks, which today does not read 'Which town did I grow up in?' as a question about his life, so NOT_HELD never acts. Worker his-life (branch claude/v15-his-life, brief docs/briefs/his-life.md) extends asks as a class, Python and its Swift twin. Bars: at least 27 of 30 unheld questions taken, talk taken at most 1 of 30, wrong 'I don't have that one' at most 1 of 20, a fresh blind set by the reviewer, 0 parity differences, and on her real mind q22 no longer her birthplace with backstory unchanged and held-out within 0.04. Memory-long q01 to q20 with the can't-do note: not worse than the control beyond noise (A +0 to +2 right).
+Why: phone-eval, memory-long on the phone's mind: q22 answered with her own birthplace in 8 of 8 runs, 0 of 4 with the senten
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->

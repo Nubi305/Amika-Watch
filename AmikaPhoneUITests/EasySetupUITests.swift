@@ -135,11 +135,13 @@ final class EasySetupUITests: XCTestCase {
 
     /// Scrolls by the exact difference (a slow drag held before release, so it doesn't fling) until `first`'s top and
     /// `last`'s bottom lie in the clear zone, centring the span; then waits for rest and asserts it, printing the numbers.
-    private func place(_ app: XCUIApplication, _ first: XCUIElement, _ last: XCUIElement, _ name: String) {
-        for _ in 0..<5 {
+    private func place(_ app: XCUIApplication, _ first: XCUIElement, _ last: XCUIElement, _ name: String,
+                       upToLastsTop: Bool = false) {
+        func end() -> CGFloat { upToLastsTop ? last.frame.minY : last.frame.maxY }
+        for _ in 0..<6 {
             waitStill(app, [first, last])
             let zone = clearZone(app)
-            let top = first.frame.minY, bottom = last.frame.maxY
+            let top = first.frame.minY, bottom = end()
             if top >= zone.top, bottom <= zone.bottom { break }
             let shift = (zone.top + zone.bottom) / 2 - (top + bottom) / 2  // > 0 moves the content down
             let step = max(-300, min(300, shift))
@@ -152,9 +154,54 @@ final class EasySetupUITests: XCTestCase {
         }
         waitStill(app, [first, last])
         let zone = clearZone(app)
-        print("EASY-SETUP [\(name)] span \(first.frame.minY)...\(last.frame.maxY) in zone \(zone.top)...\(zone.bottom), tab bar \(AuditRules.tabBarFrame(app))")
-        XCTAssertTrue(first.frame.minY >= zone.top && last.frame.maxY <= zone.bottom,
-                      "\(name): \(first.frame.minY)...\(last.frame.maxY) not in \(zone.top)...\(zone.bottom)")
+        print("EASY-SETUP [\(name)] span \(first.frame.minY)...\(end()) in zone \(zone.top)...\(zone.bottom), tab bar \(AuditRules.tabBarFrame(app))")
+        XCTAssertTrue(first.frame.minY >= zone.top && end() <= zone.bottom,
+                      "\(name): \(first.frame.minY)...\(end()) not in \(zone.top)...\(zone.bottom)")
+    }
+
+    /// Audits from `anchors[0]` through `end` in consecutive groups that each fit the clear zone, each cut at an
+    /// anchor's top (a section's start), the last ending at `end`'s bottom; one group when it all fits.
+    private func auditInGroups(_ app: XCUIApplication, _ anchors: [XCUIElement], through end: XCUIElement,
+                               _ name: String) throws {
+        guard !anchors.isEmpty else { return XCTFail("\(name): nothing to audit") }
+        waitStill(app, anchors + [end])
+        let zone = clearZone(app)
+        let room = zone.bottom - zone.top
+        // A section taller than the zone (run a0c82a4: the notice to the card's header, 816 pt at the largest size)
+        // is cut again at the top of the text or button inside it that reaches furthest while still fitting.
+        var anchors = anchors
+        var index = 0
+        while index < anchors.count {
+            let top = anchors[index].frame.minY
+            let next = index + 1 < anchors.count ? anchors[index + 1].frame.minY : end.frame.maxY
+            if next - top > room {
+                let inside = (app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex)
+                    .filter { $0.frame.height > 0 && $0.frame.minY > top + 1 && $0.frame.minY < next - 1 }
+                    .sorted { $0.frame.minY < $1.frame.minY }
+                if let cut = inside.last(where: { $0.frame.minY - top <= room }) ?? inside.first {
+                    anchors.insert(cut, at: index + 1)
+                }
+            }
+            index += 1
+        }
+        let edges = anchors.map { $0.frame.minY } + [end.frame.maxY]  // section i runs edges[i] ..< edges[i + 1]
+        var groups: [(from: Int, to: Int)] = []
+        var start = 0
+        while start < anchors.count {
+            var to = start + 1
+            while to < anchors.count, edges[to + 1] - edges[start] <= room { to += 1 }
+            groups.append((start, to))
+            start = to
+        }
+        print("EASY-SETUP [\(name)] sections at \(edges), zone \(zone.top)...\(zone.bottom), groups \(groups)")
+        for (n, group) in groups.enumerated() {
+            let screen = groups.count == 1 ? name : "\(name)-\(n + 1)"
+            let last = group.to < anchors.count ? anchors[group.to] : end
+            place(app, anchors[group.from], last, screen, upToLastsTop: group.to < anchors.count)
+            shot(app, screen)
+            try audit(app, screen)
+            print("EASY-SETUP [\(screen)] after the audit: first \(anchors[group.from].frame), tab bar \(AuditRules.tabBarFrame(app))")
+        }
     }
 
     private func reveal(_ app: XCUIApplication, _ target: XCUIElement) -> Bool {
@@ -355,6 +402,33 @@ final class EasySetupUITests: XCTestCase {
 
     // MARK: - The audits: each new screen at default and largest size, light and dark
 
+    /// At the largest text size Home's Setup card is short: the row the user is on and Show all, which opens the whole
+    /// card (the lead's D-425 follow-up: about 2100 pt for the whole card there). Later leaves her mind's row first.
+    func testHomesSetupCardIsShortAtTheLargestSize() {
+        let app = launch(["-UIPreferredContentSizeCategoryName", Self.largest])
+        waitForTitle(app, "Meet Amika on your wrist")
+        tap(app, "onboardingNext")
+        tap(app, "onboardingAgree")
+        waitForTitle(app, "Her mind")
+        tap(app, "onboardingMindLater")
+        waitForTitle(app, "Notifications")
+        tap(app, "onboardingDemo", counts: false)
+        XCTAssertTrue(app.tabBars.buttons["Amika"].waitForExistence(timeout: 10))
+        let showAll = app.buttons["setupCardShowAll"].firstMatch
+        XCTAssertTrue(reveal(app, showAll), "Show all on Home's short card")
+        XCTAssertTrue(app.staticTexts["setupLine-mind"].firstMatch.exists, "her mind's row: the one the user is on")
+        XCTAssertFalse(app.staticTexts["setupLine-watch"].firstMatch.exists, "one row on Home")
+        XCTAssertFalse(app.staticTexts["setupLine-mac"].firstMatch.exists, "one row on Home")
+        place(app, showAll, showAll, "xxxl-show-all")
+        showAll.tap()
+        XCTAssertTrue(app.buttons["setupSheetDone"].waitForExistence(timeout: 10), "Show all opens the whole card")
+        for id in ["setupLine-mind", "setupLine-watch", "setupLine-mac"] {
+            XCTAssertTrue(app.staticTexts[id].firstMatch.waitForExistence(timeout: 5), "\(id) in Show all")
+        }
+        app.buttons["setupSheetDone"].tap()
+        XCTAssertTrue(showAll.waitForExistence(timeout: 5), "back on Home")
+    }
+
     func testNewScreensPassTheAuditLight() throws { try auditNewScreens(scheme: "light", largest: false) }
     func testNewScreensPassTheAuditDark() throws { try auditNewScreens(scheme: "dark", largest: false) }
     func testNewScreensPassTheAuditLargestLight() throws { try auditNewScreens(scheme: "light", largest: true) }
@@ -406,11 +480,16 @@ final class EasySetupUITests: XCTestCase {
         // at rest (run 9a41a0d: over-scrolled under the status bar, and still moving 32 pt when the audit began).
         let hide = app.buttons["setupCardHide"].firstMatch
         XCTAssertTrue(reveal(app, hide), "the Setup card on Home, with Hide")
+        // Home's card is short at accessibility sizes (the row the user is on, Show all), so the notice to Hide is one
+        // position at every size; the groups below are for Settings > Setup, where the whole card stays.
         let notice = element(app, "mindReadyNoticeHome")
-        place(app, notice.exists ? notice : app.staticTexts["setupLine-mind"].firstMatch, hide, "\(tag)-home-setup")
-        shot(app, "\(tag)-home-setup")
-        try audit(app, "\(tag)-home-setup")
-        print("EASY-SETUP [\(tag)-home-setup] after the audit: span \(hide.frame), tab bar \(AuditRules.tabBarFrame(app))")
+        var anchors: [XCUIElement] = notice.exists ? [notice] : []
+        anchors += ["Setup", "Her mind", "Apple Watch", "Mac (optional)"]
+            .map { app.staticTexts[$0].firstMatch }.filter { $0.exists }
+        if largest {
+            XCTAssertTrue(app.buttons["setupCardShowAll"].firstMatch.exists, "the short card at the largest size")
+        }
+        try auditInGroups(app, anchors, through: hide, "\(tag)-home-setup")
 
         SettingsNav.root(in: app)
         let row = app.buttons["settingsSetup"].firstMatch
@@ -418,6 +497,10 @@ final class EasySetupUITests: XCTestCase {
         row.tap()
         XCTAssertTrue(app.staticTexts["setupLine-mind"].firstMatch.waitForExistence(timeout: 10))
         try check("settings-setup")
+        // The whole card, in groups that each fit (at the largest size about 2100 pt against a 563 pt zone, run
+        // 1035cf2), each cut at a row's title; the last ends at Add my Mac.
+        let titles = ["Her mind", "Apple Watch", "Mac (optional)"].map { app.staticTexts[$0].firstMatch }.filter { $0.exists }
+        try auditInGroups(app, titles, through: app.buttons["setupAction-mac"].firstMatch, "\(tag)-settings-setup-card")
         let addMac = app.buttons["setupAction-mac"].firstMatch
         XCTAssertTrue(reveal(app, addMac), "Add my Mac on the Setup card")
         place(app, addMac, addMac, "\(tag)-settings-add-mac")  // run 42fa11c: tapped under the bar, no sheet
