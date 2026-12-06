@@ -122,6 +122,45 @@ final class EasySetupUITests: XCTestCase {
         XCTFail("still moving after \(Int(timeout)) s: \(last)")
     }
 
+    /// One slow drag held before release (so it doesn't fling), moving the content by `shift` (> 0: down), at most 300.
+    private func drag(_ app: XCUIApplication, by shift: CGFloat) {
+        let step = max(-300, min(300, shift))
+        let x = app.windows.firstMatch.frame.maxX - 12
+        let y0 = app.windows.firstMatch.frame.midY - step / 2
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        origin.withOffset(CGVector(dx: x, dy: y0)).press(
+            forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: x, dy: y0 + step)),
+            withVelocity: .slow, thenHoldForDuration: 0.3)
+    }
+
+    /// No text or button above the group may be cut by the top of the screen: Apple's audit failed contrast on Home's
+    /// notice 'OK' at y -27 (run 47647807041, measured 20.30:1, the page still) when the screen's edge clipped it. The
+    /// element just above the group is moved wholly inside the zone when the group still fits, else wholly off screen;
+    /// every element is still audited wherever it is wholly on screen (the lead, after that run). Not an ignore.
+    private func clearTheTopEdge(_ app: XCUIApplication, above first: XCUIElement, end: () -> CGFloat, _ name: String) {
+        for _ in 0..<3 {
+            waitStill(app, [first])
+            let zone = clearZone(app)
+            let edge = app.windows.firstMatch.frame.minY
+            let cut = (app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex)
+                .map { $0.frame }
+                .filter { $0.height > 0 && $0.maxY <= first.frame.minY + 0.5 && $0.minY < edge && $0.maxY > edge }
+            guard let lowest = cut.max(by: { $0.maxY < $1.maxY }) else { return }
+            let down = zone.top - lowest.minY  // the cut element wholly inside the zone, the group moving down with it
+            let up = lowest.maxY - edge + 1    // or wholly off screen, the group moving up
+            if end() + down <= zone.bottom {
+                print("EASY-SETUP [\(name)] element at \(lowest) cut by the top edge: moved down \(down) into the zone")
+                drag(app, by: down)
+            } else if first.frame.minY - up >= zone.top {
+                print("EASY-SETUP [\(name)] element at \(lowest) cut by the top edge: moved up \(up) off screen")
+                drag(app, by: -up)
+            } else {
+                print("EASY-SETUP [\(name)] element at \(lowest) cut by the top edge, and neither move keeps the group in the zone")
+                return
+            }
+        }
+    }
+
     /// Scrolls by the exact difference (a slow drag held before release, so it doesn't fling) until `first`'s top and
     /// `last`'s bottom lie in the clear zone, centring the span; then waits for rest and asserts it, printing the numbers.
     private func place(_ app: XCUIApplication, _ first: XCUIElement, _ last: XCUIElement, _ name: String,
@@ -133,14 +172,9 @@ final class EasySetupUITests: XCTestCase {
             let top = first.frame.minY, bottom = end()
             if top >= zone.top, bottom <= zone.bottom { break }
             let shift = (zone.top + zone.bottom) / 2 - (top + bottom) / 2  // > 0 moves the content down
-            let step = max(-300, min(300, shift))
-            let x = app.windows.firstMatch.frame.maxX - 12
-            let y0 = app.windows.firstMatch.frame.midY - step / 2
-            let origin = app.coordinate(withNormalizedOffset: .zero)
-            origin.withOffset(CGVector(dx: x, dy: y0)).press(
-                forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: x, dy: y0 + step)),
-                withVelocity: .slow, thenHoldForDuration: 0.3)
+            drag(app, by: shift)
         }
+        clearTheTopEdge(app, above: first, end: end, name)
         waitStill(app, [first, last])
         let zone = clearZone(app)
         print("EASY-SETUP [\(name)] span \(first.frame.minY)...\(end()) in zone \(zone.top)...\(zone.bottom), tab bar \(AuditRules.tabBarFrame(app))")
