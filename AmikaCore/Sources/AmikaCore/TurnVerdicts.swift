@@ -17,9 +17,23 @@ public final class TurnVerdicts {
     /// The turn whose first screen started last (it may still run).
     private var newest: String?
 
-    nonisolated public init(keep: Int = 8, screen: @escaping Screen) {
+    /// Per turn: how long its first screen took, in ms, newest last (phone-pocket's record, PocketTalkRecord).
+    private var timed: [(id: String, ms: Double)] = []
+    private let clock: @Sendable () -> TimeInterval
+
+    nonisolated public init(keep: Int = 8, clock: @escaping @Sendable () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
+                            screen: @escaping Screen) {
         self.screen = screen
         self.keep = max(1, keep)
+        self.clock = clock
+    }
+
+    /// How long turn `id`'s first screen took (ms), and whether that was past `replyWait` (a reply made on the iPhone
+    /// went on with the phrase backstop's verdict). nil until that screen has ended. How often it is late on a phone
+    /// is not measured: phone-pocket's day reports it (pocket.screen.*).
+    public func timing(_ id: String) -> (ms: Double, late: Bool)? {
+        guard let ms = timed.last(where: { $0.id == id })?.ms else { return nil }
+        return (ms, ms > Self.replyWait * 1000)
     }
 
     /// The verdict for turn `id` on `text`: screened the first time these words come for the turn (off the main
@@ -33,8 +47,11 @@ public final class TurnVerdicts {
         // a turn whose first screen still runs counts as screened (`newest` is set when that screen starts), so
         // words that come meanwhile are a re-read too.
         let rereading = newest == id
-        if !made.contains(where: { $0.id == id }) && !rereading { newest = id }  // its first screen starts
+        let first = !made.contains(where: { $0.id == id }) && !rereading
+        if first { newest = id }  // its first screen starts
+        let started = clock()
         let care = await Self.offMain(text, rereading: rereading, screen)
+        if first { timed = Array((timed.filter { $0.id != id } + [(id, (clock() - started) * 1000)]).suffix(keep)) }
         if let i = made.firstIndex(where: { $0.id == id }) {
             if made[i].words[text] == nil { made[i].words[text] = .some(care) }  // a second caller with these words may have won
             return strongest(id, made[i].words[text] ?? care)
@@ -74,7 +91,7 @@ public final class TurnVerdicts {
     }
 
     /// Delete All: no verdict of an earlier turn is kept.
-    public func forget() { made = []; newest = nil }
+    public func forget() { made = []; newest = nil; timed = [] }
 
     /// Runs `screen` on the global executor, never on the main thread, whoever calls.
     nonisolated public static func offMain(_ text: String, rereading: Bool = false, _ screen: @escaping Screen) async -> CareNotice? {

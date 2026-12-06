@@ -63,3 +63,32 @@ import Foundation
         #expect(MacNeed.of(words) == need)
     }
 }
+
+@Suite("The screen's time per turn, for phone-pocket's record (the lead, round 6)")
+struct TurnVerdictsTimingTests {
+    final class Clock: @unchecked Sendable {
+        private let lock = NSLock()
+        private var now: TimeInterval = 100
+        func read() -> TimeInterval { lock.lock(); defer { lock.unlock() }; return now }
+        func advance(_ s: TimeInterval) { lock.lock(); now += s; lock.unlock() }
+    }
+
+    @Test("A screen past replyWait is late; one within it is not; a re-read keeps the first screen's time")
+    func timedAndLate() async {
+        let clock = Clock()
+        let verdicts = await TurnVerdicts(clock: { clock.read() }) { text in
+            clock.advance(text.contains("slow") ? 3 : 0.25); return nil
+        }
+        #expect(await verdicts.timing("t1") == nil)
+        _ = await verdicts.verdict("t1", "made-up quick words")
+        let quick = await verdicts.timing("t1")
+        #expect(quick?.ms == 250 && quick?.late == false)
+        _ = await verdicts.verdict("t1", "made-up slow words, a second transcription")
+        #expect(await verdicts.timing("t1")?.ms == 250)
+        _ = await verdicts.verdict("t2", "made-up slow words")
+        let slow = await verdicts.timing("t2")
+        #expect(slow?.ms == 3000 && slow?.late == true)
+        await verdicts.forget()
+        #expect(await verdicts.timing("t2") == nil)
+    }
+}
