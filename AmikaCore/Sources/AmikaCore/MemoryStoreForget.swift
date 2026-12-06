@@ -254,6 +254,14 @@ extension MemoryStore {
         if !keepsFlaggedWords { try dropFlaggedWords() }
     }
 
+    /// Whether a turn the crisis screen flagged was kept in the last day (the lead, from crisis-reach: a turn flagged
+    /// only by the screen holds no phrase `lowLately` knows, and she must not raise a cheerful thread the morning
+    /// after). With no flagged turn the answer is false, and lowLately is what it was.
+    func flaggedLately(_ now: Double) throws -> Bool {
+        !(try read("SELECT 1 FROM flagged_turns f JOIN turns t ON t.turn_id = f.turn_id WHERE t.at >= ? LIMIT 1",
+                   [.real(now - 86400)])).isEmpty
+    }
+
     /// The flagged turns' ids.
     public func flaggedTurns() throws -> Set<String> {
         lock.lock(); defer { lock.unlock() }
@@ -642,6 +650,18 @@ extension MemoryStore {
             try take("facts", "key = ?", [.text(key)])
             try take("fact_history", "key = ?", [.text(key)])
             try take("threads", "key = ?", [.text(key)])
+            // A fact filed again from a line that says it (the same fact in other words, under another key): every
+            // source it has is a turn going now, and its words say the fact. It goes with its thread and history.
+            let going = Set(ids)
+            if !needles.isEmpty {
+                for row in try read("SELECT key, text FROM facts WHERE key != ?", [.text(key)]) {
+                    guard let other = row[0].text, needles.matches(row[1].text ?? "") else { continue }
+                    let its = try read("SELECT turn_id FROM fact_source WHERE key = ?", [.text(other)]).compactMap { $0[0].text }
+                    guard !its.isEmpty, Set(its).isSubset(of: going) else { continue }
+                    for table in ["facts", "fact_history", "threads", "fact_source"] { try take(table, "key = ?", [.text(other)]) }
+                    try take("takeback", "key = ? AND tbl IN ('facts', 'threads')", [.text(other)])
+                }
+            }
             // Another fact, thread or history row that copies the same turn's words goes too (with its sources).
             if !copies.isEmpty {
                 for (table, column) in [("facts", "text"), ("fact_history", "text"), ("threads", "text")] {

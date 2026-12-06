@@ -70,9 +70,11 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   its `forget_thread` still keeps those turns, so a Mac brain still quotes them back, and the parity replay runs
   with `forgetsTranscript` off. The Python twin is parity-guard's (never edited from memory-see).
   Also known: Undo of a Forget puts back the fact, its turns, its take-back record and owed mark, and Chat's lines,
-  but not a learn call that was still waiting on them; Fix keeps the fact's key, which was made from the old words,
-  so saying the fixed sentence again files a second fact (the blind review's finding 4, open); `forgotten_turns`
-  and orphan `fact_source` rows (ids only, no words) are never pruned.
+  but not a learn call that was still waiting on them; `forgotten_turns` and orphan `fact_source` rows (ids only,
+  no words) are never pruned. (Fix re-keys since f2fc59a: the blind review's finding 4 is closed.)
+  `lowLately` (no follow-up thread after a hard day) also holds when the crisis screen flagged a turn in the last
+  day (`flaggedLately`, FlaggedLatelyTests; with no flagged turn it is as before, so the memory vectors do not
+  change). memory.py's `_low_lately` reads only the words: parity-guard's, open until it lands.
 
 - **Where the person's words rest, and what Forget reaches (memory-see, the lead's inventory, 2026-12-06).** Forget
   is one path for the screen and for "Forget that" in talk: `MemoryStore.onForgot` hands each committed Forget to
@@ -80,13 +82,14 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   turns always; another turn when it says the fact, that is at least two of one of the fact's texts' content words,
   one of them distinctive ("Ottoline" and "cousin"), or that one word when the text has one content word in all
   (`ForgetNeedles`); a turn that only names the same person or thing stays. Another fact goes only when it copies a
-  sentence of the fact's own turns (review finding 2); a fact that only names it stays. The confirm
+  sentence of the fact's own turns (review finding 2), or when it was filed again from a line that says it (every
+  source it has is a turn going now and its words say the fact); a fact that only names it stays. The confirm
   (`MemoryStore.forgetPlan`, worked out by the Forget itself in a rolled-back savepoint) lists every line and fact
   that goes before the tap, each row opening to them, and says what stays ("2 other things she remembers mention
   Ottoline. They stay."). The She learned card's one-tap Forget asks with the same sheet when it would take more
   than the fact and its own turns. Freeze bars (`ForgetBarsTests`, 30 made-up cases): turns that say the fact
   removed 30 of 30, turns that only name it 0 of 30, other facts without a shared source 0, removals not shown first
-  0, byte hits 0. A copy of a line elsewhere goes when its turn id is a removed turn's, or it says a removed turn's
+  0, byte hits 0, copies filed again from a line that says it left 0 (15 of 30 seen). A copy of a line elsewhere goes when its turn id is a removed turn's, or it says a removed turn's
   distinctive words within an hour (ordinary words within 10 s: not measured on a device), or it says the fact as
   above. Fix re-keys a fact a rule keyed from its words to the key the new words give (F4), so the fixed sentence said
   again is one fact (`MemoryForgetReviewTests.fixedFactSaidAgain`). Reached, with the test that shows it:
@@ -137,7 +140,10 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
     (`MemoryScreenText.exportNote`). Importing an older file does not bring back what was forgotten here since: the
     forgotten turns, and the facts that came only from them, are taken out again in the import's transaction
     (`importForget`, MemoryForgetKeepTests). A fact the file holds with no recorded source (kept before sources were)
-    is not known to come from a forgotten turn and comes back. memory-see's tables (`MemoryStore.forgetTables`: ids
+    is not known to come from a forgotten turn and comes back; so does one with at least one source turn not
+    forgotten here (it was said again in a turn that was kept). The import screen's words, once phone-memory's line
+    is on the lead: "A file brings back what she knew when it was exported. Anything you've asked her to forget on
+    this iPhone stays forgotten, except things she learned before an update let her forget for real." memory-see's tables (`MemoryStore.forgetTables`: ids
     and keys only) travel in the file; the sweep of SQLite files beside her memory takes none of hers (they are inside
     memory.sqlite3; the learn queue is JSON).
   - The Mac's copy, when one is paired: parity-guard's Python twin (above), open until it lands.

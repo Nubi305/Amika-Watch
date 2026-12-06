@@ -162,7 +162,8 @@ struct MemoryStoreForgetTests {
         let entries = try store.entries()
         let fact = try #require(entries.first { $0.text.contains(Self.needle) })
         let gone = try #require(try store.forget(key: fact.key))
-        #expect(try store.entries().count == entries.count - 1)
+        // the person fact from the same turn ("Ottoline is his cousin.") says Ottoline and cousin: it goes too
+        #expect(try store.entries().count == entries.count - 2)
         try store.restore(gone)
         #expect(try store.entries() == entries)
         #expect(try Self.allRows(store).filter { !$0.hasPrefix("takeback") }.sorted() == before)

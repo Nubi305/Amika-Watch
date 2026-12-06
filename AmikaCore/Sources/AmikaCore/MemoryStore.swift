@@ -1168,9 +1168,10 @@ public final class MemoryStore: @unchecked Sendable {
         }?.element
     }
 
-    /// Did he say words of crisis in the last day? Then no thread is raised.
+    /// Did he say words of crisis in the last day, or did the crisis screen flag a turn of it (`flaggedLately`,
+    /// MemoryStoreForget.swift)? Then no thread is raised.
     private func lowLately(_ now: Double) throws -> Bool {
-        try read("SELECT user_text FROM turns WHERE kind = 'talk' AND at >= ? ORDER BY id DESC LIMIT 200", [.real(now - 86400)])
+        try flaggedLately(now) || read("SELECT user_text FROM turns WHERE kind = 'talk' AND at >= ? ORDER BY id DESC LIMIT 200", [.real(now - 86400)])
             .contains { MemoryRules.distress.test($0[0].text ?? "") }
     }
 

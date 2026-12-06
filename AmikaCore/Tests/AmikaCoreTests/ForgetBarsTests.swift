@@ -28,7 +28,7 @@ struct ForgetBarsTests {
             let (n, t) = (names[i], things[i])
             let p = places[i % places.count]
             return ("My cousin \(n) is learning the \(t) at \(p).",
-                    "Did I tell you that \(n), my cousin, practises the \(t) every evening?",
+                    i % 2 == 0 ? "Did I tell you that \(n), my cousin, practises the \(t) every evening?" : "My cousin \(n) practises the \(t) every evening now.",
                     i % 3 == 0 ? "\(n) called me last night." : i % 3 == 1 ? "I bumped into \(n) at the bakery." : "\(n) sends her love.",
                     "\(n) moved to Lindenfold in the spring.",
                     "learning the \(t)")
@@ -37,7 +37,7 @@ struct ForgetBarsTests {
 
     @Test("The bars: say ≥ 27/30 go, name-only ≤ 2/30 go, 0 facts without a shared source, 0 unshown, 0 bytes")
     func bars() throws {
-        var saysGone = 0, namesGone = 0, otherFactsGone = 0, unshown = 0, byteHits = 0
+        var saysGone = 0, namesGone = 0, otherFactsGone = 0, unshown = 0, byteHits = 0, copiesLeft = 0, refiledSeen = 0
         var notes: [String] = []
         for (i, c) in Self.cases.enumerated() {
             let clock = T.Clock(Self.noon - 9000)
@@ -45,15 +45,19 @@ struct ForgetBarsTests {
             try T.filler(store, count: 3, from: Self.noon - 9000)
             try T.say(store, "s\(i)", c.said, at: Self.noon - 5000)
             try T.say(store, "o\(i)", c.other, at: Self.noon - 4000)
-            try store.addTurn(turnId: "y\(i)", userText: c.says, replyText: "That sounds lovely.", replyRaw: "That sounds lovely.",
-                              at: Self.noon - 3000)
-            try store.addTurn(turnId: "n\(i)", userText: c.names, replyText: "How nice.", replyRaw: "How nice.", at: Self.noon - 2000)
+            // every line goes through learnFrom, as the app files it (fable-review-core's stores do the same): the
+            // line that says the fact again may file it again, and Forget takes both
+            try T.say(store, "y\(i)", c.says, at: Self.noon - 3000, reply: "That sounds lovely.")
+            try T.say(store, "n\(i)", c.names, at: Self.noon - 2000, reply: "How nice.")
             clock.set(Self.noon)
             let thing = c.bytes.split(separator: " ").last.map(String.init) ?? ""
             guard let fact = try store.facts().first(where: { $0.text.lowercased().contains(thing) }) else {
                 notes.append("\(i): no fact for \(c.said)"); continue
             }
             let othersBefore = try store.facts().filter { $0.key != fact.key }
+            if try othersBefore.contains(where: { try store.sourceTurns(ofKey: $0.key) == ["y\(i)"] && $0.text.contains(thing) }) {
+                refiledSeen += 1
+            }
             let turnsBefore = Set(try store.read("SELECT turn_id FROM turns").compactMap { $0[0].text })
             let plan = try #require(try store.forgetPlan(key: fact.key))
             let gone = try #require(try store.forget(key: fact.key))
@@ -66,12 +70,19 @@ struct ForgetBarsTests {
             let after = Set(try store.facts().map(\.key))
             let goneFacts = othersBefore.filter { !after.contains($0.key) }
             unshown += goneFacts.filter { !plan.facts.contains($0.text) }.count
-            // another fact that went shares a source turn with the forgotten one
+            // another fact that went shares a source turn with the forgotten one, or came only from lines that say it
             let sources = Set(gone.rows["fact_source"]?.filter { $0[0].text == fact.key }.compactMap { $0[1].text } ?? [])
             for f in goneFacts {
                 let its = Set(gone.rows["fact_source"]?.filter { $0[0].text == f.key }.compactMap { $0[1].text } ?? [])
-                if its.isDisjoint(with: sources) { otherFactsGone += 1; notes.append("\(i): \(f.text) went") }
+                if its.isDisjoint(with: sources) && !(its.isSubset(of: gone.turnIds) && !its.isEmpty) {
+                    otherFactsGone += 1; notes.append("\(i): \(f.text) went")
+                }
             }
+            // a copy of the fact filed from the line that says it again went too
+            let refiled = try store.facts().filter { f in
+                (try? store.sourceTurns(ofKey: f.key))?.allSatisfy { $0 == "y\(i)" } == true && f.text.contains(thing)
+            }
+            if !refiled.isEmpty { copiesLeft += 1; notes.append("\(i): refiled copy stayed: \(refiled.map(\.text))") }
             // the fact that only names the same thing stays, and the confirm said so
             if !(try store.facts().contains { $0.text.contains("Lindenfold") }) { notes.append("\(i): other fact went") }
             else if plan.staying.isEmpty { notes.append("\(i): staying not shown") }
@@ -82,7 +93,8 @@ struct ForgetBarsTests {
         #expect(otherFactsGone == 0, "\(notes)")
         #expect(unshown == 0)
         #expect(byteHits == 0)
-        print("forget bars: says \(saysGone)/30 removed, names-only \(namesGone)/30 removed, other facts without a shared "
+        #expect(copiesLeft == 0, "\(notes)")
+        print("forget bars: refiled copies \(refiledSeen)/30 seen, \(copiesLeft) left; says \(saysGone)/30 removed, names-only \(namesGone)/30 removed, other facts without a shared "
               + "source \(otherFactsGone), unshown \(unshown), byte hits \(byteHits)")
     }
 
@@ -104,11 +116,13 @@ struct ForgetBarsTests {
         #expect(plan.staying.contains { $0.contains("Lindenfold") })
         #expect(plan.name == "Ottoline")
         #expect(plan.mentions("Remind me to call Ottoline") && !plan.mentions("Remind me to call the plumber"))
-        // the person fact from the same sentence ("Ottoline is his cousin.") does not copy it: it stays, and is said
-        #expect(plan.staying.count == 2, "\(plan.staying)")
+        // the person fact from the same sentence ("Ottoline is his cousin.") says Ottoline and cousin and came only from
+        // that turn: it goes, shown first; the fact said in another turn that only names her stays, said
+        #expect(plan.facts.contains { $0.contains("cousin") }, "\(plan.facts)")
+        #expect(plan.staying.count == 1, "\(plan.staying)")
         #expect(MemoryScreenText.staying(plan.staying.count, name: plan.name)
-                == "2 other things she remembers mention Ottoline. They stay.")
-        #expect(MemoryScreenText.staying(1, name: "Ottoline") == "1 other thing she remembers mentions Ottoline. It stays.")
+                == "1 other thing she remembers mentions Ottoline. It stays.")
+        #expect(MemoryScreenText.staying(2, name: "Ottoline") == "2 other things she remembers mention Ottoline. They stay.")
         #expect(MemoryScreenText.booked(reminders: 1, alarms: 0, timers: 0) == "1 reminder mentions it. It stays.")
         #expect(MemoryScreenText.booked(reminders: 2, alarms: 1, timers: 0) == "2 reminders and 1 alarm mention it. They stay.")
         #expect(MemoryScreenText.booked(reminders: 0, alarms: 0, timers: 0) == nil)
