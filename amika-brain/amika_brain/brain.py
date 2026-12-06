@@ -453,6 +453,7 @@ class AmikaBrain(Brain):
         self._to_learn.clear()
         self.reset()
         self._window_first = None
+        self._recall_last = None
         self.seen.clear()
         if self.persona is not None:
             self.persona.user_name = self.persona.city = ""
