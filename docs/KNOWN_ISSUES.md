@@ -217,7 +217,11 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   never lifts (crisis-reach's call: her lines are optional, the screen is not). During the hold her one word is a
   fixed check-in ("Thinking of you. I'm here whenever you want to talk."), once a flagged episode, at the morning slot
   at least 8 hours after the flag; it is not sent once the person has talked to her since. A flag the screen gives
-  late is timed by its own turn (crisis-reach), so any later turn of the person's means they talked since: no check-in. Delete All clears the hold. A follow-up the gate drops is tried again on another day and given up after
+  late is timed by its own turn (crisis-reach), so any later turn of the person's means they talked since: no check-in.
+  The hold reads each turn from the turn door's one hook (PhoneModel `onScreened`, every source): flagged sets it, a
+  clear lifts it only while the crisis screen's own status is on (until the reviewer's round 32 is on the lead),
+  unknown lifts nothing, and a late tell after unknown is timed by its turn. Other flags (the Bridge's card, the
+  phrase backstop) still set it and are not counted twice in the device day. Delete All clears the hold. A follow-up the gate drops is tried again on another day and given up after
   two dropped days. With a Bridge that answered within a day the Mac's scheduler counts and the iPhone books nothing;
   the one day that can hold more than 2: the phone's lines that rang before the Mac answered again, plus the Mac's
   own (at most 3 moments a day). True-word's deed care is not called on these lines yet (it is on its own branch and

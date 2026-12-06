@@ -323,8 +323,19 @@ struct SpeaksFirstEveryPathTests {
         let model = try read("AmikaPhone/Models/PhoneModel.swift")
         // The one screen of his words on the iPhone reports every reading, by the card's test and the screen's state.
         let screen = try #require(model.range(of: "let verdicts = TurnVerdicts {").map { String(model[$0.lowerBound...].prefix(600)) })
-        #expect(screen.contains("let began = Date()") && screen.contains("SpeaksFirstPhone.turnRead(SpeaksFirstReading.of(care, fullScreen: full), at: began)"))
-        #expect(screen.contains("status == .on"))
+        // The screen closure is a backup now: a flag only (uncounted), timed by its turn; it never lifts the hold.
+        let closure = String(screen[..<(screen.range(of: "\n    }\n")?.lowerBound ?? screen.endIndex)])
+        #expect(closure.contains("let began = Date()") && closure.contains("SpeaksFirstPhone.turnRead(.flagged, at: began)"))
+        #expect(!closure.contains(".clear") && !closure.contains("fullScreen"))
+        // The hold reads every turn from the turn door's one hook, wired at launch; a clear counts only with the
+        // screen's own status on (until round 32), and each tell is timed by its turn.
+        let app = try read("AmikaPhone/AmikaPhoneApp.swift")
+        #expect(app.contains("model.onScreened = { id, _, screened in SpeaksFirstPhone.screened(id, screened) }"))
+        let hold = body(try read("AmikaPhone/Interaction/HeartRelay.swift"), "screened")
+        #expect(hold.contains("PhoneCrisisScreen.shared.status == .on") && hold.contains("SpeaksFirstReading.door(screened, screenOn: screenOn)"))
+        #expect(hold.contains("doorClock.time(turnId, now: now)") && hold.contains("book.turnEnded("))
+        #expect(!hold.contains("counted: false"))  // the door's tell is the one that counts
+        #expect(body(try read("AmikaPhone/Interaction/HeartRelay.swift"), "turnRead").contains("counted: false"))
         #expect(!model.contains("turnEnded(flagged:"))  // no string compare of a kind: the card's own test
         // No second TurnVerdicts anywhere in the app: every verdict is this one's.
         let phoneFiles = try FileManager.default.subpathsOfDirectory(atPath: DeleteAllTests.repo.appendingPathComponent("AmikaPhone").path)
@@ -344,17 +355,25 @@ struct SpeaksFirstEveryPathTests {
         #expect(body(model, "sendTyped").contains("send(text)") && body(model, "send").contains("phoneTurns(text: text"))
         #expect(body(model, "phoneTalkTapped").contains("phoneTurns("))
         let relayFile = try read("AmikaPhone/Interaction/HeartRelay.swift")
-        #expect(body(relayFile, "reply").contains("model.send(text)"))
+        #expect(body(relayFile, "reply").contains("await model.turn(text: text, pcm: nil, source: .reply)"))
         let reporting = Set(["answerOnIPhone", "liteText", "liteAudio", "streamToWatch", "onPhone", "relay", "finishStreamedTurn",
                              "errorLine", "turnVerdict", "relayLite"])
-        for entry in ["phoneTurn", "answerText", "answerAudio", "liteAudio", "streamToWatch"] {
+        // The turn door (0dd4a522): each entry opens its turn's tells and ends with screenEnds, which tells the turn
+        // nothing told yet (onScreened); its steps keep the backup flags.
+        for entry in ["phoneTurn", "answerText", "answerAudio"] {
+            #expect(body(model, entry).contains("reports.begin(id") && body(model, entry).contains("await screenEnds(id)"), "\(entry)")
+        }
+        #expect(body(model, "deliver").contains("onScreened?(id, told.source, told.result)"))
+        for entry in ["phoneTurnSteps", "answerTextSteps", "answerAudioSteps", "liteAudio", "streamToWatch"] {
             let calls = body(model, entry).matches(of: /(answerOnIPhone|liteText|liteAudio|streamToWatch|onPhone|relay|finishStreamedTurn|errorLine|turnVerdict|relayLite)\(/)
             #expect(!calls.isEmpty && calls.allSatisfy { reporting.contains(String($0.1)) }, "\(entry)")
         }
         #expect(body(model, "streamToWatch").contains("finishStreamedTurn("))
         // A verdict made here, even the phrase backstop's in place of a screen that ran past the wait, reports a flag.
-        let asked = model.matches(of: /verdicts\.verdict\(/).count
-        #expect(asked > 0 && asked == model.matches(of: /held\(await verdicts\.verdict\(/).count, "every verdict goes through held(")
+        // (The door's own screenFirst reads verdicts too: it tells onScreened, so it is left out here.)
+        let outside = model.replacingOccurrences(of: body(model, "screenFirst"), with: "")
+        let asked = outside.matches(of: /verdicts\.verdict\(/).count
+        #expect(asked > 0 && asked == outside.matches(of: /held\(await verdicts\.verdict\(/).count, "every verdict goes through held(")
         #expect(body(model, "held").contains("SpeaksFirstPhone.turnRead(.flagged)"))
         #expect(body(model, "relayLite").contains("onPhone("))
         // Her mind's turn: each turn of his first files her rung lines and stops a line she is writing.

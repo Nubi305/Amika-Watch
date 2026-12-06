@@ -218,4 +218,50 @@ struct SpeaksFirstDoorTests {
         ledger.turnEnded(SpeaksFirstReading.door(flagged: nil, clear: true, screenOn: false), at: at(2026, 12, 7, 16, 0))
         #expect(ledger.careHold)
     }
+    @Test func theDoorsTellsMapToTheHold() {
+        let card = CareNotice(categories: [.selfHarm], sources: ["model"])
+        #expect(SpeaksFirstReading.door(.flagged(card), screenOn: false) == .flagged)
+        #expect(SpeaksFirstReading.door(.clear, screenOn: true) == .clear)
+        #expect(SpeaksFirstReading.door(.clear, screenOn: false) == .unread)  // until round 32: phrases-only clear
+        #expect(SpeaksFirstReading.door(.unknown, screenOn: true) == .unread)
+    }
+
+    @Test func aLateTellIsTimedByTheTurnsFirstTell() {
+        var clock = SpeaksFirstDoorClock()
+        let first = at(2026, 12, 7, 15, 20)
+        #expect(clock.time("turn-a", now: first) == first)
+        // Its late tell (after unknown) comes 30 s later: timed by the first, and the turn is done.
+        #expect(clock.time("turn-a", now: first.addingTimeInterval(30)) == first)
+        #expect(clock.count == 0)
+        // The clock keeps a few turns only.
+        let other = at(2026, 12, 7, 16, 0)
+        for i in 0..<200 { _ = clock.time("t\(i)", now: other) }
+        #expect(clock.count == SpeaksFirstDoorClock.keep)
+    }
+
+    @Test func aLateFlagAfterUnknownSetsTheHoldAtItsTurn() {
+        var clock = SpeaksFirstDoorClock()
+        var ledger = SpeaksFirstLedger()
+        let card = CareNotice(categories: [.selfHarm], sources: ["model"])
+        let turn = at(2026, 12, 7, 23, 0)
+        ledger.turnEnded(SpeaksFirstReading.door(.unknown, screenOn: true), at: clock.time("t1", now: turn))
+        #expect(!ledger.careHold)
+        // A later turn read clear in full, then t1's late flag: it is t1's, so the hold is on from t1 and the clear
+        // after it lifts it (timed by turn).
+        ledger.turnEnded(.clear, at: turn.addingTimeInterval(20))
+        ledger.turnEnded(SpeaksFirstReading.door(.flagged(card), screenOn: true),
+                         at: clock.time("t1", now: turn.addingTimeInterval(40)))
+        #expect(ledger.lastFlaggedAt == turn)
+        #expect(!ledger.careHold)
+    }
+
+    @Test func backupFlagsAreNotCountedTwice() {
+        var ledger = SpeaksFirstLedger()
+        let t = at(2026, 12, 7, 15, 20)
+        ledger.turnEnded(.flagged, at: t)
+        ledger.turnEnded(.flagged, at: t, counted: false)
+        #expect(ledger.counts.flagged == 1)
+        #expect(ledger.counts.holdsStarted == 1)
+        #expect(ledger.careHold)
+    }
 }

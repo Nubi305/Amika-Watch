@@ -166,8 +166,21 @@ enum SpeaksFirstPhone {
 
     /// A reading of the person's words (PhoneModel's screen, or the Bridge's flag): a flag cancels every pending line
     /// of hers at once; a clear reading by the full screen lifts the hold; anything else leaves it.
+    /// A backup flag (the Bridge's card, the phrase backstop, a verdict read outside the door): it sets the hold, and
+    /// is not counted (the door's tell counts the turn).
     static func turnRead(_ reading: SpeaksFirstReading, at date: Date = Date()) {
-        book.turnEnded(reading, at: date)
+        book.turnEnded(reading, at: date, counted: false)
+    }
+
+    private static var doorClock = SpeaksFirstDoorClock()
+
+    /// The turn door's tell (PhoneModel `onScreened`): every person's turn, all six sources, read once (and again
+    /// after unknown). Timed by the turn's first tell (SpeaksFirstDoorClock). Until the reviewer's round 32 is on the lead, a clear lifts
+    /// the hold only while the crisis screen's own status is on (SpeaksFirstReading.door).
+    static func screened(_ turnId: String, _ screened: TurnDoor.Screened, now: Date = Date()) {
+        let at = doorClock.time(turnId, now: now)
+        let screenOn = PhoneCrisisScreen.shared.status == .on
+        book.turnEnded(SpeaksFirstReading.door(screened, screenOn: screenOn), at: at)
     }
 
     /// The Mac answered: its scheduler counts again, and the phone's pending lines go (never two counters).
@@ -197,7 +210,7 @@ enum SpeaksFirstPhone {
 
     /// Her lines that rang, in Chat at their ring time (before his words that came after).
     private static func addToChat(_ filed: [SpeaksFirstBooking]) {
-        model?.addHerRungLines(filed.map { (text: $0.text, at: $0.fireDate) })
+        model?.addHerRungLines(filed.map { (id: $0.identifier, text: $0.text, at: $0.fireDate) })
     }
 
     /// Her lines that have rung go into her history, her memory and Chat now (the app came to the front, one of them
@@ -211,10 +224,11 @@ enum SpeaksFirstPhone {
         #endif
     }
 
-    /// The Reply on her notification: her line first (it rang), then his words as a turn; his draft stays.
+    /// The Reply on her notification: her line first (it rang), then the person's words as a turn through the turn
+    /// door (`.reply`: the same steps as Send, and its screen tells her care hold); their draft stays.
     static func reply(_ text: String, model: PhoneModel) async {
         await fileRung(model: model)
-        model.send(text)
+        _ = await model.turn(text: text, pcm: nil, source: .reply)
     }
 
     /// While the app is in front and she is not talking: what the plan allows, written by her mind and booked.

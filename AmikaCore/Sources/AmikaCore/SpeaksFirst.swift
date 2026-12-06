@@ -73,6 +73,34 @@ public enum SpeaksFirstReading: String, Codable, Sendable, Equatable {
         if flagged?.showsCard == true { return .flagged }
         return clear && screenOn ? .clear : .unread
     }
+
+    /// A tell of the turn door (PhoneModel `onScreened`, TurnDoor.Screened) as the hold reads it, with the same guard.
+    public static func door(_ screened: TurnDoor.Screened, screenOn: Bool) -> SpeaksFirstReading {
+        switch screened {
+        case .flagged(let care): door(flagged: care, clear: false, screenOn: screenOn)
+        case .clear: door(flagged: nil, clear: true, screenOn: screenOn)
+        case .unknown: .unread
+        }
+    }
+}
+
+/// The time each door tell is read at: its turn's, not when it came (crisis-reach (b)). The door tells a turn at most
+/// twice, the second only after unknown (TurnDoor.Reports): a turn's first tell is timed now and kept; a second tell of
+/// the same turn takes that time and ends it. The newest few only.
+public struct SpeaksFirstDoorClock: Sendable {
+    public static let keep = 64
+    private var times: [(id: String, at: Date)] = []
+
+    public init() {}
+
+    public var count: Int { times.count }
+
+    public mutating func time(_ id: String, now: Date) -> Date {
+        if let i = times.firstIndex(where: { $0.id == id }) { return times.remove(at: i).at }
+        times.append((id, now))
+        if times.count > Self.keep { times.removeFirst(times.count - Self.keep) }
+        return now
+    }
 }
 
 /// What the plan counts with, kept by the app (UserDefaults, through SpeaksFirstBook) between launches. Delete All
@@ -116,9 +144,11 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
     }
 
     /// A turn of the person's ended, as the screen read it.
-    public mutating func turnEnded(_ reading: SpeaksFirstReading, at date: Date) {
+    /// `counted`: false for a backup reading of a turn the door also tells (a flag read again on another path), so
+    /// the device day counts each turn once.
+    public mutating func turnEnded(_ reading: SpeaksFirstReading, at date: Date, counted: Bool = true) {
         if reading == .flagged && !careHold { episodeStart = date; count("holds") }
-        count(reading.rawValue)
+        if counted { count(reading.rawValue) }
         lastTurnAt = max(lastTurnAt ?? date, date)
         switch reading {
         case .flagged: lastFlaggedAt = max(lastFlaggedAt ?? date, date)
@@ -707,8 +737,8 @@ public final class SpeaksFirstBook: @unchecked Sendable {
     }
 
     /// A turn of the person's ended. A flag cancels every pending line of hers at once.
-    public func turnEnded(_ reading: SpeaksFirstReading, at date: Date) {
-        update { $0.turnEnded(reading, at: date) }
+    public func turnEnded(_ reading: SpeaksFirstReading, at date: Date, counted: Bool = true) {
+        update { $0.turnEnded(reading, at: date, counted: counted) }
         if reading == .flagged {
             cancelPending(now: date)
         } else {

@@ -17,6 +17,8 @@ struct AmikaPhoneApp: App {
         AmikaNotifications.shared.attach(model)
         AlertsFetcher.shared.attach(model)
         HourlyClipRenderer.shared.attach(model)  // hourly: her line as a clip for the Watch (docs/HOURLY.md)
+        // speaks-first: every person's turn tells her care hold its crisis screen (the turn door's one hook).
+        model.onScreened = { id, _, screened in SpeaksFirstPhone.screened(id, screened) }
         PhoneMemoryKeeper.attach(model)  // Keep her memory: Delete All's state, and what an import clears
         PhoneOnboarding.shared.attach(model)  // first run (spec 16.2): shown until finished, resumes where it stopped
         DayContextRelay.shared.attach(model)  // calendar, weather, home (docs/CONTEXT.md)

@@ -45,10 +45,11 @@ final class PhoneModel {
 
     /// speaks-first: her lines that have rung go into Chat at their ring time, in order, once each (no turnId: the turn
     /// door never hands one back as a reply).
-    func addHerRungLines(_ lines: [(text: String, at: Date)]) {
+    /// `id`: her booking's identifier as the line's turn (no person's turn: the door never takes it for one).
+    func addHerRungLines(_ lines: [(id: String, text: String, at: Date)]) {
         for line in lines where !chat.contains(where: { $0.fromAmika && $0.text == line.text && $0.at == line.at }) {
             let i = chat.firstIndex { $0.at > line.at } ?? chat.endIndex
-            chat.insert(ChatLine(fromAmika: true, text: line.text, at: line.at), at: i)
+            chat.insert(ChatLine(fromAmika: true, text: line.text, at: line.at, turnId: line.id), at: i)
         }
     }
     /// phone-wiring: what the screens added in docs/SPEC_STATUS.md 2.6 and 2.10 need (Models/PhoneWiring.swift).
@@ -839,16 +840,14 @@ final class PhoneModel {
     @ObservationIgnored var phoneTurnActive = false
     /// Each turn's one crisis verdict (turnVerdict), by turn id, screened off the main actor: a turn the iPhone's
     /// mind passes on to Lite is not screened twice. The newest few only.
-    /// speaks-first: every reading of the person's words on this iPhone passes here, whichever path the turn took (typed,
-    /// Talk, the Watch's turn, wake, a notification's Reply), and reaches her care hold: a flag sets it; a clear reading
-    /// lifts it only when the full screen (its model) made it, never the phrase backstop alone (AmikaCore
-    /// SpeaksFirstReading). A screen that never ends reports nothing: the hold stays.
+    /// speaks-first: her care hold reads each turn from the turn door (`onScreened`, wired at launch). Here only a
+    /// backup: a flag, even one that came after its turn timed out, sets the hold at once, uncounted; a clear lifts
+    /// nothing here (only the door's clear, with the screen on). A screen that never ends reports nothing.
     let verdicts = TurnVerdicts { text in
         let began = Date()  // crisis-reach: a reading is timed by its turn, not by when a late verdict came
         let screen = CrisisScreenChoice.screen(PhoneCrisisScreen.shared, cardEnabled: true)
         let care = await screen.screen(text)
-        let full = (screen as? CrisisScreen)?.status == .on
-        await SpeaksFirstPhone.turnRead(SpeaksFirstReading.of(care, fullScreen: full), at: began)
+        if care?.showsCard == true { await SpeaksFirstPhone.turnRead(.flagged, at: began) }
         return care
     }
 }
