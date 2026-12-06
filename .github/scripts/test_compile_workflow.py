@@ -78,3 +78,22 @@ def test_the_watch_app_is_built_for_a_real_watch_too():
     assert device["if"] == "success() || failure()" and device["timeout-minutes"] <= 10
     names = [step.get("name", "") for step in job["steps"]]
     assert names.index(device["name"]) < names.index(step_named(job, "Probe (")["name"])
+
+
+def test_amikacores_own_tests_run_on_macos_watched_in_compile_and_in_the_deciding_run():
+    """Scheduled run 47668427792: `swift test` on macOS went silent 78 s in and ran into its step's limit, a day after
+    the change that stalled it. Compile runs it on every dispatch, and both run it under the watchdog."""
+    watch = ".github/scripts/swift_test_watch.sh"
+    script = (ROOT / watch).read_text(encoding="utf-8")
+    job = COMPILE["jobs"]["core-mac"]
+    assert job["runs-on"].startswith("macos")
+    step = step_named(job, "AmikaCore swift test")
+    assert step["run"].strip() == watch and step["timeout-minutes"] < job["timeout-minutes"]
+    ci_step = step_named(CI["jobs"]["apple"], "AmikaCore swift test")
+    assert ci_step["run"].strip() == watch
+    # The quiet limit must end the run well inside each step's own limit, or the sample is never printed.
+    quiet = int(re.search(r'QUIET="\$\{SWIFT_TEST_QUIET_SECONDS:-(\d+)\}"', script).group(1))
+    assert quiet * 2 < min(step["timeout-minutes"], ci_step["timeout-minutes"]) * 60
+    for line in ("SWIFT-TEST-BUILD", "SWIFT-TEST-STALLED", "SWIFT-TEST-SAMPLE", "SWIFT-TEST-END"):
+        assert line in script
+    assert "sample " in script and "swift test --skip-build" in script

@@ -119,10 +119,12 @@ jobs:
           xcodebuild -version
           xcodebuild -showsdks | grep -E "iphonesimulator|watchsimulator"
           .github/scripts/install_xcodegen.sh
+      # Watched (.github/scripts/swift_test_watch.sh): scheduled run 47668427792 went silent 78 s into the tests and
+      # ran into this step's limit with nothing to read. A stall now prints a stack sample of the test process.
       - name: AmikaCore swift test
         if: matrix.shard == 'rest'
         timeout-minutes: 15
-        run: cd AmikaCore && swift test
+        run: .github/scripts/swift_test_watch.sh
       # llama.cpp's XCFramework for her mind (AmikaCore/MindLlama, D-271): the release's ios-arm64 and macOS slices,
       # pinned by SHA-256, and a simulator slice built from the same pinned commit (tools/mind/fetch_llama_xcframework.sh).
       # Cached by the script's hash (the pin is in it); the lead branch's cache reaches every branch.
