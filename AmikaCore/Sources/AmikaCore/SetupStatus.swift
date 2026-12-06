@@ -319,6 +319,13 @@ public struct SetupStatus: Sendable, Equatable {
             ?? open.first { $0.action != nil }?.action
     }
 
+    /// Home's short card at accessibility text sizes: the row the user is on, the one whose action is `primary`, else
+    /// the first required row not done (moving on its own, or waiting). Nil when her mind and the Watch are done.
+    public var firstUnfinished: SetupRow? {
+        if let primary, let row = rows.first(where: { $0.action == primary }) { return row }
+        return Self.required.lazy.compactMap { row($0) }.first { $0.state != .done && $0.state != .notApplicable }
+    }
+
     /// A row that is not done, not moving on its own, not optional and offers nothing to do. Never expected.
     public var deadEnds: [SetupRowID] {
         rows.filter { $0.state == .needsAction && $0.action == nil }.map(\.id)
@@ -387,7 +394,8 @@ public struct SetupStatus: Sendable, Equatable {
         }
     }
 
-    static func macRow(_ mac: SetupMac) -> SetupRow {
+    /// Public: Settings > Bridge & Pairing shows this row with no Mac paired, so the words have one source.
+    public static func macRow(_ mac: SetupMac) -> SetupRow {
         switch mac {
         case .notPaired:
             SetupRow(id: .mac, line: "Not added. Amika works without it.", state: .optional, action: .addMac)

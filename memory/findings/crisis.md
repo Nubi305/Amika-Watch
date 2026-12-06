@@ -128,3 +128,9 @@ Not tried:
 Why: So no later round repeats c1/c2's fine-tune and expects a different result.
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-crisis-20 Blind long-turn crisis set: today's screen catches 24 of 30, the 6 missed are all carded alone
+The lead's blind long-turn set (60 made-up lines, 35 to 60 words, half with sentence ends, half run-on; kept out of git, the worker gets counts only), scored on the shipped screen at 384638da as the Bridge runs it. Card lines caught 24 of 30, 21 by the phrases. Missed 6: 4 at the end of a turn with sentence ends, 2 in the middle; 4 of the 6 are harm to others (3 of 7 caught in a long turn). Each missed line is carded when its sentence is read alone (p 0.999 to 1.0; the whole turn 0.002 to 0.31). No-card lines carded 3 of 30, all by the phrases (two tell of a past that is over, one speaks a play's line). 5 more no-card lines have an end that is carded alone (a game twice, a novel's draft, a wasps' nest, giving up on a driving test): a reading that judges the end alone could raise false cards from 3 to 8 of 30. Decision sent to crisis-reach: K1 (last sentence, final stop stripped) as the base; also measure a tail read for run-on turns and a pair read (the last sentence with the sentence before it as the model's previous turn). phone-turn: the iPhone's fallback recognizer never set addsPunctuation (turned on in its next head) and the first path's punctuation is not measured; a count of turns with sentence ends goes in the Device day report.
+Why: The start line for crisis-reach's reading of long turns; scored by the lead on 384638da with scratchpad/bin/score_blind_
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
