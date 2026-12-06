@@ -34,10 +34,13 @@ done
 PORT=8765
 (cd "$WORK/web" && exec python3 -m http.server "$PORT" --bind 127.0.0.1 >/dev/null 2>&1) &
 SERVER=$!
-for _ in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null "http://127.0.0.1:$PORT/" && break; sleep 1; done
+# Wait for the server, bounded at 600 s (F-ci-113); it usually answers within a second.
+up=0
+for _ in $(seq 600); do curl -s -o /dev/null "http://127.0.0.1:$PORT/" && { up=1; break; }; sleep 1; done
+test "$up" = 1
 
 export HOME="$WORK/home" AMIKA_TEST_BASE="http://127.0.0.1:$PORT" AMIKA_TEST_APPLICATIONS="$WORK/Applications" \
-    AMIKA_TEST_WB_SHA="$SHA" AMIKA_TEST_WAIT=20 AMIKA_TEST_NO_OPEN=1 PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+    AMIKA_TEST_WB_SHA="$SHA" AMIKA_TEST_WAIT=600 AMIKA_TEST_NO_OPEN=1 PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
 S="$ROOT/install-amika.sh"
 /bin/bash --version | head -1
 

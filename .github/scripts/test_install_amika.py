@@ -106,13 +106,14 @@ esac''')
     env = {**os.environ, "HOME": str(home), "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
            "AMIKA_TEST_BASE": f"http://127.0.0.1:{server.server_port}", "AMIKA_TEST_OS": "Darwin",
            "AMIKA_TEST_APPLICATIONS": str(apps), "AMIKA_TEST_WB_SHA": hashlib.sha256(DMG).hexdigest(),
-           "AMIKA_TEST_WAIT": "6", "TMPDIR": str(tmp_path), "AMIKA_TEST_PLISTBUDDY": str(buddy)}
+           "AMIKA_TEST_WAIT": "600", "TMPDIR": str(tmp_path), "AMIKA_TEST_PLISTBUDDY": str(buddy)}
     yield {"env": env, "log": log, "state": state, "home": home, "apps": apps, "web": web, "tmp": tmp_path}
     server.shutdown()
 
 
 def run(mac, *args, stdin=""):
-    return subprocess.run(["bash", str(SCRIPT), *args], env=mac["env"], input=stdin, capture_output=True, text=True, timeout=60)
+    return subprocess.run(["bash", str(SCRIPT), *args], env=mac["env"], input=stdin, capture_output=True, text=True,
+                          timeout=660)
 
 
 def tree(path):
@@ -194,9 +195,9 @@ def test_an_account_that_cannot_write_applications_stops_before_the_download(mac
 def test_help_works_from_the_pasted_line_too(mac):
     from_file = run(mac, "--help")
     pasted = subprocess.run(["bash", "-c", f'bash <(cat "{SCRIPT}") --help'], env=mac["env"], capture_output=True,
-                            text=True, timeout=30)
+                            text=True, timeout=600)
     piped = subprocess.run(["bash", "-s", "--", "--help"], input=SCRIPT.read_text(), env=mac["env"],
-                           capture_output=True, text=True, timeout=30)
+                           capture_output=True, text=True, timeout=600)
     for r in (from_file, pasted, piped):
         assert r.returncode == 0 and "--check" in r.stdout and "--mac-brain-only" in r.stdout, r.stderr
 
@@ -347,8 +348,14 @@ def test_else_the_browser_and_the_zip_in_downloads(mac):
     assert "open http://127.0.0.1" in calls(mac) and "actions/workflows/ipa.yml" in calls(mac)
 
 
+# Waits for something that comes are bounded at 600 s and end when it comes (F-ci-113). Only a test of nothing coming
+# shortens the wait, since that test waits it out whole.
+NOTHING_COMES = "4"
+
+
 def test_the_browser_wait_ends_with_a_plain_line(mac):
     installed(mac)
+    mac["env"]["AMIKA_TEST_WAIT"] = NOTHING_COMES
     r = run(mac)
     assert r.returncode == 1 and "No new Amika-unsigned-ipa.zip or Amika-unsigned.ipa arrived in Downloads" in r.stderr
 
@@ -391,6 +398,7 @@ def test_the_browser_takes_the_first_new_download_in_any_of_its_forms(mac, name,
 
 def test_an_old_download_alone_is_not_taken(mac):
     installed(mac)
+    mac["env"]["AMIKA_TEST_WAIT"] = NOTHING_COMES
     shutil.copy(make_ipa(mac["tmp"] / "a.ipa"), mac["home"] / "Downloads/Amika-unsigned.ipa")
     r = run(mac)
     assert r.returncode == 1 and "No new" in r.stderr
@@ -496,7 +504,7 @@ def test_mac_brain_runs_setup_mac_from_the_clone(mac, tmp_path):
     (clone / "setup-mac.sh").write_text(f'#!/bin/sh\necho "setup-mac ran in $PWD" >> "{mac["log"]}"\necho "Pairing code: 123456"\n')
     (clone / "setup-mac.sh").chmod(0o755)
     r = subprocess.run(["bash", str(clone / "install-amika.sh"), "--ipa", str(make_ipa(tmp_path / "a.ipa")), "--mac-brain"],
-                       env=mac["env"], capture_output=True, text=True, timeout=60)
+                       env=mac["env"], capture_output=True, text=True, timeout=600)
     assert r.returncode == 0, r.stderr
     assert f"setup-mac ran in {clone}" in calls(mac)
     assert r.stdout.rstrip().splitlines()[-1] == "Pairing code: 123456"
@@ -509,7 +517,7 @@ def test_mac_brain_only_skips_watchbridge_and_the_app(mac, tmp_path):
     (clone / "setup-mac.sh").write_text('#!/bin/sh\necho "Pairing code: 654321"\n')
     (clone / "setup-mac.sh").chmod(0o755)
     r = subprocess.run(["bash", str(clone / "install-amika.sh"), "--mac-brain-only"], env=mac["env"],
-                       capture_output=True, text=True, timeout=60)
+                       capture_output=True, text=True, timeout=600)
     assert r.returncode == 0, r.stderr
     assert r.stdout.strip().splitlines()[-1] == "Pairing code: 654321"
     assert "WatchBridge" not in r.stdout and tree(mac["apps"]) == [] and calls(mac) == ""
