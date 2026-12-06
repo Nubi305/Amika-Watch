@@ -164,9 +164,9 @@ public final class CoreTurn: EvalTurn {
         model.reset()
         // The app's route first (a note of hers is no turn of his: it goes to her mind, as in the app).
         guard !note else { return try herTurn(text: text, context: context, note: true) }
-        let routed = mirror.route(text, now: now)
+        let routed = mirror.route(text, now: now, calendar: ContextCalendar.from(context: context, now: now))
         func fixed(_ line: String) -> TurnResult {
-            TurnResult(segments: [(text: line, tone: RouteMirror.lineTone)], raw: line, routed: routed)
+            TurnResult(segments: [(text: line, tone: RouteMirror.lineTone)], raw: RouteMirror.raw(line), routed: routed)
         }
         switch routed.route.path {
         case .her:
@@ -183,6 +183,7 @@ public final class CoreTurn: EvalTurn {
             let note = routed.need.map(MacAway.contextNote) ?? ""
             var got = try herTurn(text: text, context: note.isEmpty ? context : RouteMirror.context(context, note: note), note: false)
             got.segments.insert((text: line, tone: RouteMirror.lineTone), at: 0)
+            got.raw = RouteMirror.raw(line) + got.raw
             got.routed = routed
             return got
         case .lite:

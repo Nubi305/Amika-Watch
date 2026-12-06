@@ -5,7 +5,8 @@ import Foundation
 // answerOnIPhone and PhoneHands.line, step by step, with AmikaCore's own functions: the hands' slot begins the turn
 // (PhoneHands.turnBegins), MacNeed and TurnAnswerer decide the mind, the hands answer what is theirs on an in-memory
 // ledger, and PhoneTurnRoute (the app's own decision) names the path. What the eval has that the app does not:
-// her mind is always ready (the eval runs it), the setting is Auto, a paired Mac is there, the calendar has no access,
+// her mind is always ready (the eval runs it), the setting is Auto, a paired Mac is there, the calendar is the one his
+// context gives (ContextCalendar; no access when it gives none),
 // every booking succeeds, and the crisis verdict is the phrase backstop (the app's CrisisScreenModel does not run here).
 
 /// One turn's route, and what it did.
@@ -50,8 +51,9 @@ public struct RouteMirror: Sendable, Equatable {
         }
     }
 
-    /// The route for his words at `now` (UTC), as answerOnIPhone takes it with her mind ready.
-    public mutating func route(_ text: String, now: Date) -> RoutedTurn {
+    /// The route for his words at `now` (UTC), as answerOnIPhone takes it with her mind ready. `calendar`: what the
+    /// hands read for "what's on my calendar" (nil: no access).
+    public mutating func route(_ text: String, now: Date, calendar: (any CalendarEventSource)? = nil) -> RoutedTurn {
         slot.began()  // PhoneHands.turnBegins: each turn's entry, whichever path answers it
         let t = now.timeIntervalSince1970
         // MacPresence.of: never paired is away; paired and heard from is there. With her mind ready, away is away.
@@ -68,7 +70,7 @@ public struct RouteMirror: Sendable, Equatable {
         if let (intent, said) = slot.turn(text, now: now) {
             if Hands.onPhone(answerer.choice, macAway: macAway) {
                 let clock = HandsClock(now: now, timeZone: TimeZone(identifier: "UTC")!)
-                if let reply = Hands.reply(to: said, intent: intent, clock: clock, ledger: ledger, calendar: nil,
+                if let reply = Hands.reply(to: said, intent: intent, clock: clock, ledger: ledger, calendar: calendar,
                                            id: "hands-\(Int(t * 1000))") {
                     for action in reply.actions {
                         switch action {
@@ -103,6 +105,10 @@ public struct RouteMirror: Sendable, Equatable {
         ledger = HandsLedger()
         mailTurns.wipe()
     }
+
+    /// A fixed line as the app speaks it: one segment in the line's tone, so her raw reply holds it the way the eval's
+    /// format rule reads every reply.
+    public static func raw(_ line: String) -> String { "[\(lineTone)]\"\(line)\"" }
 
     /// Her context line with MacAway's note for her (the app's BrainContextLine `extra`, after what is in it).
     public static func context(_ context: String, note: String) -> String {
