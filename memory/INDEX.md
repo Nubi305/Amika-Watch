@@ -38,7 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
   - R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
   - R-013 Use the Opus model; Fable 5.2 is also available, to review work or for anything else it's needed for
-- `decisions.md`: 440 decisions
+- `decisions.md`: 438 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -446,8 +446,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-405 The user approved the memory.py role fix, the junk-fact filter and her-warmth's pushes to its branch
   - D-406 Delete All wipes the iPhone first; the Mac is asked after, only if paired; waiting words live in backup-excluded files
   - D-407 The user's yes to two scorer changes: D-243's ordinary first words, and "Don't say that." counted as minimizing in a cri
-  - D-408 Phone memory files are readable while the phone is locked (iOS and watchOS)
-  - D-409 Phone-memory q20 fix: the current role holder is resolved at recall, newest filing wins
   - D-410 Device day report: versioned key=value text, end lines=N, parsed by tools/device_day_report.py
   - D-411 Pocket turn path: idle 30 s from last progress, Watch told on release, delivered-only B8, plan enforced, mind awaited af
   - D-412 R-010's scope: a push that starts no run in the running run's group may go during a macOS run
@@ -1025,7 +1023,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-parity-1402 Parity left after PyPattern: 55 rule vectors, 545 memory cases, and their causes
   - F-parity-1403 CrisisBackstop.swift now agrees with backstop.py on non-ASCII input (closes F-parity-1401)
   - F-parity-1404 Parity left after PyPattern: 55 rule vectors, 545 memory cases, and their causes
-- `findings/phone.md`: 41 findings
+- `findings/phone.md`: 40 findings
   - F-phone-01 No iPhone GPU in the background: a Watch-woken app can't run Metal
   - F-phone-02 The character eval drives only the Python brain; a Swift port needs an adapter
   - F-phone-03 CI can't run MLX or Foundation Models; llama.cpp is CPU-only in the simulator
@@ -1055,7 +1053,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-phone-30 Learn-call JSON grammar: keep a maxTokens cap
   - F-phone-31 Week 47522913764: swift s2 d7-03 'Inkwell' for Halden is a one-seed sampling miss; 'Boil' invented is a name-rule false
   - F-phone-32 Memory-long 47527457310: with MindSampling.json the swift learn call parses 60/60 and keeps 149 facts a seed; learn-on c
-  - F-phone-33 Phone memory release-build speed at 6481080 (Linux container, not CI, not the phone)
   - F-phone-34 B-7: the engine keeps room for her reply; long days trim the oldest exchanges, and reuse falls back to her prefix
   - F-phone-36 Phone-first audit of Lab checks 5, 8, 13, 14
   - F-phone-1000 Gemma 4 E2B/E4B write on llama.cpp b13004; the gemma3 chat format made them copy its markers as words
@@ -1157,4 +1154,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-13 Listen-ahead pause set: ears start 0.544 s after his last word (was 1.836 s), 0 early; the Watch's own 1.5 s end cuts 25
   - F-voice-14 Intel run 47483169948: reading a provisional turn in 16-token pieces missed the drop bars and slowed every new-round Tal
   - F-voice-15 Intel run 47489307714: her model server at niceness 10 did not keep a dropped read off his ears (6.34 s vs 0.54 s); roun
-- `ARCHIVE.md`: 94 superseded or retired entries
+- `ARCHIVE.md`: 97 superseded or retired entries
