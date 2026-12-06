@@ -782,3 +782,80 @@ Run on Linux: `EasySetup|Onboarding`, 92 tests in 11 suites pass, my four as wri
 
 **Verdict: holds.** Not checked, as before: whether Lite always answers on the target iPhone; the UI tests and the
 audit (not run here; its Compile and probe run is the lead's gate); text at the largest size; anything on a device.
+
+## Round 13: Delete All as merged, and easy setup after it (lead 672cb778)
+
+Both read only; nothing here was run. No test added: each path below lives in the app targets, not in AmikaCore.
+
+### 1. The Watch side of the Delete All fix (1f5294e4)
+
+**Verdict: holds.** No path found by which a reply chunk, a final text or a spoken sentence from before the wipe is
+shown, spoken or saved on the Watch after it.
+
+- iPhone: `wipeThisPhone` (`PhoneModel.swift:984-987`) wipes the fence, runs every turn's stop and ends the stream
+  before its first await. Every `talkReply` and `lookReply` goes through `PhoneConnectivityManager.send` or
+  `sendOrQueue` (`PhoneServices.swift:51`, `:130`), both fenced by `WatchReplyFence.allows`
+  (`PrivateFiles.swift:149`). Seven senders read (`PhoneModel.swift:418`, `:420`, `:683`, `:1192`, `:1567`, `:1679`,
+  `:1700`): none goes around it. Watch turns are begun at `received` (`PhoneServices.swift:181`), the iPhone's own at
+  `PhoneModel.swift:1306`.
+- Queued copies: `sendDeleteAll` cancels the outstanding user-info and file transfers before it sends
+  (`PhoneServices.swift:145-146`).
+- Watch: `wipeThisWatch` sets `talkId = ""`, `replyTextFinal = false`, `replyText = ""`, a new voice queue, `lookId = ""`
+  (`WatchViewModel.swift:657-674`); `TalkReplyMatch.matches` refuses an empty `talkId` (`PrivateFiles.swift:160`), so
+  a chunk already in flight matches no case of `handle`: not shown, not saved to `Keys.lastText` or the transcript,
+  no notification, no system voice. The Look adoption case (`:539`) needs `talkId != lookId`; both are empty. A turn
+  under way is stopped first (`:653`), which stops the player.
+
+Three things beside the question, none a path to the Watch:
+
+- **13-a (privacy, low, read only)** `PhoneModel.swift:353`, `:375`: a Talk or Text request from the Watch is not
+  held to the wipe's time, where a Quick Idea is (`:450`, `DeleteAll.arrival`). A request that arrives after
+  `wipeReplies()` (in flight, or spoken during the wipe's awaits) begins a turn in the new generation and is
+  answered. The Watch drops the reply once it has wiped; the iPhone ran a turn on words from before the wipe ended.
+  Chat is not saved for 30 s (`PhoneWiring.wipe`, `saveNothingUntil`); whether her memory keeps that turn was not
+  checked.
+- **13-b (nit, the lead's call)** `WatchViewModel.swift:70`: `wipeThisWatch` does not clear `lastCare`. A care card
+  from the last flagged turn stays on the Watch until the next turn. Leaving it is the safe side for Crisis; it also
+  shows, after Delete All, that the last turn was flagged.
+- **13-c (nit)** `WatchViewModel.swift:192`: the Watch's wipe stops a turn under way and sends `talkInterrupted` with
+  the old id and a word count to the iPhone after the iPhone's own wipe. `PhoneModel.swift:392` acts on it only when
+  `watchStops` still knows the id; whether `watchStops` is emptied by the wipe was not checked.
+
+### 2. Easy setup and Delete All together
+
+**Verdict: the Watch's line returns to the right words; two defects on the iPhone.**
+
+What happens, as read:
+
+- The sweep removes `amika.setup.readySince` and `amika.setup.dismissedFromHome`; `MindDownload.wipe` forgets his
+  consent and removes her file only when "Keep downloaded model files" is off (default: kept,
+  `ModelFetch.swift:514`).
+- The stage is re-sent when it changes, not otherwise (`PhoneSetup.swift:169`). File kept: the next tick sets a new
+  `readySince` and pushes `.ready(since: now)`, so the Watch says "Ready"; when he leaves Settings the first run
+  returns (`PhoneOnboarding.deletedAll`), `.finishOnPhone` is pushed and the Watch says "Finish setup on your
+  iPhone"; after the first run, "Ready" again. File removed: `.ready(since: 0)` (no line), then "Finish setup on
+  your iPhone".
+- The Watch's wipe removes its saved copy (`amika.setup.stage`) but not `WatchSetupLine.stage` in memory, and the
+  application context still carries the iPhone's stage, read again at activation
+  (`WatchConnectivityManager.swift:187`). The stage is the iPhone's state, not his data, so the line stays correct
+  across the wipe and a relaunch.
+
+Defects:
+
+- **S1 (bug, read only; D-290)** `ModelDownloads.swift:404-413`: Delete All during her mind's download, with files
+  kept (the default), forgets his consent and returns before `pause()`. The background download goes on asking the
+  network with no consent on record. Meanwhile the gate is `.ask`, so the Setup card and the first run offer
+  "Download" for a file that is already downloading, and `ready` turns true later with no consent stored. Concrete:
+  tap Download, tap Delete All at 40%, the bytes keep coming.
+- **S2 (bug, read only)** `PhoneSetup.swift:32`: `dismissedFromHome` is read once at launch and never reset. After
+  "Hide" then Delete All, the key is gone but the value in memory stays true: Home shows no Setup card until the app
+  is relaunched, although setup starts again (`showsOnHome`, `:87`).
+- **S3 (nit, read only)** `ModelDownloads.swift:404-413`: `failure` is not cleared by the wipe. A download that had
+  failed before Delete All still reads as failed (`SetupMind.of` puts `failed` before the gate), with "Try again",
+  where the card should ask again; the tap then starts with no consent, and `start()` returns at the `.go` guard,
+  so the button does nothing.
+- **S4 (nit)** With the file kept, the Watch says "Ready" between Delete All and the first run's return, when the
+  iPhone is about to ask him to set up again.
+
+Not checked: any of this on a device or simulator; the first run's mind step when her file is already there; the
+UI tests.
