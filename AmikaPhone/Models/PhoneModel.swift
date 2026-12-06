@@ -1172,10 +1172,6 @@ extension PhoneModel {
         return nil
     }
 
-    /// A Bridge was set up on this iPhone. With none, no line about a Mac or a Bridge is shown or said (NoMacText).
-    var macPaired: Bool {
-        BridgePairing.isPaired(saved: UserDefaults.standard.string(forKey: "amika.bridgeURL"), apiKey: apiKey)
-    }
 }
 
 // MARK: - v1.5 streaming (docs/V15_DESIGN.md 1 and 1a; Services/StreamingRelay.swift, AmikaCore StreamRelay)

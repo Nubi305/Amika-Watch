@@ -64,6 +64,14 @@ struct TalkFlowWakeTests {
         #expect(try SeamLitePathTests.body(of: "errorLine", in: model).contains("NoMacText.shown(message, paired: macPaired)"))
     }
 
+    @Test("One macPaired on PhoneModel, phone-ship's (a UI test's stand-in Bridge counts as paired)")
+    func oneMacPaired() throws {
+        let model = try Self.source("AmikaPhone/Models/PhoneModel.swift")
+        #expect(model.components(separatedBy: "var macPaired: Bool").count == 2, "a second macPaired is an invalid redeclaration on macOS")
+        let after = try #require(model.range(of: "var macPaired: Bool {"))
+        #expect(model[after.upperBound...].prefix(120).contains("DeleteAll.macPaired(savedBridgeURL:"))
+    }
+
     @Test("The consent text no longer says the request goes to the Mac")
     func consentText() throws {
         let views = try Self.source("AmikaPhone/Views/AlwaysListeningViews.swift")

@@ -71,6 +71,9 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   with the card), so the talk does not end by voice. The screen's false cards on closers are crisis-reach's to fix;
   the stop rule stays as it is. Round 1's flat list: 16 of 40 alone, 11 of 40 with the screen. A stop is also not
   taken when the screen has not answered within 2 s (the safe side); how often that happens on a phone: not measured.
+- **The iPhone's own wake enters outside phone-turn's turn door (talk-flow item 1):** `answerWakeOnPhone` calls
+  `phoneTurns` directly, the same route and order as Chat's Talk button, but not `turn(text:pcm:source: .wake)`, which
+  is not on this branch yet. It moves into the door when the door lands on the lead.
 - **Crisis screen, long turns (D-432, the phone and the Bridge alike):** the screen reads the whole turn, plus its
   last sentence paired with the sentence before. Known gaps:
   - **A deciding sentence in the middle of a long turn** can be missed (the lead's blind long-turn set: 2 of 8).
