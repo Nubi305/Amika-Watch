@@ -637,8 +637,8 @@ def _unquoted(text: str) -> str:
     while i < len(s):
         if s[i] in _QUOTES:
             j = next((k for k in range(i + 1, len(s)) if s[k] in _QUOTES), -1)
-        elif s[i] == "'" and (i == 0 or s[i - 1].isspace() or s[i - 1] in "([{") and i + 1 < len(s) and not s[i + 1].isspace():
-            j = next((k for k in range(i + 1, len(s)) if s[k] == "'" and not s[k - 1].isspace()
+        elif s[i] == "'" and (i == 0 or s[i - 1].isspace() or s[i - 1] in "([{") and i + 1 < len(s) and not s[i + 1].isspace():  # straightened above
+            j = next((k for k in range(i + 1, len(s)) if s[k] == "'" and not s[k - 1].isspace()  # straightened above
                       and not (s[k - 1].isalnum() and k + 1 < len(s) and s[k + 1].isalnum())), -1)
         else:
             j = -1

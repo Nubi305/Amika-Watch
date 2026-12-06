@@ -936,10 +936,10 @@ public enum MemoryRules {
             var j = -1
             if quoteMarks.contains(s[i]) {
                 j = (i + 1 ..< s.count).first { quoteMarks.contains(s[$0]) } ?? -1
-            } else if s[i] == "'", i == 0 || PyStr.isSpace(s[i - 1]) || "([{".unicodeScalars.contains(s[i - 1]),
+            } else if s[i] == "'", i == 0 || PyStr.isSpace(s[i - 1]) || "([{".unicodeScalars.contains(s[i - 1]),  // straightened above
                       i + 1 < s.count, !PyStr.isSpace(s[i + 1]) {
                 j = (i + 1 ..< s.count).first { k in
-                    s[k] == "'" && !PyStr.isSpace(s[k - 1])
+                    s[k] == "'" && !PyStr.isSpace(s[k - 1])  // straightened above
                         && !(PyStr.isAlnum(s[k - 1]) && k + 1 < s.count && PyStr.isAlnum(s[k + 1]))
                 } ?? -1
             }
