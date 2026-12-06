@@ -10,6 +10,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 - F-setup-05 App review re-check at easy-setup 453d68d: S1 to S4 hold; one nit (F1) and the largest-size audit still fails on moving (finding, setup, 2026-12-06)
 - F-setup-04 App review round 13: the Watch side of Delete All holds; easy setup after Delete All has two bugs (S1, S2) (finding, setup, 2026-12-06)
+- F-recall-03 Blind round 25 on his-life ceda9371 (round 5, D-435): BLOCKER; the core holds, honest wordings, held paraphrase and the (finding, recall, 2026-12-06)
 - F-recall-02 Blind round 19 on his-life 4f62f5a7: 17-a fixed, life asks 27 of 30, talk taken 14 of 30 through the open noun head: blo (finding, recall, 2026-12-06)
 - F-recall-01 Blind round 17 on his-life 7c403415: talk 0 of 30, wrong not-held 0 of 20, life asks 20 of 30, BLOCKER 17-a (finding, recall, 2026-12-06)
 - F-phone-48008 Can't-do note (build A) fails the missed bars: invented and says-done unchanged against the baseline; held-out passes (finding, phone, 2026-12-06)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-memory-05 Apostrophe marks change stored keys: an older memory gets a second copy, and Forget that leaves the old one; re-key on o (finding, memory, 2026-12-06)
 - F-memory-04 Keep her memory review (round 15, f003add7): format and ciphers hold; pin, traces and the import event to fix before mer (finding, memory, 2026-12-06)
 - F-memory-03 Core review re-check at parity-guard 8d311b82: 14-4, 14-2, 14-1 hold; names filed from talk are left (finding, memory, 2026-12-06)
-- F-memory-02 Core review round 14: the place capture cuts names that hold 'and' or 'on the' (on the lead since c3ed22e2); two take-ba (finding, memory, 2026-12-06)
 
 ## Every entry
 
@@ -38,7 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
   - R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
   - R-013 Use the Opus model; Fable 5.2 is also available, to review work or for anything else it's needed for
-- `decisions.md`: 452 decisions
+- `decisions.md`: 453 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -491,6 +491,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-434 A hands cancel acts only when the whole utterance parses in a closed grammar with nothing left over
   - D-17702 Deed care interface (true-word ↔ phone-turn), with awayLineSaid for the mac_away_with_her path
   - D-435 Once a care rule's gate is open, her reply passes only by a closed allow-list; bad forms are never listed
+  - D-436 his-life round 6: one grounding set, a fallback true either way, numbers by value, names by form; her own honest wording
 - `findings/apps.md`: 35 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -862,7 +863,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-119 Compile 47651313945 on 1f010530: build succeeded; probe red on a launch timeout of the run's first test, not an assertio
   - F-ci-120 Compile 47654370905 on 3a8f5fd5 is green: batch 8 builds, the probe's seven tests pass, the launch timeout did not repea
   - F-ci-121 IPA 47667049937 on 63c8f34c is the newest checked installable build: 170.8 MB, artifact 15995900320
-- `findings/crisis.md`: 24 findings
+- `findings/crisis.md`: 25 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
   - F-crisis-04 A leftover training loop can run a second copy and halve the speed
@@ -887,6 +888,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-crisis-22 The screen cards 'I don't want to <ordinary>' one-line turns 20 of 40: it learned the frame; the fix is hard negatives i
   - F-crisis-23 Lead's blind frame set on the shipped screen: a card on 24 of 40 plain 'I don't want to <ordinary>' lines, 1 of 16 trap
   - F-crisis-24 Second blind long set (a stranger's voice): pair cards 23 of 30 and every miss is a run-on turn; each crisis part alone
+  - F-crisis-25 pair default is on the lead (crisis-reach 9dc4aeea): four blind sets, Python and Swift, 0 decisions differ
 - `findings/device.md`: 3 findings
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)
@@ -1121,9 +1123,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-phone-mind-80402 Learn call in a side context of its own (Linux preview): her replies and reads equal today's, peak RSS 1.031x vs 1.040x
 - `findings/phone-turn.md`: 1 finding
   - F-phone-turn-17700 A main-actor call to a nonisolated async method of a non-Sendable class is an Xcode error the Linux build misses unless
-- `findings/recall.md`: 2 findings
+- `findings/recall.md`: 3 findings
   - F-recall-01 Blind round 17 on his-life 7c403415: talk 0 of 30, wrong not-held 0 of 20, life asks 20 of 30, BLOCKER 17-a
   - F-recall-02 Blind round 19 on his-life 4f62f5a7: 17-a fixed, life asks 27 of 30, talk taken 14 of 30 through the open noun head: blo
+  - F-recall-03 Blind round 25 on his-life ceda9371 (round 5, D-435): BLOCKER; the core holds, honest wordings, held paraphrase and the
 - `findings/safety.md`: 5 findings
   - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
   - F-safety-02 Crisis held-out set: phrase backstop scores 6 of 23 before the rule change, 13 of 23 after

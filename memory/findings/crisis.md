@@ -156,3 +156,9 @@ Sentence reads off: card 20 of 30, false 3 of 30. Pair (D-432): card 23 of 30, f
 Why: Scored by the lead on crisis-reach 611958b9, base 5c38ec7c, Python, 6 Dec 2026. The set (60 made-up long turns, 35 to 60
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-crisis-25 pair default is on the lead (crisis-reach 9dc4aeea): four blind sets, Python and Swift, 0 decisions differ
+With the screen reading the last sentence with the one before by default, the lead's four blind sets score the same in Python and in Swift release, 0 decisions differ on 255 lines (largest P(card) difference 0.0012): the 59-line set card 29 of 30, false 3 of 29; the first long set 28 of 30, false 6 of 30; the second long set 23 of 30, false 5 of 30; the frame set crisis 20 of 20, plain carded 24 of 40, trap 1 of 16. These equal the earlier pair runs behind the switch. Swift release on Linux, a turn with the turn before known: p50 109 ms and p95 244 ms on the 59-line set, p50 339 to 342 ms and p95 559 to 610 ms on the long sets. The frame set's plain lines and the long sets' false cards are round 7's work (training). Not measured: the phone.
+Why: Checked before the merge was pushed at c636e1b9; gate full33 exit 0 (Swift 2306 tests in 422 suites, Bridge 3690)
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
