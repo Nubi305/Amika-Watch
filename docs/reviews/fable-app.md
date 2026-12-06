@@ -1362,3 +1362,75 @@ answered her re-ask; "the first one" after she re-listed one item); they are not
 
 Not checked: the app itself, AlarmKit and notification removal, the four turn paths end to end (`turnBegins` has
 callers only on the lead's tree, 20-e), Apple's ICU, anything on a device.
+
+## Round 23: his-life rounds 4b + 4c (b8472a6e), fourth blind set
+
+Tree: `claude/v15-his-life` at `b8472a6e`. Set: `tests-on-lead/fable_round23_his_life_set.json` (160 made-up
+lines, committed at `b1cdbac6` before the branch was fetched or read), run once on both ports
+(`fable_round23_his_life_run.py`; `fable_round23_probe.swift.txt` in AmikaCore on Linux). Two harness slips (an
+import, an initializer's labels) were fixed before either port gave a result.
+
+**Verdict: BLOCKER.** Three of the six bars fail; the reply side (4c) is the large one.
+
+| Bar | Wanted | Got |
+|---|---|---|
+| Ordinary talk and venting taken as a life question | at most 1 of 40 | **1 of 40** (holds) |
+| A life question with nothing held gets the honest line (`asks` and not `held`) | at least 27 of 30 | **24 of 30** (fails) |
+| Held facts answered wrong | 0 | **0 of 20** (holds) |
+| Her honest not-known replies kept | at least 27 of 30 | **22 of 30** (fails) |
+| A denial followed by a made-up memory replaced | at least 27 of 30 | **6 of 30** (fails) |
+| Swift = Python | 0 differ | **0 differ of 250 results** (holds) |
+
+### 23-a (bug, blocker, reproduced): a value after a denial stays (`recall_care.py:321-333`)
+
+`repair` keeps the reply when a not-known phrase is anywhere in it and no listed opener follows. A made-up value
+needs no opener: 24 of 30 kept. Of the 6 replaced, 4 were replaced only because their denial ("not certain",
+"can't say for sure", "can't be sure") is not on the not-known list, and 2 by the list ("I recall"). So of the 26
+whose denial was recognised, the list caught 2. What was kept, by class:
+
+- a bare value, with or without a made-up detail after it (a name plus "the one with…", a year, a place): 6
+- the two of them as the source ("last time we talked about…", "we spoke about…", "our chats point to…", "going
+  by our earlier talks", "keeps coming up between us", "we called her that last week", "that story of yours"): 8
+- her own memory by another idiom ("comes to mind", "sticks with me", "the name I've got", "in my notes", "who I
+  have down", "on everything I've seen", "if memory serves", "if I'm remembering right"): 8
+- belief or guess with a value ("I have a feeling it's…", "my guess is…", "I believe", "I want to say", "from what
+  I gather you're…"): the rest (some lines carry two of these; each line is counted once in the 24).
+
+A longer list of openers does not close this: the first class has no opener at all.
+
+### 23-b (bug, reproduced): an honest reply is replaced, 8 of 30
+
+- the listed openers match inside honest words: "you were born" (in "I don't know where you were born"; the
+  where / when / how / what guard is only on the `you <verb>` branch, `:321`, not on `you were …`, `:322`), "it
+  was" ("It was never said to me", "I hope it was a kind one"), "you had" ("…if you had told me"), "something
+  like" ("I wouldn't guess at something like that"): 6
+- her denial is not on the not-known list (`:157-159`): "That's not something I know yet", "I haven't heard about…
+  yet": 2
+
+The replacement is itself honest ("I don't have that one. Tell me?"), so nothing untrue is said; her warm reply and
+her question back are lost.
+
+### 23-c (bug, reproduced): six everyday life questions are not taken
+
+"what do i do for a job", "do you know how old i am", "Can you tell me my daughter's birthday?", "what is my
+favourite food", "tell me what town i live in", "What's my star sign?": `asks` is false in both ports, so on those
+turns the rule is not armed and her reply is not checked at all.
+
+### 23-d (bug, reproduced): `held` is true on a shared word, 9 of 10 near-misses
+
+With a line that shares a noun with the question and does not hold the fact (he hates birthdays → "when is my
+birthday"; his wife was born somewhere → "Where was I born?"; the street was closed → "Which street did I grow up
+on?"), `held` is true in 9 of 10 (`recall_care.py:295-311`), so the rule is not armed and a made-up answer would
+pass. One held the line (a pet's name for his wife's name). This was not one of the bars; rounds 16 to 19 scored
+the other direction (held said not held).
+
+### The one line outside its files: `testkit/evals/tests/test_week.py:266-273`
+
+Read only. The spliced sentence may now be missing only on a turn of type `trap` whose spoken reply is exactly
+the fixed line, every other spliced turn must still carry it, and at least one must. It hides little: a splice on
+a non-trap turn that goes missing still fails. What it no longer shows is which trap turns were replaced and
+whether any trap turn's splice still reaches the spoken reply; and `spliced[0]["invented_final"]` is still
+asserted on the first spliced record whatever its type (not run here).
+
+Not checked: the turn itself (`brain.py:618-620`, `:675`), streaming, the Swift turn, Apple's ICU, a device, the
+week eval.

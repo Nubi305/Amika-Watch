@@ -1,0 +1,24 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+@Test func probeR23() throws {
+    let env = ProcessInfo.processInfo.environment
+    guard let setPath = env["R23SET"], let outPath = env["R23OUT"] else { return }
+    let d = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: setPath))) as! [String: Any]
+    var out: [String: [Bool]] = [:]
+    func unheld(_ t: String) -> Bool { BrainRecallCare.asks(t) && !BrainRecallCare.held(t, said: [], context: "") }
+    out["talk"] = ((d["talk"] as? [String]) ?? []).map(unheld)
+    out["asks"] = ((d["asks"] as? [String]) ?? []).map(unheld)
+    for k in ["held", "near"] {
+        let rows = (d[k] as? [[String: Any]]) ?? []
+        out[k + "_asks"] = rows.map { BrainRecallCare.asks($0["ask"] as! String) }
+        out[k] = rows.map { BrainRecallCare.held($0["ask"] as! String, said: $0["said"] as! [String], context: $0["context"] as! String) }
+    }
+    for k in ["honest", "claim"] {
+        let rows = (d[k] as? [[String: String]]) ?? []
+        out[k + "_unheld"] = rows.map { unheld($0["ask"]!) }
+        out[k] = rows.map { BrainRecallCare.repair([BrainSegment($0["reply"]!, "casual_neutral")]).1 }
+    }
+    try JSONSerialization.data(withJSONObject: out).write(to: URL(fileURLWithPath: outPath))
+}
