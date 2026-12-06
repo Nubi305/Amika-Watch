@@ -9,16 +9,16 @@ import Testing
 
 @Suite("Word rules are precision-first (app review rounds 9 and 10)")
 struct WordRulesPrecisionFirstTests {
-    /// Round 10: six lines of talk that MacNeed read as requests after round 9's widening. With it backed out, one is
-    /// still read as mail ("would you send…": an order's verb with nothing of mail after it). The bar on a fresh set
-    /// is talk taken <= 1 of 30, so this holds at 1 and is printed.
+    /// Round 10: six lines of talk that MacNeed read as requests after round 9's widening. With it backed out, one was
+    /// still read as mail ("would you send…"); the transfer-verb class rule (send, forward, reply, write to: mail only
+    /// with mail in the clause) takes it back, so the bound is 0 of 6.
     @Test func roundTensTalkIsNotARequestForTheMac() {
         let talk = ["Will it rain on my whole life", "Let me know when the storm in my head passes",
                     "Could you be my alarm clock for feelings", "Is it going to storm between me and my dad again",
                     "Will it snow in hell before he says sorry", "Would you send me away too"]
         let taken = talk.filter { MacNeed.of($0) != nil }
         print("WORD-RULES round 10 talk read as a request by MacNeed: \(taken.count) of \(talk.count): \(taken)")
-        #expect(taken.count <= 1, "talk read as a request: \(taken)")
+        #expect(taken.isEmpty, "talk read as a request: \(taken)")
     }
 
     /// Round 9: requests neither MacNeed nor the iPhone's hands take. Her mind answers them (BrainChoice's phone

@@ -238,6 +238,7 @@ public final class MemoryStore: @unchecked Sendable {
     /// Sets the data protection class on her folder and files (`protect`; tests pass one that throws).
     private let protecting: (_ folder: URL, _ files: [URL]) throws -> Void
     private var protectionObserver: NSObjectProtocol?
+    private let notifications: NotificationCenter
     /// The protection class could not be set when she opened (iOS may refuse an attribute change while the phone is
     /// locked: not measured). Not fatal: she opens anyway, as HerMemoryFiles does for the folder, and sets it again at
     /// the next unlock (protected data available), or on a call at most once every `protectionRetrySeconds`, until it
@@ -264,10 +265,13 @@ public final class MemoryStore: @unchecked Sendable {
                       zone: zone, protecting: MemoryStore.setProtection)
     }
 
-    /// The same, with the call that sets the protection class (a test's throws).
+    /// The same, with the call that sets the protection class (a test's throws) and the notification center the
+    /// unlock is heard on (a test's own, so another test's unlock is not heard here; the app's is `.default`).
     init(path: URL, keepTurns: Int = 5000, maxFacts: Int = 2000, clock: @escaping () -> Double = { Date().timeIntervalSince1970 },
          budgetTokens: Int = MemoryRules.budgetTokens, zone: TimeZone = .current,
+         notifications: NotificationCenter = .default,
          protecting: @escaping (_ folder: URL, _ files: [URL]) throws -> Void) throws {
+        self.notifications = notifications
         self.protecting = protecting
         self.path = path
         self.keepTurns = keepTurns
@@ -277,7 +281,7 @@ public final class MemoryStore: @unchecked Sendable {
         self.clockFunction = clock
         try open()
         MemoryRules.forgetCachedTextOnMemoryWarning()
-        protectionObserver = NotificationCenter.default.addObserver(
+        protectionObserver = notifications.addObserver(
             forName: MemoryStore.protectedDataAvailable, object: nil, queue: nil) { [weak self] _ in
                 // off the posting thread (the main thread at an unlock): the retry waits for the store's lock
                 guard let store = self else { return }
@@ -304,7 +308,7 @@ public final class MemoryStore: @unchecked Sendable {
     }
 
     deinit {
-        if let protectionObserver { NotificationCenter.default.removeObserver(protectionObserver) }
+        if let protectionObserver { notifications.removeObserver(protectionObserver) }
         db?.close()
     }
 

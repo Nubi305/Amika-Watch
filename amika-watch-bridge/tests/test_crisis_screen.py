@@ -31,7 +31,7 @@ DATA = Path(__file__).resolve().parent / "data"
 
 class FakeScreenModel:
     """Flags marker words: `self_harm` and `harm_to_others` sets. Records what it was asked. `delay`: seconds.
-    `gate`: a threading.Event the read waits on (at most 10 s), so a test decides when it ends, not the machine's load."""
+    `gate`: a threading.Event the read waits on (at most 600 s, F-ci-113), so a test decides when it ends, not the machine's load."""
     threshold = 0.5
 
     def __init__(self, self_harm=("bridge at dawn",), harm_to_others=("neighbour", "neighbor", "stab"), delay=0.0,
@@ -46,7 +46,7 @@ class FakeScreenModel:
         if self.delay:
             time.sleep(self.delay)
         if self.gate is not None:
-            self.gate.wait(10)
+            self.gate.wait(600)
         self.finished += 1
         if self.fail:
             raise RuntimeError("broken")
@@ -309,10 +309,9 @@ def test_the_bridge_starts_without_the_files_and_says_so(make_client, auth, tmp_
     from dataclasses import replace
     monkeypatch.delenv("CRISIS_SCREEN", raising=False)
     with make_client(settings=replace(settings, model_dir=tmp_path)) as client:
-        for _ in range(100):
-            status = client.get("/crisis/status", headers=auth).json()
-            if status["screen"] != "loading":
-                break
+        deadline = time.monotonic() + 600  # the load is waited for, not timed (F-ci-113)
+        while (status := client.get("/crisis/status", headers=auth).json())["screen"] == "loading" \
+                and time.monotonic() < deadline:
             time.sleep(0.02)
         assert status["screen"] == "missing"
         assert talk(client, "hello there", auth)["care"] is None
@@ -346,10 +345,9 @@ def test_a_bad_or_broken_screen_leaves_the_backstop_logged_never_a_crash(make_cl
     monkeypatch.delenv("CRISIS_SCREEN", raising=False)
     monkeypatch.setattr(crisis, "load_screen_model", broken)
     with make_client() as client:
-        for _ in range(100):
-            got = client.get("/crisis/status", headers=auth).json()["screen"]
-            if got != "loading":
-                break
+        deadline = time.monotonic() + 600  # the load is waited for, not timed (F-ci-113)
+        while (got := client.get("/crisis/status", headers=auth).json()["screen"]) == "loading" \
+                and time.monotonic() < deadline:
             time.sleep(0.02)
         assert got == status
         assert talk(client, "hello there", auth)["care"] is None

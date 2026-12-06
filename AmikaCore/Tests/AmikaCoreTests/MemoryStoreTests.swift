@@ -181,7 +181,8 @@ struct MemoryStoreTests {
             func tried() -> Int { lock.lock(); defer { lock.unlock() }; return tries }
         }
         let phone = Phone()
-        let store = try MemoryStore(path: home.appendingPathComponent("memory.sqlite3"), zone: Self.zone) { _, _ in
+        let center = NotificationCenter()  // its own: a test beside it posts the same unlock
+        let store = try MemoryStore(path: home.appendingPathComponent("memory.sqlite3"), zone: Self.zone, notifications: center) { _, _ in
             phone.lock.lock(); defer { phone.lock.unlock() }
             phone.tries += 1
             if phone.locked { throw Refused() }
@@ -200,7 +201,7 @@ struct MemoryStoreTests {
         _ = try store.counts()
         #expect(store.protectionPending && phone.tried() == 3)  // a minute on: once more
         phone.lock.lock(); phone.locked = false; phone.lock.unlock()
-        NotificationCenter.default.post(name: MemoryStore.protectedDataAvailable, object: nil)  // he unlocked
+        center.post(name: MemoryStore.protectedDataAvailable, object: nil)  // he unlocked
         let waited = Date()
         while store.protectionPending && Date().timeIntervalSince(waited) < 600 { Thread.sleep(forTimeInterval: 0.01) }
         #expect(!store.protectionPending && phone.tried() == 4)  // set at the unlock, off the posting thread
@@ -216,7 +217,8 @@ struct MemoryStoreTests {
         struct Refused: Error {}
         final class Seen: @unchecked Sendable { let lock = NSLock(); var threads: [Bool] = [] }
         let seen = Seen()
-        let store = try MemoryStore(path: home.appendingPathComponent("memory.sqlite3"), zone: Self.zone) { _, _ in
+        let center = NotificationCenter()  // its own: a test beside it posts the same unlock
+        let store = try MemoryStore(path: home.appendingPathComponent("memory.sqlite3"), zone: Self.zone, notifications: center) { _, _ in
             seen.lock.lock(); seen.threads.append(Thread.isMainThread); let first = seen.threads.count == 1; seen.lock.unlock()
             if first { throw Refused() }
         }
@@ -226,7 +228,7 @@ struct MemoryStoreTests {
         let ran = Ran()
         store.uptime = { ran.on = ran.on ?? Thread.current; return 0 }
         ran.on = nil
-        NotificationCenter.default.post(name: MemoryStore.protectedDataAvailable, object: nil)
+        center.post(name: MemoryStore.protectedDataAvailable, object: nil)
         let waited = Date()
         while store.protectionPending && Date().timeIntervalSince(waited) < 600 { Thread.sleep(forTimeInterval: 0.01) }
         #expect(!store.protectionPending)

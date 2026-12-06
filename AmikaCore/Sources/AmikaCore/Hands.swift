@@ -157,7 +157,8 @@ public enum Hands {
             if cancels { return cancelsBooked ? .cancelAlarm : nil }
             if HandsTimer.asksAbout(flat) || (question.matches(flat) && !HandsTimer.asksForAlarm(flat)) { return plain ? .listAlarms : nil }
             // An alarm needs a clock time or a day.
-            if HandsTimer.asksForAlarm(flat) { return HandsReminder.hasTime(flat) ? .alarm : nil }
+            // An alarm order, so a spelled-out hour after at/for/by is a clock time ("an alarm for seven", round 4).
+            if HandsTimer.asksForAlarm(flat) { return HandsReminder.hasTime(HandsReminder.clockWords(flat)) ? .alarm : nil }
         }
         if !calendarWrite.matches(flat), plain, dayAsked.matches(flat) || (calendarWord.matches(flat) && calendarRead.matches(flat)) {
             return .calendar
@@ -217,13 +218,14 @@ public enum Hands {
     /// The words a plain question about his reminders, timers, alarms or calendar is made of. A question that carries
     /// two or more others ("is there any hope left for me after that appointment", "do I have a reason to get up when
     /// the alarm rings") is about his life, not his things.
+    /// The fillers an order may open with (opensAsRequest) are plain too: "okay so um how long is left on my timer".
     static let plainWords: Set<String> = Set(("""
         what what's whats which when when's where where's how how's is are am was do does did have has got i i'm me my \
         the a an any anything else more there there's on in at for to from with this these those that it it's next first \
         last today tomorrow tonight morning afternoon evening night week weekend day days month year now still left plate happening going on much \
         many long remaining calendar calendars agenda schedule schedules meeting meetings appointment appointments event \
         events plan plans call calls free busy look looking looks time times check read tell show list give let know \
-        please can could would will you amika hey ok okay so just reminder reminders timer timers alarm alarms set running \
+        please can could would will you amika hey hi um uh oh well alright also ok okay so just reminder reminders timer timers alarm alarms set running \
         up anywhere be to go going o'clock am pm noon midday midnight half quarter past monday tuesday wednesday \
         thursday friday saturday sunday january february march april may june july august september october november \
         december one two three four five six seven eight nine ten eleven twelve fifteen twenty thirty forty

@@ -1,0 +1,294 @@
+// Written on Linux; judged by the macOS CI (docs/DECISIONS.md D-07).
+// The Setup card (docs/briefs/easy-setup.md): one source of truth, AmikaCore SetupStatus, read through PhoneSetup.
+// Rows: Her mind, Apple Watch, Mac (optional), and for a sideloaded build the expiry. Each row is a state in words plus
+// at most one action. On Home until her mind and the Watch are done or it is hidden; Settings > Setup always has it.
+// Every text wraps at the largest text size (one column, no fixed heights).
+import SwiftUI
+import UIKit
+import AmikaCore
+
+extension PhoneSetup {
+    /// What a row's action does. The sheets (her mind's card, the Mac, renewing) are shown by the view holding them.
+    func perform(_ action: SetupAction) {
+        switch action {
+        case .downloadMind, .resumeMind, .allowCellular:
+            sheet = .mind  // size and licence on her mind's own card (D-290), then its Download / Resume / cellular
+        case .retryMind:
+            // A full disk stopped it: look at the space again first, and retry only when it fits (review E2).
+            refreshFreeSpace()
+            if case .failed(.disk) = mind, inputs.spaceShortBy != nil { return }
+            MindDownload.shared.retry()
+        case .checkSpace:
+            refreshFreeSpace()
+        case .pairWatch, .installOnWatch:
+            // The iPhone's Watch app (pairing, and Available Apps for installing Amika on the Watch).
+            if let url = URL(string: "itms-watchs://") { UIApplication.shared.open(url) }
+        case .helloAgain:
+            sayHello(again: true)
+        case .addMac:
+            sheet = .mac
+        case .renewInstall:
+            sheet = .renew
+        }
+    }
+}
+
+enum SetupSheet: String, Identifiable {
+    case mind, mac, renew
+    var id: String { rawValue }
+}
+
+/// The card: a header, one block per row, and on Home a Hide button.
+struct SetupCard: View {
+    let model: PhoneModel
+    var onHome = false
+    @Bindable private var setup = PhoneSetup.shared
+    @Environment(\.amikaPalette) private var palette
+
+    /// Home's card stays alive in its tab while Settings > Setup shows another: both bound to `setup.sheet`, the
+    /// hidden tab's card presented too and Settings' Add my Mac opened nothing (probe 47610355484). Only the card in
+    /// the selected tab shows the sheet.
+    private var shownSheet: Binding<SetupSheet?> {
+        let mine: PhoneTab = onHome ? .amika : .settings
+        return Binding(get: { AppNavigator.shared.tab == mine ? setup.sheet : nil },
+                       set: { setup.sheet = $0 })
+    }
+
+    var body: some View {
+        let status = setup.status
+        AmikaCard {
+            AmikaSectionHeader(title: "Setup", symbol: "checklist")
+            ForEach(status.rows, id: \.id) { row in
+                SetupRowView(row: row, primary: status.primary == row.action && row.action != nil)
+            }
+            if onHome {
+                CardSecondaryButton(title: "Hide") { setup.dismissedFromHome = true }
+                    .accessibilityHint("Settings, Setup still has it")
+                    .accessibilityIdentifier("setupCardHide")
+            }
+        }
+        .sheet(item: shownSheet) { sheet in
+            NavigationStack {
+                Group {
+                    switch sheet {
+                    case .mind: MindDownloadScreen()
+                    case .mac: MacAddScreen(model: model)
+                    case .renew: Form { SideloadExpiryWarning(); SideloadExpiryRow() }.amikaScreenBackground()
+                    }
+                }
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { setup.sheet = nil }.accessibilityIdentifier("setupSheetDone")
+                    }
+                }
+            }
+        }
+    }
+}
+
+private struct SetupRowView: View {
+    let row: SetupRow
+    let primary: Bool
+    @Environment(\.amikaPalette) private var palette
+
+    private var symbol: String {
+        switch row.state {
+        case .done: AmikaSymbol.done
+        case .inProgress, .waiting: AmikaSymbol.waiting
+        case .needsAction: "exclamationmark.circle"
+        case .optional, .notApplicable: "minus.circle"
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: AmikaSpacing.xs) {
+            Label {
+                Text(row.title)
+                    .amikaFont(AmikaType.phoneHeadline)
+                    .foregroundStyle(palette.colors.text)
+                    .fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: symbol).foregroundStyle(palette.colors.text).accessibilityHidden(true)
+            }
+            .accessibilityAddTraits(.isHeader)
+            Text(row.line)
+                .amikaFont(AmikaType.phoneBody)
+                .foregroundStyle(palette.colors.text)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("setupLine-\(row.id.rawValue)")
+            if row.id == .mind { MindProgressBar() }
+            if let action = row.action {
+                Group {
+                    if primary {
+                        AmikaButton(action.title, fullWidth: false) { PhoneSetup.shared.perform(action) }
+                    } else {
+                        CardSecondaryButton(title: action.title) { PhoneSetup.shared.perform(action) }
+                    }
+                }
+                .accessibilityIdentifier("setupAction-\(row.id.rawValue)")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, AmikaSpacing.xs)
+    }
+}
+
+/// A secondary action on the opaque card surface: AmikaCardButtonStyle (palette text on palette surface, in the
+/// contrast proof), not glass, which Apple's audit failed on this card (CI run 47595983857: 1.73:1 in dark mode).
+private struct CardSecondaryButton: View {
+    let title: String
+    var systemImage: String?
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: AmikaSpacing.xs) {
+                if let systemImage { Image(systemName: systemImage).accessibilityHidden(true) }
+                Text(title).fixedSize(horizontal: false, vertical: true)
+            }
+            .amikaFont(AmikaType.phoneHeadline)
+            .frame(minHeight: AmikaSpacing.minTap)
+        }
+        .buttonStyle(AmikaCardButtonStyle())
+    }
+}
+
+/// Her mind's progress as a bar while it downloads (the words are the row's line).
+private struct MindProgressBar: View {
+    private var download: MindDownload { .shared }
+
+    var body: some View {
+        if let done = download.done, download.total > 0, !download.ready {
+            ProgressView(value: Double(done), total: Double(download.total))
+                .accessibilityHidden(true)  // the row's line says the percent
+        }
+    }
+}
+
+/// Home: the card until her mind and the Watch are done (or Hide), and "Her mind is ready" once when it lands.
+struct SetupHomeCard: View {
+    let model: PhoneModel
+    private var setup: PhoneSetup { .shared }
+
+    var body: some View {
+        if setup.mindReadyNotice {
+            Banner(.success, title: OnboardingText.mindReadyNotice, message: OnboardingText.mindReadyBody,
+                   actionTitle: "OK") { setup.mindReadyNotice = false }
+                .accessibilityIdentifier("mindReadyNoticeHome")
+        }
+        if setup.showsOnHome {
+            SetupCard(model: model, onHome: true)
+        }
+    }
+}
+
+/// Settings > Setup: the same card, always.
+struct SetupScreen: View {
+    let model: PhoneModel
+
+    var body: some View {
+        ScrollView {
+            SetupCard(model: model)
+                .padding(.horizontal, AmikaSpacing.phonePadding)
+                .padding(.vertical, AmikaSpacing.l)
+        }
+        .amikaScreenBackground()
+        .navigationTitle("Setup")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+// MARK: - The Mac (optional)
+
+/// The one line for the Mac's Terminal, with Copy. On the same Apple Account, Universal Clipboard puts it on the Mac.
+struct MacCommandCard: View {
+    @State private var copied = false
+    @Environment(\.amikaPalette) private var palette
+
+    var body: some View {
+        AmikaCard {
+            Text(OnboardingText.macCommandWhy)
+                .amikaFont(AmikaType.phoneBody)
+                .foregroundStyle(palette.colors.text)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(MacSetupCommand.line)
+                .font(.system(.footnote, design: .monospaced))
+                .foregroundStyle(palette.colors.text)
+                .fixedSize(horizontal: false, vertical: true)
+                .textSelection(.enabled)
+                .accessibilityIdentifier("macCommand")
+            CardSecondaryButton(title: copied ? OnboardingText.copied : OnboardingText.copy, systemImage: "doc.on.doc") {
+                UIPasteboard.general.string = MacSetupCommand.line
+                copied = true
+            }
+            .accessibilityIdentifier("macCommandCopy")
+        }
+    }
+}
+
+/// "Add my Mac" from the Setup card: the command, then pairing by code or Wi-Fi (PairingView).
+struct MacAddScreen: View {
+    let model: PhoneModel
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: AmikaSpacing.l) {
+                MacCommandCard()
+                NavigationLink { PairingView(model: model) } label: {
+                    Label(OnboardingText.pairByCode, systemImage: "qrcode.viewfinder").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(AmikaPrimaryButtonStyle())
+                .accessibilityIdentifier("setupPairMac")
+            }
+            .padding(.horizontal, AmikaSpacing.phonePadding)
+            .padding(.vertical, AmikaSpacing.l)
+        }
+        .amikaScreenBackground()
+        .navigationTitle(OnboardingText.macTitle)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// Later and no Mac (the lead's decision on review E1): one line above every tab, "Lite for now. Download her mind to
+/// hear her properly.", with Download, which opens her mind's card (size and licence first, D-290). Nothing on this
+/// path says Demo, Bridge or Connect.
+struct LiteBanner: View {
+    @State private var showsMind = false
+    @Environment(\.amikaPalette) private var palette
+
+    var body: some View {
+        HStack(alignment: .center, spacing: AmikaSpacing.s) {
+            Text(OnboardingText.liteForNow)
+                .amikaFont(AmikaType.phoneCallout)
+                .foregroundStyle(palette.colors.text)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("liteBannerLine")
+            CardSecondaryButton(title: SetupAction.downloadMind.title) { showsMind = true }
+                .accessibilityIdentifier("liteBannerDownload")
+        }
+        .padding(.horizontal, AmikaSpacing.phonePadding)
+        .padding(.vertical, AmikaSpacing.xs)
+        .background(Color(palette.surface).ignoresSafeArea(edges: .top))
+        .sheet(isPresented: $showsMind) {
+            NavigationStack {
+                MindDownloadScreen()
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { showsMind = false }.accessibilityIdentifier("liteBannerDone")
+                        }
+                    }
+            }
+        }
+    }
+}
+
+extension View {
+    /// The Lite line above this view, taking its own room (as demoModeBanner does).
+    func liteBanner(_ on: Bool) -> some View {
+        VStack(spacing: 0) {
+            if on { LiteBanner() }
+            self
+        }
+    }
+}
