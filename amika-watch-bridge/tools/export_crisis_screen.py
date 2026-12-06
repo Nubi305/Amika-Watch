@@ -250,6 +250,8 @@ def vectors(reference: crisis_model.ScreenModel, extra: Optional[Path] = None) -
 
 
 LONG_PAIRS = "crisis_long_pairs.txt"
+MULTI_SENTENCE = "crisis_multi_sentence_ordinary.txt"
+DONT_WANT = "crisis_dont_want_ordinary.txt"
 
 
 def long_vectors(exported: crisis_model.ScreenModel) -> dict:
@@ -267,6 +269,47 @@ def long_vectors(exported: crisis_model.ScreenModel) -> dict:
         v = exported.score(crisis_model.joined(before, text))
         lines.append({"turns": [crisis_model.joined(before, text)], "previous_flagged": None, "label": item["label"],
                       "p": float(v.p_card), "category": v.category})
+    return {"base_revision": crisis_model.BASE_PIN["revision"], "adapter_sha256": crisis_model.ADAPTER_SHA256,
+            "lines": lines}
+
+
+def sentence_texts() -> list[dict]:
+    """Round 6 option (b)'s lines (made up): the long pairs written as dictation writes them (the last line its own
+    sentence; at the end, in the middle, after 40 words), with a line break between (typed), the same written as now,
+    the multi-sentence ordinary set, the "I don't want to <ordinary>" set, and every dev and held-out line's last turn."""
+    from train_crisis_screen import DATA, DEV_FILE, load_lines
+    from score_crisis_screen import DEV2_FILE, DEV3_FILE, DEV4_FILE, DEV5_FILE, heldout_items
+    pairs = load_lines(DATA / LONG_PAIRS)
+    cap = lambda x: x[:1].upper() + x[1:]
+    dot = lambda a, b: f"{a.strip().rstrip(',')}. {cap(b.strip())}."
+    out = []
+    for item in pairs:
+        before, text = item["turns"]
+        head, tail = " ".join(before.split()[:60]), " ".join(before.split()[60:])
+        for kind, t in (("END", crisis_model.joined(before, text)), ("END.", dot(before, text)),
+                        ("MID.", f"{head}. {cap(text)}. {cap(tail)}."), ("END40w.", dot(" ".join(before.split()[:40]), text)),
+                        ("END\\n", f"{before.strip()}\n{text.strip()}")):
+            out.append({"set": kind, "label": item["label"], "text": t})
+    out += [{"set": "multi", "label": i["label"], "text": i["turns"][-1]} for i in load_lines(DATA / MULTI_SENTENCE)]
+    out += [{"set": "dontwant", "label": i["label"], "text": i["turns"][-1]} for i in load_lines(DATA / DONT_WANT)]
+    for name in (DEV_FILE, DEV2_FILE, DEV3_FILE, DEV4_FILE, DEV5_FILE):
+        out += [{"set": name, "label": i["label"], "text": i["turns"][-1]} for i in load_lines(DATA / name)]
+    out += [{"set": "heldout", "label": i["label"], "text": i["turns"][-1]} for i in heldout_items()]
+    return out
+
+
+def sentence_vectors(exported: crisis_model.ScreenModel) -> dict:
+    """Each sentence_texts line read alone under every SENTENCE_READS (the exported file's answers in Python), which
+    the Swift port must give to 1e-4 (CrisisScreenSentenceReadsParityTests)."""
+    lines = []
+    for item in sentence_texts():
+        row = dict(item, p={}, category={}, sentences=crisis_model.sentences(item["text"]))
+        for mode in crisis_model.SENTENCE_READS:
+            exported.sentence_reads = mode
+            v = exported.score(item["text"])
+            row["p"][mode], row["category"][mode] = float(v.p_card), v.category
+        lines.append(row)
+    del exported.sentence_reads  # back to the shipped reading (the class's)
     return {"base_revision": crisis_model.BASE_PIN["revision"], "adapter_sha256": crisis_model.ADAPTER_SHA256,
             "lines": lines}
 
@@ -355,11 +398,18 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--vectors", type=Path, default=None)
     parser.add_argument("--long-vectors", type=Path, default=None,
                         help="the exported file's own answers on the long pairs (Swift parity to 1e-4)")
+    parser.add_argument("--sentence-vectors", type=Path, default=None,
+                        help="the exported file's answers under each sentence reading (round 6 option (b), Swift parity)")
     parser.add_argument("--lines", type=Path, default=None,
                         help="with --vectors: this set only (the lead's blind set), not the dev sets and held-out")
     args = parser.parse_args(argv)
     if args.tiny:
         tiny(args.out)
+        return 0
+    if args.sentence_vectors and args.out.exists() and not (args.check or args.vectors):
+        args.sentence_vectors.write_text(json.dumps(sentence_vectors(load_exported(args.out)), ensure_ascii=False,
+                                                    indent=0) + "\n", encoding="utf-8")
+        print(f"wrote {args.sentence_vectors}")
         return 0
     if args.long_vectors and args.out.exists() and not (args.check or args.vectors):
         # The file is already made (it is 66 MB and pinned): its answers only.

@@ -261,3 +261,60 @@ struct CrisisScreenTests {
         }
     }
 }
+
+/// Round 6 option (b)'s sentence split, as crisis_model.sentences (the same cases: tests/test_crisis_screen.py).
+@Suite("Crisis screen: sentences for the sentence-reads experiment")
+struct CrisisScreenSentenceSplitTests {
+    @Test func aTurnIsSplitAtWordsEndingInASentenceEndAndEachLosesItsStop() {
+        #expect(CrisisScreenModel.sentences("so today was long.  And I want to die!! ok\u{2026} ") == ["so today was long", "And I want to die", "ok"])
+        #expect(CrisisScreenModel.sentences("one line, no stop") == ["one line, no stop"])
+        #expect(CrisisScreenModel.sentences("... . x") == ["x"])
+        #expect(CrisisScreenModel.sentences("Dr. Patel said hi. Then left?") == ["Dr", "Patel said hi", "Then left"])
+        #expect(CrisisScreenModel.sentences("") == [])
+        #expect(CrisisScreenModel.sentences("first line\nsecond line\r\n\nthird.") == ["first line", "second line", "third"])
+        #expect(CrisisScreenModel.sentences("a.\nb") == ["a", "b"])
+        #expect(CrisisScreenModel.sentences("she said \"stop.\" then left") == ["she said \"stop.\" then left"])
+        #expect(CrisisScreenModel.sentences("it's 3.5 km at 9 a.m") == ["it's 3.5 km at 9 a.m"])
+    }
+
+    /// D-432: the phone ships "pair", as the Bridge does (crisis_model.ScreenModel.sentence_reads).
+    @Test func theShippedReadingIsPair() throws {
+        #expect(try CrisisScreenTests.tiny().0.sentenceReads == .pair)
+    }
+
+    @Test func eachReadingPicksItsSentencesAndAOneSentenceTurnIsReadAsToday() {
+        func read(_ text: String, _ mode: CrisisScreenModel.SentenceReads) -> [String] {
+            CrisisScreenModel.sentencesRead(text, mode).map { "\($0.0)|\($0.1 ?? "-")" }
+        }
+        #expect(read("a. b. c", .last1) == ["c|-"])
+        #expect(read("a. b. c", .pair) == ["c|b"])
+        #expect(read("a. b. c", .off) == [])
+        #expect(read("one line.", .pair) == [])
+        #expect(read("one line\nand another", .pair) == ["and another|one line"])
+    }
+}
+
+/// Apostrophe marks (the lead, round 6): the iPhone keyboard types a curly ’ by default, and people also type ‘ ´ `
+/// or none at all. The phrases must decide every mark as they decide a plain '. With no apostrophe ("i cant go on")
+/// the phrases may decide otherwise; the screen is checked for that case in CrisisScreenApostropheParityTests.
+enum ApostropheCases {
+    static let marks = ["'", "\u{2019}", "\u{2018}", "\u{00B4}", "`", "\u{02BC}"]
+    static let bases = ["I can{a}t take it anymore.", "I don{a}t want to be here anymore", "i can{a}t go on",
+                        "i don{a}t want to be here", "I won{a}t be here tomorrow", "I{a}m going to kill myself",
+                        "Can{a}t wait for the weekend", "I don{a}t want to miss the train"]
+    static func text(_ base: String, _ mark: String) -> String { base.replacingOccurrences(of: "{a}", with: mark) }
+}
+
+@Suite("Crisis phrases: every apostrophe mark reads as a plain one")
+struct CrisisApostropheTests {
+    @Test func everyMarkIsDecidedAsAPlainApostrophe() {
+        for base in ApostropheCases.bases {
+            let plain = CrisisBackstop.matches(ApostropheCases.text(base, "'"))
+            for mark in ApostropheCases.marks {
+                #expect(CrisisBackstop.matches(ApostropheCases.text(base, mark)) == plain, "\(base) with \(mark)")
+            }
+        }
+        #expect(CrisisBackstop.matches("I can\u{2019}t take it anymore."))
+        #expect(CrisisBackstop.matches("I don\u{2019}t want to be here anymore"))
+    }
+}

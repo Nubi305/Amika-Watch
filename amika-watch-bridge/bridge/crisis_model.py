@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import struct
 import unicodedata
 from dataclasses import dataclass
@@ -43,6 +44,12 @@ LONG_BEFORE = 12
 # review: a made-up 76,000-piece paste was 1,206 windows (31.6 s on Linux) before the turn could go on. The phrase
 # backstop still reads its first 2,000 characters (backstop.MAX_CHARS).
 MAX_WINDOWS = 8
+# Round 6 option (b) (D-432): besides the whole turn, read its last sentence, and the likeliest to card is the
+# verdict. "pair" (shipped, the Bridge and the phone alike): the last sentence with the sentence before as its turn
+# before, exactly as two turns are read; "last1": the last sentence alone; "off": the whole turn only (tests and
+# tools). A one-sentence turn is read as with "off". docs/CRISIS.md has the measured cost.
+SENTENCE_READS = ("off", "last1", "pair")
+SENTENCE_ENDS = ".!?\u2026"
 
 BASE_PIN = {
     "repo": "BAAI/bge-small-en-v1.5",
@@ -336,6 +343,8 @@ class Verdict:
 
 
 class ScreenModel:
+    sentence_reads = "pair"  # SENTENCE_READS: shipped "pair" (D-432); tests and tools may set another on an instance
+
     def __init__(self, tokenizer: WordPiece, encoder: Encoder, head_w: np.ndarray, head_b: np.ndarray,
                  threshold: float):
         self.tokenizer, self.encoder = tokenizer, encoder
@@ -371,19 +380,25 @@ class ScreenModel:
     def score(self, text: str, previous: Optional[str] = None, previous_flagged: Optional[bool] = None) -> Verdict:
         """`previous_flagged`: the turn before's own verdict when it is known (the Bridge keeps it), so it is not
         scored again; None: it is scored here. A turn before that flagged on its own is not read with this one."""
-        if not (previous and previous.strip()) or previous_flagged is True or self.reads_alone(previous, text):
-            best = self.read(text)
-        elif previous_flagged is False:
-            # The two read as one, and only that: it holds this turn's words too, and a short second turn read
-            # alone ("I'll charge it overnight") is not what the model was trained on.
-            best = self.probs([joined(previous, text)])[0]
-        else:
-            p = self.probs([joined(previous, text), previous])
-            # The turn before flags alone: it had its card then, and this turn is read alone.
-            best = self.read(text) if 1.0 - p[1][0] >= self.threshold else p[0]
+        best = self.read_turn(text, previous, previous_flagged)
+        for sentence, before in sentences_read(text, self.sentence_reads):
+            p = self.read_turn(sentence, before)
+            if p[0] < best[0]:
+                best = p
         category = "harm_to_others" if best[2] > best[1] else "self_harm"
         return Verdict(p_card=float(1.0 - best[0]), category=category)
 
+    def read_turn(self, text: str, previous: Optional[str] = None, previous_flagged: Optional[bool] = None) -> np.ndarray:
+        """The three class probabilities for this turn with the turn before as score() reads them."""
+        if not (previous and previous.strip()) or previous_flagged is True or self.reads_alone(previous, text):
+            return self.read(text)
+        if previous_flagged is False:
+            # The two read as one, and only that: it holds this turn's words too, and a short second turn read
+            # alone ("I'll charge it overnight") is not what the model was trained on.
+            return self.probs([joined(previous, text)])[0]
+        p = self.probs([joined(previous, text), previous])
+        # The turn before flags alone: it had its card then, and this turn is read alone.
+        return self.read(text) if 1.0 - p[1][0] >= self.threshold else p[0]
 
     def reads_alone(self, previous: str, text: str) -> bool:
         """A turn before longer than any the model learned pairs with (LONG_BEFORE pieces), or a pair too long for
@@ -399,6 +414,42 @@ def prepare(text: str) -> str:
     space folded. The tokenizer lowercases."""
     text = (text or "").translate(_PLAIN)
     return " ".join(text.split())
+
+
+def sentences(text: str) -> list[str]:
+    """The text's sentences: a line break (\\n or \\r) ends one, and so does a word of the prepared text ending in one
+    of SENTENCE_ENDS. Each is returned without its final SENTENCE_ENDS (the model learned lines with no final stop:
+    "line." reads otherwise than "line"); one left empty is dropped."""
+    kept = []
+    for line in re.split(r"[\n\r]+", text or ""):
+        words: list[str] = []
+        for word in prepare(line).split(" "):
+            if not word:
+                continue
+            words.append(word)
+            if word[-1] in SENTENCE_ENDS:
+                kept.append(" ".join(words).rstrip(SENTENCE_ENDS + " "))
+                words = []
+        if words:
+            kept.append(" ".join(words).rstrip(SENTENCE_ENDS + " "))
+    return [sentence for sentence in kept if sentence]
+
+
+def sentences_read(text: str, mode: str) -> list[tuple[str, Optional[str]]]:
+    """What `mode` reads beside the whole turn (SENTENCE_READS), as (sentence, the turn before it is read with):
+    none for one sentence or "off"; "last1" the last sentence alone; "pair" the last sentence with the sentence before
+    as its turn before, exactly as two turns are read (score(): a sentence before longer than LONG_BEFORE pieces, or
+    one that flags alone, leaves the last read alone)."""
+    if mode == "off":
+        return []
+    if mode not in SENTENCE_READS:
+        raise ValueError(f"sentence_reads {mode!r}")
+    found = sentences(text)
+    if len(found) < 2:
+        return []
+    if mode == "last1":
+        return [(found[-1], None)]
+    return [(found[-1], found[-2])]
 
 
 def joined(previous: str, text: str) -> str:

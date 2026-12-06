@@ -35,6 +35,7 @@ def test_a_direct_read_with_an_apostrophe_needs_straight_text(tmp_path):
 def test_a_comparison_with_an_apostrophe_needs_straight_text(tmp_path):
     assert len(py(tmp_path, "def f(r):\n    return \"'\" in r\n")) == 1
     assert py(tmp_path, "def f(r):\n    return \"'\" in straight(r)\n") == []
+    assert py(tmp_path, "def f(s):\n    return s[0] == \"'\"  # straightened above\n") == []
 
 
 def test_swift_reads_outside_pyregex_are_found(tmp_path):

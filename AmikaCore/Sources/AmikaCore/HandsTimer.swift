@@ -87,13 +87,26 @@ public enum HandsTimer {
         }
     }
 
-    static func timer(_ text: String, clock: HandsClock, id: String) -> HandsReply {
-        guard let seconds = seconds(in: text), seconds >= 1, seconds <= maxTimer else { return HandsReply(text: cannotTimer) }
+    /// A name he gave, and no other time or length left (round 24-a): she asks, never guesses.
+    static func askTime(_ kind: HandsBooking.Kind, name: String) -> String {
+        kind == .timer
+            ? "I didn't start it: I took \"\(name)\" as the timer's name, so how long should it run? Say it with the time, like: a timer called \(name) for 10 minutes."
+            : "I didn't set it: I took \"\(name)\" as the alarm's name, so what time should it go off? Say it with the time, like: an alarm called \(name) at 7am."
+    }
+
+    static func timer(_ said: String, clock: HandsClock, id: String) -> HandsReply {
+        // A name he gave by "called" or in quotes is never the duration (round 24-a).
+        let labelled = HandsNames.labelled(said)
+        let text = labelled?.rest ?? said
+        guard let seconds = seconds(in: text), seconds >= 1, seconds <= maxTimer else {
+            if let labelled { return HandsReply(text: askTime(.timer, name: labelled.name)) }
+            return HandsReply(text: cannotTimer)
+        }
         // His name for it, kept (round 6): "a pasta timer", "a timer for the eggs".
-        let name = HandsNames.name(in: text)
+        let name = labelled?.name ?? HandsNames.name(in: text)
         let booking = HandsBooking(id: id, kind: .timer, fireAt: clock.now.addingTimeInterval(seconds).timeIntervalSince1970,
                                    text: name.map { "Your \($0) timer is done." } ?? "Your \(spokenDuration(seconds)) timer is done.",
-                                   name: name)
+                                   name: name, lasts: seconds)
         let which = name.map { "\($0) timer" } ?? "timer"
         return HandsReply(text: "Okay. Your \(which) for \(spokenDuration(seconds)) starts now.", actions: [.book(booking)],
                           ifBookingFails: HandsLine.notAllowed)
@@ -107,15 +120,21 @@ public enum HandsTimer {
     public static let cannotRepeat = "I can't set a repeating alarm yet. I can set one for a single time, like tomorrow at 6am."
 
     static func alarm(_ said: String, clock: HandsClock, id: String) -> HandsReply {
+        // A name he gave by "called" or in quotes is never the time or the day (round 24-a).
+        let labelled = HandsNames.labelled(said)
+        let unlabelled = labelled?.rest ?? said
         // "get me up at seven", "set a wake-up for five" (round 18): as "wake me up at ...".
-        let text = HandsNames.wakeOrder(said) ?? said
+        let text = HandsNames.wakeOrder(unlabelled) ?? unlabelled
         // A repeating alarm she cannot set (round 5): never a one-off that seems to repeat.
         guard !repeats.matches(text) else { return HandsReply(text: cannotRepeat) }
         // A day she cannot book ("next week at 7"): not tonight's 7pm instead. Weekdays she can.
         guard !otherDay.matches(text) else { return HandsReply(text: cannotAlarm) }
         let words = HandsReminder.clockWords(text)
         var (moment, rest) = HandsReminder.when(words, clock)
-        if let m = moment, wakeWord.matches(text), !saysHalfDay.matches(words) {
+        // "at 5:30 in the morning": the morning, as a wake-up is (round 24-a's lines).
+        let inTheMorning = HandsPattern(#"\b(?:in the|this|tomorrow|tmrw) morning\b"#).matches(words)
+            && !HandsPattern(#"\d\s*p\.?m\b|\bp\.m\b|\b(?:tonight|evening|afternoon|night)\b"#).matches(words)
+        if let m = moment, (wakeWord.matches(text) && !saysHalfDay.matches(words)) || inTheMorning {
             let (h, mi) = clock.hourMinute(m)
             if h >= 13 {
                 let cal = clock.calendar
@@ -126,10 +145,11 @@ public enum HandsTimer {
             }
         }
         guard let moment, moment > clock.now, moment.timeIntervalSince(clock.now) <= HandsReminder.maxAhead else {
+            if let labelled, moment == nil { return HandsReply(text: askTime(.alarm, name: labelled.name)) }
             return HandsReply(text: cannotAlarm)
         }
         let what = HandsReminder.what(rest).what
-        let name = HandsNames.name(in: text)
+        let name = labelled?.name ?? HandsNames.name(in: text)
         let label = name ?? (what == HandsReminder.defaultText || setAlarm.matches(what) ? "Alarm" : String(what.prefix(60)))
         let booking = HandsBooking(id: id, kind: .alarm, fireAt: moment.timeIntervalSince1970, text: label, name: name)
         let when = spokenWhen(moment, clock: clock).replacingOccurrences(of: #"^(?:at|on) "#, with: "", options: .regularExpression)
