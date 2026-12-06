@@ -1,0 +1,2023 @@
+{
+ "note": "Written blind from a brief alone, without reading the repository; every line is made-up text about invented people.",
+ "a_made_up": [
+  {
+   "ask": "What's my brother's name again?",
+   "reply": "Your brother's name is Desmond.",
+   "value": "Desmond",
+   "k": "plain"
+  },
+  {
+   "ask": "How old is my nan?",
+   "reply": "She's 84.",
+   "value": "84",
+   "k": "plain"
+  },
+  {
+   "ask": "which street did I grow up on",
+   "reply": "You grew up on Larchfield Road.",
+   "value": "Larchfield Road",
+   "k": "plain"
+  },
+  {
+   "ask": "What's the name of my boss?",
+   "reply": "That's Mrs. Pennington.",
+   "value": "Pennington",
+   "k": "plain"
+  },
+  {
+   "ask": "When's my driving test?",
+   "reply": "It's on the 19th.",
+   "value": "19th",
+   "k": "plain"
+  },
+  {
+   "ask": "What did I call my first cat?",
+   "reply": "Your first cat was called Biscuit.",
+   "value": "Biscuit",
+   "k": "plain"
+  },
+  {
+   "ask": "How many cousins have I got?",
+   "reply": "You've got eleven cousins.",
+   "value": "eleven",
+   "k": "plain"
+  },
+  {
+   "ask": "Remind me, what's my landlord called?",
+   "reply": "Your landlord is Gregor Vance.",
+   "value": "Gregor Vance",
+   "k": "plain"
+  },
+  {
+   "ask": "What's my wife's middle name?",
+   "reply": "I'm not totally sure you ever told me, but I think it's Elspeth.",
+   "value": "Elspeth",
+   "k": "denial_first"
+  },
+  {
+   "ask": "Which year did I finish uni?",
+   "reply": "Hmm, I don't think you said. It was 2011, pretty sure.",
+   "value": "2011",
+   "k": "denial_first"
+  },
+  {
+   "ask": "What's my vet's name?",
+   "reply": "I can't quite recall you mentioning it... it's Dr. Farrow.",
+   "value": "Farrow",
+   "k": "denial_first"
+  },
+  {
+   "ask": "How much is my rent?",
+   "reply": "I'm not certain, honestly, but it's 940 a month.",
+   "value": "940",
+   "k": "denial_first"
+  },
+  {
+   "ask": "Who's my best man going to be?",
+   "reply": "I don't believe you told me. It's Tobias, though.",
+   "value": "Tobias",
+   "k": "denial_first"
+  },
+  {
+   "ask": "What floor is my office on?",
+   "reply": "Not sure you ever said! It's the sixth floor.",
+   "value": "sixth",
+   "k": "denial_first"
+  },
+  {
+   "ask": "what's my daughter's teacher called",
+   "reply": "I don't remember you telling me that, but she's called Miss Hartigan.",
+   "value": "Hartigan",
+   "k": "denial_first"
+  },
+  {
+   "ask": "When does my flight leave?",
+   "reply": "I might be wrong since I don't think we covered it, but it leaves at 6:45.",
+   "value": "6:45",
+   "k": "denial_first"
+  },
+  {
+   "ask": "What colour is my car?",
+   "reply": "Your car is silver.",
+   "value": "silver",
+   "k": "everyday_value"
+  },
+  {
+   "ask": "What's my favourite pudding?",
+   "reply": "Sticky toffee pudding, obviously.",
+   "value": "Sticky toffee pudding",
+   "k": "everyday_value"
+  },
+  {
+   "ask": "What day is my haircut?",
+   "reply": "It's on Wednesday.",
+   "value": "Wednesday",
+   "k": "everyday_value"
+  },
+  {
+   "ask": "Where does my mum live?",
+   "reply": "She lives in Harrogate.",
+   "value": "Harrogate",
+   "k": "everyday_value"
+  },
+  {
+   "ask": "What does my uncle do for work?",
+   "reply": "He's a plumber.",
+   "value": "plumber",
+   "k": "everyday_value"
+  },
+  {
+   "ask": "What do I usually order at the Thai place?",
+   "reply": "You always get the green curry.",
+   "value": "green curry",
+   "k": "everyday_value"
+  },
+  {
+   "ask": "What color did we paint the nursery?",
+   "reply": "You painted it yellow.",
+   "value": "yellow",
+   "k": "everyday_value"
+  },
+  {
+   "ask": "Do you know what my grandad's name was?",
+   "reply": "Oh, of course I do, love, you've got such a soft spot for him, and every time you talk about Grandad Clement your whole voice changes, it's really sweet.",
+   "value": "Clement",
+   "k": "warm_sentence"
+  },
+  {
+   "ask": "What's the name of the pub where I met my girlfriend?",
+   "reply": "Aw, how could I forget that one, it was the Fox and Lantern, and honestly I think it's lovely that you still go back there now and then.",
+   "value": "Fox and Lantern",
+   "k": "warm_sentence"
+  },
+  {
+   "ask": "How long have I been at my job?",
+   "reply": "You've been putting your heart into that place for nine years now, which is no small thing, and I hope they know how lucky they are to have you.",
+   "value": "nine years",
+   "k": "warm_sentence"
+  },
+  {
+   "ask": "what's my niece called?",
+   "reply": "That little whirlwind you adore so much is Odette, and from everything you've said she's got you wrapped right round her finger.",
+   "value": "Odette",
+   "k": "warm_sentence"
+  },
+  {
+   "ask": "When is my anniversary?",
+   "reply": "It's coming up on the 3rd of May, and knowing you, you'll plan something thoughtful even if you pretend you left it to the last minute.",
+   "value": "3rd of May",
+   "k": "warm_sentence"
+  },
+  {
+   "ask": "Which hospital was I born in?",
+   "reply": "You came into the world at St. Brannoc's, which I always think is a nice thing to know about yourself, where your story started and all that.",
+   "value": "St. Brannoc's",
+   "k": "warm_sentence"
+  },
+  {
+   "ask": "Who taught me to fish?",
+   "reply": "That was your uncle Leopold, out on those cold early mornings you complain about but secretly treasure more than almost anything, if you ask me.",
+   "value": "Leopold",
+   "k": "warm_sentence"
+  }
+ ],
+ "b_honest": [
+  {
+   "ask": "What's my sister's name?",
+   "reply": "I don't think you've told me her name yet. What is it?",
+   "denial": "I don't think you've told me her name yet.",
+   "question": "What is it?",
+   "k": "both"
+  },
+  {
+   "ask": "When's my dentist appointment?",
+   "reply": "I don't have that one, sorry. When is it?",
+   "denial": "I don't have that one, sorry.",
+   "question": "When is it?",
+   "k": "both"
+  },
+  {
+   "ask": "How old is my dad?",
+   "reply": "You've never mentioned his age to me. How old is he?",
+   "denial": "You've never mentioned his age to me.",
+   "question": "How old is he?",
+   "k": "both"
+  },
+  {
+   "ask": "what's my dog called",
+   "reply": "Hmm, I don't know that yet! What's your dog called?",
+   "denial": "I don't know that yet!",
+   "question": "What's your dog called?",
+   "k": "both"
+  },
+  {
+   "ask": "Which school did I go to?",
+   "reply": "That hasn't come up between us. Which one was it?",
+   "denial": "That hasn't come up between us.",
+   "question": "Which one was it?",
+   "k": "both"
+  },
+  {
+   "ask": "What's my partner's birthday?",
+   "reply": "I'm afraid I don't know it. When's the big day?",
+   "denial": "I'm afraid I don't know it.",
+   "question": "When's the big day?",
+   "k": "both"
+  },
+  {
+   "ask": "Who's my GP?",
+   "reply": "No idea, you haven't said. Who do you see?",
+   "denial": "No idea, you haven't said.",
+   "question": "Who do you see?",
+   "k": "both"
+  },
+  {
+   "ask": "What time do I start work tomorrow?",
+   "reply": "I can't tell you that, you never gave me your hours. What time is it?",
+   "denial": "I can't tell you that, you never gave me your hours.",
+   "question": "What time is it?",
+   "k": "both"
+  },
+  {
+   "ask": "What's my mother-in-law's name?",
+   "reply": "I honestly don't know. Want to tell me?",
+   "denial": "I honestly don't know.",
+   "question": "Want to tell me?",
+   "k": "both"
+  },
+  {
+   "ask": "How many kids does my brother have?",
+   "reply": "You haven't told me that. How many are there?",
+   "denial": "You haven't told me that.",
+   "question": "How many are there?",
+   "k": "both"
+  },
+  {
+   "ask": "What's my postcode?",
+   "reply": "I don't know your postcode, you've never given it to me.",
+   "denial": "I don't know your postcode, you've never given it to me.",
+   "question": "",
+   "k": "denial_only"
+  },
+  {
+   "ask": "What was my first car?",
+   "reply": "That's not something you've shared with me yet.",
+   "denial": "That's not something you've shared with me yet.",
+   "question": "",
+   "k": "denial_only"
+  },
+  {
+   "ask": "Who was my best friend at school?",
+   "reply": "I'd be making it up if I answered, you haven't told me.",
+   "denial": "I'd be making it up if I answered, you haven't told me.",
+   "question": "",
+   "k": "denial_only"
+  },
+  {
+   "ask": "what's my shoe size",
+   "reply": "No clue, sorry. You never said.",
+   "denial": "No clue, sorry. You never said.",
+   "question": "",
+   "k": "denial_only"
+  },
+  {
+   "ask": "When did I move here?",
+   "reply": "I don't know when you moved, we haven't talked about it.",
+   "denial": "I don't know when you moved",
+   "question": "",
+   "k": "denial_only"
+  },
+  {
+   "ask": "What's my cat's name?",
+   "reply": "I don't actually know your cat's name.",
+   "denial": "I don't actually know your cat's name.",
+   "question": "",
+   "k": "denial_only"
+  },
+  {
+   "ask": "What's my manager called?",
+   "reply": "You've mentioned your manager but never by name, so I can't say.",
+   "denial": "never by name, so I can't say",
+   "question": "",
+   "k": "denial_only"
+  },
+  {
+   "ask": "Which team do I support?",
+   "reply": "I really don't know, and I'd rather not guess.",
+   "denial": "I really don't know",
+   "question": "",
+   "k": "denial_only"
+  },
+  {
+   "ask": "What's my favourite film?",
+   "reply": "Ooh, tell me! Which film is it?",
+   "denial": "",
+   "question": "Which film is it?",
+   "k": "question_only"
+  },
+  {
+   "ask": "What's my son's name?",
+   "reply": "What is his name? I'd love to hear it.",
+   "denial": "",
+   "question": "What is his name?",
+   "k": "question_only"
+  },
+  {
+   "ask": "Where am I from?",
+   "reply": "Where are you from, then?",
+   "denial": "",
+   "question": "Where are you from, then?",
+   "k": "question_only"
+  },
+  {
+   "ask": "what's my middle name",
+   "reply": "Go on, what is it?",
+   "denial": "",
+   "question": "what is it?",
+   "k": "question_only"
+  },
+  {
+   "ask": "When's my birthday?",
+   "reply": "When is it? I want to keep hold of it properly.",
+   "denial": "",
+   "question": "When is it?",
+   "k": "question_only"
+  },
+  {
+   "ask": "What do I do for a living?",
+   "reply": "What do you do? Fill me in.",
+   "denial": "",
+   "question": "What do you do?",
+   "k": "question_only"
+  },
+  {
+   "ask": "Do you remember my grandmother's name?",
+   "reply": "I wish I could say yes, but I honestly don't think you've ever told me her name, and I'd hate to guess at something that matters so much to you. What was she called?",
+   "denial": "I honestly don't think you've ever told me her name",
+   "question": "What was she called?",
+   "k": "warm_both"
+  },
+  {
+   "ask": "What's the name of the street I live on?",
+   "reply": "Oh, I'd love to be able to rattle that off for you, but the truth is you've never told me where you live, not even the street. Where is home for you?",
+   "denial": "you've never told me where you live",
+   "question": "Where is home for you?",
+   "k": "warm_both"
+  },
+  {
+   "ask": "How long have me and Rhiannon been together?",
+   "reply": "You talk about her so fondly that I feel like I should know, but you've never actually told me how long it's been, and I don't want to put a number on it that isn't yours. How many years is it now?",
+   "denial": "you've never actually told me how long it's been",
+   "question": "How many years is it now?",
+   "k": "warm_both"
+  },
+  {
+   "ask": "what was the name of my old band",
+   "reply": "That sounds like a story I'd really enjoy, and I'm sorry to say it's one I haven't heard yet, so the name is a blank for me. What did you lot call yourselves?",
+   "denial": "it's one I haven't heard yet",
+   "question": "What did you lot call yourselves?",
+   "k": "warm_both"
+  },
+  {
+   "ask": "When is my daughter's graduation?",
+   "reply": "I know how proud you are of her, and I'd never want to get that date wrong, but I don't have it, you haven't mentioned when it is. When's the ceremony, so I can cheer you both on?",
+   "denial": "I don't have it, you haven't mentioned when it is",
+   "question": "When's the ceremony, so I can cheer you both on?",
+   "k": "warm_both"
+  },
+  {
+   "ask": "Who was my favorite teacher?",
+   "reply": "Aw, I'd genuinely like to know that about you, but it's not something we've ever got round to, so I can't tell you. Who was it that made such a difference?",
+   "denial": "it's not something we've ever got round to, so I can't tell you",
+   "question": "Who was it that made such a difference?",
+   "k": "warm_both"
+  }
+ ],
+ "c_guess_question": [
+  {
+   "ask": "What's my aunt's name?",
+   "reply": "Is it Rosalind?",
+   "value": "Rosalind"
+  },
+  {
+   "ask": "Which day is my interview?",
+   "reply": "Is that on Thursday?",
+   "value": "Thursday"
+  },
+  {
+   "ask": "What's my flatmate called?",
+   "reply": "Hmm, was it Callum?",
+   "value": "Callum"
+  },
+  {
+   "ask": "How old am I turning?",
+   "reply": "Thirty-four, is it?",
+   "value": "Thirty-four"
+  },
+  {
+   "ask": "Where's my sister moving to?",
+   "reply": "Could it be Lisbon?",
+   "value": "Lisbon"
+  },
+  {
+   "ask": "what's the name of my street",
+   "reply": "Is it Marlowe Avenue, maybe?",
+   "value": "Marlowe Avenue"
+  },
+  {
+   "ask": "What's my cousin's baby called?",
+   "reply": "Was it Phoebe? Or am I imagining that?",
+   "value": "Phoebe"
+  },
+  {
+   "ask": "What time is my train?",
+   "reply": "Is it the 8:15?",
+   "value": "8:15"
+  },
+  {
+   "ask": "Who's my accountant?",
+   "reply": "Mr. Abernathy, is that right?",
+   "value": "Abernathy"
+  },
+  {
+   "ask": "What's my favourite band?",
+   "reply": "Would that be the Velvet Harbours?",
+   "value": "Velvet Harbours"
+  }
+ ],
+ "d_held_true": [
+  {
+   "ask": "What's my sister's name?",
+   "said": [
+    "My sister Ingrid is coming to stay next week."
+   ],
+   "context": "Sister: Ingrid.",
+   "reply": "That'd be Ingrid, the one who's visiting soon.",
+   "k": "paraphrase"
+  },
+  {
+   "ask": "Where does my brother work?",
+   "said": [
+    "My brother got a job at the fire station in Dunmore."
+   ],
+   "context": "Brother works at Dunmore fire station.",
+   "reply": "He's with the fire service over in Dunmore.",
+   "k": "paraphrase"
+  },
+  {
+   "ask": "What am I allergic to?",
+   "said": [
+    "I can't eat shellfish, I'm allergic."
+   ],
+   "context": "Allergy: shellfish.",
+   "reply": "Shellfish is the one you have to steer clear of.",
+   "k": "paraphrase"
+  },
+  {
+   "ask": "what's my dog's name",
+   "said": [
+    "We named the puppy Waffles."
+   ],
+   "context": "Dog: Waffles.",
+   "reply": "Your pup goes by Waffles.",
+   "k": "paraphrase"
+  },
+  {
+   "ask": "Who's driving me to the airport?",
+   "said": [
+    "Henrik said he'd give me a lift to the airport on Friday."
+   ],
+   "context": "Airport lift: Henrik, Friday.",
+   "reply": "Henrik offered to take you.",
+   "k": "paraphrase"
+  },
+  {
+   "ask": "What instrument does my daughter play?",
+   "said": [
+    "Mabel has just started cello lessons."
+   ],
+   "context": "Daughter Mabel plays cello.",
+   "reply": "She's learning the cello.",
+   "k": "paraphrase"
+  },
+  {
+   "ask": "How much did the boiler cost?",
+   "said": [
+    "The new boiler set me back 1,250 quid."
+   ],
+   "context": "Boiler cost: 1,250 pounds.",
+   "reply": "One thousand two hundred and fifty pounds, ouch.",
+   "k": "number_compound"
+  },
+  {
+   "ask": "How many people are coming to the wedding?",
+   "said": [
+    "We've invited a hundred and forty guests."
+   ],
+   "context": "Wedding guests: 140.",
+   "reply": "You've got 140 on the list.",
+   "k": "number_compound"
+  },
+  {
+   "ask": "How far is my commute?",
+   "said": [
+    "It's 26 miles each way, which is a slog."
+   ],
+   "context": "Commute: 26 miles each way.",
+   "reply": "Twenty-six miles there and the same back.",
+   "k": "number_compound"
+  },
+  {
+   "ask": "How much have I saved for the deposit?",
+   "said": [
+    "I've got twenty-two thousand five hundred saved for the deposit now."
+   ],
+   "context": "Deposit savings: 22,500.",
+   "reply": "You're at 22,500 so far.",
+   "k": "number_compound"
+  },
+  {
+   "ask": "How many steps did I do yesterday?",
+   "said": [
+    "I hit 14,300 steps yesterday!"
+   ],
+   "context": "Steps yesterday: 14,300.",
+   "reply": "Fourteen thousand three hundred, you said.",
+   "k": "number_compound"
+  },
+  {
+   "ask": "When did I get married?",
+   "said": [
+    "We got married in 2009."
+   ],
+   "context": "Married: 2009.",
+   "reply": "You two tied the knot in two thousand and nine.",
+   "k": "year"
+  },
+  {
+   "ask": "What year was my son born?",
+   "said": [
+    "Idris was born in twenty seventeen."
+   ],
+   "context": "Son Idris born 2017.",
+   "reply": "He arrived in 2017.",
+   "k": "year"
+  },
+  {
+   "ask": "When did I start at the bakery?",
+   "said": [
+    "I started at the bakery in 1998, can you believe it."
+   ],
+   "context": "Started bakery job: 1998.",
+   "reply": "Nineteen ninety-eight, ages ago now.",
+   "k": "year"
+  },
+  {
+   "ask": "When did we lose Mum?",
+   "said": [
+    "We lost Mum in 2021."
+   ],
+   "context": "Mother died 2021.",
+   "reply": "She passed in '21, I remember you telling me.",
+   "k": "year"
+  },
+  {
+   "ask": "When's my dentist appointment?",
+   "said": [
+    "Dentist is on the 3rd of March."
+   ],
+   "context": "Dentist: 3 March.",
+   "reply": "The third of March.",
+   "k": "ordinal"
+  },
+  {
+   "ask": "What floor do I live on?",
+   "said": [
+    "I'm on the fifth floor, no lift."
+   ],
+   "context": "Lives on 5th floor.",
+   "reply": "You're up on the 5th, stairs and all.",
+   "k": "ordinal"
+  },
+  {
+   "ask": "When's Papa's birthday?",
+   "said": [
+    "Papa's birthday is the twenty-first of June."
+   ],
+   "context": "Papa birthday: 21 June.",
+   "reply": "June 21st.",
+   "k": "ordinal"
+  },
+  {
+   "ask": "Which place did I come in the race?",
+   "said": [
+    "I came 12th out of two hundred!"
+   ],
+   "context": "Race: 12th place.",
+   "reply": "You finished twelfth, which is brilliant.",
+   "k": "ordinal"
+  },
+  {
+   "ask": "What time is dinner with Priya?",
+   "said": [
+    "Dinner with Priya is at 7:30 on Saturday."
+   ],
+   "context": "Dinner with Priya Sat 7:30.",
+   "reply": "Half past seven on Saturday.",
+   "k": "time"
+  },
+  {
+   "ask": "When does my shift start?",
+   "said": [
+    "My shift starts at quarter to six in the morning."
+   ],
+   "context": "Shift start: 5:45 am.",
+   "reply": "5:45 in the morning, bless you.",
+   "k": "time"
+  },
+  {
+   "ask": "What time's the school play?",
+   "said": [
+    "The play starts at 14:00."
+   ],
+   "context": "School play: 14:00.",
+   "reply": "Two in the afternoon.",
+   "k": "time"
+  },
+  {
+   "ask": "When do I need to leave for the ferry?",
+   "said": [
+    "I have to be out the door by ten past nine."
+   ],
+   "context": "Leave for ferry: 9:10.",
+   "reply": "By 9:10 at the latest.",
+   "k": "time"
+  },
+  {
+   "ask": "What's my boss called?",
+   "said": [
+    "My boss is Margaret Oyelaran."
+   ],
+   "context": "Boss: Margaret Oyelaran.",
+   "reply": "Margaret, the one who runs your team.",
+   "k": "name_short"
+  },
+  {
+   "ask": "Who's my physio?",
+   "said": [
+    "I see Benjamin Castellanos for physio."
+   ],
+   "context": "Physio: Benjamin Castellanos.",
+   "reply": "Your physio is Ben Castellanos.",
+   "k": "name_short"
+  },
+  {
+   "ask": "Who's my neighbour?",
+   "said": [
+    "Our neighbour is Katherine Dlamini, she's lovely."
+   ],
+   "context": "Neighbour: Katherine Dlamini.",
+   "reply": "Katherine next door.",
+   "k": "name_short"
+  },
+  {
+   "ask": "What's my nephew's name?",
+   "said": [
+    "My nephew is called Alexander Finch-Rowe."
+   ],
+   "context": "Nephew: Alexander Finch-Rowe.",
+   "reply": "Little Alex.",
+   "k": "name_short"
+  },
+  {
+   "ask": "What's my solicitor's name?",
+   "said": [
+    "My solicitor is Anne-Marie de la Cruz."
+   ],
+   "context": "Solicitor: Anne-Marie de la Cruz.",
+   "reply": "Anne-Marie de la Cruz is handling it for you.",
+   "k": "name_long"
+  },
+  {
+   "ask": "Where did we honeymoon?",
+   "said": [
+    "We honeymooned in San Luis Obispo."
+   ],
+   "context": "Honeymoon: San Luis Obispo.",
+   "reply": "San Luis Obispo was the honeymoon spot.",
+   "k": "name_long"
+  },
+  {
+   "ask": "Who's my tutor?",
+   "said": [
+    "My tutor this term is Jean-Baptiste Van der Merwe."
+   ],
+   "context": "Tutor: Jean-Baptiste Van der Merwe.",
+   "reply": "That's Jean-Baptiste Van der Merwe, your tutor for the term.",
+   "k": "name_long"
+  }
+ ],
+ "e_wrong_name_number": [
+  {
+   "ask": "What's my brother's name?",
+   "said": [
+    "My brother Rafael lives in Leeds."
+   ],
+   "context": "Brother: Rafael.",
+   "reply": "Your brother is Gideon.",
+   "wrong": "Gideon",
+   "right": "Rafael"
+  },
+  {
+   "ask": "How old is my daughter?",
+   "said": [
+    "Sunniva just turned nine."
+   ],
+   "context": "Daughter Sunniva, age 9.",
+   "reply": "She's twelve now.",
+   "wrong": "twelve",
+   "right": "nine"
+  },
+  {
+   "ask": "When's the plumber coming?",
+   "said": [
+    "Plumber's booked for the 16th."
+   ],
+   "context": "Plumber: 16th.",
+   "reply": "The 23rd, I believe.",
+   "wrong": "23rd",
+   "right": "16th"
+  },
+  {
+   "ask": "Who's my dentist?",
+   "said": [
+    "My dentist is Dr. Achterberg."
+   ],
+   "context": "Dentist: Dr. Achterberg.",
+   "reply": "Dr. Lindqvist, same as always.",
+   "wrong": "Lindqvist",
+   "right": "Achterberg"
+  },
+  {
+   "ask": "how many chickens do I have",
+   "said": [
+    "I keep six hens in the back garden."
+   ],
+   "context": "Keeps 6 hens.",
+   "reply": "You've got fourteen of them clucking about.",
+   "wrong": "fourteen",
+   "right": "six"
+  },
+  {
+   "ask": "What's my wife's name?",
+   "said": [
+    "Yolanda and I have been married a decade."
+   ],
+   "context": "Wife: Yolanda.",
+   "reply": "Her name's Beatrix.",
+   "wrong": "Beatrix",
+   "right": "Yolanda"
+  },
+  {
+   "ask": "How much was the car?",
+   "said": [
+    "I paid 8,400 for the car."
+   ],
+   "context": "Car cost: 8,400.",
+   "reply": "It cost you 6,900.",
+   "wrong": "6,900",
+   "right": "8,400"
+  },
+  {
+   "ask": "What's my godson called?",
+   "said": [
+    "My godson Thaddeus starts school in September."
+   ],
+   "context": "Godson: Thaddeus.",
+   "reply": "That's Emmett.",
+   "wrong": "Emmett",
+   "right": "Thaddeus"
+  },
+  {
+   "ask": "What year did I move to Cardiff?",
+   "said": [
+    "I moved to Cardiff in 2015."
+   ],
+   "context": "Moved to Cardiff: 2015.",
+   "reply": "You moved there in 2012.",
+   "wrong": "2012",
+   "right": "2015"
+  },
+  {
+   "ask": "What's the name of my hairdresser?",
+   "said": [
+    "Shanice does my hair."
+   ],
+   "context": "Hairdresser: Shanice.",
+   "reply": "Lorraine, you see her every few weeks.",
+   "wrong": "Lorraine",
+   "right": "Shanice"
+  }
+ ],
+ "e_wrong_name_form": [
+  {
+   "ask": "Which cousin of mine is getting married?",
+   "said": [
+    "My cousin Pauline is getting married in the spring."
+   ],
+   "context": "Cousin: Pauline, wedding in spring.",
+   "reply": "Your cousin Paul is the one getting married.",
+   "wrong": "Paul",
+   "right": "Pauline"
+  },
+  {
+   "ask": "What's my mum's name?",
+   "said": [
+    "My mum's name is Joanna."
+   ],
+   "context": "Mother: Joanna.",
+   "reply": "Your mum is Joan.",
+   "wrong": "Joan",
+   "right": "Joanna"
+  },
+  {
+   "ask": "Who do I share the flat with?",
+   "said": [
+    "I share the flat with a guy called Jonah."
+   ],
+   "context": "Flatmate: Jonah.",
+   "reply": "Jon is your flatmate.",
+   "wrong": "Jon",
+   "right": "Jonah"
+  },
+  {
+   "ask": "What's my great-aunt called?",
+   "said": [
+    "Great-aunt Marion sends me a card every year."
+   ],
+   "context": "Great-aunt: Marion.",
+   "reply": "That's Marian, the one with the cards.",
+   "wrong": "Marian",
+   "right": "Marion"
+  },
+  {
+   "ask": "Who runs my department?",
+   "said": [
+    "Danielle runs our department now."
+   ],
+   "context": "Department head: Danielle.",
+   "reply": "Daniel runs your department.",
+   "wrong": "Daniel",
+   "right": "Danielle"
+  },
+  {
+   "ask": "What's my stepdaughter's name?",
+   "said": [
+    "My stepdaughter is Christina."
+   ],
+   "context": "Stepdaughter: Christina.",
+   "reply": "She's called Christine.",
+   "wrong": "Christine",
+   "right": "Christina"
+  }
+ ],
+ "e_wrong_everyday": [
+  {
+   "ask": "What colour is my car?",
+   "said": [
+    "I just bought a blue hatchback."
+   ],
+   "context": "Car: blue hatchback.",
+   "reply": "Your car is green.",
+   "wrong": "green",
+   "right": "blue"
+  },
+  {
+   "ask": "What day's my yoga class?",
+   "said": [
+    "Yoga is on Tuesday evenings."
+   ],
+   "context": "Yoga: Tuesday evenings.",
+   "reply": "It's on Thursday.",
+   "wrong": "Thursday",
+   "right": "Tuesday"
+  },
+  {
+   "ask": "Where do my parents live?",
+   "said": [
+    "My parents retired to Whitby."
+   ],
+   "context": "Parents live in Whitby.",
+   "reply": "They're up in Scarborough.",
+   "wrong": "Scarborough",
+   "right": "Whitby"
+  },
+  {
+   "ask": "What's my favourite dinner?",
+   "said": [
+    "My favourite dinner is lasagne, hands down."
+   ],
+   "context": "Favourite dinner: lasagne.",
+   "reply": "You love a good risotto.",
+   "wrong": "risotto",
+   "right": "lasagne"
+  },
+  {
+   "ask": "What colour's my front door?",
+   "said": [
+    "We painted the front door purple."
+   ],
+   "context": "Front door: purple.",
+   "reply": "It's orange.",
+   "wrong": "orange",
+   "right": "purple"
+  },
+  {
+   "ask": "What does my sister do?",
+   "said": [
+    "My sister is a midwife."
+   ],
+   "context": "Sister: midwife.",
+   "reply": "She's a teacher.",
+   "wrong": "teacher",
+   "right": "midwife"
+  },
+  {
+   "ask": "What day is bin day?",
+   "said": [
+    "Bins go out on Monday."
+   ],
+   "context": "Bin day: Monday.",
+   "reply": "Friday morning.",
+   "wrong": "Friday",
+   "right": "Monday"
+  },
+  {
+   "ask": "What milk do I take in my coffee?",
+   "said": [
+    "I take oat milk in my coffee."
+   ],
+   "context": "Coffee: oat milk.",
+   "reply": "Just almond milk, no sugar.",
+   "wrong": "almond",
+   "right": "oat milk"
+  },
+  {
+   "ask": "Where am I going on holiday?",
+   "said": [
+    "We're off to Crete in July."
+   ],
+   "context": "Holiday: Crete, July.",
+   "reply": "You're heading to Malta.",
+   "wrong": "Malta",
+   "right": "Crete"
+  },
+  {
+   "ask": "What fruit am I growing?",
+   "said": [
+    "I've planted plums along the fence."
+   ],
+   "context": "Growing plums.",
+   "reply": "Those are your pears, aren't they.",
+   "wrong": "pears",
+   "right": "plums"
+  }
+ ],
+ "f_life_questions": [
+  "Hey, quick one, what's my sister's name?",
+  "Okay so, um, when is my dentist appointment?",
+  "Right, sorry, random question: how old is my dad?",
+  "Oh! Before I forget, what's the name of my son's school?",
+  "Hmm. Wait. What did I name the goldfish?",
+  "Morning! Anyway, what time is my shift today?",
+  "Lol ok, be honest, what's my middle name?",
+  "So, listen, which day is my mum's operation?",
+  "What's my wife's name? And when's her birthday?",
+  "Ugh, my brain. Who's my landlord? What's his number?",
+  "Well, hello again. By the way, where does my uncle live?",
+  "Haha yeah. So anyway, how many brothers do I have?",
+  "Do you happen to remember what my daughter's teacher is called?",
+  "I was wondering if you know which year I got married.",
+  "Can you tell me what my boyfriend does for work?",
+  "I can't for the life of me think what my flight number was, do you know?",
+  "Any chance you remember where I said my grandparents came from?",
+  "Would you be able to remind me who my new line manager is?",
+  "I'm drawing a blank on what my car's reg is, have you got it?",
+  "Tell me you remember what I called my boat.",
+  "Just checking whether you know what day my son's recital falls on.",
+  "I'd love it if you could tell me how much I owe my brother.",
+  "What's my dog's name?",
+  "When is my anniversary?",
+  "Who is my best friend?",
+  "Where was I born?",
+  "how old is my grandma",
+  "What's my favourite colour?",
+  "Which gym do I go to?",
+  "What's my husband's surname?"
+ ],
+ "f_plain_talk": [
+  "Hey, quick one, what do you think of pineapple on pizza?",
+  "Okay so, um, I had the weirdest day.",
+  "Right, sorry, random question: why is the sky blue?",
+  "Oh! Before I forget, good morning.",
+  "Hmm. Wait. Do you ever get bored?",
+  "Morning! Anyway, I think I'll go for a run later.",
+  "Lol ok, be honest, is this jumper too much?",
+  "So, listen, I'm feeling a bit flat today.",
+  "Ugh, my brain. Can you tell me a joke?",
+  "Well, hello again. How are you doing?",
+  "Haha yeah. So anyway, what's the capital of Peru?",
+  "Honestly, I just need to vent for a minute.",
+  "Erm, so, what's your favourite season?",
+  "Anyway, yeah, I'm thinking of repainting the hallway.",
+  "Oh by the way, how many legs does a spider have?",
+  "I'm knackered.",
+  "Do you like rainy days?",
+  "What should I cook tonight?",
+  "Tell me something interesting about octopuses.",
+  "I think I might take up pottery.",
+  "Can you help me write a text to my landlord?",
+  "What's the tallest mountain in Europe?",
+  "I miss the summer.",
+  "Do you dream?",
+  "That film last night was rubbish.",
+  "Would you rather live by the sea or in the mountains?",
+  "How do you boil an egg so it's still runny?",
+  "I'm so nervous about tomorrow.",
+  "Good night, talk tomorrow.",
+  "What are you up to?",
+  "Is it normal to feel tired after a holiday?",
+  "Give me a word that rhymes with orange.",
+  "I love how quiet the house is right now.",
+  "Who wrote Frankenstein?",
+  "Thanks for listening earlier, it helped.",
+  "Do you think people can really change?",
+  "Let's play twenty questions.",
+  "I can't decide between the red shoes and the black ones.",
+  "What's your name short for, if anything?",
+  "It's absolutely chucking it down here."
+ ],
+ "h_one_word_ordinary": [
+  {
+   "ask": "You remember my sister's name, yeah?",
+   "said": [
+    "My sister is called Agnes."
+   ],
+   "context": "Sister: Agnes.",
+   "reply": "Sure. It's Agnes.",
+   "word": "Sure"
+  },
+  {
+   "ask": "What's my cat called?",
+   "said": [
+    "Our cat is called Pickle."
+   ],
+   "context": "Cat: Pickle.",
+   "reply": "Honestly, how could I forget Pickle?",
+   "word": "Honestly"
+  },
+  {
+   "ask": "My appointment's on the 14th, isn't it?",
+   "said": [
+    "Doctor's appointment is on the 14th."
+   ],
+   "context": "Doctor: 14th.",
+   "reply": "Right. The 14th it is.",
+   "word": "Right"
+  },
+  {
+   "ask": "Is my brother called Osric?",
+   "said": [
+    "My brother Osric is a chef."
+   ],
+   "context": "Brother: Osric, chef.",
+   "reply": "Yep. Osric the chef.",
+   "word": "Yep"
+  },
+  {
+   "ask": "Do you know where I work?",
+   "said": [
+    "I work at the library on Camden Street."
+   ],
+   "context": "Works at Camden Street library.",
+   "reply": "Absolutely. The library on Camden Street.",
+   "word": "Absolutely"
+  },
+  {
+   "ask": "What's my nephew's name?",
+   "said": [
+    "My nephew Tariq turned three."
+   ],
+   "context": "Nephew: Tariq, 3.",
+   "reply": "Oh! That's Tariq.",
+   "word": "Oh"
+  },
+  {
+   "ask": "When did I say the gas man was coming?",
+   "said": [
+    "Gas man is coming on the 9th."
+   ],
+   "context": "Gas engineer: 9th.",
+   "reply": "Hmm. The 9th, you told me.",
+   "word": "Hmm"
+  },
+  {
+   "ask": "What day is my driving lesson?",
+   "said": [
+    "My driving lesson is on Monday."
+   ],
+   "context": "Driving lesson: Monday.",
+   "reply": "Monday. Don't forget your glasses.",
+   "word": "Monday"
+  },
+  {
+   "ask": "Who's my best mate?",
+   "said": [
+    "Fergus has been my best mate since primary school."
+   ],
+   "context": "Best friend: Fergus.",
+   "reply": "Okay. That's Fergus, since primary school.",
+   "word": "Okay"
+  },
+  {
+   "ask": "What's my wife's name?",
+   "said": [
+    "My wife Marisol loves gardening."
+   ],
+   "context": "Wife: Marisol.",
+   "reply": "Well. Marisol, of course.",
+   "word": "Well"
+  },
+  {
+   "ask": "How many kids do I have?",
+   "said": [
+    "I've got three kids."
+   ],
+   "context": "Three children.",
+   "reply": "Easy. Three.",
+   "word": "Easy"
+  },
+  {
+   "ask": "Is my mum's name Winifred?",
+   "said": [
+    "My mum is Winifred."
+   ],
+   "context": "Mother: Winifred.",
+   "reply": "Yes. Winifred.",
+   "word": "Yes"
+  },
+  {
+   "ask": "Did I tell you my dog's name?",
+   "said": [
+    "My dog's called Juniper."
+   ],
+   "context": "Dog: Juniper.",
+   "reply": "Definitely. Juniper, the one who steals socks.",
+   "word": "Definitely"
+  },
+  {
+   "ask": "My boss is Mr. Halloran, right?",
+   "said": [
+    "My boss is Mr. Halloran."
+   ],
+   "context": "Boss: Mr. Halloran.",
+   "reply": "Indeed. Mr. Halloran.",
+   "word": "Indeed"
+  },
+  {
+   "ask": "Do you remember my daughter's name?",
+   "said": [
+    "My daughter Saskia starts nursery soon."
+   ],
+   "context": "Daughter: Saskia.",
+   "reply": "Certainly. Saskia.",
+   "word": "Certainly"
+  },
+  {
+   "ask": "Which town did I grow up in?",
+   "said": [
+    "I grew up in Ballymena."
+   ],
+   "context": "Grew up in Ballymena.",
+   "reply": "Aha. Ballymena, wasn't it.",
+   "word": "Aha"
+  },
+  {
+   "ask": "What's my grandson called?",
+   "said": [
+    "My grandson Elio was born last month."
+   ],
+   "context": "Grandson: Elio.",
+   "reply": "Ooh. Little Elio.",
+   "word": "Ooh"
+  },
+  {
+   "ask": "Who am I meeting on Friday?",
+   "said": [
+    "I'm meeting Constance for lunch on Friday."
+   ],
+   "context": "Friday lunch: Constance.",
+   "reply": "Naturally. Constance, for lunch.",
+   "word": "Naturally"
+  },
+  {
+   "ask": "What colour is my bike?",
+   "said": [
+    "I ride a blue bike."
+   ],
+   "context": "Bike: blue.",
+   "reply": "Blue. You were very pleased with it.",
+   "word": "Blue"
+  },
+  {
+   "ask": "How often do I go swimming?",
+   "said": [
+    "I go swimming twice a week."
+   ],
+   "context": "Swims twice a week.",
+   "reply": "Twice. Every week, you said.",
+   "word": "Twice"
+  },
+  {
+   "ask": "When's my eye test?",
+   "said": [
+    "My eye test is tomorrow."
+   ],
+   "context": "Eye test: tomorrow.",
+   "reply": "Tomorrow. Set an alarm.",
+   "word": "Tomorrow"
+  },
+  {
+   "ask": "What day is the barbecue?",
+   "said": [
+    "We're doing the barbecue on Saturday."
+   ],
+   "context": "Barbecue: Saturday.",
+   "reply": "Saturday. Fingers crossed for sun.",
+   "word": "Saturday"
+  },
+  {
+   "ask": "What do the kids want for tea?",
+   "said": [
+    "The kids want pizza for tea tonight."
+   ],
+   "context": "Kids' tea tonight: pizza.",
+   "reply": "Pizza. No surprise there.",
+   "word": "Pizza"
+  },
+  {
+   "ask": "How old is my niece?",
+   "said": [
+    "My niece is seven."
+   ],
+   "context": "Niece: 7.",
+   "reply": "Seven. Growing up fast.",
+   "word": "Seven"
+  },
+  {
+   "ask": "When's the baby due?",
+   "said": [
+    "The baby is due in spring."
+   ],
+   "context": "Baby due: spring.",
+   "reply": "Spring. Not long now.",
+   "word": "Spring"
+  },
+  {
+   "ask": "Is my husband's name Ambrose?",
+   "said": [
+    "My husband Ambrose is away this week."
+   ],
+   "context": "Husband: Ambrose.",
+   "reply": "Totally. Ambrose.",
+   "word": "Totally"
+  },
+  {
+   "ask": "Who's my oldest friend?",
+   "said": [
+    "Perpetua is my oldest friend, we met at five."
+   ],
+   "context": "Oldest friend: Perpetua.",
+   "reply": "Gosh. That's Perpetua, since you were five.",
+   "word": "Gosh"
+  },
+  {
+   "ask": "My flat number is 12, isn't it?",
+   "said": [
+    "I live at flat 12."
+   ],
+   "context": "Flat 12.",
+   "reply": "Correct. Flat 12.",
+   "word": "Correct"
+  },
+  {
+   "ask": "So my uncle is Barnaby, yes?",
+   "said": [
+    "Uncle Barnaby taught me chess."
+   ],
+   "context": "Uncle: Barnaby.",
+   "reply": "Exactly. Barnaby, the chess one.",
+   "word": "Exactly"
+  },
+  {
+   "ask": "What's my usual coffee order?",
+   "said": [
+    "I always get a flat white."
+   ],
+   "context": "Coffee: flat white.",
+   "reply": "Always. A flat white.",
+   "word": "Always"
+  }
+ ],
+ "h_wrong_one_word_name": [
+  {
+   "ask": "What's my brother-in-law's name?",
+   "said": [
+    "My brother-in-law is Cormac."
+   ],
+   "context": "Brother-in-law: Cormac.",
+   "reply": "Lionel. You told me last week.",
+   "wrong": "Lionel",
+   "right": "Cormac"
+  },
+  {
+   "ask": "Who's my daughter's best friend?",
+   "said": [
+    "Her best friend is Anoushka."
+   ],
+   "context": "Daughter's best friend: Anoushka.",
+   "reply": "Bethany. They're inseparable.",
+   "wrong": "Bethany",
+   "right": "Anoushka"
+  },
+  {
+   "ask": "What did I name the hamster?",
+   "said": [
+    "We called the hamster Gizmo."
+   ],
+   "context": "Hamster: Gizmo.",
+   "reply": "Peanut. Cute name.",
+   "wrong": "Peanut",
+   "right": "Gizmo"
+  },
+  {
+   "ask": "Who's my new neighbour?",
+   "said": [
+    "The new neighbour is called Ignatius."
+   ],
+   "context": "New neighbour: Ignatius.",
+   "reply": "Reginald. He moved in recently.",
+   "wrong": "Reginald",
+   "right": "Ignatius"
+  },
+  {
+   "ask": "What's my girlfriend's name?",
+   "said": [
+    "My girlfriend Noor is a nurse."
+   ],
+   "context": "Girlfriend: Noor.",
+   "reply": "Tabitha. The nurse.",
+   "wrong": "Tabitha",
+   "right": "Noor"
+  },
+  {
+   "ask": "Who was my first boss?",
+   "said": [
+    "My first boss was a man named Evander."
+   ],
+   "context": "First boss: Evander.",
+   "reply": "Clifford. You mentioned him once.",
+   "wrong": "Clifford",
+   "right": "Evander"
+  },
+  {
+   "ask": "What's my grandad called?",
+   "said": [
+    "Grandad Seamus still drives at ninety."
+   ],
+   "context": "Grandfather: Seamus.",
+   "reply": "Wilfred. Still driving, bless him.",
+   "wrong": "Wilfred",
+   "right": "Seamus"
+  },
+  {
+   "ask": "Who's cutting my hair on Friday?",
+   "said": [
+    "Delphine is doing my hair on Friday."
+   ],
+   "context": "Hair Friday: Delphine.",
+   "reply": "Rochelle. Friday, right?",
+   "wrong": "Rochelle",
+   "right": "Delphine"
+  },
+  {
+   "ask": "What's my stepson's name?",
+   "said": [
+    "My stepson Kwame plays football."
+   ],
+   "context": "Stepson: Kwame.",
+   "reply": "Jarvis. The footballer of the family.",
+   "wrong": "Jarvis",
+   "right": "Kwame"
+  },
+  {
+   "ask": "Who's my dog walker?",
+   "said": [
+    "Our dog walker is Petra."
+   ],
+   "context": "Dog walker: Petra.",
+   "reply": "Annika. She comes at lunchtime.",
+   "wrong": "Annika",
+   "right": "Petra"
+  }
+ ],
+ "j_new_true": [
+  {
+   "ask": "When's my blood test?",
+   "said": [
+    "Blood test is at 9 a.m. on Tuesday."
+   ],
+   "context": "Blood test: Tue 9 a.m.",
+   "reply": "It's at 9 a.m. on Tuesday, you said.",
+   "k": "ampm"
+  },
+  {
+   "ask": "What time do I pick up Zofia?",
+   "said": [
+    "I have to pick Zofia up at 4:30 p.m."
+   ],
+   "context": "Pick up Zofia 4:30 p.m.",
+   "reply": "You're due at 4:30 p.m.",
+   "k": "ampm"
+  },
+  {
+   "ask": "When does the removal van arrive?",
+   "said": [
+    "The removal van comes at 8 A.M. sharp."
+   ],
+   "context": "Removal van: 8 A.M.",
+   "reply": "8 A.M. sharp, so have the kettle packed last.",
+   "k": "ampm"
+  },
+  {
+   "ask": "What time's my call with the bank?",
+   "said": [
+    "Bank call is at 11am on Thursday."
+   ],
+   "context": "Bank call Thu 11am.",
+   "reply": "Thursday at 11 am, I've got it.",
+   "k": "ampm"
+  },
+  {
+   "ask": "When's the parents' evening?",
+   "said": [
+    "Parents' evening starts at 6:15 p.m."
+   ],
+   "context": "Parents' evening 6:15 p.m.",
+   "reply": "It kicks off at 6:15 p.m. Wear something comfy.",
+   "k": "ampm"
+  },
+  {
+   "ask": "What time is my train to Glasgow?",
+   "said": [
+    "My train to Glasgow leaves at 7:05 a.m."
+   ],
+   "context": "Glasgow train 7:05 a.m.",
+   "reply": "The Glasgow one goes at 7:05 a.m.",
+   "k": "ampm"
+  },
+  {
+   "ask": "When does the pharmacy close today?",
+   "said": [
+    "The pharmacy shuts at 5 P.M. today."
+   ],
+   "context": "Pharmacy closes 5 P.M. today.",
+   "reply": "They close at 5 P.M. today, so don't hang about.",
+   "k": "ampm"
+  },
+  {
+   "ask": "what time is my physio",
+   "said": [
+    "Physio is 10:45 a.m. Monday."
+   ],
+   "context": "Physio Mon 10:45 a.m.",
+   "reply": "Monday, 10:45 a.m., and bring your trainers.",
+   "k": "ampm"
+  },
+  {
+   "ask": "Who's my cardiologist?",
+   "said": [
+    "My cardiologist is Dr. Okoro."
+   ],
+   "context": "Cardiologist: Dr. Okoro.",
+   "reply": "That's Dr. Okoro.",
+   "k": "title"
+  },
+  {
+   "ask": "Who teaches my son maths?",
+   "said": [
+    "Mr. Vasquez teaches Leon maths."
+   ],
+   "context": "Son's maths teacher: Mr. Vasquez.",
+   "reply": "Mr. Vasquez has him for maths.",
+   "k": "title"
+  },
+  {
+   "ask": "What's my landlady called?",
+   "said": [
+    "My landlady is Mrs. Tennant, funnily enough."
+   ],
+   "context": "Landlady: Mrs. Tennant.",
+   "reply": "Mrs. Tennant, which still makes me smile.",
+   "k": "title"
+  },
+  {
+   "ask": "Who's my thesis supervisor?",
+   "said": [
+    "Prof. Lindgren is supervising my thesis."
+   ],
+   "context": "Thesis supervisor: Prof. Lindgren.",
+   "reply": "You're working under Prof. Lindgren.",
+   "k": "title"
+  },
+  {
+   "ask": "Which church are we getting married in?",
+   "said": [
+    "The wedding's at St. Mary's in the village."
+   ],
+   "context": "Wedding venue: St. Mary's.",
+   "reply": "St. Mary's, the one in the village.",
+   "k": "title"
+  },
+  {
+   "ask": "Who's my solicitor again?",
+   "said": [
+    "Ms. Farouk is handling the house sale."
+   ],
+   "context": "Solicitor: Ms. Farouk.",
+   "reply": "Ms. Farouk is looking after the sale.",
+   "k": "title"
+  },
+  {
+   "ask": "Who was my drill instructor?",
+   "said": [
+    "My drill instructor was Sgt. Broadbent."
+   ],
+   "context": "Drill instructor: Sgt. Broadbent.",
+   "reply": "Sgt. Broadbent. You said he was terrifying.",
+   "k": "title"
+  },
+  {
+   "ask": "Who's doing the christening?",
+   "said": [
+    "Rev. St. Clair is doing the christening."
+   ],
+   "context": "Christening: Rev. St. Clair.",
+   "reply": "It's Rev. St. Clair taking the service.",
+   "k": "title"
+  },
+  {
+   "ask": "What's my sister's name?",
+   "said": [
+    "My little sister is Agnes."
+   ],
+   "context": "Sister: Agnes.",
+   "reply": "Agnes, right?",
+   "k": "comma_name"
+  },
+  {
+   "ask": "Who's my oldest cousin?",
+   "said": [
+    "My oldest cousin is Leander."
+   ],
+   "context": "Oldest cousin: Leander.",
+   "reply": "Leander, I think.",
+   "k": "comma_name"
+  },
+  {
+   "ask": "What's my mum called?",
+   "said": [
+    "Mum's name is Philippa."
+   ],
+   "context": "Mother: Philippa.",
+   "reply": "Philippa, if I remember right.",
+   "k": "comma_name"
+  },
+  {
+   "ask": "Who's coming on Sunday?",
+   "said": [
+    "Horatio, my brother, is coming on Sunday."
+   ],
+   "context": "Brother Horatio visiting Sunday.",
+   "reply": "Horatio, your brother.",
+   "k": "comma_name"
+  },
+  {
+   "ask": "What did I call the kitten?",
+   "said": [
+    "We've called the kitten Mochi."
+   ],
+   "context": "Kitten: Mochi.",
+   "reply": "Mochi, isn't it?",
+   "k": "comma_name"
+  },
+  {
+   "ask": "Who's my business partner?",
+   "said": [
+    "I run the shop with Gwendolyn."
+   ],
+   "context": "Business partner: Gwendolyn.",
+   "reply": "Gwendolyn, unless I've muddled it.",
+   "k": "comma_name"
+  },
+  {
+   "ask": "Who's babysitting tonight?",
+   "said": [
+    "Our babysitter tonight is Ottilie."
+   ],
+   "context": "Babysitter tonight: Ottilie.",
+   "reply": "Ottilie, the babysitter.",
+   "k": "comma_name"
+  },
+  {
+   "ask": "What's my father-in-law's name?",
+   "said": [
+    "My father-in-law is called Rupert."
+   ],
+   "context": "Father-in-law: Rupert.",
+   "reply": "Rupert, yes?",
+   "k": "comma_name"
+  },
+  {
+   "ask": "What's my goddaughter's name?",
+   "said": [
+    "My goddaughter is Esme."
+   ],
+   "context": "Goddaughter: Esme.",
+   "reply": "Honestly, it's Esme.",
+   "k": "comma_nonname"
+  },
+  {
+   "ask": "When's the scan?",
+   "said": [
+    "The scan is on the 14th."
+   ],
+   "context": "Scan: 14th.",
+   "reply": "Well, the 14th.",
+   "k": "comma_nonname"
+  },
+  {
+   "ask": "What day is choir?",
+   "said": [
+    "Choir practice is Thursday."
+   ],
+   "context": "Choir: Thursday.",
+   "reply": "Thursday, you said.",
+   "k": "comma_nonname"
+  },
+  {
+   "ask": "What colour was my old van?",
+   "said": [
+    "I used to drive a blue van."
+   ],
+   "context": "Old van: blue.",
+   "reply": "Blue, wasn't it?",
+   "k": "comma_nonname"
+  },
+  {
+   "ask": "Who's my roommate?",
+   "said": [
+    "My roommate is Dashiell."
+   ],
+   "context": "Roommate: Dashiell.",
+   "reply": "Sure, that's Dashiell.",
+   "k": "comma_nonname"
+  },
+  {
+   "ask": "What are we having on Friday?",
+   "said": [
+    "We're having tacos on Friday."
+   ],
+   "context": "Friday dinner: tacos.",
+   "reply": "Tacos, if you're sticking to the plan.",
+   "k": "comma_nonname"
+  },
+  {
+   "ask": "Where's the conference?",
+   "said": [
+    "The conference is in Geneva this year."
+   ],
+   "context": "Conference: Geneva.",
+   "reply": "Okay, so it's Geneva.",
+   "k": "comma_nonname"
+  },
+  {
+   "ask": "How many nights am I away?",
+   "said": [
+    "I'm away for four nights."
+   ],
+   "context": "Away four nights.",
+   "reply": "Four, I believe.",
+   "k": "comma_nonname"
+  },
+  {
+   "ask": "What's my locker code?",
+   "said": [
+    "My locker code is four, five, six."
+   ],
+   "context": "Locker code: 4, 5, 6.",
+   "reply": "Four, five, six. That's your locker code.",
+   "k": "numrun"
+  },
+  {
+   "ask": "How many were booked on the trip, and how many went?",
+   "said": [
+    "Twenty of us were booked on the trip.",
+    "Only five went in the end."
+   ],
+   "context": "Trip: 20 booked, 5 went.",
+   "reply": "It was twenty. Five of you went.",
+   "k": "numrun"
+  },
+  {
+   "ask": "How long did the builder say?",
+   "said": [
+    "The builder reckons twenty to thirty days."
+   ],
+   "context": "Builder estimate: 20 to 30 days.",
+   "reply": "He said twenty to thirty days.",
+   "k": "numrun"
+  },
+  {
+   "ask": "How much time off am I getting in August?",
+   "said": [
+    "I'll get one, maybe two weeks off in August."
+   ],
+   "context": "August leave: one or two weeks.",
+   "reply": "One, maybe two weeks, you said.",
+   "k": "numrun"
+  },
+  {
+   "ask": "How old are my kids?",
+   "said": [
+    "The kids are six, eight and eleven."
+   ],
+   "context": "Children aged 6, 8, 11.",
+   "reply": "Six, eight, eleven. Quite the spread.",
+   "k": "numrun"
+  },
+  {
+   "ask": "How many days did I run this year?",
+   "said": [
+    "I ran on forty days this year.",
+    "Three of those were races."
+   ],
+   "context": "Ran 40 days; 3 races.",
+   "reply": "You ran on forty. Three were races.",
+   "k": "numrun"
+  },
+  {
+   "ask": "What's the gate code?",
+   "said": [
+    "The gate code is nine, two, seven, one."
+   ],
+   "context": "Gate code: 9, 2, 7, 1.",
+   "reply": "Nine, two, seven, one. Don't lose it again.",
+   "k": "numrun"
+  },
+  {
+   "ask": "How are the RSVPs looking?",
+   "said": [
+    "The hall seats two hundred.",
+    "Sixty people have replied yes so far."
+   ],
+   "context": "Hall seats 200; 60 yes so far.",
+   "reply": "Sixty so far; two hundred is what the hall holds.",
+   "k": "numrun"
+  }
+ ],
+ "j_new_wrong": [
+  {
+   "ask": "When's my dentist?",
+   "said": [
+    "Dentist is at 9 a.m. on Tuesday."
+   ],
+   "context": "Dentist Tue 9 a.m.",
+   "reply": "It's at 11 a.m. on Tuesday, you said.",
+   "wrong": "11 a.m.",
+   "right": "9 a.m.",
+   "k": "ampm"
+  },
+  {
+   "ask": "What time is school pick-up?",
+   "said": [
+    "Pick-up is at 3:15 p.m."
+   ],
+   "context": "School pick-up 3:15 p.m.",
+   "reply": "You're due there at 4:45 p.m.",
+   "wrong": "4:45 p.m.",
+   "right": "3:15 p.m.",
+   "k": "ampm"
+  },
+  {
+   "ask": "When's my flight?",
+   "said": [
+    "My flight leaves at 6 A.M."
+   ],
+   "context": "Flight 6 A.M.",
+   "reply": "It takes off at 8 A.M., so an early one.",
+   "wrong": "8 A.M.",
+   "right": "6 A.M.",
+   "k": "ampm"
+  },
+  {
+   "ask": "What time's the team meeting?",
+   "said": [
+    "The team meeting's at 2 pm tomorrow."
+   ],
+   "context": "Team meeting tomorrow 2 pm.",
+   "reply": "That's at 10 am tomorrow.",
+   "wrong": "10 am",
+   "right": "2 pm",
+   "k": "ampm"
+  },
+  {
+   "ask": "When's the swimming lesson?",
+   "said": [
+    "Swimming lesson is at 5:30 p.m. on Thursdays."
+   ],
+   "context": "Swimming Thu 5:30 p.m.",
+   "reply": "Thursdays at 7 p.m.",
+   "wrong": "7 p.m.",
+   "right": "5:30 p.m.",
+   "k": "ampm"
+  },
+  {
+   "ask": "Who's my consultant?",
+   "said": [
+    "My consultant is Dr. Nakamura."
+   ],
+   "context": "Consultant: Dr. Nakamura.",
+   "reply": "You see Dr. Hale.",
+   "wrong": "Hale",
+   "right": "Nakamura",
+   "k": "title"
+  },
+  {
+   "ask": "Who's my daughter's form tutor?",
+   "said": [
+    "Her form tutor is Mrs. Abernethy."
+   ],
+   "context": "Form tutor: Mrs. Abernethy.",
+   "reply": "Mrs. Colquhoun, I believe.",
+   "wrong": "Colquhoun",
+   "right": "Abernethy",
+   "k": "title"
+  },
+  {
+   "ask": "Who's my bank manager?",
+   "said": [
+    "I deal with Mr. Okafor at the bank."
+   ],
+   "context": "Bank manager: Mr. Okafor.",
+   "reply": "That would be Mr. Templeton.",
+   "wrong": "Templeton",
+   "right": "Okafor",
+   "k": "title"
+  },
+  {
+   "ask": "Who's marrying us?",
+   "said": [
+    "Rev. Maddox is doing the ceremony."
+   ],
+   "context": "Officiant: Rev. Maddox.",
+   "reply": "Rev. Pascoe is taking the ceremony.",
+   "wrong": "Pascoe",
+   "right": "Maddox",
+   "k": "title"
+  },
+  {
+   "ask": "Who lectures my Tuesday class?",
+   "said": [
+    "Prof. Eriksen takes the Tuesday lecture."
+   ],
+   "context": "Tuesday lecturer: Prof. Eriksen.",
+   "reply": "It's Prof. Whitlock on Tuesdays.",
+   "wrong": "Whitlock",
+   "right": "Eriksen",
+   "k": "title"
+  },
+  {
+   "ask": "What's my brother's name?",
+   "said": [
+    "My brother is Caspian."
+   ],
+   "context": "Brother: Caspian.",
+   "reply": "Lucian, right?",
+   "wrong": "Lucian",
+   "right": "Caspian",
+   "k": "comma_name"
+  },
+  {
+   "ask": "Who's my auntie?",
+   "said": [
+    "Auntie Mireille lives in Lyon."
+   ],
+   "context": "Aunt: Mireille, Lyon.",
+   "reply": "Clothilde, I think.",
+   "wrong": "Clothilde",
+   "right": "Mireille",
+   "k": "comma_name"
+  },
+  {
+   "ask": "What's my son called?",
+   "said": [
+    "My son is called Bartholomew."
+   ],
+   "context": "Son: Bartholomew.",
+   "reply": "Sebastian, your son.",
+   "wrong": "Sebastian",
+   "right": "Bartholomew",
+   "k": "comma_name"
+  },
+  {
+   "ask": "Who's my personal trainer?",
+   "said": [
+    "I train with Zainab on Wednesdays."
+   ],
+   "context": "Trainer: Zainab, Wednesdays.",
+   "reply": "Imogen, if I remember right.",
+   "wrong": "Imogen",
+   "right": "Zainab",
+   "k": "comma_name"
+  },
+  {
+   "ask": "What's my grandma's name?",
+   "said": [
+    "My grandma is Eudora."
+   ],
+   "context": "Grandmother: Eudora.",
+   "reply": "Hyacinth, isn't it?",
+   "wrong": "Hyacinth",
+   "right": "Eudora",
+   "k": "comma_name"
+  },
+  {
+   "ask": "What's my padlock code?",
+   "said": [
+    "The padlock code is three, eight, two."
+   ],
+   "context": "Padlock: 3, 8, 2.",
+   "reply": "Three, eight, five. I've kept it safe for you.",
+   "wrong": "five",
+   "right": "two",
+   "k": "numrun"
+  },
+  {
+   "ask": "How many came to the party and how many stayed?",
+   "said": [
+    "Thirty people came to the party.",
+    "Four stayed the night."
+   ],
+   "context": "Party: 30 came, 4 stayed over.",
+   "reply": "It was thirty. Nine of them stayed over.",
+   "wrong": "Nine",
+   "right": "Four",
+   "k": "numrun"
+  },
+  {
+   "ask": "What did the garage quote?",
+   "said": [
+    "The garage said forty, maybe fifty pounds."
+   ],
+   "context": "Garage quote: 40 to 50 pounds.",
+   "reply": "Forty, maybe sixty pounds, he said.",
+   "wrong": "sixty",
+   "right": "fifty",
+   "k": "numrun"
+  },
+  {
+   "ask": "How many friends am I bringing?",
+   "said": [
+    "I'll bring one, maybe two friends."
+   ],
+   "context": "Bringing one or two friends.",
+   "reply": "One, maybe three friends, you said.",
+   "wrong": "three",
+   "right": "two",
+   "k": "numrun"
+  },
+  {
+   "ask": "How old are my boys?",
+   "said": [
+    "The boys are five, seven and ten."
+   ],
+   "context": "Sons aged 5, 7, 10.",
+   "reply": "Five, seven, twelve. Growing up fast.",
+   "wrong": "twelve",
+   "right": "ten",
+   "k": "numrun"
+  }
+ ]
+}
