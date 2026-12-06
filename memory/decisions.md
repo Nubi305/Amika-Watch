@@ -2953,3 +2953,25 @@ easy-setup: Mail's screen is skipped with no Mac and shown after Add my Mac; Hea
 Why: The user's ask of 2026-12-05 (easy install, easy Watch connection, maybe the Mac) and the two workers' first reports
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-14503 Phone-ship's compile check runs compile.yml after the lead pushes, not a ci.yml dispatch
+Decision: phone-ship checks the iPhone and Watch compile by pushing one commit that changes only docs/compile/REQUEST.md (no [skip ci]) to trigger compile.yml (D-333), once the lead has pushed claude/epic-brown-wgr4lg. ci.yml is not dispatched on claude/v15-phone-ship.
+Why: the lead's correction: "do NOT dispatch ci.yml on your branch (R-011 keeps it for deciding runs)".
+Rejected: dispatching ci.yml on claude/v15-phone-ship (the earlier plan).
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L1221 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1787 tool","fa7f166a:L1795 tool","fa7f166a:L1808 agent","fa7f166a:L1842 agent"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L1221 tool"]} -->
+
+## D-14507 Crisis screen file is built in CI, never committed; bundled in the app, never downloaded
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## D-14508 Phone crisis screen ships fp16 weights, not int8
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## D-14509 Export merges LoRA in float64 element-wise sums, not BLAS
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
