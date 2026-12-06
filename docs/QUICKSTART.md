@@ -4,22 +4,50 @@
 bash <(curl -fsSL https://raw.githubusercontent.com/Nubi305/Amika-Watch/claude/epic-brown-wgr4lg/install-amika.sh)
 ```
 
-## The first time, in order
+**From nothing installed to her first reply on your Watch: 11 steps by hand, once** (10 if your Mac doesn't ask about
+WatchBridge). Amika's own setup on the iPhone counts as one of them. After that, nothing each week while WatchBridge
+keeps running.
 
-1. Make a spare Apple ID, used only for this (once).
-2. Open Terminal on your Mac, paste the line above, and answer **y** once (once).
-3. If macOS says it can't open WatchBridge, click Open Anyway (once; below).
-4. Plug the iPhone into the Mac, tap **Trust**, and turn on Developer Mode (once; below).
-5. Turn on the Watch's Developer Mode through WatchBridge (once; below).
-6. In WatchBridge, sign in with the spare Apple ID, choose the app and install it (once; then it renews).
-7. On the iPhone, trust your spare Apple ID (once; below).
-8. Open Amika on the iPhone: it walks you through the rest (her mind, the Watch, the Mac if you want it).
+You need a Mac, your iPhone and its cable, your Apple Watch, and a free Apple ID. Nothing here has been tried on
+iOS 27 or watchOS 27 yet: every step is **not measured on iOS 27**.
 
-**Every week: nothing, if WatchBridge keeps running** with its "Install & auto-renew" (below).
+## The steps, in order
 
-With a free Apple ID and your Mac. The long version, with every reason and the one-hour checklist, is
-[INSTALL.md, "Free Apple ID with your Mac: WatchBridge"](INSTALL.md#free-apple-id-with-your-mac-watchbridge).
-Nothing here has been tried on iOS 27 or watchOS 27 yet: every step is **not measured on iOS 27**.
+1. Make a spare Apple ID at account.apple.com, used only for this.
+2. On your Mac, open **Terminal** (press Cmd-Space, type Terminal, press Return), paste the line above (Cmd-V), press
+   Return, and type **y** and Return when it asks.
+3. If your Mac says it can't open WatchBridge, click **Open Anyway** ([how](#if-your-mac-wont-open-watchbridge)).
+4. Plug the iPhone into the Mac, unlock it, and tap **Trust**.
+5. In WatchBridge, sign in with the spare Apple ID.
+6. Turn on Developer Mode on the iPhone ([how](#developer-mode)).
+7. Turn on Developer Mode on the Watch, from WatchBridge ([how](#developer-mode)).
+8. In WatchBridge, choose the app and install it ([how](#choosing-the-app-in-watchbridge)).
+9. On the iPhone, trust your spare Apple ID: Settings > General > **VPN & Device Management** > its name > **Trust**.
+10. Open Amika on the iPhone: it walks you through the rest (her mind, the Watch, the Mac if you want it).
+11. Open Amika on the Watch, allow what it asks, and talk to her.
+
+The script ends by saying what is left, and by printing this page's address.
+
+## If something needs more
+
+### If your Mac won't open WatchBridge
+
+WatchBridge is ad-hoc signed, with no developer identity, so your Mac may refuse it the first time. Open System
+Settings > Privacy & Security, scroll down, and click **Open Anyway** (macOS 13 and newer). On macOS 11 and 12: System
+Preferences > Security & Privacy > General > **Open Anyway**. Once.
+
+### Developer Mode
+
+- **iPhone** (on the cable and trusted): Settings > Privacy & Security > **Developer Mode** > on; it restarts; tap
+  **Turn On**.
+- **Watch**: in WatchBridge, pair the Watch and request the switch; on the Watch: Settings > Privacy & Security >
+  **Developer Mode** > on; it restarts; confirm; then WatchBridge's **Check again**.
+
+### Choosing the app in WatchBridge
+
+Click **Choose IPA**. In the file window press **Cmd-Shift-G**, then **Cmd-V** (the script copied the file's path),
+then Return, and install. WatchBridge's README says it checks the file holds the iPhone app and the Watch app, and
+installs on the iPhone, then on the Watch.
 
 ## What the line does
 
@@ -29,33 +57,16 @@ the complication, tells you whether the iPhone is plugged in, then opens WatchBr
 Running it again is safe: it only does what is missing. `--check` shows where things stand and changes nothing.
 
 - **WatchBridge** is a third-party tool (MIT licence, version 0.1.8), not made or notarized by Apple: it is ad-hoc
-  signed, with no developer identity, so macOS may ask you to allow it once (Open Anyway, below). Its author
-  publishes no checksums, so the script checks the file is **the same one we read on 2026-12-06** (its SHA-256 is
-  pinned in the script) and stops, leaving nothing behind, if it isn't.
+  signed, with no developer identity, so macOS may ask you to allow it once (above). Its author publishes no
+  checksums, so the script checks the file is **the same one we read on 2026-12-06** (its SHA-256 is pinned in the
+  script) and stops, leaving nothing behind, if it isn't. It needs an administrator account on the Mac.
 - **The build:** with GitHub's `gh` tool signed in, the script downloads it itself. Without it, the script opens the
   build page in your browser (**needs your GitHub login**): click the newest green run, then `Amika-unsigned-ipa`.
   Builds are kept 30 days; when none is left, ask for a new one.
 - Your Apple ID and its password never pass through the script: you type them into WatchBridge only.
 
-**Open Anyway.** If macOS says WatchBridge can't be opened because Apple can't check it: System Settings > Privacy &
-Security > scroll down > **Open Anyway** (macOS 13 and newer); on macOS 11 and 12: System Preferences > Security &
-Privacy > General > **Open Anyway**. Once.
-
-## In WatchBridge
-
-1. **Sign in** with the spare Apple ID.
-2. **Developer Mode on the iPhone:** with the iPhone on the cable and trusted, on the iPhone: Settings > Privacy &
-   Security > **Developer Mode** > on; it restarts; confirm **Turn On**.
-3. **Developer Mode on the Watch:** in WatchBridge, pair the Watch and request the switch; on the Watch: Settings >
-   Privacy & Security > **Developer Mode** > on; it restarts; confirm; then WatchBridge's **Check again**.
-4. **Choose IPA:** in the file window press **Cmd-Shift-G**, then **Cmd-V** (the script copied the file's path),
-   Return, and install. WatchBridge's README says it checks the file holds the iPhone app and the Watch app, installs
-   on the iPhone, then on the Watch. Its **Install & auto-renew** (over Wi-Fi, once set up over USB) keeps renewing it.
-
-## On the iPhone
-
-1. Settings > General > **VPN & Device Management** > your spare Apple ID > **Trust**.
-2. **Open Amika on the iPhone: it walks you through the rest (her mind, the Watch, the Mac if you want it).**
+The long version, with every reason and the one-hour checklist, is
+[INSTALL.md, "Free Apple ID with your Mac: WatchBridge"](INSTALL.md#free-apple-id-with-your-mac-watchbridge).
 
 ## Every week
 
@@ -67,17 +78,6 @@ on the same Wi-Fi as the iPhone.
 **The backstop:** `install-amika.sh --remind` adds a small reminder (daily and when you log in) that, once the last
 install is 5 days old, shows a notification and opens WatchBridge. `--no-remind` removes it. It keeps only the date
 of the last install, in ~/Library/Application Support/Amika.
-
-## Her bigger brain on this Mac (optional)
-
-```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/Nubi305/Amika-Watch/claude/epic-brown-wgr4lg/install-amika.sh) --mac-brain
-```
-
-After the install it sets this Mac up as her bigger brain (`setup-mac.sh`, cloning the project if needed) and ends
-on the pairing code to type into Amika on the iPhone. Without it, everything runs on the iPhone. When Amika is
-already on the iPhone, its Setup's **Add my Mac** gives the same line ending in `--mac-brain-only`: only the Mac
-part runs.
 
 ## Easiest of all: TestFlight (paid Apple Developer account)
 
@@ -102,3 +102,16 @@ in a message or put in a file):
 5. Actions > **TestFlight** > Run workflow. Its first check says what is missing, if anything.
 6. When App Store Connect has processed the build, add yourself as a tester; on the iPhone, install the
    **TestFlight** app and accept the invitation. The Watch app comes with it.
+
+## Optional: her bigger brain on your Mac
+
+Everything runs on the iPhone without this. To let your Mac answer for her too, run the line again with
+`--mac-brain` at the end:
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/Nubi305/Amika-Watch/claude/epic-brown-wgr4lg/install-amika.sh) --mac-brain
+```
+
+After the install it sets this Mac up as her bigger brain (`setup-mac.sh`, cloning the project if needed) and ends
+on the pairing code to type into Amika on the iPhone. When Amika is already on the iPhone, her Setup's **Add my Mac**
+gives the same line ending in `--mac-brain-only`: only the Mac part runs.

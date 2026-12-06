@@ -657,3 +657,41 @@ def test_the_installer_and_check_ipa_name_the_same_placeholder():
     assert check_ipa.PLACEHOLDER_PREFIX == "com.yourname."
     assert "com.yourname.*)" in SCRIPT.read_text()
     assert "AMIKA_BUNDLE_PREFIX = com.yourname" in (ROOT / "Config/Base.xcconfig").read_text()
+
+
+# --- docs/QUICKSTART.md for someone who has never used Terminal ---------------------------------------------------
+
+def quickstart_steps():
+    quick = (ROOT / "docs/QUICKSTART.md").read_text()
+    body = quick.split("## The steps, in order\n", 1)[1].split("\n## ", 1)[0]
+    return quick, re.findall(r"^(\d+)\. ", body, re.M)
+
+
+def test_quickstart_opens_on_the_line_then_the_count_of_steps_by_hand():
+    quick, steps = quickstart_steps()
+    lines = quick.splitlines()
+    assert lines[2] == "```bash" and lines[3].startswith("bash <(curl -fsSL ") and lines[4] == "```"
+    count = re.search(r"\*\*From nothing installed to her first reply on your Watch: (\d+) steps by hand, once\*\*",
+                      quick)
+    assert count and int(count.group(1)) == len(steps)
+    assert steps == [str(i) for i in range(1, len(steps) + 1)]
+
+
+def test_quickstart_hands_over_to_the_apps_setup_in_one_step_and_keeps_the_mac_last():
+    quick, steps = quickstart_steps()
+    text = SCRIPT.read_text()
+    handover = re.search(r'^HANDOVER="(.+)"$', text, re.M).group(1)
+    body = quick.split("## The steps, in order\n", 1)[1].split("\n## ", 1)[0]
+    assert sum(handover in line for line in body.splitlines()) == 1
+    for app_step in ("Notifications", "Microphone", "licence", "2.5 GB", "pairing code"):
+        assert app_step not in body  # the app's own setup says these; the page does not repeat them
+    headings = re.findall(r"^## (.+)$", quick, re.M)
+    assert headings[-1] == "Optional: her bigger brain on your Mac"
+    assert "--mac-brain" not in quick.split("## Optional: her bigger brain on your Mac", 1)[0]
+
+
+def test_quickstart_links_point_at_its_own_headings():
+    quick = (ROOT / "docs/QUICKSTART.md").read_text()
+    anchors = {re.sub(r"[^a-z0-9 -]", "", h.lower()).replace(" ", "-") for h in re.findall(r"^#+ (.+)$", quick, re.M)}
+    for link in re.findall(r"\]\(#([^)]+)\)", quick):
+        assert link in anchors, link
