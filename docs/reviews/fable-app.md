@@ -742,3 +742,26 @@ on Linux at 8eb0ee3, then committed. D-422's bar: talk taken ≤ 1 of 30.
 
 Not checked: `bridge/reminders.py` (said to read reminders the same way); `HandsSlot.swift` (the ask and the
 two-minute follow-up); anything in the app.
+
+### Round 12, part 2: the hands' two-minute slot (`HandsSlot`, phone-hands 8eb0ee3)
+
+Read as code, plus a probe on Linux (`docs/reviews/tests-on-lead/FableAppReviewRound12SlotTests.swift`: 2 tests, 1
+issue on 8eb0ee3).
+
+- **Delete All:** holds. The slot lives in memory only (`AmikaPhone/Services/PhoneHands.swift:28`) and
+  `PhoneHands.wipe()` empties it (`:125`). It holds a kind and a time, none of his words (`HandsSlot.swift:10-16`).
+- **A relaunch:** holds. Nothing of it is saved, so it cannot outlive the process, and the 120 s is checked on both
+  sides (`HandsSlot.swift:27`); a late answer at 121 s books nothing (tested).
+- **A crisis-flagged turn:** holds as read. Every turn the hands see passes `slot.turn` first, which empties the slot
+  unless the turn is only a time or a duration; a flagged turn that the hands would take is dropped and the slot
+  forgotten (`PhoneHands.swift:44-57`). Not run in the app.
+- **Talk after a bare order:** 19 of 20 made-up lines book nothing ("ten minutes ago I lost my job", "tomorrow never
+  comes", "to stop loving him", "that I'm worthless at 5" among them). One books: "remind me", then "about tonight, it
+  was so bad" → a reminder. Bug, small: wrong booking, said back to him at once, cancellable.
+- **A turn the hands never see:** nit, read only. The slot is emptied only inside `PhoneHands.line`. A turn that the
+  Mac's path takes before `PhoneModel.swift:1450` (the Mac came back inside the two minutes) leaves it set, so a bare
+  "ten minutes" on the turn after that would still book.
+- **The Bridge:** no matching slot found by search in the Python tree at this head; the behaviour is the iPhone's
+  only. With the Mac as her mind and reachable, a bare "set a timer" is the Bridge's as before. Not checked further.
+
+**Verdict: holds** on the privacy questions; one wrong booking and one nit, above.
