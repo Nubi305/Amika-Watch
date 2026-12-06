@@ -159,11 +159,6 @@ Memory-long run 47527457310 (6daaed01, the swift learn call under MindSampling.j
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
-## F-phone-33 Phone memory release-build speed at 6481080 (Linux container, not CI, not the phone)
-On this Linux container, release build, swift 6.2, 10,100 facts and 5,000 turns over 190 rounds: recall p50 4.89 ms, p95 12.00 ms, max 20.17 ms; filing p50 0.94 ms, p95 1.68 ms, max 62.31 ms. These newer numbers stand in for the 10.74 ms and 1.61 ms in F-phone-12. Parity stayed at 0 mismatches. The cold command `cd AmikaCore && swift test -c release --filter "MemoryStoreTests|MemoryParity"` took 468 s wall: build 440 s, tests 27 s (9 tests passed).
-
-<!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L889 tool","2b5c70e6:L892 agent"],"by":["claude-code"]} -->
-
 ## F-phone-34 B-7: the engine keeps room for her reply; long days trim the oldest exchanges, and reuse falls back to her prefix
 MindLlamaEngine.reply (1324d58c) keeps room for the reply's maxTokens: while prompt + maxTokens + 1 > context, it drops the oldest whole exchange (his message and hers) after her prefix. Her prefix (persona, examples) and the newest message are never dropped. It throws MindError.tooLong, before reading anything, only when nothing is left to drop. Before this, prompts of 3,877-4,095 tokens (4,096 context, 220 reply) were accepted and failed mid-reply with decodeFailed.
 

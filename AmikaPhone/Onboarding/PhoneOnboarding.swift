@@ -55,12 +55,14 @@ final class PhoneOnboarding {
     /// Called once from the app's init: shows first-run when it was never finished, where it stopped.
     func attach(_ model: PhoneModel) {
         self.model = model
+        PhoneSetup.shared.attach(model)  // easy setup: the Watch's hello and line, the Setup card's inputs
         let defaults = UserDefaults.standard
         if OnboardingGate.resets(arguments: arguments) {
             defaults.removeObject(forKey: OnboardingGate.defaultsKey)
             defaults.removeObject(forKey: OnboardingGate.finishedKey)
         }
         var saved = Self.load()
+        endedLive = saved?.endsLive ?? false  // an old Demo install (before her mind's step) is live now (N3)
         // Finished is its own flag (a saved flow from an older version may not decode); an install that was paired
         // before first-run existed counts as finished (OnboardingGate.countsAsFinished).
         let finished = saved?.step == .done || OnboardingGate.countsAsFinished(
@@ -84,6 +86,7 @@ final class PhoneOnboarding {
         guard let model else { return }
         var fresh = OnboardingFlow(known: [:], settings: model.settings, device: .phone)
         fresh.skipChecksScreen()
+        endedLive = false  // first run again (Show setup again, Delete All): it decides anew
         tryResults = [:]
         tryDigestItems = []
         flow = fresh
@@ -130,7 +133,7 @@ final class PhoneOnboarding {
         return await alreadyAllowed()
     }
 
-    private nonisolated static func alreadyAllowed() async -> Bool {
+    nonisolated static func alreadyAllowed() async -> Bool {
         await withCheckedContinuation { (done: CheckedContinuation<Bool, Never>) in
             UNUserNotificationCenter.current().getNotificationSettings { settings in
                 let status = settings.authorizationStatus
@@ -163,6 +166,7 @@ final class PhoneOnboarding {
             return
         }
         UserDefaults.standard.set(true, forKey: OnboardingGate.finishedKey)
+        endedLive = next.mode == .live
         flow = nil
         guard let model else { return }
         model.settings = next.settings
@@ -174,6 +178,25 @@ final class PhoneOnboarding {
             }
         }
     }
+
+    /// This install's first run finished live (her mind, Later on Lite, or a Mac). Then Demo Mode never shows: it is
+    /// only for "Skip Setup, Use Demo Mode" (the lead's decision on review E1), and, as before easy setup, for an
+    /// install that never ran first run (no Bridge key: the UI tests' launches, a build from before first run).
+    private(set) var endedLive = false
+    var skippedSetup: Bool { !endedLive }
+
+    // MARK: - Her mind (docs/briefs/easy-setup.md)
+
+    /// Her mind's step: Download asks MindDownload (size and licence were on screen; Wi-Fi unless cellular was
+    /// allowed, D-290) and the flow goes on at once; Later goes on without.
+    func chooseMind(download: Bool, allowCellular: Bool) {
+        guard flow?.step == .mind else { return }
+        if download { MindDownload.shared.accept(allowCellular: allowCellular) }
+        send(.chooseMind(download ? .download : .later))
+    }
+
+    /// The Bridge answered in this first run (the Mac was added): Try her uses it.
+    var bridgeLive: Bool { flow?.connection?.bridgeOK == true && !uiTest }
 
     // MARK: - Permissions, each asked from its own screen (spec 16.2 step 2)
 
@@ -280,8 +303,18 @@ final class PhoneOnboarding {
         defer { busyTry = nil }
         let live = flow.connection?.bridgeOK == true && !uiTest
         switch what {
+        case .talk where !live:
+            // No Mac: the path that is real now, on this iPhone (her mind when ready, else Lite), labelled. Never a
+            // canned line shown as her mind. The turn speaks for itself as any typed turn does.
+            if let line = await model.firstRunPhoneTurn(DemoMode.sayHi) {
+                let label = OnboardingText.tryLabel(herMind: line.mode == .phone)  // her mind only when she answered (E10)
+                tryResults[.talk] = "\(label): \(line.text)"
+            } else {
+                tryResults[.talk] = "\(OnboardingText.tryLabel(herMind: false)): \(BridgeError.unreachable("").userMessage)"
+            }
+            send(.tried(.talk))
         case .talk:
-            let reply = live ? await model.firstRunTalk(DemoMode.sayHi) : nil
+            let reply = await model.firstRunTalk(DemoMode.sayHi)
             let shown = reply ?? DemoMode.reply(to: DemoMode.sayHi)
             tryResults[.talk] = reply == nil ? "\(DemoMode.label): \(shown.text)" : shown.text
             send(.tried(.talk))
@@ -290,8 +323,11 @@ final class PhoneOnboarding {
                 await voice.say(text: shown.text, audio: audio, speed: flow.settings.voiceSpeed)
             }
         case .look:
-            if live, flow.answers[.camera] == .granted {
+            if live {
+                // The camera is asked at first use (easy setup): this tap on Look is that use, so lookNow asks.
                 tryResults[.look] = await model.lookNow().description
+            } else if flow.isLive {
+                tryResults[.look] = LookWithMe.needsMac  // her mind, no Mac: Look needs the Mac; no photo
             } else {
                 tryResults[.look] = "\(DemoMode.label): \(DemoMode.lookLine)"
             }
@@ -303,7 +339,8 @@ final class PhoneOnboarding {
                 tryDigestItems = []
             } else {
                 let mock = DemoMode.digest(now: Date(), timeZone: .current)
-                tryResults[.digest] = "\(DemoMode.label): \(mock.summary)"
+                // Her mind chosen with no Mac: made-up mail, labelled "Made up" (mail comes through the Mac).
+                tryResults[.digest] = "\(flow.isLive ? OnboardingText.madeUp : DemoMode.label): \(mock.summary)"
                 tryDigestItems = mock.items
             }
             send(.tried(.digest))
@@ -332,9 +369,24 @@ extension PhoneModel {
         return try? await client().talk(TalkRequest(sessionId: "onboarding-\(UUID().uuidString)", text: text, context: context))
     }
 
-    /// Demo Mode for real (spec 16.2): the real digest when there is one, else in Demo Mode the mock one.
+    /// "Say hi" in first-run with no Mac: one typed turn on this iPhone (her mind, else Lite), the way Chat sends it.
+    /// Her reply line, or nil when none came within a minute.
+    func firstRunPhoneTurn(_ text: String) async -> ChatLine? {
+        let before = chat.count
+        streaming.input = text
+        sendTyped()
+        for _ in 0..<600 {
+            try? await Task.sleep(for: .milliseconds(100))
+            if !phoneTurnActive, !streaming.isBusy { break }
+        }
+        return chat.dropFirst(before).last { $0.fromAmika }
+    }
+
+    /// Demo Mode for real (spec 16.2): the real digest when there is one, else in Demo Mode the mock one. Mail lives
+    /// on the Mac: with no Mac set up the digest stays the labelled Demo one, also when her mind makes her live.
     var shownDigest: DigestResponse? {
-        DemoMode.shownDigest(real: digest, demoMode: isDemoMode, bridgeConfigured: !apiKey.isEmpty, now: Date(), timeZone: .current)
+        DemoMode.shownDigest(real: digest, demoMode: isDemoMode || apiKey.isEmpty, bridgeConfigured: !apiKey.isEmpty,
+                             now: Date(), timeZone: .current)
     }
 
     var showsDemoDigest: Bool { shownDigest.map(DemoMode.isDemo) ?? false }

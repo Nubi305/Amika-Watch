@@ -426,10 +426,22 @@ public enum MemoryRules {
     struct ScalarKey: Hashable {
         let text: String
         init(_ text: String) { self.text = text }
-        static func == (a: ScalarKey, b: ScalarKey) -> Bool { a.text.utf8.elementsEqual(b.text.utf8) }
+        // Byte for byte: a native String's UTF-8 is contiguous, so both are one memcmp over its bytes (the generic
+        // `utf8.elementsEqual` and a copy for `withUTF8` cost recall about a fifth, F-build-107).
+        static func == (a: ScalarKey, b: ScalarKey) -> Bool {
+            let x = a.text.utf8, y = b.text.utf8
+            guard x.count == y.count else { return false }
+            let same = x.withContiguousStorageIfAvailable { p in
+                y.withContiguousStorageIfAvailable { q in p.count == 0 || memcmp(p.baseAddress!, q.baseAddress!, p.count) == 0 }
+            }
+            return (same ?? nil) ?? x.elementsEqual(y)
+        }
         func hash(into hasher: inout Hasher) {
-            var copy = text
-            copy.withUTF8 { hasher.combine(bytes: UnsafeRawBufferPointer($0)) }
+            let done: Void? = text.utf8.withContiguousStorageIfAvailable { hasher.combine(bytes: UnsafeRawBufferPointer($0)) }
+            if done == nil {
+                var copy = text
+                copy.withUTF8 { hasher.combine(bytes: UnsafeRawBufferPointer($0)) }
+            }
         }
     }
 

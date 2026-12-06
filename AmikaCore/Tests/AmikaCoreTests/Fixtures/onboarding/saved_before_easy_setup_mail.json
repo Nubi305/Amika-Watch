@@ -1,0 +1,88 @@
+{
+    "answers": [
+        "health",
+        "skipped",
+        "notifications",
+        "granted",
+        "microphone",
+        "later",
+        "camera",
+        "granted"
+    ],
+    "checks": [
+        "bridgeReachable",
+        {
+            "unknown": {}
+        },
+        "openAmikaUp",
+        {
+            "unknown": {}
+        },
+        "watchPaired",
+        {
+            "unknown": {}
+        }
+    ],
+    "device": "phone",
+    "reason": "firstRun",
+    "settings": {
+        "alwaysListening": false,
+        "autoLook": false,
+        "calendarContext": false,
+        "companionAutoStart": false,
+        "companionBatteryFloor": 30,
+        "companionMode": false,
+        "crisisCard": true,
+        "crisisCountry": "",
+        "gmail": true,
+        "haptics": true,
+        "hapticsOnly": false,
+        "healthContext": false,
+        "homeContext": false,
+        "hourlyDigest": true,
+        "hourlyTimeVoice": true,
+        "iMessage": false,
+        "listeningBatteryFloor": 20,
+        "listeningDevice": "watch",
+        "manualLook": true,
+        "momentBedtime": true,
+        "momentMorning": true,
+        "momentStress": true,
+        "nothingNewHour": "light_tap",
+        "outlook": true,
+        "phoneVoice": true,
+        "presence": true,
+        "quietHours": {
+            "enabled": true,
+            "end": {
+                "hour": 7,
+                "minute": 0
+            },
+            "start": {
+                "hour": 23,
+                "minute": 0
+            }
+        },
+        "smartAlarmChain": false,
+        "talkMode": "hold_to_talk",
+        "voice": true,
+        "voiceDuringWorkout": false,
+        "voiceSpeed": "normal",
+        "voiceWithVoiceOver": false,
+        "wakePhrase": "Hey Amika",
+        "weatherContext": false
+    },
+    "shown": [
+        "notifications",
+        "camera",
+        "microphone",
+        "health",
+        "mail"
+    ],
+    "step": {
+        "permission": {
+            "_0": "mail"
+        }
+    },
+    "tried": []
+}

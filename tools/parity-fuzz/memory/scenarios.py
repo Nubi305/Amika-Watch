@@ -18,6 +18,17 @@ scenario([
  ["recall", "\u2600\ufe0f Good morning!", T0 + DAY + 100, 0],
  ["turn", "u3", "Party on Feb 29 with Nora", T0 + 200],
 ], "edges")
+# "Forget that" after a move, a cancel, a new job and a change of home (reviewer 11-2 and scope C): nothing of the
+# forgotten words left, the old job, boss and home back, a newer job kept, a second "Forget that" a no-op.
+for name, said in [
+    ("forget_move", ["I have an interview at the cannery on Friday.", "Actually the interview at the cannery is on Monday now. My sister had a baby girl named Ivy.", "Forget that."]),
+    ("forget_cancel", ["I have an interview at the cannery on Friday.", "I'm not going to the interview at the cannery anymore.", "Forget that."]),
+    ("forget_job", ["I work at Harbor Books. My boss there is Priya.", "I'm starting at Halden next Monday. My first day is going to be scary.", "Forget that.", "Forget that."]),
+    ("forget_newer_job", ["I work at Harbor Books. My boss there is Priya.", "I'm starting at Halden next Monday. My first day is going to be scary.", "I'm starting at Marlow Foods on Friday.", "Forget that."]),
+    ("forget_home", ["I live in Leeds.", "I've moved to Porto, the movers come back on Friday. The flat is tiny.", "Forget that."]),
+    ("forget_beside", ["I moved to Leeds. My mum's been ill.", "Forget that."]),
+]:
+    scenario([["turn", "%s%d" % (name, i), text, T0 + i * DAY / 4] for i, text in enumerate(said)], name)
 # a fact that shares exactly half of what the message could match (float summing order)
 ops = []
 k = 0

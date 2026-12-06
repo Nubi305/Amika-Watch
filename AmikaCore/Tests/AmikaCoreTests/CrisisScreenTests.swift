@@ -74,6 +74,45 @@ struct CrisisScreenTests {
                 == model.score("hurt him").pCard)
     }
 
+    @Test func aLongPasteIsReadInABoundedNumberOfWindows() throws {
+        let (model, _) = try Self.tiny()
+        let text = Array(repeating: "the cafe", count: 38_000).joined(separator: " ")  // 76,000 pieces
+        let windows = model.tokenizer.windows(text)
+        #expect(windows.count == CrisisScreenTokenizer.maxWindows)
+        let all = model.tokenizer.pieces(text)
+        #expect(Array(windows[0].dropFirst().dropLast()) == Array(all.prefix(126)))
+        let n = all.count  // the newest seven, half over each other, on the grid ending at the text's end
+        #expect(windows.dropFirst().map { Array($0.dropFirst().dropLast()) }
+                == (0...6).reversed().map { Array(all[(n - 126 - 63 * $0)..<(n - 63 * $0)]) })
+        #expect(model.tokenizer.pieces(text, limit: 128).count == 129)  // a length check spells only what it needs
+        let short = Array(repeating: "the cafe", count: 250).joined(separator: " ")  // 500 pieces: 7 windows, none dropped
+        let shortAll = model.tokenizer.pieces(short)
+        #expect(model.tokenizer.windows(short).map { Array($0.dropFirst().dropLast()) }
+                == [0, 63, 126, 189, 252, 315, 374].map { Array(shortAll[$0..<$0 + 126]) })
+        let started = Date()
+        _ = model.score(text)
+        #expect(Date().timeIntervalSince(started) < 10, "bounded: 8 reads of the made-up model")
+    }
+
+    /// The read of a long paste looks only at a head and a tail chunk, cut at white space: the same windows as the
+    /// whole text's, on made-up texts with every kind of white space, curly marks, controls, accents and CJK.
+    @Test func aLongPasteReadFromItsEndsHasTheSameWindowsAsTheWholeText() throws {
+        let (model, _) = try Self.tiny()
+        let tok = model.tokenizer
+        let parts = ["the", "cafe", "I\u{2019}m", "kill", "myself", "go", "home", "caf\u{E9}", "\u{201C}now\u{201D}", "!",
+                     "a\u{200B}b", "\u{4E00}", "xyzzyqq", String(repeating: "q", count: 120), "end,", "it."]
+        let gaps = [" ", "  ", "\n", "\t", "\u{00A0}", "\u{2003}", " \u{1C} ", "\r\n"]
+        var rng = SystemRandomNumberGenerator()
+        for round in 0..<300 {
+            let count = [Int.random(in: 0...60, using: &rng), Int.random(in: 60...400, using: &rng),
+                         Int.random(in: 400...1500, using: &rng)][round % 3]
+            let text = (0..<count).map { _ in parts.randomElement(using: &rng)! + gaps.randomElement(using: &rng)! }.joined()
+            #expect(tok.screenWindows(text, chunk: 16) == tok.windows(CrisisScreenTokenizer.prepare(text)), "\(round)")
+            #expect(tok.pieceCount(text, limit: 128, chunk: 8)
+                    == tok.pieces(CrisisScreenTokenizer.prepare(text), limit: 128).count, "\(round)")
+        }
+    }
+
     @Test func aLongTurnIsReadInWindowsThatCoverEveryWord() throws {
         let (model, _) = try Self.tiny()
         let text = Array(repeating: "the cafe", count: 150).joined(separator: " ")  // 300 pieces

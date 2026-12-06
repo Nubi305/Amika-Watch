@@ -62,7 +62,21 @@ struct FableRound11Tests {
         #expect(afterAll.allSatisfy { !$0.contains("cannery") }, "back from an older record row: \(afterAll)")
     }
 
-    // forgetAfterAMove (11-2) stays on claude/v15-fable-review-core c0fda95 until the lead decides: fix both ports or list it.
+    /// "Forget that" after he moved the event: the words that hold it, in every table of hers (11-2, from
+    /// claude/v15-fable-review-core c0fda95; fixed in both ports, memory.py forget_thread).
+    @Test("Forget that, after the event was moved, leaves none of its words")
+    func forgetAfterAMove() throws {
+        let clock = Clock(Self.noon - 500)
+        let store = try Self.store(clock)
+        _ = try store.learnFrom(Self.interview, at: Self.noon - 500, turnId: "a")
+        clock.set(Self.noon - 300)
+        _ = try store.learnFrom("Actually the interview at the cannery is on Monday now.", at: Self.noon - 300, turnId: "b")
+        let moved = try Self.everything(store)
+        clock.set(Self.noon - 200)
+        _ = try store.learnFrom("Forget that.", at: Self.noon - 200, turnId: "c")
+        let left = try Self.everything(store)
+        #expect(left.allSatisfy { !$0.contains("cannery") }, "after the move: \(moved); after Forget that: \(left)")
+    }
 
     /// The lead's pair: the turn before restated a known fact, corrected one (retiring it), and said "Forget that".
     /// The next turn is flagged. A fact known before the pair keeps its first time and text, the retired one is back,
