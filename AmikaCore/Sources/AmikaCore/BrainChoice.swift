@@ -205,123 +205,132 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
         // Her hands on the iPhone (Hands.intent): a reminder, a timer, an alarm, a read of his calendar. Before mail:
         // "remind me at 5 to answer Dana's email" is a reminder.
         if Hands.intent(text) != nil { return nil }
-        // A word of ordinary talk counts only in the clause of a request, after it ("did I get anything from the bank in
-        // my email"), never across a comma, "and", "but" or a sentence's end ("do I have anyone, the news never stops"):
-        // fable-review-app rounds 5-7. A word count cut real requests whose thing came late.
-        let asked = afterRequests(text)
-        func asks(_ talk: [String], writing: Bool = true) -> Bool {
-            asked.contains { tail in (writing || !tail.writes) && talk.contains { tail.words.contains(" " + $0 + " ") } }
+        // Who does the verb (the lead on fable-review-app round 8): a clause asks her when it orders her ("send…",
+        // "check…", "forward…"), asks her ("can you", "could you", "please", "I need you to", "will you") or is his own
+        // question about his things ("did I get anything from the bank in my email", "any new messages"). "I", "we",
+        // "she"… doing the verb ("I wanted to write a note to my mom", "I draft a message every night") is talk.
+        for clause in requestClauses(text) {
+            if let need = need(in: clause) { return need }
         }
-        if has(mailWords) || asks(mailTalkWords) { return .mail }
-        if has(approvalWords) || asks(approvalTalkWords) { return .approvals }
-        if has(toolWords) || asks(toolTalkWords, writing: false) { return .tools }
         return nil
     }
 
-    /// Where a clause ends: a word of ordinary talk past one is not the request's.
-    static let clauseBreaks = [" and ", " but ", " so ", " then ", " because ", " though "]
-
-    /// Requests that are talk with the word after them: "do I have to go", "tell me the truth", "find the words". Read as
-    /// a request still when the clause names his own thing ("my calendar", "my email": `ownThings`).
-    static let talkAfter: [String: [String]] = ["do i have": ["to"], "have i got": ["to"], "tell me the": ["truth"],
-                                                 "find the": ["words", "courage", "strength", "time", "energy"],
-                                                 "did i miss": ["the point"], "any news": ["is", "was"], "any new": ["is"]]
-
-    /// Who does the verb (fable-review-app round 8): "I", "he", "she"… before a request word in its clause is someone
-    /// telling her ("I can't send another message to him"), not asking her, unless an ask comes after that subject.
-    static let tellers: Set<String> = ["i", "i'm", "i've", "i'd", "i'll", "im", "ive", "he", "he's", "she", "she's", "they",
-                                       "they're", "we", "we're"]
-    static let asks = ["you", "please", "i want to", "i'd like to", "i would like to", "help me", "let me"]
-
-    /// Requests that are his own question ("did I get", "do I have"): the "I" is theirs, not a teller's.
-    static func isHisQuestion(_ phrase: String) -> Bool {
-        phrase.hasPrefix("do i ") || phrase.hasPrefix("did i ") || phrase.hasPrefix("have i ")
+    /// The thing a request clause asks for. `clause.verb` is the order or ask's first word, when it has one.
+    private static func need(in clause: RequestClause) -> MacNeed? {
+        let words = " " + clause.words.joined(separator: " ") + " "
+        func has(_ phrases: [String]) -> Bool { phrases.contains { words.contains(" " + $0 + " ") } }
+        let verb = clause.verb.map { " " + $0 + " " } ?? ""
+        func verbIs(_ list: [String]) -> Bool { list.contains { verb.hasPrefix(" " + $0 + " ") } }
+        if verbIs(approvalVerbs) || has(approvalThings) { return .approvals }
+        if verbIs(mailVerbs) || has(mailThings) { return .mail }
+        if verbIs(writingVerbs) { return nil }  // writing to someone is never a request for her tools
+        if verbIs(toolVerbs) || has(toolThings) { return .tools }
+        return nil
     }
 
-    /// The request word at `start` is told, not asked: a teller before it in its clause and no ask after the teller.
-    static func told(_ words: [String], before start: Int, phrase: String) -> Bool {
-        guard !isHisQuestion(phrase), let teller = words[..<start].lastIndex(where: { tellers.contains($0) }) else { return false }
-        let from = " " + words[teller..<start].joined(separator: " ") + " "
-        return !asks.contains { from.contains(" " + $0 + " ") }
+    struct RequestClause {
+        var words: [String]
+        /// The first words of the order or ask ("send a text…"), nil for his question.
+        var verb: String?
     }
+
+    /// Where a clause ends: a thing past one is not the request's ("check on my dad, the news never stops").
+    static let clauseBreaks = [" and ", " but ", " so ", " then ", " because ", " though ", " even though ", " while "]
+
+    /// Words before an order that leave it an order: "hey Amika, now just send…".
+    static let fillers: Set<String> = ["ok", "okay", "hey", "hi", "amika", "now", "just", "also", "oh", "um", "uh", "well",
+                                       "quick", "quickly", "first", "real", "yo", "alright"]
+
+    /// Orders: a clause that starts with one of these asks her.
+    static let orders = ["send", "forward", "reply", "respond", "email", "e-mail", "text", "message", "dm", "write to",
+                         "write back", "write an", "write a", "draft", "answer", "check", "read", "find", "open", "show",
+                         "tell", "summarize", "summarise", "go through", "search", "google", "look up", "look for", "play",
+                         "put on", "translate", "browse", "approve", "deny", "reject", "decline", "schedule", "book",
+                         "add", "cancel", "move", "set up", "turn on", "turn off", "switch on", "switch off", "dim", "get me",
+                         "pull up", "list", "give me", "set the", "set a", "set an", "set my"]
+    /// Orders that are talk with the words after them: "tell me the truth about the meeting", "find the words".
+    static let talkOrders = ["tell me the truth", "tell me something", "tell me i'm", "tell me it's", "tell me a story",
+                             "find the words", "find the courage", "find the strength", "find the time", "find the energy",
+                             "check on", "check in on", "check myself", "check yourself", "play it cool", "play along"]
+    /// His own things: a talk question that names one is still his question about it ("do I have to bring anything to
+    /// the meeting on my calendar tomorrow"), and only that thing counts.
     static let ownThings = ["calendar", "schedule", "email", "emails", "inbox", "mail", "messages", "texts", "notes", "tasks"]
+    /// Writing to someone: never a request for her tools ("I want to write a letter to my dad before the meeting").
+    static let writingVerbs = ["write", "draft", "send", "forward", "reply", "respond", "email", "e-mail", "text", "message", "dm"]
+    /// Asks: in a clause, the words after one ask her ("could you look…", "I need you to forward…").
+    static let askMarkers = ["can you", "could you", "would you", "will you", "can u", "could u", "please", "i need you to",
+                             "i want you to", "i'd like you to", "i would like you to", "help me", "i want to", "i'd like to",
+                             "i would like to", "let's", "lets"]
+    /// His questions about his things or the world's: "did my brother text me back", "is there anything new in my email".
+    static let questionStarts = ["do i have", "did i get", "have i got", "did i", "is there", "are there", "any", "anything",
+                                 "what's", "whats", "what is", "what did", "what does", "what do", "what was", "what were",
+                                 "when is", "when's", "when does", "who sent", "who wrote", "who emailed", "who texted",
+                                 "who's", "how's", "how is", "did", "has", "have"]
+    /// Questions that are talk: "do I have to answer the email from my ex", "any news is bad news".
+    static let talkQuestions = ["do i have to", "have i got to", "did i miss the point", "any news is", "any news was",
+                                "any new is", "how do i", "what's the point", "what is the point", "what if", "did i ever",
+                                "have i ever", "did i do", "did i say", "did i mess", "did i make", "have i been"]
 
-    /// Writing asks for mail ("send a short note to my manager"), never for her tools: "write a letter to my dad
-    /// before the meeting" is not a request for the meeting.
-    static let writingWords: Set<String> = ["send", "write to", "write a", "draft a", "reply for me", "forward"]
-
-    /// For each request in his words: its own words ("what's the weather", "to my calendar") and those after it in its
-    /// clause, and whether it is a request to write.
-    private static func afterRequests(_ text: String) -> [(words: String, writes: Bool)] {
+    /// The clauses of his words that ask her: an order at the start, an ask anywhere (from the ask on), or his question.
+    static func requestClauses(_ text: String) -> [RequestClause] {
         var lowered = " " + text.lowercased().replacingOccurrences(of: "’", with: "'") + " "
         for mark in [",", ";", ":", ".", "!", "?", "\n", " - ", "—", "–"] { lowered = lowered.replacingOccurrences(of: mark, with: " | ") }
         for word in clauseBreaks { lowered = lowered.replacingOccurrences(of: word, with: " | ") }
-        var tails: [(words: String, writes: Bool)] = []
-        for clause in lowered.components(separatedBy: "|") {
-            let words = clause.components(separatedBy: CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "'-")).inverted)
+        var asked: [RequestClause] = []
+        for piece in lowered.components(separatedBy: "|") {
+            var words = piece.components(separatedBy: CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "'-")).inverted)
                 .filter { !$0.isEmpty }
-            for phrase in requestWords {
-                let parts = phrase.split(separator: " ").map(String.init)
-                guard parts.count <= words.count else { continue }
-                for start in 0...(words.count - parts.count) where Array(words[start..<(start + parts.count)]) == parts {
-                    let end = start + parts.count
-                    let rest = Array(words[start...])
-                    if told(words, before: start, phrase: phrase) { continue }  // he tells her; he does not ask her
-                    let after = " " + words[end...].joined(separator: " ") + " "
-                    if talkAfter[phrase]?.contains(where: { after.hasPrefix(" " + $0 + " ") }) == true {
-                        // Talk, unless the clause names his own thing: then only that thing counts.
-                        let own = zip(rest, rest.dropFirst()).filter { $0.0 == "my" && ownThings.contains($0.1) }.map { "my " + $0.1 }
-                        if !own.isEmpty { tails.append((" " + own.joined(separator: " ") + " ", false)) }
-                        continue
-                    }
-                    tails.append((" " + rest.joined(separator: " ") + " ", writingWords.contains(phrase)))
-                }
+            while let first = words.first, fillers.contains(first) { words.removeFirst() }
+            guard !words.isEmpty else { continue }
+            let joined = " " + words.joined(separator: " ") + " "
+            func starts(_ phrase: String) -> Bool { joined.hasPrefix(" " + phrase + " ") }
+            if talkOrders.contains(where: starts) { continue }
+            if let order = orders.first(where: starts) {
+                asked.append(RequestClause(words: words, verb: order))
+                continue
             }
+            if let marker = askMarkers.first(where: { joined.contains(" " + $0 + " ") }),
+               let range = joined.range(of: " " + marker + " ") {
+                let rest = joined[range.upperBound...].split(separator: " ").map(String.init)
+                let tail = " " + rest.joined(separator: " ") + " "
+                if talkOrders.contains(where: { tail.hasPrefix(" " + $0 + " ") }) { continue }
+                let order = orders.first { tail.hasPrefix(" " + $0 + " ") }
+                asked.append(RequestClause(words: rest, verb: order))
+                continue
+            }
+            if talkQuestions.contains(where: starts) {
+                let own = zip(words, words.dropFirst()).filter { $0.0 == "my" && ownThings.contains($0.1) }.flatMap { [$0.0, $0.1] }
+                if !own.isEmpty { asked.append(RequestClause(words: own, verb: nil)) }
+                continue
+            }
+            if questionStarts.contains(where: starts) { asked.append(RequestClause(words: words, verb: nil)) }
         }
-        return tails
+        return asked
     }
 
     static let lookWords = ["camera", "take a photo", "take a picture", "take a look", "look at this", "look at that", "look at my",
-                            "what do you see", "can you see", "do you see", "selfie", "what am i holding", "what am i wearing",
-                            "what's this", "what is this"]
-    /// Asking her to do something, or asking what is there: with a word of ordinary talk below, a request to the Mac.
-    /// Words that are also talk ("check myself", "what's the point", "to add to a bad week") count only in their
-    /// request shape ("check my", "what's the weather", "add a", "to my calendar"): fable-review-app round 3.
-    static let requestWords = ["check my", "check the", "check if", "check whether", "check for", "check on", "check in my",
-                               "read me", "read my", "read out", "read it", "show me", "open my", "find my", "find the",
-                               "search for", "send", "write to", "write a", "draft a", "reply for me", "answer my", "answer the", "forward",
-                               "summarize", "summarise", "go through", "any new", "anything new", "any unread", "do i have",
-                               "did i get", "did i miss", "have i got", "is there any", "are there any", "who sent",
-                               "what's on my", "what is on my", "anything in my", "anything on my", "what's in my", "what is in my", "when is my", "when's my",
-                               "what's the weather", "what is the weather", "how's the weather", "how is the weather",
-                               "what's the forecast", "what's the latest", "what's the news", "what is the news",
-                               "tell me the", "schedule a", "book a", "set up a", "add a", "add an", "add the", "add it",
-                               "add this", "add that", "to my calendar", "to my list", "to my schedule", "move my", "cancel my", "set a", "set an", "set the", "turn on the",
-                               "turn off the", "switch on the", "switch off the", "dim the", "any news"]
-    /// Requests by themselves.
-    static let mailWords = ["unread", "digest", "write back", "who wrote", "who emailed", "who texted",
-                            "needs a reply", "need a reply", "waiting on me", "any messages", "any emails", "any email", "any mail",
-                            "new messages", "new emails", "new email", "new mail"]
-    /// Words of ordinary talk: mail only with a request.
-    static let mailTalkWords = ["note", "invite", "invitation", "inbox", "gmail", "outlook", "mail", "mails", "email", "emails", "e-mail", "e-mails", "message", "messages", "text", "texts",
-                                "newsletter", "newsletters", "sender", "reply to", "respond to"]
-    static let approvalWords = ["approvals", "approve it", "approve that", "approve the", "deny it", "reject it", "allow it",
-                                "go ahead with it", "confirm it", "pending approval"]
-    static let approvalTalkWords = ["approve", "approval", "approved", "permission"]
-    /// Things her tools do, asked for by themselves.
-    static let toolWords = ["play music", "play a song", "play some", "turn on the lights", "turn off the lights",
-                            "search for", "look up the", "look up a", "look up what", "look up how", "look up when",
-                            "look up where", "look up who", "look it up", "google", "browse", "write down", "note that",
-                            "take a note", "make a note", "add a task", "translate", "home status", "open the app",
-                            "open the website", "open the link", "open the browser", "run the shortcut", "to do list",
-                            "to-do list", "todo list"]
-    /// Words of ordinary talk ("this weather", "a long meeting", "the news about my uncle"): her tools only with a
-    /// request. Timer, alarm and calendar words stay for what the iPhone's hands do not do (a new meeting, a change).
-    static let toolTalkWords = ["timer", "alarm", "calendar", "schedule", "meeting", "meetings", "appointment", "appointments",
-                                "weather", "forecast", "umbrella", "search", "news", "lights", "thermostat", "website",
-                                "download", "stocks", "price of", "tasks", "todo", "to-do", "helper", "helpers", "postcard",
-                                "music"]
+                            "look at what", "what do you see", "can you see", "do you see", "selfie", "what am i holding",
+                            "what am i wearing", "what's this", "what is this", "in front of me"]
+    /// Orders that are mail by themselves: "forward that photo to my wife", "send the meeting notes to Chris".
+    static let mailVerbs = ["send", "forward", "reply", "respond", "email", "e-mail", "text", "message", "dm", "write to",
+                            "write back"]
+    /// Mail in a request clause: "read the last message from my mom", "check if Alex answered my text".
+    static let mailThings = ["note", "notes", "invite", "invitation", "inbox", "gmail", "outlook", "mail", "mails", "email",
+                             "emails", "e-mail", "e-mails", "message", "messages", "text", "texts", "texted", "emailed",
+                             "newsletter", "newsletters", "sender", "unread", "replied", "reply", "voicemail", "voicemails",
+                             "dm", "dms", "wrote", "written", "write back", "answered"]
+    static let approvalVerbs = ["approve", "deny", "reject", "decline"]
+    static let approvalThings = ["approve", "approval", "approvals", "approved", "permission", "pending"]
+    /// Orders that are her tools by themselves: "search the web…", "look up when the pharmacy closes", "play…".
+    static let toolVerbs = ["search", "google", "look up", "look for", "play", "put on", "translate", "browse"]
+    /// Her tools in a request clause: "what's the weather", "find the latest news about the storm". Timer, alarm and
+    /// calendar reads are the iPhone's hands (Hands.intent, above); a new meeting or a change stays here.
+    static let toolThings = ["timer", "alarm", "calendar", "schedule", "meeting", "meetings", "appointment", "appointments",
+                             "weather", "forecast", "umbrella", "search", "news", "lights", "thermostat", "website", "web",
+                             "online", "internet", "download", "stocks", "price", "tasks", "todo", "to-do", "music", "song",
+                             "songs", "playlist", "podcast", "listen", "note that", "list"]
 }
+
 
 // MARK: - who answers this turn
 

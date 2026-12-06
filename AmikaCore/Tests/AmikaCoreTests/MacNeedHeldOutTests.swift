@@ -93,14 +93,15 @@ struct MacNeedHeldOutTests {
     ]
 
     @Test func talkIsNotARequest() {
-        let wrong = Self.talk.filter { MacNeed.of($0) != nil }
+        let wrong = Self.talk.filter { MacNeed.of($0) != nil || Hands.intent($0) != nil }
         print("MacNeedHeldOut talk read as a request: \(wrong.count) of \(Self.talk.count): \(wrong)")
         #expect(Self.talk.count >= 40)
         #expect(wrong.count <= 1, "\(wrong)")
     }
 
     @Test func requestsAreRead() {
-        let missed = Self.requests.filter { MacNeed.of($0) == nil }
+        // A read of his calendar is the iPhone's own hands (Hands.intent), not the Mac's: still read as a request.
+        let missed = Self.requests.filter { MacNeed.of($0) == nil && Hands.intent($0) == nil }
         print("MacNeedHeldOut requests missed: \(missed.count) of \(Self.requests.count): \(missed)")
         #expect(Self.requests.count >= 40)
         #expect(missed.count <= 3, "\(missed)")
