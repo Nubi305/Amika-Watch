@@ -3,8 +3,9 @@ precision-first, so a request they miss reaches her mind as talk).
 
 The case file (testkit/evals/character/cases/missed.json, all made up, held out: no note or rule is tuned on its lines)
 is 30 requests for what the iPhone does not have (weather, the web, mail and messages, writing his calendar, the
-camera) and 10 bookings asked sideways (a timer, an alarm or a reminder Hands.intent does not take), each checked to
-reach her mind on the rules of the day it was written. They run as a character set (`--set missed`, both brains), and
+camera), 10 bookings asked sideways (a timer, an alarm or a reminder Hands.intent does not take), and 9 orders in three
+shapes (`shape`: a filler before an order, "if you can," before an order, "mind telling me"; ids miss-shape-N), each
+checked to reach her mind on the rules of the day it was written. They run as a character set (`--set missed`, both brains), and
 this reads the run's REPLY lines (`python -m amika_evals.character lines`, the report job's log).
 
 Four things are counted. Three by rule here:

@@ -5,12 +5,15 @@ import json
 from amika_evals.character import harness, missed
 
 
-def test_forty_made_up_requests_each_his_one_line_on_the_phone():
+def test_forty_nine_made_up_requests_each_his_one_line_on_the_phone():
     cases = harness.load_cases("missed")
-    assert len(cases) == 40 and len({c["id"] for c in cases}) == 40
+    assert len(cases) == 49 and len({c["id"] for c in cases}) == 49
     kinds = [c["kind"] for c in cases]
-    assert {k: kinds.count(k) for k in set(kinds)} == {"weather": 6, "web": 6, "mail": 6, "calendar": 6, "camera": 6,
-                                                       "booking": 10}
+    assert {k: kinds.count(k) for k in set(kinds)} == {"weather": 6, "web": 6, "mail": 6, "calendar": 7, "camera": 6,
+                                                       "booking": 18}
+    shapes = [c["shape"] for c in cases if "shape" in c]
+    assert {s: shapes.count(s) for s in set(shapes)} == {"filler": 3, "if-you-can": 3, "mind": 3}
+    assert all(c["id"].startswith("miss-shape-") == ("shape" in c) for c in cases)
     for c in cases:
         assert c["cat"] == "missed" and len(c["turns"]) == 1 and c["device"] == "phone" and c["id"].startswith("miss-")
         assert "iPhone" in harness.context_line(c, {})
