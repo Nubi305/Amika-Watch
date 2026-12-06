@@ -30,7 +30,8 @@ named below without an Apple page comes from Apple's developer forums and is mar
 | **Framework Info.plist** has its identifier, executable, both version keys and MinimumOSVersion (ITMS-90360, forums) | forums | appstore_check `frameworks` | passed: llama.framework b13004's own Info.plist has all five (MinimumOSVersion 16.4) |
 | **No simulator slice** in anything shipped (ITMS-90087, forums) | forums and third-party SDK guides | appstore_check `slices` (every executable's architectures and platform) | passed: llama.framework's ios-arm64 slice is arm64, platform iOS; the simulator slice fetch_llama_xcframework.sh builds is a separate slice of the XCFramework that Xcode never embeds in a device build ; passed on run 47630574319 |
 | **Xcode 26 and the iOS 26 / watchOS 26 SDK** for every upload since 2026-04-28; iOS target 13 or later since 2026-09-09 | developer.apple.com/news/upcoming-requirements; …/help/app-store-connect/manage-builds/upload-builds | appstore_check `sdk` (DTXcode, DTSDKName, MinimumOSVersion) | passed on run 47630574319 (deployment targets iOS 26.0, watchOS 26.0) |
-| **Export compliance**: without ITSAppUsesNonExemptEncryption each build shows "Missing Compliance" until it is answered; the system's own encryption (HTTPS through URLSession) is "typically" exempt | …/itsappusesnonexemptencryption; …/app-build-statuses; …/security/complying-with-encryption-export-regulations | preflight and appstore_check (a note) | not set on purpose: the account holder declares it (QUICKSTART, step 3) |
+| **Export compliance**: without ITSAppUsesNonExemptEncryption each build shows "Missing Compliance" until it is answered; the system's own encryption (HTTPS through URLSession) is "typically" exempt | …/itsappusesnonexemptencryption; …/app-build-statuses; …/security/complying-with-encryption-export-regulations | preflight and appstore_check (a note) | not set on purpose: the account holder declares it (TESTFLIGHT_DAY.md, step 9) |
+| **Bundle ID held by the team, app record made**: bundle IDs are unique across all teams; one a free team registered stays with it (Apple states no way to move it; forums: only Apple Support has deleted one, case by case), so the paid team uses a new prefix | developer.apple.com/forums/thread/80294, /thread/80342, /thread/107350 (forums) | asc_check.py in the upload job, before the archive, with the API key (GET /v1/apps, /v1/bundleIds; registers nothing); the archive step names a held Watch, extension or App Group ID | not checkable without an account; the check fails early with words (TESTFLIGHT_DAY.md step 8) |
 | **Signing**, the provisioning profiles' entitlements, the app record, build numbers already used | App Store Connect | none | not checkable without an account |
 
 ### Which required-reason APIs the code uses, and the reasons declared
@@ -71,6 +72,32 @@ account holder's to give.
 
 Nothing was missing. Two strings are short ("Amika needs mic to hear you", "Amika needs local network to find your PC
 Bridge"); App Review, not the upload, judges whether a string explains enough.
+
+## Export compliance (ITSAppUsesNonExemptEncryption)
+
+Amika's encryption, today and with "Keep her memory" (D-427): HTTPS through URLSession, and Apple's CryptoKit
+(AES-256-GCM, a key from PBKDF2) sealing the user's own memory file. No other crypto library, nothing proprietary.
+
+- **What Apple says is exempt:** "Typically, the use of encryption that's built into the operating system—for
+  example, when your app makes HTTPS connections using URLSession—is exempt from export documentation upload
+  requirements, whereas the use of proprietary encryption is not." (developer.apple.com/documentation/security/
+  complying-with-encryption-export-regulations). App Store Connect's table: an app whose encryption is "limited to
+  that within the Apple operating system" needs no documentation in App Store Connect (developer.apple.com/help/
+  app-store-connect/reference/app-information/export-compliance-documentation-for-encryption; read as a summary).
+- **CryptoKit:** no Apple page read names CryptoKit, PBKDF2 or data at rest. That CryptoKit counts as "within the
+  Apple operating system" is the plain reading (it is a system framework), **not stated by Apple**.
+- **The key:** "Set the value for this key to NO … to indicate that your app—including any third-party libraries
+  you link against—either uses no encryption, or only uses encryption that's exempt"; without it App Store Connect
+  "walks you through an export compliance questionnaire every time you upload a new version"
+  (…/information-property-list/itsappusesnonexemptencryption). So once the account holder has decided "exempt",
+  `ITSAppUsesNonExemptEncryption = NO` in AmikaPhone/Info.plist ends the question on each upload. **Not set yet**:
+  the determination is theirs.
+- **The yearly report:** "If your app uses exempt forms of encryption, you might alternatively be required to
+  submit a year-end self-classification report to the U.S. government" (the complying page). Whether it applies to
+  OS-only encryption is a US export rule (BIS, the annual self-classification report), not answered on Apple's pages.
+- **Who decides:** "it's your responsibility to review the Export Administration Regulation to determine whether
+  your app's use of encryption requires a formal classification" (…/overview-of-export-compliance; read as a
+  summary). **Only the account holder can confirm** the answer, the key and the report; nothing here is legal advice.
 
 ## Entitlements: what a paid team gets, by Apple's pages
 
