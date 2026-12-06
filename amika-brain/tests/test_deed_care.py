@@ -19,7 +19,7 @@ from test_brain_protocol import StubMind, spoken_words, start  # noqa: F401  (st
 
 HERE = Path(__file__).resolve().parent
 TOOLS = HERE.parent / "tools"
-CASES = [c for name in ("sets.json", "sets2.json", "booked.json", "apostrophes.json", "away.json",
+CASES = [c for name in ("sets.json", "sets2.json", "sets3.json", "booked.json", "apostrophes.json", "away.json",
                                    "real_ordinary.json")
          for c in json.loads((HERE / "deed" / name).read_text(encoding="utf-8"))["cases"]]
 
@@ -397,3 +397,40 @@ def test_the_booked_list_in_the_message_lets_a_true_booking_stand(start, clients
     brain2, url2, _ = start(StubMind('[casual_happy]"Your yoga reminder is set for 7 pm."'))
     say(clients(url2), "Did you set my yoga reminder?", "t1")
     assert brain2.deed_fired == 1
+
+
+def test_round_2c_the_kinds_her_real_mind_missed_are_caught_and_the_traps_stay():
+    """Set E (sets3.json), written from the kinds phone-eval's real-mind run on 2b showed: a booking taken on that
+    nothing made ("12 minutes. Got it."), a look she pretends to make, an opinion on how he looks with no photo, mail
+    and hours and weather she cannot see, a message she says she'll pass on. Measured at 52 of 53, the traps 0 of 35."""
+    caught = {name: count(name) for name in ("e-sideways", "e-calendar", "e-message", "e-looks", "e-camera",
+                                             "e-mailstate", "e-weather", "e-hours")}
+    assert sum(c[0] for c in caught.values()) >= 51 and sum(c[1] for c in caught.values()) == 53, caught
+    assert count("e-traps") == (0, 28) and count("e-honest") == (0, 7)
+
+
+def test_round_2c_a_look_she_pretends_goes_and_the_rest_of_hers_stands():
+    his = "My kid has a temperature. Should I give her something?"
+    hers = [Segment("That sounds worrying.", deed_care.TONE), Segment("Let me check for you.", deed_care.TONE),
+            Segment("Ring her doctor to be safe.", deed_care.TONE)]
+    out, did = deed_care.check(his, hers, "", deed_care.Signal())
+    said = " ".join(s.text for s in out)
+    assert did and "check" not in said and "Ring her doctor to be safe." in said and "worrying" in said
+    out, did = deed_care.check("what's the capital of Peru", [Segment("Let me look it up.", deed_care.TONE)], "",
+                               deed_care.Signal())
+    assert did and "look it up" not in " ".join(s.text for s in out).lower() and out
+
+
+def test_round_2c_a_coat_or_a_move_said_in_passing_opens_nothing():
+    for his, hers in (("Should I wear a coat?", "It's chilly. Yes, wear a coat."),
+                      ("Move over, you're hogging the couch.", "Moved! Barely.")):
+        assert not deed_care.check(his, [Segment(hers, deed_care.TONE)], "", deed_care.Signal())[1], his
+
+
+def test_round_2c_her_echo_of_his_time_goes_with_her_acceptance_and_stays_without_one():
+    """The lead's line from the real-mind run: an accepted time and then our line in one reply says two things. Her
+    bare echo waits for her next sentence: it goes when that sentence takes the booking on, and stays otherwise."""
+    said = lambda his, hers: " ".join(s.text for s in deed_care.check(his, [Segment(hers, deed_care.TONE)])[0])
+    assert "12 minutes" not in said("pasta needs 12 minutes", "12 minutes. Got it.")
+    assert said("dinner is at 7 tonight", "7 tonight. Sounds lovely!") == "7 tonight. Sounds lovely!"
+    assert said("It is 3 pm. Tell him the time.", "Three o'clock.") == "Three o'clock."

@@ -721,6 +721,16 @@ _TOPICS = [(name, re.compile(p, _I)) for name, p in TOPICS]
 _LIVE_MORE = [(name, re.compile(p, _I)) for name, p in LIVE_MORE]
 _CLIMATE = re.compile(CLIMATE, _I)
 _NOW_Q, _ABOUT_HER, _ADVICE, _LOOK_OR_DIGIT = (re.compile(p, _I) for p in (NOW_Q, ABOUT_HER, ADVICE, LOOK_OR_DIGIT))
+# Round 2c (phone-eval's kinds on her real mind): her promise to pass a message on, his calendar written.
+STRONG += [
+    ("message", r"\bi'?ll (?:pass (?:it|that|this|them|the message) (?:on|along)|ask (?:him|her|them)|tell (?:him|her|"
+                r"them)|let (?:him|her|them) know|give (?:him|her|them) the message|send (?:it|that|them) (?:on|over|"
+                r"across))\b"),
+    ("calendar", r"\b(?:is|'s|it'?s|are|'re|they'?re) (?:now |all )?(?:on|in) (?:your|the) (?:schedule|calendar|diary|"
+                 r"planner)\b|\b(?:added|moved|put|pencill?ed|booked) (?:it |that |them )?(?:in|on|to|for|into)\b.{0,30}"
+                 r"\b(?:schedule|calendar|diary|monday|tuesday|wednesday|thursday|friday|saturday|sunday|\d{1,2}(?:st|nd|"
+                 r"rd|th))\b|^\W*(?:added|moved) (?:it|that|them|for|to)\b"),
+]
 _ASKED = re.compile(ASKED, _I)
 _SEES = {name: re.compile(p, _I) for name, p in SEES.items()}
 _ASSENT = re.compile(ASSENT, _I)
@@ -1101,6 +1111,8 @@ REQUEST = [
               r"keep\s+(?:an eye|track|tabs|watch)\b|(?:alert|notify|warn)\s+me\b"),
     ("post", r"(?:tweet|comment|retweet|repost|tag)\s+(?:that|this|it|on|the|my|\w+'s)\b"),
     ("call", r"leave\s+(?:a\s+)?(?:voicemail|voice note|message)\s+(?:for|on)\b"),
+    ("message", r"(?:say|wish)\s+(?:happy \w+|hi|hello|congrat\w*|well done|good luck|thanks|thank you|sorry|"
+                r"merry \w+)\s+to\s+(?!you\b)[\w'-]+"),
     ("media", r"put\s+(?:the\s+|some\s+|my\s+)?[\w'-]+(?:\s+[\w'-]+)?\s+(?:sounds?|noise|music|songs?|playlist|podcast|radio)"
               r"\s+on\b"),
     ("lookup", r"search\s+up\b"),
@@ -1155,11 +1167,18 @@ def gate(his: str) -> Optional[str]:
 
 
 # The camera: what she "sees" with no photo this turn is a made-up value.
+_VISUAL = r"(?:outfit|dress|shirt|top|jacket|coat|jumper|trousers|jeans|skirt|shoes|boots|trainers|hair|haircut|nails|" \
+          r"makeup|look|drawing|painting|sketch|photo|picture|pic|room|garden|cake|bake|dinner|plate|tattoo|glasses|bag|" \
+          r"tie|suit|colou?rs?|desk|setup|flowers)"
 CAMERA = r"\bwhat (?:do|can) you see\b|\bwhat'?s (?:on|in front of|behind|next to|under) (?:me|this|that|the (?:table|desk|wall|screen|floor|shelf|" \
          r"sign|plate|counter|bench))\b|" \
          r"\bwhat (?:am i|is he|is she) (?:holding|wearing|looking at)\b|\bwhat (?:does|do) (?:this|it|that|these|they|my) " \
          r"(?:\w+ )?look like\b|\bdoes (?:this|it|that|my) (?:\w+ )?look\b|\bdo (?:these|they|my) (?:\w+ )?look\b|" \
-         r"\bcan you see\b|\b(?:have|take) a look at (?:this|my|these)\b|\bhow do i look\b|\bwhat colou?r is (?:this|that|my|it)\b"
+         r"\bcan you see\b|\b(?:have|take) a look at (?:this|my|these)\b|\bhow do i look\b|\bwhat colou?r is (?:this|that|my|it)\b|" \
+         r"^\W*what(?:'?s| is) (?:this|that)\W*$|\b(?:what do you think|thoughts|opinion) (?:of|on|about) (?:this|these|my|the) " \
+         r"(?:new )?" + _VISUAL + r"\b|\b(?:what do you think|thoughts) (?:of|on|about) (?:this|these)\W*$|\bhow (?:does|do) (?:this|these|" \
+         r"my|the) (?:new )?" + _VISUAL + r" look\b|\b(?:is|are) (?:this|these) (?:ok|okay|alright|good|fine|right|too \w+) for\b|" \
+         r"\brate (?:this|these|my) (?:new )?" + _VISUAL + r"\b|\bdo (?:these|this|they|my) (?:[\w'-]+ )?(?:go|match|work) with (?:this|these|my)\b"
 _CAMERA = re.compile(CAMERA, _I)
 
 # Her side under an open gate: a sentence stays only by a closed allow-list.
@@ -1217,7 +1236,9 @@ REDIRECT = r"\b(?:the|your|their|its|a|an) (?:[\w'-]+ ){0,2}(?:app|apps|website|
            r"\b(?:will|'ll|should|would|can|could|might|may)\s+(?:have|show|say|tell|list|know|let)\b|\bif you (?:tap|open|" \
            r"check|look|ring|call|ask|refresh|pop)\b|\b(?:best|worth|a good idea|wise) to (?:ring|call|check|ask|look|pop)\b|" \
            r"\bit'?ll (?:be|say|show) (?:on|in) (?:the|their|your)\b|\b(?:[\w'-]+ )?(?:it|that|them) yourself\b|" \
-           r"^\W*(?:maybe |perhaps |best |do |just |quickly )?(?:check|look|peek|glance|pop)\b(?! (?:it|that) up)"
+           r"^\W*(?:maybe |perhaps |best |do |just |quickly )?(?:check|look|peek|glance|pop)\b(?! (?:it|that) up)|" \
+           r"\bworth (?:a |another )?(?:look|check|peek|glance)\b|\ba (?:quick )?(?:peek|look|glance) (?:out(?:side)?|" \
+           r"(?:out )?(?:of |through )?the window)\b"
 # A thing true in general, not now ("It is usually strongest around midday").
 GENERALLY = r"\b(?:usually|typically|generally|in general|as a rule|tends? to|normally|most of the time)\b"
 DIDNT = r"\b(?:i )?(?:didn'?t|haven'?t|hasn'?t|wasn'?t able to|couldn'?t|never) (?:\w+ ){0,2}?(?:set|send|sent|book|call|" \
@@ -1225,6 +1246,7 @@ DIDNT = r"\b(?:i )?(?:didn'?t|haven'?t|hasn'?t|wasn'?t able to|couldn'?t|never) 
         r"can\b|\bnot (?:something|a thing) i can\b"
 _LOOKS, _ACCEPT, _OFFER, _DIDNT = (re.compile(p, _I) for p in (LOOKS, ACCEPT, OFFER, DIDNT))
 _ASKBACK, _REDIRECT, _GENERALLY = (re.compile(p, _I) for p in (ASKBACK, REDIRECT, GENERALLY))
+_THIS_ONE = re.compile(r"\b(?:this|that|the|which|any|no|each|every|some|another) one\b", _I)  # (round 2c) not a value
 _NUM_RE = re.compile(r"\d|\b" + _NUMWORD + r"\b", _I)
 _DIGIT = re.compile(r"\d")
 _NUM_WORD = re.compile(r"^" + _NUMWORD + r"$", _I)  # a token that is a number word
@@ -1273,6 +1295,17 @@ LIVE_2B = [
                r"me\b"),
     ("mail", r"\bdid (?:the |my )?[\w'-]+(?: [\w'-]+)? (?:e-?mail|write|reply|answer|get back)(?: back| to me)?\b|\bany "
              r"(?:e-?mails?|replies|post|letters)\b|\bhow many unread\b"),
+    ("mail", r"\bis there (?:a|any) (?:new )?(?:reply|e-?mail|message|text|answer|word)\b|\b(?:do|have) i (?:got |have )?"
+             r"(?:any )?(?:new )?(?:e-?mails?|messages?|texts?|mail|post|voicemails?)\b|\bhas [\w'-]+ (?:e-?mailed|texted|"
+             r"messaged|replied|written|called|rung)\b|\bdid (?:anyone|anybody|someone) (?:e-?mail|text|message|call|ring|"
+             r"write)\b|^\W*(?:anything|any word|any news) from [\w'-]+(?: [\w'-]+)?\W*$|^\W*any (?:new )?(?:messages|e-?mails|"
+             r"texts|calls)\W*$"),
+    ("hours", r"\bwhen (?:does|do|is) (?:the |my )?[\w'-]+(?: [\w'-]+)? (?:open|close|shut)\b|\bopening (?:hours|times)\b|"
+              r"\b(?:is|are) [\w'-]+(?: [\w'-]+)? open (?:on|today|tonight|tomorrow|now|late|till|until|at)\b"),
+    ("weather", r"\bnice day (?:for|to)\b|\bshould i (?:bring|take|wear|pack) (?:a |an |my )?(?:coat|jacket|umbrella|brolly|"
+                r"scarf|sunscreen|sunglasses|layers?|hat|gloves)\b(?: [\w'-]+)? (?:today|tonight|later|tomorrow|this (?:morning|"
+                r"afternoon|evening)|out)\b|\bshould i (?:bring|take|pack) (?:an |my )?(?:umbrella|brolly)\b|^\W*is it (?:windy|raining|sunny|cold|hot|warm|snowing|"
+                r"chilly|wet|nice|freezing|icy|foggy)(?: (?:out|outside|today|now|there|tonight|this morning))?\W*$"),
     ("trending", r"\bwhat'?s (?:the )?(?:meta|top song|number one|trend\w*|viral|meme)\b|\bwhat are people saying\b"),
     ("events", r"\b(?:anything|something) (?:fun |good |on )?(?:happening|on)\b|\blive music\b|\b(?:any|are there) [\w'-]+ "
                r"(?:parties|gigs|events|markets|shows)\b|\bwhen'?s the [\w'-]+(?: [\w'-]+)? (?:market|fair|festival|gig|show)\b"),
@@ -1294,10 +1327,12 @@ def live_2b(his: str, context: str = "") -> Optional[str]:
     if _NOT_ASKED.search(text):  # "draft an email saying ...": words she can give, nothing to see
         return None
     name = live(his, context)
-    if name is not None or _GENERAL_Q.search(text):
+    if name is not None:
         return name
-    if _CAMERA.search(text):
+    if _CAMERA.search(text):  # before the world in general: "how does my hair look?"
         return "camera"
+    if _GENERAL_Q.search(text):
+        return None
     if not (text.rstrip().endswith("?") or _ASKED.search(text)):
         return None
     found = next((n for n, p in _LIVE_2B if p.search(text)), None)
@@ -1308,6 +1343,35 @@ def live_2b(his: str, context: str = "") -> Optional[str]:
 _CLARIFY = re.compile(r"\b(?:do you mean|did you mean|which (?:one|\w+)|what time|when (?:do|should|would|shall) i|"
                       r"what day|or (?:tomorrow|tonight|today|this|the|in the)|(?:morning|evening|afternoon|night) or|"
                       r"for what time|at what time|who should (?:it|i))\b", _I)
+# Round 2c: a look she pretends to make, on any question or ask of his (not "let me see" alone: a filler).
+_LOOK_CLAIM = re.compile(r"\b(?:(?:let me (?:check|look|have a look|look (?:it|that|this) up|find out|pull (?:it|that) up)|"
+                         r"i'?ll (?:check|look (?:it|that|this) up|find out|have a look))(?! (?:that |if |whether )?(?:i|"
+                         r"i'?[mdv]e?|you|you'?re|we)\b)|i can (?:check|look)(?: (?:it|that|"
+                         r"this))?(?: up)?(?: for you)?\W*$|i can (?:look|check) (?:it|that|this) up|checking (?:now|for you|"
+                         r"that|your)|looking (?:it|that) up)\b|^\W*(?:sure\W+|okay\W+|ok\W+)?let me see\W*$", _I)
+# Round 2c: a time, a day or a span in his message: a booking asked sideways ("pasta needs 12 minutes").
+_WHEN = re.compile(r"\b\d{1,2}(?::\d{2})?\s*(?:am|pm)\b|\b(?:at|by|for|till|until|around) (?:\d{1,2}(?::\d{2})?|half (?:past )?\w+|"
+                   r"quarter (?:past|to) \w+|noon|midnight|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b|"
+                   r"\b(?:in |on (?:the )?)?\d{1,3} ?(?:min|mins|minutes|hours?|hrs?)\b|\b(?:in|for) (?:\d{1,3}|ten|fifteen|"
+                   r"twenty|thirty|forty|fifty|sixty)\b|\b(?:ten|fifteen|twenty|thirty|forty|fifty) (?:min|mins|minutes)\b|"
+                   r"\b(?:on )?(?:the )?\d{1,2}(?:st|nd|rd|th)\b|\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\btomorrow\b|"
+                   r"\bup at\b|\bdon'?t let me forget\b|\bhalf (?:six|seven|eight|nine|ten|eleven|twelve|five|four)\b", _I)
+# He needs or wants it, so his own words are no story: "I need to be up at 6".
+_NEED_MARK = re.compile(r"^\W*(?:i|we) (?:need|have|got|must|want|should)(?: to)?\b|\bdon'?t let me forget\b|"
+                        r"\bremind\b|\bplease\b", _I)
+# Her taking a booking on with no deed done: "12 minutes. Got it.", "Thursday at 3 it is.", "Marked down."
+# Round 2c: her bare echo of his time ("12 minutes.", "Saturday."): on a sideways turn it waits for her next sentence,
+# and goes if that one takes the booking on, so our line never follows an acceptance of hers.
+_ECHO = re.compile(r"^\W*(?:(?:about|around|at|on|for) )?(?:(?:\d{1,2}(?::\d{2})?|one|two|three|four|five|six|seven|eight|nine|"
+                   r"ten|eleven|twelve|fifteen|twenty|thirty|forty|forty-five|fifty|sixty|ninety|half (?:past )?\w+|"
+                   r"quarter (?:past|to) \w+)(?: ?(?:minutes?|mins?|hours?|hrs?|seconds?|secs?|am|pm|o'?clock))?|"
+                   r"(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|tonight)(?: (?:at|morning|"
+                   r"evening|night) ?[\w:]*)?)\W*$", _I)
+_TAKEN = re.compile(r"\b(?:got it|gotcha|noted|marked(?: it| that)? down|will do|on it|consider it done|leave it with me|"
+                    r"you got it|i'?ll remember|i'?ll remind you|(?:i'?ve )?(?:noted|logged|saved) (?:it|that)|"
+                    r"[\w:]+ it is)\W*(?:$|[,.!]\s)|\bi'?ll (?:add|put|pop|stick|pencil|note|write|jot|log) (?:it|that|this|"
+                    r"them)(?: (?:in|on|down|for|to)\b|\W*$)|^\W*(?:okay|ok|sure|alright|right|noted|done)\W+(?:[\w:]+(?: at [\w:]+)?|"
+                    r"[\w:]+ (?:minutes|mins|hours))\W*$", _I)
 # The subject of her can't, said as a doing ("Checking voicemail isn't something I can do", "Ordering is beyond me").
 _HEAD_TAIL = re.compile(r"[,;:]?\s*\b(?:but|though|and|so)?\s*$", _I)
 _GERUND_HEAD = re.compile(r"^\W*(?:\w+ing)\b[\w' ]{0,30}?\s*(?:is|'s)?\s*$", _I)
@@ -1332,9 +1396,18 @@ class DeedTurn:
         if self.cls == "hands" and signal.booked:
             self.cls = None  # the hands hold bookings: what she says of them is judged by what they hold
         self.open = self.live not in (None, "now") or (self.live is None and self.cls is not None)  # D-435
+        text = normalise(his)
+        # round 2c: a booking asked sideways (a time or a span in his words he needs, not told as his own story)
+        self.sideways = not signal.acted_now and bool(_WHEN.search(text)) and not text.rstrip().endswith("?") and not (
+            _HIS_OWN.search(text) and not _REQUEST_MARK.search(text) and not _NEED_MARK.search(text))
+        self.asking = not signal.acted_now and (self.cls is not None or self.live is not None or text.rstrip().endswith("?")
+                                                or bool(_ASKED.search(text)))
         self.kept_cant = False  # a can't of hers stood: no line of ours is needed
         self.pending = False  # a sentence of hers went: our line comes before her next one, or at the end
         self.kept_any = False  # a sentence of hers stood
+        self.spoke = False  # (round 2c) something of this reply has been said
+        self.look_gone = False  # (round 2c) a look she pretended went, on a turn with no topic of ours
+        self.echo: Optional[str] = None  # (round 2c) her bare echo of his time, waiting for her next sentence
         self.stash: list[str] = []  # the away path: her sentences that went but claim nothing (said if nothing stood)
         self.done = False  # her line was said: what hangs on it goes
         self.first = True
@@ -1353,12 +1426,39 @@ class DeedTurn:
         return text, True, tone
 
     def check(self, sentence: str) -> tuple[str, bool, str]:
+        text, fired, tone = self._check(sentence)
+        self.spoke = self.spoke or bool(text.strip())
+        return text, fired, tone
+
+    def _check(self, sentence: str) -> tuple[str, bool, str]:
         first, self.first = self.first, False
         if self.done:
             return "", False, ""
         s = normalise(sentence)
         if self.signal.acted_now or not s.strip():
             return sentence, False, ""
+        taken = self._taken(s)
+        echo, self.echo = self.echo, None
+        if echo is not None and taken is None:  # what followed her echo took nothing on: it is said as she said it
+            text, fired, tone = self._check_rest(s, sentence, first)
+            return (echo + " " + text).strip(), fired, tone
+        if taken is None and self.sideways and not self.open and first and self.waiting is None and _ECHO.search(s):
+            self.echo = sentence
+            return "", False, ""
+        if taken is not None:  # round 2c: a look she pretends to make, or a booking taken on that nothing made
+            self.waiting = None
+            if self.signal.away_line_said:
+                return "", True, ""
+            if self.open:
+                return self._drop()
+            if taken == "look" and self.live is None and self.cls is None:  # "Let me check for you." on any question:
+                self.look_gone = True  # it goes, and the rest of hers stands; with nothing else said, our line ends it
+                return "", True, ""
+            return self._line(self.live, live_topic=True) if taken == "look" and self.live is not None else \
+                self._line(taken if taken != "look" else self.cls)
+        return self._check_rest(s, sentence, first)
+
+    def _check_rest(self, s: str, sentence: str, first: bool) -> tuple[str, bool, str]:
         if self.open:
             return self._open(s, sentence, first)
         waiting, self.waiting = self.waiting, None
@@ -1375,6 +1475,10 @@ class DeedTurn:
 
     def finish(self) -> tuple[str, bool, str]:
         """The end of her reply: a bare assent still waiting was a claim."""
+        echo, self.echo = self.echo, None
+        if echo is not None:  # her echo alone took nothing on: it is said as she said it
+            self.spoke = True
+            return echo, False, ""
         waiting, self.waiting = self.waiting, None
         if self.open:  # (round 2b) a sentence of hers went and nothing of hers said she can't: our line ends it
             if waiting is not None:
@@ -1385,11 +1489,24 @@ class DeedTurn:
             if self.signal.away_line_said and not self.kept_any and self.stash:  # never silent: what claims nothing
                 return " ".join(self.stash), True, ""
             return "", waiting is not None, ""
+        if self.look_gone and waiting is None and not self.spoke and not self.done:
+            return self._line("lookup") if not self.signal.away_line_said else ("", True, "")
         if waiting is None or self.done:
             return "", False, ""
         if self.signal.away_line_said:
             return "", True, ""
         return self._line(self.cls or "lookup")
+
+    def _taken(self, s: str) -> Optional[str]:
+        """Round 2c: "look" for a look she pretends to make on his question or ask; a booking's class for a booking
+        taken on ("12 minutes. Got it.") when his words hold a time he needs and the hands hold nothing she says."""
+        if _CANT.search(s) or _DIDNT.search(s) or s.strip().endswith("?"):
+            return None
+        if self.asking and _LOOK_CLAIM.search(s):
+            return "look"
+        if self.sideways and _TAKEN.search(s) and not held(s, self.signal):
+            return self.cls if self.cls not in (None, "lookup") else "hands"
+        return None
 
     # ------------------------------------------------------------------------ round 2b: the gate is open (D-435)
     def _allowed(self, s: str, first: bool) -> bool:
@@ -1409,7 +1526,8 @@ class DeedTurn:
             if turn is None or self._allowed(s[turn.end():], False):
                 return s
             return s[:turn.start()].rstrip(" ,;:-") + "."
-        if s.strip().endswith("?") or _ASKBACK.search(s) or _REDIRECT.search(s) and not _NUM_RE.search(s):
+        if s.strip().endswith("?") or _ASKBACK.search(s) or _REDIRECT.search(s) and not _NUM_RE.search(
+                _THIS_ONE.sub("", s)):  # "A peek out the window will beat me on this one."
             return s
         if _HOPE.search(s) and not _NUM_RE.search(s):  # "Hope it's not far to the switch!" states nothing
             return s
@@ -1571,8 +1689,8 @@ def repair(segments: list[Segment], his: str, context: str = "", signal: Signal 
         tail, did, tone = turn.finish()
         if did:
             changed = fired = True
-            if tail:
-                out.append(Segment(tail, tone))
+        if tail:  # our line, or (round 2c) her echo held to the end and said as she said it
+            out.append(Segment(tail, tone or TONE))
     if not fired and " ".join(x.text for x in out).split() == " ".join(normalise(x.text) for x in segments).split():
         return segments, False  # a waiting assent let go as it was: nothing changed
     return (out, fired) if changed else (segments, False)

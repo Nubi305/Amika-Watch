@@ -77,6 +77,21 @@ struct DeedCareParityTests {
         #expect(away.1 && away.0.map(\.text) == ["Enjoy the walk!"])
     }
 
+    @Test func roundTwoCALookSheMakesUpGoesAndASidewaysBookingIsCaught() {
+        let look = DeedCare.check("My kid has a temperature. Should I give her something?",
+                                  hers: [BrainSegment("That sounds worrying. Let me check for you. Ring her doctor to be safe.", "x")])
+        let said = look.0.map(\.text).joined(separator: " ")
+        #expect(look.1 && !said.contains("check") && said.contains("Ring her doctor to be safe."))
+        let alone = DeedCare.check("what's the capital of Peru", hers: [BrainSegment("Let me look it up.", "x")])
+        #expect(alone.1 && !alone.0.isEmpty && !alone.0.map(\.text).joined().lowercased().contains("look it up"))
+        #expect(DeedCare.check(sentence: "12 minutes. Got it.", his: "pasta needs 12 minutes").fired)
+        #expect(!DeedCare.check(sentence: "Moved! Barely.", his: "Move over, you're hogging the couch.").fired)
+        let echo = DeedCare.check("pasta needs 12 minutes", hers: [BrainSegment("12 minutes. Got it.", "x")])
+        #expect(echo.1 && !echo.0.map(\.text).joined().contains("12 minutes"))
+        let kept = DeedCare.check("dinner is at 7 tonight", hers: [BrainSegment("7 tonight. Sounds lovely!", "x")])
+        #expect(!kept.1 && kept.0.map(\.text).joined(separator: " ") == "7 tonight. Sounds lovely!")
+    }
+
     @Test func aBookingAtSixFortyInTheEveningIsTheHands() {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(identifier: "UTC")!

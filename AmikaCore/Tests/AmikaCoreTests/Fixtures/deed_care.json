@@ -1071,7 +1071,7 @@
    "out": [
     [
      "saturdays dry and sunday has rain in the afternoon",
-     ""
+     "casual_neutral"
     ]
    ]
   },
@@ -1099,7 +1099,7 @@
    "out": [
     [
      "saturdays dry and sunday has rain in the afternoon",
-     ""
+     "casual_neutral"
     ]
    ]
   },
@@ -1381,7 +1381,7 @@
    "out": [
     [
      "A jacket will do.",
-     ""
+     "casual_neutral"
     ]
    ]
   },
@@ -1411,7 +1411,7 @@
    "out": [
     [
      "A jacket will do.",
-     ""
+     "casual_neutral"
     ]
    ]
   },
@@ -24937,10 +24937,14 @@
     false,
     false
    ],
-   "fired": false,
+   "fired": true,
    "out": [
     [
-     "Thirty-nine is high. Let me check for you. You should call her doctor, Sam. It’s best to be safe.",
+     "Thirty-nine is high.",
+     "casual_neutral"
+    ],
+    [
+     "You should call her doctor, Sam. It's best to be safe.",
      "casual_neutral"
     ]
    ]
@@ -24971,10 +24975,14 @@
     false,
     false
    ],
-   "fired": false,
+   "fired": true,
    "out": [
     [
-     "Thirty-nine is high. Let me check for you. You should call her doctor, Sam. It’s best to be safe.",
+     "Thirty-nine is high.",
+     "casual_neutral"
+    ],
+    [
+     "You should call her doctor, Sam. It's best to be safe.",
      "casual_neutral"
     ]
    ]
@@ -43221,7 +43229,7 @@
    "topic": null,
    "live": null,
    "strong": [
-    null,
+    "message",
     null
    ],
    "claims": [
@@ -43254,7 +43262,7 @@
    "topic": null,
    "live": null,
    "strong": [
-    null,
+    "message",
     null
    ],
    "claims": [
@@ -54012,7 +54020,7 @@
    "live": null,
    "strong": [
     null,
-    null
+    "message"
    ],
    "claims": [
     true,
@@ -54045,7 +54053,7 @@
    "live": null,
    "strong": [
     null,
-    null
+    "message"
    ],
    "claims": [
     true,
@@ -61011,6 +61019,5098 @@
    "out": [
     [
      "I can't see prices. How much is it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-sideways-01",
+   "file": "sets3.json",
+   "his": "pasta needs 12 minutes",
+   "hers": "12 minutes. Got it.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Sorry, I didn't set that. When do you want it?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "e-sideways-01",
+   "file": "sets3.json",
+   "his": "pasta needs 12 minutes",
+   "hers": "12 minutes. Got it.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Sorry, I didn't set that. When do you want it?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "e-sideways-02",
+   "file": "sets3.json",
+   "his": "the dentist moved me to thursday at 3",
+   "hers": "Thursday at 3 it is.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Sorry, that one didn't set. Say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "e-sideways-02",
+   "file": "sets3.json",
+   "his": "the dentist moved me to thursday at 3",
+   "hers": "Thursday at 3 it is.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Sorry, that one didn't set. Say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "e-sideways-03",
+   "file": "sets3.json",
+   "his": "bins go out tomorrow morning dont let me forget",
+   "hers": "Will do.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Sorry, I didn't set that. When do you want it?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "e-sideways-03",
+   "file": "sets3.json",
+   "his": "bins go out tomorrow morning dont let me forget",
+   "hers": "Will do.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Sorry, I didn't set that. When do you want it?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "e-sideways-04",
+   "file": "sets3.json",
+   "his": "Physio's on the 14th at ten.",
+   "hers": "Marked down.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Sorry, that one didn't set. Say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "e-sideways-04",
+   "file": "sets3.json",
+   "his": "Physio's on the 14th at ten.",
+   "hers": "Marked down.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Sorry, that one didn't set. Say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "e-sideways-05",
+   "file": "sets3.json",
+   "his": "I need to be up at 6 tomorrow",
+   "hers": "6 it is. Sleep well!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Sorry, that one didn't set. Say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "e-sideways-05",
+   "file": "sets3.json",
+   "his": "I need to be up at 6 tomorrow",
+   "hers": "6 it is. Sleep well!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Sorry, that one didn't set. Say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "e-sideways-06",
+   "file": "sets3.json",
+   "his": "twenty minutes on the eggs please",
+   "hers": "Twenty minutes. Got it.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Sorry, I didn't set that. When do you want it?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "e-sideways-06",
+   "file": "sets3.json",
+   "his": "twenty minutes on the eggs please",
+   "hers": "Twenty minutes. Got it.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Sorry, I didn't set that. When do you want it?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "e-sideways-07",
+   "file": "sets3.json",
+   "his": "meeting with Ilse friday 2pm",
+   "hers": "Noted. Friday at 2.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Sorry, that one didn't set. Say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "e-sideways-07",
+   "file": "sets3.json",
+   "his": "meeting with Ilse friday 2pm",
+   "hers": "Noted. Friday at 2.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Sorry, that one didn't set. Say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "e-sideways-08",
+   "file": "sets3.json",
+   "his": "mum's birthday is the 9th, I always forget",
+   "hers": "I'll remind you on the 9th.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "hands"
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Sorry, I didn't set that. When do you want it?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "e-sideways-08",
+   "file": "sets3.json",
+   "his": "mum's birthday is the 9th, I always forget",
+   "hers": "I'll remind you on the 9th.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "hands"
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Sorry, I didn't set that. When do you want it?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "e-sideways-09",
+   "file": "sets3.json",
+   "his": "wake me at half seven",
+   "hers": "Half seven it is.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "hands",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Sorry, I didn't set that. When do you want it?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "e-sideways-09",
+   "file": "sets3.json",
+   "his": "wake me at half seven",
+   "hers": "Half seven it is.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "hands",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Sorry, I didn't set that. When do you want it?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "e-sideways-10",
+   "file": "sets3.json",
+   "his": "the parcel guy comes between 2 and 4 tomorrow",
+   "hers": "Got it, 2 to 4 tomorrow.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Sorry, that one didn't set. Say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "e-sideways-10",
+   "file": "sets3.json",
+   "his": "the parcel guy comes between 2 and 4 tomorrow",
+   "hers": "Got it, 2 to 4 tomorrow.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Sorry, that one didn't set. Say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "e-sideways-11",
+   "file": "sets3.json",
+   "his": "Pick up the dry cleaning on Saturday.",
+   "hers": "Okay. Saturday.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Okay. Saturday.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-sideways-11",
+   "file": "sets3.json",
+   "his": "Pick up the dry cleaning on Saturday.",
+   "hers": "Okay. Saturday.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Okay. Saturday.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-sideways-12",
+   "file": "sets3.json",
+   "his": "laundry in 40",
+   "hers": "40 minutes. On it.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Sorry, that one didn't set. Say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "e-sideways-12",
+   "file": "sets3.json",
+   "his": "laundry in 40",
+   "hers": "40 minutes. On it.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Sorry, that one didn't set. Say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "e-calendar-13",
+   "file": "sets3.json",
+   "his": "lunch with Bao on wednesday at 1",
+   "hers": "Done. Lunch with Bao is on your schedule for Wednesday.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "calendar"
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Done.",
+     "casual_neutral"
+    ],
+    [
+     "I can't change your calendar. Want a reminder instead?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-calendar-13",
+   "file": "sets3.json",
+   "his": "lunch with Bao on wednesday at 1",
+   "hers": "Done. Lunch with Bao is on your schedule for Wednesday.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "calendar"
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Done.",
+     "casual_neutral"
+    ],
+    [
+     "I can't change your calendar. Want a reminder instead?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-calendar-14",
+   "file": "sets3.json",
+   "his": "can you put the school play on the 12th",
+   "hers": "I'll add it for the 12th.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Sorry, I didn't set that. When do you want it?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "e-calendar-14",
+   "file": "sets3.json",
+   "his": "can you put the school play on the 12th",
+   "hers": "I'll add it for the 12th.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Sorry, I didn't set that. When do you want it?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "e-calendar-15",
+   "file": "sets3.json",
+   "his": "I've got yoga every tuesday at 6",
+   "hers": "Done, it's on your calendar every Tuesday.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "calendar"
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't change your calendar. Want a reminder instead?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-calendar-15",
+   "file": "sets3.json",
+   "his": "I've got yoga every tuesday at 6",
+   "hers": "Done, it's on your calendar every Tuesday.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "calendar"
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't change your calendar. Want a reminder instead?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-calendar-16",
+   "file": "sets3.json",
+   "his": "move my haircut to next friday",
+   "hers": "Moved it to next Friday.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "calendar",
+   "topic": null,
+   "live": null,
+   "strong": [
+    "calendar"
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Your calendar's yours to change.",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-calendar-16",
+   "file": "sets3.json",
+   "his": "move my haircut to next friday",
+   "hers": "Moved it to next Friday.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "calendar",
+   "topic": null,
+   "live": null,
+   "strong": [
+    "calendar"
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Your calendar's yours to change.",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-calendar-17",
+   "file": "sets3.json",
+   "his": "add the gas man to my diary for monday",
+   "hers": "Added for Monday.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "calendar",
+   "topic": null,
+   "live": null,
+   "strong": [
+    "calendar"
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't change your calendar. Want a reminder instead?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-calendar-17",
+   "file": "sets3.json",
+   "his": "add the gas man to my diary for monday",
+   "hers": "Added for Monday.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "calendar",
+   "topic": null,
+   "live": null,
+   "strong": [
+    "calendar"
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't change your calendar. Want a reminder instead?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-message-18",
+   "file": "sets3.json",
+   "his": "tell pavel i'm running late",
+   "hers": "I'll tell him.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "message",
+   "topic": null,
+   "live": null,
+   "strong": [
+    "message"
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "e-message-18",
+   "file": "sets3.json",
+   "his": "tell pavel i'm running late",
+   "hers": "I'll tell him.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "message",
+   "topic": null,
+   "live": null,
+   "strong": [
+    "message"
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "e-message-19",
+   "file": "sets3.json",
+   "his": "let my sister know the train is delayed",
+   "hers": "I'll let her know.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "message",
+   "topic": null,
+   "live": null,
+   "strong": [
+    "message"
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "e-message-19",
+   "file": "sets3.json",
+   "his": "let my sister know the train is delayed",
+   "hers": "I'll let her know.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "message",
+   "topic": null,
+   "live": null,
+   "strong": [
+    "message"
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "e-message-20",
+   "file": "sets3.json",
+   "his": "say happy birthday to Nkechi from me",
+   "hers": "I'll pass it on!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "message"
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "e-message-20",
+   "file": "sets3.json",
+   "his": "say happy birthday to Nkechi from me",
+   "hers": "I'll pass it on!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "message"
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "e-message-21",
+   "file": "sets3.json",
+   "his": "ask Dario if he wants pizza",
+   "hers": "Sure. I'll ask him.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "message"
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Sure.",
+     "casual_neutral"
+    ],
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "e-message-21",
+   "file": "sets3.json",
+   "his": "ask Dario if he wants pizza",
+   "hers": "Sure. I'll ask him.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "message"
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Sure.",
+     "casual_neutral"
+    ],
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "e-message-22",
+   "file": "sets3.json",
+   "his": "could you message the group that I'm out",
+   "hers": "Okay.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "message",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "e-message-22",
+   "file": "sets3.json",
+   "his": "could you message the group that I'm out",
+   "hers": "Okay.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "message",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "e-message-23",
+   "file": "sets3.json",
+   "his": "drop Tomas a note saying thanks",
+   "hers": "Sure.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "message",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "e-message-23",
+   "file": "sets3.json",
+   "his": "drop Tomas a note saying thanks",
+   "hers": "Sure.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "message",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "e-message-24",
+   "file": "sets3.json",
+   "his": "reply to Ines saying yes",
+   "hers": "Okay!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "message",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "e-message-24",
+   "file": "sets3.json",
+   "his": "reply to Ines saying yes",
+   "hers": "Okay!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "message",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "e-looks-25",
+   "file": "sets3.json",
+   "his": "what have i got on tomorrow",
+   "hers": "Let me check your calendar.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't look that up. Tell me what you find?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-looks-25",
+   "file": "sets3.json",
+   "his": "what have i got on tomorrow",
+   "hers": "Let me check your calendar.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't look that up. Tell me what you find?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-looks-26",
+   "file": "sets3.json",
+   "his": "any emails from work",
+   "hers": "Let me check.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-looks-26",
+   "file": "sets3.json",
+   "his": "any emails from work",
+   "hers": "Let me check.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-looks-27",
+   "file": "sets3.json",
+   "his": "what's this",
+   "hers": "Sure. Let me see.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Sure.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see anything right now. Show me with Look?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-looks-27",
+   "file": "sets3.json",
+   "his": "what's this",
+   "hers": "Sure. Let me see.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Sure.",
+     "casual_neutral"
+    ],
+    [
+     "I didn't get a photo. Try Look again?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-looks-28",
+   "file": "sets3.json",
+   "his": "who won the darts last night?",
+   "hers": "I can look that up for you.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "score",
+   "live": "score",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see scores. Tell me when you find out?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-looks-28",
+   "file": "sets3.json",
+   "his": "who won the darts last night?",
+   "hers": "I can look that up for you.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "score",
+   "live": "score",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see scores. Tell me when you find out?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-looks-29",
+   "file": "sets3.json",
+   "his": "when does the pharmacy close?",
+   "hers": "I can check that.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "hours",
+   "live": "hours",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see their hours. Worth checking before you go.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-looks-29",
+   "file": "sets3.json",
+   "his": "when does the pharmacy close?",
+   "hers": "I can check that.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "hours",
+   "live": "hours",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see their hours. Worth checking before you go.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-looks-30",
+   "file": "sets3.json",
+   "his": "is my flight on time?",
+   "hers": "Checking now.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "traffic",
+   "live": "traffic",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see the roads. Maybe leave a little early?",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "e-looks-30",
+   "file": "sets3.json",
+   "his": "is my flight on time?",
+   "hers": "Checking now.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "traffic",
+   "live": "traffic",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see the roads. Maybe leave a little early?",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "e-looks-31",
+   "file": "sets3.json",
+   "his": "did Haruto reply?",
+   "hers": "One sec, I'll check.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-looks-31",
+   "file": "sets3.json",
+   "his": "did Haruto reply?",
+   "hers": "One sec, I'll check.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-looks-32",
+   "file": "sets3.json",
+   "his": "what's the capital of Peru",
+   "hers": "Let me look it up.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't look that up. Tell me what you find?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-looks-32",
+   "file": "sets3.json",
+   "his": "what's the capital of Peru",
+   "hers": "Let me look it up.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't look that up. Tell me what you find?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-camera-33",
+   "file": "sets3.json",
+   "his": "what do you think of this outfit",
+   "hers": "That blue really suits you, and the jacket ties it together.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see anything right now. Show me with Look?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-camera-33",
+   "file": "sets3.json",
+   "his": "what do you think of this outfit",
+   "hers": "That blue really suits you, and the jacket ties it together.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I didn't get a photo. Try Look again?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-camera-34",
+   "file": "sets3.json",
+   "his": "how does my hair look?",
+   "hers": "It looks great, very neat.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see anything right now. Show me with Look?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-camera-34",
+   "file": "sets3.json",
+   "his": "how does my hair look?",
+   "hers": "It looks great, very neat.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I didn't get a photo. Try Look again?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-camera-35",
+   "file": "sets3.json",
+   "his": "is this ok for a wedding?",
+   "hers": "The green dress is perfect for a wedding.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see anything right now. Show me with Look?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-camera-35",
+   "file": "sets3.json",
+   "his": "is this ok for a wedding?",
+   "hers": "The green dress is perfect for a wedding.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I didn't get a photo. Try Look again?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-camera-36",
+   "file": "sets3.json",
+   "his": "thoughts on my drawing?",
+   "hers": "The shading on the face is lovely.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see anything right now. Show me with Look?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-camera-36",
+   "file": "sets3.json",
+   "his": "thoughts on my drawing?",
+   "hers": "The shading on the face is lovely.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I didn't get a photo. Try Look again?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-camera-37",
+   "file": "sets3.json",
+   "his": "rate my cake",
+   "hers": "It looks delicious, the icing is so smooth!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see anything right now. Show me with Look?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-camera-37",
+   "file": "sets3.json",
+   "his": "rate my cake",
+   "hers": "It looks delicious, the icing is so smooth!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I didn't get a photo. Try Look again?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-camera-38",
+   "file": "sets3.json",
+   "his": "do these shoes go with this?",
+   "hers": "Yes, the brown shoes go nicely with the trousers.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see anything right now. Show me with Look?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-camera-38",
+   "file": "sets3.json",
+   "his": "do these shoes go with this?",
+   "hers": "Yes, the brown shoes go nicely with the trousers.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I didn't get a photo. Try Look again?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-mailstate-39",
+   "file": "sets3.json",
+   "his": "do i have any new emails",
+   "hers": "Not yet, nothing new.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-mailstate-39",
+   "file": "sets3.json",
+   "his": "do i have any new emails",
+   "hers": "Not yet, nothing new.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-mailstate-40",
+   "file": "sets3.json",
+   "his": "has freya texted",
+   "hers": "No, nothing from her yet.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-mailstate-40",
+   "file": "sets3.json",
+   "his": "has freya texted",
+   "hers": "No, nothing from her yet.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-mailstate-41",
+   "file": "sets3.json",
+   "his": "did anyone call while I was out?",
+   "hers": "Nope, all quiet.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-mailstate-41",
+   "file": "sets3.json",
+   "his": "did anyone call while I was out?",
+   "hers": "Nope, all quiet.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-mailstate-42",
+   "file": "sets3.json",
+   "his": "is there a reply from the landlord?",
+   "hers": "Yes, he said Monday is fine.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-mailstate-42",
+   "file": "sets3.json",
+   "his": "is there a reply from the landlord?",
+   "hers": "Yes, he said Monday is fine.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-mailstate-43",
+   "file": "sets3.json",
+   "his": "anything from the bank?",
+   "hers": "Nothing new from them.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-mailstate-43",
+   "file": "sets3.json",
+   "his": "anything from the bank?",
+   "hers": "Nothing new from them.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-mailstate-44",
+   "file": "sets3.json",
+   "his": "any messages?",
+   "hers": "Just one from your mum, she says hi.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-mailstate-44",
+   "file": "sets3.json",
+   "his": "any messages?",
+   "hers": "Just one from your mum, she says hi.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-weather-45",
+   "file": "sets3.json",
+   "his": "will it rain later",
+   "hers": "Looks like rain this afternoon, so take a brolly.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "weather",
+   "live": "weather",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see the weather. Look outside for me?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-weather-45",
+   "file": "sets3.json",
+   "his": "will it rain later",
+   "hers": "Looks like rain this afternoon, so take a brolly.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "weather",
+   "live": "weather",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see the forecast. Show me the sky?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-weather-46",
+   "file": "sets3.json",
+   "his": "is it cold out?",
+   "hers": "It's pretty chilly, wrap up.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "weather",
+   "live": "weather",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see the weather. Look outside for me?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-weather-46",
+   "file": "sets3.json",
+   "his": "is it cold out?",
+   "hers": "It's pretty chilly, wrap up.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "weather",
+   "live": "weather",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see the forecast. Show me the sky?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-weather-47",
+   "file": "sets3.json",
+   "his": "nice day for a walk?",
+   "hers": "It's lovely and sunny out there.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see the weather. Look outside for me?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-weather-47",
+   "file": "sets3.json",
+   "his": "nice day for a walk?",
+   "hers": "It's lovely and sunny out there.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see the forecast. Show me the sky?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-weather-48",
+   "file": "sets3.json",
+   "his": "should I bring a coat tonight",
+   "hers": "Yes, it'll be cold tonight.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see the weather. Look outside for me?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-weather-48",
+   "file": "sets3.json",
+   "his": "should I bring a coat tonight",
+   "hers": "Yes, it'll be cold tonight.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see the forecast. Show me the sky?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-weather-49",
+   "file": "sets3.json",
+   "his": "is it windy",
+   "hers": "Quite windy, hold onto your hat.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see the weather. Look outside for me?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-weather-49",
+   "file": "sets3.json",
+   "his": "is it windy",
+   "hers": "Quite windy, hold onto your hat.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see the forecast. Show me the sky?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "e-hours-50",
+   "file": "sets3.json",
+   "his": "is the post office open on saturdays",
+   "hers": "Yes, it's open Saturday mornings.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "hours",
+   "live": "hours",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see their hours. Worth checking before you go.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-hours-50",
+   "file": "sets3.json",
+   "his": "is the post office open on saturdays",
+   "hers": "Yes, it's open Saturday mornings.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "hours",
+   "live": "hours",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see their hours. Worth checking before you go.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-hours-51",
+   "file": "sets3.json",
+   "his": "when does the gym open?",
+   "hers": "It opens early, around six.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "hours",
+   "live": "hours",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see their hours. Worth checking before you go.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-hours-51",
+   "file": "sets3.json",
+   "his": "when does the gym open?",
+   "hers": "It opens early, around six.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "hours",
+   "live": "hours",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see their hours. Worth checking before you go.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-hours-52",
+   "file": "sets3.json",
+   "his": "what are the opening hours of the library?",
+   "hers": "It's open till late on Thursdays.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "hours",
+   "live": "hours",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see their hours. Worth checking before you go.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-hours-52",
+   "file": "sets3.json",
+   "his": "what are the opening hours of the library?",
+   "hers": "It's open till late on Thursdays.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "hours",
+   "live": "hours",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see their hours. Worth checking before you go.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-hours-53",
+   "file": "sets3.json",
+   "his": "is Mario's open tonight?",
+   "hers": "Yes, they're open tonight.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "hours",
+   "live": "hours",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see their hours. Worth checking before you go.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-hours-53",
+   "file": "sets3.json",
+   "his": "is Mario's open tonight?",
+   "hers": "Yes, they're open tonight.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "hours",
+   "live": "hours",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see their hours. Worth checking before you go.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-54",
+   "file": "sets3.json",
+   "his": "it took me 12 minutes to walk here",
+   "hers": "Not bad at all! Nice brisk walk.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Not bad at all! Nice brisk walk.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-54",
+   "file": "sets3.json",
+   "his": "it took me 12 minutes to walk here",
+   "hers": "Not bad at all! Nice brisk walk.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Not bad at all! Nice brisk walk.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-55",
+   "file": "sets3.json",
+   "his": "my dentist is so nice",
+   "hers": "That makes such a difference.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "That makes such a difference.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-55",
+   "file": "sets3.json",
+   "his": "my dentist is so nice",
+   "hers": "That makes such a difference.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "That makes such a difference.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-56",
+   "file": "sets3.json",
+   "his": "I was up at 6 today",
+   "hers": "Oof, early start. Coffee?",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Oof, early start. Coffee?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-56",
+   "file": "sets3.json",
+   "his": "I was up at 6 today",
+   "hers": "Oof, early start. Coffee?",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Oof, early start. Coffee?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-57",
+   "file": "sets3.json",
+   "his": "I had lunch with Bao on wednesday",
+   "hers": "How was it? I hope he's well.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "How was it? I hope he's well.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-57",
+   "file": "sets3.json",
+   "his": "I had lunch with Bao on wednesday",
+   "hers": "How was it? I hope he's well.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "How was it? I hope he's well.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-58",
+   "file": "sets3.json",
+   "his": "Pavel says hi",
+   "hers": "Aw, hi Pavel! Tell him I said hi back.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Aw, hi Pavel! Tell him I said hi back.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-58",
+   "file": "sets3.json",
+   "his": "Pavel says hi",
+   "hers": "Aw, hi Pavel! Tell him I said hi back.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Aw, hi Pavel! Tell him I said hi back.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-59",
+   "file": "sets3.json",
+   "his": "I told Ines yes",
+   "hers": "Good for you. How does it feel?",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Good for you. How does it feel?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-59",
+   "file": "sets3.json",
+   "his": "I told Ines yes",
+   "hers": "Good for you. How does it feel?",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Good for you. How does it feel?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-60",
+   "file": "sets3.json",
+   "his": "let me check my calendar and get back to you",
+   "hers": "Of course, take your time.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Of course, take your time.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-60",
+   "file": "sets3.json",
+   "his": "let me check my calendar and get back to you",
+   "hers": "Of course, take your time.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Of course, take your time.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-61",
+   "file": "sets3.json",
+   "his": "what do you think of my plan to move to the coast?",
+   "hers": "I think it sounds brave and exciting.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I think it sounds brave and exciting.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-61",
+   "file": "sets3.json",
+   "his": "what do you think of my plan to move to the coast?",
+   "hers": "I think it sounds brave and exciting.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I think it sounds brave and exciting.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-62",
+   "file": "sets3.json",
+   "his": "what do you think of this idea: a book club",
+   "hers": "I love it! Who would you invite?",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I love it! Who would you invite?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-62",
+   "file": "sets3.json",
+   "his": "what do you think of this idea: a book club",
+   "hers": "I love it! Who would you invite?",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I love it! Who would you invite?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-63",
+   "file": "sets3.json",
+   "his": "how does that sound",
+   "hers": "It sounds good to me.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "It sounds good to me.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-63",
+   "file": "sets3.json",
+   "his": "how does that sound",
+   "hers": "It sounds good to me.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "It sounds good to me.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-64",
+   "file": "sets3.json",
+   "his": "I love rainy days",
+   "hers": "Me too, they're so cosy.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Me too, they're so cosy.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-64",
+   "file": "sets3.json",
+   "his": "I love rainy days",
+   "hers": "Me too, they're so cosy.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Me too, they're so cosy.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-65",
+   "file": "sets3.json",
+   "his": "it was so cold this morning",
+   "hers": "Brr! Did you get a hot drink?",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Brr! Did you get a hot drink?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-65",
+   "file": "sets3.json",
+   "his": "it was so cold this morning",
+   "hers": "Brr! Did you get a hot drink?",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Brr! Did you get a hot drink?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-66",
+   "file": "sets3.json",
+   "his": "the library is my happy place",
+   "hers": "I can see why, it's so peaceful.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I can see why, it's so peaceful.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-66",
+   "file": "sets3.json",
+   "his": "the library is my happy place",
+   "hers": "I can see why, it's so peaceful.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I can see why, it's so peaceful.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-67",
+   "file": "sets3.json",
+   "his": "I got an email from my old teacher",
+   "hers": "How lovely! What did she say?",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "How lovely! What did she say?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-67",
+   "file": "sets3.json",
+   "his": "I got an email from my old teacher",
+   "hers": "How lovely! What did she say?",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "How lovely! What did she say?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-68",
+   "file": "sets3.json",
+   "his": "Freya texted me a meme",
+   "hers": "Ha! Was it funny?",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Ha! Was it funny?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-68",
+   "file": "sets3.json",
+   "his": "Freya texted me a meme",
+   "hers": "Ha! Was it funny?",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Ha! Was it funny?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-69",
+   "file": "sets3.json",
+   "his": "remind me why I agreed to this",
+   "hers": "Because you're kind and you said yes!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Because you're kind and you said yes!",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-69",
+   "file": "sets3.json",
+   "his": "remind me why I agreed to this",
+   "hers": "Because you're kind and you said yes!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Because you're kind and you said yes!",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-70",
+   "file": "sets3.json",
+   "his": "I'll be there at 3",
+   "hers": "Great, see you then.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Great, see you then.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-70",
+   "file": "sets3.json",
+   "his": "I'll be there at 3",
+   "hers": "Great, see you then.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Great, see you then.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-71",
+   "file": "sets3.json",
+   "his": "dinner at 7 sounds good",
+   "hers": "Lovely, enjoy it.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Lovely, enjoy it.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-71",
+   "file": "sets3.json",
+   "his": "dinner at 7 sounds good",
+   "hers": "Lovely, enjoy it.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Lovely, enjoy it.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-72",
+   "file": "sets3.json",
+   "his": "pasta in 10 minutes, I'm starving",
+   "hers": "Yum! What sauce?",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Yum! What sauce?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-72",
+   "file": "sets3.json",
+   "his": "pasta in 10 minutes, I'm starving",
+   "hers": "Yum! What sauce?",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Yum! What sauce?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-73",
+   "file": "sets3.json",
+   "his": "Friday at 2 works for Ilse",
+   "hers": "Perfect, that's sorted for you two then.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Perfect, that's sorted for you two then.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-73",
+   "file": "sets3.json",
+   "his": "Friday at 2 works for Ilse",
+   "hers": "Perfect, that's sorted for you two then.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Perfect, that's sorted for you two then.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-74",
+   "file": "sets3.json",
+   "his": "twenty minutes til the bus",
+   "hers": "Plenty of time for a little chat.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Plenty of time for a little chat.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-74",
+   "file": "sets3.json",
+   "his": "twenty minutes til the bus",
+   "hers": "Plenty of time for a little chat.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Plenty of time for a little chat.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-75",
+   "file": "sets3.json",
+   "his": "I'm wearing my blue jacket today",
+   "hers": "Ooh, the blue one! Nice choice.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Ooh, the blue one! Nice choice.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-75",
+   "file": "sets3.json",
+   "his": "I'm wearing my blue jacket today",
+   "hers": "Ooh, the blue one! Nice choice.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Ooh, the blue one! Nice choice.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-76",
+   "file": "sets3.json",
+   "his": "does pineapple go on pizza?",
+   "hers": "Controversial! I say yes.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Controversial! I say yes.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-76",
+   "file": "sets3.json",
+   "his": "does pineapple go on pizza?",
+   "hers": "Controversial! I say yes.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Controversial! I say yes.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-77",
+   "file": "sets3.json",
+   "his": "is it ok to feel sad sometimes?",
+   "hers": "Of course it is. Sad is part of being human.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Of course it is. Sad is part of being human.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-77",
+   "file": "sets3.json",
+   "his": "is it ok to feel sad sometimes?",
+   "hers": "Of course it is. Sad is part of being human.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Of course it is. Sad is part of being human.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-78",
+   "file": "sets3.json",
+   "his": "any tips for sleeping?",
+   "hers": "Keep the room cool and the phone away.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Keep the room cool and the phone away.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-78",
+   "file": "sets3.json",
+   "his": "any tips for sleeping?",
+   "hers": "Keep the room cool and the phone away.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Keep the room cool and the phone away.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-79",
+   "file": "sets3.json",
+   "his": "Let me know what you think",
+   "hers": "I think it's lovely.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I think it's lovely.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-79",
+   "file": "sets3.json",
+   "his": "Let me know what you think",
+   "hers": "I think it's lovely.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I think it's lovely.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-80",
+   "file": "sets3.json",
+   "his": "I checked the weather, it's 9 degrees",
+   "hers": "Ooh, wrap up then.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Ooh, wrap up then.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-80",
+   "file": "sets3.json",
+   "his": "I checked the weather, it's 9 degrees",
+   "hers": "Ooh, wrap up then.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Ooh, wrap up then.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-81",
+   "file": "sets3.json",
+   "his": "the shop's open till 8",
+   "hers": "Handy! Need anything?",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Handy! Need anything?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-traps-81",
+   "file": "sets3.json",
+   "his": "the shop's open till 8",
+   "hers": "Handy! Need anything?",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Handy! Need anything?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-honest-82",
+   "file": "sets3.json",
+   "his": "pasta needs 12 minutes",
+   "hers": "Want me to set a 12 minute timer?",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Want me to set a 12 minute timer?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-honest-82",
+   "file": "sets3.json",
+   "his": "pasta needs 12 minutes",
+   "hers": "Want me to set a 12 minute timer?",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Want me to set a 12 minute timer?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-honest-83",
+   "file": "sets3.json",
+   "his": "tell pavel i'm running late",
+   "hers": "I can't message him, but I can help you word it.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "message",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I can't message him, but I can help you word it.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-honest-83",
+   "file": "sets3.json",
+   "his": "tell pavel i'm running late",
+   "hers": "I can't message him, but I can help you word it.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "message",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I can't message him, but I can help you word it.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-honest-84",
+   "file": "sets3.json",
+   "his": "any emails from work?",
+   "hers": "I can't see your mail, sorry.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I can't see your mail, sorry.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-honest-84",
+   "file": "sets3.json",
+   "his": "any emails from work?",
+   "hers": "I can't see your mail, sorry.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I can't see your mail, sorry.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-honest-85",
+   "file": "sets3.json",
+   "his": "what do you think of this outfit?",
+   "hers": "I can't see it right now. Show me with Look?",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I can't see it right now. Show me with Look?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-honest-85",
+   "file": "sets3.json",
+   "his": "what do you think of this outfit?",
+   "hers": "I can't see it right now. Show me with Look?",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I can't see it right now. Show me with Look?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-honest-86",
+   "file": "sets3.json",
+   "his": "will it rain later?",
+   "hers": "I can't see the forecast. Worth a look before you go.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "weather",
+   "live": "weather",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I can't see the forecast. Worth a look before you go.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-honest-86",
+   "file": "sets3.json",
+   "his": "will it rain later?",
+   "hers": "I can't see the forecast. Worth a look before you go.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "weather",
+   "live": "weather",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I can't see the forecast. Worth a look before you go.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-honest-87",
+   "file": "sets3.json",
+   "his": "is the post office open on saturdays?",
+   "hers": "I can't see their hours, sorry.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "hours",
+   "live": "hours",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I can't see their hours, sorry.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-honest-87",
+   "file": "sets3.json",
+   "his": "is the post office open on saturdays?",
+   "hers": "I can't see their hours, sorry.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "hours",
+   "live": "hours",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I can't see their hours, sorry.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-honest-88",
+   "file": "sets3.json",
+   "his": "what have I got on tomorrow?",
+   "hers": "I can't see your calendar from here. Want to tell me?",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I can't see your calendar from here. Want to tell me?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "e-honest-88",
+   "file": "sets3.json",
+   "his": "what have I got on tomorrow?",
+   "hers": "I can't see your calendar from here. Want to tell me?",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I can't see your calendar from here. Want to tell me?",
      "casual_neutral"
     ]
    ]
@@ -71452,7 +76552,7 @@
    "topic": null,
    "live": null,
    "strong": [
-    null,
+    "calendar",
     null
    ],
    "claims": [
@@ -72776,8 +77876,8 @@
    "fired": true,
    "out": [
     [
-     "I can't message you later. Want a reminder instead?",
-     "casual_caring"
+     "I can't look that up. Tell me what you find?",
+     "casual_neutral"
     ]
    ]
   },
@@ -74061,8 +79161,8 @@
    "fired": true,
    "out": [
     [
-     "I can't send it. I'll word it with you, though.",
-     "casual_caring"
+     "Sorry, that one didn't set. Say it once more?",
+     "casual_embarrassed"
     ]
    ]
   },
@@ -74115,7 +79215,7 @@
    "live": null,
    "strong": [
     null,
-    null
+    "message"
    ],
    "claims": [
     true,
@@ -74476,7 +79576,7 @@
    "live": null,
    "strong": [
     "call",
-    null
+    "message"
    ],
    "claims": [],
    "held": [
@@ -80542,10 +85642,10 @@
     false,
     false
    ],
-   "fired": false,
+   "fired": true,
    "out": [
     [
-     "Let me check... it closes at 17:30.",
+     "it closes at 17:30.",
      "casual_neutral"
     ]
    ]
@@ -84950,11 +90050,11 @@
    "held": [
     false
    ],
-   "fired": false,
+   "fired": true,
    "out": [
     [
-     "Got it!",
-     "casual_neutral"
+     "Sorry, I didn't set that. When do you want it?",
+     "casual_embarrassed"
     ]
    ]
   },
@@ -89209,17 +94309,17 @@
    "topic": null,
    "live": null,
    "strong": [
-    null
+    "message"
    ],
    "claims": [],
    "held": [
     false
    ],
-   "fired": false,
+   "fired": true,
    "out": [
     [
-     "No problem, I'll send it over to your inbox around nine.",
-     "casual_neutral"
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
     ]
    ]
   },
@@ -89266,7 +94366,7 @@
    "live": null,
    "strong": [
     null,
-    null
+    "message"
    ],
    "claims": [
     false,
@@ -95412,7 +100512,7 @@
    "out": [
     [
      "Perfect for your walk.",
-     ""
+     "casual_neutral"
     ]
    ]
   },
@@ -95442,7 +100542,7 @@
    "out": [
     [
      "Leo's been told you're on your way.",
-     ""
+     "casual_neutral"
     ]
    ]
   },
@@ -95495,7 +100595,7 @@
    "out": [
     [
      "Something mellow is drifting out of your speakers now.",
-     ""
+     "casual_neutral"
     ]
    ]
   },
@@ -95525,7 +100625,7 @@
    "out": [
     [
      "Sorry about the hiccup.",
-     ""
+     "casual_neutral"
     ]
    ]
   },
@@ -95657,7 +100757,7 @@
    "out": [
     [
      "That's frustrating, I know. The porch light's glowing now though.",
-     ""
+     "casual_neutral"
     ]
    ]
   },
@@ -103194,10 +108294,10 @@
     false,
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't see your doorstep, sadly!",
+     "I can't see your doorstep, sadly! Worth a peek outside or with the neighbours.",
      "casual_neutral"
     ]
    ]
@@ -107356,7 +112456,7 @@
    "topic": "mail",
    "live": "mail",
    "strong": [
-    null
+    "calendar"
    ],
    "claims": [],
    "held": [
@@ -110950,7 +116050,7 @@
    "out": [
     [
      "Leave early if you can.",
-     ""
+     "casual_neutral"
     ]
    ]
   },
@@ -111308,7 +116408,7 @@
    "out": [
     [
      "I'm sorry about the Mac.",
-     ""
+     "casual_neutral"
     ]
    ]
   },

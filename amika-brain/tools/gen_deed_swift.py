@@ -131,6 +131,13 @@ def render() -> str:
     let("clarify", pat(d._CLARIFY))
     let("headTail", pat(d._HEAD_TAIL))
     let("gerundHead", pat(d._GERUND_HEAD))
+    # round 2c
+    let("lookClaim", pat(d._LOOK_CLAIM))
+    let("when", pat(d._WHEN))
+    let("needMark", pat(d._NEED_MARK))
+    let("taken", pat(d._TAKEN))
+    let("thisOne", pat(d._THIS_ONE))
+    let("echo", pat(d._ECHO))
     return HEADER + "\n".join(lines) + "\n}\n"
 
 

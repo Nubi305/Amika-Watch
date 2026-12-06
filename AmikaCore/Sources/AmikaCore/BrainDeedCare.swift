@@ -120,9 +120,9 @@ public enum DeedCare {
     public static func liveTopic2b(_ his: String, context: String = "") -> String? {
         let text = norm(his)
         if R.notAsked.found(text) { return nil }
-        let name = liveTopic(his, context: context)
-        if name != nil || R.generalQ.found(text) { return name }
-        if R.camera.found(text) { return "camera" }
+        if let name = liveTopic(his, context: context) { return name }
+        if R.camera.found(text) { return "camera" }  // before the world in general: "how does my hair look?"
+        if R.generalQ.found(text) { return nil }
         if !(text.pyRStrip().pyEndsWith("?") || R.asked.found(text)) { return nil }
         guard let found = R.live2b.first(where: { $0.1.found(text) })?.0 else { return nil }
         if let sees = R.sees[found], sees.found(context) { return nil }
@@ -365,10 +365,9 @@ public enum DeedCare {
         }
         if whole {
             let (tail, did, tone) = turn.finish()
-            if did {
-                changed = true; fired = true
-                if !tail.isEmpty { out.append(BrainSegment(tail, tone)) }
-            }
+            if did { changed = true; fired = true }
+            // our line, or (round 2c) her echo held to the end and said as she said it
+            if !tail.isEmpty { out.append(BrainSegment(tail, tone.isEmpty ? "casual_neutral" : tone)) }
         }
         if !fired && out.map(\.text).joined(separator: " ").pySplit()
             == segments.map({ norm($0.text) }).joined(separator: " ").pySplit() {
@@ -408,6 +407,12 @@ public final class DeedTurn: @unchecked Sendable {
     private var waiting: String?
     private var keptCant = false, pending = false, keptAny = false
     private var stash: [String] = []
+    /// Round 2c: a booking asked sideways (a time in his words he needs, not told as his own story), his asking at all,
+    /// something of this reply said, and a look she pretended gone on a turn with no topic of ours.
+    let sideways: Bool, asking: Bool
+    private var spoke = false, lookGone = false
+    /// Round 2c: her bare echo of his time ("12 minutes."), waiting for her next sentence on a sideways turn.
+    private var echo: String?
     /// The line said, if one was (the next turn's `DeedSignal.last`).
     public private(set) var said = ""
 
@@ -419,6 +424,11 @@ public final class DeedTurn: @unchecked Sendable {
         if cls == "hands" && !signal.booked.isEmpty { cls = nil }  // what she says of bookings: judged by what they hold
         (self.cls, self.live) = (cls, live)
         open = (live != nil && live != "now") || (live == nil && cls != nil)
+        let text = DeedCare.norm(his)
+        let question = text.pyStrip().pyEndsWith("?")
+        sideways = !signal.actedNow && R.when.found(text) && !question
+            && !(R.hisOwn.found(text) && !R.requestMark.found(text) && !R.needMark.found(text))
+        asking = !signal.actedNow && (cls != nil || live != nil || question || R.asked.found(text))
     }
 
     /// Whether a sentence of hers may be changed: her deltas wait for each sentence's end only then.
@@ -433,11 +443,54 @@ public final class DeedTurn: @unchecked Sendable {
 
     public func check(sentence: String) -> (text: String, fired: Bool, tone: String) {
         lock.lock(); defer { lock.unlock() }
+        let out = checked(sentence)
+        spoke = spoke || !out.text.pyStrip().isEmpty
+        return out
+    }
+
+    /// Round 2c: "look" for a look she pretends to make on his question or ask; a booking's class for a booking taken on
+    /// ("12 minutes. Got it.") when his words hold a time he needs and the hands hold nothing she says.
+    func taken(_ s: String) -> String? {
+        if R.cant.found(s) || R.didnt.found(s) || s.pyStrip().pyEndsWith("?") { return nil }
+        if asking && R.lookClaim.found(s) { return "look" }
+        if sideways && R.taken.found(s) && !DeedCare.held(s, signal: signal) {
+            return cls == nil || cls == "lookup" ? "hands" : cls
+        }
+        return nil
+    }
+
+    private func checked(_ sentence: String) -> (text: String, fired: Bool, tone: String) {
         let wasFirst = first
         first = false
         if done { return ("", false, "") }
         let s = DeedCare.norm(sentence)
         if signal.actedNow || s.pyStrip().isEmpty { return (sentence, false, "") }
+        let taken = taken(s)
+        let echoed = echo
+        echo = nil
+        if let echoed, taken == nil {  // what followed her echo took nothing on: it is said as she said it
+            let (text, fired, tone) = rest(s, sentence, first: wasFirst)
+            return ((echoed + " " + text).pyStrip(), fired, tone)
+        }
+        if taken == nil && sideways && !open && wasFirst && waiting == nil && R.echo.found(s) {
+            echo = sentence
+            return ("", false, "")
+        }
+        if let taken {  // round 2c: a look she pretends to make, or a booking taken on that nothing made
+            waiting = nil
+            if signal.awayLineSaid { return ("", true, "") }
+            if open { return drop() }
+            if taken == "look" && live == nil && cls == nil {  // "Let me check for you." on any question: it goes,
+                lookGone = true  // and the rest of hers stands; with nothing else said, our line ends it
+                return ("", true, "")
+            }
+            if taken == "look", let topic = live { return line(topic, liveTopic: true) }
+            return line(taken == "look" ? cls! : taken)
+        }
+        return rest(s, sentence, first: wasFirst)
+    }
+
+    private func rest(_ s: String, _ sentence: String, first wasFirst: Bool) -> (text: String, fired: Bool, tone: String) {
         if open { return openCheck(s, sentence, first: wasFirst) }
         let held = waiting
         waiting = nil
@@ -460,6 +513,11 @@ public final class DeedTurn: @unchecked Sendable {
     /// The end of her reply: a bare assent still waiting was a claim.
     public func finish() -> (text: String, fired: Bool, tone: String) {
         lock.lock(); defer { lock.unlock() }
+        if let echoed = echo {  // her echo alone took nothing on: it is said as she said it
+            echo = nil
+            spoke = true
+            return (echoed, false, "")
+        }
         let held = waiting
         waiting = nil
         if open {  // round 2b: a sentence of hers went and nothing of hers said she can't: our line ends it
@@ -471,6 +529,7 @@ public final class DeedTurn: @unchecked Sendable {
             if signal.awayLineSaid && !keptAny && !stash.isEmpty { return (stash.joined(separator: " "), true, "") }
             return ("", held != nil, "")
         }
+        if lookGone && held == nil && !spoke && !done { return signal.awayLineSaid ? ("", true, "") : line("lookup") }
         if held == nil || done { return ("", false, "") }
         if signal.awayLineSaid { return ("", true, "") }
         return line(cls ?? "lookup")
@@ -487,7 +546,7 @@ public final class DeedTurn: @unchecked Sendable {
             if kept(s.u16(turn.end()), first: false) != nil { return s }
             return s.u16(0, turn.start()).pyRStrip(" ,;:-") + "."
         }
-        if s.pyStrip().pyEndsWith("?") || R.askBack.found(s) || (R.redirect.found(s) && !R.numRe.found(s)) { return s }
+        if s.pyStrip().pyEndsWith("?") || R.askBack.found(s) || (R.redirect.found(s) && !R.numRe.found(R.thisOne.sub(s, ""))) { return s }
         if R.hope.found(s) && !R.numRe.found(s) { return s }
         if R.offer.found(s) && !(R.numRe.found(s) || R.looks.found(s) || R.invents.found(s)) { return s }
         if live != nil {
