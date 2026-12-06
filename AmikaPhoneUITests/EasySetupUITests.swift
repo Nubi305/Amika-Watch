@@ -1,0 +1,296 @@
+// Runs on the macOS CI runner (.github/workflows/ci.yml); not compiled in the Linux container.
+import XCTest
+import AmikaCore
+
+/// Easy setup (docs/briefs/easy-setup.md): a fresh install with no Mac and a fake model host
+/// (`-AmikaSeedMindDownload fakehost`, AmikaPhone/Onboarding/FakeModelHost.swift) walks the default path to Home
+/// without opening Settings. The host's log shows no request before the Download tap and one after; her mind's
+/// progress line is on a later step; "Her mind is ready" shows when the fake download ends; the Setup card's Watch
+/// row says the simulator's real state (printed: no Watch is faked here). The new screens pass Apple's accessibility
+/// audit at the default and the largest text size, light and dark, with the shared AuditRules (unchanged, D-210).
+final class EasySetupUITests: XCTestCase {
+    private static let largest = "UICTContentSizeCategoryAccessibilityXXXL"
+    /// The default path's Continue-style taps (AmikaCore EasySetupTests: tapsToFirstReply 10, tapsToHome 12).
+    private static let tapsToFirstReply = 10
+    private static let tapsToHome = 12
+
+    private var taps = 0
+
+    override func setUp() {
+        continueAfterFailure = false
+        taps = 0
+    }
+
+    private func launch(_ arguments: [String]) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest", "-AmikaResetOnboarding", "-AmikaSeedMindDownload", "fakehost"] + arguments
+        app.launch()
+        return app
+    }
+
+    private func shot(_ app: XCUIApplication, _ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "easy-setup-\(name)"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    private func audit(_ app: XCUIApplication, _ screen: String) throws {
+        AuditRules.settle(app, timeout: 5)
+        add(AuditRules.evidence(app, "easy-setup-\(screen)"))
+        continueAfterFailure = true
+        let failuresBefore = testRun?.totalFailureCount ?? 0
+        let audited = Result { try app.performAccessibilityAudit { issue in
+            AuditRules.handle(issue, prefix: "AUDIT-EASYSETUP", screen: screen, tabBar: .zero)
+        } }
+        // Element-less issues (D-416): springboard, every shifted text with its frame, and a full screenshot.
+        if let shot = AuditRules.describeElementless(app, prefix: "AUDIT-EASYSETUP", screen: screen) { add(shot) }
+        continueAfterFailure = false
+        try audited.get()
+        if (testRun?.totalFailureCount ?? 0) > failuresBefore {
+            throw AuditFailed(screen: screen)
+        }
+    }
+
+    private struct AuditFailed: Error, CustomStringConvertible {
+        let screen: String
+        var description: String { "the audit of \(screen) failed (lines above); stopping here" }
+    }
+
+    /// Scrolls the control into reach, then taps it; `counts`: one of the default path's taps.
+    private func tap(_ app: XCUIApplication, _ id: String, counts: Bool = true,
+                     file: StaticString = #filePath, line: UInt = #line) {
+        let button = app.buttons[id].firstMatch
+        _ = button.waitForExistence(timeout: 10)
+        for _ in 0..<14 where !(button.exists && button.isHittable) { app.swipeUp() }
+        XCTAssertTrue(button.exists && button.isHittable, "\(id) is not reachable", file: file, line: line)
+        button.tap()
+        if counts { taps += 1 }
+    }
+
+    private func waitForTitle(_ app: XCUIApplication, _ title: String, file: StaticString = #filePath, line: UInt = #line) {
+        let step = app.staticTexts.matching(NSPredicate(format: "identifier == 'onboardingTitle' AND label == %@", title)).firstMatch
+        let shown = step.waitForExistence(timeout: 10)
+        XCTAssertTrue(shown, "the step '\(title)' did not show", file: file, line: line)
+    }
+
+    private func labelled(_ app: XCUIApplication, _ text: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: id).firstMatch
+    }
+
+    /// Scrolls down until the element is on screen (Home's cards sit below her face).
+    private func reveal(_ app: XCUIApplication, _ target: XCUIElement) -> Bool {
+        _ = target.waitForExistence(timeout: 10)
+        for _ in 0..<10 where !(target.exists && target.isHittable) { app.swipeUp() }
+        return target.exists
+    }
+
+    /// The fake host's request count ("requests N"), waited for up to `timeout`.
+    private func hostRequests(_ app: XCUIApplication, are count: Int, timeout: TimeInterval = 10) -> Bool {
+        let log = element(app, "fakeModelHostLog")
+        let wanted = NSPredicate(format: "value == %@", "requests \(count)")
+        let met = expectation(for: wanted, evaluatedWith: log)
+        return XCTWaiter.wait(for: [met], timeout: timeout) == .completed
+    }
+
+    /// Every line the Watch row can say, from AmikaCore SetupStatus (the app's one source of truth).
+    private static let watchLines: Set<String> = {
+        var lines = Set<String>()
+        let hellos: [SetupHello.State] = [.idle, .waiting(id: "a", since: Date()), .answered(at: Date()), .timedOut, .appMissing]
+        for bits in 0..<32 {
+            let link = WatchLink(supported: bits & 1 != 0, activated: bits & 2 != 0, paired: bits & 4 != 0,
+                                 appInstalled: bits & 8 != 0, reachable: bits & 16 != 0)
+            for hello in hellos {
+                let status = SetupStatus(SetupInputs(mind: .ready, watch: link, hello: hello), now: Date())
+                if let line = status.row(.watch)?.line { lines.insert(line) }
+            }
+        }
+        return lines
+    }()
+
+    // MARK: - The default path: no Mac, no Settings
+
+    func testTheDefaultPathReachesHomeWithNoMacAndNoSettings() {
+        let app = launch([])
+
+        waitForTitle(app, "Meet Amika on your wrist")
+        tap(app, "onboardingNext")
+        waitForTitle(app, "Before we start")
+        tap(app, "onboardingAgree")
+
+        // Her mind: size and licence first, nothing requested before the tap (D-290).
+        waitForTitle(app, "Her mind")
+        XCTAssertTrue(app.staticTexts["onboardingMindAsk"].firstMatch.waitForExistence(timeout: 10), "size and licence")
+        XCTAssertTrue(hostRequests(app, are: 0, timeout: 3), "the fake host was sent a request before the Download tap")
+        shot(app, "mind")
+        tap(app, "onboardingMindDownload")
+        XCTAssertTrue(hostRequests(app, are: 1), "the Download tap sends one request to the fake host")
+
+        // A later step shows her mind's progress line.
+        waitForTitle(app, "Notifications")
+        XCTAssertTrue(element(app, "mindProgressLine").waitForExistence(timeout: 10)
+                      || element(app, "mindReadyNotice").exists, "her mind's progress line is on the next step")
+        print("EASY-SETUP progress on Notifications: '\(element(app, "mindProgressLine").label)'")
+        shot(app, "progress-line")
+        tap(app, "onboardingAllow")
+        waitForTitle(app, "Microphone")
+        tap(app, "onboardingAllow")
+        waitForTitle(app, "Health")
+        tap(app, "onboardingSkip")
+        waitForTitle(app, "Camera")
+        tap(app, "onboardingAllow")
+
+        // Your Apple Watch: one line, never blocks. Mail is not asked on the default path (it lives on the Mac).
+        waitForTitle(app, "Your Apple Watch")
+        let watchState = app.staticTexts["onboardingWatchState"].firstMatch
+        XCTAssertTrue(watchState.waitForExistence(timeout: 10))
+        print("EASY-SETUP watch step: '\(watchState.label)'")
+        XCTAssertTrue(Self.watchLines.contains(watchState.label), "a SetupStatus line: '\(watchState.label)'")
+        XCTAssertNotEqual(watchState.label, "Connected.", "the simulator has no Watch app to answer the hello")
+        tap(app, "onboardingNext")
+
+        waitForTitle(app, "Your Mac (optional)")
+        XCTAssertFalse(labelled(app, "Bridge").exists, "the default path says 'your Mac', never 'Bridge'")
+        tap(app, "onboardingJustPhone")
+
+        // Try her: the real path (her mind or Lite), labelled, not Demo Mode.
+        waitForTitle(app, "Try her out")
+        tap(app, "onboardingTry-talk")
+        XCTAssertEqual(taps, Self.tapsToFirstReply, "Continue-style taps to her first reply")
+        let reply = app.staticTexts["onboardingTryResult-talk"].firstMatch
+        XCTAssertTrue(reply.waitForExistence(timeout: 70), "Say hi gives a reply")
+        print("EASY-SETUP first reply: '\(reply.label)'")
+        XCTAssertTrue(reply.label.hasPrefix("Her mind:") || reply.label.hasPrefix("Lite:"), "labelled: '\(reply.label)'")
+        XCTAssertFalse(reply.label.hasPrefix("Demo"), "not Demo Mode once her mind is chosen")
+        shot(app, "try")
+        tap(app, "onboardingNext")
+
+        waitForTitle(app, "Pick your defaults")
+        tap(app, "onboardingFinish")
+        XCTAssertTrue(app.tabBars.buttons["Amika"].waitForExistence(timeout: 10), "Finish lands on Home")
+        XCTAssertEqual(taps, Self.tapsToHome, "Continue-style taps to Home")
+        XCTAssertFalse(labelled(app, "Demo Mode - Connect Bridge").exists, "not Demo Mode once her mind is chosen")
+
+        // "Her mind is ready" (the fake download ends about three seconds after the tap).
+        let ready = element(app, "mindReadyNoticeHome")
+        XCTAssertTrue(reveal(app, ready) || labelled(app, "Her mind is ready").exists, "Her mind is ready shows on Home")
+        shot(app, "home-ready")
+
+        // The Setup card's Watch row: the simulator's real state.
+        let watchRow = app.staticTexts["setupLine-watch"].firstMatch
+        XCTAssertTrue(reveal(app, watchRow), "the Setup card is on Home while the Watch is not done")
+        print("EASY-SETUP setup card watch row: '\(watchRow.label)'")
+        XCTAssertTrue(Self.watchLines.contains(watchRow.label), "a SetupStatus line: '\(watchRow.label)'")
+        XCTAssertNotEqual(watchRow.label, "Connected.")
+        let mindRow = app.staticTexts["setupLine-mind"].firstMatch
+        XCTAssertTrue(reveal(app, mindRow))
+        XCTAssertEqual(mindRow.label, "Ready, on this iPhone.")
+        shot(app, "home-setup-card")
+        XCTAssertTrue(hostRequests(app, are: 1, timeout: 1), "one request in all")
+        print("EASY-SETUP taps: \(Self.tapsToFirstReply) to the first reply, \(taps) to Home; Settings not opened")
+    }
+
+    /// Later: no request at all, and the progress line is absent (nothing chosen) until the Setup card's Download.
+    func testLaterRequestsNothingAndTheSetupCardOffersTheDownload() {
+        let app = launch([])
+        waitForTitle(app, "Meet Amika on your wrist")
+        tap(app, "onboardingNext")
+        tap(app, "onboardingAgree")
+        waitForTitle(app, "Her mind")
+        tap(app, "onboardingMindLater")
+        waitForTitle(app, "Notifications")
+        XCTAssertFalse(element(app, "mindProgressLine").exists)
+        tap(app, "onboardingDemo", counts: false)
+        XCTAssertTrue(app.tabBars.buttons["Amika"].waitForExistence(timeout: 10))
+        XCTAssertTrue(hostRequests(app, are: 0, timeout: 2), "Later sends nothing")
+        let action = app.buttons["setupAction-mind"].firstMatch
+        XCTAssertTrue(reveal(app, action), "the Setup card offers her mind")
+        action.tap()
+        XCTAssertTrue(app.buttons["setupSheetDone"].waitForExistence(timeout: 10), "her mind's card opens")
+        app.buttons["setupSheetDone"].tap()
+        XCTAssertTrue(hostRequests(app, are: 0, timeout: 2), "opening her mind's card requests nothing")
+    }
+
+    /// The free-space check: short of room, Download waits and says how much to free.
+    func testTooLittleSpaceSaysHowMuchToFree() throws {
+        let app = launch(["-AmikaUITestLowSpace"])
+        waitForTitle(app, "Meet Amika on your wrist")
+        tap(app, "onboardingNext")
+        tap(app, "onboardingAgree")
+        waitForTitle(app, "Her mind")
+        XCTAssertTrue(element(app, "onboardingMindSpace").waitForExistence(timeout: 10), "the space line")
+        XCTAssertTrue(labelled(app, "Her mind needs").exists)
+        XCTAssertFalse(app.buttons["onboardingMindDownload"].isEnabled, "Download waits for room")
+        shot(app, "low-space")
+        try audit(app, "low-space")
+    }
+
+    // MARK: - The audits: each new screen at default and largest size, light and dark
+
+    func testNewScreensPassTheAuditLight() throws { try auditNewScreens(scheme: "light", largest: false) }
+    func testNewScreensPassTheAuditDark() throws { try auditNewScreens(scheme: "dark", largest: false) }
+    func testNewScreensPassTheAuditLargestLight() throws { try auditNewScreens(scheme: "light", largest: true) }
+    func testNewScreensPassTheAuditLargestDark() throws { try auditNewScreens(scheme: "dark", largest: true) }
+
+    private func auditNewScreens(scheme: String, largest: Bool) throws {
+        var arguments = ["-AmikaScheme", scheme]
+        if largest { arguments += ["-UIPreferredContentSizeCategoryName", Self.largest] }
+        let app = launch(arguments)
+        let tag = "\(scheme)\(largest ? "-xxxl" : "")"
+        func check(_ screen: String) throws {
+            app.swipeDown(); app.swipeDown()  // each screen audited from its top
+            shot(app, "\(tag)-\(screen)")
+            try audit(app, "\(tag)-\(screen)")
+        }
+
+        waitForTitle(app, "Meet Amika on your wrist")
+        tap(app, "onboardingNext")
+        tap(app, "onboardingAgree")
+        waitForTitle(app, "Her mind")
+        try check("mind")
+        tap(app, "onboardingMindDownload")
+        waitForTitle(app, "Notifications")
+        _ = element(app, "mindProgressLine").waitForExistence(timeout: 5)
+        try check("progress-line")
+        tap(app, "onboardingAllow")
+        tap(app, "onboardingAllow")
+        tap(app, "onboardingSkip")
+        tap(app, "onboardingAllow")
+        waitForTitle(app, "Your Apple Watch")
+        try check("watch")
+        tap(app, "onboardingNext")
+        waitForTitle(app, "Your Mac (optional)")
+        try check("mac")
+        tap(app, "onboardingAddMac")
+        waitForTitle(app, "Connect your Mac")
+        XCTAssertTrue(app.staticTexts["macCommand"].firstMatch.waitForExistence(timeout: 10), "the Mac's one line")
+        try check("mac-add")
+        tap(app, "onboardingMacNotNow")
+        waitForTitle(app, "Try her out")
+        tap(app, "onboardingNext")
+        waitForTitle(app, "Pick your defaults")
+        tap(app, "onboardingFinish")
+        XCTAssertTrue(app.tabBars.buttons["Amika"].waitForExistence(timeout: 10))
+
+        let card = app.staticTexts["setupLine-watch"].firstMatch
+        XCTAssertTrue(reveal(app, card), "the Setup card on Home")
+        shot(app, "\(tag)-home-setup")
+        try audit(app, "\(tag)-home-setup")
+
+        SettingsNav.root(in: app)
+        let row = app.buttons["settingsSetup"].firstMatch
+        XCTAssertTrue(reveal(app, row), "Settings has Setup")
+        row.tap()
+        XCTAssertTrue(app.staticTexts["setupLine-mind"].firstMatch.waitForExistence(timeout: 10))
+        try check("settings-setup")
+        let addMac = app.buttons["setupAction-mac"].firstMatch
+        XCTAssertTrue(reveal(app, addMac), "Add my Mac on the Setup card")
+        addMac.tap()
+        XCTAssertTrue(app.buttons["setupSheetDone"].waitForExistence(timeout: 10))
+        try check("settings-add-mac")
+    }
+}

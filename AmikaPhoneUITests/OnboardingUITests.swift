@@ -95,13 +95,20 @@ final class OnboardingUITests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
-    /// Welcome and the disclaimer, then on to the first permission.
+    /// Welcome, the disclaimer and her mind (Later: nothing downloads), then on to the first permission.
     private func passWelcome(_ app: XCUIApplication) {
         waitForTitle(app, "Meet Amika on your wrist")
         tap(app, "onboardingNext")
         waitForTitle(app, "Before we start")
         tap(app, "onboardingAgree")
+        passMind(app)
         waitForTitle(app, "Notifications")
+    }
+
+    /// Her mind (docs/briefs/easy-setup.md): Later, or Continue when this build has no mind to offer.
+    private func passMind(_ app: XCUIApplication) {
+        waitForTitle(app, "Her mind")
+        tap(app, app.buttons["onboardingMindLater"].waitForExistence(timeout: 5) ? "onboardingMindLater" : "onboardingNext")
     }
 
     private func skipToDemoMode(_ app: XCUIApplication) {
@@ -125,6 +132,10 @@ final class OnboardingUITests: XCTestCase {
         try check("disclaimer")
         tap(app, "onboardingAgree")
 
+        waitForTitle(app, "Her mind")
+        try check("mind")
+        passMind(app)
+
         waitForTitle(app, "Notifications")
         XCTAssertTrue(labelled(app, "So Amika can tap you every hour").exists)
         XCTAssertFalse(app.buttons["onboardingSkip"].exists, "notifications has no Skip (spec 16.2)")
@@ -146,11 +157,16 @@ final class OnboardingUITests: XCTestCase {
         try check("camera")
         tap(app, "onboardingAllow")
 
-        waitForTitle(app, "Gmail / Outlook")
-        try check("mail")
-        tap(app, "onboardingAllow")
+        // docs/briefs/easy-setup.md: the Watch, then the Mac (optional); mail is asked only on the Mac's path.
+        waitForTitle(app, "Your Apple Watch")
+        try check("watch")
+        tap(app, "onboardingNext")
 
-        waitForTitle(app, "Connect the Bridge")
+        waitForTitle(app, "Your Mac (optional)")
+        try check("mac")
+        tap(app, "onboardingAddMac")
+
+        waitForTitle(app, "Connect your Mac")
         XCTAssertTrue(labelled(app, "find devices on your local network").exists, "local network, asked in context")
         XCTAssertFalse(app.buttons["onboardingNext"].exists, "Continue needs a passing test")
         // CI run 47230154742 (and 47019368397 before the settle grew): the audit reported "Contrast failed" on Test
@@ -173,6 +189,10 @@ final class OnboardingUITests: XCTestCase {
         tap(app, "onboardingTest")
         XCTAssertTrue(labelled(app, "Connected").waitForExistence(timeout: 10))
         tap(app, "onboardingNext")
+
+        waitForTitle(app, "Gmail / Outlook")
+        try check("mail")
+        tap(app, "onboardingAllow")
 
         waitForTitle(app, "Try her out")
         tap(app, "onboardingTry-talk")
@@ -234,8 +254,11 @@ final class OnboardingUITests: XCTestCase {
         tap(app, "onboardingAllow")  // microphone (the Watch asks)
         tap(app, "onboardingSkip")   // health
         tap(app, "onboardingSkip")   // camera
-        tap(app, "onboardingAllow")  // mail
-        waitForTitle(app, "Connect the Bridge")
+        waitForTitle(app, "Your Apple Watch")
+        tap(app, "onboardingNext")
+        waitForTitle(app, "Your Mac (optional)")
+        tap(app, "onboardingAddMac")
+        waitForTitle(app, "Connect your Mac")
         tap(app, "onboardingTest")
         XCTAssertTrue(labelled(app, "Bridge offline - Check Mac is on").waitForExistence(timeout: 10), "the exact error")
         XCTAssertTrue(labelled(app, "Mac asleep?").exists, "how to fix")

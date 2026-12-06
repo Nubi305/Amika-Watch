@@ -17,7 +17,7 @@ struct OnboardingScreensTests {
         let skipped = flow.handle(.useDemoMode)
         #expect(!skipped && flow.step == .disclaimer)
         flow.handle(.next)
-        #expect(flow.step == .permission(.notifications) && flow.canUseDemoMode)
+        #expect(flow.step == .mind && flow.canUseDemoMode)
     }
 
     @Test func theTermsSayWhatTheSpecAsks() {
@@ -54,6 +54,7 @@ struct OnboardingScreensTests {
         for event in [OnboardingEvent.skip, .answered(granted: false)] {
             var flow = OnboardingFlow(known: [.notifications: .granted, .microphone: .later])
             for _ in 0..<3 { flow.handle(.next) }
+            flow.handle(.chooseMind(.later))
             #expect(flow.step == .permission(.health))
             flow.handle(event)
             #expect(!flow.settings.healthContext && flow.step == .permission(.camera))
@@ -64,16 +65,21 @@ struct OnboardingScreensTests {
         var flow = OnboardingFlow()
         #expect(flow.position == nil, "the checks run behind Welcome")
         flow.skipChecksScreen()
-        #expect(flow.position?.index == 1 && flow.position?.count == 10)
+        // Welcome, disclaimer, her mind, 4 permissions (mail is the Mac's), Watch, Mac, Try, defaults.
+        #expect(flow.position?.index == 1 && flow.position?.count == 11)
         #expect(OnboardingText.progress((2, 10)) == "Step 2 of 10")
-        for event in [OnboardingEvent.next, .next, .answered(granted: true), .next, .skip, .skip, .skip] { flow.handle(event) }
-        #expect(flow.step == .bridgeSetup && flow.position?.index == 8)
+        for event in [OnboardingEvent.next, .next, .chooseMind(.later), .answered(granted: true), .next, .skip, .skip, .next] {
+            flow.handle(event)
+        }
+        #expect(flow.step == .mac && flow.position?.index == 9 && flow.position?.count == 11)
+        flow.handle(.addMac)  // the Bridge and mail join the count
+        #expect(flow.step == .bridgeSetup && flow.position?.index == 10 && flow.position?.count == 13)
         flow.handle(.useDemoMode)
         #expect(flow.position == nil && flow.mode == .demo)
 
         var known = OnboardingFlow(known: [.notifications: .granted, .camera: .denied])
         known.skipChecksScreen()
-        #expect(known.position?.count == 8)
+        #expect(known.position?.count == 9)
         let moved = OnboardingFlow.reonboarding(settings: AmikaSettings(), known: [:])
         #expect(moved.position?.index == 1 && moved.position?.count == 1)
     }
@@ -204,6 +210,9 @@ struct OnboardingReviewTests {
         flow.handle(.next)
         flow.handle(.next)
         flow.handle(.next)
+        flow.handle(.chooseMind(.later))
+        flow.handle(.next)
+        flow.handle(.addMac)
         return flow
     }
 
@@ -215,6 +224,7 @@ struct OnboardingReviewTests {
         flow.handle(.next)
         flow.handle(.next)
         flow.handle(.next)
+        flow.handle(.chooseMind(.later))
         #expect(flow.step == .permission(.health))
         flow.handle(.skip)
         #expect(flow.settings.healthContext == false)

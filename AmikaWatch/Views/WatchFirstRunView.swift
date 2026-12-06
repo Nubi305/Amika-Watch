@@ -199,6 +199,8 @@ extension WatchViewModel {
     /// No Bridge and nothing real to show yet (AmikaCore DemoMode.watchShouldUse). `-AmikaDemoMode` forces it for UI tests.
     var isDemoMode: Bool {
         if ProcessInfo.processInfo.arguments.contains("-AmikaDemoMode") { return true }
+        // Easy setup: her mind is downloading or ready on the iPhone, so she answers (Lite, labelled, until it is).
+        if WatchSetupLine.shared.herMindComing { return false }
         return DemoMode.watchShouldUse(iPhoneReachable: iPhoneReachable, bridgeConnected: bridgeConnected,
                                        hasRealDigest: digest != nil)
     }

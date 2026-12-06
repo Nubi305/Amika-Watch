@@ -1,0 +1,421 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+// docs/briefs/easy-setup.md, "The judge", Linux part: the default path needs no Mac and takes a stated number of taps;
+// flows saved by the version before decode and land on the right step; SetupStatus over every combination of its
+// inputs; the hello (sent, answered, timed out, no Watch app); the new wire kinds against recorded fixtures.
+
+private func setupFixture(_ path: String) throws -> Data {
+    let url = try #require(Bundle.module.url(forResource: "Fixtures/\(path)", withExtension: nil))
+    return try Data(contentsOf: url)
+}
+
+@Suite("Easy setup: the first run needs no Mac")
+struct EasySetupFlowTests {
+    /// The default path from a fresh install, each tap as the user makes it. Her mind: Download. The Mac: "Just my
+    /// iPhone and Watch". Try her: "Say hi" (the first real reply), then Continue.
+    static let defaultPath: [OnboardingEvent] = [
+        .next,  // Welcome: Continue
+        .next,  // Before we start: I understand
+        .chooseMind(.download),  // Her mind: Download
+        .answered(granted: true),  // Notifications: Allow
+        .next,  // Microphone (the Watch asks): Continue
+        .skip,  // Health: Skip
+        .answered(granted: true),  // Camera: Allow
+        .next,  // Your Apple Watch: Continue
+        .next,  // Your Mac (optional): Just my iPhone and Watch
+        .tried(.talk),  // Try her out: Say hi
+        .next,  // Try her out: Continue
+        .next,  // Pick your defaults: Finish
+    ]
+
+    /// Taps from first launch to her first real reply (Say hi) on the default path, and to Home.
+    static let tapsToFirstReply = 10
+    static let tapsToHome = 12
+
+    @Test func theDefaultPathNeedsNoMacAndCountsItsTaps() {
+        var flow = OnboardingFlow()
+        flow.skipChecksScreen()  // the app does this before the first screen: not a tap
+        var steps: [OnboardingStep] = [flow.step]
+        for event in Self.defaultPath {
+            let at = flow.step
+            let handled = flow.handle(event)
+            #expect(handled, "\(event) at \(at)")
+            steps.append(flow.step)
+        }
+        #expect(steps == [.welcome, .disclaimer, .mind, .permission(.notifications), .permission(.microphone),
+                          .permission(.health), .permission(.camera), .watch, .mac, .demo, .demo, .defaults, .done])
+        #expect(!steps.contains(.bridgeSetup) && !steps.contains(.permission(.mail)), "no Mac, no Bridge, no mail screen")
+        #expect(flow.mode == .live && flow.macChoice == .phoneOnly && flow.mindChoice == .download)
+        #expect(flow.connection == nil)
+        #expect(Self.defaultPath.count == Self.tapsToHome)
+        #expect(Self.defaultPath.firstIndex(of: .tried(.talk)).map { $0 + 1 } == Self.tapsToFirstReply)
+        // Every screen on the way says where it is; the count matches the screens shown.
+        var counted = OnboardingFlow()
+        counted.skipChecksScreen()
+        #expect(counted.position?.count == 11 && counted.position?.index == 1)
+    }
+
+    @Test func laterAndNoMacIsDemoModeAndNothingDeadEnds() {
+        var flow = OnboardingFlow()
+        flow.skipChecksScreen()
+        for event in [OnboardingEvent.next, .next, .chooseMind(.later), .answered(granted: false), .next, .skip,
+                      .answered(granted: false), .next, .next, .next, .next] {
+            let at = flow.step
+            let handled = flow.handle(event)
+            #expect(handled, "\(event) at \(at)")
+        }
+        #expect(flow.step == .done && flow.mode == .demo, "no mind, no Mac: Demo Mode, labelled")
+
+        // No mind in this build: she is Lite, the flow still ends (Demo Mode without a Mac, as before).
+        var none = OnboardingFlow()
+        none.skipChecksScreen()
+        for event in [OnboardingEvent.next, .next, .chooseMind(.none)] { none.handle(event) }
+        #expect(none.step == .permission(.notifications) && !none.isLive)
+    }
+
+    @Test func herMindIsAskedAndNothingGoesOnWithoutAChoice() {
+        var flow = OnboardingFlow()
+        flow.skipChecksScreen()
+        flow.handle(.next)
+        flow.handle(.next)
+        #expect(flow.step == .mind && !flow.canGoNext && flow.canUseDemoMode)
+        let continued = flow.handle(.next)
+        #expect(!continued && flow.step == .mind, "Download or Later: nothing is requested before the tap")
+        flow.handle(.chooseMind(.download))
+        #expect(flow.isLive && !flow.canUseDemoMode, "her mind chosen: she is live, nothing to skip")
+    }
+
+    @Test func theWatchStepNeverBlocksAndTheMacIsOptional() {
+        var flow = OnboardingFlow(known: Dictionary(uniqueKeysWithValues: OnboardingPermission.allCases.map { ($0, .granted) }))
+        flow.skipChecksScreen()
+        for event in [OnboardingEvent.next, .next, .chooseMind(.later)] { flow.handle(event) }
+        #expect(flow.step == .watch && flow.canGoNext)
+        flow.handle(.next)
+        #expect(flow.step == .mac && flow.canGoNext)
+        // "Add my Mac", then "Not now" on its screen: back on the default path, no dead end.
+        flow.handle(.addMac)
+        #expect(flow.step == .bridgeSetup && !flow.canGoNext && flow.canSkip == false)
+        let notNow = flow.handle(.skip)
+        #expect(notNow)
+        #expect(flow.step == .demo && flow.macChoice == .phoneOnly && flow.connection == nil)
+        // The Bridge moved: only Bridge setup, and Not now does not apply there (its own way out is Demo Mode).
+        var moved = OnboardingFlow.reonboarding(settings: AmikaSettings(), known: [:])
+        let skipped = moved.handle(.skip)
+        #expect(!skipped && moved.step == .bridgeSetup)
+    }
+
+    @Test func addingTheMacThenAsksForMailAndEndsLive() {
+        var flow = OnboardingFlow()
+        flow.skipChecksScreen()
+        for event in [OnboardingEvent.next, .next, .chooseMind(.later), .answered(granted: true), .next, .skip,
+                      .skip, .next, .addMac, .tested(ConnectionTest(bridge: .ok, openAmika: .ok)), .next] {
+            flow.handle(event)
+        }
+        #expect(flow.step == .permission(.mail), "mail lives on the Mac: asked once the Mac answered")
+        flow.handle(.skip)
+        #expect(flow.step == .demo)
+        flow.handle(.next)
+        flow.handle(.next)
+        #expect(flow.mode == .live)
+    }
+
+    @Test func aFlowSavedBeforeEasySetupDecodesAndLandsOnTheRightStep() throws {
+        // Recorded with the version before (the branch base 078dd8f), at its Bridge step with a failed test.
+        var bridge = try JSONDecoder().decode(OnboardingFlow.self, from: try setupFixture("onboarding/saved_before_easy_setup_bridge.json"))
+        #expect(bridge.step == .bridgeSetup && bridge.macChoice == nil && bridge.mindChoice == nil)
+        bridge.resumed()
+        #expect(bridge.step == .mac && bridge.connection == nil, "the Mac is optional now: the Mac step, not a gate")
+        let justPhone = bridge.handle(.next)
+        #expect(justPhone && bridge.step == .demo, "Just my iPhone and Watch goes on")
+
+        // At the mail screen (mail used to come before the Bridge): it is answered, then the Watch and the Mac.
+        var mail = try JSONDecoder().decode(OnboardingFlow.self, from: try setupFixture("onboarding/saved_before_easy_setup_mail.json"))
+        mail.resumed()
+        #expect(mail.step == .permission(.mail) && mail.position != nil)
+        mail.handle(.skip)
+        #expect(mail.step == .watch)
+
+        // Past the Bridge (Try her out, the Bridge answered): kept as it was, and it ends live.
+        var demo = try JSONDecoder().decode(OnboardingFlow.self, from: try setupFixture("onboarding/saved_before_easy_setup_demo.json"))
+        demo.resumed()
+        #expect(demo.step == .demo && demo.connection?.bridgeOK == true)
+        demo.handle(.next)
+        demo.handle(.next)
+        #expect(demo.mode == .live)
+
+        // A flow saved by this version round-trips with its new fields.
+        var fresh = OnboardingFlow()
+        for event in [OnboardingEvent.next, .next, .next, .chooseMind(.download)] { fresh.handle(event) }
+        let back = try JSONDecoder().decode(OnboardingFlow.self, from: try JSONEncoder().encode(fresh))
+        #expect(back == fresh && back.mindChoice == .download)
+    }
+
+    @Test func demoModeIsNotUsedOnceHerMindIsChosen() {
+        #expect(DemoMode.shouldUse(bridgeConfigured: false, bridgeReachable: nil, hasRealDigest: false))
+        #expect(!DemoMode.shouldUse(bridgeConfigured: false, bridgeReachable: nil, hasRealDigest: false, mindChosen: true))
+        #expect(!DemoMode.shouldUse(bridgeConfigured: true, bridgeReachable: false, hasRealDigest: false, mindChosen: true))
+        // The digest keeps its Demo label with no Mac: shownDigest is asked with demo on when no Bridge is set up.
+        let digest = DemoMode.shownDigest(real: nil, demoMode: true, bridgeConfigured: false, now: Date(), timeZone: .current)
+        #expect(digest.map(DemoMode.isDemo) == true)
+    }
+
+    @Test func theNewScreensSayYourMacNotBridgeOnTheDefaultPath() {
+        let defaultPath = [OnboardingText.mindTitle, OnboardingText.mindLater, OnboardingText.mindLaterNote,
+                           OnboardingText.mindNone, OnboardingText.mindChosen, OnboardingText.watchTitle,
+                           OnboardingText.watchNote, OnboardingText.macTitle, OnboardingText.macWhy,
+                           OnboardingText.justPhone, OnboardingText.addMac, OnboardingText.tryLiteNote,
+                           OnboardingText.mindReadyNotice, OnboardingText.mindReadyBody, OnboardingText.welcomeBody,
+                           DemoMode.digestNote, DemoMode.lookLine]  // Try her's Look and Digest with no Mac
+            + OnboardingText.terms + SetupAction.allCases.map(\.title) + SetupRowID.allCases.map(\.title)
+        for text in defaultPath {
+            #expect(!text.contains("Bridge"), "\(text)")
+        }
+        #expect(OnboardingText.title(.mind) == "Her mind" && OnboardingText.title(.mac) == "Your Mac (optional)")
+        #expect(OnboardingText.title(.watch) == "Your Apple Watch")
+        #expect(MacSetupCommand.line.contains("install-amika.sh") && MacSetupCommand.line.contains("--mac-brain"))
+    }
+}
+
+@Suite("Easy setup: free space, the hello, SetupStatus, the Watch's line, the wire")
+struct SetupStatusTests {
+    let now = Date(timeIntervalSince1970: 1_764_979_200)
+    static let mindBytes: Int64 = 2_489_757_856
+
+    @Test func freeSpaceIsTheFilePlusAMargin() {
+        let file = Self.mindBytes
+        #expect(MindSpace.shortBy(fileBytes: file, freeBytes: nil) == nil, "unknown: not blocked")
+        #expect(MindSpace.shortBy(fileBytes: file, freeBytes: file + MindSpace.margin) == nil)
+        #expect(MindSpace.shortBy(fileBytes: file, freeBytes: file + MindSpace.margin - 1) == 1)
+        #expect(MindSpace.shortBy(fileBytes: file, freeBytes: 2_000_000_000) == 1_489_757_856)
+        let line = MindSpace.shortLine(fileBytes: file, shortBy: 1_489_757_856)
+        #expect(line == "Her mind needs 3.5 GB free (2.5 GB and 1.0 GB to spare). Free 1.5 GB on this iPhone, then tap Check again.")
+        #expect(SetupBytes.text(350_000_000) == "350 MB" && SetupBytes.percent(done: 1_075_000_000, of: Self.mindBytes) == 43)
+        #expect(SetupBytes.percent(done: 5, of: 0) == 0 && SetupBytes.percent(done: 20, of: 10) == 100)
+    }
+
+    static let connected = WatchLink(supported: true, activated: true, paired: true, appInstalled: true, reachable: true)
+
+    @Test func theHelloSentAnsweredTimedOutAndNoWatchApp() {
+        var hello = SetupHello()
+        // Sent, answered: connected.
+        let sent = hello.send(link: Self.connected, id: "h1", now: now)
+        #expect(sent == .hello(id: "h1", timestamp: now.timeIntervalSince1970))
+        let second = hello.send(link: Self.connected, id: "h2", now: now.addingTimeInterval(1))
+        #expect(second == nil, "one at a time")
+        let stray = hello.received(ackFor: "other", now: now)
+        #expect(!stray, "only the hello that waits counts")
+        let answered = hello.received(ackFor: "h1", now: now.addingTimeInterval(0.4))
+        #expect(answered && hello.connected)
+        var again = hello
+        let unasked = hello.send(link: Self.connected, id: "h3", now: now)
+        #expect(unasked == nil, "answered: no new hello unless asked")
+        let asked = again.send(link: Self.connected, id: "h3", now: now, again: true)
+        #expect(asked != nil, "Check again")
+
+        // Timed out.
+        var silent = SetupHello()
+        _ = silent.send(link: Self.connected, id: "t1", now: now)
+        silent.tick(now: now.addingTimeInterval(SetupHello.timeout - 0.1))
+        #expect(silent.state == .waiting(id: "t1", since: now))
+        silent.tick(now: now.addingTimeInterval(SetupHello.timeout))
+        #expect(silent.state == .timedOut && !silent.connected)
+        let late = silent.received(ackFor: "t1", now: now.addingTimeInterval(9))
+        #expect(!late, "a late answer to a timed-out hello")
+        // The send failed at once.
+        var failed = SetupHello()
+        _ = failed.send(link: Self.connected, id: "f1", now: now)
+        failed.failed(id: "f1")
+        #expect(failed.state == .timedOut)
+
+        // The Watch app is not installed: nothing is sent.
+        var missing = SetupHello()
+        var noApp = Self.connected
+        noApp.appInstalled = false
+        let none = missing.send(link: noApp, id: "m1", now: now)
+        #expect(none == nil && missing.state == .appMissing)
+        // Amika removed after an answer: the answer is forgotten.
+        var gone = hello
+        gone.linkChanged(noApp)
+        #expect(gone.state == .appMissing && !gone.connected)
+        var unpaired = Self.connected
+        unpaired.paired = false
+        gone.linkChanged(unpaired)
+        #expect(gone.state == .idle)
+    }
+
+    // MARK: every combination
+
+    static let minds: [SetupMind] = [.unavailable, .notAsked(bytes: mindBytes), .downloading(done: 1_000, total: mindBytes),
+                                     .paused(done: 1_000, total: mindBytes), .waitingForWiFi(done: 0, total: mindBytes),
+                                     .offline(done: 0, total: mindBytes), .failed, .ready]
+    static var links: [WatchLink] {
+        var all: [WatchLink] = []
+        for bits in 0..<32 {
+            all.append(WatchLink(supported: bits & 1 != 0, activated: bits & 2 != 0, paired: bits & 4 != 0,
+                                 appInstalled: bits & 8 != 0, reachable: bits & 16 != 0))
+        }
+        return all
+    }
+
+    static let hellos: [SetupHello.State] = [.idle, .waiting(id: "x", since: Date(timeIntervalSince1970: 0)),
+                                              .answered(at: Date(timeIntervalSince1970: 0)), .timedOut, .appMissing]
+    static let macs: [SetupMac] = [.notPaired, .paired(reachable: true), .paired(reachable: false), .paired(reachable: nil)]
+    static func expiries(_ now: Date) -> [SideloadExpiry.Status] {
+        [.unknown, .ok(expiresAt: now.addingTimeInterval(5 * 86_400)), .expiringSoon(warning: "Amika expires in 3 h - Re-sideload from Xcode"),
+         .expired]
+    }
+
+    @Test func everyCombinationHasOneNextThingOrNoneAndNoDeadEnd() {
+        var combinations = 0
+        for mind in Self.minds {
+            for short in [nil, Int64(1_500_000_000)] as [Int64?] {
+                for link in Self.links {
+                    for hello in Self.hellos {
+                        for mac in Self.macs {
+                            for expiry in Self.expiries(now) {
+                                let inputs = SetupInputs(mind: mind, spaceShortBy: short, watch: link, hello: hello, mac: mac,
+                                                         expiry: expiry)
+                                check(SetupStatus(inputs, now: now), inputs)
+                                combinations += 1
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        #expect(combinations == 8 * 2 * 32 * 5 * 4 * 4)
+    }
+
+    private func check(_ status: SetupStatus, _ inputs: SetupInputs) {
+        let label = "\(inputs)"
+        #expect(status.deadEnds.isEmpty, "dead end: \(label)")
+        #expect(status.rows.map(\.id).prefix(3) == [.mind, .watch, .mac], "\(label)")
+        #expect(status.rows.allSatisfy { !$0.line.isEmpty && !$0.line.contains("Bridge") }, "\(label)")
+        // Exactly one next thing (the primary action, from a row that offers it), or none when nothing is left to do.
+        let open = status.rows.filter { $0.state != .done && $0.state != .notApplicable && $0.state != .optional }
+        let actionable = open.filter { $0.action != nil }
+        if actionable.isEmpty {
+            #expect(status.primary == nil, "\(label)")
+            // What is left moves on its own (downloading, a hello waiting, offline): never a needs-action row.
+            #expect(open.allSatisfy { $0.state == .inProgress || $0.state == .waiting }, "\(label)")
+        } else {
+            #expect(status.primary != nil && actionable.contains { $0.action == status.primary }, "\(label)")
+        }
+        if status.rows.allSatisfy({ $0.state == .done || $0.state == .notApplicable || $0.state == .optional }) {
+            #expect(status.primary == nil, "done: no action \(label)")
+        }
+        // Her mind and the Watch decide the card.
+        let mindDone = inputs.mind == .ready || inputs.mind == .unavailable
+        let watchDone = !inputs.watch.supported
+            || (inputs.watch.activated && inputs.watch.paired && inputs.watch.appInstalled && SetupHello(state: inputs.hello).connected)
+        #expect(status.requiredDone == (mindDone && watchDone), "\(label)")
+        // The Mac never blocks: optional or done, and "Add my Mac" whenever it is not added.
+        let mac = status.row(.mac)
+        #expect(mac?.state == .optional || mac?.state == .done, "\(label)")
+        if inputs.mac == .notPaired { #expect(mac?.action == .addMac) }
+        // The expiry row only for a sideloaded build.
+        #expect((status.row(.expiry) == nil) == (inputs.expiry == .unknown), "\(label)")
+    }
+
+    @Test func theWatchRowHasOneLineAndOneActionForEachState() {
+        func row(_ link: WatchLink, _ hello: SetupHello.State = .idle) -> SetupRow? {
+            SetupStatus(SetupInputs(mind: .ready, watch: link, hello: hello), now: now).row(.watch)
+        }
+        var noWatch = Self.connected
+        noWatch.paired = false
+        #expect(row(noWatch)?.line == "No Apple Watch is paired with this iPhone." && row(noWatch)?.action == .pairWatch)
+        var noApp = Self.connected
+        noApp.appInstalled = false
+        #expect(row(noApp)?.action == .installOnWatch && row(noApp)?.line.contains("Available Apps") == true)
+        // Reachable is not proof: without the hello's answer it is "not answering now".
+        #expect(row(Self.connected)?.action == .helloAgain && row(Self.connected)?.state == .needsAction)
+        #expect(row(Self.connected, .answered(at: now))?.line == "Connected." && row(Self.connected, .answered(at: now))?.action == nil)
+        #expect(row(Self.connected, .waiting(id: "a", since: now))?.state == .inProgress)
+        #expect(row(Self.connected, .timedOut)?.line == "Amika is on your Watch but not answering now. Open Amika on your Watch.")
+    }
+
+    @Test func herMindsRowFollowsTheDownload() {
+        func mind(_ mind: SetupMind, short: Int64? = nil) -> SetupRow? {
+            SetupStatus(SetupInputs(mind: mind, spaceShortBy: short, watch: Self.connected, hello: .answered(at: now)),
+                        now: now).row(.mind)
+        }
+        #expect(mind(.notAsked(bytes: Self.mindBytes))?.action == .downloadMind)
+        #expect(mind(.notAsked(bytes: Self.mindBytes))?.line.contains("2.5 GB") == true)
+        #expect(mind(.notAsked(bytes: Self.mindBytes), short: 10)?.action == .checkSpace)
+        #expect(mind(.downloading(done: 1_075_000_000, total: Self.mindBytes))?.line == "Downloading: 43% of 2.5 GB")
+        #expect(mind(.waitingForWiFi(done: 0, total: Self.mindBytes))?.action == .allowCellular)
+        #expect(mind(.failed)?.action == .retryMind && mind(.paused(done: 1, total: 2))?.action == .resumeMind)
+        #expect(mind(.ready)?.state == .done)
+        // From the app's state: AmikaCore's gate plus running / ready / failed.
+        #expect(SetupMind.of(gate: .ask(bytes: 10, licence: "x"), ready: false, running: false, done: nil, total: 10,
+                             failed: false) == .notAsked(bytes: 10))
+        #expect(SetupMind.of(gate: .go(allowCellular: false), ready: false, running: true, done: 4, total: 10,
+                             failed: false) == .downloading(done: 4, total: 10))
+        #expect(SetupMind.of(gate: .go(allowCellular: false), ready: false, running: false, done: 4, total: 10,
+                             failed: false) == .paused(done: 4, total: 10))
+        #expect(SetupMind.of(gate: .waitForWiFi, ready: false, running: false, done: nil, total: 10, failed: false)
+                == .waitingForWiFi(done: 0, total: 10))
+        #expect(SetupMind.of(gate: .notChosen, ready: false, running: false, done: nil, total: 0, failed: false) == .unavailable)
+        #expect(SetupMind.of(gate: .go(allowCellular: true), ready: true, running: false, done: nil, total: 10,
+                             failed: false) == .ready)
+        #expect(SetupMind.of(gate: .go(allowCellular: true), ready: false, running: false, done: nil, total: 10,
+                             failed: true) == .failed)
+        #expect(!SetupMind.notAsked(bytes: 1).chosen && SetupMind.downloading(done: 0, total: 1).chosen && SetupMind.ready.chosen)
+    }
+
+    @Test func theWatchSaysTheNextThing() {
+        let ready = now.timeIntervalSince1970
+        #expect(SetupStage.of(firstRunDone: false, mind: .ready, macPaired: false, readySince: ready) == .finishOnPhone)
+        #expect(SetupStage.of(firstRunDone: true, mind: .downloading(done: 1_075_000_000, total: Self.mindBytes),
+                              macPaired: false, readySince: ready) == .mindDownloading(percent: 43))
+        #expect(SetupStage.of(firstRunDone: true, mind: .notAsked(bytes: 1), macPaired: false, readySince: ready) == .finishOnPhone)
+        #expect(SetupStage.of(firstRunDone: true, mind: .notAsked(bytes: 1), macPaired: true, readySince: ready) == .ready(since: ready))
+        #expect(SetupStage.of(firstRunDone: true, mind: .ready, macPaired: false, readySince: ready) == .ready(since: ready))
+
+        #expect(SetupWatchLine.text(.finishOnPhone, now: now) == "Finish setup on your iPhone")
+        #expect(SetupWatchLine.text(.mindDownloading(percent: 43), now: now) == "Her mind is downloading on your iPhone: 43%")
+        #expect(SetupWatchLine.text(.ready(since: ready), now: now) == "Ready")
+        #expect(SetupWatchLine.text(.ready(since: ready), now: now.addingTimeInterval(SetupWatchLine.readyShownFor)) == nil)
+        #expect(SetupWatchLine.text(nil, now: now) == nil, "an older iPhone app sends no stage: nothing shown")
+    }
+
+    @Test func theWireKindsMatchTheirFixturesBothWays() throws {
+        let cases: [(String, SetupWire)] = [
+            ("setup_hello.json", .hello(id: "hello-0001", timestamp: 1_764_979_200.5)),
+            ("setup_hello_ack.json", .helloAck(id: "hello-0001", timestamp: 1_764_979_201.25)),
+            ("setup_status_finish.json", .status(.finishOnPhone, timestamp: 1_764_979_200)),
+            ("setup_status_mind.json", .status(.mindDownloading(percent: 43), timestamp: 1_764_979_200)),
+            ("setup_status_ready.json", .status(.ready(since: 1_764_979_100), timestamp: 1_764_979_200)),
+        ]
+        for (file, expected) in cases {
+            let object = try #require(try JSONSerialization.jsonObject(with: try setupFixture("watch/\(file)")) as? [String: Any])
+            #expect(SetupWire(dictionary: object) == expected, "\(file)")
+            // Written back, it is the recorded dictionary.
+            #expect(NSDictionary(dictionary: expected.dictionary()) == NSDictionary(dictionary: object), "\(file)")
+            #expect(PropertyListSerialization.propertyList(expected.dictionary(), isValidFor: .binary), "\(file): plist types only")
+            // Not something WCMessage or the other wires take.
+            #expect(WCMessage(dictionary: object).map { if case .unknown = $0 { true } else { false } } ?? true, "\(file)")
+        }
+        #expect(SetupWire(dictionary: ["type": "setup_hello"]) == nil, "a hello without an id")
+        #expect(SetupWire(dictionary: ["type": "setup_status", "stage": "later"]) == nil)
+        #expect(SetupWire(dictionary: ["type": "settings"]) == nil)
+        #expect(SetupWire(dictionary: ["type": "setup_status", "stage": "mind", "percent": 140])
+                == .status(.mindDownloading(percent: 100), timestamp: 0))
+    }
+
+    @Test func theApplicationContextKeepsSettingsAndSetupTogether() {
+        let settings: [String: Any] = ["type": "settings", "id": "s1", "voice": true]
+        let status = SetupWire.status(.mindDownloading(percent: 10), timestamp: 1)
+        // Setup first, then settings: setup is kept.
+        let first = SetupWire.context(previous: [:], settings: nil, setup: status)
+        let both = SetupWire.context(previous: first, settings: settings, setup: nil)
+        #expect(both["type"] as? String == "settings" && both["voice"] as? Bool == true)
+        #expect(SetupWire.status(inContext: both) == status)
+        // Then a new setup stage: settings are kept.
+        let ready = SetupWire.status(.ready(since: 5), timestamp: 6)
+        let next = SetupWire.context(previous: both, settings: nil, setup: ready)
+        #expect(next["id"] as? String == "s1" && SetupWire.status(inContext: next) == ready)
+    }
+}

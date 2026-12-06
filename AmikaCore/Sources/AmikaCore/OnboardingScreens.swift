@@ -52,8 +52,8 @@ public enum OnboardingText {
         }
     }
 
-    public static let bridgeTitle = "Connect the Bridge"
-    public static let bridgeWhy = "The Bridge is the small program on your Mac that connects Amika to this iPhone."
+    public static let bridgeTitle = "Connect your Mac"
+    public static let bridgeWhy = "Amika's small program on your Mac (the Bridge) connects your Mac to this iPhone."
     /// Local network, asked in context (spec 16.2 step 3, 17.5): iOS shows its prompt when the search starts.
     public static let localNetworkWhy =
         "iOS will ask to find devices on your local network. That is how this iPhone finds the Bridge on your Mac."
@@ -61,6 +61,35 @@ public enum OnboardingText {
     public static let testConnection = "Test Connection"
     public static let testing = "Testing..."
     public static let demoTitle = "Try her out"
+
+    // Her mind's step (D-290: size and licence first, nothing requested before the tap).
+    public static let mindTitle = "Her mind"
+    public static let mindLater = "Later"
+    public static let mindLaterNote = "You can download it any time from the Setup card on Home."
+    public static func mindDownload(bytes: Int) -> String { "Download (\(MindDownloadText.megabytes(bytes)))" }
+    public static let mindNone = "Her mind for this iPhone is not chosen yet. Until it is, she answers as \"lite\": quick and private, on this iPhone."
+    public static let mindChosen = "Her mind is on its way. You can keep going: it downloads in the background."
+
+    // The Watch's step: one line and one action for each state (SetupStatus).
+    public static let watchTitle = "Your Apple Watch"
+    public static let watchNote = "You can go on without your Watch and connect it later from the Setup card."
+
+    // The Mac's step: optional. "Bridge" is never read on the default path.
+    public static let macTitle = "Your Mac (optional)"
+    public static let macWhy = "Amika works with just your iPhone and Watch. A Mac can add a bigger brain and your mail, now or later."
+    public static let justPhone = "Just my iPhone and Watch"
+    public static let addMac = "Add my Mac"
+    public static let macCommandWhy = "On your Mac, open Terminal and paste this line. Copy puts it on your Mac's clipboard too, when both use the same Apple Account (Universal Clipboard)."
+    public static let copy = "Copy"
+    public static let copied = "Copied"
+    public static let macNotNow = "Not now"
+
+    // Try her: the path that is real at this moment, labelled.
+    public static let sayHi = "Say hi"
+    public static func tryLabel(herMind: Bool) -> String { herMind ? "Her mind" : "Lite" }
+    public static let tryLiteNote = "Until her mind is ready she answers as \"lite\": shorter, on this iPhone."
+    public static let mindReadyNotice = "Her mind is ready"
+    public static let mindReadyBody = "Amika now thinks with her own mind, on this iPhone."
     public static let defaultsTitle = "Pick your defaults"
     public static let defaultsNote = "You can change all of these later in Settings."
 
@@ -78,6 +107,9 @@ public enum OnboardingText {
         case .checks, .welcome: OnboardingFlow.welcomeTitle
         case .disclaimer: disclaimerTitle
         case .permission(let permission): permission.title
+        case .mind: mindTitle
+        case .watch: watchTitle
+        case .mac: macTitle
         case .bridgeSetup: bridgeTitle
         case .demo: demoTitle
         case .defaults: defaultsTitle
@@ -99,9 +131,15 @@ extension OnboardingFlow {
     /// The screens between Welcome and Finish in the order this flow shows them (answered permissions are left out),
     /// and where `step` is among them. nil for `.checks` (it runs behind Welcome) and `.done`.
     public var position: (index: Int, count: Int)? {
-        let permissions = OnboardingPermission.allCases.filter(shown.contains).map(OnboardingStep.permission)
+        // Mail is connected on the Mac: its screen is in the count after "Add my Mac" (or when a flow saved before the
+        // Mac was optional stands on it).
+        let withMac = macChoice == .addMac
+        let mailHere = shown.contains(.mail) && (withMac || step == .permission(.mail))
+        let permissions = OnboardingPermission.allCases.filter { shown.contains($0) && $0 != .mail }
+            .map(OnboardingStep.permission) + (mailHere && !withMac ? [.permission(.mail)] : [])
+        let mac: [OnboardingStep] = withMac ? [.bridgeSetup] + (mailHere ? [.permission(.mail)] : []) : []
         let screens: [OnboardingStep] = reason == .firstRun
-            ? [.welcome, .disclaimer] + permissions + [.bridgeSetup, .demo, .defaults] : [.bridgeSetup]
+            ? [.welcome, .disclaimer, .mind] + permissions + [.watch, .mac] + mac + [.demo, .defaults] : [.bridgeSetup]
         guard let index = screens.firstIndex(of: step) else { return nil }
         return (index + 1, screens.count)
     }
@@ -233,12 +271,12 @@ public struct WatchFirstRun: Sendable, Equatable, Codable {
 extension DemoMode {
     /// The label on everything made up (spec 16.2: "clearly labelled").
     public static let label = "Demo"
-    public static let digestNote = "Made-up messages, so you can see how it works. Connect the Bridge in Settings to see yours."
+    public static let digestNote = "Made-up messages, so you can see how it works. Your mail comes through your Mac: add it in Settings, Setup to see yours."
     public static let replyNotSent = "Demo Mode - nothing was sent"
     /// The demo "Say hi" in Chat and in first-run.
     public static let sayHi = "Hi Amika"
     public static let trySayHi = "Try it: say hi"
-    public static let lookLine = "This is Demo Mode, so I can't see yet. Connect the Bridge and ask me to look."
+    public static let lookLine = "Made up: I can't see yet. Add your Mac in Settings, Setup and ask me to look."
     /// The Watch's canned spoken line (system voice).
     public static let watchLine = "Hi, I'm Amika. This is Demo Mode. Connect the Bridge in the iPhone app and we can really talk."
     public static let watchTitle = "Demo Mode"

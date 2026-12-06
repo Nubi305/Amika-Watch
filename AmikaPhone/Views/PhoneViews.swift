@@ -101,6 +101,8 @@ struct HomeView: View {
     @ViewBuilder private var more: some View {
         let colors = palette.colors
         VStack(alignment: .leading, spacing: AmikaSpacing.l) {
+            SetupHomeCard(model: model)  // easy setup: her mind, the Watch, the Mac (SetupViews.swift)
+            if !PhoneSetup.shared.showsOnHome { MindProgressLine() }  // her mind's download until it is ready
             if let error = model.digestError {
                 // Spec 19.4 Home error: what failed, Retry, and how old the last digest is.
                 Banner(.error, title: error,
@@ -459,6 +461,9 @@ struct PhoneSettingsView: View {
             Form {
                 SideloadExpiryWarning()  // spec 16.14: only in the last day before the install expires
                 Section {
+                    // Easy setup: her mind, the Watch, the Mac, the install's expiry (SetupViews.swift).
+                    NavigationLink { SetupScreen(model: model) } label: { Text("Setup") }
+                        .accessibilityIdentifier("settingsSetup")
                     ForEach(SettingsGroup.allCases) { group in
                         NavigationLink(value: group) { Text(group.title) }
                             .accessibilityIdentifier(group.identifier)

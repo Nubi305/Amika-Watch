@@ -1,8 +1,57 @@
 # First run and Demo Mode (piece `onboarding`, spec 16.2, 16.15, 19.3, 20.2, 20.3)
 
-Source: `docs/briefs/onboarding.md`, `docs/SPEC_STATUS.md` 2.7.
+Source: `docs/briefs/onboarding.md`, `docs/SPEC_STATUS.md` 2.7; reordered by `docs/briefs/easy-setup.md` (below).
 
-## What is built
+## Easy setup: the order now (docs/briefs/easy-setup.md)
+
+Once the app is on the iPhone, one guided path goes from first launch to her first real reply, with no Mac and no
+trip into Settings. The Mac is an optional step near the end.
+
+1. Welcome. 2. Before we start (the disclaimer).
+3. **Her mind**: her size and licence come first, and nothing is requested before the tap (D-290). Download (with
+   "Allow cellular") or Later. A free-space check runs first: short of room, Download waits and the screen says how
+   much to free (her file plus 1 GB to spare), with "Check again". From here on every step shows her mind's progress
+   line, and Home shows it until she is ready.
+4. The permissions: Notifications, Microphone, Health, Camera. Mail is not asked here: it lives on the Mac.
+5. **Your Apple Watch**: one line and at most one action for each state (AmikaCore `SetupStatus`): no Watch paired,
+   Amika not installed, saying hello, "Connected." It says "Connected." only after the iPhone's `setup_hello`
+   was answered by the Watch app (`SetupHello`, 8 s timeout). It never blocks the path.
+6. **Your Mac (optional)**: "Just my iPhone and Watch" (the default) goes on. "Add my Mac" opens "Connect your Mac"
+   (the old Bridge step) with the one Terminal line and Copy, then pairing (`PairingView`). Mail is asked after the
+   Mac. "Not now" goes back to the default path.
+7. Try her out: "Say hi" takes the real path, her mind on the iPhone (or Lite until she is ready), labelled
+   "Her mind:" or "Lite:". With a Mac it is the Mac's reply, as before.
+8. Pick your defaults, Finish. When her download ends, "Her mind is ready" shows once (on Home, and as a local
+   notification only if notifications were already allowed).
+
+Taps on the default path (Download, no Mac), counted by `EasySetupTests` and the iPhone UI test: 10 to her first
+reply, 12 to Home. Before easy setup the shortest way in was 8 taps to Demo Mode, then Settings (about 4 taps to the
+Bridge's pairing) and a Mac, before a real reply.
+
+**Setup card** (`AmikaPhone/Views/SetupViews.swift`, from AmikaCore `SetupStatus`): rows Her mind, Apple Watch, Mac
+(optional), and the sideload expiry when the build has one. Each row has a line and at most one action, and no
+state is a dead end (tested over every combination). It stays on Home until her mind and the Watch are done or it is
+hidden. Settings > Setup always has it.
+
+**The Watch's line** (`AmikaWatch/Views/WatchSetupLineView.swift`): under her face on the Watch's Home, "Finish setup
+on your iPhone", "Her mind is downloading on your iPhone: 43%", then "Ready" for an hour. The iPhone sends the stage
+under the `setup` key of the application context (`SetupWire`), merged with the settings that already use it.
+
+**What `AppMode` means now**: `.live` means she really answers, either through a Mac whose test passed or because her
+mind was chosen for this iPhone (`OnboardingFlow.isLive`). `.demo` means neither: the user tapped Later on her mind
+and added no Mac, or took "Skip Setup, Use Demo Mode". Finishing with no Mac is not Demo Mode once her mind is chosen
+(`DemoMode.shouldUse(mindChosen:)`), on the iPhone and the Watch. The Digest still shows the labelled made-up digest
+with no Mac, because mail comes through the Mac.
+
+**Old saved flows** decode (new fields are optional). A flow saved at the Bridge step resumes at "Your Mac
+(optional)", and one saved at mail resumes there and goes on to the Watch and the Mac (recorded fixtures in
+`AmikaCore/Tests/AmikaCoreTests/Fixtures/onboarding/`). `reonboarding` ("Bridge moved? Re-scan": straight to
+the Mac's step, then back) is unchanged.
+
+Not measured on a real iPhone and Watch: the hello's round trip, the download's time, the "Her mind is ready"
+notification.
+
+## What was built first (before easy setup)
 
 **iPhone first run** (`AmikaPhone/Onboarding/`), one screen per `OnboardingFlow` step:
 

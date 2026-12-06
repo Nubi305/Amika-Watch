@@ -55,6 +55,7 @@ final class PhoneOnboarding {
     /// Called once from the app's init: shows first-run when it was never finished, where it stopped.
     func attach(_ model: PhoneModel) {
         self.model = model
+        PhoneSetup.shared.attach(model)  // easy setup: the Watch's hello and line, the Setup card's inputs
         let defaults = UserDefaults.standard
         if OnboardingGate.resets(arguments: arguments) {
             defaults.removeObject(forKey: OnboardingGate.defaultsKey)
@@ -130,7 +131,7 @@ final class PhoneOnboarding {
         return await alreadyAllowed()
     }
 
-    private nonisolated static func alreadyAllowed() async -> Bool {
+    nonisolated static func alreadyAllowed() async -> Bool {
         await withCheckedContinuation { (done: CheckedContinuation<Bool, Never>) in
             UNUserNotificationCenter.current().getNotificationSettings { settings in
                 let status = settings.authorizationStatus
@@ -174,6 +175,19 @@ final class PhoneOnboarding {
             }
         }
     }
+
+    // MARK: - Her mind (docs/briefs/easy-setup.md)
+
+    /// Her mind's step: Download asks MindDownload (size and licence were on screen; Wi-Fi unless cellular was
+    /// allowed, D-290) and the flow goes on at once; Later goes on without.
+    func chooseMind(download: Bool, allowCellular: Bool) {
+        guard flow?.step == .mind else { return }
+        if download { MindDownload.shared.accept(allowCellular: allowCellular) }
+        send(.chooseMind(download ? .download : .later))
+    }
+
+    /// The Bridge answered in this first run (the Mac was added): Try her uses it.
+    var bridgeLive: Bool { flow?.connection?.bridgeOK == true && !uiTest }
 
     // MARK: - Permissions, each asked from its own screen (spec 16.2 step 2)
 
@@ -280,8 +294,19 @@ final class PhoneOnboarding {
         defer { busyTry = nil }
         let live = flow.connection?.bridgeOK == true && !uiTest
         switch what {
+        case .talk where !live:
+            // No Mac: the path that is real now, on this iPhone (her mind when ready, else Lite), labelled. Never a
+            // canned line shown as her mind. The turn speaks for itself as any typed turn does.
+            let herMind = MindDownload.shared.ready
+            if let line = await model.firstRunPhoneTurn(DemoMode.sayHi) {
+                let label = OnboardingText.tryLabel(herMind: herMind && line.mode != .lite)
+                tryResults[.talk] = "\(label): \(line.text)"
+            } else {
+                tryResults[.talk] = "\(OnboardingText.tryLabel(herMind: false)): \(BridgeError.unreachable("").userMessage)"
+            }
+            send(.tried(.talk))
         case .talk:
-            let reply = live ? await model.firstRunTalk(DemoMode.sayHi) : nil
+            let reply = await model.firstRunTalk(DemoMode.sayHi)
             let shown = reply ?? DemoMode.reply(to: DemoMode.sayHi)
             tryResults[.talk] = reply == nil ? "\(DemoMode.label): \(shown.text)" : shown.text
             send(.tried(.talk))
@@ -332,9 +357,24 @@ extension PhoneModel {
         return try? await client().talk(TalkRequest(sessionId: "onboarding-\(UUID().uuidString)", text: text, context: context))
     }
 
-    /// Demo Mode for real (spec 16.2): the real digest when there is one, else in Demo Mode the mock one.
+    /// "Say hi" in first-run with no Mac: one typed turn on this iPhone (her mind, else Lite), the way Chat sends it.
+    /// Her reply line, or nil when none came within a minute.
+    func firstRunPhoneTurn(_ text: String) async -> ChatLine? {
+        let before = chat.count
+        streaming.input = text
+        sendTyped()
+        for _ in 0..<600 {
+            try? await Task.sleep(for: .milliseconds(100))
+            if !phoneTurnActive, !streaming.isBusy { break }
+        }
+        return chat.dropFirst(before).last { $0.fromAmika }
+    }
+
+    /// Demo Mode for real (spec 16.2): the real digest when there is one, else in Demo Mode the mock one. Mail lives
+    /// on the Mac: with no Mac set up the digest stays the labelled Demo one, also when her mind makes her live.
     var shownDigest: DigestResponse? {
-        DemoMode.shownDigest(real: digest, demoMode: isDemoMode, bridgeConfigured: !apiKey.isEmpty, now: Date(), timeZone: .current)
+        DemoMode.shownDigest(real: digest, demoMode: isDemoMode || apiKey.isEmpty, bridgeConfigured: !apiKey.isEmpty,
+                             now: Date(), timeZone: .current)
     }
 
     var showsDemoDigest: Bool { shownDigest.map(DemoMode.isDemo) ?? false }
