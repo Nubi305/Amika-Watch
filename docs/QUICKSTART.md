@@ -82,26 +82,43 @@ of the last install, in ~/Library/Application Support/Amika.
 ## Easiest of all: TestFlight (paid Apple Developer account)
 
 With a paid Apple Developer account, Amika comes from **TestFlight**: a tap on the iPhone, no Mac, no weekly
-renewal (INSTALL.md, "Way 3"). No such account exists yet, so none of this has run. Both apps have a plain
-placeholder icon for now (one flat colour); the real art replaces `AppIcon-1024.png` in each app's
-`Assets.xcassets/AppIcon.appiconset`. The TestFlight workflow's first check, `testflight_preflight.py`, stops before
-any build if an icon is missing.
+renewal; a TestFlight build lasts 90 days (INSTALL.md, "Way 3"). No such account exists yet, so no upload has run.
+What can be checked without one is checked on every build: the TestFlight workflow's **rehearsal** archives the app as
+for the App Store with signing off and runs every upload rule that can be read from the files
+([TESTFLIGHT_RULES.md](TESTFLIGHT_RULES.md)). Both apps have a plain placeholder icon for now (one flat colour); the
+real art replaces `AppIcon-1024.png` in each app's `Assets.xcassets/AppIcon.appiconset`.
 
-**The ten-minute checklist, for the day the account exists** (the account holder does 1 to 4; nothing is ever sent
+- **Which Apple ID:** your own Apple Account, with two-factor authentication on and your legal name (Apple's
+  enrollment page), not the spare one from step 1. You type its password only on Apple's own pages: no tool and no
+  script here ever sees it. The only thing that goes into the repository is the API key, as a secret (step 2).
+- **How long:** the membership is 99 USD a year (local prices vary). On timing Apple says only: "If you haven't
+  received a membership confirmation within 24 hours of your purchase, contact us."
+- **Her memory on the iPhone does not come along:** the TestFlight build is signed by your paid team, the free
+  install by another one, and iOS refuses to put an app from one team over the other's (Apple's TN2319). Delete the
+  free install first; what Amika keeps on the iPhone goes with it. The app has no export or import of her iPhone
+  memory today. Not measured on a phone.
+
+**The ten-minute checklist, once the membership is confirmed** (the account holder does 1 to 4; nothing is ever sent
 in a message or put in a file):
 
-1. In App Store Connect > Users and Access > Integrations, make an **API key with the Admin role**; download its
-   `.p8` file once (Apple offers it only once) and note its **Key ID** and the **Issuer ID**.
-2. In App Store Connect > Apps, **create the app record** once, with the bundle ID `<prefix>.amikawatch`. Answer
-   App Store Connect's export compliance question, which only the account holder can declare: "Does Amika use
-   encryption other than Apple's own (HTTPS and the system's)?" The project sets no answer in the app for you.
-3. Note the paid team's **Team ID** (developer.apple.com > Membership).
-4. In the repository's Settings > Secrets and variables > Actions, add the secrets `ASC_KEY_ID`, `ASC_ISSUER_ID`,
-   `ASC_KEY_P8_BASE64` (the `.p8` as base64: `base64 -i AuthKey_XXXX.p8 | pbcopy`) and `AMIKA_TEAM_ID`, and the
-   variable `AMIKA_BUNDLE_PREFIX` (today's builds use `com.amika26698`).
+1. Enroll at developer.apple.com/programs/enroll with that Apple Account, and wait for Apple's confirmation.
+2. In App Store Connect > Users and Access > Integrations > App Store Connect API, request access once, then under
+   **Team Keys** generate a key with the **Admin** role; download its `.p8` file (Apple offers it only once) and note
+   its **Key ID** and the **Issuer ID**.
+3. In App Store Connect > Apps > **+** > **New App**, create the app record once, with the bundle ID
+   `<prefix>.amikawatch` (the latest agreement must be accepted first; the bundle ID can't change after the first
+   upload). If the bundle ID isn't offered, register it at developer.apple.com > Certificates, IDs & Profiles >
+   Identifiers first. Answer the export compliance question, which only the account holder can declare: "Does
+   Amika use encryption other than Apple's own (HTTPS and the system's)?" Apple calls the system's own encryption
+   "typically" exempt; the project sets no answer in the app for you.
+4. Note the paid team's **Team ID** (developer.apple.com > Membership), and in the repository's Settings > Secrets
+   and variables > Actions add the secrets `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8_BASE64` (the `.p8` as base64:
+   `base64 -i AuthKey_XXXX.p8 | pbcopy`) and `AMIKA_TEAM_ID`, and the variable `AMIKA_BUNDLE_PREFIX` (today's builds
+   use `com.amika26698`; whether a paid team can register the IDs a free team already used is not measured: if
+   Apple refuses, pick another prefix).
 5. Actions > **TestFlight** > Run workflow. Its first check says what is missing, if anything.
-6. When App Store Connect has processed the build, add yourself as a tester; on the iPhone, install the
-   **TestFlight** app and accept the invitation. The Watch app comes with it.
+6. When App Store Connect has processed the build, add yourself as an internal tester (you are an App Store Connect
+   user already); on the iPhone, install the **TestFlight** app and accept the invitation. The Watch app comes with it.
 
 ## Optional: her bigger brain on your Mac
 
