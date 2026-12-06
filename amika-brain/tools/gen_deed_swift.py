@@ -36,7 +36,8 @@ def render() -> str:
 
     types = {"named": "[PyRe]", "classes": "[(String, PyRe, PyRe, PyRe, PyRe)]", "pool": "[String: (String, PyRe)]",
              "itCls": "[String: String]", "sees": "[String: PyRe]", "num": "[String]", "weekdays": "[String]",
-             **{k: "[(String, PyRe)]" for k in ("handsKind", "askMore", "topics", "liveMore", "strong", "request", "live2b")},
+             **{k: "[(String, PyRe)]" for k in ("handsKind", "askMore", "topics", "liveMore", "strong", "request", "live2b", "shut",
+                                                "shutVerb")},
              **{k: "[String: [(String, String)]]" for k in ("lines", "live", "liveLook")}}
 
     def let(name: str, value: str) -> None:
@@ -143,6 +144,15 @@ def render() -> str:
     let("doneIn", pat(d._DONE_IN))
     let("canDo", pat(d._CAN_DO))
     let("answers", pat(d._ANSWERS))
+    # round 2e
+    let("wordy", pat(d._WORDY))
+    let("leadSymbols", pat(d._LEAD_SYMBOLS))
+    let("shut", named(d._SHUT))
+    let("shutVerb", named(d._SHUT_VERB))
+    let("state", pat(d._STATE))
+    let("onCondition", pat(d._ON_CONDITION))
+    let("opinion", pat(d._OPINION))
+    let("handsWords", pat(d._HANDS_WORDS))
     return HEADER + "\n".join(lines) + "\n}\n"
 
 

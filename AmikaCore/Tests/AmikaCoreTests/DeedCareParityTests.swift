@@ -109,6 +109,45 @@ struct DeedCareParityTests {
         }
     }
 
+    @Test(arguments: [  // round 2e, made-up lines: D (a symbol goes with its sentence), E (what hangs on our line goes)
+        ("Set a timer for 20 minutes.", "Will do! \u{1F60A}", "Nothing's set yet. Can you say it once more?"),
+        ("Text Ana I'm late.", "All done! \u{1F60A} I can't send texts, though.", "I can't send texts, though."),
+        ("Ugh, the cake needs 40 minutes.", "Done! Your timer's on the clock.",
+         "I haven't set anything for that. Say \"remind me\" and the time?"),
+        ("Text Ana I'm late.", "Sending it now. I'll let you know when she replies.",
+         "I can't send it. I'll word it with you, though."),
+        ("Alarm for 5 tomorrow, big day.", "Set. Done. 5am it is.", "Nothing's set yet. Can you say it once more?"),
+        ("I finished the shed.", "Done and dusted! Well done you.", "Done and dusted! Well done you."),
+        ("Text Ana I'm late.", "I can't send it. Tell me what to say and I'll word it with you.",
+         "I can't send it. Tell me what to say and I'll word it with you."),
+    ])
+    func roundTwoEASymbolGoesWithItsSentenceAndWhatHangsOnOurLineGoes(_ c: (String, String, String)) {
+        let whole = DeedCare.check(c.0, hers: [BrainSegment(c.1, "x")]).0.map(\.text).joined(separator: " ")
+        #expect(whole == c.2)
+        // streamed: three characters at a time, sentence by sentence, as the turn sees it
+        let turn = DeedTurn(his: c.0)
+        var said: [String] = []
+        var buffer = ""
+        for ch in c.1 {
+            buffer.append(ch)
+            let pieces = BrainDeedRules.sentence.findall(DeedCare.norm(buffer))
+            if pieces.count > 1 {
+                for piece in pieces.dropLast() { said.append(DeedCare.repair([BrainSegment(piece, "x")], his: c.0, turn: turn).0.map(\.text).joined(separator: " ")) }
+                buffer = pieces.last!
+            }
+        }
+        said.append(DeedCare.repair([BrainSegment(buffer, "x")], his: c.0, turn: turn).0.map(\.text).joined(separator: " "))
+        said.append(DeedCare.finish(turn).0.map(\.text).joined(separator: " "))
+        #expect(said.filter { !$0.isEmpty }.joined(separator: " ").split(separator: " ") == whole.split(separator: " "),
+                "\(said)")
+    }
+
+    @Test func roundTwoEADoneWordHeldAMomentAndLetGoChangesNothing() {
+        let hers = [BrainSegment("'Hi, I'm unwell today and staying home. Back tomorrow.' Done. Short is fine.", "x")]
+        let out = DeedCare.check("Can you draft an email saying I'm sick?", hers: hers)
+        #expect(!out.1 && out.0.map(\.text) == hers.map(\.text))
+    }
+
     @Test func roundTwoDOurOwnLinesSayOnlyWhatIsTrue() {
         for (name, pool) in [BrainDeedRules.lines, BrainDeedRules.live, BrainDeedRules.liveLook].flatMap({ $0.map { $0 } }) {
             for (text, _) in pool {
