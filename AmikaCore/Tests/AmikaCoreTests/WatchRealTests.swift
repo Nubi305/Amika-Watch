@@ -385,7 +385,7 @@ struct MicWatchdogTests {
 
     @Test func theLabLinesSayNotMeasuredUntilATurnRan() {
         var tally = WatchAudioTally()
-        #expect(tally.lines == ["Mic faults: none", "First turn, tap to live mic: not measured", "First activation: not measured",
+        #expect(tally.lines == ["Mic path: tap 0, file 0 (file path off)", "Mic faults: none", "First turn, tap to live mic: not measured", "First activation: not measured",
                                 "First buffer after: not measured", "Mic stopped after live: 0", "Session: 0 on, 0 off, 0 turns ended"])
         tally.micStarted(afterMs: 412)
         tally.micStarted(afterMs: 120)
@@ -394,8 +394,10 @@ struct MicWatchdogTests {
         tally.activation(ms: 30)
         tally.firstBuffer(afterMs: 64)
         tally.stalled()
+        tally.micPath(file: false)
+        tally.micPath(file: false)
         tally.session(activations: 2, deactivations: 1, turnsEnded: 2)
-        #expect(tally.lines == ["Mic faults: all_zero 1", "First turn, tap to live mic: 412 ms", "Last turn, tap to live mic: 120 ms",
+        #expect(tally.lines == ["Mic path: tap 2, file 0 (file path off)", "Mic faults: all_zero 1", "First turn, tap to live mic: 412 ms", "Last turn, tap to live mic: 120 ms",
                                 "First activation: 4800 ms", "First buffer after: 64 ms", "Mic stopped after live: 1",
                                 "Session: 2 on, 1 off, 2 turns ended"])
     }

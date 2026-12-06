@@ -60,7 +60,7 @@ import Testing
     /// The manager's own reply lines (watch-real), each behind the gate.
     static let managerLines = [
         "deliver(.talkReply(ledger.stamp(chunk).chunk))",
-        "for part in ledger.resend(id: id, after: after) ?? [] where replies.allows(.talkReply(part)) {",
+        "for part in parts where replies.allows(.talkReply(part)) {",
         "deliver(.talkReply(part))",
         "replies.allows(.talkReply(whole)) else { return }",
         "WCSession.default.transferUserInfo(WCMessage.talkReply(whole).dictionary())",
@@ -88,7 +88,7 @@ import Testing
         #expect(manager.contains("    func send(_ message: WCMessage) {\n        guard replies.allows(message) else {"))
         // watch-real: the numbered send is behind send's gate; the whole text and the resends check it themselves.
         #expect(manager.contains("        guard case .talkReply(let chunk) = message else { return deliver(message) }\n        deliver(.talkReply(ledger.stamp(chunk).chunk))"))
-        #expect(manager.contains("where replies.allows(.talkReply(part)) {\n                deliver(.talkReply(part))"))
+        #expect(manager.contains("case .parts(let parts):\n                for part in parts where replies.allows(.talkReply(part)) {\n                    deliver(.talkReply(part))"))
         #expect(manager.contains("    func sendOrQueue(_ message: WCMessage) {\n        guard replies.allows(message) else { return }"))
         #expect(manager.contains("        replies.heard(message)  // a Talk, Text or Look from the Watch begins its turn\n        onMessage?(message)"))
     }

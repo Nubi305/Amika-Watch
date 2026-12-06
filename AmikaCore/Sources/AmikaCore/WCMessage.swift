@@ -115,6 +115,10 @@ public struct TalkChunk: Sendable, Equatable {
     public var streams = false
     /// The mic's rate, sent as `audio_format` (D-47: 16 kHz). A chunk from an older Watch says 24 kHz or nothing (= 24 kHz).
     public var sampleRate: Int
+    /// watch-real for talk-flow: the optional `wake_id`, only on chunk_index 0 of a turn the wake phrase started. Its
+    /// value is the WakeResult id that started it (the Watch's snippet id for `.verified`, the iPhone's result id for
+    /// `.remoteWake`). nil when absent, empty, or not a string.
+    public var wakeId: String?
 
     public init(id: String, sessionId: String, audioData: Data, chunkIndex: Int, totalChunks: Int, isFinal: Bool,
                 timestamp: TimeInterval, context: WatchContext, sampleRate: Int = AudioFormat.uploadSampleRate) {
@@ -425,6 +429,7 @@ extension WCMessage {
                   "chunk_index": m.chunkIndex, "total_chunks": m.totalChunks, "is_final": m.isFinal, "timestamp": m.timestamp,
                   "context": m.context.dictionary()]
             if m.streams { d["streams"] = true }
+            if let wake = m.wakeId, !wake.isEmpty, m.chunkIndex == 0 { d["wake_id"] = wake }
         case .textRequest(let m):
             d += ["id": m.id, "session_id": m.sessionId, "text": m.text, "timestamp": m.timestamp, "context": m.context.dictionary()]
             if m.streams { d["streams"] = true }
@@ -536,6 +541,10 @@ extension WCMessage {
                                           sampleRate: rate))
             if case .talkRequest(var chunk) = self, r.bool("streams") == true {
                 chunk.streams = true
+                self = .talkRequest(chunk)
+            }
+            if case .talkRequest(var chunk) = self, index == 0, let wake = r.string("wake_id"), !wake.isEmpty {
+                chunk.wakeId = wake
                 self = .talkRequest(chunk)
             }
         case "text_request":

@@ -255,8 +255,15 @@ public struct WatchAudioTally: Sendable, Equatable {
     public private(set) var deactivations = 0
     /// Turns ended this launch.
     public private(set) var turnsEnded = 0
+    /// Turns whose sound came through the tap, and through the file path (MicFileFallback; OFF unless a build turns
+    /// it on, so the file count stays 0 in a normal build).
+    public private(set) var tapTurns = 0
+    public private(set) var fileTurns = 0
 
     public init() {}
+
+    /// A turn's mic proved live through `file` (true) or the tap (false).
+    public mutating func micPath(file: Bool) { if file { fileTurns += 1 } else { tapTurns += 1 } }
 
     public mutating func fault(_ fault: MicFault) { faults[fault, default: 0] += 1 }
 
@@ -276,7 +283,9 @@ public struct WatchAudioTally: Sendable, Equatable {
 
     public var lines: [String] {
         let faultText = MicFault.allCases.compactMap { f in faults[f].map { "\(f.rawValue) \($0)" } }.joined(separator: ", ")
-        var out = ["Mic faults: " + (faultText.isEmpty ? "none" : faultText)]
+        let fileState = MicFileFallback.enabled ? "on" : "off"
+        var out = ["Mic path: tap \(tapTurns), file \(fileTurns) (file path \(fileState))"]
+        out.append("Mic faults: " + (faultText.isEmpty ? "none" : faultText))
         out.append("First turn, tap to live mic: " + (micStartMs.first.map { "\($0) ms" } ?? "not measured"))
         if micStartMs.count > 1, let last = micStartMs.last { out.append("Last turn, tap to live mic: \(last) ms") }
         out.append("First activation: " + (firstActivationMs.map { "\($0) ms" } ?? "not measured"))

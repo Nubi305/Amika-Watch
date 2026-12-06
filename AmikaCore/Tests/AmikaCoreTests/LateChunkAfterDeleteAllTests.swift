@@ -53,12 +53,25 @@ struct LateChunkAfterDeleteAllTests {
         #expect(body.contains("replyTextFinal = false"))
         // Everything a final chunk stores, shows, speaks or announces is inside the matched case: lastText,
         // lastReplyMode, the transcript, the replay, the notification and the system voice (player.speak).
-        let matched = try #require(watch.range(of: "case .talkReply(let r) where TalkReplyMatch.matches"))
-        let next = try #require(watch.range(of: "case .chunkMissing", range: matched.upperBound..<watch.endIndex))
-        let handled = watch[matched.upperBound..<next.lowerBound]
+        // watch-real: the matched case hands the chunk to the reply receiver, whose step goes to applyReply; a step of
+        // another turn (or of none, after the wipe's fresh receiver) does nothing there. Everything a final chunk
+        // stores, shows, speaks or announces is in applyReply and showWholeText, reached only that way: lastText,
+        // lastReplyMode, the transcript, the replay, the notification and the system voice (player.speak).
+        #expect(body.contains("receiver = ReplyReceiver()"))
+        #expect(body.contains("UserDefaults.standard.removeObject(forKey: \"amika.replyOpenTurn\")"))
+        #expect(watch.contains("case .talkReply(let r) where TalkReplyMatch.matches(r.id, talkId: talkId):\n"
+            + "            // watch-real: the receiver numbers her parts"))
+        #expect(watch.contains("            applyReply(receiver.receive(r, at: now), chunk: r)\n"))
+        let apply = try #require(watch.range(of: "fileprivate func applyReply(_ step: ReplyReceiver.Step, chunk r: TalkReplyChunk?) {"))
+        let applyEnd = try #require(watch.range(of: "fileprivate func keepOpenTurn()", range: apply.upperBound..<watch.endIndex))
+        let handled = watch[apply.upperBound..<applyEnd.lowerBound]
+        #expect(handled.hasPrefix("\n        defer { keepOpenTurn() }\n        guard !step.otherTurn, !step.duplicate else { return }"))
         for effect in ["Keys.lastText", "amika.lastReplyMode", "transcript.append", "replay.finish", "notifyReplyIfInBackground",
                        "player.speak"] {
             #expect(handled.contains(effect), "\(effect) is outside the matched turn")
         }
+        // Every caller of applyReply is a step of the receiver (which knows only the turn it began).
+        let callers = watch.components(separatedBy: "applyReply(").dropFirst().map { String($0.prefix(30)) }
+        #expect(callers.allSatisfy { $0.hasPrefix("receiver.") || $0.hasPrefix("_ step:") }, "\(callers)")
     }
 }

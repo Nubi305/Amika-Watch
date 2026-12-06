@@ -305,7 +305,16 @@ final class WatchLab {
     /// Hooks from WatchViewModel. In memory only: the person reads the lines out from the Lab screen.
     func micFault(_ fault: MicFault) { audio.fault(fault) }
 
-    func micStarted(afterMs ms: Int) { audio.micStarted(afterMs: ms) }
+    func micStarted(afterMs ms: Int, file: Bool = false) {
+        audio.micStarted(afterMs: ms)
+        audio.micPath(file: file)
+    }
+
+    func firstBuffer(afterMs ms: Int) { audio.firstBuffer(afterMs: ms) }
+
+    func micStalled() { audio.stalled() }
+
+    func firstActivation(ms: Int) { audio.activation(ms: ms) }
 
     func session(activations: Int, deactivations: Int, turnsEnded: Int) {
         audio.session(activations: activations, deactivations: deactivations, turnsEnded: turnsEnded)

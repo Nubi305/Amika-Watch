@@ -160,7 +160,7 @@ struct StreamCareTests {
 
     @Test func theWatchKeepsTheCardOnAStoppedTurn() throws {
         let watch = try DayContextWipeTests.source("AmikaWatch/ViewModels/WatchViewModel.swift")
-        let stopped = try #require(watch.range(of: #"if r.error == "interrupted" && r.textIsFinal && !replyTextFinal {"#))
+        let stopped = try #require(watch.range(of: #"if let r, r.error == "interrupted", r.textIsFinal, !replyTextFinal {"#))
         let after = watch[stopped.upperBound...]
         let end = try #require(after.range(of: "event(.replyCancelled)"))
         #expect(after[..<end.lowerBound].contains("if let care = r.care { lastCare = care }"))

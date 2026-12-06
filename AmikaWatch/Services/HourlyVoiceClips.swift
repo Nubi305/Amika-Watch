@@ -63,40 +63,52 @@ final class HourlyVoiceClips: NSObject {
         save()
     }
 
-    /// Plays the clip of `hour` if there is one. Returns false when the caller must speak the line another way.
+    /// Plays the clip of `hour` if there is one. Returns false when the caller must speak the line another way now.
+    /// watch-real (reviewer round 30): the session is acquired with a callback, never waited for on the main actor;
+    /// the clip plays in it, and if it cannot play then, `orElse` speaks the line another way.
     @discardableResult
-    func play(hour: Date) -> Bool {
+    func play(hour: Date, orElse: (@MainActor @Sendable () -> Void)? = nil) -> Bool {
         guard let clip = HourlyRuntime.clip(for: hour, in: clips) else { return false }
         let url = Self.directory.appendingPathComponent(clip.fileName)
-        do {
-            // watch-real: the clip holds the session through its one owner. Under the open wake mic it plays through
-            // the mic's play-and-record session unchanged: the wake engine's capture is not ended behind its back.
-            try AudioSessionDriver.shared.acquireNow(.clip)
-            let player: AVAudioPlayer
-            do {
-                player = try AVAudioPlayer(contentsOf: url)
-            } catch {
-                AudioSessionDriver.shared.release(.clip)
-                throw error
+        guard FileManager.default.fileExists(atPath: url.path) else { return false }
+        playGeneration += 1
+        let generation = playGeneration
+        // The clip holds the session through its one owner. Under the open wake mic it plays through the mic's
+        // play-and-record session unchanged: the wake engine's capture is not ended behind its back.
+        AudioSessionDriver.shared.acquire(.clip) { [weak self] error in
+            guard let self, self.playGeneration == generation else {
+                AudioSessionDriver.shared.release(.clip)  // stopped (or replaced) while the session was being set
+                return
             }
-            player.delegate = self
-            self.player = player
-            // Her line must not wake her through an open Always Listening mic (review of voice, B1).
-            AlwaysListeningEngine.shared.ownVoice(until: Date().timeIntervalSince1970 + player.duration, source: .hourlyClip)
-            // Her mouth follows the clip and she nods as it starts (Shared/MouthSpeech.swift; mouth-everywhere).
-            VoiceMouth.shared.follow(file: url, player: player)
-            if player.play() { return true }
-            VoiceMouth.shared.stop(owner: ObjectIdentifier(player))
-            self.player = nil
-            AlwaysListeningEngine.shared.ownVoice(until: nil, source: .hourlyClip)
-            AudioSessionDriver.shared.release(.clip)
-            return false
-        } catch {
-            return false
+            if error != nil || !self.start(url: url) {
+                if error == nil { AudioSessionDriver.shared.release(.clip) }  // a failed acquire was let go already
+                orElse?()
+            }
         }
+        return true
+    }
+
+    /// Bumped by each play and stop: a session callback for an older play does nothing.
+    private var playGeneration = 0
+
+    /// In the session callback: true once the clip plays (it holds `.clip` until it ends or stops).
+    private func start(url: URL) -> Bool {
+        guard let player = try? AVAudioPlayer(contentsOf: url) else { return false }
+        player.delegate = self
+        self.player = player
+        // Her line must not wake her through an open Always Listening mic (review of voice, B1).
+        AlwaysListeningEngine.shared.ownVoice(until: Date().timeIntervalSince1970 + player.duration, source: .hourlyClip)
+        // Her mouth follows the clip and she nods as it starts (Shared/MouthSpeech.swift; mouth-everywhere).
+        VoiceMouth.shared.follow(file: url, player: player)
+        if player.play() { return true }
+        VoiceMouth.shared.stop(owner: ObjectIdentifier(player))
+        self.player = nil
+        AlwaysListeningEngine.shared.ownVoice(until: nil, source: .hourlyClip)
+        return false
     }
 
     func stop() {
+        playGeneration += 1  // a clip still waiting for the session never plays
         if let player {
             VoiceMouth.shared.stop(owner: ObjectIdentifier(player))
             player.stop()

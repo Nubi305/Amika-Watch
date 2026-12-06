@@ -394,30 +394,40 @@ ends with **pass**, **fail** or a number you read out. Before: iPhone app open a
 your wrist, Always Listening **off** unless a step turns it on. The numbers come from Watch Lab > **Watch audio**
 (top of the Lab screen; this launch only, reset when the app restarts). Write down what each line says.
 
-1. **Mic loopback (1 min).** Check 3 above, once. Peak in dBFS: *number*. At or above -30 dBFS: **pass**.
-2. **First turn (1 min).** Force-quit the Watch app, open it, open Talk, tap Talk and say "What time is it?".
-   The start haptic and "Listening..." must come only once the mic works ("Starting the mic..." before).
-   Watch audio > *First turn, tap to live mic*: *number* ms. Her answer came, spoken: **pass** or **fail**.
-3. **Watchdog (30 s).** Watch audio > *Mic faults* after step 2: "none" is **pass**; any fault on a working mic is
-   **fail** (write the cause it names: no_buffers, all_zero, start_failed). If a turn ever says "I can't hear the
-   microphone", write **fault seen** and the cause: that is the tap failing on this Watch, the case the file path
-   (off, the person's decision 5) exists for.
-4. **Wrist down while listening (1 min).** Tap Talk, start a long sentence, lower your wrist while still speaking,
+1. **Tap or file (1 min).** Force-quit the Watch app, open it, open Talk, tap Talk and say "What time is it?".
+   Watch audio > *Mic path*: "tap 1, file 0 (file path off)" is **tap**. If the turn said "I can't hear the
+   microphone" instead, write **tap silent** and the cause under *Mic faults* (no_buffers or all_zero): that is the
+   case the file path exists for. It is built and tested but OFF (MicFileFallback.enabled; it writes the turn's
+   voice to a file deleted at the turn's end, against PRIVACY.md's promise until the person says yes); trying it
+   needs a build with the switch on.
+2. **First turn (from line 1).** The start haptic and "Listening..." came only once the mic worked ("Starting the
+   mic..." before). Write *First activation* (ms; the Talk screen's one-time warm cycle, which interrupts other
+   audio once), *First turn, tap to live mic* (ms) and *First buffer after* (ms, from the engine's start). Her
+   answer came, spoken: **pass** or **fail**.
+3. **Mic loopback (1 min).** Check 3 above, once. Peak in dBFS: *number*. At or above -30 dBFS: **pass**.
+4. **Watchdog (30 s).** *Mic faults* after the turns so far: "none" is **pass**; any fault on a working mic is
+   **fail** (write the cause: no_buffers, all_zero, start_failed, start_timed_out). *Mic stopped after live*:
+   write the number (0 expected; each one is a turn that ended with what was heard when the mic's buffers stopped).
+5. **Wrist down while listening (1 min).** Tap Talk, start a long sentence, lower your wrist while still speaking,
    finish it, wait 10 s, raise it. Her answer to the whole sentence: **pass**; to half of it or none: **fail**.
-5. **Wrist down while she thinks (2 min).** Ask "Tell me a short story about a lighthouse." and lower your wrist the
-   moment you stop speaking. Wait 30 s, raise it. Her whole story on screen (or a notification with it), and never
-   "Amika is taking too long": **pass**. Otherwise **fail**, and write what the screen says.
-6. **Wrist down while she speaks (1 min).** Ask the same; lower your wrist once her voice starts; raise it after 20 s.
-   Her whole text on screen, no line shown twice: **pass**. Otherwise **fail**.
-7. **Hour line under the open wake mic (2 min).** Run the script so this step falls just before an hour, with her
+6. **Wrist down while she thinks (1.5 min).** Ask "Tell me a short story about a lighthouse." and lower your wrist
+   the moment you stop speaking. Wait 30 s, raise it. Her whole story on screen (or a notification with it), and
+   never "Amika is taking too long": **pass**. Otherwise **fail**, and write what the screen says.
+7. **Wrist down while she speaks (1 min).** Ask the same; lower your wrist once her voice starts; raise it after
+   20 s. Her whole text on screen, no line shown twice, no voice older than a minute: **pass**. Otherwise **fail**.
+8. **Relaunch mid-reply (1 min).** Ask the same; while she speaks, force-quit the Watch app and open it again at
+   once. Talk shows her story whole (no part twice, no voice repeated from the start): **pass**. Otherwise **fail**.
+9. **Hour line under the open wake mic (1.5 min).** Run the script so this step falls just before an hour, with her
    voice at :00 on. Turn Always Listening on (Start listening) before :00. At :00 her line plays (or tap the
    hourly notification to hear its clip). After her line ends, say "Hey Amika". She wakes: **pass**. "Amika
    stopped listening" or no wake: **fail**.
-8. **Idle session (1 min).** Leave the Watch on Talk, idle, for 60 s. Watch audio > *Session*: the "off" count must
+10. **Idle session (1 min).** Leave the Watch on Talk, idle, for 60 s. Watch audio > *Session*: the "off" count must
    not grow while idle: write the two counts (before, after). Same count: **pass**.
 
-Read out: 1 dBFS, 2 ms and pass/fail, 3 pass/fail or cause, 4 to 8 pass/fail, 8 two counts. All of it is **not
-measured** until a person runs it on a real Watch; what CI and AmikaCore's tests show is in docs/briefs/watch-real.md.
+Read out: 1 tap / tap silent (and cause), 2 three ms numbers and pass/fail, 3 dBFS, 4 pass/fail or cause and the
+stop count, 5 to 9 pass/fail, 10 two counts. All of it is **not measured** until a person runs it on a real Watch;
+what CI and AmikaCore's tests show is in docs/briefs/watch-real.md. Not covered here, also not measured: whether
+watchOS lets the wake mic start again by itself after a call ends (the app asks; a refusal shows "Tap to resume").
 
 ## Checked automatically on CI
 
