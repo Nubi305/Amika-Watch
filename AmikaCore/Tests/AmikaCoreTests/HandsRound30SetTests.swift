@@ -18,6 +18,8 @@ private struct App {
         guard let (intent, text, among) = slot.turn(said, now: now) else { return nil }
         guard let r = Hands.reply(to: text, intent: intent, clock: HandsClock(now: now, timeZone: tz), ledger: ledger, id: "n\(Int(now.timeIntervalSince1970))", among: among) else { slot.forget(keep: true); return nil }
         for a in r.actions { if case .cancel(let x) = a { ledger.remove(ids: Set(x.map(\.id))) }; if case .book(let x) = a { ledger.add(x, now: now) } }
+        // Round 30b (33-6): more than one waits on his yes; for the selection count, what she named is what he picked.
+        ledger.remove(ids: Set(r.confirms.map(\.id)))
         if let k = r.asksWhich { slot.askedWhich(k, among: r.listed, now: now) }
         return r
     }

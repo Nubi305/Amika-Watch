@@ -62,7 +62,12 @@ import Testing
         #expect(asked.route.path == .hands && asked.actions.isEmpty && !asked.acted, "\(asked.route.line ?? "")")
         #expect(mirror.slot.asked?.among.count == 2)
         let answered = say("both")
-        #expect(answered.actions == ["cancel:timer", "cancel:timer"] && answered.acted, "\(answered.route.line ?? "")")
+        // Round 30b (33-6): two picked after "Which one" are named and confirmed first, like "cancel all".
+        #expect(answered.actions.isEmpty && !answered.acted, "\(answered.route.line ?? "")")
+        #expect(answered.route.line?.hasPrefix("Should I cancel both timers: ") == true)
+        #expect(mirror.ledger.pending(.timer, now: t).count == 3)
+        let yes = say("yes")
+        #expect(yes.actions == ["cancel:timer", "cancel:timer"] && yes.acted, "\(yes.route.line ?? "")")
         #expect(mirror.ledger.pending(.timer, now: t).count == 1)
         #expect(mirror.slot.asked == nil)
     }

@@ -292,7 +292,7 @@ public struct HandsAfter: Sendable, Equatable {
     public static func reply(confirmed bookings: [HandsBooking], clock: HandsClock) -> HandsReply {
         let still = bookings.filter { $0.fireAt > clock.now.timeIntervalSince1970 }
         guard let kind = still.first?.kind else { return HandsReply(text: "Those are gone already, so I cancelled nothing.", undoable: false) }
-        return HandsTimer.cancelled(still, kind: kind, clock: clock)
+        return HandsTimer.cancelNow(still, kind: kind, clock: clock)  // his yes: the only way more than one goes
     }
 
     public static let declinedLine = "Okay, I cancelled nothing."

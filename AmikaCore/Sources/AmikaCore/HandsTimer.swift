@@ -239,12 +239,12 @@ public enum HandsTimer {
         let chosen = p.filters ? pending.filter { p.keeps($0, clock: clock) } : pending
         if p.filters, chosen.isEmpty { return HandsReply(text: "You have no \(([thing] + when).joined(separator: " ")). " + listed) }
         // Round 29 (the lead): an order that takes more than one asks him first; his yes on the next turn cancels them.
-        if p.all { return chosen.count > 1 ? confirm(chosen, kind: kind, clock: clock) : cancelled(chosen, kind: kind, clock: clock, among: pending) }
+        if p.all { return cancelled(chosen, kind: kind, clock: clock, among: pending) }
         if p.both {
             guard chosen.count == 2 else {
                 return askWhich(chosen, kind: kind, clock: clock, lead: "I cancelled nothing. You have \(chosen.count) \(noun(kind, chosen.count))\(p.filters ? " like that" : "")")
             }
-            return confirm(chosen, kind: kind, clock: clock)
+            return cancelled(chosen, kind: kind, clock: clock, among: pending)
         }
         if chosen.count == 1 { return cancelled(chosen, kind: kind, clock: clock, among: pending) }
         return askWhich(chosen, kind: kind, clock: clock,
@@ -303,9 +303,18 @@ public enum HandsTimer {
         still ? (n == 1 ? "This one is still set" : "These \(n) are still set") : (n == 1 ? "The one I named" : "The \(n) I named")
     }
 
+    /// The one gate for a cancel he asked for (round 30b, 33-6): more than one is never cancelled on this turn; she
+    /// names each and asks first (`confirm`), whether he said "all", "both", or picked two after "Which one should I
+    /// cancel?". Only his yes on the next turn reaches `cancelNow` with more than one (HandsAfter.reply(confirmed:)).
+    static func cancelled(_ chosen: [HandsBooking], kind: HandsBooking.Kind, clock: HandsClock, among: [HandsBooking] = [],
+                          sayWhich: Bool = false) -> HandsReply {
+        chosen.count > 1 ? confirm(chosen, kind: kind, clock: clock)
+                         : cancelNow(chosen, kind: kind, clock: clock, among: among, sayWhich: sayWhich)
+    }
+
     /// `among`: the others he could have meant; when one of them has the same name, her line also says the time
     /// (round 20-c), so he knows which went; `sayWhich` (an answer by ordinal) always says it.
-    static func cancelled(_ chosen: [HandsBooking], kind: HandsBooking.Kind, clock: HandsClock, among: [HandsBooking] = [],
+    static func cancelNow(_ chosen: [HandsBooking], kind: HandsBooking.Kind, clock: HandsClock, among: [HandsBooking] = [],
                           sayWhich: Bool = false) -> HandsReply {
         let line: String
         if chosen.count == 1 {

@@ -47,10 +47,14 @@ import AmikaCore
         #expect(m.ledger.items.count == 2)
     }
 
+    /// Round 30b (33-6): "all of them" picks both, and she asks first, naming each; his yes cancels them.
     @Test func allOfThemStillTakesBoth() {
         var m = asked()
         let r = m.route("all of them", now: t0.addingTimeInterval(15))
-        #expect(r.acted)
+        #expect(!r.acted && r.route.line?.hasPrefix("Should I cancel both timers: ") == true, "\(r.route.line ?? "")")
+        #expect(m.ledger.items.count == 2)
+        let yes = m.route("yes", now: t0.addingTimeInterval(20))
+        #expect(yes.acted)
         #expect(m.ledger.items.isEmpty)
     }
 }
