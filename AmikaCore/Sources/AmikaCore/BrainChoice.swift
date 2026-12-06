@@ -265,12 +265,12 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
     /// Asks: in a clause, the words after one ask her ("could you look…", "I need you to forward…").
     static let askMarkers = ["can you", "could you", "would you", "will you", "can u", "could u", "please", "i need you to",
                              "i want you to", "i'd like you to", "i would like you to", "help me", "i want to", "i'd like to",
-                             "i would like to", "let's", "lets"]
+                             "i would like to", "let's", "lets", "we need you to", "we want you to", "let me know", "let us know"]
     /// His questions about his things or the world's: "did my brother text me back", "is there anything new in my email".
     static let questionStarts = ["do i have", "did i get", "have i got", "did i", "is there", "are there", "any", "anything",
                                  "what's", "whats", "what is", "what did", "what does", "what do", "what was", "what were",
                                  "when is", "when's", "when does", "who sent", "who wrote", "who emailed", "who texted",
-                                 "who's", "how's", "how is", "did", "has", "have"]
+                                 "who's", "how's", "how is", "did", "has", "have", "is it going to", "will it", "is it supposed to", "should i bring"]
     /// Questions that are talk: "do I have to answer the email from my ex", "any news is bad news".
     static let talkQuestions = ["do i have to", "have i got to", "did i miss the point", "any news is", "any news was",
                                 "any new is", "how do i", "what's the point", "what is the point", "what if", "did i ever",
@@ -305,7 +305,8 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
                 let tail = " " + rest.joined(separator: " ") + " "
                 if talkOrders.contains(where: { tail.hasPrefix(" " + $0 + " ") }) { continue }
                 let order = orders.first { tail.hasPrefix(" " + $0 + " ") }
-                asked.append(RequestClause(words: rest, verb: order))
+                // An ask is a request whatever its verb ("would you put lunch with Dana on my calendar").
+                asked.append(RequestClause(words: rest, verb: order, own: order == nil))
                 continue
             }
             if talkQuestions.contains(where: starts) {
@@ -336,7 +337,7 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
     /// Her tools in a request clause: "what's the weather", "find the latest news about the storm". Timer, alarm and
     /// calendar reads are the iPhone's hands (Hands.intent, above); a new meeting or a change stays here.
     static let calendarThings = ["timer", "alarm", "calendar", "schedule", "meeting", "meetings", "appointment", "appointments"]
-    static let toolThings = ["weather", "forecast", "umbrella", "search", "news", "lights", "thermostat", "website", "web",
+    static let toolThings = ["weather", "rain", "raining", "snow", "snowing", "storm", "sunny", "temperature", "forecast", "umbrella", "search", "news", "lights", "thermostat", "website", "web",
                              "online", "internet", "download", "stocks", "price", "tasks", "todo", "to-do", "music", "song",
                              "songs", "playlist", "podcast", "listen", "note that", "list"]
 }
