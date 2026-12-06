@@ -597,9 +597,23 @@ final class EasySetupUITests: XCTestCase {
         XCTAssertTrue(reveal(app, hide), "the Setup card on Home, with Hide")
         // Home's card is short at accessibility sizes (the row the user is on, Show all), so the notice to Hide is one
         // position at every size; the groups below are for Settings > Setup, where the whole card stays.
+        // Her mind's ready notice first, on its own, then OK as a person would, then the card without it. At the
+        // largest size the notice's title wraps to 249 pt and ends 109 pt above the card's next group (run edf07d2a,
+        // AUDIT-EASYSETUP-PLACE lines), so with that group in the zone the notice sat across the top of the screen
+        // whatever the scroll, and the audit failed its 'OK' at y -27 (measured 20.30:1).
         let notice = element(app, "mindReadyNoticeHome")
-        var anchors: [XCUIElement] = notice.exists ? [notice] : []
-        anchors += ["Setup", "Her mind", "Apple Watch", "Mac (optional)"]
+        if notice.exists {
+            place(app, notice, notice, "\(tag)-home-notice")
+            shot(app, "\(tag)-home-notice")
+            try audit(app, "\(tag)-home-notice")
+            // The id is on OK itself at accessibility sizes (one line) and on the whole banner otherwise.
+            let ok: XCUIElement = notice.elementType == .button ? notice
+                : (notice.buttons["OK"].firstMatch.exists ? notice.buttons["OK"].firstMatch : app.buttons["OK"].firstMatch)
+            ok.tap()
+            XCTAssertTrue(waitGone(notice), "OK closes her mind's ready notice")
+            XCTAssertTrue(reveal(app, hide), "the Setup card on Home, with Hide, after the notice")
+        }
+        let anchors: [XCUIElement] = ["Setup", "Her mind", "Apple Watch", "Mac (optional)"]
             .map { app.staticTexts[$0].firstMatch }.filter { $0.exists }
         if largest {
             XCTAssertTrue(app.buttons["setupCardShowAll"].firstMatch.exists, "the short card at the largest size")
