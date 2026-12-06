@@ -643,7 +643,7 @@ final class PhoneModel {
         var verdict: CareNotice?
         if settings.crisisCard, let userText, !userText.isEmpty {
             // A Lite or error reply waits at most TurnVerdicts.replyWait for the screen, then the phrase backstop.
-            verdict = await verdicts.verdict(id, userText, within: TurnVerdicts.replyWait)
+            verdict = held(await verdicts.verdict(id, userText, within: TurnVerdicts.replyWait))
             await Self.recordScreenTiming(id, verdicts)  // the Bridge failed or the Mac is away: the phone screened it
         } else if userText?.isEmpty == false, verdicts.timing(id) != nil {
             await Self.recordScreenTiming(id, verdicts)  // screened earlier on this path (liteText): its time is the one
@@ -1540,7 +1540,7 @@ extension PhoneModel {
         // note and the card when the Bridge gave none. With the Mac away it is the only one.
         // Bounded as a reply made here waits (fable-review-app round 5): a screen that stalls gives the phrase
         // backstop's verdict after TurnVerdicts.replyWait, and its own is kept for the turn when it comes.
-        let verdict = await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait)
+        let verdict = held(await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait))
         // Her hands on this iPhone (docs/briefs/phone-hands.md): a reminder, timer, alarm or his calendar, booked or
         // read here, said with a fixed line like MacAway's. A turn the crisis screening flags books nothing (nil).
         let handsLine = await PhoneHands.shared.line(for: heard, choice: choice, macAway: macAway, bridge: macAway ? nil : (try? client()),
@@ -1687,7 +1687,7 @@ extension PhoneModel {
         }
         // Her reply went out: learn later. A card the Bridge's screen gave counts too (fable-review-core C1), and the
         // turn's verdict is read again (fable-review-app round 6): one that came after the first 2 s is never learned from.
-        let lastVerdict = TurnVerdicts.stronger(verdict, await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait))
+        let lastVerdict = TurnVerdicts.stronger(verdict, held(await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait)))
         await Self.recordScreenTiming(id, verdicts)  // again, for a turn that ended without the reply's care step
         await herMind.replied(herEnding.kept, verdict: shown?.showsCard == true ? shown : lastVerdict)
         if pcm != nil { chat.append(ChatLine(fromAmika: false, text: heard, at: Date(), mode: label)) }
@@ -1710,7 +1710,15 @@ extension PhoneModel {
     /// Off the main actor (AmikaCore TurnVerdicts, tested on Linux): until the screen's warm-up has read its model, the
     /// first turn's screen reads it.
     func turnVerdict(_ id: String, _ text: String) async -> CareNotice? {
-        await verdicts.verdict(id, text)  // speaks-first: the screen itself reports to her care hold (`verdicts`)
+        held(await verdicts.verdict(id, text))  // speaks-first: the screen itself reports its readings to her care hold
+    }
+
+    /// speaks-first: any verdict with a card holds her first words, whoever made it: the screen's (it reports itself,
+    /// late or not, in `verdicts`), and the phrase backstop's when the screen ran past a reply's wait or the words
+    /// were an older turn's read again. A verdict without one changes nothing here: only the full screen lifts it.
+    private func held(_ care: CareNotice?) -> CareNotice? {
+        if care?.showsCard == true { SpeaksFirstPhone.turnRead(.flagged) }
+        return care
     }
 
     /// After every turn: the turns waiting for her brain go to the Mac, and the Mac is timed when it is due.

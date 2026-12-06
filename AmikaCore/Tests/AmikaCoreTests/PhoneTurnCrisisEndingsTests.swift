@@ -147,7 +147,7 @@ struct PhoneTurnCrisisEndingsTests {
         let model = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
         let relay = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Services/StreamingRelay.swift"), encoding: .utf8)
         #expect(model.contains("crisisCard: settings.crisisCard, screened: verdict, mode: label"))
-        #expect(model.contains("verdict = await verdicts.verdict(id, userText, within: TurnVerdicts.replyWait)"))
+        #expect(model.contains("verdict = held(await verdicts.verdict(id, userText, within: TurnVerdicts.replyWait))"))
         #expect(model.contains("verdict: verdict, settings: settings)"))
         #expect(!model.contains("relay(onPhone("), "every reply made here is screened with the verdict (async onPhone)")
         #expect(relay.contains("relay.screened = screened"))

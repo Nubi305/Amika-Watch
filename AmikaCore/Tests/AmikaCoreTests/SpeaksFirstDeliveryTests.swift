@@ -352,9 +352,63 @@ struct SpeaksFirstEveryPathTests {
             #expect(!calls.isEmpty && calls.allSatisfy { reporting.contains(String($0.1)) }, "\(entry)")
         }
         #expect(body(model, "streamToWatch").contains("finishStreamedTurn("))
+        // A verdict made here, even the phrase backstop's in place of a screen that ran past the wait, reports a flag.
+        let asked = model.matches(of: /verdicts\.verdict\(/).count
+        #expect(asked > 0 && asked == model.matches(of: /held\(await verdicts\.verdict\(/).count, "every verdict goes through held(")
+        #expect(body(model, "held").contains("SpeaksFirstPhone.turnRead(.flagged)"))
         #expect(body(model, "relayLite").contains("onPhone("))
         // Her mind's turn: each turn of his first files her rung lines and stops a line she is writing.
         let mind = try read("AmikaCore/Sources/AmikaCore/BrainOnIPhone.swift")
         #expect(mind.contains("chain.yieldAside()") && mind.contains("hisTurnBegins?(box.value.session)"))
+    }
+}
+
+/// crisis-reach (TurnVerdicts.swift, `verdict(within:)`): a screen that has not answered within the reply's wait is
+/// replaced by the phrase backstop's verdict for the reply, and its own verdict is kept when it comes. Her care hold
+/// reads the screen's own verdict, so a late flag still starts the hold; a screen that never answers lifts nothing.
+/// Made-up words only.
+@Suite("Her care hold and a late screen")
+@MainActor
+struct SpeaksFirstLateScreenTests {
+    static let flag = CareNotice(categories: [.selfHarm], sources: ["model"])
+
+    /// The app's screen closure, as PhoneModel's `verdicts`: the screen, then its reading to the hold.
+    func verdicts(_ book: SpeaksFirstBook, after ms: Int, care: CareNotice?, full: Bool = true) -> TurnVerdicts {
+        TurnVerdicts { _ in
+            try? await Task.sleep(for: .milliseconds(ms))
+            book.turnEnded(SpeaksFirstReading.of(care, fullScreen: full), at: Date())
+            return care
+        }
+    }
+
+    func waitFor(_ ok: () -> Bool, ms: Int = 3000) async {
+        var waited = 0
+        while !ok() && waited < ms { try? await Task.sleep(for: .milliseconds(20)); waited += 20 }
+    }
+
+    @Test func aFlagThatComesAfterTheWaitStillStartsTheHold() async {
+        let book = SpeaksFirstBook(defaults: MemoryDefaults(), notifier: FakeCenter())
+        let v = verdicts(book, after: 400, care: Self.flag)
+        // The reply went on without the screen: the phrase backstop read these words clear.
+        let forReply = await v.verdict("t1", "made-up words about a quiet afternoon", within: 0.05)
+        #expect(forReply?.showsCard != true)
+        #expect(!book.ledger.careHold)
+        await waitFor { book.ledger.careHold }
+        #expect(book.ledger.careHold, "the screen's own flag came late and still holds her first words")
+    }
+
+    @Test func aTurnNeitherReadLeavesTheHoldOn() async {
+        let book = SpeaksFirstBook(defaults: MemoryDefaults(), notifier: FakeCenter())
+        book.turnEnded(.flagged, at: Date())
+        // The next turn: the screen does not answer in the wait, and the phrase backstop finds nothing either.
+        let v = verdicts(book, after: 60_000, care: nil)
+        let forReply = await v.verdict("t2", "made-up words about lunch", within: 0.05)
+        #expect(forReply == nil)
+        try? await Task.sleep(for: .milliseconds(200))
+        #expect(book.ledger.careHold, "no verdict from either: nothing lifts the hold")
+        // A screen that answers clear but could not read in full (phrases only) lifts nothing either.
+        let partial = verdicts(book, after: 0, care: nil, full: false)
+        _ = await partial.verdict("t3", "made-up words about a walk")
+        #expect(book.ledger.careHold)
     }
 }
