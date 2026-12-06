@@ -128,6 +128,20 @@ struct ModelFetchTests {
 
     // MARK: the download
 
+    /// Review note 1 (453d68d): a download that ends in the instant of Delete All leaves a whole file with `ready`
+    /// false (the run's outcome is dropped). The next Download tap starts a run that finds it and is ready at once,
+    /// with no request: a new fetcher over the same folder, as after a relaunch, and nothing sent.
+    @Test func aWholeFileLeftByAWipeIsReadyOnTheNextTapWithNoRequest() async throws {
+        let body = Self.body()
+        let (manifest, file, dir) = Self.setup(body)
+        let first = FakeModelServer(body: body)
+        #expect(await Self.fetcher(manifest, file, dir, first).run() == .ready(dir.appendingPathComponent("mind/model.gguf")))
+        let next = FakeModelServer(body: body)
+        let again = Self.fetcher(manifest, file, dir, next)
+        #expect(await again.run() == .ready(dir.appendingPathComponent("mind/model.gguf")))
+        #expect(next.requests.isEmpty && next.sent == 0, "no byte downloaded again")
+    }
+
     @Test func aFreshDownloadIsCheckedSealedAndRecorded() async throws {
         let body = Self.body()
         let (manifest, file, dir) = Self.setup(body)
