@@ -107,3 +107,49 @@ struct MacNeedHeldOutTests {
         #expect(missed.count <= 3, "\(missed)")
     }
 }
+
+/// The counts for the report: the reviewer's round 8 set (51832ba) on this tree, with a calendar read counted as the
+/// iPhone's hands, and the three requests the lead's bar sets aside (not things MacNeed lists).
+@Suite("MacNeed on the reviewer's round 8 set, counted")
+struct MacNeedRound8SetCount {
+    @Test func counts() {
+        let setAside = ["Play some music", "Translate good morning into Spanish", "Turn off the lights in the bedroom"]
+        let requests = Self.requests.filter { !setAside.contains($0) }
+        let missed = requests.filter { MacNeed.of($0) == nil && Hands.intent($0) == nil }
+        let wrong = Self.talk.filter { MacNeed.of($0) != nil }
+        // Not MacNeed's: the iPhone's hands (Hands.intent, phone-hands) read some of this talk as a calendar or alarm ask.
+        print("Round8Set talk the hands read as theirs: \(Self.talk.filter { Hands.intent($0) != nil })")
+        print("Round8Set requests missed: \(missed.count) of \(requests.count): \(missed)")
+        print("Round8Set talk read as a request: \(wrong.count) of \(Self.talk.count): \(wrong)")
+        #expect(missed.count <= 2)
+        #expect(wrong.isEmpty)
+    }
+    static let requests = [
+        "Check my mail", "What's the weather tomorrow", "Add a meeting on Friday at 3", "Look up the train times",
+        "Send her a message that I'm late", "Find the email from my landlord about the rent",
+        "Write a reply to the last message from my sister", "Set a meeting with the dentist for next Tuesday afternoon",
+        "Cancel my 4pm appointment", "Move my dentist appointment to Thursday", "Read me the newest thing in my inbox",
+        "Any news about the storm", "Summarize the long email thread about the meeting",
+        "Schedule a call with my brother sometime this weekend on the calendar",
+        "Write a quick message to my wife and tell her the meeting ran late", "Tell me the weather", "Is there any new mail",
+        "I'm running late, so check my email for the address", "Hey, when you get a second, find the email with the tickets",
+        "Do I have to reply to that email from the bank", "Tell me the truth, did the bank send an email",
+        "Find the time of the meeting in my email", "It's been a day - send a note to my boss that I'm out tomorrow",
+        "Because I forgot, add a meeting with the vet on Monday", "Check the weather and then tell me if I need a coat",
+        "Forward the meeting invite to my sister", "Draft a message to the landlord about the heating",
+        "Do I have to be anywhere, check my calendar", "Search for a pharmacy that is open now",
+        "Play some music", "Translate good morning into Spanish", "Turn off the lights in the bedroom",
+        "Find the courage email I wrote myself last year in my notes",
+    ]
+    static let talk = [
+        "I had to find the strength to face the weather today", "I wrote a letter to her after the meeting and burned it",
+        "Did I miss the point of the whole meeting", "Are there any good days left on my calendar",
+        "I need to go through this week without a single meeting breaking me", "Is there any hope left for me after that appointment",
+        "I can't send another message to him, it hurts too much", "I wanted to write a note to my mom before she passed",
+        "I keep wanting to send a message to my dad even though he's gone", "Do I have to answer the email from my ex",
+        "My inbox is full and so is my head", "I check the weather just to feel something",
+        "I should forward my whole life to someone who wants it", "When is my life going to feel like more than meetings",
+        "I set an alarm on my heart years ago", "Any news is bad news in my family",
+        "I draft a message to her every night and never send it", "Is there any reason to keep this appointment with myself",
+    ]
+}

@@ -225,6 +225,9 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
         if verbIs(mailVerbs) || has(mailThings) { return .mail }
         if verbIs(writingVerbs) { return nil }  // writing to someone is never a request for her tools
         if verbIs(toolVerbs) || has(toolThings) { return .tools }
+        // A meeting, a timer or his calendar: her tools only for an order (add, move, cancel, schedule…); his question
+        // about them is a read, the iPhone's hands' (Hands.intent) or talk ("are there any good days left on my calendar").
+        if clause.verb != nil || clause.own, has(calendarThings) { return .tools }
         return nil
     }
 
@@ -232,6 +235,8 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
         var words: [String]
         /// The first words of the order or ask ("send a text…"), nil for his question.
         var verb: String?
+        /// Only his own thing, named in talk ("…the meeting on my calendar tomorrow"): it counts as asked for.
+        var own = false
     }
 
     /// Where a clause ends: a thing past one is not the request's ("check on my dad, the news never stops").
@@ -284,7 +289,12 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
             guard !words.isEmpty else { continue }
             let joined = " " + words.joined(separator: " ") + " "
             func starts(_ phrase: String) -> Bool { joined.hasPrefix(" " + phrase + " ") }
-            if talkOrders.contains(where: starts) { continue }
+            if talkOrders.contains(where: starts) {
+                // Talk, unless it names his own thing ("find the time of the meeting in my email"): then that thing.
+                let own = zip(words, words.dropFirst()).filter { $0.0 == "my" && ownThings.contains($0.1) }.flatMap { [$0.0, $0.1] }
+                if !own.isEmpty { asked.append(RequestClause(words: own, verb: nil, own: true)) }
+                continue
+            }
             if let order = orders.first(where: starts) {
                 asked.append(RequestClause(words: words, verb: order))
                 continue
@@ -300,7 +310,7 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
             }
             if talkQuestions.contains(where: starts) {
                 let own = zip(words, words.dropFirst()).filter { $0.0 == "my" && ownThings.contains($0.1) }.flatMap { [$0.0, $0.1] }
-                if !own.isEmpty { asked.append(RequestClause(words: own, verb: nil)) }
+                if !own.isEmpty { asked.append(RequestClause(words: own, verb: nil, own: true)) }
                 continue
             }
             if questionStarts.contains(where: starts) { asked.append(RequestClause(words: words, verb: nil)) }
@@ -325,8 +335,8 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
     static let toolVerbs = ["search", "google", "look up", "look for", "play", "put on", "translate", "browse"]
     /// Her tools in a request clause: "what's the weather", "find the latest news about the storm". Timer, alarm and
     /// calendar reads are the iPhone's hands (Hands.intent, above); a new meeting or a change stays here.
-    static let toolThings = ["timer", "alarm", "calendar", "schedule", "meeting", "meetings", "appointment", "appointments",
-                             "weather", "forecast", "umbrella", "search", "news", "lights", "thermostat", "website", "web",
+    static let calendarThings = ["timer", "alarm", "calendar", "schedule", "meeting", "meetings", "appointment", "appointments"]
+    static let toolThings = ["weather", "forecast", "umbrella", "search", "news", "lights", "thermostat", "website", "web",
                              "online", "internet", "download", "stocks", "price", "tasks", "todo", "to-do", "music", "song",
                              "songs", "playlist", "podcast", "listen", "note that", "list"]
 }
