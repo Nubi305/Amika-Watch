@@ -79,9 +79,16 @@ final class PhoneLabUITests: XCTestCase {
         add(AuditRules.evidence(app, "lab"))
         // Through the audit's own failures, so an element-less issue (three in CI run 47172303568) still gets the
         // on-screen list and a full-resolution shot.
+        let bar = app.navigationBars["Lab"].firstMatch
+        XCTAssertTrue(bar.exists, "the Lab has its navigation bar")
+        let barBefore = bar.frame
         let audited = Result { try app.performAccessibilityAudit { issue in
             AuditRules.handle(issue, prefix: "AUDIT", screen: "Lab", tabBar: tabBar)
         } }
+        // An inline title: the audit's own scrolling collapsed the large one in lead run 47537418155, every row moved
+        // 52 pt mid-audit and three failed contrast. The bar keeps its frame through the audit.
+        print("AUDIT Lab navigation bar before=\(barBefore) after=\(bar.frame)")
+        XCTAssertEqual(bar.frame.height, barBefore.height, accuracy: 1, "the Lab's title bar changed height during the audit")
         if let shot = AuditRules.describeElementless(app, prefix: "AUDIT", screen: "Lab") { add(shot) }
         try audited.get()
     }

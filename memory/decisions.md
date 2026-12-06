@@ -2987,3 +2987,21 @@ Hands.intent and MacNeed.of take a turn from her mind only on a clear order. Bar
 Why: app review rounds 9 and 10: each widening bought requests and cost talk on the next fresh set
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-423 The intent head on the crisis screen's vector (option A) does not ship; one offline diagnostic round decides the next st
+intent-head (branch claude/v15-intent-head) built a 32-unit head on the crisis screen's pooled vector (the turn read alone) from made-up data (train 1,604, dev 406, written and relabelled by separate agents). On dev the rules alone take 9 of 141 talk lines and 107 of 265 requests. The veto: no threshold reaches both talk still taken <= 1 and requests lost <= 1 (0.50: 1 and 6; 0.96: 3 and 1). The flag at <= 1 false flag catches 72 of 158 missed requests (46%, bar 50%). So it does not ship, and its Swift code and the read-only accessor in CrisisScreen are not pushed (dead code on a privacy path). Approved next: Python only, each scored on dev once: V1 plain bge vectors (diagnostic: did the crisis tuning remove the signal), V2 several layers of the crisis encoder plus the first token (ships at about no cost if it passes), V3 its own rank-8 adapter offline (not approved for the app: about +45 MB held, one more encoder read a turn, both estimated). Dev is no longer untouched; the reviewer's blind set is the judge that counts. The flag matters less once her mind's prompt carries the fixed can't-do line (phone-turn) and phone-eval's missed-requests judge counts what she says; the veto is what would add something. In a made-up 200-turn mix the screen read 91 turns alone, 105 as a pair (an extra read would be needed) and 4 in windows.
+Why: It missed its own dev gate on both sides; D-422's bar is talk taken first
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-97200 Her mind's download card and the helpline country each get a screen of their own in Settings
+MindDownloadScreen (Settings > Her Mind > row mindDownloadLink, MindDownloadText.linkLine) holds the card alone; HelplineCountryList (row crisisCountryPicker, value crisisCountryValue, CrisisCountry.settingsChoices/settingsName) replaces the menu Picker. Replaces D-384's title-above-picker. Commit a0f18bd, accepted by the lead.
+Why: probe run 47531554516: the audit scrolled Her Mind's long page and left the card under the top bars; the menu picker's U
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-97201 DT XXXL: Settings' key text is its first row, so its audit runs unscrolled; the last row is checked whole without an aud
+DynamicTypeUITests at accessibilityXXXL: the Settings key is `settingsGroup.voice` (the first row), so the key-text audit runs on the screen as it opens and audits all five rows there (About & Debug is cut at the list's end there, which passed in every run). A new key "Settings end" (About & Debug) is reached, dragged clear of the list's end, and checked by geometry instead of an audit: the row sits between the top bar and the list's end, and each of its texts lies inside the row (AUDIT-DT-WHOLE line). The group screens are still audited per group by SettingsGroupsUITests (light and dark), and Lab and Pair at XXXL tap through About & Debug and Bridge & Pairing. That the blurred row under the soft edge is the cause is an inference from these runs, not proven. Rejected: moving the list so no row straddles the bar (clearBars). It still failed with no straddler in 47550242118.
+Why: Apple's text-clipped audit read a Settings row drawn blurred under the top bar's soft scroll edge as clipped (one elemen
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

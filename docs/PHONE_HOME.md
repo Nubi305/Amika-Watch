@@ -46,7 +46,7 @@ Listening, helpers (Sparks, approvals) and Our Story. The status chips are laid 
 Settings' root is a short list of groups that push their own screens, as iOS Settings does
 (`AmikaPhone/Views/SettingsGroupViews.swift`): **Bridge & Pairing** (address, key, Save & Test, Pair Bridge, message
 sources and Accounts), **Hourly & Watch** (hourly, quiet hours, Watch Talk), **Voice & Listening** (voice, voice at
-:00, presence, Always Listening), **Her Mind** (Amika's art and Live2D, her mind, Lite, moments, your day; her mind's download card opens on a screen of its own, "Her mind on this iPhone", so the audit never scrolls it under the top bars),
+:00, presence, Always Listening), **Her Mind** (Amika's art and Live2D, her mind, Lite, moments, your day; her mind's download card is the first row and opens on a screen of its own, "Her mind on this iPhone", so the audit never scrolls it under the top bars),
 **Privacy & Data** (Health Context, Face ID Lock, crisis support, Delete All), **Appearance** (theme) and **About &
 Debug** (version, setup again, Lab, Debug Info, Feedback, Watch link). Each section is its own View, so it moves
 between groups whole. The one long Form was about 30 screens at the largest text size (an estimate, not measured). UI tests open a group with
