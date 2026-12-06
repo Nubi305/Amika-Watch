@@ -21,8 +21,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-ci-111 Element-less audit issues: probe 47582191431 shows a crossing text is not sufficient, and necessary is unshown (finding, ci, 2026-12-06)
 - F-build-108 Bridge test_hung_voice_on_a_spoken_turn missed its 2.0 s bound once (2.16 s) in a full gate; 5 of 5 alone and the suite (finding, build, 2026-12-06)
 - F-build-107 pyLower at 21 sites cost recall about a fifth; a fast path took most of it back; the debug speed tripwire now takes the (finding, build, 2026-12-06)
+- D-422 Word rules are precision-first: talk taken outranks a request missed; missed requests go to her mind; a learned intent h (decision, 2026-12-06)
 - D-421 Hands.intent reads who does the verb: talk that mentions an alarm, a timer or a meeting goes to her brain (decision, 2026-12-06)
-- D-420 Easy install round 1 answers: Mail and late permissions leave first run; 30-day build retention; an app icon is needed; (decision, 2026-12-06)
 
 ## Every entry
 
@@ -38,7 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
   - R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
   - R-013 Use the Opus model; Fable 5.2 is also available, to review work or for anything else it's needed for
-- `decisions.md`: 435 decisions
+- `decisions.md`: 436 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -474,6 +474,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-14508 Phone crisis screen ships fp16 weights, not int8
   - D-14509 Export merges LoRA in float64 element-wise sums, not BLAS
   - D-421 Hands.intent reads who does the verb: talk that mentions an alarm, a timer or a meeting goes to her brain
+  - D-422 Word rules are precision-first: talk taken outranks a request missed; missed requests go to her mind; a learned intent h
 - `findings/apps.md`: 35 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
