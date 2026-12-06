@@ -177,10 +177,43 @@ struct MemoryExportTests {
         let left = folder.appendingPathComponent("\(MemoryStore.snapshotPrefix)import-made-up.sqlite3")
         try Data("made-up unsealed memory".utf8).write(to: left)
         try Data("other".utf8).write(to: folder.appendingPathComponent("not-ours.txt"))
+        try Data("[]".utf8).write(to: folder.appendingPathComponent(LearnQueueFile.fileName))
+        // a database under a name nobody chose here (a temporary file's, killed before its rename: round 20-1), with
+        // its side file, and a hidden one: swept whatever they are called
+        let sqlite = Data("SQLite format 3\u{0}".utf8) + Data("made-up unsealed memory".utf8)
+        let named = ["made-up-temporary-name", ".hidden made-up name", "made-up.sqlite3"]
+        for name in named { try sqlite.write(to: folder.appendingPathComponent(name)) }
+        try Data("made-up wal".utf8).write(to: folder.appendingPathComponent("made-up.sqlite3-wal"))
         let again = try Self.store(home, "mine")
         #expect(!FileManager.default.fileExists(atPath: left.path))
         #expect(FileManager.default.fileExists(atPath: folder.appendingPathComponent("not-ours.txt").path))
+        #expect(FileManager.default.fileExists(atPath: folder.appendingPathComponent(LearnQueueFile.fileName).path))
+        let now = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+        for name in named + ["made-up.sqlite3-wal"] { #expect(!now.contains(name), "\(name) still there: \(now)") }
+        #expect(try now.contains("memory.sqlite3") && again.counts().turns == 0)  // hers stays, and opens
         again.close()
+    }
+
+    @Test("a file over her caps comes in trimmed to them, as her next turn and fact would trim it (round 20-2)")
+    func caps() throws {
+        let home = try MemoryStoreTests.folder()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let from = try Self.store(home, "from")
+        for i in 0..<12 {
+            try from.learn(key: "made-up:\(i)", kind: "said", text: "Made-up heron \(i) at the pond.", at: MemoryStoreTests.monday - Double(100 - i))
+            try from.addTurn(turnId: "t\(i)", userText: "Made-up line \(i).", replyText: "Mm.", replyRaw: "Mm.", at: MemoryStoreTests.monday - Double(100 - i))
+        }
+        try from.learn(key: "made-up:core", kind: "core", text: "Made-up core line.", at: MemoryStoreTests.monday - 500)
+        let file = try from.exportMemory(passphrase: Self.phrase, sealer: Self.sealer, iterations: Self.quick)
+        let path = home.appendingPathComponent("small/memory.sqlite3")
+        try FileManager.default.createDirectory(at: path.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let to = try MemoryStore(path: path, keepTurns: 5, maxFacts: 4, clock: { MemoryStoreTests.monday }, zone: Self.zone)
+        let got = try to.importMemory(file, passphrase: Self.phrase, sealer: Self.sealer)
+        #expect(got.turns == 5 && got.facts == 4, "\(got)")
+        let kept = try to.facts().map(\.key).sorted()
+        #expect(kept == ["made-up:10", "made-up:11", "made-up:9", "made-up:core"], "the oldest he said went first; core stays: \(kept)")
+        from.close()
+        to.close()
     }
 
     @Test("a memory that already holds something is replaced only with his OK, and then all of it")
@@ -272,9 +305,19 @@ struct KeepMemoryWordsTests {
 
     @Test("what he is told: counts, the replace question, failures, and that the file is his")
     func lines() {
-        #expect(KeepMemoryWords.imported(turns: 1, facts: 1) == "She remembers again: 1 thing about you, 1 conversation.")
-        #expect(KeepMemoryWords.imported(turns: 310, facts: 42) == "She remembers again: 42 things about you, 310 conversations.")
-        #expect(KeepMemoryWords.replaceMessage(facts: 42, turns: 310).hasPrefix("She already knows 42 things and holds 310 conversations here."))
+        // a turn is counted as what it is, one exchange, never a "conversation" (fable-review-core round 20)
+        #expect(KeepMemoryWords.imported(turns: 1, facts: 1)
+                == "She remembers again: 1 thing about you, 1 exchange with you (one is a thing said and its reply).")
+        #expect(KeepMemoryWords.imported(turns: 310, facts: 42)
+                == "She remembers again: 42 things about you, 310 exchanges with you (one is a thing said and its reply).")
+        #expect(KeepMemoryWords.replaceMessage(facts: 42, turns: 310).hasPrefix(
+            "She already knows 42 things about you and holds 310 exchanges with you (one is a thing said and its reply) here."))
+        for line in [KeepMemoryWords.imported(turns: 310, facts: 42), KeepMemoryWords.replaceMessage(facts: 42, turns: 310)] {
+            #expect(!line.contains("conversation"))
+        }
+        // after the import's commit her memory was replaced: never "nothing was changed"
+        let after = KeepMemoryWords.failed(MemoryStore.ReplacedThenFailed(error: MemoryDBError(description: "made-up failure")))
+        #expect(after == KeepMemoryWords.replacedThenFailed && after.contains("replaced") && !after.lowercased().contains("nothing was changed"))
         #expect(KeepMemoryWords.replaceMessage(facts: 42, turns: 310).contains("export her memory first"))
         #expect(KeepMemoryWords.failed(MemoryExport.Failure.wrongPassphrase) == "That passphrase doesn't open this file. Nothing was changed.")
         #expect(KeepMemoryWords.failed(CocoaError(.fileReadNoPermission)) == "That didn't work, and nothing was changed. Try again.")

@@ -42,6 +42,8 @@ public protocol MemorySealer: Sendable {
 public enum MemoryExport {
     /// The file's format. A file with a larger one is from a newer app and is refused; this app reads every one up to
     /// it (an older memory's tables are brought up to date as they come in, as the Mac import does).
+    /// Raise it with the next change to how her facts are keyed (MemoryStore.rekeyMarks' `straight_keys` past '2'):
+    /// it is the only thing that stops this app re-keying a newer app's file back to its own rule (round 20, docs/KNOWN_ISSUES.md).
     public static let format: UInt16 = 1
     /// OWASP's figure for PBKDF2-HMAC-SHA256 (2023). A file says its own count; a reader takes 1...2,000,000 (review
     /// round 15: a 10,000,000-round file was a 62 s wait in a debug build), room for the count to grow 3 times.
@@ -74,7 +76,8 @@ public enum MemoryExport {
             case .damaged: return "This file is damaged or incomplete. Nothing was imported."
             case .tooLarge: return "That file is far larger than any Amika memory file. Nothing was read."
             case let .notEmpty(facts, turns):
-                return "She already knows \(facts) things and holds \(turns) conversations here. Replacing them needs your OK."
+                return "She already knows \(facts) things about you and holds \(KeepMemoryWords.exchanges(turns)) here. "
+                    + "Replacing them needs your OK."
             }
         }
     }

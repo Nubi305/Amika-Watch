@@ -43,10 +43,19 @@ public enum KeepMemoryWords {
 
     public static func exported() -> String { "Saved. Delete All on this iPhone doesn't delete that file: it's yours." }
 
-    public static func imported(turns: Int, facts: Int) -> String {
-        "She remembers again: \(facts) \(facts == 1 ? "thing" : "things") about you, \(turns) "
-            + "\(turns == 1 ? "conversation" : "conversations")."
+    /// What is counted, said (fable-review-core round 20): a turn is one exchange (one thing said and its reply), not
+    /// a conversation, a word the Journal uses for something else.
+    public static func exchanges(_ turns: Int) -> String {
+        "\(turns) \(turns == 1 ? "exchange" : "exchanges") with you (one is a thing said and its reply)"
     }
+
+    public static func imported(turns: Int, facts: Int) -> String {
+        "She remembers again: \(facts) \(facts == 1 ? "thing" : "things") about you, \(exchanges(turns))."
+    }
+
+    /// The import committed and a step after it failed: what was here is gone, so never "nothing was changed".
+    public static let replacedThenFailed = "Her memory was replaced with the one in the file, but something after "
+        + "that didn't finish. What she knew here before is gone."
 
     /// The replace question's words: what is here now, and that it goes for good.
     public static func replaceMessage(facts: Int, turns: Int) -> String {
@@ -57,10 +66,12 @@ public enum KeepMemoryWords {
     /// Her memory could not be opened (before the first unlock since the phone started, her memory is shut).
     public struct MemoryShut: Error { public init() {} }
 
-    /// The line for a failure: MemoryExport's own words; "unlock" only when her memory was shut; a full disk said as
-    /// such; anything else plainly, with nothing changed (review round 15-6, phone-amika).
+    /// The line for a failure: MemoryExport's own words; "unlock" only when her memory was shut; after the import's
+    /// commit, that her memory was replaced; a full disk said as such; anything else plainly, with nothing changed
+    /// (review round 15-6, phone-amika; round 20).
     public static func failed(_ error: Error) -> String {
         if let failure = error as? MemoryExport.Failure { return failure.description }
+        if error is MemoryStore.ReplacedThenFailed { return replacedThenFailed }
         if error is MemoryShut { return "Her memory couldn't be reached just now. Unlock your iPhone and try again." }
         let said = String(describing: error).lowercased()
         if said.contains("full") || said.contains("space") || (error as NSError).code == NSFileWriteOutOfSpaceError {

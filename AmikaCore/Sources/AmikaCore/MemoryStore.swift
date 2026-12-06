@@ -642,15 +642,19 @@ public final class MemoryStore: @unchecked Sendable {
                 try write("UPDATE facts SET text = ?, vec = NULL WHERE key = ?", [.text(MemoryRules.personLine(name, "old " + middle)), pkey])
             }
         }
-        // Over the cap: the oldest facts the mind inferred go first, then the oldest things he said. Core facts,
-        // people and events still to come stay.
+        try trimFacts(at: at)
+        return true
+    }
+
+    /// Over the cap: the oldest facts the mind inferred go first, then the oldest things he said. Core facts,
+    /// people and events still to come stay.
+    private func trimFacts(at: Double) throws {
         let extra = Int(try read("SELECT COUNT(*) FROM facts")[0][0].int ?? 0) - maxFacts
         if extra > 0 {
             try write("DELETE FROM facts WHERE id IN (SELECT id FROM facts WHERE kind NOT IN ('core', 'person') "
                       + "AND NOT (event_on IS NOT NULL AND event_on >= ?) "
                       + "ORDER BY (kind = 'learned') DESC, at ASC LIMIT ?)", [.text(day(at).iso), .int(Int64(extra))])
         }
-        return true
     }
 
     /// Move a fact to history: it is no longer true, and never goes into her prompt again.
@@ -1627,7 +1631,10 @@ public final class MemoryStore: @unchecked Sendable {
         if let blocked = try blocked(replacing: replacing) { throw blocked }
         let snapshot = snapshotFile("import")
         defer { MemoryStore.removeSnapshot(snapshot) }
-        try memory.write(to: snapshot, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        // Written in place under the swept name, never `.atomic`: Foundation's atomic write puts the bytes under a
+        // temporary name of its own first (".dat.nosync…" on Linux; Apple's name and place: not measured), which a
+        // kill left in her folder unsealed (fable-review-core 20-1). The class is set as the file is made, as hers.
+        try memory.write(to: snapshot, options: [.withoutOverwriting, .completeFileProtectionUntilFirstUserAuthentication])
         try? protecting(snapshot.deletingLastPathComponent(), [snapshot])
         do {
             return try importTables(from: snapshot, clearing: ["takeback", "owed"])
@@ -1646,11 +1653,26 @@ public final class MemoryStore: @unchecked Sendable {
     static let snapshotPrefix = "amika-keep-"
 
     /// What a killed export or import left beside her file: at each open, and at the app's launch (review round 15-2)
-    /// before her memory is opened.
+    /// before her memory is opened. Two rules, so it does not hang on anyone's temporary name (fable-review-core 20-1):
+    /// every name under `snapshotPrefix` (with SQLite's side files), and, beside her memory (HerMemoryFiles.fileName:
+    /// her folder holds one database, hers), any other file that is a SQLite database by its first 16 bytes, whatever
+    /// it is called. Her own file and its side files stay, and so do files that are not databases (the learn queue's
+    /// JSON). A store under another name (a test's, or a Mac file beside one) is left its neighbours.
     public static func sweepSnapshots(beside file: URL) {
-        let folder = file.deletingLastPathComponent()
-        for name in (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [] where name.hasPrefix(snapshotPrefix) {
-            try? FileManager.default.removeItem(at: folder.appendingPathComponent(name))
+        let folder = file.deletingLastPathComponent(), mine = file.lastPathComponent
+        let header = Data("SQLite format 3\u{0}".utf8)
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [] {
+            let url = folder.appendingPathComponent(name)
+            if name.hasPrefix(snapshotPrefix) { try? FileManager.default.removeItem(at: url); continue }
+            if mine != HerMemoryFiles.fileName || name == mine || name.hasPrefix(mine + "-") { continue }
+            guard let handle = try? FileHandle(forReadingFrom: url) else { continue }
+            let first = (try? handle.read(upToCount: header.count)) ?? nil
+            try? handle.close()
+            if first == header {
+                for suffix in ["", "-journal", "-wal", "-shm"] {
+                    try? FileManager.default.removeItem(at: URL(fileURLWithPath: url.path + suffix))
+                }
+            }
         }
     }
 
@@ -1721,13 +1743,29 @@ public final class MemoryStore: @unchecked Sendable {
             // file's, as meta came in above; a re-key that fails takes the import back with it, and nothing has read
             // or written the rows in between (backfill and recall come after).
             try rekeyMarks()
+            // Her caps, as her next turn and next fact would apply them (fable-review-core 20-2): a file made with
+            // other caps does not leave her holding more than hers.
+            try write("DELETE FROM turns WHERE id <= (SELECT MAX(id) FROM turns) - ?", [.int(Int64(keepTurns))])
+            try trimFacts(at: clockFunction())
             if let fault = importFaultAfterRekey { throw fault }  // the tests' abort after the re-key (KeepMemoryReKeyTests)
         }
-        try db.query("DETACH DATABASE mac")
-        forgetWords()  // what she kept in RAM of the memory that was here
-        try backfill()
-        scrub()
-        return try counts()
+        // Committed: her memory is the file's now. A failure from here on is not "nothing was changed".
+        do {
+            try db.query("DETACH DATABASE mac")
+            forgetWords()  // what she kept in RAM of the memory that was here
+            try backfill()
+            scrub()
+            return try counts()
+        } catch {
+            forgetWords()
+            throw ReplacedThenFailed(error: error)
+        }
+    }
+
+    /// The import committed (her memory is the file's) and a step after it failed: her life memory's fill or the count.
+    public struct ReplacedThenFailed: Error, CustomStringConvertible {
+        public let error: any Error
+        public var description: String { "her memory was replaced, then: \(error)" }
     }
 
     /// Every row, in a form the vector recorder writes the same (tools/memory_vectors.py `canonical_dump`).

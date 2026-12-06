@@ -95,9 +95,14 @@ enum PhoneMemoryKeeper {
         replacingNow()
         await PhoneHerMind.shared.letGo()
         defer { PhoneHerMind.shared.takeBack() }
-        let got = try await run { try $0.importMemory(opened: memory, replacing: replacing) }
-        model?.memoryReplaced()
-        return got
+        do {
+            let got = try await run { try $0.importMemory(opened: memory, replacing: replacing) }
+            model?.memoryReplaced()
+            return got
+        } catch let after as MemoryStore.ReplacedThenFailed {
+            model?.memoryReplaced()  // committed: her memory is the file's, whatever failed after
+            throw after
+        }
     }
 
     /// Setup's row: only while her memory here is empty (KeepMemoryWords.showsInSetup); not while it is shut.
@@ -301,6 +306,10 @@ struct KeepMemoryImportScreen: View {
                 replace = (facts, turns)  // the file and passphrase wait for their answer
             } catch is PhoneMemoryKeeper.DeleteAllRunning {
                 say(KeepMemoryWords.deleteAllRunning)
+            } catch is MemoryStore.ReplacedThenFailed {
+                passphrase = ""
+                self.file = nil  // it came in: bringing it again is not the way on
+                say(KeepMemoryWords.replacedThenFailed)
             } catch {
                 say(KeepMemoryWords.failed(error))
             }
