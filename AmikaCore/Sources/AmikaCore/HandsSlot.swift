@@ -40,6 +40,9 @@ public struct HandsSlot: Sendable, Equatable {
     public private(set) var begun = 0
     /// The question his last turn answered, until she asks again (round 22: at most once, timed from the first).
     public private(set) var answered: HandsAsked?
+    /// Round 24-c: this turn was his answer to "Which one should I cancel?", it picked nothing, and her mind answers
+    /// it: what she asked about, for her context's note (HandsLine.notPickedNote). nil on every other turn.
+    public private(set) var notPicked: HandsBooking.Kind?
 
     public init() {}
 
@@ -53,12 +56,14 @@ public struct HandsSlot: Sendable, Equatable {
         asked = nil
         begun = 0
         answered = nil
+        notPicked = nil
         if let waiting, let cancel = Self.cancels(waiting.kind) {
             let intent = Hands.intent(said)
             if !HandsCancelParse.isQuestion(said), intent == nil || intent == cancel {
                 answered = waiting
                 return (cancel, said, HandsListed(ids: waiting.among, mayAskAgain: !waiting.askedAgain))
             }
+            if intent == nil { notPicked = Self.booked(waiting.kind) }
             return intent.map { ($0, said, nil) }
         }
         if let waiting, let order = Self.answer(said, to: waiting.kind), let intent = Hands.intent(order) {
@@ -72,6 +77,14 @@ public struct HandsSlot: Sendable, Equatable {
         case .alarm: return (.alarm, said, nil)
         case .reminder: return (.reminder, said, nil)
         case .cancelTimer, .cancelAlarm, .cancelReminder: return nil
+        }
+    }
+
+    static func booked(_ kind: HandsAsked.Kind) -> HandsBooking.Kind {
+        switch kind {
+        case .timer, .cancelTimer: .timer
+        case .alarm, .cancelAlarm: .alarm
+        case .reminder, .cancelReminder: .reminder
         }
     }
 
@@ -110,6 +123,7 @@ public struct HandsSlot: Sendable, Equatable {
 
     /// The turn booked nothing because it was flagged, or the Mac does it: nothing waits.
     public mutating func forget() {
+        if let last = answered { notPicked = Self.booked(last.kind) }
         asked = nil
         answered = nil
         begun = 0
@@ -118,6 +132,9 @@ public struct HandsSlot: Sendable, Equatable {
     /// A turn begins, whichever path will answer it (the app calls this at every turn's entry): the slot lives for one
     /// turn only. The first turn after the hands asked may be the answer; any turn after that finds it empty.
     public mutating func began() {
+        // What the last turn answered, and its note, belong to that turn only.
+        answered = nil
+        notPicked = nil
         guard asked != nil else { return }
         if begun >= 1 { forget() } else { begun += 1 }
     }

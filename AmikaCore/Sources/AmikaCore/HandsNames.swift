@@ -85,6 +85,87 @@ enum HandsNames {
             .replacingOccurrences(of: "around", with: "at") + " " + rest
     }
 
+    /// Round 24-a: a name given by a label word ("called", "named", "labelled") or in double quotes, and his words
+    /// without it. A word in name position is never read as the time or the day: "an alarm called seven for 6:30am" is
+    /// the seven alarm at 6:30am. A name that starts with a time or day word runs through such words ("called noon
+    /// friday", "labelled tomorrow morning"); one that starts with another word stops at the first ("called gym
+    /// tomorrow at 6" is the gym alarm tomorrow). It ends at a joining word or a stop; at most 3 words.
+    static let labelOpen = HandsPattern(#"\b(?:called|named|label(?:l?ed)?|titled)\s+"#)
+    static let quoted = HandsPattern(#""([^"]{1,40})""#)
+    static let nameEnds: Set<String> = ["for", "at", "in", "on", "by", "to", "and", "please", "with", "from", "starting", "every",
+                                        "each", "that", "which", "so", "because", "but", "then", "thanks", "thank"]
+    static let timeWords: Set<String> = Set(["noon", "midnight", "midday", "tomorrow", "tonight", "today", "morning", "afternoon",
+        "evening", "night", "half", "quarter", "past", "o'clock", "oclock", "am", "pm", "a.m.", "p.m.", "thirty", "fifteen",
+        "forty", "forty-five", "twenty", "fifty", "minute", "minutes", "hour", "hours", "second", "seconds", "min", "mins",
+        "an", "a", "oh", "tomorrow's", "tonight's", "today's"] + HandsReminder.hourWords + weekdays + weekdays.map { $0 + "'s" })
+    static func timeWord(_ w: String) -> Bool {
+        timeWords.contains(w) || w.first?.isNumber == true || HandsReminder.number(w) != nil
+    }
+
+    static func tidy(_ s: String) -> String {
+        s.replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
+            .replacingOccurrences(of: #"\s+([,.!?])"#, with: "$1", options: .regularExpression).trimmingCharacters(in: .whitespaces)
+    }
+
+    /// What is left of a labelled order when the name is taken out is only the order with nothing to book: "set an
+    /// alarm", "start a timer", "alarm please". She asks the time (round 24-a).
+    static let bareLeft: Set<String> = ["set", "make", "start", "create", "new", "a", "an", "the", "my", "please", "can", "could",
+                                        "would", "will", "you", "me", "put", "on", "give", "i", "want", "need", "hey", "ok", "okay",
+                                        "amika", "just", "for", "up"]
+    static func bareKind(_ rest: String) -> HandsBooking.Kind? {
+        let w = rest.lowercased().split(whereSeparator: { !$0.isLetter }).map(String.init)
+        let nouns = w.filter { $0 == "alarm" || $0 == "timer" }
+        guard nouns.count == 1, w.allSatisfy({ bareLeft.contains($0) || $0 == nouns[0] }) else { return nil }
+        return nouns[0] == "alarm" ? .alarm : .timer
+    }
+
+    static func labelled(_ text: String) -> (name: String, rest: String)? {
+        let flat = MemoryRules.straight(text)
+        let ns = flat as NSString
+        if let m = labelOpen.search(flat) {
+            let after = m.range.location + m.range.length
+            let tail = ns.substring(from: after)
+            if let q = quoted.search(tail), q.range.location == 0, let inner = q.group(1) {
+                let name = inner.trimmingCharacters(in: .whitespaces).lowercased()
+                guard !name.isEmpty else { return nil }
+                return (name, tidy(ns.replacingCharacters(in: NSRange(location: m.range.location, length: m.range.length + q.range.length), with: " ")))
+            }
+            // Words, each with where it ends in `tail`.
+            var words: [(String, Int)] = []
+            let scanner = tail as NSString
+            var i = 0
+            while i < scanner.length, words.count < 4 {
+                while i < scanner.length, scanner.character(at: i) == 32 { i += 1 }
+                let start = i
+                while i < scanner.length, let u = UnicodeScalar(scanner.character(at: i)),
+                      CharacterSet.alphanumerics.contains(u) || u == "'" || u == "-" || u == ":" { i += 1 }
+                guard i > start else { break }
+                words.append((scanner.substring(with: NSRange(location: start, length: i - start)).lowercased(), i))
+                if i < scanner.length, scanner.character(at: i) != 32 { break }  // a comma or a stop ends it
+            }
+            guard let first = words.first, !nameEnds.contains(first.0) else { return nil }
+            // A name that starts with a time word runs through time words and then ordinary ones ("morning run"); an
+            // ordinary one stops at the first time word ("gym" in "gym tomorrow").
+            var timeRun = timeWord(first.0)
+            var taken = 1
+            while taken < min(words.count, 3) {
+                let w = words[taken].0
+                if nameEnds.contains(w) || (!timeRun && timeWord(w)) { break }
+                if timeRun && !timeWord(w) { timeRun = false }
+                taken += 1
+            }
+            let name = words[..<taken].map(\.0).joined(separator: " ")
+            let end = words[taken - 1].1
+            return (name, tidy(ns.replacingCharacters(in: NSRange(location: m.range.location, length: m.range.length + end), with: " ")))
+        }
+        if let q = quoted.search(flat), let inner = q.group(1) {
+            let name = inner.trimmingCharacters(in: .whitespaces).lowercased()
+            guard !name.isEmpty else { return nil }
+            return (name, tidy(ns.replacingCharacters(in: q.range, with: " ")))
+        }
+        return nil
+    }
+
     /// The name he gave a timer or an alarm, or nil.
     static func name(in text: String) -> String? {
         let flat = spelledBeforeNoun(MemoryRules.straight(text))

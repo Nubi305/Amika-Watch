@@ -473,8 +473,11 @@ _NAME = _Rule(r"\b(?:my name is|my name\s?'?s|call me|i am called|i\s?'?m called
 def _his_name(sentence: str) -> str:
     """The name this sentence gives him, capitalised, or "". A name is one or two capitalised words, or one word typed in
     lower case, and the clause ends after it ("My name's mud around here", "I'm called every name under the sun" give
-    none; round 15)."""
+    none; round 15). After "call me" the name is only one he typed with a capital: "call me" is said of anything ("Call
+    me surprised."), so the class taken is the capitalised word, not every word but a list (D-431; review 17b-2)."""
     if not (m := _NAME.search(sentence)) or (name := m.group(1) or m.group(2)).lower() in _NOT_NAMES:
+        return ""
+    if m.group(1) is None and m.group(0)[:7].lower() == "call me":
         return ""
     return name[:1].upper() + name[1:]
 

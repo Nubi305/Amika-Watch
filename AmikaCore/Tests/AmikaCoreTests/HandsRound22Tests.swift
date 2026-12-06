@@ -204,7 +204,7 @@ struct HandsRound22Tests {
     static let open = ["purple", "maybe", "really", "kinda", "sister", "later", "except", "keep", "not", "but", "other", "instead",
                        "honestly", "coffee", "actually", "wait", "no", "dog", "work", "probably", "spare", "save", "without",
                        "unless", "besides", "rather", "leave", "skip", "if", "whatever", "or", "never", "dont", "isn't", "class",
-                       "bag", "late", "again", "someday", "lol", "mom", "boss", "bus", "ugh", "guess", "think", "sure"]
+                       "bag", "late", "again", "someday", "lol", "mom", "boss", "bus", "ugh", "guess", "think", "sure", "probably"]
 
     /// Bar (a): at least 1000 utterances with a residue; each cancels nothing.
     @Test func aResidueCancelsNothing() {
@@ -298,10 +298,14 @@ struct HandsRound22Tests {
             let got = Self.answer(said)
             #expect(cancelled(got.reply).isEmpty && got.reply == nil, "\(said): \(got.reply?.text ?? "nil")")
         }
-        for said in ["should I cancel my friday alarm?", "did you cancel all my alarms?", "why would I cancel my alarms"] {
+        for said in ["should I cancel my friday alarm?", "why would I cancel my alarms"] {
             var app = App(blind)
             #expect(app.say(said) == nil, "\(said)")
         }
+        // Round 24-b: a yes / no question about what is set gets the list, with no question back.
+        var asked = App(blind)
+        let list = asked.say("did you cancel all my alarms?")
+        #expect(cancelled(list).isEmpty && list?.asksWhich == nil && list?.text.hasPrefix("You have 3 alarms") == true)
         // A polite order is still an order.
         var app = App(blind)
         #expect(cancelled(app.say("can you cancel my friday alarm?")) == ["C"])
@@ -322,7 +326,7 @@ struct HandsRound22Tests {
     @Test func oneReAskTimedFromTheFirst() {
         var app = App(blind)
         #expect(app.say("cancel my gym alarm")?.asksWhich == .alarm)
-        let again = app.say("the first one i guess maybe")
+        let again = app.say("the first one or so maybe")
         #expect(again?.asksWhich == .alarm && cancelled(again).isEmpty, "\(again?.text ?? "nil")")
         let twice = app.say("the second one or something")
         #expect(twice?.asksWhich == nil && cancelled(twice).isEmpty, "\(twice?.text ?? "nil")")
@@ -330,7 +334,7 @@ struct HandsRound22Tests {
         // Re-asked at 100 s; an answer at 125 s finds nothing waiting.
         var late = App(blind)
         _ = late.say("cancel my gym alarm", after: 0)
-        #expect(late.say("the first one i guess", after: 100)?.asksWhich == .alarm)
+        #expect(late.say("the first one or so", after: 100)?.asksWhich == .alarm)
         #expect(late.slot.asked?.at == tue.now)
         #expect(cancelled(late.say("the first one", after: 25)).isEmpty)
         #expect(late.ledger.pending(.alarm, now: late.now).count == 3)

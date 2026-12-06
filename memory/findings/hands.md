@@ -37,3 +37,9 @@ Bars: a booking lost in tries that should cancel nothing 0 of 190; talk on the a
 Why: fable-review-app's Round 24 (283 tries written before the branch was fetched, AmikaCore on Linux, docs/reviews/fable-app
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-hands-07 Blind round 26 on the hands (2429d63a): no booking lost in 190; merged at 2ae8876a; six bars missed on the safe side
+A booking lost 0 of 190. Non-orders: cancel 0 of 40, lists and arms the slot 6 of 40 (9 on 1292f7e5; bar 2). Selections: right 11 of 28, wrong 0 (refused: ordinals in other words 5, counts 2, a name inside a sentence 3, a length as a word or a time with a day 3, hedges 4); 3 lines that got her re-ask before now go to her mind and the slot is gone. Talk on the answer turn to her mind 30 of 30. New orders booked 8 of 10 (the 2 are never read as orders, same before). Time-word names: the called/named/labelled forms right 6 of 6; wrong time 1 of 20 where a time word inside what he wants to be reminded of is read as the time (older than this sha); name kept or asked 13 of 20. Calendar: only AI-orders wording in English is withheld (2 of 20 order-like titles; ordinary withheld 0 of 20), which equals the context line's screen; my bar (any order-like title) was wider than the design, titles are imperative by nature. Merged because it loses nothing and is better than 1292f7e5 on three classes. Next sha (plan approved): the slot kept one more turn, G2 from composable parts (one number reader, one ordinal reader), only a whole G1 order arms the slot, the reminder's time from the time slot only, names, titles in quotation marks in her history line. Not checked: the app, AlarmKit, a device.
+Why: D-429 blind round before the merge; the same set also run on 1292f7e5
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
