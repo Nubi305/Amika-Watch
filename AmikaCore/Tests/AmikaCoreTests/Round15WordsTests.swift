@@ -28,7 +28,7 @@ struct Round15WordsTests {
 
     @Test(arguments: [
         ("Call me Sam.", "His name is Sam."), ("my name is sam", "His name is Sam."), ("My name is Sam Taylor.", "His name is Sam."),
-        ("call me Zoë please", "His name is Zoë."), ("Hi! My name is sam, by the way.", "His name is Sam."),
+        ("call me zoë please", "His name is Zoë."), ("Hi! My name is sam, by the way.", "His name is Sam."),
         ("Im from Leeds.", "He said he lives in or comes from Leeds."), ("Ive moved to Porto.", "He lives in Porto (he moved there)."),
         ("my names Tobin.", "His name is Tobin."), ("Im starting at Halden next Monday.", "He works at Halden now (a new job)."),
         ("I`m from Leeds.", "He said he lives in or comes from Leeds."), ("I´ve moved to Porto.", "He lives in Porto (he moved there)."),

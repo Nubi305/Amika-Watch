@@ -13,7 +13,8 @@ let package = Package(
     // tested here. On iOS, watchOS and macOS AmikaSeal uses the system's CryptoKit and links nothing of it.
     dependencies: [.package(url: "https://github.com/apple/swift-crypto.git", exact: "4.5.2")],
     targets: [
-        .target(name: "AmikaCore"),
+        // given_names.txt: the closed list of given names memory.py reads too (MemoryRules.givenNames; tools/given_names.py)
+        .target(name: "AmikaCore", resources: [.copy("Resources/given_names.txt")]),
         // The ciphers of "Keep her memory" (MemoryExport's MemorySealer): AmikaCore stays Foundation only (D-07).
         .target(name: "AmikaSeal",
                 dependencies: ["AmikaCore", .product(name: "Crypto", package: "swift-crypto", condition: .when(platforms: [.linux]))]),

@@ -205,6 +205,11 @@ final class PyRegex: @unchecked Sendable {
         }
 
         var start: String.Index { index(result.range.location) }
+        /// m.start(i); nil when the group did not take part.
+        func start(_ i: Int) -> String.Index? {
+            let range = result.range(at: i)
+            return range.location == NSNotFound ? nil : index(range.location)
+        }
         var end: String.Index { index(NSMaxRange(result.range)) }
     }
 
@@ -786,7 +791,7 @@ public enum MemoryRules {
 
     // MARK: what he says
 
-    static let nameRule = PyRegex(#"\b(?:my name is|my name\s?'?s|call me|i am called|i\s?'?m called)\s+(?:((?-i:[A-Z])[\w'\-]{1,30})(?:\s+(?-i:[A-Z])[\w'\-]{1,30})?|([A-Z][\w'\-]{1,30}))(?=\s*(?:[^\w\s'\-]|$)|\s+(?:and|but|so|because|though|if|by the way|btw|please|too|now|from now on)\b)"#, ignoreCase: true)
+    static let nameRule = PyRegex(#"\b(?:my name is|my name\s?'?s|calls? me|i am called|i\s?'?m called)\s+(?:((?-i:[A-Z])[\w'\-]{1,30})(?:\s+(?-i:[A-Z])[\w'\-]{1,30})?|([A-Z][\w'\-]{1,30}))(?=\s*(?:[^\w\s'\-]|$)|\s+(?:and|but|so|because|though|if|by the way|btw|please|too|now|from now on|ok|okay|instead|for short)\b)"#, ignoreCase: true)
     static let favorite = PyRegex(#"\bmy (?:favou?rite|fave)\s+([\w ]{2,30}?)\s+is\s+([^.!?]{1,60})"#, ignoreCase: true)
     static let named = PyRegex(#"\bmy\s+((?!(?:my|is|and|name)\b)[A-Za-z][\w\-]*(?:\s(?!(?:my|is|and|name)\b)[A-Za-z][\w\-]*){0,2})(?:'s name is| is called| is named)\s+([A-Z][\w'\-]{0,30}(?:\s(?!(?:and|but|who|she|he|is|was|because|so)\b)[\w'\-]{1,30})?)"#, ignoreCase: true)
     /// memory.py `_COMPASS`: a compass or "central" word before a capitalised place is part of it (round 17).
@@ -924,12 +929,87 @@ public enum MemoryRules {
     }
 
     /// (key, kind, text) for what he plainly said about himself, by rule.
-    /// memory.py _his_name: one or two capitalised words, or one word in lower case, and the clause ends after it.
-    static func hisName(_ sentence: String) -> String {
-        guard let m = nameRule.search(sentence), let name = m.group(1) ?? m.group(2), !notNames.contains(name.pyLower) else { return "" }
-        // memory.py `_his_name`: after "call me", only a name he typed with a capital (D-431; review 17b-2)
-        if m.group(1) == nil, Py.prefix(m.group(0) ?? "", 7).pyLower == "call me" { return "" }
-        return Py.capFirst(name)
+    /// memory.py _his_name: one or two capitalised words, or one word in lower case, and the clause ends after it; the
+    /// frame must be his own (`ownFrame`, round 19); after "call me" or "I'm called" a lower-case name must be one of the
+    /// given names, and after "call me" end the clause (D-431; rounds 18 and 19). "My name is Robert but call me Bob"
+    /// gives Bob. A refusal files nothing.
+    static func hisName(_ sentence: String, names: Set<String>? = nil) -> String {
+        var found = ""
+        for m in nameRule.finditer(sentence) {
+            guard let name = m.group(1) ?? m.group(2), let at = m.start(m.group(1) != nil ? 1 : 2) else { continue }
+            let frame = Py.strip(String(sentence[m.start..<at])), f = frame.pyLower
+            let head = String(sentence[..<m.start]), rest = String(sentence[m.end...])
+            if notNames.contains(name.pyLower) || !ownFrame(head, frame) { continue }
+            let listed = (names ?? givenNames).contains(folded(name))
+            let calls = Py.endsWith(f, " me")
+            if m.group(1) == nil && (calls || Py.endsWith(f, "called")) && !listed { continue }
+            if calls && (phoneAfter.match(rest) != nil || (m.group(1) == nil && callMeTail.match(rest) == nil)) { continue }
+            if !found.isEmpty && !(calls && butHead.match(head) != nil) { continue }  // the first stands, but "<name> but call me <name>"
+            found = Py.capFirst(name)
+        }
+        return found
+    }
+
+    /// memory.py `_OPENERS`, `_CALL_ME_HEAD`, `_CALLS_ME_HEAD`, `_BUT_HEAD`, `_NOT_HIS_OWN`: whose words a name frame is
+    /// (round 19).
+    static let openers = #"(?:(?:so|please|just|actually|ok|okay|oh|and|well|hi|hey|hello|hi\s+there|hello\s+there|good\s+(?:morning|afternoon|evening)|from\s+now\s+on|you\s+can|you\s+may|go\s+ahead\s+and|feel\s+free\s+to|i\s?'?d\s+like\s+you\s+to|i\s+want\s+you\s+to)\b[\s,]*)*"#
+    static let callMeHead = PyRegex(#"\s*"# + openers + #"$"#, ignoreCase: true)
+    static let subjects = #"(?:everyone|everybody|people|folks|they|friends|my\s+friends|most\s+(?:people|folks))"#
+    static let callsMeHead = PyRegex(#"\s*"# + openers + subjects + #"\s+$"#, ignoreCase: true)
+    static let butHead = PyRegex(#"\s*"# + openers + #"(?:my\s+(?:given\s+|first\s+|real\s+|full\s+)?name\s+is|(?:my|the)\s+name\s?'?s|it\s?'?s|i\s?'?m|i\s+am)\s+[\w'\-]+(?:\s+[\w'\-]+)?(?:,?\s+but\s+|,\s*)"#
+                                 + openers + #"(?:"# + subjects + #"\s+)?$"#, ignoreCase: true)
+    static let notHisOwn = PyRegex(#"\b(?:don'?t|do\s+not|never|nobody|no\s+one|stop|quit|used\s+to|would|said|says|say|told|tells|tell|asked|asks|ask|wrote|writes|goes|went|not)\b"#, ignoreCase: true)
+
+    /// memory.py `_own_frame`: whether a name frame preceded by `head` is his own.
+    static func ownFrame(_ head: String, _ frame: String) -> Bool {
+        let f = frame.pyLower
+        if Py.endsWith(f, "calls me") { return callsMeHead.match(head) != nil || butHead.match(head) != nil }
+        if Py.endsWith(f, "call me") { return callMeHead.match(head) != nil || callsMeHead.match(head) != nil || butHead.match(head) != nil }
+        return !notHisOwn.test(head)
+    }
+
+    /// memory.py `_PHONE_AFTER`: a call on the telephone is not a name ("call me alex, would you").
+    static let phoneAfter = PyRegex(#"\s*,\s*(?:would|will|can|could|won'?t|wouldn'?t|yeah|yes|alright|right|when|if|after|before|tonight|tomorrow|later|now|soon|asap)\b"#, ignoreCase: true)
+
+    /// memory.py `_CALL_ME_TAIL`: the name ends the clause, or a closed tail follows it, then a comma, a stop or the end.
+    static let callMeTail = PyRegex(#"\s*(?:(?:please|ok|okay|instead|for short|from now on)\s*)*(?:[,.!;]|$)"#, ignoreCase: true)
+
+    /// memory.py `_given_names`: AmikaCore's Resources/given_names.txt, the same file (tools/given_names.py made it).
+    /// It fails closed: a file that cannot be found or read is no names, so no lower-case name files after "call me",
+    /// and nothing crashes (SwiftPM's generated `Bundle.module` stops the app when its bundle is missing, so it is not used).
+    static let givenNames: Set<String> = loadGivenNames(from: givenNamesURL())
+
+    /// The names in `url`, one a line, "#" lines left out; nil or unreadable is none.
+    static func loadGivenNames(from url: URL?) -> Set<String> {
+        guard let url, let text = try? String(contentsOf: url, encoding: .utf8) else { return [] }
+        return Set(text.split(separator: "\n").map { Py.strip(String($0)) }.filter { !$0.isEmpty && !$0.hasPrefix("#") })
+    }
+
+    private final class BundleMarker {}
+
+    /// Where SwiftPM puts AmikaCore's resources: its bundle beside or inside the app, the extension, the test runner or
+    /// this module's own bundle (".bundle" on Apple, ".resources" on Linux). Nil when it is in none of them.
+    static func givenNamesURL() -> URL? {
+        var places = [Bundle.main.resourceURL, Bundle.main.bundleURL]
+        #if canImport(ObjectiveC)
+        places += [Bundle(for: BundleMarker.self).resourceURL, Bundle(for: BundleMarker.self).bundleURL]
+        #endif
+        for case let place? in places {
+            for name in ["AmikaCore_AmikaCore.bundle", "AmikaCore_AmikaCore.resources"] {
+                if let bundle = Bundle(url: place.appendingPathComponent(name)),
+                   let url = bundle.url(forResource: "given_names", withExtension: "txt") { return url }
+            }
+        }
+        return nil
+    }
+
+    /// memory.py `_folded`: lower case with the accents taken off ("Zoë" is "zoe"): marks of combining class 0 stay.
+    static func folded(_ word: String) -> String {
+        var out = String.UnicodeScalarView()
+        for u in word.decomposedStringWithCanonicalMapping.unicodeScalars where u.properties.canonicalCombiningClass.rawValue == 0 {
+            out.append(u)
+        }
+        return String(out).pyLower
     }
 
     /// memory.py `_QUOTES`: double quotes; a single quote (any mark, read straightened) opens only after a space.
@@ -1157,6 +1237,41 @@ public enum MemoryRules {
             let w = m.group(0) ?? ""
             return i > 0 && (w.unicodeScalars.first.map { ("A"..."Z").contains($0) } ?? false) && meaning.contains(straight(w).pyLower)
         }
+    }
+
+    /// memory.py `_LEARNED_NAME`: a learned line that names him, and the word it names (round 18).
+    static let learnedName = PyRegex(#"\b(?:his name is|his name\s?'?s|he is called|he\s?'?s called|he is named|he\s?'?s named|he goes by)\s+([^\s.,!?;:]+)"#, ignoreCase: true)
+    /// memory.py `_NAME_FRAME`: his own name frames.
+    static let nameFrame = #"\b(?:my name is|(?:my\s+)?name\s?'?s|calls?\s+me|i go by|this is|(?:i am|i\s?'?m)(?:\s+(?:called|named))?)\s+"#
+
+    /// memory.py `unframed_name`: a learned line names him with a word his own words do not give in a name frame.
+    public static func unframedName(_ text: String, said: String) -> Bool {
+        guard let m = learnedName.search(text), let word = m.group(1) else { return false }
+        let rule = PyRegex(nameFrame + "(" + PyRegex.escape(straight(word)) + #")(?![\w'\-])"#, ignoreCase: true)
+        for sentence in sentences(said) {
+            for f in rule.finditer(sentence) {
+                guard let at = f.start(1), let typed = f.group(1) else { continue }
+                let frame = Py.strip(String(sentence[f.start..<at]))
+                if !ownFrame(String(sentence[..<f.start]), frame) { continue }
+                let lowered = frame.pyLower
+                if Py.endsWith(lowered, "called") || Py.endsWith(lowered, "named") {
+                    let capital = typed.unicodeScalars.first.map { $0.properties.isUppercase } ?? false
+                    if !(capital || givenNames.contains(folded(typed))) { continue }
+                }
+                return false
+            }
+        }
+        return true
+    }
+
+    /// memory.py `_LEARNED_PLACE`: a learned line that places him, and the word it places him at (round 19).
+    static let learnedPlace = PyRegex(#"\b(?:he\s+(?:lives|lived|is living|moved|is moving|moves|is from|comes from|came from|grew up|is based|is staying|stays)|he\s?'?s\s+(?:living|moving|from|based|staying)|his\s+(?:location|home|hometown|home town|city|town|country|place of origin)\s+is)\s+(?:(?:in|to|at|from)\s+)?(?:the\s+)?([^\s.,!?;:]+)"#, ignoreCase: true)
+
+    /// memory.py `dated_place`: a learned line places him at a month or a weekday.
+    public static func datedPlace(_ text: String) -> Bool {
+        guard let m = learnedPlace.search(text), let word = m.group(1) else { return false }
+        let w = straight(word).pyLower
+        return months.contains(w) || weekdays.contains(w)
     }
 
     public static func unsaid(_ text: String, said: String, initial: Bool = false) -> [String] {
