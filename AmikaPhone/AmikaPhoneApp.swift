@@ -19,6 +19,8 @@ struct AmikaPhoneApp: App {
         PhoneOnboarding.shared.attach(model)  // first run (spec 16.2): shown until finished, resumes where it stopped
         DayContextRelay.shared.attach(model)  // calendar, weather, home (docs/CONTEXT.md)
         DeviceDiagnostics.shared.start()  // MetricKit crash and hang reports, kept on this iPhone (Debug Info)
+        PhoneIntentDoor.model = model  // ways in: Siri, Shortcuts and the controls reach this one model (AmikaPhone/Intents)
+        PhoneTalkIntent.inApp = { PhoneIntentDoor.takeTalk() }
         _model = State(initialValue: model)
     }
 
@@ -28,10 +30,17 @@ struct AmikaPhoneApp: App {
                 DesignShowcase().amikaTheme()
             } else {
                 PhoneFirstRunGate(model: model) { PhoneRootView(model: model) }
-                    .onOpenURL { AppNavigator.shared.open($0) }  // the amika:// scheme (Info.plist CFBundleURLTypes)
+                    .onOpenURL {  // the amika:// scheme (Info.plist CFBundleURLTypes), read by AmikaCore AmikaLink
+                        AppNavigator.shared.open($0)
+                        PhoneIntentDoor.takeTalk()  // amika://talk: the Talk button's own path
+                    }
                     .crashPrompt()  // resilience: "Amika crashed last time - Send report?" (spec 21.1)
                     // Amika Pet: a Live Activity can only start in front, so try again when the app comes to the front.
-                    .onChange(of: scenePhase) { _, phase in if phase == .active { model.publishPet() } }
+                    .onChange(of: scenePhase) { _, phase in
+                        guard phase == .active else { return }
+                        model.publishPet()
+                        PhoneIntentDoor.takeTalk()  // ways in: a Talk asked by a control, Siri or the Action Button
+                    }
             }
         }
         // Hourly (docs/HOURLY.md): re-book the iPhone's own hours on each return to the foreground and at its

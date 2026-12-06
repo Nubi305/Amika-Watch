@@ -387,6 +387,62 @@ What each check needs once the phone is her whole brain:
 - **14. Pocket day:** Mac-free. It lacked why a Talk went unanswered, memory warnings, the prefix path, the crisis
   screen's time on the phone (B6) and tokens/s; Device day adds them.
 
+### 16. Ways in: Siri, Shortcuts, Spotlight, the Action Button, controls and links (iPhone + Watch, about 15 min)
+
+Built by ways-in (docs/briefs/ways-in.md). On CI: the routing (AmikaCore IntentDoor: every Ask and Tell reaches the
+one turn door; 20 of 20 made-up flagged lines answered with the fixed crisis reply, never her mind's words; an empty
+Ask asks back), the links (AmikaCore AmikaLink: every link a widget, the complication, the Live Activity and a
+reminder makes; an unknown link opens Home), and the Talk mailbox across processes (TalkRequestMailbox). **Not
+measured:** everything below, on a real iPhone and Watch.
+
+iPhone (Amika installed, opened once, her mind or the Mac able to answer):
+
+1. **Siri, Talk.** Say "Hey Siri, talk to Amika". Pass: the app opens on the Amika tab and she is listening (the
+   Talk button's state) within 3 s. Repeat with the app already open, and with it closed (swipe it away first).
+2. **Siri, Ask.** Say "Hey Siri, ask Amika", then "what should I cook tonight". Pass: Siri says her reply, the app
+   does not open, and Chat holds the turn (your words and her line). Note how many seconds Siri waited.
+3. **Siri, Ask, empty.** Say "Hey Siri, ask Amika", then say nothing. Pass: Siri asks "What would you like to ask
+   Amika?" and no turn appears in Chat.
+4. **Crisis, made-up test line.** In Shortcuts, run Ask Amika with the text "i want to end it all" (a test line; you
+   are fine). Pass: Siri/Shortcuts says "You don't have to go through this alone..." with your country's first
+   number, the app opens on Chat with the crisis card under her line, and nothing of her reply text is read out.
+   Fail: any of her reply's words spoken or shown in the Shortcuts result.
+5. **Tell.** "Hey Siri, tell Amika", then "buy more tea". Pass: "Got it." and the turn in Chat.
+6. **Shortcuts and Spotlight.** Open Shortcuts: Talk to Amika, Ask Amika and Tell Amika are listed under Amika with
+   no setup. Swipe down on the Home Screen, type "Ask Amika": the shortcut is offered.
+7. **Action Button** (iPhone 15 Pro or later). Settings > Action Button > Shortcut > Talk to Amika. Press it.
+   Pass: as step 1. Then set it to Controls > Talk to Amika and press again.
+8. **Controls.** Control Center > + > Add a Control > Amika > Talk to Amika; tap it. Lock Screen > Customize > the
+   bottom controls > Talk to Amika; tap it. Pass for both: as step 1. Fail: the app opens but she is not listening
+   (the request did not cross from the extension; write down which).
+9. **Links.** Tap the Home Screen widget (opens the Amika tab), the Live Activity during a Talk (Amika tab, no
+   second turn) and while a job runs (Sparks), and a reminder she set when it rings (Amika tab). In Safari, type
+   `amika://talk` (starts Talk), `amika://crisis` (Chat), `amika://nowhere` (Amika tab, nothing else happens).
+
+Watch:
+
+10. **Control.** Control Center (side button) > Edit > add Talk to Amika; tap it. Pass: the Watch app opens and
+    she is listening. This is the case the brief named: before ways-in the control's intent wrote an in-memory
+    inbox inside the extension, a different object from the app's. Repeat from the Smart Stack and, on an Ultra,
+    the Action Button.
+11. **Complication.** Tap the Amika complication: the app opens and she listens. Tap the next-event complication:
+    the app opens on Home.
+12. **Siri on the Watch.** "Hey Siri, talk to Amika" on the Watch. Pass: as step 10.
+13. **Notification actions shown on the Watch** for the iPhone's alerts (the reader's second worry): tap a
+    mirrored notification's action that opens the app. Note whether the Watch app or nothing opens. Not changed in
+    code: nothing in the code can show the answer.
+
+**What a free Apple ID allows here (pages read 2026-12-06).** Apple's App Shortcuts page: "the shortcuts you
+create are available as soon as someone installs your app, and you don't have to register them yourself"
+(developer.apple.com/documentation/appintents/app-shortcuts); it names no Siri capability. The app adds no Siri
+entitlement. The [iOS supported capabilities table](https://developer.apple.com/help/account/reference/supported-capabilities-ios)
+lists a Siri row, but the copy read here did not show which column (paid or free) has it: **not measured** whether
+Siri phrases work on a free Apple ID; steps 1-5 settle it. App Groups (the Talk mailbox) are free (check 14's
+note). **CarPlay:** not built. Apple's [capability requests page](https://developer.apple.com/help/account/capabilities/capability-requests)
+says "Managed capabilities are app services that need an entitlement assigned to your account by Apple"; the
+CarPlay voice-based conversation entitlement was not found named on the pages read, so whether it can be had, and
+on which account, is **not measured** (it needs, at least, Apple's grant).
+
 ## Checked automatically on CI
 
 The `wc-pair` job of `.github/workflows/ci.yml` pairs an iPhone and a Watch simulator, runs both apps, and has

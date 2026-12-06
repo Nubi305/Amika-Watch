@@ -274,10 +274,17 @@ final class AppNavigator {
     }
 
     func open(_ url: URL) {
-        if let tab = DeepLink.tab(for: url) { self.tab = tab }
+        if let link = AmikaLink(url: url) { open(link) }
     }
 
     func open(_ link: String) {
-        if let tab = DeepLink.tab(for: link) { self.tab = tab }
+        if let link = AmikaLink(string: link) { open(link) }
+    }
+
+    /// The one link type (AmikaCore AmikaLink, ways-in): the tab, and for amika://talk a listening turn, asked through
+    /// the same mailbox a control's intent uses (PhoneIntentDoor.takeTalk starts it once the app is in front).
+    func open(_ link: AmikaLink) {
+        tab = link.tab
+        if link.startsTalk, let defaults = PetStore.shared { TalkRequestMailbox(defaults: defaults).request() }
     }
 }
