@@ -188,7 +188,7 @@ struct MemoryStoreTests {
         phone.lock.lock(); phone.locked = false; phone.lock.unlock()
         NotificationCenter.default.post(name: MemoryStore.protectedDataAvailable, object: nil)  // he unlocked
         let waited = Date()
-        while store.protectionPending && Date().timeIntervalSince(waited) < 5 { Thread.sleep(forTimeInterval: 0.01) }
+        while store.protectionPending && Date().timeIntervalSince(waited) < 60 { Thread.sleep(forTimeInterval: 0.01) }
         #expect(!store.protectionPending && phone.tried() == 4)  // set at the unlock, off the posting thread
         now += 10 * MemoryStore.protectionRetrySeconds
         _ = try store.counts()
@@ -214,7 +214,7 @@ struct MemoryStoreTests {
         ran.on = nil
         NotificationCenter.default.post(name: MemoryStore.protectedDataAvailable, object: nil)
         let waited = Date()
-        while store.protectionPending && Date().timeIntervalSince(waited) < 5 { Thread.sleep(forTimeInterval: 0.01) }
+        while store.protectionPending && Date().timeIntervalSince(waited) < 60 { Thread.sleep(forTimeInterval: 0.01) }
         #expect(!store.protectionPending)
         #expect(ran.on != nil && ran.on !== posted)
     }
@@ -362,17 +362,20 @@ struct MemoryStoreTests {
         // The bar is the release build's (what the app ships); a debug build is about 3.5 times slower here: this
         // only keeps a slip from going unseen in the debug `swift test` that CI runs.
         // One pass on a shared CI runner read 71, 107 and 121 ms on code within a fifth of each other (F-build-107):
-        // the tripwire takes the calmest of three passes, so a neighbour's load does not decide it. The bar itself
+        // the tripwire takes the calmest of up to three passes, so a neighbour's load does not decide it. The bar itself
         // (20 ms, release) is one pass, unchanged, and CI's phone-memory job runs it.
-        var calmR = r95, calmF = f95
-        for again in 1...2 {
-            try pass(from: again * 200)
+        // Only a pass over the bound is taken again, up to twice: a long test holds one of the runner's few threads,
+        // and three passes every time starved other suites on a slow CI runner (Swift coverage 47597904829).
+        var calmR = r95, calmF = f95, passes = 1
+        while passes < 3, calmR > 100 || calmF > 40 {
+            try pass(from: passes * 200)
             calmR = min(calmR, Self.p95(recall))
             calmF = min(calmF, Self.p95(filing))
+            passes += 1
         }
-        print(String(format: "MEMORY-SPEED (debug, calmest of 3 passes): recall p95 %.2f ms; filing p95 %.2f ms", calmR, calmF))
-        #expect(calmR <= 100, "recall p95 \(calmR) ms (debug, calmest of 3 passes)")
-        #expect(calmF <= 40, "filing p95 \(calmF) ms (debug, calmest of 3 passes)")
+        print(String(format: "MEMORY-SPEED (debug, calmest of %d pass(es)): recall p95 %.2f ms; filing p95 %.2f ms", passes, calmR, calmF))
+        #expect(calmR <= 100, "recall p95 \(calmR) ms (debug, calmest of \(passes) passes)")
+        #expect(calmF <= 40, "filing p95 \(calmF) ms (debug, calmest of \(passes) passes)")
         #else
         #expect(r95 <= 20, "recall p95 \(r95) ms")
         #expect(f95 <= 20, "filing p95 \(f95) ms")

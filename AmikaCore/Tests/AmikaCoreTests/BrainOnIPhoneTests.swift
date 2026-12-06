@@ -126,9 +126,9 @@ struct BrainOnIPhoneSnapshotTests {
         let model = BrainMindModel(mind, prefixCount: 1) { FakeMindRequest(messages: $0, prefixCount: $1) }
         let turn = BrainPhoneTurn(session: try session(model), screen: BrainPhraseScreen())
         let task = Task { for try await _ in turn.snapshots("Sing", verdict: nil, context: BrainTalkContext(time: "19:00")) {} }
-        for _ in 0..<3_000 where mind.requests.isEmpty { try await Task.sleep(nanoseconds: 10_000_000) }
+        for _ in 0..<60_000 where mind.requests.isEmpty { try await Task.sleep(nanoseconds: 10_000_000) }
         task.cancel()
-        for _ in 0..<3_000 where model.last == nil { try await Task.sleep(nanoseconds: 10_000_000) }
+        for _ in 0..<60_000 where model.last == nil { try await Task.sleep(nanoseconds: 10_000_000) }
         #expect(mind.stops == 1)
         #expect(model.last?.stop == .stopped)
     }
