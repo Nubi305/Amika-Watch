@@ -319,11 +319,13 @@ public struct SetupStatus: Sendable, Equatable {
             ?? open.first { $0.action != nil }?.action
     }
 
-    /// Home's short card at accessibility text sizes: the row the user is on, the one whose action is `primary`, else
-    /// the first required row not done (moving on its own, or waiting). Nil when her mind and the Watch are done.
+    /// Home's short card at accessibility text sizes: the row the user is on. A required row that is not done leads,
+    /// even moving on its own, before another row's action (review F1: her mind downloading and an install near
+    /// expiry showed "This install"): first one that needs an action, then one with an action, then the first.
+    /// Nil when her mind and the Watch are done.
     public var firstUnfinished: SetupRow? {
-        if let primary, let row = rows.first(where: { $0.action == primary }) { return row }
-        return Self.required.lazy.compactMap { row($0) }.first { $0.state != .done && $0.state != .notApplicable }
+        let open = Self.required.compactMap { row($0) }.filter { $0.state != .done && $0.state != .notApplicable }
+        return open.first { $0.state == .needsAction && $0.action != nil } ?? open.first { $0.action != nil } ?? open.first
     }
 
     /// A row that is not done, not moving on its own, not optional and offers nothing to do. Never expected.

@@ -430,7 +430,21 @@ final class EasySetupUITests: XCTestCase {
         for id in ["setupLine-mind", "setupLine-watch", "setupLine-mac"] {
             XCTAssertTrue(app.staticTexts[id].firstMatch.waitForExistence(timeout: 5), "\(id) in Show all")
         }
-        // A row's action inside Show all swaps the sheet for its own (review, 453d68d: not checked until now).
+        // A row's action inside Show all swaps the sheet for its own (review, 453d68d: not checked until now). SwiftUI's
+        // sheet(item:): when the item changes while a sheet is up, that sheet is dismissed and the new one presented.
+        // Her mind's Download first (its card, nothing requested), then, from Show all again, Add my Mac.
+        let mindAction = app.buttons["setupAction-mind"].firstMatch
+        XCTAssertTrue(reveal(app, mindAction), "her mind's action inside Show all")
+        mindAction.tap()
+        XCTAssertTrue(app.buttons["mindDownloadStart"].firstMatch.waitForExistence(timeout: 10), "her mind's card replaces Show all")
+        app.buttons["setupSheetDone"].firstMatch.tap()
+        XCTAssertTrue(waitGone(app.buttons["mindDownloadStart"].firstMatch), "her mind's card closed")
+        XCTAssertFalse(app.staticTexts["setupLine-watch"].firstMatch.exists, "Show all's sheet not left open: one row on Home")
+        XCTAssertTrue(hostRequests(app, are: 0, timeout: 2), "opening her mind's card from Show all requests nothing")
+        XCTAssertTrue(reveal(app, showAll))
+        place(app, showAll, showAll, "xxxl-show-all-again")
+        showAll.tap()
+        XCTAssertTrue(app.staticTexts["setupLine-mac"].firstMatch.waitForExistence(timeout: 10), "Show all again")
         let addMac = app.buttons["setupAction-mac"].firstMatch
         XCTAssertTrue(reveal(app, addMac), "Add my Mac inside Show all")
         addMac.tap()
