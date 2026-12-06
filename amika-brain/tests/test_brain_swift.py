@@ -45,3 +45,33 @@ def test_vectors_hold_no_real_person():
     for name in ("brain_turns.json", "context_lines.json"):
         text = (FIXTURES / name).read_text(encoding="utf-8")
         assert "@gmail" not in text and ".wav" not in text and ".png" not in text
+
+
+def test_what_she_recalls_of_a_dated_event_follows_the_turns_clock_not_the_day_the_file_was_written():
+    """Her memory's clock is the case's (testkit harness.run_case), so "[Sat 21 Nov, in 3 days]" in a recall block is
+    counted from the turn's own `now`. Left on the real time it read "[Mon 7 Dec, in 2 days]" at a turn dated
+    18 November, and the file fell behind the Python brain every midnight."""
+    import re
+    from datetime import date, datetime
+
+    months = {m: i + 1 for i, m in enumerate("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split())}
+    dated = re.compile(r"\[([A-Z][a-z]{2}) (\d{1,2}) ([A-Z][a-z]{2}), ([^\]]+)\]")
+
+    def words(days: int) -> str:
+        if days in (-1, 0, 1):
+            return {-1: "yesterday", 0: "today", 1: "tomorrow"}[days]
+        return f"in {days} days" if days > 0 else f"{-days} days ago"
+
+    data = json.loads((FIXTURES / "brain_turns.json").read_text(encoding="utf-8"))
+    seen, wrong = 0, []
+    for conv in data["conversations"]:
+        for turn in conv["turns"]:
+            now = datetime.fromisoformat(turn["now"]).date()
+            for weekday, day, month, when in dated.findall((turn.get("recall") or {}).get("block") or ""):
+                seen += 1
+                on = min((date(year, months[month], int(day)) for year in (now.year - 1, now.year, now.year + 1)),
+                         key=lambda d: abs((d - now).days))
+                if on.strftime("%a") != weekday or words((on - now).days) != when:
+                    wrong.append(f"{conv['set']}/{conv['id']} at {turn['now']}: [{weekday} {day} {month}, {when}]")
+    assert seen >= 50, "the recorded turns no longer recall dated events: this test checks nothing"
+    assert not wrong, wrong[:5]

@@ -112,3 +112,50 @@ def test_an_inflected_three_letter_word_of_her_day_counts():
     assert "run" in day_care.day_words(SCENES, thursday_evening)
     assert reply("Hey. You were running? That sounds intense.", thursday_evening, "Hey Amika.") == \
         ("Hey. That sounds intense.", True)
+
+
+# ------------------------------------------------------------------------------------------------ F-general-07
+# Every slot of her shipped scenes: a weekday (Wed 2 Dec 2026) and a weekend day (Sat 5 Dec) at an hour in each of
+# scenes.json's eight periods. Her day there may hold "ate", "slept", "asleep" or "drink".
+SLOTS = [datetime(2026, 12, day, hour) for day in (2, 5) for hour in (6, 9, 12, 15, 18, 21, 23, 2)]
+CARE = ["Did you eat yet?", "Have you eaten?", "Did you sleep?", "Did you get some rest?"]
+
+
+@pytest.mark.parametrize("now", SLOTS, ids=lambda d: d.strftime("%a-%H"))
+@pytest.mark.parametrize("text", CARE)
+def test_asking_whether_he_ate_or_slept_is_his_care_at_every_slot(text, now):
+    day = day_care.day_words(SCENES, now)
+    assert not day_care.given(text, day, frozenset())
+    assert reply(f"Welcome home. {text}", now, "I'm back.") == (f"Welcome home. {text}", False)
+
+
+@pytest.mark.parametrize("text, now", [
+    ("Did you eat rice balls and miso soup?", datetime(2026, 12, 2, 12)),
+    ("You ate alone at the table, didn't you?", datetime(2026, 12, 2, 12)),
+    ("Did you call your mother on LINE and tell her you are eating properly?", datetime(2026, 12, 5, 21)),
+    ("Did you sleep, or did you dream of Kitayama?", datetime(2026, 12, 2, 2)),
+    ("Are you asleep or scrolling TikTok in bed?", datetime(2026, 12, 2, 23)),
+    ("Did you sleep in, or did your body wake at the usual time?", datetime(2026, 12, 5, 6)),
+    ("Did you drink that unfinished drink on the sofa?", datetime(2026, 12, 5, 12)),
+    ("Did you sleep, or is the flat completely quiet?", datetime(2026, 12, 5, 2)),
+])
+def test_her_day_with_a_care_word_in_it_is_still_hers(text, now):
+    day = day_care.day_words(SCENES, now)
+    assert day_care.stems(text) & day_care._CARE  # a care word is in it
+    assert (day_care.stems(text) & day) - day_care._CARE  # and another of her day's words
+    assert day_care.given(text, day, frozenset())
+    assert reply(f"Welcome home. {text}", now, "I'm back.") == ("Welcome home.", True)
+
+
+def test_the_care_words_are_every_form_stems_gives():
+    assert day_care._CARE == {"eat", "sleep", "asleep", "sleepy", "rest", "drink", "drank", "drunk"}
+    for word in ("ate", "eaten", "eating", "slept", "sleeping", "rested", "drinking"):
+        assert day_care.stems(word) <= day_care._CARE
+
+
+def test_a_care_word_does_not_hide_another_of_her_days_words():
+    curry = frozenset({"curry", "eat"})
+    assert day_care.given("Did you eat the curry?", curry, frozenset())
+    assert not day_care.given("Did you eat yet?", curry, frozenset())
+    kettle = day_care.day_words(SCENES, MONDAY_EARLY)
+    assert "tea" in kettle and day_care.given("You're making tea.", kettle, frozenset())

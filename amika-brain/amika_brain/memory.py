@@ -284,9 +284,9 @@ def event_date(text: str, said: date) -> Optional[date]:
                     return said + timedelta(days=7 - said.weekday())
                 n = m.group(2)
                 return said + timedelta(days=int(n) if n.isdigit() else _NUMBERS[n])
-        except (ValueError, StopIteration):
+        except (ValueError, StopIteration, OverflowError):  # OverflowError: past 9999-12-31 is no day ("in 5000000 days")
             return None
-        if day < said - timedelta(days=60):
+        if said.toordinal() > 60 and day < said - timedelta(days=60):
             day = day.replace(year=day.year + 1)  # "March 3rd" said in November: next March
         return day
     return None
