@@ -150,7 +150,7 @@ public final class CrisisScreen: @unchecked Sendable {
         turn.flagged = !sources.isEmpty
         guard !sources.isEmpty else { return nil }
         let order = CrisisCategory.allCases
-        // The turn before is taken back on every crisis verdict (lead, fable-review-core round 10): whether his words
+        // The turn before is taken back on every crisis verdict (lead, fable-review-core round 10): whether the user's words
         // alone were flagged is no longer read.
         return CareNotice(categories: categories.sorted { order.firstIndex(of: $0)! < order.firstIndex(of: $1)! },
                           sources: sources)
