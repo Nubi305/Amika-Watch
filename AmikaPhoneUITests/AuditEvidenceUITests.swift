@@ -138,7 +138,9 @@ final class AuditEvidenceUITests: XCTestCase {
                         if !isIgnored {
                             // Everything the issue carries, and what lies under its frame, at the moment it is reported
                             // (the lead's question: what did the audit sample on a text measured 20:1 or more?).
-                            Self.describe(issue, element, in: XCUIApplication(), screen: screen, step: step)
+                            AuditEvidenceUITests.describe(issue, element, in: XCUIApplication(), screen: screen, step: step)
+                            // Named by its type, not `Self`: `Self` in an instance method is type(of: self), so it likely captured self
+                            // into the `sending` handler (probe 47599288812 did not compile on it; the earlier fix alone did not help).
                             let shot = XCTAttachment(screenshot: element.screenshot())
                             shot.name = "named-fails-\(screen)-\(step)-\(name)"
                             shot.lifetime = .keepAlways
