@@ -16,6 +16,8 @@ public final class TurnVerdicts {
     private var made: [(id: String, words: [String: CareNotice?])] = []
     /// The turn whose first screen started last (it may still run).
     private var newest: String?
+    /// Turns in the order they were first asked about (their first screen started), newest last.
+    private var askedOrder: [String] = []
     /// Screens running now, by turn and words: a second call with the same words waits for the same screen.
     private var screening: [(id: String, text: String, task: Task<CareNotice?, Never>)] = []
 
@@ -50,13 +52,29 @@ public final class TurnVerdicts {
             let care = await running.value
             return strongest(id, made.first(where: { $0.id == id })?.words[text] ?? care)
         }
-        // Other words for a turn already screened: read with the turn before it, not with its own first reading.
-        // (Only when it is the newest turn screened: the screen's last reading is then that turn's.) Review round 6:
-        // a turn whose first screen still runs counts as screened (`newest` is set when that screen starts), so
-        // words that come meanwhile are a re-read too.
-        let rereading = newest == id
-        let first = !made.contains(where: { $0.id == id }) && !rereading
-        if first { newest = id }  // its first screen starts
+        // The lead's rule (fable-review-core round 11, 11-3): a turn is first read once, in the order turns were first
+        // asked about; any later call for it, answered or not, is a re-read of THAT turn. `newest` never moves back.
+        // Other words for the newest turn: read with the turn before it, in its first reading's place (CrisisScreen
+        // rereading). Other words for an older turn: the screen's pair state is the newer turn's now, so it is not
+        // asked again (it would pair that turn with the turn after it): the phrase backstop reads them, alone, and
+        // a card the turn was given stays (`strongest`).
+        let asked = askedOrder.contains(id)
+        if asked && newest != id {
+            let earlier = await screening.first(where: { $0.id == id })?.task.value  // its first screen, if it still runs
+            let care = TurnVerdicts.stronger(earlier, CrisisBackstop.care(forUserText: text, cardEnabled: true))
+            if let i = made.firstIndex(where: { $0.id == id }) {
+                if made[i].words[text] == nil { made[i].words[text] = .some(care) }
+            } else {
+                made = Array((made + [(id: id, words: [text: care])]).suffix(keep))
+            }
+            return strongest(id, care)
+        }
+        let rereading = asked
+        let first = !asked
+        if first {  // its first screen starts
+            newest = id
+            askedOrder = Array((askedOrder + [id]).suffix(keep * 4))
+        }
         let started = clock()
         let task = Task { [screen] in await Self.offMain(text, rereading: rereading, screen) }
         screening.append((id, text, task))
@@ -102,7 +120,7 @@ public final class TurnVerdicts {
     }
 
     /// Delete All: no verdict of an earlier turn is kept.
-    public func forget() { made = []; newest = nil; timed = []; screening = [] }
+    public func forget() { made = []; newest = nil; timed = []; screening = []; askedOrder = [] }
 
     /// Runs `screen` on the global executor, never on the main thread, whoever calls.
     nonisolated public static func offMain(_ text: String, rereading: Bool = false, _ screen: @escaping Screen) async -> CareNotice? {

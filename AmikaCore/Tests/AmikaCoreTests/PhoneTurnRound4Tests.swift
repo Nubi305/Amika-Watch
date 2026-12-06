@@ -90,18 +90,20 @@ struct TurnVerdictsTests {
         #expect(calls.texts == ["clear words about lunch", "flag me now", "clear words about lunch"])
     }
 
-    @Test("Only the last turns are kept, and Delete All forgets them")
+    @Test("Only the last turns are kept, an older turn is never read as a new one, and Delete All forgets them")
     @MainActor
     func keepsTheLastAndForgets() async {
         let calls = Calls()
         let verdicts = Self.verdicts(calls, keep: 2)
         for id in ["a", "b", "c"] { _ = await verdicts.verdict(id, id) }
         _ = await verdicts.verdict("c", "c")  // kept
-        _ = await verdicts.verdict("a", "a")  // dropped: screened again
-        #expect(calls.texts == ["a", "b", "c", "a"])
-        verdicts.forget()
+        // Its verdict is dropped, but "a" was asked before "c": the lead's rule on core 11-3 (D-415) says a later call
+        // for it is never a first reading, so the screen is not asked again (the phrase backstop reads it).
         _ = await verdicts.verdict("a", "a")
-        #expect(calls.texts == ["a", "b", "c", "a", "a"])
+        #expect(calls.texts == ["a", "b", "c"])
+        verdicts.forget()
+        _ = await verdicts.verdict("a", "a")  // after Delete All, a first reading again
+        #expect(calls.texts == ["a", "b", "c", "a"])
     }
 
     @Test("The app asks through TurnVerdicts with the bundled screen read with the card on")

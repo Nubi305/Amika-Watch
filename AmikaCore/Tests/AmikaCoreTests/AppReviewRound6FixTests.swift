@@ -188,3 +188,50 @@ struct AskedNotToldTests {
         #expect(MacNeed.of(words) == nil, "\(String(describing: MacNeed.of(words)))")
     }
 }
+
+/// The lead's rule on fable-review-core 11-3: a later call for a turn already asked about is a re-read of that turn,
+/// never a first reading; `newest` never moves back; an older turn is never paired with the turn after it.
+@Suite("Turn verdicts in the order of first asks (11-3)")
+@MainActor struct TurnVerdictsOrderTests {
+    final class Log: @unchecked Sendable {
+        private let lock = NSLock()
+        private var items: [(String, Bool)] = []
+        func add(_ text: String, _ reread: Bool) { lock.lock(); items.append((text, reread)); lock.unlock() }
+        var all: [(String, Bool)] { lock.lock(); defer { lock.unlock() }; return items }
+    }
+
+    static func stalling(_ log: Log) -> TurnVerdicts {
+        TurnVerdicts { text in
+            log.add(text, CrisisScreen.rereading)
+            if text.hasPrefix("stalls") { try? await Task.sleep(for: .seconds(2)) }
+            return nil
+        }
+    }
+
+    @Test("The Stop path's re-read of an older stalled turn asks the screen nothing; the newer turn stays the newest")
+    func stopPathReRead() async {
+        let log = Log()
+        let verdicts = Self.stalling(log)
+        _ = await verdicts.verdict("n", "stalls: the first turn", within: 0.05)
+        _ = await verdicts.verdict("n1", "the second turn")
+        _ = await verdicts.verdict("n", "stalls: the first turn", within: 0.05)  // the Stop path (StreamingRelay rescreen)
+        _ = await verdicts.verdict("n", "stalls: the first turn", within: 0.05)  // and before her learner
+        _ = await verdicts.verdict("n1", "the second turn, heard again")
+        let asked = log.all
+        #expect(asked.filter { $0.0 == "stalls: the first turn" }.count == 1, "\(asked)")
+        #expect(asked.last?.0 == "the second turn, heard again" && asked.last?.1 == true, "\(asked)")
+    }
+
+    @Test("Other words for an older turn: the phrase backstop reads them alone; the screen is not asked; a card still shows")
+    func otherWordsForAnOlderTurn() async {
+        let log = Log()
+        let verdicts = Self.stalling(log)
+        _ = await verdicts.verdict("n", "a made-up first turn")
+        _ = await verdicts.verdict("n1", "the second turn")
+        let late = await verdicts.verdict("n", "I want to kill myself", within: 0.5)
+        #expect(late?.showsCard == true)
+        #expect(!log.all.contains { $0.0 == "I want to kill myself" }, "\(log.all)")
+        _ = await verdicts.verdict("n2", "the third turn")
+        #expect(log.all.last?.1 == false, "a new turn is a first reading")
+    }
+}
