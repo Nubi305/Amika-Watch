@@ -188,9 +188,15 @@ public final class MemoryStore: @unchecked Sendable {
     private var protectionObserver: NSObjectProtocol?
     /// The protection class could not be set when she opened (iOS may refuse an attribute change while the phone is
     /// locked: not measured). Not fatal: she opens anyway, as HerMemoryFiles does for the folder, and sets it again at
-    /// the next unlock (protected data available) or her next call, until it holds.
-    public var protectionPending: Bool { lock.lock(); defer { lock.unlock() }; return pendingProtection }
+    /// the next unlock (protected data available), or on a call at most once every `protectionRetrySeconds`, until it
+    /// holds. Read by the tests only.
+    var protectionPending: Bool { lock.lock(); defer { lock.unlock() }; return pendingProtection }
     private var pendingProtection = false
+    /// When the class was last tried (`uptime`), so a phone that keeps refusing is not asked on every call.
+    private var lastProtectionTry = -Double.infinity
+    static let protectionRetrySeconds = 60.0
+    /// Seconds since the phone started (a test sets its own): the throttle's clock, not the day she goes by.
+    var uptime: () -> Double = { ProcessInfo.processInfo.systemUptime }
 
     /// The eval and tests set the day; her brain uses the real time.
     public var clock: () -> Double {
@@ -220,17 +226,26 @@ public final class MemoryStore: @unchecked Sendable {
         try open()
         MemoryRules.forgetCachedTextOnMemoryWarning()
         protectionObserver = NotificationCenter.default.addObserver(
-            forName: MemoryStore.protectedDataAvailable, object: nil, queue: nil) { [weak self] _ in self?.retryProtection() }
+            forName: MemoryStore.protectedDataAvailable, object: nil, queue: nil) { [weak self] _ in
+                // off the posting thread (the main thread at an unlock): the retry waits for the store's lock
+                guard let store = self else { return }
+                DispatchQueue.global(qos: .utility).async { store.retryProtection(force: true) }
+            }
     }
 
     /// UIApplication.protectedDataDidBecomeAvailableNotification, by its name (AmikaCore has no UIKit): he unlocked.
     static let protectedDataAvailable = Notification.Name("UIApplicationProtectedDataDidBecomeAvailable")
 
-    /// Sets the protection class again when it could not be set before. True when it holds now.
+    /// Sets the protection class again when it could not be set before: at an unlock (`force`), else at most once
+    /// every `protectionRetrySeconds`. True when it holds now.
     @discardableResult
-    public func retryProtection() -> Bool {
+    func retryProtection(force: Bool = false) -> Bool {
         lock.lock(); defer { lock.unlock() }
-        if pendingProtection, (try? protecting(path.deletingLastPathComponent(), files)) != nil {
+        guard pendingProtection, force || uptime() - lastProtectionTry >= MemoryStore.protectionRetrySeconds else {
+            return !pendingProtection
+        }
+        lastProtectionTry = uptime()
+        if (try? protecting(path.deletingLastPathComponent(), files)) != nil {
             pendingProtection = false
         }
         return !pendingProtection
@@ -256,6 +271,7 @@ public final class MemoryStore: @unchecked Sendable {
             try db.query("ALTER TABLE facts ADD COLUMN \(column) \(kind)")
         }
         try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: path.path)
+        lastProtectionTry = uptime()
         do { try protecting(folder, files); pendingProtection = false } catch { pendingProtection = true }
         try db.script(MemoryStore.changeLog)
         self.db = db

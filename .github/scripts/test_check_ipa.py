@@ -118,6 +118,28 @@ def test_bundle_ids_must_nest_and_the_watch_must_name_its_iphone_app(tmp_path):
                for p in problems(tmp_path, files))
 
 
+def test_a_build_with_the_placeholder_prefix_is_refused(tmp_path):
+    # IPA run 47597983703 was dispatched with no prefix and built com.yourname.amikawatch: green, the newest, and a
+    # different app to the iPhone than the one installed. install-amika.sh takes the newest green run.
+    files = {}
+    wrong = "com.yourname.amikawatch"
+    bundle(files, APP, "Amika", wrong)
+    bundle(files, f"{APP}/PlugIns/AmikaWidgets.appex", "AmikaWidgets", f"{wrong}.widgets",
+           NSExtension={"NSExtensionPointIdentifier": "com.apple.widgetkit-extension"})
+    bundle(files, WATCH, "Amika", f"{wrong}.watchkitapp", WKApplication=True, WKCompanionAppBundleIdentifier=wrong)
+    bundle(files, f"{WATCH}/PlugIns/AmikaComplication.appex", "AmikaComplication", f"{wrong}.watchkitapp.complication",
+           NSExtension={"NSExtensionPointIdentifier": "com.apple.widgetkit-extension"})
+    found = problems(tmp_path, files)
+    assert len(found) == 1 and "placeholder prefix" in found[0] and "com.yourname" in found[0]
+    assert problems(tmp_path, good()) == []  # any other prefix passes
+
+
+def test_the_workflow_never_builds_with_the_placeholder_when_no_prefix_is_given():
+    line = next(l for l in WORKFLOW.splitlines() if l.strip().startswith("PREFIX:"))
+    last = line.rsplit("||", 1)[1]
+    assert "com.amika26698" in last and "''" not in last  # D-402's prefix for the free builds, never empty
+
+
 def test_the_summary_claims_file_names_only_not_nothing_private(tmp_path, capsys):
     assert check_ipa.main([ipa(tmp_path, good())]) == 0
     out = capsys.readouterr().out

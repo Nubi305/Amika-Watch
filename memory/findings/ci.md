@@ -641,3 +641,9 @@ GitHub reads [skip ci] from the head commit only. When the lead's merge is the n
 Why: push 46ace43a started ci.yml (run 47576357415, cancelled)
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-ci-113 A test's wait must end on the event and be bounded at 600 s: CI runners leave a task unscheduled for over a minute
+swift-testing runs tests in parallel on a few cooperative threads; long synchronous tests (the memory speed test, parity replays) hold them, and on a slow GitHub runner an async test's task was not scheduled for over 60 s. Two failures, same class: BrainLearnTests waitStarted (60 s, run 47597904829 on 40cb9b5f) and BrainMindModelTests.aStreamEndedEarlyStopsTheReply (the reader starved, the fake mind's 60 s hold ran out and the reply ended by itself, run 47601670118 on 4ec81a40). Rule for every test: a wait for something another thread or task does polls for the event and is bounded at 600 s; a fake that holds until stopped holds at least as long as any wait that reads it; never assert that something happened within a few seconds of wall clock. Fixed on the lead: BrainLearnTests, LearnQueueFileTests, DeleteAllDuringLearnTests, BrainMindModelTests, BrainMindRealTests, BrainOnIPhoneTests, PhoneTurnRound4Tests, MemoryStoreTests (60 s on a GCD thread). Still short and not changed: MindGovernorLoadTests and MindGovernorTests semaphore waits of 0.2 to 10 s (plain threads, not the cooperative pool; passed on every run so far), OnceLookupTests' 0.1 to 0.2 s bounds. Checked locally: the full suite on 4 cores (1971 tests, 69.6 s). Not checked: a starved run reproduced on purpose for the BrainMind tests.
+Why: Swift coverage runs 47597904829 and 47601670118 failed on waits of 60 s and 30 s
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->

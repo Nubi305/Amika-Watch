@@ -136,6 +136,7 @@ struct MemoryStoreTests {
             .appendingPathComponent("../../Sources/AmikaCore/MemoryStore.swift").standardizedFileURL, encoding: .utf8)
         #expect(source.contains("fileProtection = FileProtectionType.completeUntilFirstUserAuthentication"))
         #expect(source.contains("        do { try protecting(folder, files); pendingProtection = false } catch { pendingProtection = true }\n        try db.script(MemoryStore.changeLog)"))
+        #expect(source.contains("DispatchQueue.global(qos: .utility).async { store.retryProtection(force: true) }"))
         #expect(source.contains("protecting: MemoryStore.setProtection)"))
         #expect(source.contains("setAttributes([.protectionKey: MemoryStore.fileProtection], ofItemAtPath: folder.path)"))
         let home = try Self.folder()
@@ -156,29 +157,66 @@ struct MemoryStoreTests {
         #endif
     }
 
-    @Test("a protection class iOS refuses does not keep her memory shut: she opens, and sets it again at the next unlock")
+    @Test("a protection class iOS refuses does not keep her memory shut: she opens, retries once a minute, and at the next unlock")
     func protectionThatThrows() throws {
         let home = try Self.folder()
         defer { try? FileManager.default.removeItem(at: home) }
         struct Refused: Error {}
-        final class Phone: @unchecked Sendable { var locked = true; var tries = 0 }
+        final class Phone: @unchecked Sendable {
+            let lock = NSLock(); var locked = true; var tries = 0
+            func tried() -> Int { lock.lock(); defer { lock.unlock() }; return tries }
+        }
         let phone = Phone()
         let store = try MemoryStore(path: home.appendingPathComponent("memory.sqlite3"), zone: Self.zone) { _, _ in
+            phone.lock.lock(); defer { phone.lock.unlock() }
             phone.tries += 1
             if phone.locked { throw Refused() }
         }
         defer { store.close() }
-        #expect(store.protectionPending)
+        var now = 1e12  // far past open's try on the real clock
+        store.uptime = { now }
+        #expect(store.protectionPending && phone.tried() == 1)
         try store.addTurn(turnId: "t1", userText: "My sister Wren moved to Oslo.", replyText: "Oh, nice.", replyRaw: "Oh, nice.")
         #expect(try store.learnFrom("My sister Wren moved to Oslo.") > 0)
         #expect(try store.recall("Where did my sister move?").block().contains("Oslo"))  // her memory works meanwhile
-        #expect(store.protectionPending && phone.tries > 1)  // each call tried it again
-        phone.locked = false
-        NotificationCenter.default.post(name: MemoryStore.protectedDataAvailable, object: nil)  // he unlocked
-        #expect(!store.protectionPending)
-        let tries = phone.tries
+        #expect(phone.tried() == 2)  // the first call, long after open's try, tried again...
         _ = try store.counts()
-        #expect(phone.tries == tries)  // set: not tried again
+        #expect(phone.tried() == 2)  // ...and within the minute, no call asks again
+        now += MemoryStore.protectionRetrySeconds
+        _ = try store.counts()
+        #expect(store.protectionPending && phone.tried() == 3)  // a minute on: once more
+        phone.lock.lock(); phone.locked = false; phone.lock.unlock()
+        NotificationCenter.default.post(name: MemoryStore.protectedDataAvailable, object: nil)  // he unlocked
+        let waited = Date()
+        while store.protectionPending && Date().timeIntervalSince(waited) < 60 { Thread.sleep(forTimeInterval: 0.01) }
+        #expect(!store.protectionPending && phone.tried() == 4)  // set at the unlock, off the posting thread
+        now += 10 * MemoryStore.protectionRetrySeconds
+        _ = try store.counts()
+        #expect(phone.tried() == 4)  // set: not tried again
+    }
+
+    @Test("the unlock's retry runs off the thread that posted it, which never waits for the store's lock")
+    func unlockRetryIsOffThePostingThread() throws {
+        let home = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: home) }
+        struct Refused: Error {}
+        final class Seen: @unchecked Sendable { let lock = NSLock(); var threads: [Bool] = [] }
+        let seen = Seen()
+        let store = try MemoryStore(path: home.appendingPathComponent("memory.sqlite3"), zone: Self.zone) { _, _ in
+            seen.lock.lock(); seen.threads.append(Thread.isMainThread); let first = seen.threads.count == 1; seen.lock.unlock()
+            if first { throw Refused() }
+        }
+        defer { store.close() }
+        let posted = Thread.current
+        final class Ran: @unchecked Sendable { var on: Thread? }
+        let ran = Ran()
+        store.uptime = { ran.on = ran.on ?? Thread.current; return 0 }
+        ran.on = nil
+        NotificationCenter.default.post(name: MemoryStore.protectedDataAvailable, object: nil)
+        let waited = Date()
+        while store.protectionPending && Date().timeIntervalSince(waited) < 60 { Thread.sleep(forTimeInterval: 0.01) }
+        #expect(!store.protectionPending)
+        #expect(ran.on != nil && ran.on !== posted)
     }
 
     @Test("Delete All leaves none of his words in the stem caches; a store closed and a memory warning drop them too")
@@ -324,17 +362,20 @@ struct MemoryStoreTests {
         // The bar is the release build's (what the app ships); a debug build is about 3.5 times slower here: this
         // only keeps a slip from going unseen in the debug `swift test` that CI runs.
         // One pass on a shared CI runner read 71, 107 and 121 ms on code within a fifth of each other (F-build-107):
-        // the tripwire takes the calmest of three passes, so a neighbour's load does not decide it. The bar itself
+        // the tripwire takes the calmest of up to three passes, so a neighbour's load does not decide it. The bar itself
         // (20 ms, release) is one pass, unchanged, and CI's phone-memory job runs it.
-        var calmR = r95, calmF = f95
-        for again in 1...2 {
-            try pass(from: again * 200)
+        // Only a pass over the bound is taken again, up to twice: a long test holds one of the runner's few threads,
+        // and three passes every time starved other suites on a slow CI runner (Swift coverage 47597904829).
+        var calmR = r95, calmF = f95, passes = 1
+        while passes < 3, calmR > 100 || calmF > 40 {
+            try pass(from: passes * 200)
             calmR = min(calmR, Self.p95(recall))
             calmF = min(calmF, Self.p95(filing))
+            passes += 1
         }
-        print(String(format: "MEMORY-SPEED (debug, calmest of 3 passes): recall p95 %.2f ms; filing p95 %.2f ms", calmR, calmF))
-        #expect(calmR <= 100, "recall p95 \(calmR) ms (debug, calmest of 3 passes)")
-        #expect(calmF <= 40, "filing p95 \(calmF) ms (debug, calmest of 3 passes)")
+        print(String(format: "MEMORY-SPEED (debug, calmest of %d pass(es)): recall p95 %.2f ms; filing p95 %.2f ms", passes, calmR, calmF))
+        #expect(calmR <= 100, "recall p95 \(calmR) ms (debug, calmest of \(passes) passes)")
+        #expect(calmF <= 40, "filing p95 \(calmF) ms (debug, calmest of \(passes) passes)")
         #else
         #expect(r95 <= 20, "recall p95 \(r95) ms")
         #expect(f95 <= 20, "filing p95 \(f95) ms")
