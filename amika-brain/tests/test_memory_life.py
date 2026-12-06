@@ -468,3 +468,65 @@ def test_forget_that_takes_only_the_moving_sentence_from_a_message_that_said_mor
     assert not [line for line in left if "cannery" in line], left
     ivy = [f for f in life.facts() if "Ivy" in f.text and f.kind == "said"]
     assert ivy and ivy[0].event_on is None and "Monday" not in ivy[0].text, ivy
+
+
+NEW_JOB = "I'm starting at Halden next Monday. My first day is going to be scary."
+OLD_JOB = "I work at Harbor Books. My boss there is Priya."
+
+
+def _words(store: MemoryStore, *words: str) -> list[str]:
+    return [line for line in _everything(store) if any(w in line for w in words)]
+
+
+def test_forget_that_after_a_new_job_brings_the_old_job_and_boss_back(life):
+    tell(life, "2026-10-19", OLD_JOB)
+    before = {f.key: f.text for f in life.facts() if f.key in ("work", "person:priya")}
+    tell(life, "2026-10-20", NEW_JOB)
+    assert any("Halden" in f.text for f in life.facts() if f.key == "work")
+    tell(life, "2026-10-20", "Forget that.")
+    after = {f.key: f.text for f in life.facts() if f.key in ("work", "person:priya")}
+    assert after == before  # "I work at Harbor Books", and "Priya is his boss." again
+    assert not _words(life, "Halden", "first day")
+    assert not [h for h in life.history() if h.key in ("work", "person:priya")]
+
+
+def test_forget_that_after_a_move_brings_the_old_home_back(life):
+    tell(life, "2026-10-19", "I live in Leeds.")
+    home = [f.text for f in life.facts() if f.key == "home"]
+    tell(life, "2026-10-20", "I've moved to Porto, the movers come back on Friday. The flat is tiny.")
+    assert any("Porto" in f.text for f in life.facts() if f.key == "home")
+    tell(life, "2026-10-20", "Forget that.")
+    assert [f.text for f in life.facts() if f.key == "home"] == home and home
+    assert not _words(life, "Porto", "movers")
+
+
+def test_forget_that_with_no_job_before_restores_nothing(life):
+    tell(life, "2026-10-20", NEW_JOB)
+    tell(life, "2026-10-20", "Forget that.")
+    assert not [f for f in life.facts() if f.key == "work"] and not _words(life, "Halden")
+
+
+def test_forget_that_keeps_a_newer_job_and_only_drops_the_forgotten_one(life):
+    tell(life, "2026-10-19", OLD_JOB)
+    tell(life, "2026-10-20", NEW_JOB)
+    tell(life, "2026-10-21", "I'm starting at Marlow Foods on Friday.")
+    tell(life, "2026-10-21", "Forget that.")
+    assert [f.text for f in life.facts() if f.key == "work"] == ["He works at Marlow Foods now (a new job)."]
+    assert not _words(life, "Halden")
+    assert any("Harbor Books" in h.text for h in life.history())  # replaced before; the newer job replaced Halden, not it
+
+
+def test_forget_that_twice_does_nothing_the_second_time(life):
+    tell(life, "2026-10-19", OLD_JOB)
+    tell(life, "2026-10-20", NEW_JOB)
+    tell(life, "2026-10-20", "Forget that.")
+    once = _everything(life)
+    tell(life, "2026-10-20", "Forget that.")
+    assert _everything(life) == once
+
+
+def test_forget_that_keeps_a_move_said_beside_the_forgotten_thread(life):
+    """'I moved to Leeds.' opens no thread itself: forgetting 'my mum's been ill' said with it keeps his new home."""
+    tell(life, "2026-10-20", "I moved to Leeds. My mum's been ill.")
+    tell(life, "2026-10-20", "Forget that.")
+    assert any("Leeds" in f.text for f in life.facts() if f.key == "home")

@@ -373,6 +373,7 @@ _HOME = re.compile(r"\bi (?:live in|am from|'m from|come from)\s+([^.!?,]{2,40})
 _MOVED = re.compile(r"\b(?i:i)(?:'ve| have)?\s+(?:just\s+)?moved\s+(?:house\s+)?to\s+([A-Z][^.!?,]{1,40})")
 _BIRTHDAY = re.compile(r"\bmy birthday is\s+(?:on\s+)?([^.!?,]{3,30})", re.I)
 _WORK = re.compile(r"\bi (?:work as|work at|work for|work in)\s+([^.!?]{2,60})", re.I)
+_CHANGED_LIFE = {"home": " (he moved there).", "work": " now (a new job)."}  # the facts a move or a new job makes
 _NEW_WORK = re.compile(r"\b(?i:i)(?:'m| am)?\s+(?:start(?:ing|ed)?|begin(?:ning)?|join(?:ing|ed)?)\s+(?:a new job\s+)?(?:at|with)\s+([A-Z][^.!?,]{1,50}?)(?=\s+(?:on|next|in|this|tomorrow)\b|[.!?,]|$)")
 _REMEMBER = re.compile(r"\b(?:please\s+)?remember(?:\s+that)?\s+([^.!?]{4,160})", re.I)
 _LIKES = re.compile(r"\bi (?:really |also |do not |don't |dont )?(?:like|love|enjoy|hate|prefer)\s+[^.!?]{2,120}", re.I)
@@ -1010,7 +1011,9 @@ class MemoryStore:
         at the cannery is on Monday now.") (reviewer finding 11-2). Those are the sentences of his own words (facts of
         kind "said") that say something changed (`_CHANGE`, `_CANCEL`) and share two meaningful words with it (`_topic`:
         no days or small talk). The rest of such a fact stays ("Nora had a little girl named Mia"), with its day and
-        thread worked out again from what is left; a fact with nothing left goes."""
+        thread worked out again from what is left; a fact with nothing left goes. A new job or a move the rules made
+        from a sentence of it that opens a thread on its own ("I'm starting at Halden next Monday.") is taken back too,
+        with what it replaced restored (`_unlearn_change`); a person named beside it is not part of it and stays."""
         at = self.clock() if at is None else at
         threads = [t for t in self.threads() if t.said_at <= at]
         if not threads:
@@ -1026,8 +1029,13 @@ class MemoryStore:
                 return bool(_CHANGE.search(sentence) or _CANCEL.search(sentence)) \
                     and len(about & (_topic(sentence) - _CHANGE_WORDS - _CANCEL_WORDS)) >= 2
 
+            said_on = date.fromtimestamp(last.said_at)
+            derived = {k: t for w in words for s in _sentences(w) if thread_of(s, said_on) is not None
+                       for k, _kind, t in facts_from(s) if k in _CHANGED_LIFE and t.endswith(_CHANGED_LIFE[k])}
             for table in ("threads", "facts", "fact_history"):
                 self.db.execute(f"DELETE FROM {table} WHERE key = ?", (last.key,))  # nosec B608: the three names above
+            for key, text in derived.items():
+                self._unlearn_change(key, text)
             for key, text, said_at in self.db.execute("SELECT key, text, at FROM facts WHERE kind = 'said' AND at >= ? AND at <= ?",
                                                       (last.said_at, at)).fetchall():
                 sentences = _sentences(text)
@@ -1049,6 +1057,31 @@ class MemoryStore:
                     self.db.execute("UPDATE threads SET text = ?, event_on = ? WHERE key = ?",
                                     (rest, found[0].isoformat() if found[0] else None, key))
         return True
+
+    def _unlearn_change(self, key: str, text: str) -> None:
+        """A new job or a move ("He works at Halden now (a new job).") the forgotten words made, as if never said: the
+        fact goes, and what it replaced comes back from history (the old job, and "Priya is his boss." for "Priya is his
+        old boss."), unless something newer replaced it since; then only its words in history go. Caller holds the lock."""
+        assert self.db is not None
+        row = self.db.execute("SELECT at FROM facts WHERE key = ? AND text = ?", (key, text)).fetchone()
+        if row is None:  # replaced since by something newer, or gone: only its own words go
+            self.db.execute("DELETE FROM fact_history WHERE key = ? AND text = ?", (key, text))
+            return
+        when = row[0]
+        self.db.execute("DELETE FROM facts WHERE key = ?", (key,))
+        self.db.execute("DELETE FROM fact_history WHERE key = ? AND text = ?", (key, text))
+        before = self.db.execute("SELECT id, kind, text, at FROM fact_history WHERE key = ? AND replaced_at = ? "
+                                 "ORDER BY id DESC LIMIT 1", (key, when)).fetchone()
+        if before is not None:
+            self.db.execute("DELETE FROM fact_history WHERE id = ?", (before[0],))
+            self.db.execute("INSERT INTO facts (key, kind, text, at, event_on, person, vec) VALUES (?, ?, ?, ?, NULL, NULL, NULL)",
+                            (key, before[1], before[2], before[3]))
+        if key == "work":  # the work people the new job relabelled ("old boss") are his again
+            for hid, pkey, ptext in self.db.execute("SELECT id, key, text FROM fact_history WHERE kind = 'person' AND replaced_at = ?",
+                                                    (when,)).fetchall():
+                if self.db.execute("UPDATE facts SET text = ?, vec = NULL WHERE key = ? AND text LIKE '% is his old %'",
+                                   (ptext, pkey)).rowcount:
+                    self.db.execute("DELETE FROM fact_history WHERE id = ?", (hid,))
 
     def due_thread(self, today: Optional[date] = None) -> Optional[Thread]:
         """The one thread to raise now, if any: a dated one first (the earliest day), then an undated one (the oldest)."""
