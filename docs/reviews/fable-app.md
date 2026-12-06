@@ -911,3 +911,14 @@ Two notes, neither a defect I can show:
   the sheet swaps cleanly was not checked (needs a device or the UI test).
 
 **Verdict: holds.** Not checked: the UI tests, anything on a device, text at the largest size.
+
+Break attempts on 453d68d, asked by the lead (read only): a download finishing in the gap, Delete All twice (the
+second finds `restartPending` already set, so the first's `wipingAll = false` opens no "Ready" window), Delete All
+with a sheet or "Show all" open (`sheet = nil`), the Watch's line from the tap to first run's return (the local wipe
+always runs, `DeleteAll.run`; `restartPending` clears in the same step that puts first run on screen,
+`PhoneOnboarding.swift:118-121`), `firstUnfinished` with everything done (nil, and the card is off Home) and with a
+Mac paired (optional rows never lead). **Holds.** There is no voice row to be "not done".
+
+- **F1 (nit, as read)** `SetupStatus.swift:324`: while her mind downloads (no action) and the install is near expiry
+  (waiting, with "How to renew"), `primary` is the expiry row's action, so the short card shows "This install", not
+  her mind's progress. It follows `primary`; the full card has the same order of emphasis.
