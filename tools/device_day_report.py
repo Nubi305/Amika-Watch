@@ -7,6 +7,7 @@ codes only (AmikaCore DeviceDay.swift writes it; DeviceDayTests runs this script
 
     python3 tools/device_day_report.py report.txt      # or: pbpaste | python3 tools/device_day_report.py
     python3 tools/device_day_report.py --json report.txt
+    python3 tools/device_day_report.py --compare off.txt on.txt   # the Lab's learn-context switch, off then on
 
 Exit 0 when the report reads (whatever the verdicts), 2 when it does not (wrong header, unknown version, cut short).
 """
@@ -29,6 +30,8 @@ RELAUNCH_ANSWERED = 5
 TALKS_FOR_BATTERY = 60
 BATTERY_PER_60_TALKS = 5.0
 PEAK_FOOTPRINT_MB = 4608.0
+# The learn call in its own context may cost at most this much more peak memory in the scripted run (phone-mind).
+LEARN_CONTEXT_PEAK_RATIO = 1.05
 
 PASS, FAIL, NOT_MEASURED = "pass", "fail", "not measured"
 
@@ -234,15 +237,86 @@ def facts(values: dict[str, str]) -> dict[str, str]:
         "pocket_hours": values.get("pocket.hours", "-"),
         "screen_on_talks": (f"p95 {values.get('pocket.screen.p95_ms', '-')} ms, max {values.get('pocket.screen.max_ms', '-')} ms, "
                             f"late {values.get('pocket.screen.late', '-')} of {values.get('pocket.screen.timed', '-')}"),
-        "side_after_learn": "; ".join(
-            f"{side}: {values.get(f'pocket.side.{side}.after_learn_talks', '-')} talks, "
-            f"read median {values.get(f'pocket.side.{side}.read_tokens_median', '-')}, "
-            f"learn peak {values.get(f'pocket.side.{side}.learn_peak_mb', '-')} MB" for side in ("on", "off")),
     }
+
+
+def _median(xs: list[float]) -> float | None:
+    xs = sorted(xs)
+    if not xs:
+        return None
+    mid = len(xs) // 2
+    return xs[mid] if len(xs) % 2 else (xs[mid - 1] + xs[mid]) / 2
+
+
+def compare(off: dict[str, str], on: dict[str, str]) -> tuple[dict[str, str], list[Bar]]:
+    """Two Device day reports from one phone: the Lab's learn-context switch off, then on (docs/LAB.md). Its bars:
+    the switch read as said, peak memory within 1.05x, her prompt read after a learn call smaller, every reply the
+    same. Not measured when a report lacks the numbers or comes from the simulator."""
+    out: list[Bar] = []
+    sim = off.get("where") != "phone" or on.get("where") != "phone"
+    ctx_off, ctx_on = off.get("mind.learn_context", "-"), on.get("mind.learn_context", "-")
+    switch_ok = ctx_off == "0" and ctx_on not in ("-", "0")
+    if ctx_off == "-" or ctx_on == "-":
+        out.append(Bar("LC-switch", "The switch as her mind was made", NOT_MEASURED, f"off {ctx_off}, on {ctx_on}"))
+    else:
+        out.append(Bar("LC-switch", "The switch as her mind was made", PASS if switch_ok else FAIL,
+                       f"off {ctx_off}, on {ctx_on} (the first report must be off, the second on)"))
+
+    def judged(ok: bool | None, detail: str, bid: str, name: str) -> None:
+        if sim:
+            out.append(Bar(bid, name, NOT_MEASURED, "simulator, not the phone: " + detail))
+        elif ok is None or not switch_ok:
+            out.append(Bar(bid, name, NOT_MEASURED, detail))
+        else:
+            out.append(Bar(bid, name, PASS if ok else FAIL, detail))
+
+    p_off, p_on = number(off, "script.peak_footprint_mb"), number(on, "script.peak_footprint_mb")
+    ratio = p_on / p_off if p_off and p_on is not None else None
+    judged(None if ratio is None else ratio <= LEARN_CONTEXT_PEAK_RATIO,
+           f"peak {fmt(p_off, ' MB')} off, {fmt(p_on, ' MB')} on"
+           + (f", {ratio:.3f}x (at most {LEARN_CONTEXT_PEAK_RATIO}x)" if ratio is not None else ""),
+           "LC-memory", "Peak memory in the scripted run")
+    r_off, r_on = number(off, "script.read_tokens_median_after_learn"), number(on, "script.read_tokens_median_after_learn")
+    judged(None if r_off is None or r_on is None else r_on < r_off,
+           f"median {fmt(r_off)} off, {fmt(r_on)} on", "LC-read", "Her prompt read again after a learn call")
+    turns = min(count(off, "script.turns") or 0, count(on, "script.turns") or 0)
+    pairs = [(off.get(f"script.t{i}.reply_hash", "-"), on.get(f"script.t{i}.reply_hash", "-")) for i in range(1, turns + 1)]
+    pairs = [(a, b) for a, b in pairs if a != "-" and b != "-"]
+    same = sum(a == b for a, b in pairs)
+    judged(None if not pairs else same == len(pairs), f"{same} of {len(pairs)} replies the same",
+           "LC-same", "Every reply the same")
+
+    def learn_ms(values: dict[str, str]) -> float | None:
+        n = count(values, "script.turns") or 0
+        return _median([v for i in range(1, n + 1) if (v := number(values, f"script.t{i}.learn_ms")) is not None])
+
+    facts_out = {"learn_ms_median": f"{fmt(learn_ms(off), ' ms')} off, {fmt(learn_ms(on), ' ms')} on",
+                 "learn_context": f"{ctx_off} off, {ctx_on} on"}
+    return facts_out, out
 
 
 def main(argv: list[str]) -> int:
     as_json = "--json" in argv
+    if "--compare" in argv:
+        paths = [a for a in argv if a not in ("--json", "--compare")]
+        if len(paths) != 2:
+            print("error: --compare takes two reports: the switch off, then on", file=sys.stderr)
+            return 2
+        try:
+            off, on = (parse(open(p, encoding="utf-8").read()) for p in paths)
+        except ReportError as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 2
+        info, result = compare(off, on)
+        if as_json:
+            print(json.dumps({"facts": info, "bars": [asdict(b) for b in result]}, indent=2, sort_keys=True))
+            return 0
+        for k, v in info.items():
+            print(f"{k}: {v}")
+        print()
+        for b in result:
+            print(f"{b.id:12} {b.verdict:13} {b.name}: {b.detail}")
+        return 0
     paths = [a for a in argv if a != "--json"]
     text = open(paths[0], encoding="utf-8").read() if paths else sys.stdin.read()
     try:

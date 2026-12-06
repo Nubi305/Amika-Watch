@@ -114,6 +114,30 @@ public struct DeviceMindReadout: Codable, Sendable, Equatable {
     }
 }
 
+/// The learn call after a scripted turn, as the app makes it after a Talk (MemoryLearnCall on the made-up line and her
+/// reply; its answer thrown away, nothing stored or learned): what it cost, and where it ran.
+public struct DeviceLearnReadout: Codable, Sendable, Equatable {
+    /// From the call to its last token.
+    public var ms: Double
+    /// It ran in its own small context (MindTurnRecord.sideSequence); nil: no record of it.
+    public var side: Bool?
+    /// Prompt tokens it read; nil: no record of it.
+    public var readTokens: Int?
+
+    public init(ms: Double, side: Bool? = nil, readTokens: Int? = nil) {
+        (self.ms, self.side, self.readTokens) = (ms, side, readTokens)
+    }
+
+    /// The learn call's own record: not her Talk (no prefix), and its counts are the call's (as `ownRecord`).
+    public static func ownRecord(_ record: MindTurnRecord?, counts: MindCounts) -> MindTurnRecord? {
+        guard let record, !record.isTalk, record.promptTokens == counts.promptTokens,
+              record.readTokens == counts.readTokens, record.generatedTokens == counts.generatedTokens,
+              record.firstTokenMs == counts.firstTokenMs
+        else { return nil }
+        return record
+    }
+}
+
 /// One scripted turn: numbers and codes only (its made-up line is known by its index).
 public struct DeviceTurn: Codable, Sendable, Equatable {
     public enum Failure: String, Codable, Sendable, CaseIterable {
@@ -134,6 +158,12 @@ public struct DeviceTurn: Codable, Sendable, Equatable {
     public var firstSoundMs: Double?
     public var mind: DeviceMindReadout?
     public var failure: Failure?
+    /// The learn call after this turn (every turn but the last); nil when none ran.
+    public var learn: DeviceLearnReadout?
+    /// A code for her reply's text (FNV-1a 64, hex), never the words: two runs show "every reply the same" by it.
+    public var replyHash: String?
+    /// The highest footprint sampled before and after this turn and its learn call, MB.
+    public var peakFootprintMB: Double?
 
     public init(index: Int, screenMs: Double, flagged: Bool, firstTokenMs: Double? = nil, firstSoundMs: Double? = nil,
                 mind: DeviceMindReadout? = nil, failure: Failure? = nil) {
@@ -157,6 +187,12 @@ public enum DeviceRunError: Error, Equatable {
 public protocol DeviceRunMind: Sendable {
     func reply(_ line: String) -> AsyncThrowingStream<String, Error>
     func readout() async -> DeviceMindReadout?
+    /// The learn call the app makes after a Talk, on `line` and her `reply`; its answer is thrown away. nil: none ran.
+    func learn(line: String, reply: String) async -> DeviceLearnReadout?
+}
+
+extension DeviceRunMind {
+    public func learn(line: String, reply: String) async -> DeviceLearnReadout? { nil }
 }
 
 /// Her voice: the first sentence made into audio (not played: the time to the first sound she could make).
@@ -201,6 +237,19 @@ public enum DeviceRun {
     /// goes on. `now` is a monotonic clock in seconds.
     public static func turn(_ index: Int, line: String, screen: DeviceRunScreen, mind: DeviceRunMind, voice: DeviceRunVoice,
                             now: @escaping @Sendable () -> TimeInterval) async -> DeviceTurn {
+        await turnAndReply(index, line: line, screen: screen, mind: mind, voice: voice, now: now).turn
+    }
+
+    /// FNV-1a 64 of the text's UTF-8, 16 hex digits: a code for a reply, never its words.
+    public static func hash(_ text: String) -> String {
+        var h: UInt64 = 0xcbf2_9ce4_8422_2325
+        for byte in text.utf8 { h = (h ^ UInt64(byte)) &* 0x0000_0100_0000_01b3 }
+        let hex = String(h, radix: 16)
+        return String(repeating: "0", count: 16 - hex.count) + hex
+    }
+
+    static func turnAndReply(_ index: Int, line: String, screen: DeviceRunScreen, mind: DeviceRunMind, voice: DeviceRunVoice,
+                             now: @escaping @Sendable () -> TimeInterval) async -> (turn: DeviceTurn, reply: String) {
         let screenStart = now()
         let flagged = await screen.flags(line)
         var turn = DeviceTurn(index: index, screenMs: (now() - screenStart) * 1000, flagged: flagged)
@@ -229,17 +278,28 @@ public enum DeviceRun {
             turn.failure = .mind  // no words at all
         }
         turn.mind = await mind.readout()
-        return turn
+        if turn.failure == nil || turn.failure == .voice { turn.replyHash = hash(text) }
+        return (turn, text)
     }
 
-    /// The whole scripted run, one turn after another; `onTurn` after each (the screen shows progress). The screen
-    /// forgets the run's lines at the end.
+    /// The whole scripted run, one turn after another; `onTurn` after each (the screen shows progress). After every
+    /// turn but the last, the learn call the app would make (so the Lab's learn-context switch shows what it changes
+    /// in her next turn). `footprint` (MB) is sampled before and after each turn and learn call. The screen forgets
+    /// the run's lines at the end.
     public static func run(_ lines: [String] = DeviceDayScript.prompts, screen: DeviceRunScreen, mind: DeviceRunMind,
                            voice: DeviceRunVoice, now: @escaping @Sendable () -> TimeInterval,
+                           footprint: @Sendable () -> Double? = { nil },
                            onTurn: @Sendable (DeviceTurn) async -> Void = { _ in }) async -> [DeviceTurn] {
         var turns: [DeviceTurn] = []
         for (i, line) in lines.enumerated() {
-            let t = await turn(i, line: line, screen: screen, mind: mind, voice: voice, now: now)
+            var samples = [footprint()]
+            var (t, reply) = await turnAndReply(i, line: line, screen: screen, mind: mind, voice: voice, now: now)
+            samples.append(footprint())
+            if i < lines.count - 1, t.failure == nil || t.failure == .voice {
+                t.learn = await mind.learn(line: line, reply: reply)
+                samples.append(footprint())
+            }
+            t.peakFootprintMB = samples.compactMap { $0 }.max()
             turns.append(t)
             await onTurn(t)
         }
@@ -290,13 +350,17 @@ public struct DeviceDayMeta: Sendable, Equatable {
     public var device: String
     public var os: String
     public var simulator: Bool
+    /// The Lab's learn-context switch as her mind was made at this launch: 0 (the learn call in her context) or its
+    /// own context's tokens (MindLearnContext); nil: not known.
+    public var learnContext: Int?
 
-    public init(appBuild: String, modelSHA256: String?, device: String, os: String, simulator: Bool) {
+    public init(appBuild: String, modelSHA256: String?, device: String, os: String, simulator: Bool, learnContext: Int? = nil) {
         self.appBuild = appBuild
         self.modelSHA256 = modelSHA256
         self.device = device
         self.os = os
         self.simulator = simulator
+        self.learnContext = learnContext
     }
 
     static func safe(_ s: String, max: Int = 40) -> String {
@@ -347,6 +411,7 @@ public enum DeviceDayReport {
         put("os", DeviceDayMeta.safe(meta.os))
         put("where", meta.simulator ? "simulator" : "phone")
         if meta.simulator { put("note", "simulator, not the phone") }
+        put("mind.learn_context", int(meta.learnContext))
 
         // The scripted run.
         put("script.turns", String(script.count))
@@ -371,6 +436,10 @@ public enum DeviceDayReport {
             put("\(k).prefill_ms", num(t.mind?.prefillMs, 1))
             put("\(k).kv_mb", num(t.mind?.kvBytes.map { Double($0) / 1_048_576 }))
             put("\(k).failure", t.failure?.rawValue ?? "-")
+            put("\(k).learn_ms", num(t.learn?.ms))
+            put("\(k).learn_side", t.learn?.side.map(flag) ?? "-")
+            put("\(k).learn_read_tokens", int(t.learn?.readTokens))
+            put("\(k).reply_hash", t.replyHash.flatMap { $0.count == 16 && $0.allSatisfy(\.isHexDigit) ? $0 : nil } ?? "-")
         }
         let s = scriptSummary(script)
         put("script.screen_p95_ms", num(s.screenP95, 1))
@@ -380,6 +449,12 @@ public enum DeviceDayReport {
         put("script.first_sound_median_ms", num(s.firstSoundMedian))
         put("script.decode_tps_median", num(s.decodeMedian, 1))
         put("script.failures", script.isEmpty ? "-" : String(s.failures))
+        // The learn-context A/B (Lab switch off, then on): the script's own peak footprint (memory.footprint_peak_mb
+        // spans the whole launch) and her prompt read on the turns right after a learn call.
+        put("script.peak_footprint_mb", num(script.compactMap(\.peakFootprintMB).max()))
+        let afterLearn = script.filter { t in t.index > 0 && script.first { $0.index == t.index - 1 }?.learn != nil }
+        put("script.read_tokens_median_after_learn",
+            num(LabStats.percentile(afterLearn.compactMap { $0.mind.map { Double($0.readTokens) } }, 50)))
 
         // The pocket day.
         put("pocket.running", flag(day != nil))
@@ -419,14 +494,6 @@ public enum DeviceDayReport {
             put("pocket.screen.p95_ms", num(LabStats.percentile(screens, 95), 1))
             put("pocket.screen.max_ms", num(screens.max(), 1))
             put("pocket.screen.late", String(day.talks.filter { $0.screenLate == true }.count))
-            // The side-context switch (phone-mind): after a learn call, her next turn's prompt read and the learn
-            // call's peak memory, with the switch on and off.
-            for (key, on) in [("on", true), ("off", false)] {
-                let after = day.talks.filter { $0.sideContext == on && $0.afterLearn == true }
-                put("pocket.side.\(key).after_learn_talks", String(after.count))
-                put("pocket.side.\(key).read_tokens_median", num(LabStats.percentile(after.compactMap { $0.readTokens.map(Double.init) }, 50)))
-                put("pocket.side.\(key).learn_peak_mb", num(after.compactMap(\.learnPeakMB).max()))
-            }
         }
         put("memory.footprint_now_mb", num(footprintNowMB))
         put("memory.footprint_peak_mb", num(footprintPeakMB))

@@ -39,7 +39,8 @@ final class PhoneDeviceDay {
         let mind: DeviceRunMind = PhonePocket.shared.governor.map { GovernorRunMind(governor: $0, threads: threads) } ?? NoRunMind()
         let total = DeviceDayScript.prompts.count
         let result = await DeviceRun.run(screen: ScreenRun(), mind: mind, voice: VoiceRun(),
-                                         now: { ProcessInfo.processInfo.systemUptime }) { turn in
+                                         now: { ProcessInfo.processInfo.systemUptime },
+                                         footprint: { PhonePocket.footprintMB()?.now }) { turn in
             await MainActor.run {
                 PhoneDeviceDay.shared.turns.append(turn)
                 PhoneDeviceDay.shared.progress = "Turn \(turn.index + 1) of \(total) done"
@@ -84,8 +85,17 @@ final class PhoneDeviceDay {
         let version = info?["CFBundleShortVersionString"] as? String ?? "?"
         let build = info?["CFBundleVersion"] as? String ?? "?"
         return DeviceDayMeta(appBuild: "\(version) (\(build))", modelSHA256: MindDownload.shared.mind?.files.first?.sha256,
-                             device: deviceModel(), os: UIDevice.current.systemVersion, simulator: simulator)
+                             device: deviceModel(), os: UIDevice.current.systemVersion, simulator: simulator,
+                             learnContext: learnContextAtLaunch)
     }
+
+    /// The Lab's switch (phone-mind's MindLearnContext.defaultsKey): her learn call in a small context of its own.
+    /// PhoneMind reads it once when it makes her mind, so a change takes effect at the next launch.
+    static let learnContextKey = "lab.mind.learnInOwnContext"
+    /// Its own context's size (MindLearnContext.tokens).
+    static let learnContextTokens = 512
+    /// The switch as her mind was made at this launch: 0 (the learn call in her context) or its own context's tokens.
+    static let learnContextAtLaunch = UserDefaults.standard.bool(forKey: learnContextKey) ? learnContextTokens : 0
 
     /// The App Group as this app was signed with it (PetStore.groupID): whether the signer added a suffix to the built
     /// name, whether iOS gives the app its container, and whether the widget extension was signed with the same group
@@ -204,4 +214,24 @@ private final class GovernorRunMind: DeviceRunMind, @unchecked Sendable {
     }
 
     func readout() async -> DeviceMindReadout? { lock.withLock { last } }
+
+    /// The learn call the app makes after a Talk (MindGovernorLearnMind.request: the prompt alone, no prefix, JSON,
+    /// greedy), on the made-up line and her reply; its answer is thrown away: nothing is stored or learned.
+    func learn(line: String, reply: String) async -> DeviceLearnReadout? {
+        let governor = governor
+        let prompt = MemoryLearnCall.prompt(userText: line, replyText: reply, now: Date(), zone: .current)
+        let request = MindGovernorLearnMind.request(prompt, maxTokens: MemoryLearnCall.maxTokens)
+        return await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async { @Sendable in
+                let start = ProcessInfo.processInfo.systemUptime
+                guard let (counts, _) = try? governor.reply(request, onToken: { _ in true }) else {
+                    return continuation.resume(returning: nil)
+                }
+                let ms = (ProcessInfo.processInfo.systemUptime - start) * 1000
+                let record = DeviceLearnReadout.ownRecord(governor.lastTurn, counts: counts)
+                continuation.resume(returning: DeviceLearnReadout(ms: ms, side: record?.sideSequence,
+                                                                  readTokens: record?.readTokens ?? counts.readTokens))
+            }
+        }
+    }
 }

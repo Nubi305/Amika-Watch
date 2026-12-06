@@ -54,10 +54,6 @@ final class PhonePocket {
         var here = false
         var screenMs: Double?
         var screenLate: Bool?
-        var sideContext: Bool?
-        var afterLearn: Bool?
-        var readTokens: Int?
-        var learnPeakMB: Double?
     }
 
     private init() {
@@ -149,16 +145,6 @@ final class PhonePocket {
     func screened(_ id: String, ms: Double?, late: Bool) {
         open[id]?.screenMs = ms
         open[id]?.screenLate = late
-    }
-
-    /// phone-mind: her reply to this Talk read `readTokens` prompt tokens, with the Lab's side-context switch
-    /// `sideContext`, after a learn call (`afterLearn`) whose peak footprint was `learnPeakMB`. Device day:
-    /// pocket.side.on|off.*.
-    func mindRead(_ id: String, readTokens: Int?, sideContext: Bool, afterLearn: Bool, learnPeakMB: Double?) {
-        open[id]?.readTokens = readTokens
-        open[id]?.sideContext = sideContext
-        open[id]?.afterLearn = afterLearn
-        open[id]?.learnPeakMB = learnPeakMB
     }
 
     /// The iPhone's own mind answered this turn (PhoneModel.answerOnIPhone), not the Mac.
@@ -257,7 +243,7 @@ final class PhonePocket {
     }
 
     /// The app's footprint now and its peak (task_vm_info phys_footprint, ledger_phys_footprint_peak), MB.
-    static func footprintMB() -> (now: Double, peak: Double)? {
+    nonisolated static func footprintMB() -> (now: Double, peak: Double)? {
         var info = task_vm_info_data_t()
         var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
         let result = withUnsafeMutablePointer(to: &info) {
@@ -395,8 +381,7 @@ final class PhonePocket {
             locked: turn.locked, background: turn.background, relaunched: turn.relaunched, engine: engine,
             answered: answered, taskEnd: taskEnd ?? (turn.background ? .finished : nil), tokensPerSecond: nil,
             thermal: c.thermal, battery: c.battery, charging: c.charging, peakFootprintMB: Self.footprintMB()?.peak,
-            miss: miss).with(screenMs: turn.screenMs, screenLate: turn.screenLate, sideContext: turn.sideContext,
-                             afterLearn: turn.afterLearn, readTokens: turn.readTokens, learnPeakMB: turn.learnPeakMB))
+            miss: miss).with(screenMs: turn.screenMs, screenLate: turn.screenLate))
         recorded[id] = serial
         if recorded.count > 32, let oldest = recorded.min(by: { $0.value < $1.value })?.key { recorded[oldest] = nil }
         day = current

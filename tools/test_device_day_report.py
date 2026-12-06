@@ -125,10 +125,62 @@ def test_facts():
     assert f["prefix"] == "restored 1, reused 9" and f["metal_turns"] == "10/10" and f["model_sha256"] == "ab" * 32
     assert ddr.facts(ddr.parse(report(script__t2__metal="-")))["metal_turns"] == "9/10, 1 unknown"
     g = ddr.facts(ddr.parse(report(pocket__screen__timed="20", pocket__screen__p95_ms="22.1", pocket__screen__max_ms="23.0",
-                                   pocket__screen__late="1", pocket__side__on__after_learn_talks="3",
-                                   pocket__side__on__read_tokens_median="50", pocket__side__on__learn_peak_mb="3320")))
+                                   pocket__screen__late="1")))
     assert g["screen_on_talks"] == "p95 22.1 ms, max 23.0 ms, late 1 of 20"
-    assert g["side_after_learn"] == "on: 3 talks, read median 50, learn peak 3320 MB; off: - talks, read median -, learn peak - MB"
+
+
+def ab(side: bool, **overrides):
+    """A made-up phone report from the scripted run with the learn-context switch off or on."""
+    values = {"mind__learn_context": "512" if side else "0", "script__peak_footprint_mb": "3090" if side else "3000",
+              "script__read_tokens_median_after_learn": "110" if side else "2400"}
+    for i in range(1, 11):
+        values[f"script__t{i}__reply_hash"] = f"{i:016x}"
+        values[f"script__t{i}__learn_ms"] = ("700" if side else "900") if i < 10 else "-"
+    values.update(overrides)
+    return ddr.parse(report(**values))
+
+
+def verdicts_of(result):
+    return {b.id: b.verdict for b in result[1]}
+
+
+def test_the_learn_context_ab_passes_on_a_good_pair():
+    info, result = ddr.compare(ab(False), ab(True))
+    assert {b.id: b.verdict for b in result} == {"LC-switch": "pass", "LC-memory": "pass", "LC-read": "pass", "LC-same": "pass"}
+    assert info["learn_ms_median"] == "900 ms off, 700 ms on" and info["learn_context"] == "0 off, 512 on"
+    assert "1.030x" in next(b.detail for b in result if b.id == "LC-memory")
+
+
+def test_the_learn_context_ab_fails_on_memory_or_a_changed_reply():
+    v = verdicts_of(ddr.compare(ab(False), ab(True, script__peak_footprint_mb="3300", script__t4__reply_hash="f" * 16)))
+    assert v["LC-memory"] == "fail" and v["LC-same"] == "fail" and v["LC-read"] == "pass"
+    assert verdicts_of(ddr.compare(ab(False), ab(True, script__read_tokens_median_after_learn="2400")))["LC-read"] == "fail"
+
+
+def test_the_learn_context_ab_is_not_measured_without_its_numbers():
+    old = ddr.parse(report())  # a report from before the switch: no learn_context, no script peak
+    v = verdicts_of(ddr.compare(old, old))
+    assert v == {"LC-switch": "not measured", "LC-memory": "not measured", "LC-read": "not measured", "LC-same": "not measured"}
+    # The reports the wrong way round: the switch fails, and nothing else is judged.
+    v = verdicts_of(ddr.compare(ab(True), ab(False)))
+    assert v["LC-switch"] == "fail" and v["LC-memory"] == v["LC-read"] == v["LC-same"] == "not measured"
+    # The simulator judges nothing.
+    v = verdicts_of(ddr.compare(ab(False, where="simulator"), ab(True)))
+    assert v["LC-memory"] == v["LC-read"] == v["LC-same"] == "not measured"
+
+
+def test_compare_on_the_command_line(tmp_path):
+    def write(name, side):
+        path = tmp_path / name
+        lines = [f"{k}={v}" for k, v in ab(side).items()]
+        path.write_text("\n".join(["AMIKA DEVICE DAY v1", *lines, f"end lines={len(lines) + 1}"]) + "\n")
+        return str(path)
+    off, on = write("off.txt", False), write("on.txt", True)
+    script = str(Path(__file__).parent / "device_day_report.py")
+    out = subprocess.run([sys.executable, script, "--compare", off, on, "--json"], capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    assert {b["id"]: b["verdict"] for b in json.loads(out.stdout)["bars"]}["LC-memory"] == "pass"
+    assert subprocess.run([sys.executable, script, "--compare", off], capture_output=True, text=True).returncode == 2
 
 
 def test_command_line(tmp_path):
