@@ -967,3 +967,31 @@ struct EasySetupReviewTests {
 
     static func source(_ path: String) -> String { EasySetupSourceTests.source(path) }
 }
+
+/// Home's "Her mind is ready" notice (SetupHomeCard, a success Banner with an OK glass button) measured from its own
+/// tokens, in every phone theme and both appearances. At the accessibility sizes Apple's contrast audit does not
+/// complete on that notice (-56 "Audit failed to complete in time", probe 47680948323, 4 of 4, 0 failures each time),
+/// so this is its contrast check there (the lead's call); the audit still runs every other check on it, and contrast
+/// at the default size. The audit's own read of the OK at a5002081 was 6.18:1, text L 0.357 (Brand.pink, the dark
+/// accentText) on L 0.016 (the card's surface under the button's glass).
+@Suite("Easy setup: her mind's ready notice passes 4.5:1 from its tokens")
+struct SetupReadyNoticeContrastTests {
+    @Test func noticeTitleAndOKPassAAOnTheCardInEveryPhoneTheme() {
+        for theme in AmikaTheme.allCases {
+            for scheme in [Scheme.light, .dark] {
+                let p = AmikaPalette.phone(theme, scheme)
+                // The button's glass over the card: up to a 10% white (dark) or black (light) veil, which the system
+                // draws; each text is held to 4.5:1 on the bare card and on that veil both.
+                let veil: RGB = scheme == .dark ? RGB("#FFFFFF") : RGB("#000000")
+                let grounds: [(String, RGB)] = [("card", p.surface), ("card under glass", veil.over(p.surface, alpha: 0.1))]
+                let texts: [(String, RGB)] = [("title (text)", p.text), ("OK (accentText, the app's tint)", p.accentText)]
+                for (groundName, ground) in grounds {
+                    for (textName, text) in texts {
+                        let ratio = Contrast.ratio(text, ground)
+                        #expect(ratio >= 4.5, "\(theme) \(scheme) \(textName) on \(groundName): \(ratio)")
+                    }
+                }
+            }
+        }
+    }
+}
