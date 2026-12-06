@@ -1,0 +1,21 @@
+---
+title: Watch
+type: findings
+---
+# Watch
+
+## F-watch-01 Watch idle tick deactivates the shared audio session twice a second (read in code, not run on a Watch)
+WatchViewModel.swift:127-129 ticks every 0.5 s; event(_:) 297-298 calls finishTalk() when the talk is idle or failed; finishTalk() (278-281) calls VoicePlayer.deactivateSession() and moves lastTurnAt. On a real Watch this would likely end the wake mic, her hour line and the Lab checks. Also read: reply parts dropped when the Watch is unreachable (PhoneServices.swift:60-63) and text parts carry no index (WCMessage.swift:173-185); mic is one engine tap with no watchdog; activation on the main actor at tap time. All with watch-real (docs/briefs/watch-real.md). Nothing here is measured on a device.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-watch-02 Outside sources for the gap list read at the source: Watch field report, the gateway's voice, wake, security and API pag
+Read 2026-12-06 after the three hosts were added to the session's network (curl through the session proxy works; the WebFetch tool still fails on them with ENOTFOUND). Summary with quotes in docs/COMPANION_NEXT.md, section 'Read at the source'. For our Watch: one developer's engine tap on a real Watch returned all-zero audio of the right length with no error, and they record to a file; first session activation took about five seconds; one extended runtime session per app, ending one ends the other's; a player per chunk cuts at each boundary; numbered events survive wrist-down; old audio must not replay after a relaunch. For talk: a stop phrase is the whole utterance with punctuation ignored and only while a talk is open; talk-over calibrates its floor at turn start, never during playback; speech-to-text can return phantom text on silence. For approvals: no answer in 300 s is a deny, an expired prompt cannot be reopened, an approval never asks for a command that cannot be read in full (our Watch card cuts at 160 characters and still offers Approve). None of it is a measurement of this app. Sent to watch-real and talk-flow.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-watch-03 Reviewer's first read of watch-real 9d7e1869 (Round 30): the session owner holds, the reply path loses parts in 14 of 44
+Owner: 371,293 call sequences, active with no holder 0, deactivate under a holder 0, category set under a running mic 0; idle hour 0 deactivations; finishTalk one call site, never from the tick. Reply parts: 30 of 44 pass. Bugs: 30-1 a failed send after her text is complete sends the whole text and an awake Watch ends the turn with 2 or 3 of 4 voice parts heard; 30-2 a hole is asked for only on a tick gap over 2 s or a reachability change, text appended in arrival order; 30-3 no age limit on a resend (voice 3,606 s old played); 30-4 the Watch relaunched mid-turn forgets the turn id (0 of 3); iPhone relaunched 0 of 3. Watchdog: engine.start() is inside the 1 s clock and the tick checks while it starts; 30-5 zero limit equals end-of-speech silence (1.5 s) so a gated quiet room could end a normal turn as a mic fault (device only); 30-6 buffers that stop after live are never caught. 30-7 holdPlayback released only from onFinished. Confirmed: no interruption-end path with a holder left, a release during an interruption activates through try?, no warm cycle, acquireNow and mic stops wait on the session queue from the main actor. All sent to watch-real with a failing test first.
+Why: fable-review-app, write-up a07234fe in docs/reviews/fable-app.md; its 44 cases are the bar on the freeze sha and stay un
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->

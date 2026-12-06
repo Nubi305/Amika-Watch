@@ -523,7 +523,7 @@ struct DeleteAllSection: View {
                 }
             }
         } footer: {
-            Text(DeleteAll.confirmation).foregroundStyle(.amikaText)  // full contrast for the audit (D-25)
+            Text(DeleteAll.confirmation + " " + DeleteAll.exportedFiles).foregroundStyle(.amikaText)  // full contrast (D-25)
         }
         .listRowBackground(Color(palette.surface))
         .alert("Delete All My Amika Data?", isPresented: $asking) {
