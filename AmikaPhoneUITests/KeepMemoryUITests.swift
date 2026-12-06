@@ -29,12 +29,11 @@ final class KeepMemoryUITests: XCTestCase {
 
         let export = app.buttons["keepMemoryExport"]
         XCTAssertTrue(reveal(app, export), "Export her memory is missing from Settings > Privacy")
-        export.tap()
-        // Compile 47652487795: at the default size the field was not found in 10 s, at the largest the Export button
-        // was not found; that run printed no picture of either. Each step now leaves a named shot (printed by the
-        // probe) and, when something is missing, the sheet's buttons and fields as XCUITest sees them.
+        // Compile 47657436579's shots: Settings still on screen after the tap at both sizes, the row in view. As in
+        // DeleteAllUITests (run 47230154742), a tap on a list still coasting from the swipes that reached the row can
+        // miss: the tap waits for the list to stop, and is made once more if the sheet is not up.
         let passphrase = app.secureTextFields["keepMemoryPassphrase"].firstMatch
-        let opened = passphrase.waitForExistence(timeout: 15)
+        let opened = open(app, export, until: passphrase)
         shot(app, "keep-memory-export-\(prefix.lowercased())")
         if !opened { describe(app, "export sheet") }
         XCTAssertTrue(opened, "the export sheet did not open")
@@ -48,9 +47,8 @@ final class KeepMemoryUITests: XCTestCase {
 
         let bring = app.buttons["keepMemoryImport"]
         XCTAssertTrue(reveal(app, bring), "Bring her memory from a file is missing from Settings > Privacy")
-        bring.tap()
         let choose = app.buttons["keepMemoryChoose"].firstMatch
-        let imported = choose.waitForExistence(timeout: 15)
+        let imported = open(app, bring, until: choose)
         shot(app, "keep-memory-import-\(prefix.lowercased())")
         if !imported { describe(app, "import sheet") }
         XCTAssertTrue(imported, "the import sheet did not open")
@@ -69,6 +67,17 @@ final class KeepMemoryUITests: XCTestCase {
             swipes += 1
         }
         return element.exists && element.isHittable
+    }
+
+    /// Taps `row` once the list has stopped moving, and once more if `shown` is not there in 8 s.
+    private func open(_ app: XCUIApplication, _ row: XCUIElement, until shown: XCUIElement) -> Bool {
+        AuditRules.settle(app)
+        row.tap()
+        if shown.waitForExistence(timeout: 8) { return true }
+        shot(app, "keep-memory-missed-tap-\(row.identifier)")
+        AuditRules.settle(app)
+        if row.exists && row.isHittable { row.tap() }
+        return shown.waitForExistence(timeout: 10)
     }
 
     private func shot(_ app: XCUIApplication, _ name: String) {

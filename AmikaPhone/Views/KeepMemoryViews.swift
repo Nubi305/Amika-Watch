@@ -149,18 +149,19 @@ struct KeepMemorySection: View {
 
     var body: some View {
         Section {
+            // Each sheet on its own button (Compile 47657436579: on the Section, in Settings' Form, a tap opened nothing).
             Button(KeepMemoryWords.exportTitle) { line = nil; exporting = true }
                 .accessibilityIdentifier("keepMemoryExport")
+                .sheet(isPresented: $exporting) { KeepMemoryExportSheet { line = $0 } }
             Button(KeepMemoryWords.importTitle) { line = nil; importing = true }
                 .accessibilityIdentifier("keepMemoryImport")
+                .sheet(isPresented: $importing) { KeepMemoryImportSheet(opened: nil) }
             if let line {
                 Text(line).font(.footnote).foregroundStyle(.amikaText).accessibilityIdentifier("keepMemoryLine")
             }
         } footer: {
             Text(KeepMemoryWords.sectionFooter).foregroundStyle(.amikaText)
         }
-        .sheet(isPresented: $exporting) { KeepMemoryExportSheet { line = $0 } }
-        .sheet(isPresented: $importing) { KeepMemoryImportSheet(opened: nil) }
     }
 }
 
