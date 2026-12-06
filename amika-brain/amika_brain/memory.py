@@ -1005,7 +1005,12 @@ class MemoryStore:
 
     def forget_thread(self, at: Optional[float] = None) -> bool:
         """"Forget that": the thread he spoke of last (the one she asked about last, or else the newest) is deleted,
-        with the words of his that hold it. Nothing is kept as history."""
+        with the words of his that hold it. Nothing is kept as history: not its older words (an event he moved keeps
+        its first day in `fact_history`), and not his words since that moved or called it off ("Actually the interview
+        at the cannery is on Monday now.") (reviewer finding 11-2). Those are the sentences of his own words (facts of
+        kind "said") that say something changed (`_CHANGE`, `_CANCEL`) and share two meaningful words with it (`_topic`:
+        no days or small talk). The rest of such a fact stays ("Nora had a little girl named Mia"), with its day and
+        thread worked out again from what is left; a fact with nothing left goes."""
         at = self.clock() if at is None else at
         threads = [t for t in self.threads() if t.said_at <= at]
         if not threads:
@@ -1013,8 +1018,36 @@ class MemoryStore:
         last = max(threads, key=lambda t: max(t.said_at, t.asked_at or 0))
         with self.lock:
             assert self.db is not None
-            self.db.execute("DELETE FROM threads WHERE key = ?", (last.key,))
-            self.db.execute("DELETE FROM facts WHERE key = ?", (last.key,))
+            words = [last.text] + [r[0] for r in self.db.execute("SELECT text FROM facts WHERE key = ? UNION ALL "
+                                                                 "SELECT text FROM fact_history WHERE key = ?", (last.key, last.key))]
+            about = frozenset().union(*(_topic(w) for w in words)) - _CHANGE_WORDS - _CANCEL_WORDS
+
+            def moves_it(sentence: str) -> bool:
+                return bool(_CHANGE.search(sentence) or _CANCEL.search(sentence)) \
+                    and len(about & (_topic(sentence) - _CHANGE_WORDS - _CANCEL_WORDS)) >= 2
+
+            for table in ("threads", "facts", "fact_history"):
+                self.db.execute(f"DELETE FROM {table} WHERE key = ?", (last.key,))  # nosec B608: the three names above
+            for key, text, said_at in self.db.execute("SELECT key, text, at FROM facts WHERE kind = 'said' AND at >= ? AND at <= ?",
+                                                      (last.said_at, at)).fetchall():
+                sentences = _sentences(text)
+                kept = [s for s in sentences if not moves_it(s)]
+                if len(kept) == len(sentences):
+                    continue
+                self.db.execute("DELETE FROM fact_history WHERE key = ?", (key,))
+                if not kept:
+                    self.db.execute("DELETE FROM threads WHERE key = ?", (key,))
+                    self.db.execute("DELETE FROM facts WHERE key = ?", (key,))
+                    continue
+                rest, said_on = one_line(" ".join(kept)), date.fromtimestamp(said_at)
+                day, found = event_day(rest, said_on), thread_of(rest, said_on)
+                self.db.execute("UPDATE facts SET text = ?, event_on = ?, vec = NULL WHERE key = ?",
+                                (rest, day.isoformat() if day else None, key))
+                if found is None:
+                    self.db.execute("DELETE FROM threads WHERE key = ?", (key,))
+                else:
+                    self.db.execute("UPDATE threads SET text = ?, event_on = ? WHERE key = ?",
+                                    (rest, found[0].isoformat() if found[0] else None, key))
         return True
 
     def due_thread(self, today: Optional[date] = None) -> Optional[Thread]:

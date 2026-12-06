@@ -428,3 +428,43 @@ def test_a_far_day_in_an_old_turn_does_not_stop_the_backfill(tmp_path):
     store = MemoryStore(path)  # opening it runs the backfill
     assert any("climbing" in f.text for f in store.facts())
     store.close()
+
+
+def _everything(store: MemoryStore) -> list[str]:
+    return ([f"fact: {f.text}" for f in store.facts()] + [f"thread: {t.text}" for t in store.threads()]
+            + [f"history: {h.text}" for h in store.history()])
+
+
+@pytest.mark.parametrize("change", ["Actually the interview at the cannery is on Monday now.",
+                                    "I'm not going to the interview at the cannery anymore."])
+def test_forget_that_after_a_move_or_a_cancel_leaves_nothing_of_it(life, change):
+    """Reviewer finding 11-2 (privacy): "Forget that" after he moved or called off an event deleted one key; his
+    correcting words stayed in her prompt and the event's first words in fact_history. Now none of it stays."""
+    tell(life, "2026-10-19", "I have an interview at the cannery on Friday.")
+    tell(life, "2026-10-20", change)
+    assert any("cannery" in line for line in _everything(life))
+    tell(life, "2026-10-21", "Forget that.")
+    assert not [line for line in _everything(life) if "cannery" in line]
+
+
+def test_forget_that_keeps_other_corrections_and_facts(life):
+    """Only his words about the thing he asked her to forget go: another correction, and a fact sharing one word, stay."""
+    tell(life, "2026-10-19", "Football is on Tuesday this week.", "I have an interview at the cannery on Friday.",
+         "My cousin works at the cannery.")
+    tell(life, "2026-10-20", "Actually football is on Thursday now.", "Actually the interview at the cannery is on Monday now.")
+    tell(life, "2026-10-21", "Forget that.")
+    left = _everything(life)
+    assert not [line for line in left if "interview" in line]
+    assert any("football is on Thursday" in line for line in left), left
+    assert any("cousin" in line for line in left), left
+
+
+def test_forget_that_takes_only_the_moving_sentence_from_a_message_that_said_more(life):
+    """The sentence that moved it goes; the rest of the same message stays, with no day it no longer says."""
+    tell(life, "2026-10-19", "I have an interview at the cannery on Friday.")
+    tell(life, "2026-10-20", "Actually the interview at the cannery is on Monday now. My sister had a baby girl named Ivy.")
+    tell(life, "2026-10-21", "Forget that.")
+    left = _everything(life)
+    assert not [line for line in left if "cannery" in line], left
+    ivy = [f for f in life.facts() if "Ivy" in f.text and f.kind == "said"]
+    assert ivy and ivy[0].event_on is None and "Monday" not in ivy[0].text, ivy
