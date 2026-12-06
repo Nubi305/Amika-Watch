@@ -910,12 +910,13 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-general-04 Run 47514814572: first CI run of the iPhone Settings groups failed in three jobs
   - F-general-05 A foreground until-loop wait with a 600 s timeout is moved to the background (again)
   - F-general-1400 day_care cut "Did you eat yet?" on weekend nights; fixed: everyday care words (eat, sleep, rest, drink) are not shared d
-- `findings/hands.md`: 5 findings
+- `findings/hands.md`: 6 findings
   - F-hands-01 Blind round 12 on hands round 3 (8eb0ee3): talk taken 9 of 30, bar not met; round 4 is approved
   - F-hands-02 Blind round 14 on the hands (round 4 + spelled-out numbers, c3ed22e2): talk taken 0 of 30, the bar is met
   - F-hands-03 Hands blind round 15 on phone-hands 2004f69f: talk taken 0 of 30, bar met; no wrong time booked
   - F-hands-04 Blind round 18 on hands round 6 (d98f02a5): talk 0 of 30, wrong time 0, BLOCKER 18-a cancel-all after a narrowed Which o
   - F-hands-05 Blind round 20 on hands d12ad4c4: 18-a fixed; 20-a keep/leave/except forms cancel the one he said to keep (older than th
+  - F-hands-06 Blind round 24 on phone-hands 1292f7e5 (D-434): a booking lost 0 of 190; merged at 63c8f34c; four follow-ups that lose n
 - `findings/install.md`: 6 findings
   - F-install-1600 WatchBridge 0.1.8 takes no file on its command line and has no URL scheme; its release files are pinned by our own downl
   - F-install-1601 The apps have no asset catalog and no app icon: TestFlight's first upload would be refused
