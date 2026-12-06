@@ -852,8 +852,8 @@ Defects:
   is relaunched, although setup starts again (`showsOnHome`, `:87`).
 - **S3 (nit, read only)** `ModelDownloads.swift:404-413`: `failure` is not cleared by the wipe. A download that had
   failed before Delete All still reads as failed (`SetupMind.of` puts `failed` before the gate), with "Try again",
-  where the card should ask again; the tap then starts with no consent, and `start()` returns at the `.go` guard,
-  so the button does nothing.
+  where the card should ask again; the tap clears the failure, `start()` returns at the `.go` guard (no consent),
+  and only then does the card ask.
 - **S4 (nit)** With the file kept, the Watch says "Ready" between Delete All and the first run's return, when the
   iPhone is about to ask him to set up again.
 
