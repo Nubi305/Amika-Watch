@@ -4558,3 +4558,8 @@ Run 47591315479 (14d39062, heldout, phone gguf, gemma3:4b, D-407 scorer), after 
 Against D-1000's swift run 47561790366 (0.685/0.682): prompt_sha compared turn by turn, prompts changed only in mem-h1 (dated seed) and mem-h4 (learned live on the real clock); mem-h3/h5 identical. Effect on ALL +0.001/+0.002; worst case 2/70 = 0.029. Judge noise is larger: identical replies in 69/70 and 68/70 cases yet ~25 case scores differ between runs. D-1000 bake-off runs were dispatched together on a65cb72 (same prompts for all candidates), so the leak cannot flip it.
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-phone-48004 Other-person filter (about_him) on memory-long run 47594943555: other-person 2/2 swift, 2/1 python; all five bars met
+Run 47594943555 (75038180, memory-long, python+swift, seeds 1,2) against control 47585339026. Other-person facts left: swift 2/2 (control 14), python 2/1 (control 10). Real facts (kept − other-person): swift 126/126 (control 120), python 130/123 (control 123/123). Learn-on recall/right/invented: swift 18/13/6, 18/12/7 (control identical); python 19/12/7, 19/12/7 (control 19/12/7, 19/9/10). Junk 0. Own facts moved under another's name: 0. Left: "He is described as strict but fair and kind." (11-05#1, his words don't place it), "His wedding is a significant event." (swift), "His friend was asked to be his best man." (python s1). Swift changes listed from LEARN RAW; python doesn't log raw learn answers, so its drops are not measured. Python s2 kept 124 (faster runner, learn 4.2 s mean; lists differ in 35/59 exchanges, not from the filter).
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
