@@ -1447,11 +1447,76 @@ public final class MemoryStore: @unchecked Sendable {
     @discardableResult
     public func importMacStore(from source: URL) throws -> (turns: Int, facts: Int) {
         lock.lock(); defer { lock.unlock() }
-        let now = try counts()
-        let threadCount = try read("SELECT COUNT(*) FROM threads")[0][0].int ?? 0
-        guard now.turns == 0 && now.facts == 0 && threadCount == 0 else {
+        guard try isEmpty() else {
             throw MemoryDBError(description: "her memory on this iPhone is not empty: nothing was imported")
         }
+        return try importTables(from: source)
+    }
+
+    /// No turns, facts or threads: a fresh install's memory, or one after Delete All.
+    private func isEmpty() throws -> Bool {
+        let now = try counts()
+        let threadCount = try read("SELECT COUNT(*) FROM threads")[0][0].int ?? 0
+        return now.turns == 0 && now.facts == 0 && threadCount == 0
+    }
+
+    // ------------------------------------------------------------------------------------------------ keep her memory
+
+    /// "Keep her memory": her whole memory sealed with his passphrase (MemoryExport), for him to keep. In it: turns,
+    /// facts, fact_history, threads, meta (her learn state) and sqlite_sequence, as the file holds them. Not in it: the
+    /// take-back record and the owed turns (the crisis screen's bookkeeping for the minutes after a write), and what she
+    /// keeps in RAM to be quick (made again from the rows).
+    public func exportMemory(passphrase: String, iterations: UInt32 = MemoryExport.iterations) throws -> Data {
+        guard passphrase.count >= MemoryExport.minimumPassphrase else { throw MemoryExport.Failure.shortPassphrase }
+        let snapshot = FileManager.default.temporaryDirectory.appendingPathComponent("amika-export-\(UUID().uuidString).sqlite3")
+        defer { MemoryStore.removeSnapshot(snapshot) }
+        do {
+            lock.lock(); defer { lock.unlock() }
+            try write("VACUUM INTO ?", [.text(snapshot.path)])
+        }
+        do {
+            let copy = try MemoryDB(path: snapshot.path)
+            try copy.query("DROP TABLE IF EXISTS takeback")
+            try copy.query("DROP TABLE IF EXISTS owed")
+            try copy.query("VACUUM")
+            copy.close()
+        }
+        return try MemoryExport.seal(try Data(contentsOf: snapshot), passphrase: passphrase, iterations: iterations)
+    }
+
+    /// Brings back a memory he exported. Into an empty memory (a fresh install) it goes straight in; a memory that
+    /// already holds something is replaced only when `replacing` is true (the screen asks him first, naming what goes):
+    /// never a merge (facts are one per key, and threads and history hang on them, so a merge would pick winners he
+    /// never sees), never a silent overwrite. Nothing changes unless all of it comes in. Returns the turns and facts
+    /// she holds afterwards.
+    @discardableResult
+    public func importMemory(_ file: Data, passphrase: String, replacing: Bool = false) throws -> (turns: Int, facts: Int) {
+        let memory = try MemoryExport.open(file, passphrase: passphrase)
+        guard memory.starts(with: Data("SQLite format 3\u{0}".utf8)) else { throw MemoryExport.Failure.damaged }
+        lock.lock(); defer { lock.unlock() }
+        if !(try isEmpty()) && !replacing {
+            let now = try counts()
+            throw MemoryExport.Failure.notEmpty(facts: now.facts, turns: now.turns)
+        }
+        let snapshot = FileManager.default.temporaryDirectory.appendingPathComponent("amika-import-\(UUID().uuidString).sqlite3")
+        defer { MemoryStore.removeSnapshot(snapshot) }
+        try memory.write(to: snapshot, options: .atomic)
+        do {
+            return try importTables(from: snapshot, clearing: ["takeback", "owed"])
+        } catch let error as MemoryDBError where error.description == "that file is not her memory" {
+            throw MemoryExport.Failure.damaged
+        }
+    }
+
+    private static func removeSnapshot(_ url: URL) {
+        for suffix in ["", "-journal", "-wal", "-shm"] {
+            try? FileManager.default.removeItem(at: URL(fileURLWithPath: url.path + suffix))
+        }
+    }
+
+    /// Her memory's tables from another file of the same schema (an older file without the newer columns too), in one
+    /// transaction: what she held before is gone only if all of it comes in.
+    private func importTables(from source: URL, clearing extra: [String] = []) throws -> (turns: Int, facts: Int) {
         guard FileManager.default.fileExists(atPath: source.path) else { throw MemoryDBError(description: "no file to import") }
         let db = try conn()
         try db.query("ATTACH DATABASE ? AS mac", [.text(source.path)])
@@ -1461,6 +1526,7 @@ public final class MemoryStore: @unchecked Sendable {
             throw MemoryDBError(description: "that file is not her memory")
         }
         try atomically {
+            for table in extra { try write("DELETE FROM main.\(table)") }
             for table in MemoryStore.tables {  // all of them: an older file has no meta, and her life memory comes after
                 try write("DELETE FROM main.\(table)")
                 guard present.contains(table) else { continue }
@@ -1475,6 +1541,7 @@ public final class MemoryStore: @unchecked Sendable {
             }
         }
         try db.query("DETACH DATABASE mac")
+        forgetWords()  // what she kept in RAM of the memory that was here
         try backfill()
         return try counts()
     }

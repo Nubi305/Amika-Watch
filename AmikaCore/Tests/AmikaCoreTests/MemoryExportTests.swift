@@ -1,0 +1,194 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+/// "Keep her memory" (MemoryExport.swift): the sealed file, and a memory exported and brought back. The memories are
+/// the parity vectors' made-up stores (their `seed_sql`) and the made-up Mac file of MemoryStoreTests.
+@Suite("Keep her memory: export and import")
+struct MemoryExportTests {
+    static let zone = MemoryStoreTests.zone
+    static let phrase = "made-up passphrase 7"
+    static let quick: UInt32 = 1000  // the tests' own count: the file says its count, so this changes nothing else
+
+    static func hex(_ data: Data) -> String { data.map { String(format: "%02x", $0) }.joined() }
+
+    /// A memory opened from SQL (one of the vectors' seeds), in its own folder.
+    static func store(_ home: URL, _ name: String, sql: String? = nil, now: Double = MemoryStoreTests.monday) throws -> MemoryStore {
+        let file = home.appendingPathComponent("\(name)/memory.sqlite3")
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        if let sql {
+            let db = try MemoryDB(path: file.path)
+            try db.script(sql)
+            db.close()
+        }
+        return try MemoryStore(path: file, clock: { now }, zone: zone)
+    }
+
+    /// He says `text` (filed as her brain files it) and she answers `reply`.
+    static func say(_ store: MemoryStore, _ id: String, _ text: String, _ reply: String) throws {
+        try store.addTurn(turnId: id, userText: text, replyText: reply, replyRaw: reply)
+        _ = try store.learnFrom(text, turnId: id)
+    }
+
+    /// Every distinct seed in the vectors: memories the brain's tests and the evals made (made up), small and large.
+    static func seeds() throws -> [String] {
+        var seen = Set<String>(), out: [String] = []
+        for name in ["brain", "evals"] {
+            for scenario in try MemoryParityTests.load(name).scenarios {
+                for op in scenario.ops { if let sql = op.seed_sql, seen.insert(sql).inserted { out.append(sql) } }
+            }
+        }
+        return out
+    }
+
+    @Test("PBKDF2-HMAC-SHA256 gives the published answers")
+    func pbkdf2() {
+        let p = Data("password".utf8), s = Data("salt".utf8)
+        #expect(Self.hex(MemoryExport.pbkdf2(p, salt: s, iterations: 1, length: 32)) == "120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b")
+        #expect(Self.hex(MemoryExport.pbkdf2(p, salt: s, iterations: 2, length: 32)) == "ae4d0c95af6b46d32d0adff928f06dd02a303f8ef3c251dfd6e2d85a95474c43")
+        #expect(Self.hex(MemoryExport.pbkdf2(p, salt: s, iterations: 4096, length: 32)) == "c5e478d59288c841aa530db6845c4c8d962893a001ce4e11a4963873aa98134a")
+        #expect(Self.hex(MemoryExport.pbkdf2(Data("passwordPASSWORDpassword".utf8), salt: Data("saltSALTsaltSALTsaltSALTsaltSALTsalt".utf8),
+                                             iterations: 4096, length: 40))
+                == "348c89dbcbd32b2f32d814b8116e84cf2b17347ebc1800181c4e2a1fb8dd53e1c635518c7dac47e9")
+    }
+
+    @Test("the file is its header, then the sealed memory: the same bytes for the same salt and nonce")
+    func layout() throws {
+        let memory = Data("SQLite format 3\u{0} made-up rows".utf8)
+        let salt = Data(repeating: 7, count: 16), nonce = Data(repeating: 9, count: 12)
+        let file = try MemoryExport.seal(memory, passphrase: Self.phrase, iterations: Self.quick, salt: salt, nonce: nonce)
+        #expect(file.count == MemoryExport.headerSize + memory.count + MemoryExport.tagSize)
+        #expect(file.prefix(8) == Data("AMIKAMEM".utf8))
+        #expect([UInt8](file[8..<15]) == [0, 1, 1, 0, 0, 0x03, 0xe8])  // format 1, PBKDF2, 1000 rounds
+        #expect(file[15..<31] == salt && file[31..<43] == nonce)
+        #expect(try MemoryExport.seal(memory, passphrase: Self.phrase, iterations: Self.quick, salt: salt, nonce: nonce) == file)
+        #expect(try MemoryExport.open(file, passphrase: Self.phrase) == memory)
+        // fresh salt and nonce each time otherwise: two exports of one memory never share bytes after the header's start
+        let a = try MemoryExport.seal(memory, passphrase: Self.phrase, iterations: Self.quick)
+        let b = try MemoryExport.seal(memory, passphrase: Self.phrase, iterations: Self.quick)
+        #expect(a[15..<43] != b[15..<43] && a.suffix(from: 59) != b.suffix(from: 59))
+        // a passphrase written with a combining accent opens a file sealed with the composed one
+        let accented = try MemoryExport.seal(memory, passphrase: "caf\u{e9} au lait", iterations: Self.quick)
+        #expect(try MemoryExport.open(accented, passphrase: "cafe\u{301} au lait") == memory)
+    }
+
+    @Test("every made-up memory in the vectors comes back row for row")
+    func roundTrip() throws {
+        let home = try MemoryStoreTests.folder()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let seeds = try Self.seeds()
+        #expect(seeds.count >= 2)
+        for (i, sql) in seeds.enumerated() {
+            let from = try Self.store(home, "from\(i)", sql: sql)
+            let file = try from.exportMemory(passphrase: Self.phrase, iterations: Self.quick)
+            let to = try Self.store(home, "to\(i)")  // a fresh install
+            try to.importMemory(file, passphrase: Self.phrase)
+            #expect(try to.canonicalDump() == from.canonicalDump(), "seed \(i)")
+            from.close()
+            to.close()
+        }
+    }
+
+    @Test("the file holds her memory's tables and not the crisis screen's take-back bookkeeping")
+    func whatIsIn() throws {
+        let home = try MemoryStoreTests.folder()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let store = try Self.store(home, "m")
+        try Self.say(store, "t1", "My made-up dog Pip loves the beach.", "Pip sounds fun.")
+        let memory = try MemoryExport.open(try store.exportMemory(passphrase: Self.phrase, iterations: Self.quick), passphrase: Self.phrase)
+        let file = home.appendingPathComponent("look.sqlite3")
+        try memory.write(to: file)
+        let db = try MemoryDB(path: file.path)
+        let tables = Set(try db.query("SELECT name FROM sqlite_master WHERE type = 'table'").compactMap { $0[0].text })
+        #expect(tables == Set(MemoryStore.tables + ["sqlite_sequence"]))
+        #expect(try db.query("SELECT COUNT(*) FROM turns")[0][0].int == 1)
+        db.close()
+        store.close()
+    }
+
+    @Test("a wrong passphrase, or a cut or changed file, changes nothing and says which it was")
+    func failures() throws {
+        let home = try MemoryStoreTests.folder()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let from = try Self.store(home, "from")
+        try Self.say(from, "t1", "My made-up sister Ilse lives in Varn.", "Varn!")
+        let file = try from.exportMemory(passphrase: Self.phrase, iterations: Self.quick)
+        let to = try Self.store(home, "to")
+        let empty = try to.canonicalDump()
+        func fails(_ data: Data, _ phrase: String = Self.phrase) -> MemoryExport.Failure? {
+            do { try to.importMemory(data, passphrase: phrase); return nil } catch { return error as? MemoryExport.Failure }
+        }
+        #expect(fails(file, "made-up passphrase 8") == .wrongPassphrase)
+        for cut in [0, 5, 8, 20, 58, 59, 74, 75, file.count / 2, file.count - 1] {
+            #expect(fails(file.prefix(cut)) == (cut < 8 ? .notAMemoryFile : .damaged), "cut at \(cut)")
+        }
+        for at in [59, file.count / 2, file.count - 1] {  // the memory, and its tag
+            var changed = file
+            changed[at] ^= 0x01
+            #expect(fails(changed) == .damaged, "byte \(at)")
+        }
+        var renamed = file
+        renamed[0] = UInt8(ascii: "X")
+        #expect(fails(renamed) == .notAMemoryFile)
+        #expect(fails(Data("SQLite format 3\u{0}".utf8)) == .notAMemoryFile)  // a bare memory file is not one of these
+        #expect(fails(try MemoryExport.seal(Data("not a memory".utf8), passphrase: Self.phrase, iterations: Self.quick)) == .damaged)
+        #expect(try to.canonicalDump() == empty)
+        #expect(throws: MemoryExport.Failure.shortPassphrase) { try from.exportMemory(passphrase: "short") }
+        from.close()
+        to.close()
+    }
+
+    @Test("a memory that already holds something is replaced only with his OK, and then all of it")
+    func notEmpty() throws {
+        let home = try MemoryStoreTests.folder()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let from = try Self.store(home, "from")
+        try Self.say(from, "t1", "My name is Tavi.", "Hi Tavi.")
+        let file = try from.exportMemory(passphrase: Self.phrase, iterations: Self.quick)
+        let to = try Self.store(home, "to")
+        try Self.say(to, "u1", "My made-up cat Mott sleeps all day.", "Mott!")
+        try Self.say(to, "u2", "I work at a made-up bakery called Crumb.", "Nice.")
+        let before = try to.canonicalDump()
+        let held = try to.counts()
+        #expect(throws: MemoryExport.Failure.notEmpty(facts: held.facts, turns: held.turns)) {
+            try to.importMemory(file, passphrase: Self.phrase)
+        }
+        #expect(try to.canonicalDump() == before)
+        try to.importMemory(file, passphrase: Self.phrase, replacing: true)
+        #expect(try to.canonicalDump() == from.canonicalDump())
+        #expect(try !to.recall("What's my cat called?").block().contains("Mott"))
+        from.close()
+        to.close()
+    }
+
+    @Test("a file from a newer app is refused with words; an older memory is brought up to date")
+    func versions() throws {
+        let home = try MemoryStoreTests.folder()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let to = try Self.store(home, "to", now: MemoryStoreTests.monday + 86400)
+        var newer = try MemoryExport.seal(Data("SQLite format 3\u{0}".utf8), passphrase: Self.phrase, iterations: Self.quick)
+        newer[9] = 2  // format 2
+        #expect(throws: MemoryExport.Failure.newerApp) { try to.importMemory(newer, passphrase: "any passphrase at all") }
+        #expect(MemoryExport.Failure.newerApp.description == "This file is from a newer Amika. Update the app, then import it.")
+        // the Mac's old schema (no threads, no meta, facts without their newer columns), sealed as an older app would have
+        let old = home.appendingPathComponent("old.sqlite3")
+        try MemoryStoreTests.oldMacFile(old)
+        let file = try MemoryExport.seal(try Data(contentsOf: old), passphrase: Self.phrase, iterations: Self.quick)
+        let got = try to.importMemory(file, passphrase: Self.phrase)
+        #expect(got.turns == 6 && got.facts > 1)
+        #expect(try to.recall("How's Pip doing?").block().contains("Pip"))
+        to.close()
+    }
+
+    @Test("sealing and opening at the shipped count (time printed; not the phone)")
+    func speed() throws {
+        let memory = Data(repeating: 0x41, count: 2_000_000)
+        let start = Date()
+        let file = try MemoryExport.seal(memory, passphrase: Self.phrase)
+        let sealed = Date().timeIntervalSince(start)
+        let again = Date()
+        #expect(try MemoryExport.open(file, passphrase: Self.phrase) == memory)
+        print(String(format: "MEMORY-EXPORT (%d rounds, 2 MB): seal %.2f s, open %.2f s", MemoryExport.iterations, sealed,
+                     Date().timeIntervalSince(again)))
+    }
+}

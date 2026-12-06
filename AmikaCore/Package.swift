@@ -8,8 +8,12 @@ let package = Package(
     platforms: [.iOS("26.0"), .watchOS("26.0"), .macOS("15.0")],
     products: [.library(name: "AmikaCore", targets: ["AmikaCore"]),
                .library(name: "AmikaPhoneTurnKit", targets: ["AmikaPhoneTurnKit"])],  // phone-eval: PhoneEval/ builds on it
+    // swift-crypto (Apple, Apache-2.0): CryptoKit's API on Linux only, for "Keep her memory" (MemoryExport.swift) to be
+    // built and tested here. On iOS, watchOS and macOS AmikaCore uses the system's CryptoKit and links nothing of it.
+    dependencies: [.package(url: "https://github.com/apple/swift-crypto.git", exact: "5.1.2")],
     targets: [
-        .target(name: "AmikaCore"),
+        .target(name: "AmikaCore",
+                dependencies: [.product(name: "Crypto", package: "swift-crypto", condition: .when(platforms: [.linux]))]),
         .testTarget(name: "AmikaCoreTests", dependencies: ["AmikaCore"], resources: [.copy("Fixtures")]),
         // Latency lab (docs/PERF.md): not shipped in the apps. `swift run AmikaSim` drives a real Bridge over HTTP.
         .target(name: "AmikaSimKit", dependencies: ["AmikaCore"]),
