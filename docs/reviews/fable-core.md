@@ -1250,3 +1250,61 @@ For phone-memory's import (advice from reading 4c1116ac, not checked on its bran
 Not checked: any phone or Watch; a store written by an old Swift build (the old stores here are memory.py's, and
 the take-back rows in 17-6 are written by hand); the flag `2` pass, which is not in this sha; full disk itself (an
 aborting trigger stands in for it); the whole Swift and Python suites (the author's gate ran them).
+
+## Round 17, re-read: the re-key at parity-guard 3c6a1625
+
+Asked by the lead: the fixes for 17-1 to 17-6, the temporary keys, the flag `2` pass, the cost with the index, and
+round 17's rules.
+
+**Verdict: HOLDS. No blocker. One new low finding (17b-1, Swift only), one rule line that misses (17b-2).**
+
+1. **Each fix by its test.** Python, `test_rekey_review17.py` against memory.py of 4c1116ac: 5 fail (17-1, 17-3,
+   17-4, 17-5, the cap bound), 2 pass (17-2, which pins today's behaviour, and the abort test, which held before).
+   At 3c6a1625 all pass (33 with `test_straight_keys.py` and `test_round17.py`). Swift,
+   `MemoryRekeyReviewTests.swift`: 17-1, 17-3, 17-4 and 17-6 are my round 17 tests word for word, which failed at
+   4c1116ac; 17-5 cannot fail in Swift at 4c1116ac (Swift already took the fact's key; its Python twin fails); the
+   Swift cap test was not run at 4c1116ac. At 3c6a1625 the 19 tests of MemoryStraightKeysTests and
+   MemoryRekeyReviewTests pass here.
+2. **17-5, the fact's words first.** Right. A corrected thread: the fact and the thread hold the corrected words,
+   neither makes the key, and the key is read from the oldest history row (the first words). Checked on three
+   corrected threads with a straight twin said before or after the correction: the end rows are those of a store
+   that was always new (the later saying kept, the other in history). A fact said again without the mark keeps its
+   key and its thread stays with it. I found no case where two facts that should stay apart are merged: a merge
+   needs the new key of one to be the key of the other, which is the same words under today's reading.
+3. **The temporary keys.** One transaction in both ports (the abort test fires after the first step: the old rows
+   come back whole). Two rows moving onto one key, with equal times, and non-BMP and U+FFEE names: Swift = Python
+   (the Swift sort is by scalar value). A key that already is `\0rekey:0`: the open raises UNIQUE and the store
+   cannot open; only a hand-made row can be that, nothing writes one.
+   - **17b-1, low, Swift only.** Two person keys that differ only in how a letter is written (é as one scalar, or e
+     plus a combining acute), both with a mark: Swift collects the keys in a `Set<String>`, where the two are equal,
+     visits one and leaves the other with its mark (MemoryStore.swift:354); Python straightens both. 1 row differs.
+     Test: `docs/reviews/tests-on-parity-guard/FableRound17bTests.swift`, fails at 3c6a1625.
+4. **The flag `2` pass.** A store taken to `1` by 4c1116ac's own code (73 facts): nothing moves again. The same with
+   lines said under 4c1116ac afterwards (83 facts): 13 person rows typed with marks meet their straight keys, nothing
+   else moves. A store at `2` that still holds an old key: untouched. A new store starts at `2`. A second open
+   changes nothing on any of the eight stores. The pass does not tell absent from `1`: both get the whole pass, and
+   the rows pass 1 moved do not validate against their new key, so they stay. A met person row keeps the typed mark
+   in its `text` and `person` columns (`Ta′ is his brother.` under `person:ta'`); the next mention replaces the text
+   and writes one history row.
+   For phone-memory's import: the flag must be the imported file's (not the phone's own `2`), the call goes after
+   the rows are in and before backfill or any write, and it may sit inside the import's block (the re-key's own
+   savepoint nests). `takeback` and `owed` are still not in the table list: clear them with an import over a memory
+   in use.
+5. **Cost with the index (Linux; a phone is not measured).** The cap store (2000 facts, 50,000 history, 60
+   threads, 413 pairs meet): Python 368 ms, Swift debug 1676 ms. Ordinary stores 5 to 48 ms.
+   Swift = Python row by row on seven stores (corpus, people, corrected, the two at `1`, at `2`, the cap): 0 rows
+   differ.
+6. **Round 17's rules.** The recorded sets pass. On my own made-up set: 20 true lines (compass and central places,
+   Easter Island, call me, O' and M' names with four marks, quoted asides) all filed, 0 missed, person keys
+   straight. 40 lines of look-alike talk (harder than ordinary talk): 3 filed.
+   - **17b-2, low.** "Call me surprised." files `His name is Surprised.` The lines "Call me crazy / lazy / stupid /
+     old-fashioned / back / when you can / a taxi / Sunday if it rains" are stopped, so the stop is a list of words
+     and this one is not on it: the talk side of callme is not a closed list.
+   - "Call me Ishmael, as the book goes." files a name (arguable).
+   - "I work at being patient." files work: the older work rule, not this round's.
+   - Older, same at 4c1116ac, not this sha's: `about_him` keeps a learn-call fact "His name is X." whenever X is in
+     his words ("I'm seeing Tobin later.", "The pub is called The Anchor.", "I'm called in to work tomorrow." gives
+     In). It needs her model to write the wrong fact first.
+
+Not checked: any phone or Watch; an old Swift-built store; the Swift cap test at 4c1116ac; the whole suites (the
+author's gate); a real full disk; the learn call with a model.
