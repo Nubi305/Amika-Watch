@@ -28,7 +28,8 @@ Applications, gets the newest build of Amika, checks the build holds the iPhone 
 the complication, tells you whether the iPhone is plugged in, then opens WatchBridge and shows the app in Finder.
 Running it again is safe: it only does what is missing. `--check` shows where things stand and changes nothing.
 
-- **WatchBridge** is a third-party tool (MIT licence, version 0.1.8), not made or notarized by Apple. Its author
+- **WatchBridge** is a third-party tool (MIT licence, version 0.1.8), not made or notarized by Apple: it is ad-hoc
+  signed, with no developer identity, so macOS may ask you to allow it once (Open Anyway, below). Its author
   publishes no checksums, so the script checks the file is **the same one we read on 2026-12-06** (its SHA-256 is
   pinned in the script) and stops, leaving nothing behind, if it isn't.
 - **The build:** with GitHub's `gh` tool signed in, the script downloads it itself. Without it, the script opens the

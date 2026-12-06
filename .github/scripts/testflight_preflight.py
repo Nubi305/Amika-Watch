@@ -32,6 +32,16 @@ def png_size(path: Path) -> tuple[int, int, bool] | None:
     return width, height, head[25] in (4, 6)
 
 
+def png_chunks(path: Path) -> list[str]:
+    """The chunk types of a PNG, in order (a walk over the chunks, not a byte search: IDAT data can hold any bytes)."""
+    data, pos, kinds = path.read_bytes(), 8, []
+    while pos + 8 <= len(data):
+        length = struct.unpack(">I", data[pos:pos + 4])[0]
+        kinds.append(data[pos + 4:pos + 8].decode("latin-1"))
+        pos += 12 + length
+    return kinds
+
+
 def project_icon_name(root: Path, target: str) -> str | None:
     """ASSETCATALOG_COMPILER_APPICON_NAME in project.yml's block for this target (read as text: no YAML module)."""
     try:
@@ -60,6 +70,8 @@ def icon_problem(root: Path, target: str) -> str | None:
         return f"has an icon of {header[0]}x{header[1]}, not 1024x1024"
     if header[2]:
         return "has an icon with an alpha channel"
+    if "tRNS" in png_chunks(iconset / sources[0]):
+        return "has an icon with transparency (tRNS)"
     if project_icon_name(root, target) != "AppIcon":
         return "is not given its icon in project.yml (ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon)"
     return None

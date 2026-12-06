@@ -147,6 +147,11 @@ def test_the_preflight_finds_each_way_an_icon_can_be_missing(tmp_path):
     rgba[25] = 6  # colour type RGBA in the header
     (iconset / "AppIcon-1024.png").write_bytes(bytes(rgba))
     assert "alpha" in preflight.icon_problem(tmp_path, "AmikaWatch")
+    import test_app_icon_placeholder
+    (iconset / "AppIcon-1024.png").write_bytes(test_app_icon_placeholder.with_trns(app_icon_placeholder.png()))
+    assert "transparency" in preflight.icon_problem(tmp_path, "AmikaWatch")
+    (iconset / "AppIcon-1024.png").write_bytes(app_icon_placeholder.png(colour=(1, 2, 3)))
+    assert preflight.icon_problem(tmp_path, "AmikaWatch") is None  # any opaque 1024 PNG, not only the placeholder
     (iconset / "AppIcon-1024.png").unlink()
     assert "missing or not a PNG" in preflight.icon_problem(tmp_path, "AmikaWatch")
     (iconset / "Contents.json").write_text('{"images": []}')
