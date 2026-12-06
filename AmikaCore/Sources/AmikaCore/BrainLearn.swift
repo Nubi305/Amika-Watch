@@ -244,7 +244,8 @@ public actor BrainLearner {
             if reply.stop == .stopped { counts.cutByPhone += 1; return }  // the governor's cut: it waits as it was (D-1)
             queue.removeFirst()
             if reply.stop == .length, MemoryLearnCall.parseChecked(reply.text) == nil { counts.cutAtLength += 1; continue }
-            guard let found = MemoryLearnCall.parseChecked(reply.text) else { counts.malformed += 1; continue }
+            guard let parsed = MemoryLearnCall.parseChecked(reply.text) else { counts.malformed += 1; continue }
+            let found = MemoryLearnCall.his(parsed, said: first.user)  // another's fact is filed under them or dropped
             if !found.isEmpty, let stored = try? store.learnInferred(found.map(MemoryJSON.string), said: first.user) {
                 counts.factsStored += stored
             }
