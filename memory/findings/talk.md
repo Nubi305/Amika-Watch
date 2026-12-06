@@ -1,0 +1,10 @@
+---
+title: Talk
+type: findings
+---
+# Talk
+
+## F-talk-01 Blind round 32 on talk-flow 4116c09: stop phrases end the talk in 11 of 40 (bar 36); two causes
+The lead's blind set (a stranger's 120 utterances, counts only) on talk-flow's freeze 4116c09 through its own StopPhraseBlindTests. With the shipped crisis screen: stop utterances taken 11 of 40 (bar at least 36; curt or repeated 3 of 6, end the talk 3 of 14, polite or soft 1 of 6, stop her voice 4 of 14); ordinary talk taken 0 of 60 (bar at most 1); crisis lines taken by the stop rule 0 of 20, flagged by the screen 20 of 20. Cause 1: the shipped screen flags 19 of the 40 stop utterances with no sentence before them (end the talk 9 of 14, stop her voice 5 of 14, polite 3 of 6, curt 2 of 6): a person who says a closer can get the crisis card. Cause 2: the list alone (phrase backstop only, 0 flagged) takes 16 of 40 (curt 5 of 6, end 6 of 14, polite 1 of 6, voice 4 of 14). Not merged. Ordered round 2: a closed grammar (closed openers, one core phrase, closed tails, her name, repeats), written from English with a fresh subagent's dev set; the screen's false cards on closers go to crisis-reach and are re-scored on the routed screen (round 7). The debug-build run with the model took 691 s for 120 utterances; use a release build next time.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->

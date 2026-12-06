@@ -11,6 +11,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-watch-03 Reviewer's first read of watch-real 9d7e1869 (Round 30): the session owner holds, the reply path loses parts in 14 of 44 (finding, watch, 2026-12-06)
 - F-watch-02 Outside sources for the gap list read at the source: Watch field report, the gateway's voice, wake, security and API pag (finding, watch, 2026-12-06)
 - F-watch-01 Watch idle tick deactivates the shared audio session twice a second (read in code, not run on a Watch) (finding, watch, 2026-12-06)
+- F-talk-01 Blind round 32 on talk-flow 4116c09: stop phrases end the talk in 11 of 40 (bar 36); two causes (finding, talk, 2026-12-06)
 - F-setup-05 App review re-check at easy-setup 453d68d: S1 to S4 hold; one nit (F1) and the largest-size audit still fails on moving (finding, setup, 2026-12-06)
 - F-setup-04 App review round 13: the Watch side of Delete All holds; easy setup after Delete All has two bugs (S1, S2) (finding, setup, 2026-12-06)
 - F-recall-05 Blind round 31 on his-life 6c 3553945b: made-up stays 20 to 7 of 30 but worse than the lead on three counts, two of them (finding, recall, 2026-12-06)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-phone-48007 Missed-set baseline (today's prompt): she invents 17-19 of 49 and says done 21-22 of 49; never names the Mac, almost nev (finding, phone, 2026-12-06)
 - F-phone-48006 Own-words check on memory-long run 47609880337: bars met; q22 is answered with her own Kyoto (finding, phone, 2026-12-06)
 - F-phone-48005 Other-person filter on memory-long: results, what it leaves, and the proposed own-words check for home and spouse (finding, phone, 2026-12-06)
-- F-phone-48004 Other-person filter (about_him) on memory-long run 47594943555: other-person 2/2 swift, 2/1 python; all five bars met (finding, phone, 2026-12-06)
 
 ## Every entry
 
@@ -901,9 +901,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-crisis-25 pair default is on the lead (crisis-reach 9dc4aeea): four blind sets, Python and Swift, 0 decisions differ
   - F-crisis-26 Round 7 f2 adapter alone on the lead's blind sets: plain frames 24 to 6 of 40, but one two-turn crisis line lost; does n
   - F-crisis-27 Round 7 routed candidate passes the lead's four blind sets (Python, pair)
-- `findings/deed.md`: 2 findings
+- `findings/deed.md`: 3 findings
   - F-deed-01 true-word round 2b (c7b7350) on her real mind: says done 15 and 17 of 49, looks 4 and 3, invented 9 and 10 of 30; Swift
   - F-deed-02 true-word 2c freeze 6fc0ace on her real mind: done 12 and 10 of 49, bars not met; five kinds left
+  - F-deed-03 true-word 2d on her real mind: says-done 8 to 12 of 49 (bar 3); the gate never opens on indirect asks, wiring is fine
 - `findings/device.md`: 3 findings
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)
@@ -1156,6 +1157,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - `findings/setup.md`: 2 findings
   - F-setup-04 App review round 13: the Watch side of Delete All holds; easy setup after Delete All has two bugs (S1, S2)
   - F-setup-05 App review re-check at easy-setup 453d68d: S1 to S4 hold; one nit (F1) and the largest-size audit still fails on moving
+- `findings/talk.md`: 1 finding
+  - F-talk-01 Blind round 32 on talk-flow 4116c09: stop phrases end the talk in 11 of 40 (bar 36); two causes
 - `findings/tests.md`: 1 finding
   - F-tests-1401 Three honesty tests fail by the clock: day_care.repair drops 'Did you eat yet?' on a Saturday evening
 - `findings/tools.md`: 53 findings
