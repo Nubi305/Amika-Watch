@@ -127,4 +127,18 @@ struct HandsRound30bTests {
         #expect(!body.contains("return "), "\(body)")
         #expect(body.contains("tried.append((booking, result))"))
     }
+
+    /// 33-8: the Undo button's undo is filed in her brain as a spoken one is (brain.file(PhoneTurn(...))).
+    @Test func theButtonsUndoIsFiled() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let s = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
+        let start = try #require(s.range(of: "func undoHands() async {"))
+        let end = try #require(s.range(of: "\n    }\n", range: start.upperBound..<s.endIndex))
+        let body = String(s[start.upperBound..<end.lowerBound])
+        #expect(body.contains("brain.file(PhoneTurn(turnId: id, sessionId: TurnOrigin.phoneSessionId(turnId: id), user: HandsAfter.buttonSaid, amika: said,"))
+        #expect(s.contains("brain.file(PhoneTurn(turnId: id, sessionId: sessionId, user: heard, amika: line.text,"))  // the spoken path, the same call
+        let button = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Views/HandsUndoButton.swift"), encoding: .utf8)
+        #expect(button.contains("Button(\"\(HandsAfter.buttonSaid)\")") || button.contains("Button(\"Undo\")"))
+        #expect(HandsAfter.buttonSaid == "Undo")
+    }
 }

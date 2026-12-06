@@ -297,6 +297,9 @@ public struct HandsAfter: Sendable, Equatable {
 
     public static let declinedLine = "Okay, I cancelled nothing."
 
+    /// Round 30b (33-8): his part of the turn filed for the Undo button (PhoneModel.undoHands): its label.
+    public static let buttonSaid = "Undo"
+
     /// Round 30: "undo that" after the 10 s. Nothing is undone; she says so, and how to do it by hand.
     public static func tooLateLine(_ act: Act) -> String {
         let how = act.cancelled.isEmpty

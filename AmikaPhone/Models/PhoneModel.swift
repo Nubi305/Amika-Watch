@@ -673,6 +673,11 @@ final class PhoneModel {
     func undoHands() async {
         guard let said = await PhoneHands.shared.undo() else { return }
         chat.append(ChatLine(fromAmika: true, text: said, at: Date(), mode: .lite))
+        // Round 30b (33-8): filed in her brain the way a spoken undo is (brain.file, as each turn here is), his part
+        // the button's word. It is no turn of the turn door, so its id is its own (the door's id when it is on the lead).
+        let id = UUID().uuidString
+        brain.file(PhoneTurn(turnId: id, sessionId: TurnOrigin.phoneSessionId(turnId: id), user: HandsAfter.buttonSaid, amika: said,
+                             at: ISO8601.string(Date(), timeZone: .current)))
     }
 
     /// AmikaCore ReplyRelay builds the messages and keeps them for one resend each.
