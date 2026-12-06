@@ -603,3 +603,28 @@ filter `EasySetup|Onboarding`). Four failing tests of mine: `docs/reviews/tests-
 
 The UI tests and `FakeModelHost`; `docs/ONBOARDING.md`; HealthKit's reason banner timing on the Watch; anything on
 a real iPhone or Watch (the hello's timing, the download, the notice, text sizes).
+
+## Round 9: phone-turn afce077 (MacNeed by who does the verb; the Stop path re-reads the verdict)
+
+Run on Linux at afce077, my files as written (suites renamed beside the branch's copies).
+
+- **Round 5, 6, 7 and 8 tests:** all pass. Round 8's two (`tellingHerIsNotAskingHer`, `forwardingAnInviteIsARequest`)
+  pass: closed.
+- **The whole round 8 set** (`FableAppReviewRound8SetTests.swift`): talk read as a request 0 of 18; requests not
+  read by MacNeed 2 of 33 ("Do I have to reply to that email from the bank", "Do I have to be anywhere, check my
+  calendar"). `Hands.intent` takes the second, so one request is left to her mind. Within the lead's bars (0; ≤2).
+- **A new set, written after the rule changed** (20 talk, 20 requests, made up): talk read as a request 0 of 20.
+  Requests not read by MacNeed 6 of 20; the hands take two ("Remind me what is on my calendar tomorrow", "When is
+  my next meeting"). Four are taken by nobody: `docs/reviews/tests-on-lead/FableAppReviewRound9Tests.swift`
+  (1 test, 4 issues on afce077). Severity bug: her mind answers a weather, mail or calendar-write request with
+  nothing to go on and no "needs a Mac" line. "Is it going to rain tonight" has no listed word; the other three do.
+- **Stop, barge-in, broken stream** (`AmikaPhone/Services/StreamingRelay.swift:330-337`, `:382-385`, `:407`;
+  `AmikaPhone/Models/PhoneModel.swift:1526`; `AmikaCore/Sources/AmikaCore/StreamRelay.swift:61-66`): read only.
+  The verdict is read again once, only when the stream gave no care, before `.done`/`.error` is consumed and before
+  the closing message of a Stop or a broken stream; `rescreened` keeps the stronger. Closed as read. The closing
+  message can now wait up to `replyWait` (2 s) after Stop: on a device, not measured.
+- **37c7992** (screen timing into the pocket day): read only; it records, and does not change what she says.
+
+**Verdict for D-415: holds**, by the lead's bars. Open, not holding in my view: round 9's four requests; the one
+round 8 request; the items already deferred (Watch clock after `resumeAfterRoute`, `settled()` with no bound, the
+Apple-model prompt with no crisis note).
