@@ -112,7 +112,13 @@ struct BridgeSettingsSection: View {
             }
             // Title over value, so a long status never squeezes the title at large text sizes; no row
             // icons here, which the audit flagged as only partly scaling (D-25).
-            StatusRow(title: "Bridge", value: model.bridgeStatus)
+            // No Mac paired: the Setup card's Mac row (SetupStatus), not "Bridge offline" (the lead's review E1:
+            // nothing on the iPhone-only path says Bridge, Demo or Connect). Paired: the Bridge's own status.
+            if model.apiKey.isEmpty {
+                StatusRow(title: "Mac (optional)", value: "Not added. Amika works without it.")
+            } else {
+                StatusRow(title: "Bridge", value: model.bridgeStatus)
+            }
             StatusRow(title: "OpenAmika", value: OpenAmikaStatus.text(model.openAmikaStatus))
             ConnectionHelpRows(model: model)  // phone-wiring: clock, hints, "Bridge moved?"
             if let warning = model.urlWarning {
