@@ -346,6 +346,29 @@ def test_mac_brain_runs_setup_mac_from_the_clone(mac, tmp_path):
     assert r.stdout.rstrip().splitlines()[-1] == "Pairing code: 123456"
 
 
+def test_mac_brain_only_skips_watchbridge_and_the_app(mac, tmp_path):
+    clone = tmp_path / "clone2"
+    clone.mkdir()
+    shutil.copy(SCRIPT, clone / "install-amika.sh")
+    (clone / "setup-mac.sh").write_text('#!/bin/sh\necho "Pairing code: 654321"\n')
+    (clone / "setup-mac.sh").chmod(0o755)
+    r = subprocess.run(["bash", str(clone / "install-amika.sh"), "--mac-brain-only"], env=mac["env"],
+                       capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
+    assert r.stdout.strip().splitlines()[-1] == "Pairing code: 654321"
+    assert "WatchBridge" not in r.stdout and tree(mac["apps"]) == [] and calls(mac) == ""
+
+
+def test_the_apps_add_my_mac_line_is_the_scripts_own():
+    text = SCRIPT.read_text()
+    branch = re.search(r'^AMIKA_BRANCH="([^"]+)"$', text, re.M).group(1)
+    line = f"bash <(curl -fsSL https://raw.githubusercontent.com/Nubi305/Amika-Watch/{branch}/install-amika.sh) --mac-brain-only"
+    assert "--mac-brain-only) BRAIN=only" in text
+    swift = ROOT / "AmikaCore/Sources/AmikaCore/SetupStatus.swift"
+    if swift.exists() and "MacSetupCommand" in swift.read_text():
+        assert line in swift.read_text()  # easy-setup's constant (AmikaCore MacSetupCommand.line)
+
+
 # --- the script itself ----------------------------------------------------------------------------------------------
 
 @pytest.mark.skipif(shutil.which("shellcheck") is None, reason="shellcheck not installed (CI installs it)")

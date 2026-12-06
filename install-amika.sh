@@ -9,6 +9,7 @@
 #   ./install-amika.sh --remind        a reminder (daily and at login) once the last install is 5 days old
 #   ./install-amika.sh --no-remind     remove that reminder
 #   ./install-amika.sh --mac-brain     afterwards, set up this Mac as her bigger brain (./setup-mac.sh)
+#   ./install-amika.sh --mac-brain-only   only that: Amika is already on the iPhone (the app's "Add my Mac")
 #
 # What it does: looks at the Mac; installs WatchBridge (a third-party tool, MIT, pinned version, SHA-256 checked)
 # when it is not in /Applications; gets the newest green build of the app (Amika-unsigned.ipa) and checks it holds
@@ -65,6 +66,7 @@ while [ $# -gt 0 ]; do
         --remind) REMIND=on ;;
         --no-remind) REMIND=off ;;
         --mac-brain) BRAIN=1 ;;
+        --mac-brain-only) BRAIN=only ;;
         -h|--help) sed -n '2,19p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "Unknown option: $1 (see --help)" >&2; exit 2 ;;
     esac
@@ -134,6 +136,28 @@ EOF
 
 if [ "$REMIND" = off ]; then
     remove_agent
+    exit 0
+fi
+
+mac_brain() {
+    here=$(cd "$(dirname "$0")" 2>/dev/null && pwd) || here=""
+    if [ -n "$here" ] && [ -x "$here/setup-mac.sh" ]; then
+        clone="$here"
+    else
+        clone="$HOME/Amika-Watch"
+        if [ -x "$clone/setup-mac.sh" ]; then
+            say "Mac brain: using the clone in $clone."
+        else
+            git clone --quiet --branch "$AMIKA_BRANCH" "$GH_BASE/$REPO.git" "$clone"
+            say "Mac brain: cloned the project into $clone."
+        fi
+    fi
+    (cd "$clone" && ./setup-mac.sh)
+}
+
+if [ "$BRAIN" = only ]; then
+    [ "$CHECK" = 1 ] && { say "Mac brain: --check changes nothing; setup-mac.sh would run."; exit 0; }
+    mac_brain
     exit 0
 fi
 
@@ -324,19 +348,7 @@ say "  3. On the iPhone: Settings > General > VPN & Device Management > your spa
 say "  4. $HANDOVER"
 
 if [ "$BRAIN" = 1 ]; then
-    here=$(cd "$(dirname "$0")" 2>/dev/null && pwd) || here=""
-    if [ -n "$here" ] && [ -x "$here/setup-mac.sh" ]; then
-        clone="$here"
-    else
-        clone="$HOME/Amika-Watch"
-        if [ -x "$clone/setup-mac.sh" ]; then
-            say "Mac brain: using the clone in $clone."
-        else
-            git clone --quiet --branch "$AMIKA_BRANCH" "$GH_BASE/$REPO.git" "$clone"
-            say "Mac brain: cloned the project into $clone."
-        fi
-    fi
-    (cd "$clone" && ./setup-mac.sh)
+    mac_brain
 else
     say "Every 7 days: open WatchBridge to renew (--remind reminds you). Her bigger brain on this Mac: run again with --mac-brain."
 fi

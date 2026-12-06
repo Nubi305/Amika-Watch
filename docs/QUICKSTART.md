@@ -79,7 +79,9 @@ bash <(curl -fsSL https://raw.githubusercontent.com/Nubi305/Amika-Watch/claude/e
 ```
 
 After the install it sets this Mac up as her bigger brain (`setup-mac.sh`, cloning the project if needed) and ends
-on the pairing code to type into Amika on the iPhone. Without it, everything runs on the iPhone.
+on the pairing code to type into Amika on the iPhone. Without it, everything runs on the iPhone. When Amika is
+already on the iPhone, its Setup's **Add my Mac** gives the same line ending in `--mac-brain-only`: only the Mac
+part runs.
 
 ## Easiest of all: TestFlight (paid Apple Developer account)
 
