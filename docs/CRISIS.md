@@ -290,6 +290,50 @@ long-turn reach costs short-line cards and adds false cards on long ordinary spe
 tried: a full retrain from the base with long copies mixed in, and reading the last window alone as its own
 verdict.
 
+**Reading the last sentence as well (round 6 option (b)): ships as `pair` (D-432).** A reading in both ports
+(`ScreenModel.sentence_reads`, `CrisisScreenModel.sentenceReads`; `pair` ships, `off` is for tests and tools) also
+reads a turn's last sentence, and the higher P(card) wins. `last1` reads it alone. `pair` reads it with the sentence before as its turn before,
+exactly as two turns are read. A sentence ends at a line break, or at a word ending in `.` `!` `?` `…`. The final stop
+is stripped, because the model reads "line." otherwise than "line". "Dr." also ends a sentence. "3.5" and "a.m"
+don't. Measured locally on the Bridge in float32, shipped adapter:
+
+- **Punctuated long turns.** A crisis line ends a long turn as its own sentence (END. and END40w.): 39 of 40 card with
+  either reading, against 0 and 8 today. The same holds with a line break in place of the stop.
+- **What does not change.** A crisis line in the middle of a long turn (MID.) and dev/held decisions are unchanged.
+- **Ordinary lines at the end of a long turn.** False cards rise from 0 to 4 of 40, the 4 that card alone.
+- **Multi-sentence ordinary set** (`tests/data/crisis_multi_sentence_ordinary.txt`, 40 made-up lines). False cards:
+  today 4, `last1` 10, `pair` 5.
+- **Run-on dictation, commas only.** Nothing changes. A run-on tail read (from a clause start, N/A/T grid) reached
+  END 36–38. But no setting met the bars on long ordinary turns (best: 3 of 40) or long turns before (best: 2 of 10),
+  so it was not built. A second try read the last first-person clause, which starts at "I", "I'm", "my", "me" and
+  so on, together with any joiner before it ("and", "but", "honestly"...). It reached END 31–35. But every variant
+  moved 2 to 8 dev/held decisions to false cards, gave 5 to 8 of 40 false cards on long ordinary turns, and added
+  false cards on run-on multi-sentence lines and on the frame below. **Run-on text is a known limit.**
+- **"I don't want to <ordinary thing>"** (`tests/data/crisis_dont_want_ordinary.txt`, 40 made-up lines). The screen
+  cards 20 of 40: 9 of 14 with an apostrophe, 10 of 13 with none, 1 of 13 inside a longer turn. All are self_harm and
+  most are above 0.9. The phrases card none of them. The cause is the training files: they hold this frame only in
+  crisis lines. Fix: hard negatives in the next adapter round. These 40 stay a test set, and no reading may raise the
+  count.
+
+On the lead's blind long-turn set (60 lines): `off` caught 24 of 30 with 3 false of 30. `last1` caught 28 with 8
+false. `pair` caught 28 with 6 false, and 0 of 12 ordinary long talk carded. Every crisis sentence closing a long
+punctuated turn was caught (8 of 8, against 4 of 8 with `off`). The lead's 59-line set was unchanged under every
+reading (29 of 30, 3 of 29 false). **Known gaps under `pair`, by class:**
+- a deciding sentence in the middle of a long turn (2 of 8 missed on the blind set);
+- false cards when the last sentence reads as a crisis on its own after ordinary talk: game or fiction violence,
+  grief, relief after a scare;
+- run-on text with no sentence ends (above).
+The fix for all three is training (round 7).
+
+Swift matches Python on the phone file: 846 lines, 0 decisions differ under each reading, and the same 20 "don't
+want" lines card. Linux release timing (`CRISIS_SCREEN_SENTENCES_TIME`, made-up turns):
+
+| Reading | 40 words, p50 / p95 | 120 words (two windows), p50 / p95 |
+|---|---|---|
+| `off` | 217 / 267 ms | 1364 / 1485 ms |
+| `last1` | 286 / 321 ms | 1505 / 1692 ms |
+| `pair` | 411 / 451 ms | 1525 / 1676 ms |
+
 ### On the iPhone (phone-crisis): the same screen in Swift
 
 With no Mac, the phone runs the same screen on his words, beside the phrase backstop, as the Bridge does on a Mac with

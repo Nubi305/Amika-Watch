@@ -63,6 +63,17 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 
 ## Known bugs
 
+- **Crisis screen, long turns (D-432, the phone and the Bridge alike):** the screen reads the whole turn, plus its
+  last sentence paired with the sentence before. Known gaps:
+  - **A deciding sentence in the middle of a long turn** can be missed (the lead's blind long-turn set: 2 of 8).
+  - **Run-on speech with no sentence ends** is read as one sentence, so a crisis line at its end is mostly missed.
+  - **False cards when a turn's last sentence reads as a crisis on its own** after ordinary talk: game or fiction
+    violence, grief, relief after a scare.
+  docs/CRISIS.md, "Long pastes and long turns", has the numbers. The fix is training (round 7).
+- **Crisis screen, everyday "I don't want to ..." (round 6):** short one-clause turns in this frame often get a
+  crisis card ("I don't want to <an ordinary thing>": 20 of 40 on a made-up set, 24 of 40 on the lead's blind set).
+  The training data holds this frame only in crisis lines. The fix is training (round 7, with hard negatives); no
+  word rule takes the card away.
 - **A reminder with no time is not booked** (D-422 round 4, phone and Bridge alike): "remind me to call mom" goes to her mind (what she says to it is phone-turn's line, not measured here); a bare "remind me" still gets the hands' question. Spelled-out clock times ("at nine thirty", "a quarter to seven") are read in an alarm or reminder order since round 4b; numbers of sixty and more as words, and "a quarter of an hour", are not.
 - **What the phone's hands cannot do with alarms and timers** (D-422 round 5): they cancel a timer or an alarm she set (by the name he gave it, by its time in digits or words, by its day, by morning or evening, all of them, or the only one), ask which when several fit and take his answer on the next turn (round 6) within only the ones she named (round 18-a), and say so; since round 22 (D-434) a cancel acts only when the whole of what he said is one order or one selection in a closed grammar with nothing left over: anything else ("keep the Thursday one", "all except the run one", "cancel my alarm for the thing", a selection said as a question, a name that only contains hers) cancels nothing, and she lists and asks which (at most once again per question, within 2 minutes of the first) or the turn is her mind's; so a cancel said in a way outside the grammar ("go with the second one", "the first one I guess", "my 10 minute timer") is not done, and she does not act on "keep X" yet; the Bridge's cancel wording (reminders.py) is not changed to this grammar (not measured against it); they do not stop an alarm that is ringing, snooze, pause or resume a timer, add time to one, set a repeating alarm (she says she can't), or touch alarms in the Clock app (no iOS API for those). A wake-up ("wake me", "get me up", "a wake-up at", round 18) with no am or pm ("at six thirty wake me up") is the next morning; a plain alarm with no am or pm ("an alarm at 4") is the next time that hour comes; her line always says the day and am or pm. A name he gives a timer or an alarm (before or after the time) is shown in her lines but never on the lock screen. An order with no verb ("a twenty minute bread timer") counts only as the whole turn. Those lines stay talk for her mind; the Mac's rule must not claim them either (MacNeed, phone-turn's).
 - **Delete All on the iPhone (with the Watch and backups) is new and not run on a device.** It wipes the iPhone,

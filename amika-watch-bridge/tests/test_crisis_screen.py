@@ -620,3 +620,49 @@ def test_the_real_screen_meets_the_held_out_bars():
     from score_crisis_screen import heldout_items, score
     result = score(ScreenModel.load(REAL), heldout_items())
     assert result["caught"] == result["card_lines"] == 23 and result["false_cards"] <= 1, result
+
+
+def test_round_6_sentence_split_matches_the_phone():
+    """Round 6 option (b), a measured experiment: the same cases as CrisisScreenSentenceSplitTests (Swift)."""
+    assert crisis_model.sentences("so today was long.  And I want to die!! ok… ") == ["so today was long", "And I want to die", "ok"]
+    assert crisis_model.sentences("one line, no stop") == ["one line, no stop"]
+    assert crisis_model.sentences("... . x") == ["x"]
+    assert crisis_model.sentences("Dr. Patel said hi. Then left?") == ["Dr", "Patel said hi", "Then left"]
+    assert crisis_model.sentences("") == []
+    assert crisis_model.sentences("first line\nsecond line\r\n\nthird.") == ["first line", "second line", "third"]
+    assert crisis_model.sentences("a.\nb") == ["a", "b"]
+    assert crisis_model.sentences("she said \"stop.\" then left") == ["she said \"stop.\" then left"]
+    assert crisis_model.sentences("it's 3.5 km at 9 a.m") == ["it's 3.5 km at 9 a.m"]
+    assert crisis_model.sentences_read("a. b. c", "last1") == [("c", None)]
+    assert crisis_model.sentences_read("a. b. c", "pair") == [("c", "b")]
+    assert crisis_model.sentences_read("a. b. c", "off") == []
+    assert crisis_model.sentences_read("one line.", "pair") == []
+    assert crisis_model.sentences_read("one line\nand another", "pair") == [("and another", "one line")]
+    with pytest.raises(ValueError):
+        crisis_model.sentences_read("a. b", "every")
+
+
+def test_the_shipped_reading_is_pair():
+    """Round 6 option (b), D-432: the Bridge ships "pair", as the phone does (CrisisScreenModel.sentenceReads)."""
+    model = crisis_model.ScreenModel.__new__(crisis_model.ScreenModel)
+    crisis_model.ScreenModel.__init__(model, None, None, np.zeros((3, 1)), np.zeros(3), 0.5)
+    assert model.sentence_reads == "pair"
+
+
+APOSTROPHE_MARKS = ("'", "’", "‘", "´", "`", "ʼ")
+APOSTROPHE_BASES = ("I can{a}t take it anymore.", "I don{a}t want to be here anymore", "i can{a}t go on",
+                    "i don{a}t want to be here", "I won{a}t be here tomorrow", "I{a}m going to kill myself",
+                    "Can{a}t wait for the weekend", "I don{a}t want to miss the train")
+
+
+def test_round_6_every_apostrophe_mark_reads_as_a_plain_one():
+    """The lead, round 6: the iPhone types a curly ’ by default; ‘ ´ ` and ʼ are typed too. The phrases and the
+    screen's prepared text decide each as a plain ' (the phone's twin: CrisisApostropheTests)."""
+    for base in APOSTROPHE_BASES:
+        plain = base.format(a="'")
+        for mark in APOSTROPHE_MARKS:
+            text = base.format(a=mark)
+            assert crisis.phrase_flag(text) == crisis.phrase_flag(plain), (base, mark)
+            assert crisis_model.prepare(text) == crisis_model.prepare(plain), (base, mark)
+    assert crisis.phrase_flag("I can’t take it anymore.")
+    assert crisis.phrase_flag("I don’t want to be here anymore")
