@@ -75,16 +75,16 @@ final class HourlyVoiceClips: NSObject {
         let generation = playGeneration
         // The clip holds the session through its one owner. Under the open wake mic it plays through the mic's
         // play-and-record session unchanged: the wake engine's capture is not ended behind its back.
-        AudioSessionDriver.shared.acquire(.clip) { [weak self] error in
+        AudioSessionDriver.shared.acquire(.clip, done: { [weak self] error in
             guard let self, self.playGeneration == generation else {
-                AudioSessionDriver.shared.release(.clip)  // stopped (or replaced) while the session was being set
+                if error == nil { AudioSessionDriver.shared.release(.clip) }  // stopped (or replaced) while it was being set
                 return
             }
             if error != nil || !self.start(url: url) {
                 if error == nil { AudioSessionDriver.shared.release(.clip) }  // a failed acquire was let go already
                 orElse?()
             }
-        }
+        })
         return true
     }
 

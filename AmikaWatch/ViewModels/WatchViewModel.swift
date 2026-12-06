@@ -1665,7 +1665,7 @@ extension WatchViewModel {
             return
         }
         holdsTalk = true
-        audio.acquire(.talk) { _ in work?() }  // a refused activation still plays: the system may route it anyway
+        audio.acquire(.talk, done: { _ in work?() })  // a refused activation still plays: the system may route it anyway
     }
 
     /// Her voice outside a Talk turn (a Look answer, a Lab sound) holds the session until it ends (the player's
@@ -1675,10 +1675,10 @@ extension WatchViewModel {
         releasePlayback()
         playbackHolder = holder
         let generation = playbackGeneration
-        audio.acquire(holder) { [weak self] _ in
+        audio.acquire(holder, done: { [weak self] _ in
             guard let self, self.playbackGeneration == generation, self.playbackHolder == holder else { return }
             play()
-        }
+        })
     }
 
     fileprivate func releasePlayback() {

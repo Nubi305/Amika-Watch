@@ -125,7 +125,7 @@ final class HourVoice: NSObject {
             play()
         } else {
             ownsSession = true
-            AudioSessionDriver.shared.acquire(.hourLine) { _ in play() }
+            AudioSessionDriver.shared.acquire(.hourLine, done: { _ in play() })
         }
         return true
     }

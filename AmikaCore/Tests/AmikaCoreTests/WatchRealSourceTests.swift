@@ -86,6 +86,16 @@ import Testing
         #expect(resilience.contains("default: return  // inactive: still the frontmost app (wrist down, a system sheet)"))
     }
 
+    /// Compile 47711530579: a trailing closure after `acquire(holder)` binds to `then:` (both are optional closures),
+    /// not to `done:`. Every acquire names `done:`, or has its `then:` first.
+    @Test func everyAcquireNamesItsCallback() throws {
+        for (path, text) in try WatchReplyFenceTests.swiftFiles("AmikaWatch") {
+            for line in Self.code(text) where line.range(of: #"\.acquire\([^,()]*\) \{"#, options: .regularExpression) != nil {
+                Issue.record("\(path): a trailing closure after acquire(holder) is its `then:`: \(line)")
+            }
+        }
+    }
+
     /// Talk holds the session once per turn and lets go once: every playback in a turn goes through holdTalk.
     @Test func talkHoldsTheSessionOncePerTurn() throws {
         let model = Self.code(try Self.source("AmikaWatch/ViewModels/WatchViewModel.swift"))
