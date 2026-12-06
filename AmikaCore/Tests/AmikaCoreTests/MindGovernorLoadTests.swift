@@ -312,7 +312,10 @@ struct MindGovernorStatusTests {
         spoke.wait()
         Thread.sleep(forTimeInterval: 0.05)
         let took = timed { governor.appWillResignActive() }
-        #expect(took >= 0.15 && took < 0.25)  // it waited its 0.2 s, no longer
+        // It waited its 0.2 s and not for the engine, which is deaf for 1.45 s more. The upper bound is far from both:
+        // on GitHub's 3-core macOS runner under the whole suite the 0.2 s wait measured over 0.25 s (Compile run
+        // 47685645695), and resignTimeouts below says the same thing without a clock.
+        #expect(took >= 0.15 && took < 1.0)
         #expect(governor.stats.resignTimeouts == 1)  // the engine was still in uncuttable work
         #expect(done.wait(timeout: .now() + 600) == .success)
         #expect(box.result?.1 == .stopped)

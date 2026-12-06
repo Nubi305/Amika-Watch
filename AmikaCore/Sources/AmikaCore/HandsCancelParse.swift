@@ -33,6 +33,63 @@ enum HandsCancelParse {
         return t.range(of: lead + #"(?:please\W+)?(?:can|could|would|will) you\b"#, options: .regularExpression) == nil
     }
 
+    /// Round 24-b: what a cancel's words are when they are not an order.
+    enum Reading { case order, askedWhatIsSet, talk }
+
+    /// Yes / no openers about what is so: a cancel said this way asks what is set.
+    static let stateOpeners: Set<String> = ["did", "do", "does", "is", "are", "was", "were", "have", "has", "didn't", "isn't",
+                                            "aren't", "wasn't", "haven't", "hasn't", "doesn't", "don't"]
+    /// The subject a state question puts after its opener (closed list).
+    static let subjects: Set<String> = ["i", "you", "u", "my", "it", "the", "we", "they", "he", "she", "there", "all", "any",
+                                        "that", "this", "your", "those", "these", "both", "anything", "everything"]
+    /// Words before the cancel verb that make it no order: a negation (closed list).
+    static let negations: Set<String> = ["not", "don't", "dont", "never", "didn't", "didnt", "won't", "wont", "shouldn't",
+                                         "can't", "cant", "cannot", "no", "nobody", "wouldn't", "mustn't", "neither", "nor"]
+    /// Reported or unfinished speech before the cancel verb (closed list): "he said", "I almost".
+    static let reported: [[String]] = [["said"], ["says"], ["told"], ["tells"], ["asked"], ["asks"], ["going", "to"], ["gonna"],
+                                       ["almost"], ["nearly"], ["meant", "to"], ["mean", "to"], ["wanted", "to"], ["forgot", "to"],
+                                       ["thinking", "about"], ["thought", "about"], ["thinking", "of"], ["thought", "of"], ["tried", "to"],
+                                       ["try", "to"], ["if", "i"], ["if", "you"], ["whether"], ["when", "i"], ["before", "i"], ["after", "i"],
+                                       ["should", "i"], ["could", "i"], ["can", "i"], ["would", "i"], ["might"], ["maybe", "i"],
+                                       ["supposed", "to"], ["used", "to"], ["remember", "to"], ["need", "to", "remember"]]
+
+    static let pastForms: Set<String> = ["cancelled", "canceled", "cancelling", "canceling", "deleted", "deleting", "removed",
+                                         "removing", "stopped", "stopping", "turned", "turning", "switched", "switching"]
+
+    /// Where the cancel verb starts (a verb of the grammar, or a past or ongoing form), or the end.
+    static func verbStart(_ w: [String]) -> Int {
+        for i in 0..<w.count {
+            if pastForms.contains(w[i]) || ["turn", "switch", "shut"].contains(w[i]) { return i }
+            for v in verbs where i + v.count <= w.count && Array(w[i..<(i + v.count)]) == v { return i }
+        }
+        return w.count
+    }
+
+    /// Whether his words, which read as a cancel, are an order, a yes / no question about what is set, or talk.
+    static func notAnOrder(_ said: String) -> Reading {
+        var w = words(said)
+        while let f = w.first, fillers.contains(f) { w.removeFirst() }
+        // Where the cancel verb starts: what comes before it decides.
+        let verbAt = verbStart(w)
+        let before = Array(w[..<min(verbAt, w.count)])
+        // "would you mind turning off my timer": a polite order, its verb in -ing.
+        if before == ["would", "you", "mind"] || before == ["do", "you", "mind"] || before == ["could", "you", "mind"] { return .order }
+        // "did I / is my / have you …": a question about what is set. "don't cancel …" has no subject after it, so it is a
+        // negation, not this.
+        if let first = w.first, stateOpeners.contains(first), w.count > 1, subjects.contains(w[1]) { return .askedWhatIsSet }
+        if isQuestion(said) { return .talk }
+        // "can / could / would / should / will / may" with a subject that is not "you": a question ("can I cancel it").
+        if let first = w.first, ["can", "could", "would", "should", "will", "may", "might", "shall"].contains(first),
+           w.count > 1, w[1] != "you", w[1] != "u" { return .talk }
+        if before.contains(where: { negations.contains($0) || $0.hasSuffix("n't") }) { return .talk }
+        for r in reported where before.count >= r.count {
+            if (0...(before.count - r.count)).contains(where: { Array(before[$0..<$0 + r.count]) == r }) { return .talk }
+        }
+        // A past or ongoing form of the verb is a report, not an order: "I cancelled my alarm", "cancelling the timer".
+        if verbAt < w.count, pastForms.contains(w[verbAt]) { return .talk }
+        return .order
+    }
+
     static let fillers: Set<String> = ["hey", "hi", "ok", "okay", "so", "um", "uh", "umm", "uhh", "oh", "well", "yeah", "yes", "yep",
                                        "right", "hmm", "er", "alright", "amika", "now", "just", "also", "then", "and"]
     static let politeTail: [[String]] = [["please"], ["thanks"], ["thank", "you"], ["thx"], ["now"], ["too"], ["for", "me"],
@@ -260,17 +317,31 @@ enum HandsCancelParse {
     static let nothingSaid: [[String]] = [["never", "mind"], ["nevermind"], ["none"], ["neither"], ["neither", "of", "them"],
                                           ["nothing"], ["forget", "it"], ["no"], ["nope"], ["no", "thanks"], ["leave", "it"],
                                           ["leave", "them"], ["none", "of", "them"]]
+    static let lengthWords: Set<String> = ["minute", "minutes", "min", "mins", "hour", "hours", "second", "seconds", "sec", "secs",
+                                           "half", "an", "a", "and", "quarter", "of"]
+    /// "two", "2": a count.
+    static func count(_ w: String) -> Int? { Int(w) ?? numberWords.firstIndex(of: w).map { $0 + 1 } }
+
+    static let hedgeLeads: [[String]] = [["i", "guess"], ["i", "think"], ["go", "with"], ["let's", "do"], ["lets", "do"],
+                                         ["let's", "go", "with"], ["make", "it"]]
+    static let hedgeTails: [[String]] = [["i", "guess"], ["i", "think"]]
     static let leadIns: Set<String> = ["cancel", "delete", "remove", "just", "only", "kill", "scrap", "stop", "clear"]
 
     /// `spoken`: the ids she listed, in her order; `listed`: those still set, in that order.
     static func answer(_ said: String, kind: HandsBooking.Kind, spoken: [String], listed: [HandsBooking], clock: HandsClock) -> Answer {
         if isQuestion(said) { return .notMine }
         var w = words(said)
-        while let f = w.first, fillers.contains(f) { w.removeFirst() }
+        // On the answer turn only (round 24-c): a hedge before or after a selection ("go with the second one", "the
+        // first one I guess") is a filler. Closed lists.
         var trimmed = true
         while trimmed {
             trimmed = false
-            for tail in politeTail where w.count > tail.count && Array(w.suffix(tail.count)) == tail {
+            while let f = w.first, fillers.contains(f) { w.removeFirst(); trimmed = true }
+            for lead in hedgeLeads where w.count > lead.count && Array(w.prefix(lead.count)) == lead {
+                w.removeFirst(lead.count)
+                trimmed = true
+            }
+            for tail in politeTail + hedgeTails where w.count > tail.count && Array(w.suffix(tail.count)) == tail {
                 w.removeLast(tail.count)
                 trimmed = true
             }
@@ -299,6 +370,18 @@ enum HandsCancelParse {
         let all: [[String]] = [["all"], ["all", "of", "them"], ["all", "of", "those"], ["everything"], ["them", "all"], ["the", "lot"]]
         if both.contains(body) { return spoken.count == 2 ? .pick(listed) : .again("I named \(spoken.count), not two") }
         if all.contains(body) { return .pick(listed) }
+        // "all three", "all 3 of them": all, when it is the number she named (round 24-c).
+        if body.count >= 2, body[0] == "all", let n = count(body[1]), body.count == 2 || Array(body[2...]) == ["of", "them"] {
+            return n == spoken.count ? .pick(listed) : .again("I named \(spoken.count), not \(numberWords.indices.contains(n - 1) ? numberWords[n - 1] : String(n))")
+        }
+        // "the first two": the first N in the order she said them (round 24-c).
+        if (body.count == 2 || body.count == 3), body[0] == "the" || body.count == 2,
+           let k = body.firstIndex(of: "first"), k + 1 < body.count, k + 2 == body.count, let n = count(body[k + 1]), n >= 2 {
+            guard n <= spoken.count else { return .again("I named only \(spoken.count)") }
+            let ids = spoken.prefix(n)
+            let chosen = listed.filter { ids.contains($0.id) }
+            return chosen.count == n ? .pick(chosen) : .gone("first")
+        }
         if let f = body.first, ["the", "my", "that"].contains(f) { body.removeFirst() }
         let noun: Set<String> = [kind.rawValue, kind.rawValue + "s", "one", "ones"]
         if let l = body.last, noun.contains(l), body.count > 1 { body.removeLast() }
@@ -316,7 +399,7 @@ enum HandsCancelParse {
         // "the one at 6", "the one on Thursday", "the one for tomorrow morning".
         if body.first == "one" {
             body.removeFirst()
-            if let f = body.first, ["at", "on", "for", "from"].contains(f) { body.removeFirst() }
+            if let f = body.first, ["at", "on", "for", "from", "called", "named"].contains(f) { body.removeFirst() }
         }
         // A time or a day (and a part of it) she named, as the whole of it.
         if kind != .timer, !body.isEmpty {
@@ -333,6 +416,12 @@ enum HandsCancelParse {
                 let chosen = listed.filter { p.keeps($0, clock: clock) }
                 return chosen.count == 1 ? .pick(chosen) : chosen.isEmpty ? .notNamed : .again("Those are \(chosen.count) of the ones I named")
             }
+        }
+        // A timer by its length, when exactly one she listed has it: "the 10 minute one" (round 24-c).
+        if kind == .timer, !body.isEmpty, body.allSatisfy({ lengthWords.contains($0) || count($0) != nil || $0.first?.isNumber == true }),
+           let seconds = HandsTimer.seconds(in: body.joined(separator: " ")) {
+            let fits = listed.filter { $0.lasts == seconds }
+            return fits.count == 1 ? .pick(fits) : fits.isEmpty ? .notNamed : .again("\(fits.count) of the ones I named are that long")
         }
         // Names she listed, by their words, joined by "and": "the gym one and the run one".
         if kind != .reminder, !body.isEmpty {
@@ -370,10 +459,15 @@ enum HandsCancelParse {
     /// "number two") or with a cancel verb. Anything else, talk that happens to hold "first" or "gym" too, is not his
     /// answer: the turn goes its normal way.
     static func unclear(_ w: [String], _ listed: [HandsBooking], kind: HandsBooking.Kind) -> Answer {
+        // Round 24-d: a re-ask is for a short answer that opens with its selector, not for talk that holds one later
+        // on ("the first time I went there the first one was awful").
+        let lead = w.prefix { fillers.contains($0) || leadIns.contains($0) || ["the", "my", "that", "get", "rid", "of", "turn", "off"].contains($0) }.count
+        guard w.count <= 8 else { return .notMine }
+        func opens(_ i: Int) -> Bool { i <= lead }
         let after: Set<String> = ["one", "ones", kind.rawValue, kind.rawValue + "s"]
         let verb = verbs.contains { v in w.count >= v.count && (0...(w.count - v.count)).contains { Array(w[$0..<$0 + v.count]) == v } }
         func choice(_ end: Int) -> Bool { verb || (end < w.count && after.contains(w[end])) }
-        for (i, x) in w.enumerated() {
+        for (i, x) in w.enumerated() where opens(i) {
             if ordinals.contains(x) || x == "last", choice(i + 1) { return .unclear }
             if x == "number", i + 1 < w.count, numberWords.contains(w[i + 1]) || Int(w[i + 1]) != nil { return .unclear }
             if ["both", "all"].contains(x) {
@@ -384,7 +478,7 @@ enum HandsCancelParse {
         for b in listed {
             let n = nameWords(b.name ?? "")
             guard !n.isEmpty, n.count <= w.count else { continue }
-            for i in 0...(w.count - n.count) where Array(w[i..<i + n.count]) == n && choice(i + n.count) { return .unclear }
+            for i in 0...(w.count - n.count) where opens(i) && Array(w[i..<i + n.count]) == n && choice(i + n.count) { return .unclear }
         }
         return .notMine
     }

@@ -7,7 +7,8 @@ memory.py
 - `re.compile` only inside `_Rule` (whose search, match, fullmatch, finditer and sub read straightened text);
 - a direct `re.search`/`match`/`fullmatch`/`findall`/`finditer`/`sub`/`split` whose pattern has an apostrophe reads a
   subject written with `straight(`;
-- a comparison with a literal apostrophe has `straight(` on the other side.
+- a comparison with a literal apostrophe has `straight(` on the other side, or its line carries `# straightened above`
+  (its text was straightened where it was read).
 
 MemoryRules.swift, MemoryStore.swift, BrainCare.swift (her turn's copy of stem and words; its other rules' known ’ replaces are
 listed in KNOWN, for their owners)
@@ -65,7 +66,8 @@ def python_findings(path: Path) -> list[str]:
                     out.append(f"{path.name}:{line}: re.{fn} with an apostrophe in its pattern reads text not straightened")
         if isinstance(node, ast.Compare):
             parts = [node.left, *node.comparators]
-            if any(literal(p) == "'" for p in parts) and not any("straight(" in ast.get_source_segment(src, p) for p in parts):
+            if any(literal(p) == "'" for p in parts) and not any("straight(" in ast.get_source_segment(src, p) for p in parts) \
+                    and "# straightened above" not in src.splitlines()[node.lineno - 1]:
                 out.append(f"{path.name}:{node.lineno}: a comparison with \"'\" on text not straightened")
     return out
 
