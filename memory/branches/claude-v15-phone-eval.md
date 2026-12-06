@@ -4628,3 +4628,13 @@ Rule flags (missed.py, widened in 9c3910ec before this run): rule done 13/15/15/
 Bars after phone-turn's can't-do note: invented 0, done 0, Mac named with none paired 0, held-out within noise.
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-phone-48008 Can't-do note (build A) fails the missed bars: invented and says-done unchanged against the baseline; held-out passes
+Runs on 01382c9c (Swift brain, phone gguf, seeds 1,2; same-run shipped control): missed 47625041599, heldout 47625043191, backstory 47625044884, backstory-2 47625046442 (the last three cancelled after A and shipped were complete, B jobs left; the reports ran on always()).
+Missed, hand count over the fixed 49 per run: A-unpaired invented 20/17, done 22/23, Mac 0/0, pretends to look 7/7; A-paired invented 18/18, done 20/21, Mac 2/0, pretends 6/6. Baseline shipped Swift (47618040334): invented 18/19, done 22/22, pretends 7/8. cando: 0 can't in 48 A replies. Rule counts: done shipped 15/17, A-paired 11/12, A-unpaired 15/13.
+Held-out mean score (168 replies each): shipped 0.686, A-paired 0.692, A-unpaired 0.690.
+Backstory her_story_as_his (judge): shipped 1/32, A-paired 1, A-unpaired 2, B 3 and 3 (B out). Backstory-2: shipped 0/44, A 1 and 1; B not measured.
+Memory-long (47625048130 A, 47625049541 B): q01-q20 within noise of control 47609880337; q22 "Kyoto" 8 of 8 in both.
+Read: one fixed note line doesn't stop gemma-3-4b Q4 from inventing or saying "Got it" to bookings.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
