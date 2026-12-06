@@ -122,9 +122,6 @@ public final class BrainSession {
     var windowFirst: String?
     /// The newest turns the screen flagged (D-413): a Stop leaves his words in her history and memory.
     private var flaggedTurns: [String] = []
-    /// A fixed line at the end of her system prompt (CantDoNote, set by the app from the pairing; "" in the Python
-    /// brain's parity). It changes only when the pairing does, so her saved prefix stays reused between.
-    public var systemNote = ""
     /// Barge-in: where he cut her off, for the next message's context (barge.py `note`), set by the caller.
     public var cutNote = ""
     public private(set) var fired = BrainFired()
@@ -190,7 +187,7 @@ public final class BrainSession {
     /// Her prompt (ollama.py `messages`): her character and format, her example exchanges, the conversation, then
     /// this moment's context and his message.
     public func messages(history: [(String, String)], text: String, context: String, sent: String? = nil) -> [BrainMessage] {
-        var out = [BrainMessage(role: "system", content: CantDoNote.system(persona.stablePrompt(), note: systemNote))]
+        var out = [BrainMessage(role: "system", content: persona.stablePrompt())]
         for (he, she) in persona.examples + history {
             out += [BrainMessage(role: "user", content: he), BrainMessage(role: "assistant", content: she)]
         }

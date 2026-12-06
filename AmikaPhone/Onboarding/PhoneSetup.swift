@@ -42,6 +42,14 @@ final class PhoneSetup {
 
     private init() {}
 
+    /// Delete All: Hide is forgotten at once, not at the next launch (review S2; the defaults sweep removed its key
+    /// but this copy stayed), and nothing from before is left showing.
+    func deletedAll() {
+        dismissedFromHome = false
+        mindReadyNotice = false
+        sheet = nil
+    }
+
     private var uiTest: Bool { arguments.contains("-AmikaUITest") }
 
     // MARK: - What SetupStatus reads
@@ -158,7 +166,9 @@ final class PhoneSetup {
 
     private func pushStage() {
         let defaults = UserDefaults.standard
-        let firstRunDone = !PhoneOnboarding.shared.isOnScreen
+        // S4: not "Ready" from Delete All's start (the defaults sweep comes before first run is set to restart) until
+        // first run is done again.
+        let firstRunDone = PhoneOnboarding.shared.firstRunDone && !(model?.isWipingAll ?? false)
         var since = defaults.double(forKey: Keys.readySince)
         // "Ready" counts from the moment setup is really done (her mind ready or a Mac), not from Later (review E4).
         if firstRunDone, SetupStage.isReady(mind: mind, macPaired: mac != .notPaired), since == 0 {

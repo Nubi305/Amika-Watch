@@ -101,8 +101,6 @@ public final class CoreTurn: EvalTurn {
     let keeper: MemoryStoreBrainMemory  // AmikaCore's, the app's own: brain.py `_archive` on MemoryStore
     let persona: BrainPersona
     let exactHistory: Bool
-    /// Her mind's note after her persona (BrainSession.systemNote): CantDoNote and OwnHistoryNote as mind.json asks.
-    let systemNote: String
     var session: BrainSession
     var clock = BrainClock(year: 2026, month: 1, day: 1)
     var firedBefore = BrainFired()  // a session's counts before Delete All made a new one
@@ -110,25 +108,7 @@ public final class CoreTurn: EvalTurn {
     var toLearn: [(user: String, reply: String, at: Double)] = []  // brain.py `_to_learn`: the last five Talks
 
     /// Variant mind settings her turn has (mind.json); any other is refused, so nothing unrun is scored as run.
-    /// `cant_do`: "paired" or "unpaired" (CantDoNote.line); `own_history`: true adds OwnHistoryNote. Neither: no note.
-    static let settingsKnown: Set<String> = ["exact_history", "cant_do", "own_history"]
-
-    /// The note mind.json asks for, as the app writes it: CantDoNote's line, then OwnHistoryNote's, one space apart.
-    static func note(_ settings: [String: JSON]) throws -> String {
-        var parts: [String] = []
-        switch settings["cant_do"] {
-        case nil: break
-        case .string("paired")?: parts.append(CantDoNote.line(paired: true))
-        case .string("unpaired")?: parts.append(CantDoNote.line(paired: false))
-        default: throw MindError("her turn's cant_do is \"paired\" or \"unpaired\"")
-        }
-        switch settings["own_history"] {
-        case nil, .bool(false)?: break
-        case .bool(true)?: parts.append(OwnHistoryNote.line)
-        default: throw MindError("her turn's own_history is true or false")
-        }
-        return parts.joined(separator: " ")
-    }
+    static let settingsKnown: Set<String> = ["exact_history"]
 
     public init(mind: EvalMind, memory: EvalMemory, personaFolder: URL?, userName: String, city: String,
                 options: [String: JSON], settings: [String: JSON] = [:], maxTurns: Int = 12) throws {
@@ -149,7 +129,6 @@ public final class CoreTurn: EvalTurn {
             name = "BrainSession (AmikaCore: phone-turn's prompt and gates)"
         }
         exactHistory = settings["exact_history"]?.bool ?? false
-        systemNote = try Self.note(settings)
         session = BrainSession(persona: persona, memory: keeper, model: model, maxTurns: maxTurns) { BrainClock(year: 2026, month: 1, day: 1) }
         session = makeSession()
     }
@@ -157,7 +136,6 @@ public final class CoreTurn: EvalTurn {
     func makeSession() -> BrainSession {
         let s = BrainSession(persona: persona, memory: keeper, model: model, maxTurns: maxTurns) { [unowned self] in self.clock }
         s.exactHistory = exactHistory
-        s.systemNote = systemNote
         return s
     }
 

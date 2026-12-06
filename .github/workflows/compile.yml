@@ -94,7 +94,7 @@ jobs:
           # $ONLY unquoted on purpose: one argument per name; compile_probe.py lets only [A-Za-z0-9_/] names through.
           xcodebuild test-without-building -scheme AmikaPhone -destination "id=$IPHONE" -derivedDataPath build/dd \
             -resultBundlePath build/probe.xcresult $ONLY CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/probe.log \
-            | grep --line-buffered -E "error:|Test Case|TEST|xcodebuild: error|AUDIT" | awk 'NR<=1500 { print; fflush() }'
+            | grep --line-buffered -E "error:|Test Case|TEST|xcodebuild: error|AUDIT|MEASURE " | awk 'NR<=1500 { print; fflush() }'
       - name: Probe screenshots
         if: always() && steps.probe.outcome != 'skipped'
         run: |

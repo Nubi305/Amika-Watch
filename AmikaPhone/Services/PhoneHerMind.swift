@@ -77,9 +77,6 @@ final class PhoneHerMind {
 
     /// Her turn, once her mind is made; nil until her GGUF is ready (Lite answers on the iPhone meanwhile).
     private(set) var turn: BrainPhoneTurn?
-    /// A Mac is paired (BridgePairing.isPaired), as PhoneModel last said before a turn: her system prompt's last line
-    /// (CantDoNote) and the device day's prefix follow it.
-    private(set) var macPaired = false
     @ObservationIgnored private var mind: PhoneMind?
     @ObservationIgnored private var store: MemoryStore?
     /// Her learn call (BrainLearner, brain.py `_learn`): after a Talk's reply has gone out, in a quiet moment.
@@ -128,16 +125,7 @@ final class PhoneHerMind {
                                   learnsAtKeep: false) {
             BrainClock.at(Date(), timeZone: .current)
         }
-        turn?.session.systemNote = CantDoNote.line(paired: macPaired)
         Self.log.info("her mind: ready")
-    }
-
-    /// Before each turn: the pairing as it is now. Her prompt's last line changes only when the pairing does, so her
-    /// saved prefix is reused between (MindPrefixCache).
-    func paired(_ paired: Bool) {
-        if macPaired != paired { macPaired = paired }
-        let note = CantDoNote.line(paired: paired)
-        if let session = turn?.session, session.systemNote != note { session.systemNote = note }
     }
 
     @ObservationIgnored private var watching: [NSObjectProtocol] = []

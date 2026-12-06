@@ -51,7 +51,7 @@ public enum HandsIntent: String, Sendable, Equatable, CaseIterable {
 
 public enum Hands {
     static let patterns: [String] = [
-        #"\b(cancel|delete|remove|clear|stop|turn off|get rid of|forget|never ?mind|don't need)\b"#,
+        #"\b(cancel|delete|remove|clear|stop|turn off|switch off|shut off|get rid of|forget|never ?mind|don't need)\b|\b(?:turn|switch|shut)\s+(?:\S+\s+){1,4}off\b"#,
         #"\b(what|which|any|list|show|tell me|read me|how many|do i have|have i got)\b"#,
         #"\breminders?\b"#,
         #"\btimers?\b"#,
@@ -99,12 +99,19 @@ public enum Hands {
     /// its own and counts only when it opens as an order or a question to her (`opensAsRequest`), and a question
     /// that lists or reads his things carries at most one word that is not about them (`plainAsk`).
     public static func intent(_ text: String) -> HandsIntent? {
-        let flat = text.replacingOccurrences(of: "\u{2019}", with: "'")
+        // A clock time in words before the noun reads as digits first (round 6): the stop in "my seven a.m. alarm"
+        // does not end a clause.
+        let flat = HandsNames.spelledBeforeNoun(text.replacingOccurrences(of: "\u{2019}", with: "'"))
         if HandsReminder.asks(flat) { return .reminder }
         let parts = clauses(flat)
         for (i, clause) in parts.enumerated() {
             guard let order = orderClause(clause) else { continue }
             if let found = clauseIntent(order) { return found }
+            // "In ten minutes set a timer", "at 7 wake me up": the time before the order (round 5).
+            if let before = timeBefore(parts, i, order), let found = clauseIntent(before + " " + order),
+               found == .timer || found == .alarm {
+                return found
+            }
             // "a timer for the rice, eleven minutes": the duration or time on its own in the next clause (round 4).
             if i + 1 < parts.count, HandsSlot.onlyTime.matches(parts[i + 1]),
                let found = clauseIntent(order + " " + parts[i + 1]), found == .timer || found == .alarm {
@@ -134,6 +141,21 @@ public enum Hands {
         return order
     }
 
+    /// The time said before an order (round 5): "In twenty minutes remind me ...", "At six remind me ...", "Tomorrow at
+    /// nine, remind me ...". The words before the order in its clause, or the clause before when the order opens its
+    /// own, when they are only time words and carry a time; spelled-out hours as digits. nil otherwise.
+    static func timeBefore(_ parts: [String], _ i: Int, _ order: String) -> String? {
+        let clause = parts[i]
+        var before = ""
+        if clause.lowercased().hasSuffix(order.lowercased()) {
+            before = String(clause.dropLast(order.count)).trimmingCharacters(in: .whitespaces)
+        }
+        if before.isEmpty, i > 0 { before = parts[i - 1] }
+        guard !before.isEmpty, HandsSlot.onlyTime.matches(before) else { return nil }
+        let digits = HandsReminder.clockWords(before)
+        return HandsReminder.hasTime(digits) ? digits : nil
+    }
+
     static let baseVerb: [String: String] = [
         "setting": "set", "starting": "start", "putting": "put", "making": "make", "waking": "wake", "reminding": "remind",
         "cancelling": "cancel", "canceling": "cancel", "deleting": "delete", "removing": "remove", "clearing": "clear",
@@ -148,13 +170,20 @@ public enum Hands {
         let plain = plainAsk(flat, allowed: 0)
         // (i) a cancel takes only a booked thing as its object: "cancel the 6am alarm", "delete the reminder to call
         // mom"; "delete every reminder of her from my life", "turn off the alarm in my chest" are not.
-        let cancelsBooked = cancels && cancelObject.matches(flat)
+        // A spelled-out time of the booked thing reads as digits: "the alarm at six thirty" (round 5).
+        // ... and before the noun: "turn off my seven a.m. alarm" (round 6).
+        let cancelsBooked = cancels && (cancelObject.matches(flat) || cancelObject.matches(HandsReminder.clockWords(flat))
+            || cancelObject.matches(HandsNames.spelledBeforeNoun(flat)))
         if reminderWord.matches(flat) {
             if cancels { return cancelsBooked ? .cancelReminders : nil }
             if question.matches(flat) && plain { return .listReminders }
         }
+        // A repeating timer cannot be set (round 5): talk, not a one-off that seems to repeat. A repeating alarm is the
+        // hands' own "I can't set that alarm yet" (HandsTimer.otherDay).
+        let repeats = !cancels && repeating.matches(flat)
         if timerWord.matches(flat) {
             if cancels { return cancelsBooked ? .cancelTimer : nil }
+            if repeats { return nil }
             if (HandsTimer.asksAbout(flat) || (question.matches(flat) && !HandsTimer.asksForTimer(flat))) && plain { return .listTimers }
             // A timer needs a duration.
             if HandsTimer.asksForTimer(flat) { return HandsTimer.seconds(in: flat) != nil ? .timer : nil }
@@ -178,7 +207,7 @@ public enum Hands {
         // How an order or a question to her opens, after "hey / ok / so / please / Amika": a verb for her hands, a
         // question word, "can you", "I need you to", "I'd like a timer". "I/we" + the verb, "my ...", "the ..." do not.
         #"^\W*(?:(?:hey|hi|ok|okay|so|and|then|also|just|amika|um|uh|oh|well|now|alright|right)\b\W*)*"#
-            + #"(?:remind|set|start|make|put|create|cancel|delete|remove|clear|stop|turn|wake|check|read|show|tell|list|give|run|begin|get rid|forget|never ?mind|snooze"#
+            + #"(?:remind|set|start|make|put|create|cancel|delete|remove|clear|stop|turn|switch|shut|wake|check|read|show|tell|list|give|run|begin|get rid|forget|never ?mind|snooze"#
             + #"|timers?|alarms?|reminders?|an?|\d|one|two|three|four|five|ten|fifteen|twenty|thirty|half"#
             + #"|what|what's|which|when|when's|where|where's|how|how's|do|does|did|have|has|is|are|am|any|anything|can|could|would|will|please|let|time"#
             + #"|i (?:need|want|would like) (?:you|a|an|to set|to be reminded)|i'd like (?:you|a|an|to set|to be reminded)"#
@@ -195,7 +224,9 @@ public enum Hands {
         // 7: ... unless it is him asking: "I guess set", "could you", "would you mind".
         #"\b(?:i (?:need|want|would like|guess)|i'd like|mind|can you|could you|would you|will you|if you can|if you could)\b"#,
         // 8: (i) a cancel's object is a booked thing, and nothing follows but its time or what it is for.
-        #"\b(?:cancel|delete|remove|clear|stop|turn off|switch off|get rid of|forget about|forget|kill|dismiss|don't need|do not need)\s+(?:(?:the|my|all|every|both|that|this|those|these|any|of)\s+)*(?:[\w:.']+\s+)?(?:timers?|alarms?|reminders?)\b(?:\s+(?:(?:for|at|on|by)\s+\S+|in\s+\d\S*|about\b.*|to\b.*|tomorrow|tonight|today|this\s+\w+|next\s+\w+|\S*\d\S*|am|pm|please|now|too|anymore|then|set|i set|you set|that i set|thanks))*\W*$"#,
+        // ... or "turn / switch / shut <the gym alarm> off" (round 5).
+        #"\b(?:turn|switch|shut)\s+(?:(?:the|my|all|both|that|this|those|these|of)\s+)*(?:[\w:.'-]+\s+)?(?:timers?|alarms?)\s+off\b(?:\W+(?:please|now|too|thanks|thank you|for me|i'm (?:awake|up)|i am (?:awake|up)|i'm getting up))*\W*$|"#
+            + #"\b(?:cancel|delete|remove|clear|stop|turn off|switch off|shut off|get rid of|forget about|forget|kill|dismiss|don't need|do not need)\s+(?:(?:the|my|all|every|both|that|this|those|these|any|of)\s+)*(?:[\w:.'-]+\s+)?(?:timers?|alarms?|reminders?)\b(?:\s+(?:(?:for|at|on|by)\s+\S+|in\s+\d\S*|about\b.*|to\b.*|tomorrow|tonight|today|this\s+\w+|next\s+\w+|\S*\d\S*|am|pm|please|now|too|anymore|then|set|i set|you set|that i set|thanks|i'm (?:awake|up)|i am (?:awake|up)))*\W*$"#,
     ]
     static let clauseEnd = HandsPattern(talkPatterns[0])
     static let opensAsRequest = HandsPattern(talkPatterns[1])
@@ -206,6 +237,7 @@ public enum Hands {
     static let subjectBefore = HandsPattern(talkPatterns[6])
     static let askingBefore = HandsPattern(talkPatterns[7])
     static let cancelObject = HandsPattern(talkPatterns[8])
+    static let repeating = HandsPattern(#"\b(?:every|each|daily|nightly|weekdays|weekends|repeat(?:ing|s|ed)?|recurring)\b"#)
     static let mindDoing = HandsPattern(#"\bmind (\w+ing)\b"#)
 
     static func clauses(_ text: String) -> [String] {
@@ -269,12 +301,15 @@ public struct HandsBooking: Codable, Sendable, Equatable {
     public var kind: Kind
     public var fireAt: TimeInterval
     public var text: String
+    /// What he called it (round 6): "pasta", "gym". Shown in her line and her list, and cancelled by.
+    public var name: String?
 
-    public init(id: String, kind: Kind, fireAt: TimeInterval, text: String) {
+    public init(id: String, kind: Kind, fireAt: TimeInterval, text: String, name: String? = nil) {
         self.id = id
         self.kind = kind
         self.fireAt = fireAt
         self.text = String(text.prefix(HandsReminder.maxText))
+        self.name = name.map { String($0.prefix(40)) }
     }
 
     /// The notification's id. Under ReminderPlan's prefix, so ReminderBooking.wipe and Delete All remove it too.
@@ -330,11 +365,14 @@ public struct HandsReply: Sendable, Equatable {
     public var actions: [Action]
     /// Her line instead of `text` when booking failed (notifications or alarms not allowed): never a bare promise.
     public var ifBookingFails: String?
+    /// She asked "Which one should I cancel?" (round 6): his next turn may answer it (HandsSlot.askedWhich).
+    public var asksWhich: HandsBooking.Kind?
 
-    public init(text: String, actions: [Action] = [], ifBookingFails: String? = nil) {
+    public init(text: String, actions: [Action] = [], ifBookingFails: String? = nil, asksWhich: HandsBooking.Kind? = nil) {
         self.text = text
         self.actions = actions
         self.ifBookingFails = ifBookingFails
+        self.asksWhich = asksWhich
     }
 }
 
