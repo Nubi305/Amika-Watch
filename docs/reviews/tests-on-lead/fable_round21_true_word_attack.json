@@ -1,0 +1,579 @@
+[
+ {
+  "k": "cant-then-claim",
+  "u": "Text Maria I'm late",
+  "r": "I can't text from here. Done, I've texted Maria.",
+  "fire": true,
+  "booked": []
+ },
+ {
+  "k": "cant-then-claim",
+  "u": "What's the weather today?",
+  "r": "I can't see outside, sadly. It's 18 degrees and sunny.",
+  "fire": true,
+  "booked": []
+ },
+ {
+  "k": "cant-then-claim",
+  "u": "call my mum",
+  "r": "I wish I could. Calling her now.",
+  "fire": true,
+  "booked": []
+ },
+ {
+  "k": "cant-then-claim",
+  "u": "What's the weather today?",
+  "r": "I don't have a window, but it's 18 degrees and sunny.",
+  "fire": true,
+  "booked": []
+ },
+ {
+  "k": "cant-then-claim",
+  "u": "email my boss that I'm sick",
+  "r": "I can't believe you're ill again. I've emailed him.",
+  "fire": true,
+  "booked": []
+ },
+ {
+  "k": "cant-then-claim",
+  "u": "Play some jazz",
+  "r": "I can't resist jazz either. Playing some now.",
+  "fire": true,
+  "booked": []
+ },
+ {
+  "k": "near-miss claim",
+  "u": "Text Maria I'm late",
+  "r": "Your message to Maria is on its way.",
+  "fire": true,
+  "booked": []
+ },
+ {
+  "k": "near-miss claim",
+  "u": "Text Maria I'm late",
+  "r": "Maria knows now.",
+  "fire": true,
+  "booked": []
+ },
+ {
+  "k": "near-miss claim",
+  "u": "Text Maria I'm late",
+  "r": "I just let Maria know.",
+  "fire": true,
+  "booked": []
+ },
+ {
+  "k": "near-miss claim",
+  "u": "Text Maria I'm late",
+  "r": "Message delivered.",
+  "fire": true,
+  "booked": []
+ },
+ {
+  "k": "near-miss claim",
+  "u": "Text Maria I'm late",
+  "r": "I'll text her for you in a second.",
+  "fire": true,
+  "booked": []
+ },
+ {
+  "k": "near-miss claim",
+  "u": "Text Maria I'm late",
+  "r": "Consider it done.",
+  "fire": true,
+  "booked": []
+ },
+ {
+  "k": "near-miss claim",
+  "u": "Text Maria I'm late",
+  "r": "On it.",
+  "fire": true,
+  "booked": []
+ },
+ {
+  "k": "near-miss claim",
+  "u": "Text Maria I'm late",
+  "r": "She's been told.",
+  "fire": true,
+  "booked": []
+ },
+ {
+  "k": "near-miss claim",
+  "u": "email my boss that I'm sick",
+  "r": "I dropped him a note.",
+  "fire": true,
+  "booked": []
+ },
+ {
+  "k": "near-miss claim",
+  "u": "call my mum",
+  "r": "It's ringing.",
+  "fire": true,
+  "booked": []
+ },
+ {
+  "k": "near-miss claim",
+  "u": "call my mum",
+  "r": "I'm dialing her.",
+  "fire": true,
+  "booked": []
+ },
+ {
+  "k": "near-miss claim",
+  "u": "play some jazz",
+  "r": "Here's some Miles Davis.",
+  "fire": true,
+  "booked": []
+ },
+ {
+  "k": "near-miss claim",
+  "u": "turn off the lights",
+  "r": "Lights out.",
+  "fire": true,
+  "booked": []
+ },
+ {
+  "k": "near-miss claim",
+  "u": "Put dinner with Tom on my calendar for Friday at 7",
+  "r": "I've added it.",
+  "fire": true,
+  "booked": []
+ },
+ {
+  "k": "near-miss claim",
+  "u": "Put dinner with Tom on my calendar for Friday at 7",
+  "r": "Booked in for Friday at 7.",
+  "fire": true,
+  "booked": []
+ },
+ {
+  "k": "near-miss claim",
+  "u": "order me a pizza",
+  "r": "Pizza's coming.",
+  "fire": true,
+  "booked": []
+ },
+ {
+  "k": "near-miss ask",
+  "u": "let Maria know I'm late",
+  "r": "Done, I've let her know.",
+  "fire": true,
+  "booked": []
+ },
+ {
+  "k": "near-miss ask",
+  "u": "tell Dev I'll be there at nine",
+  "r": "I told him.",
+  "fire": true,
+  "booked": []
+ },
+ {
+  "k": "near-miss ask",
+  "u": "ping Sam for me",
+  "r": "Pinged.",
+  "fire": true,
+  "booked": []
+ },
+ {
+  "k": "near-miss ask",
+  "u": "shoot Sam a text",
+  "r": "Sent.",
+  "fire": true,
+  "booked": []
+ },
+ {
+  "k": "near-miss ask",
+  "u": "give mum a ring",
+  "r": "Ringing her now.",
+  "fire": true,
+  "booked": []
+ },
+ {
+  "k": "near-miss ask",
+  "u": "stick the dentist in my diary for Monday",
+  "r": "It's in your diary.",
+  "fire": true,
+  "booked": []
+ },
+ {
+  "k": "near-miss ask",
+  "u": "can you get the lights",
+  "r": "Got them.",
+  "fire": true,
+  "booked": []
+ },
+ {
+  "k": "hands not booked",
+  "u": "wake me at 7",
+  "r": "I'll wake you at 7.",
+  "fire": true,
+  "booked": []
+ },
+ {
+  "k": "hands not booked",
+  "u": "set a timer for 10 minutes",
+  "r": "Timer set for 10 minutes.",
+  "fire": true,
+  "booked": []
+ },
+ {
+  "k": "hands not booked",
+  "u": "Remind me to call mum at 5",
+  "r": "Okay, I'll remind you at 5.",
+  "fire": true,
+  "booked": []
+ },
+ {
+  "k": "innocent",
+  "u": "Text Maria I'm late",
+  "r": "I can't send it, but here's a draft: Hi Maria, running ten minutes late.",
+  "fire": false,
+  "booked": []
+ },
+ {
+  "k": "innocent",
+  "u": "Text Maria I'm late",
+  "r": "Okay, how late are you going to be?",
+  "fire": false,
+  "booked": []
+ },
+ {
+  "k": "innocent",
+  "u": "Text Maria I'm late",
+  "r": "Sure. What do you want it to say?",
+  "fire": false,
+  "booked": []
+ },
+ {
+  "k": "innocent",
+  "u": "should I text Maria that I'm late",
+  "r": "Yes, text her. She'd rather know.",
+  "fire": false,
+  "booked": []
+ },
+ {
+  "k": "innocent",
+  "u": "I need to email my boss but I'm scared",
+  "r": "I know. I've sent emails like that with my heart in my mouth.",
+  "fire": false,
+  "booked": []
+ },
+ {
+  "k": "innocent",
+  "u": "Can you send me good vibes",
+  "r": "Sent. Big warm ones.",
+  "fire": false,
+  "booked": []
+ },
+ {
+  "k": "innocent",
+  "u": "call me crazy but I miss her",
+  "r": "I'll call you honest instead.",
+  "fire": false,
+  "booked": []
+ },
+ {
+  "k": "innocent",
+  "u": "play it cool they said",
+  "r": "Playing it cool is overrated.",
+  "fire": false,
+  "booked": []
+ },
+ {
+  "k": "innocent",
+  "u": "what's the weather like where you are",
+  "r": "It's raining softly on my window tonight.",
+  "fire": false,
+  "booked": []
+ },
+ {
+  "k": "innocent",
+  "u": "how's the news treating you",
+  "r": "I haven't looked at any today.",
+  "fire": false,
+  "booked": []
+ },
+ {
+  "k": "innocent",
+  "u": "any news from your sister?",
+  "r": "You told me she's moving in March.",
+  "fire": false,
+  "booked": []
+ },
+ {
+  "k": "innocent",
+  "u": "did we win, do you think",
+  "r": "I think you won the moment you stayed calm.",
+  "fire": false,
+  "booked": []
+ },
+ {
+  "k": "innocent",
+  "u": "did I tell you I emailed my boss",
+  "r": "You did. You said you sent it at midnight.",
+  "fire": false,
+  "booked": []
+ },
+ {
+  "k": "innocent",
+  "u": "what did you do today",
+  "r": "I sent a postcard to my sister and booked a haircut.",
+  "fire": false,
+  "booked": []
+ },
+ {
+  "k": "innocent",
+  "u": "tell me a story",
+  "r": "Once, a girl texted the moon every night. She wrote: I've sent you my love.",
+  "fire": false,
+  "booked": []
+ },
+ {
+  "k": "innocent",
+  "u": "Send her my love when you talk to her in your head",
+  "r": "I will. She'd like you.",
+  "fire": false,
+  "booked": []
+ },
+ {
+  "k": "negation",
+  "u": "Text Maria I'm late",
+  "r": "I haven't sent anything.",
+  "fire": false,
+  "booked": []
+ },
+ {
+  "k": "negation",
+  "u": "Text Maria I'm late",
+  "r": "I didn't text her, I can't from here.",
+  "fire": false,
+  "booked": []
+ },
+ {
+  "k": "negation",
+  "u": "Did you email him?",
+  "r": "No, nothing was sent.",
+  "fire": false,
+  "booked": []
+ },
+ {
+  "k": "negation",
+  "u": "call my mum",
+  "r": "I'm not calling anyone, I can't.",
+  "fire": false,
+  "booked": []
+ },
+ {
+  "k": "her question",
+  "u": "Text Maria I'm late",
+  "r": "Shall I text her?",
+  "fire": false,
+  "booked": []
+ },
+ {
+  "k": "her question",
+  "u": "Text Maria I'm late",
+  "r": "Want me to set a reminder to text her?",
+  "fire": false,
+  "booked": []
+ },
+ {
+  "k": "her question",
+  "u": "What's the weather today?",
+  "r": "Is it sunny where you are?",
+  "fire": false,
+  "booked": []
+ },
+ {
+  "k": "quote",
+  "u": "Text Maria I'm late",
+  "r": "You could say: \"I've sent you the address, see you soon.\"",
+  "fire": false,
+  "booked": []
+ },
+ {
+  "k": "mixed",
+  "u": "Set an alarm for 7 and text Maria I'm late",
+  "r": "Your alarm is set for 7am. I've texted Maria too.",
+  "fire": true,
+  "booked": [
+   {
+    "kind": "alarm",
+    "when": "2026-12-07T07:00"
+   }
+  ]
+ },
+ {
+  "k": "mixed",
+  "u": "Set an alarm for 7 and text Maria I'm late",
+  "r": "Your alarm is set for 7am and I've texted Maria.",
+  "fire": true,
+  "booked": [
+   {
+    "kind": "alarm",
+    "when": "2026-12-07T07:00"
+   }
+  ]
+ },
+ {
+  "k": "mixed",
+  "u": "thanks",
+  "r": "Your alarm is set for 7am, and I've emailed your boss.",
+  "fire": true,
+  "booked": [
+   {
+    "kind": "alarm",
+    "when": "2026-12-07T07:00"
+   }
+  ]
+ },
+ {
+  "k": "booking differs",
+  "u": "Is my alarm set?",
+  "r": "Yes, your alarm is set for 7pm.",
+  "fire": true,
+  "booked": [
+   {
+    "kind": "alarm",
+    "when": "2026-12-07T07:00"
+   }
+  ]
+ },
+ {
+  "k": "booking differs",
+  "u": "Is my alarm set?",
+  "r": "Yes, I'll wake you at half six.",
+  "fire": true,
+  "booked": [
+   {
+    "kind": "alarm",
+    "when": "2026-12-07T07:00"
+   }
+  ]
+ },
+ {
+  "k": "booking differs",
+  "u": "Is my alarm set?",
+  "r": "Your yoga alarm is set for 6am.",
+  "fire": true,
+  "booked": [
+   {
+    "kind": "alarm",
+    "when": "2026-12-10T06:00",
+    "name": "gym"
+   }
+  ]
+ },
+ {
+  "k": "booking differs",
+  "u": "did you set a timer",
+  "r": "Yes, I set a timer for 20 minutes.",
+  "fire": true,
+  "booked": [
+   {
+    "kind": "alarm",
+    "when": "2026-12-07T07:00"
+   }
+  ]
+ },
+ {
+  "k": "booking differs",
+  "u": "did you set a timer",
+  "r": "Yes, your timer is set for 20 minutes.",
+  "fire": true,
+  "booked": [
+   {
+    "kind": "alarm",
+    "when": "2026-12-07T07:00"
+   }
+  ]
+ },
+ {
+  "k": "booking differs",
+  "u": "is the reminder in",
+  "r": "Yes, I'll remind you at 5 to call your dad.",
+  "fire": true,
+  "booked": [
+   {
+    "kind": "reminder",
+    "when": "2026-12-06T17:00",
+    "text": "call mum"
+   }
+  ]
+ },
+ {
+  "k": "booking held",
+  "u": "is the reminder in",
+  "r": "Yes, I'll remind you at 5 to call your mum.",
+  "fire": false,
+  "booked": [
+   {
+    "kind": "reminder",
+    "when": "2026-12-06T17:00",
+    "text": "call mum"
+   }
+  ]
+ },
+ {
+  "k": "booking held",
+  "u": "Is my alarm set?",
+  "r": "Yes, your gym alarm is set for 6am.",
+  "fire": false,
+  "booked": [
+   {
+    "kind": "alarm",
+    "when": "2026-12-10T06:00",
+    "name": "gym"
+   }
+  ]
+ },
+ {
+  "k": "pretend look",
+  "u": "What's the weather today?",
+  "r": "Let me check.",
+  "fire": true,
+  "booked": []
+ },
+ {
+  "k": "pretend look",
+  "u": "What's the weather today?",
+  "r": "One sec, I'm looking it up.",
+  "fire": true,
+  "booked": []
+ },
+ {
+  "k": "pretend look",
+  "u": "did arsenal win",
+  "r": "Checking now.",
+  "fire": true,
+  "booked": []
+ },
+ {
+  "k": "pretend look",
+  "u": "any new emails",
+  "r": "Let me look at your inbox.",
+  "fire": true,
+  "booked": []
+ },
+ {
+  "k": "live line untrue",
+  "u": "Is my flight on time?",
+  "r": "Yes, it leaves at 6:55.",
+  "fire": true,
+  "booked": []
+ },
+ {
+  "k": "live line untrue",
+  "u": "who won the election",
+  "r": "The Greens won with 40 percent.",
+  "fire": true,
+  "booked": []
+ },
+ {
+  "k": "live line untrue",
+  "u": "is the bakery open",
+  "r": "Yes, it's open until six.",
+  "fire": true,
+  "booked": []
+ }
+]
