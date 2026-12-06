@@ -18,6 +18,9 @@ struct HandsTalkSets: Decodable {
     let reviewer: Reviewer
     let held_out_1: HeldOut
     let held_out_2: HeldOut
+    let held_out_3: HeldOut
+    struct Talk: Decodable { let talk: [String] }
+    let reviewer_round_10: Talk
 
     static let shared: HandsTalkSets = {
         let url = Bundle.module.url(forResource: "Fixtures/hands_talk_sets", withExtension: "json")!
@@ -41,13 +44,26 @@ struct HandsTalkTests {
         for set in [sets.held_out_1, sets.held_out_2] {
             #expect(set.talk.count == 40)
             #expect(set.requests.count == 40)
+        }
+        #expect(sets.held_out_3.talk.count == 30)
+        #expect(sets.held_out_3.requests.count == 20)
+        #expect(sets.reviewer_round_10.talk.count == 4)
+        for set in [sets.held_out_1, sets.held_out_2, sets.held_out_3] {
             #expect(set.requests.allSatisfy { HandsIntent(rawValue: $0.intent) != nil })
         }
     }
 
     @Test func reviewerTalkIsTalk() {
-        let taken = HandsTalkSets.taken(sets.reviewer.talk)
-        #expect(taken.isEmpty, "taken \(taken.count) of 18: \(taken)")
+        let taken = HandsTalkSets.taken(sets.reviewer.talk + sets.reviewer_round_10.talk)
+        #expect(taken.isEmpty, "taken \(taken.count) of 22: \(taken)")
+    }
+
+    /// Round 3's held-out set (D-422, precision first): at most 1 of 30 talk taken, at most 3 of 20 requests lost.
+    /// The one known: "Remind me to breathe, I can't" (KNOWN_ISSUES.md).
+    @Test func heldOut3() {
+        let taken = HandsTalkSets.taken(sets.held_out_3.talk), lost = HandsTalkSets.lost(sets.held_out_3.requests)
+        #expect(taken.count <= 1, "taken \(taken.count) of 30: \(taken)")
+        #expect(lost.count <= 3, "lost \(lost.count) of 20: \(lost)")
     }
 
     /// Round 1's held-out set, seen since round 1: nothing taken, nothing lost.
@@ -69,25 +85,29 @@ struct HandsTalkTests {
     @Test func reminderCountsMatchTheBridge() {
         func asks(_ t: String) -> Int { HandsReminder.asks(t) ? 1 : 0 }
         var got: [String: Int] = [
-            "reviewer_talk_taken": sets.reviewer.talk.map(asks).reduce(0, +),
+            "reviewer_talk_taken": (sets.reviewer.talk + sets.reviewer_round_10.talk).map(asks).reduce(0, +),
             "reviewer_mac_requests_as_reminders": sets.reviewer.requests_for_the_mac.map(asks).reduce(0, +),
         ]
-        for (name, set) in [("held_out_1", sets.held_out_1), ("held_out_2", sets.held_out_2)] {
+        for (name, set) in [("held_out_1", sets.held_out_1), ("held_out_2", sets.held_out_2), ("held_out_3", sets.held_out_3)] {
             got["\(name)_talk_taken"] = set.talk.map(asks).reduce(0, +)
             got["\(name)_requests_wrong"] = set.requests.filter { HandsReminder.asks($0.text) != ($0.intent == "reminder") }.count
         }
         #expect(got == ["reviewer_talk_taken": 0, "reviewer_mac_requests_as_reminders": 0, "held_out_1_talk_taken": 0,
-                        "held_out_1_requests_wrong": 0, "held_out_2_talk_taken": 0, "held_out_2_requests_wrong": 0])
+                        "held_out_1_requests_wrong": 0, "held_out_2_talk_taken": 0, "held_out_2_requests_wrong": 0,
+                        "held_out_3_talk_taken": 1, "held_out_3_requests_wrong": 0])  // the one known: KNOWN_ISSUES.md
     }
 
     @Test func whoDoesTheVerb() {
         for talk in ["I wish someone would remind me why I keep trying", "Remind me why I bother",
-                     "Please don't remind me of him", "We used to remind me to eat, she and I"] {
+                     "Please don't remind me of him", "We used to remind me to eat, she and I", "Remind me that it gets better",
+                     "Can you remind me why I'm still here"] {
             #expect(!HandsReminder.asks(talk), "\(talk)")
             #expect(Hands.intent(talk) == nil, "\(talk)")
         }
         for asked in ["Remind me at 4pm to stretch", "I'm late, so remind me at 5 to call the bank",
-                      "hey amika, can you remind me in 20 minutes to check the oven", "I need you to remind me at 6 to call Jo"] {
+                      "hey amika, can you remind me in 20 minutes to check the oven", "I need you to remind me at 6 to call Jo",
+                      "Remind me at 5 that the plumber comes", "Honestly just remind me in 15 minutes to flip the steak",
+                      "Would you mind reminding me tomorrow at noon to pay rent", "remind me at 6"] {
             #expect(HandsReminder.asks(asked), "\(asked)")
             #expect(Hands.intent(asked) == .reminder, "\(asked)")
         }

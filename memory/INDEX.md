@@ -8,6 +8,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-phone-48006 Own-words check on memory-long run 47609880337: bars met; q22 is answered with her own Kyoto (finding, phone, 2026-12-06)
 - F-phone-48005 Other-person filter on memory-long: results, what it leaves, and the proposed own-words check for home and spouse (finding, phone, 2026-12-06)
 - F-phone-48004 Other-person filter (about_him) on memory-long run 47594943555: other-person 2/2 swift, 2/1 python; all five bars met (finding, phone, 2026-12-06)
 - F-phone-48003 Held-out baseline on the fixed clock harness (run 47591315479): swift 0.689/0.683, python 0.685/0.675; the leak moved on (finding, phone, 2026-12-06)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-ci-111 Element-less audit issues: probe 47582191431 shows a crossing text is not sufficient, and necessary is unshown (finding, ci, 2026-12-06)
 - F-build-108 Bridge test_hung_voice_on_a_spoken_turn missed its 2.0 s bound once (2.16 s) in a full gate; 5 of 5 alone and the suite (finding, build, 2026-12-06)
 - F-build-107 pyLower at 21 sites cost recall about a fifth; a fast path took most of it back; the debug speed tripwire now takes the (finding, build, 2026-12-06)
-- D-422 Word rules are precision-first: talk taken outranks a request missed; missed requests go to her mind; a learned intent h (decision, 2026-12-06)
 
 ## Every entry
 
@@ -38,7 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
   - R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
   - R-013 Use the Opus model; Fable 5.2 is also available, to review work or for anything else it's needed for
-- `decisions.md`: 436 decisions
+- `decisions.md`: 439 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -475,6 +475,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-14509 Export merges LoRA in float64 element-wise sums, not BLAS
   - D-421 Hands.intent reads who does the verb: talk that mentions an alarm, a timer or a meeting goes to her brain
   - D-422 Word rules are precision-first: talk taken outranks a request missed; missed requests go to her mind; a learned intent h
+  - D-423 The intent head on the crisis screen's vector (option A) does not ship; one offline diagnostic round decides the next st
+  - D-97200 Her mind's download card and the helpline country each get a screen of their own in Settings
+  - D-97201 DT XXXL: Settings' key text is its first row, so its audit runs unscrolled; the last row is checked whole without an aud
 - `findings/apps.md`: 35 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -716,7 +719,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-78 ollama.version() raises when Ollama is not running
   - F-character-79 Run 47490543858: python and python-pipe prompts match wherever their histories match
   - F-character-80 Phone-engine smoke test on stories260K overflows the 4,096-token context with the harness prompt; gemma3's tokenizer cou
-- `findings/ci.md`: 119 findings
+- `findings/ci.md`: 120 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -836,6 +839,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-80406 A merge pushed as the head commit carries no [skip ci]
   - F-ci-113 A test's wait must end on the event and be bounded at 600 s: CI runners leave a task unscheduled for over a minute
   - F-ci-17700 After a merge that changes MindGovernor, an incremental AmikaCore build crashes swift test (signal 11); a clean .build p
+  - F-ci-95700 compile.yml runs on a push that changes docs/compile/REQUEST.md; ci.yml ignores docs and memory pushes
 - `findings/crisis.md`: 18 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
@@ -1018,7 +1022,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-parity-1402 Parity left after PyPattern: 55 rule vectors, 545 memory cases, and their causes
   - F-parity-1403 CrisisBackstop.swift now agrees with backstop.py on non-ASCII input (closes F-parity-1401)
   - F-parity-1404 Parity left after PyPattern: 55 rule vectors, 545 memory cases, and their causes
-- `findings/phone.md`: 40 findings
+- `findings/phone.md`: 41 findings
   - F-phone-01 No iPhone GPU in the background: a Watch-woken app can't run Metal
   - F-phone-02 The character eval drives only the Python brain; a Swift port needs an adapter
   - F-phone-03 CI can't run MLX or Foundation Models; llama.cpp is CPU-only in the simulator
@@ -1059,6 +1063,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-phone-48003 Held-out baseline on the fixed clock harness (run 47591315479): swift 0.689/0.683, python 0.685/0.675; the leak moved on
   - F-phone-48004 Other-person filter (about_him) on memory-long run 47594943555: other-person 2/2 swift, 2/1 python; all five bars met
   - F-phone-48005 Other-person filter on memory-long: results, what it leaves, and the proposed own-words check for home and spouse
+  - F-phone-48006 Own-words check on memory-long run 47609880337: bars met; q22 is answered with her own Kyoto
 - `findings/phone-hands.md`: 2 findings
   - F-phone-hands-01 reminders.py adds 'in N minutes' on the wall clock and reads 'next Friday at 7' as today's 7pm
   - F-phone-hands-02 On the phone with the Mac away, harm to others in a reminder is not flagged until crisis-reach's screen plugs into Hands

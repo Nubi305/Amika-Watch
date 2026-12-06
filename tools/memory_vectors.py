@@ -375,7 +375,7 @@ LEARN_ANSWERS = [
     # made-up non-facts (ollama.py LEARN_EMPTY): dropped before the five are kept, so a sixth real one gets in
     '{"facts": ["His sister\'s name is not mentioned.", "He has a cat called Pip.", "His job is UNKNOWN.", '
     '"His address is Not Specified.", "His age is not known.", "He runs on Sundays.", "He likes tea.", '
-    '"He lives in Ostrava.", "He plays the oboe.", "He has a brother called Tomas."]}',
+    '"He speaks Czech.", "He plays the oboe.", "He has a brother called Tomas."]}',
     '{"facts": ["His favourite band: unknown", "He knows Lena.", "Not mentioned"]}',
 ]
 # made-up facts, each with whether ollama.py `learn_empty` drops it; the fold is A-Z only, so a Kelvin sign ("\u212a")
@@ -507,6 +507,22 @@ ABOUT_HIM_CASES = [
     ["He plays guitar.", "My friend Jake plays guitar. I went home early."],
     ["He lives in Spokane.", "My mum Linda lives in Spokane. I'm driving up on Saturday."],
     ["He is a nurse.", "My sister Nora is a nurse. I have a cat."],
+    # where he lives, who with, his spouse: only when his own words say it (F-phone-48005)
+    ["He lives with Nora.", "Nora is flying in on Saturday to stay for the weekend."],
+    ["He lives in Spokane.", "I'm driving up to Spokane on Saturday."],
+    ["He lives somewhere.", "Night, Amika."],
+    ["He is married.", "Jake is getting married on December 5th! He asked me to be his best man."],
+    ["His home is in Denver.", "My sister Nora is a nurse in Denver."],
+    # his own words: kept
+    ["He lives in a flat.", "Nora flew home tonight. The flat feels quiet."],
+    ["He lives in a flat on the third floor.", "My flat is on the third floor and there's no lift."],
+    ["He grew up in Bend.", "I grew up in Bend. Moved to Portland for college."],
+    ["He moved to Portland for college.", "I grew up in Bend. Moved to Portland for college."],
+    ["He lives with Tom.", "I live with my flatmate Tom."],
+    ["He lives in Denver.", "We\u2019ve lived in Denver for years."],
+    ["His wife is named Ana.", "My wife Ana is a nurse."],
+    ["He is married.", "I'm married, ten years in May."],
+    ["He has a wife who likes gardening.", "Our wedding was in May. She loves gardening."],
 ]
 
 
@@ -544,7 +560,7 @@ def record_learn(out: Path) -> Path:
         mind.ollama, mind.learn_with_persona = Fake(raw), False
         mind.clock = lambda: datetime(2026, 11, 10, 12)
         mind.body = lambda messages, num_predict=None, json_format=False: {}
-        parses.append({"raw": raw, "facts": mind.facts("He said.", "She said.", _threading.Event())})
+        parses.append({"raw": raw, "said": "He said.", "facts": mind.facts("He said.", "She said.", _threading.Event())})
     from amika_brain.ollama import LEARN_EMPTY, learn_empty
     empty = {"phrases": list(LEARN_EMPTY), "cases": [{"fact": f, "empty": learn_empty(f)} for f in LEARN_EMPTY_FACTS]}
     from amika_brain.about_him import about_him
