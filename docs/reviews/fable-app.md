@@ -679,3 +679,42 @@ Run on Linux at 051e78f7, my files as written.
 
 The iPhone itself keeps nothing of that turn (`:1557` returns before Chat and her memory). `sendDeleteAll` cancels
 queued transfers only; `talkReply` goes by `sendMessage`, so nothing there holds it back.
+
+## Easy setup, re-read: `claude/v15-easy-setup` 9a41a0d (not yet merged with the lead; its own probe still running)
+
+Run on Linux: `EasySetup|Onboarding`, 89 tests in 11 suites pass, my four (`FableAppReviewEasySetupTests.swift` at
+644058d, as written) among them. The app code is read only.
+
+| # | Now | How |
+|---|---|---|
+| E1 | closed | `DemoMode.shouldUse(skippedSetup:)`: Demo Mode only after "Skip Setup, Use Demo Mode" (`PhoneOnboarding.endedLive`). Later with no Mac ends live; one line above every tab, "Lite for now. Download her mind to hear her properly."; no `bridgeStatus` to the Watch and no "Bridge offline" on Home with no Mac; the Watch's Demo row is off once the iPhone sends a stage. My test passes. |
+| E2 | closed, one nit left | `SetupMind.failed(ModelFetchFailure)` with a line per cause; a full disk says how much to free and offers Check again; free space is read every 30 s while it downloads. Nit N1 below. |
+| E3 | closed | `pushSetup` returns Bool; `lastStage` is kept only when it went. |
+| E4 | closed | After Later or a stopped download the stage is `.ready(since: 0)`, which shows nothing. My test passes. |
+| E5 | closed | `SetupHello.lastId`: a late answer to the last hello counts. My test passes. |
+| E6 | closed | `resumed()` sends an old first run to her mind's step and then back where it stood (`resumeAfterMind`). |
+| E7 | closed | `.idle` reads "Saying hello to your Watch...". My test passes. |
+| E8 | kept by easy-setup | "Connected." is re-earned at each launch and dropped on unpair or app removal; not while running. Nit, stands. |
+| E9 | closed | No action while the session is not activated. |
+| E10 | closed | "Her mind" only when `line.mode == .phone`. |
+
+New, all nits, read only:
+
+- **N1** `AmikaPhone/Views/ModelDownloadViews.swift:79-86`: her mind's own card (the sheet the Setup card opens) still
+  knows only the checksum failure. After a network, refused or disk failure it shows the plain progress line with no
+  cause and no Try again, while the Setup card's row behind it says why.
+- **N2** `EasySetupUITests` with `FakeModelHost`: the fake host counts only what `fakeHostDownload` tells it, and
+  the seed path never runs the real `start()`. The test shows that `accept` is not called before the Download tap;
+  it cannot see a request made anywhere else. D-290 on the real path rests on reading, as before.
+- **N3** `PhoneOnboarding.skippedSetup` is `!endedLive`: an install whose first run ended as Demo before easy setup
+  (there was no other way without a Mac) stays in Demo Mode with "Connect Bridge" until her mind is chosen from the
+  Setup card. Not the new default path; said for completeness.
+- **N4** `pushSetup` returns true when `updateApplicationContext` throws (`try?`): the stage is then not sent again.
+
+**Verdict: holds** for E1 to E10 at 9a41a0d. To run again on the head merged with the lead.
+
+Not checked: whether Lite always answers on the target iPhone (Later is "live on Lite": if `liteAvailability` is not
+available nothing answers; its conditions were not read); the UI tests were read by name only and not run;
+`docs/ONBOARDING.md` skimmed (it describes Later, the Watch's line and Demo-only-after-Skip as the code does); text at
+the largest size and everything else on a device: not measured; the Settings > Connection "Bridge" row with no Mac
+(phone-amika's, open by easy-setup's own word).
