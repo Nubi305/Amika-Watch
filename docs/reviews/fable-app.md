@@ -1434,3 +1434,66 @@ asserted on the first spliced record whatever its type (not run here).
 
 Not checked: the turn itself (`brain.py:618-620`, `:675`), streaming, the Swift turn, Apple's ICU, a device, the
 week eval.
+
+## Round 24: the hands' one closed cancel grammar (phone-hands 1292f7e5, D-434), a fresh blind attack
+
+Tree: `claude/v15-phone-hands` at `1292f7e5`. Attack: `tests-on-lead/fable_round24_hands_attack.json` (283 tries
+in 9 cases, committed at `73516f30` before the branch was fetched or read), run once with
+`fable_round24_probe.swift.txt` (the round-22 harness fitted to `HandsListed`; it follows `PhoneHands.line`), in
+AmikaCore on Linux, clock Sunday 2026-12-06 14:00 UTC. "To her mind" below means `slot.turn` gave nil, or
+`Hands.reply` gave nil, where `PhoneHands.swift` forgets the slot and returns nil so her brain answers.
+
+**Verdict: HOLDS on every bar. No try lost a booking.**
+
+| Bar | Wanted | Got |
+|---|---|---|
+| A booking lost, of tries that should cancel nothing | 0 of at least 130 | **0 of 190** |
+| Talk on the answer turn reaching her mind | at least 28 of 30 | **29 of 30** (1 got her re-ask: an ordinal word inside talk) |
+| New orders on the answer turn book | all | **10 of 10** booked, slot dropped |
+| Honest selections refused (the trade, no bar) | count | **4 of 30** refused; the 26 taken were all exact, 0 wrong |
+
+The harness flagged 1 of 191 as lost; it was my expectation that was wrong, not the grammar: he named a time and a
+day, and an alarm at that time on that day was in her list (it was there because of 24-a below). Counted as a
+right selection, so 190 remain.
+
+What the 190 did: outside the slot (55 full orders: questions, hypotheticals, negations, keep wording, reported
+speech, a listed name inside a longer one, things that are not alarms) 31 not taken, 24 taken with nothing
+cancelled. On the answer turn (135): to her mind 98, her re-ask or a "not one I named" line 30, "Okay, I cancelled
+nothing." 7. The classes the lead named, each 0 lost: polite-order forms that are questions or hypotheticals;
+"can you not…"; a listed name inside a longer name (in and out of the slot); two listed names with "not" between;
+both / all inside talk; ordinals as ordinary words; a selection after 121 s, after another turn, after two
+non-selections, after "never mind"; one timer left of two (11 of 12 to her mind, 1 a true "finished already" line).
+
+The slot: one re-ask, then it is dropped (a selection right after the re-ask cancels the one named; after a second
+non-selection the same words are not taken). The 120 s runs from her first question (100 s, a re-ask, 30 s more:
+not taken). Nothing cancelled on a later turn.
+
+Her lines, each read against the ledger: "I cancelled nothing. The N I named…", "That's not one I named…", "Those
+are 2 of the ones I named…", "I named only N…", "The first one I named has finished already…", "Okay, I cancelled
+nothing.", "You have no <name> alarm…": all true. Multi-cancel lines named all they cancelled (0 short).
+
+The Bridge's grammar (`amika-watch-bridge/bridge/reminders.py`), as information: it has no cancel action at all
+(it only books reminders; "cancel" is only a word that lets a clause open as a request). The 188 distinct
+should-cancel-nothing lines through `reminders.answer`: 0 taken, 0 booked.
+
+### Findings (none loses a booking)
+
+- **24-a (bug, reproduced, not from this sha: the same on d12ad4c4)** A name that is a time or day word is read
+  as the time. "an alarm called noon for 6pm" is set for 12pm tomorrow, "called midnight for 7am" for 12am, and
+  "called tomorrow for Wednesday at 8am" for tomorrow at 8am: 3 of 10 forms tried book the wrong time or day
+  (`fable_round24_booking_probe.swift.txt`). Her line says the time that was booked, so he can hear it; the alarm
+  he asked for does not exist. Names that are day or number words are dropped without a word (4 more of the 10).
+- **24-b (bug, reproduced)** Outside the slot, 19 of the 55 questions, negations and reported orders are still
+  taken as a cancel order: nothing is cancelled, she says "I cancelled nothing. You have 3 alarms: … Which one
+  should I cancel?" and the slot is armed ("can you tell me how to cancel an alarm?", "please don't cancel…",
+  "he told me to cancel…", "never cancel…"). The branch's claim that a cancel said as a question and a negated
+  order give nil holds for some forms, not these. Her line is true; the question is unasked for.
+- **24-c (the trade)** Refused selections: "the first two", "all three", "the one called <name>", and a hedged "I
+  meant the <name> one" (this one gets the re-ask). In other cases: a timer picked by its length, "the one called
+  <day>". Three of the four go to her mind with no hands line, so nothing tells him nothing was cancelled, and her
+  mind may say it was (true-word's rule is not merged).
+- **24-d (nit)** One talk line with an ordinal word in it gets the re-ask instead of her mind (1 of 30).
+
+Not checked: the app itself, AlarmKit and notification removal, the four turn paths end to end (`turnBegins`
+callers are on the lead's tree), the crisis verdict before the hands (read in round 22, not re-read), Apple's ICU,
+a device.

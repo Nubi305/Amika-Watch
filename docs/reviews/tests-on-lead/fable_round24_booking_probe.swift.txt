@@ -1,0 +1,16 @@
+import Testing
+import Foundation
+@testable import AmikaCore
+@Test func probeBook() throws {
+    var c = DateComponents(); c.year = 2026; c.month = 12; c.day = 6; c.hour = 14
+    var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "UTC")!
+    let now = cal.date(from: c)!
+    var out: [String] = []
+    for t in ["set an alarm called noon for 6pm", "set an alarm called midnight for 7am", "set an alarm called seven for 9am", "set an alarm called friday for Monday at 7am",
+              "set an alarm called lunch for 6pm", "set an alarm called nine to five for 6am", "set a timer called ten for 5 minutes", "set an alarm called tomorrow for Wednesday at 8am",
+              "set an alarm called 5pm for 6pm", "set an alarm called tonight for 7am"] {
+        guard let i = Hands.intent(t), let r = Hands.reply(to: t, intent: i, clock: HandsClock(now: now, timeZone: TimeZone(identifier: "UTC")!), ledger: HandsLedger(), id: "x") else { out.append("\(t) => nil"); continue }
+        out.append("\(t) => \(r.text)")
+    }
+    try out.joined(separator: "\n").write(toFile: ProcessInfo.processInfo.environment["PBOUT"]!, atomically: true, encoding: .utf8)
+}

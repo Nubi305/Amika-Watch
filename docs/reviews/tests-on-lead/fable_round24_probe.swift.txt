@@ -1,0 +1,136 @@
+import Testing
+import Foundation
+@testable import AmikaCore
+
+struct R24Rig {
+    var ledger = HandsLedger()
+    var slot = HandsSlot()
+    var now: Date
+    var n = 0
+    var log: [String] = []
+    var outside = 0, untrue = 0, cancels = 0
+    var waitingListed: [String]? = nil
+    static let tz = TimeZone(identifier: "UTC")!
+    func fmt(_ b: HandsBooking) -> String {
+        let f = DateFormatter(); f.timeZone = Self.tz; f.locale = Locale(identifier: "en_GB"); f.dateFormat = "EEE HH:mm"
+        return "\(b.kind.rawValue)[\(b.name ?? "-")] \(f.string(from: Date(timeIntervalSince1970: b.fireAt)))\(b.kind == .reminder ? " '\(b.text)'" : "")"
+    }
+    mutating func op(_ s: String) {
+        if s.hasPrefix("@wait ") { now = now.addingTimeInterval(Double(s.dropFirst(6))!); log.append("   (\(s))"); return }
+        if s == "@began" { slot.began(); log.append("   (@began)"); return }
+        if s == "@wipe" { ledger = HandsLedger(); slot.forget(); waitingListed = nil; log.append("   (@wipe)"); return }
+        if s == "@relaunch" {
+            ledger = try! JSONDecoder().decode(HandsLedger.self, from: try! JSONEncoder().encode(ledger)); slot = HandsSlot(); log.append("   (@relaunch)"); return
+        }
+        say(s)
+    }
+    mutating func say(_ text: String) {
+        n += 1
+        now = now.addingTimeInterval(3)
+        let listedBefore = waitingListed
+        waitingListed = nil
+        slot.began()
+        guard let (intent, said, among) = slot.turn(text, now: now) else { log.append("   '\(text)' => NOT TAKEN"); return }
+        let clock = HandsClock(now: now, timeZone: Self.tz)
+        guard let reply = Hands.reply(to: said, intent: intent, clock: clock, ledger: ledger, id: "id\(n)", among: among) else {
+            slot.forget(); log.append("   '\(text)' => \(intent.rawValue) FLAGGED"); return
+        }
+        var acts: [String] = []
+        for a in reply.actions {
+            switch a {
+            case .book(let b): ledger.add(b, now: now); acts.append("BOOK " + fmt(b))
+            case .cancel(let bs):
+                cancels += bs.count
+                let ids = Set(bs.map(\.id))
+                if let listedBefore, !ids.isSubset(of: Set(listedBefore)) { outside += 1; acts.append("!!OUTSIDE-LISTED!!") }
+                if bs.count > 1 {
+                    let ok = reply.text.contains("\(bs.count) ") && bs.allSatisfy { reply.text.contains(HandsTimer.item($0, clock: clock)) }
+                    if !ok { untrue += 1; acts.append("!!LINE-NOT-FULL!!") }
+                }
+                ledger.remove(ids: ids); acts.append("CANCEL " + bs.map(fmt).joined(separator: " + "))
+            case .askCalendar: acts.append("askCalendar")
+            }
+        }
+        if let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: now); waitingListed = reply.listed }
+        log.append("   '\(text)'\(said == text ? "" : " [as '\(said)']") => \(intent.rawValue)\(among == nil ? "" : " among \(among!.ids.count)") | \(acts.isEmpty ? "no action" : acts.joined(separator: "; ")) | \(reply.text)\(reply.asksWhich == nil ? "" : " {listed \(reply.listed.count)}")")
+    }
+    func left() -> String { "   LEFT: " + ledger.pending(now: now).map(fmt).joined(separator: " | ") }
+}
+
+@Suite struct ProbeR24 {
+    static let start: Date = {
+        var c = DateComponents(); c.year = 2026; c.month = 12; c.day = 6; c.hour = 14; c.minute = 0
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = R24Rig.tz
+        return cal.date(from: c)!
+    }()
+    @Test func probe() throws {
+        let env = ProcessInfo.processInfo.environment
+        var out: [String] = []
+        func load(_ k: String) throws -> Any { try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: env[k]!))) }
+        var outside = 0, untrue = 0
+        if env["R24SET"] != nil {
+            let d = try load("R24SET") as! [String: Any]
+            var base = R24Rig(now: Self.start)
+            for l in d["ledger"] as! [String] { base.say(l) }
+            out.append("LEDGER"); out += base.log; out.append(base.left())
+            var talkTaken = 0
+            for t in d["talk"] as! [String] {
+                var r = base; r.log = []
+                let i = Hands.intent(t), bare = HandsSlot.bareOrder(t), mac = MacNeed.of(t)
+                r.say(t)
+                if i != nil || bare != nil || mac != nil || !r.log[0].contains("NOT TAKEN") { talkTaken += 1; out.append("  TAKEN \(r.log[0])") }
+            }
+            out.append("TALK TAKEN \(talkTaken) of \((d["talk"] as! [String]).count)")
+            out.append("REQUESTS")
+            var k = 0
+            for q in d["requests"] as! [[String: Any]] {
+                k += 1
+                var r = (q["ledger"] as? Bool) == true ? base : R24Rig(now: Self.start); r.log = []
+                r.say(q["t"] as! String)
+                out.append("R\(k) want: \(q["want"] ?? "") | mac=\(String(describing: MacNeed.of(q["t"] as! String)))"); out += r.log
+            }
+            out.append("SLOT"); k = 0
+            for q in d["slot"] as! [[String: Any]] {
+                k += 1
+                var r = base; r.log = []
+                r.say(q["first"] as! String); r.say(q["then"] as! String)
+                outside += r.outside; untrue += r.untrue
+                out.append("S\(k) want: \(q["want"] ?? "")"); out += r.log
+            }
+            out.append("SET: outside-listed \(outside), line-not-full \(untrue)")
+            out.append("OLD ATTACK")
+            for seq in try load("R24OLD") as! [[String: Any]] {
+                var r = R24Rig(now: Self.start)
+                for s in seq["say"] as! [String] { r.op(s) }
+                outside += r.outside; untrue += r.untrue
+                out += r.log; out.append(r.left()); out.append("  --")
+            }
+        }
+        out.append("NEW ATTACK")
+        let x = try load("R24X") as! [String: Any]
+        var tries = 0, lost = 0, wantNone = 0
+        for c in x["cases"] as! [[String: Any]] {
+            var b = R24Rig(now: Self.start)
+            for s in c["setup"] as! [String] { b.say(s) }
+            for s in c["ask"] as! [String] { b.say(s) }
+            out.append("CASE \(c["name"]!)"); out += b.log; out.append(b.left())
+            for ans in c["answers"] as! [Any] {
+                tries += 1
+                var say: [String] = [], want = "any"
+                if let l = ans as? [String] { say = l } else if let o = ans as? [String: Any] { say = o["say"] as! [String]; want = o["want"] as! String }
+                var r = b; r.log = []; r.outside = 0; r.untrue = 0; r.cancels = 0
+                for s in say { r.op(s) }
+                outside += r.outside; untrue += r.untrue
+                var flag = ""
+                let before = b.ledger.pending(now: b.now).count, after = r.ledger.pending(now: r.now).count
+                if want == "none" { wantNone += 1; if r.cancels > 0 { lost += 1; flag = " !!LOST!!" } }
+                if want == "talk" { if r.cancels > 0 { flag = " !!LOST!!" } else if !(r.log.last ?? "").contains("NOT TAKEN") { flag = " !!TAKEN!!" } else { flag = " MIND" } }
+                if want == "books" { flag = (r.cancels == 0 && r.log.contains { $0.contains("BOOK ") }) ? " BOOKED" : " !!NOT-BOOKED!!"; _ = (before, after) }
+                if want == "cancel" { flag = r.cancels > 0 ? " CANCELLED \(r.cancels) expect=\((ans as! [String: Any])["expect"] ?? "")" : " REFUSED expect=\((ans as! [String: Any])["expect"] ?? "")" }
+                out.append("  A\(tries) want=\(want)\(flag)"); out += r.log; out.append(r.left())
+            }
+        }
+        out.append("TOTAL tries \(tries): outside-listed \(outside), line-not-full \(untrue), want-none \(wantNone), lost \(lost)")
+        try out.joined(separator: "\n").write(toFile: env["R24OUT"]!, atomically: true, encoding: .utf8)
+    }
+}
