@@ -662,7 +662,7 @@ public enum MemoryRules {
     private static let numbers = ["two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7]
     static let past = PyRegex(#"\b(was|were|went|had|did|yesterday|last|ago)\b"#, ignoreCase: true)
     static let notDay = PyRegex(#"\b(?:not|instead of|rather than)\s+(?:on\s+|this\s+|next\s+)?$"#, ignoreCase: true)
-    static let planToday = PyRegex(#"\b(?:i'?ve got|i have got|i have|i'?m having|we'?re having|i'?m going to|we'?re going to|i'?m off to|i'?m seeing|i'?m meeting|we'?re meeting|i'?m flying|i'?m driving to|i'?m running|i'?m doing|i'?m taking|i'?m sitting|my \w+(?: \w+)?(?:'s| is| are)\s+(?:at|on|this|tonight|today|in)\b)"#, ignoreCase: true)
+    static let planToday = PyRegex(#"\b(?:i\s?['’]?ve got|i have got|i have|i(?:\s?['’]?m| am) having|we'?re having|i(?:\s?['’]?m| am) going to|we'?re going to|i(?:\s?['’]?m| am) off to|i(?:\s?['’]?m| am) seeing|i(?:\s?['’]?m| am) meeting|we'?re meeting|i(?:\s?['’]?m| am) flying|i(?:\s?['’]?m| am) driving to|i(?:\s?['’]?m| am) running|i(?:\s?['’]?m| am) doing|i(?:\s?['’]?m| am) taking|i(?:\s?['’]?m| am) sitting|my \w+(?: \w+)?(?:'s| is| are)\s+(?:at|on|this|tonight|today|in)\b)"#, ignoreCase: true)
     static let birthdayDay = PyRegex(#"\b(birthday is|born on)\b"#)
     static let calledOff = PyRegex(#"\b(?:out of|can'?t|cannot|won'?t be able|no longer|not going|cancel+ed|called off|postponed|pulled out|dropped out)\b"#, ignoreCase: true)
 
@@ -736,14 +736,14 @@ public enum MemoryRules {
 
     // MARK: what he says
 
-    static let nameRule = PyRegex(#"\b(?:my name is|my name's|call me|i am called|i'm called)\s+([A-Z][\w'\-]{1,30})"#, ignoreCase: true)
+    static let nameRule = PyRegex(#"\b(?:my name is|my name\s?['’]s|call me|i am called|i\s?['’]m called)\s+([A-Z][\w'\-]{1,30})"#, ignoreCase: true)
     static let favorite = PyRegex(#"\bmy (?:favou?rite|fave)\s+([\w ]{2,30}?)\s+is\s+([^.!?]{1,60})"#, ignoreCase: true)
     static let named = PyRegex(#"\bmy\s+((?!(?:my|is|and|name)\b)[A-Za-z][\w\-]*(?:\s(?!(?:my|is|and|name)\b)[A-Za-z][\w\-]*){0,2})(?:'s name is| is called| is named)\s+([A-Z][\w'\-]{0,30}(?:\s(?!(?:and|but|who|she|he|is|was|because|so)\b)[\w'\-]{1,30})?)"#, ignoreCase: true)
-    static let home = PyRegex(#"\bi (?:live in|am from|'m from|come from)\s+([^.!?,]{2,40})"#, ignoreCase: true)
-    static let moved = PyRegex(#"\b(?i:i)(?:'ve| have)?\s+(?:just\s+)?moved\s+(?:house\s+)?to\s+([A-Z][^.!?,]{1,40})"#)
+    static let home = PyRegex(#"\bi(?: live in| am from|\s?['’]m from| come from)\s+([^.!?,]{2,40})"#, ignoreCase: true)
+    static let moved = PyRegex(#"\b(?i:i)(?:\s?['’]ve| have)?\s+(?:just\s+)?moved\s+(?:house\s+)?to\s+([A-Z][^.!?,]{1,40})"#)
     static let birthday = PyRegex(#"\bmy birthday is\s+(?:on\s+)?([^.!?,]{3,30})"#, ignoreCase: true)
     static let work = PyRegex(#"\bi (?:work as|work at|work for|work in)\s+([^.!?]{2,60})"#, ignoreCase: true)
-    static let newWork = PyRegex(#"\b(?i:i)(?:'m| am)?\s+(?:start(?:ing|ed)?|begin(?:ning)?|join(?:ing|ed)?)\s+(?:a new job\s+)?(?:at|with)\s+([A-Z][^.!?,]{1,50}?)(?=\s+(?:on|next|in|this|tomorrow)\b|[.!?,]|$)"#)
+    static let newWork = PyRegex(#"\b(?i:i)(?:\s?['’]m| am)?\s+(?:start(?:ing|ed)?|begin(?:ning)?|join(?:ing|ed)?)\s+(?:a new job\s+)?(?:at|with)\s+([A-Z][^.!?,]{1,50}?)(?=\s+(?:on|next|in|this|tomorrow)\b|[.!?,]|$)"#)
     /// memory.py _PLACE: a place or an employer a rule captures ends at the place (a time word, a clause start or a
     /// time after it ends it: "I moved to Leeds last week and the new flat is lovely" is Leeds).
     static let placeEnd = PyRegex(#"^(.+?)(?=\s+(?:and|but|so|because|since|when|where|which|who|with|after|before|until|though|although|while|if|last|next|this|tomorrow|today|yesterday|tonight|ago|soon|now|recently|already|again|on\s+(?:mon|tues|wednes|thurs|fri|satur|sun)days?|on\s+the|in\s+(?:a|an|a few|few|\d+|one|two|three|four|five|six)\s+(?:days?|weeks?|months?|years?))\b|$)"#, ignoreCase: true, dotAll: true)
@@ -772,12 +772,12 @@ public enum MemoryRules {
     static let personIs = PyRegex(#"\b("# + nameWord + #")\s+(?i:is|'s)\s+my\s+(?i:(?:little|big|older|younger|new)\s+)?("# + relation + #")\b"#)
     static let child = PyRegex(#"\b("# + nameWord + #")\s+(?i:has|had)\s+(?i:a\s+)?(?i:baby\s+|little\s+)?(?i:(boy|girl|son|daughter))\s+(?i:called|named)\s+("# + nameWord + ")")
     static let change = PyRegex(#"\b(moved|changed?|switched?|quit|resigned|no longer|any ?more|anymore|instead|actually|used to|from now on|sold|broke up|split up|cancell?ed|postponed|not .{0,20} any ?more)\b"#, ignoreCase: true)
-    static let cancel = PyRegex(#"\b(?:(?:i'?m|i am|we'?re|we are)\s+(?:out of|not (?:going|doing|running|racing|coming|playing))|pull(?:ed|ing)? out of|drop(?:ped|ping)? out of|call(?:ed|ing)? off|cancell?(?:ed|ing)|(?:is|was|'s) off\b|isn'?t happening|not happening|can'?t (?:make it|go|do it|run|race|come|play)|won'?t be (?:going|doing|running|racing|coming|able))\b"#, ignoreCase: true)
+    static let cancel = PyRegex(#"\b(?:(?:i\s?['’]?m|i am|we'?re|we are)\s+(?:out of|not (?:going|doing|running|racing|coming|playing))|pull(?:ed|ing)? out of|drop(?:ped|ping)? out of|call(?:ed|ing)? off|cancell?(?:ed|ing)|(?:is|was|'s) off\b|isn'?t happening|not happening|can'?t (?:make it|go|do it|run|race|come|play)|won'?t be (?:going|doing|running|racing|coming|able))\b"#, ignoreCase: true)
     static let cancelWords: Set<String> = Set("out pulled pull dropped drop called call off cancelled canceled cancel can't cannot won't make able going doing coming happening isn't not"
         .split(separator: " ").map { stem(String($0)) })
     static let changeWords: Set<String> = Set("moved move change changed switch switched quit resigned longer anymore instead actually used sold broke split cancelled canceled postponed now"
         .split(separator: " ").map { stem(String($0)) })
-    static let feelsRule = PyRegex(#"\bi(?:'m| am| feel| felt)\s+(?:so\s+|a bit\s+|really\s+|very\s+)?(nervous|worried|scared|terrified|happy|sad|tired|stressed|excited|anxious|lonely|angry|upset|proud|exhausted)"#, ignoreCase: true)
+    static let feelsRule = PyRegex(#"\bi(?:\s?['’]m| am| feel| felt)\s+(?:so\s+|a bit\s+|really\s+|very\s+)?(nervous|worried|scared|terrified|happy|sad|tired|stressed|excited|anxious|lonely|angry|upset|proud|exhausted)"#, ignoreCase: true)
 
     public static func isDiet(_ text: String) -> Bool { diet.test(text) || (dislike.test(text) && food.test(text)) }
 
@@ -906,7 +906,7 @@ public enum MemoryRules {
 
     // MARK: threads
 
-    static let ongoing = PyRegex(#"\b(?:ill|sick|unwell|poorly|in (?:the )?hospital|surgery|(?:an |the |his |her |my )operation|diagnos\w*|cancer|chemo|injur\w*|recovering|broke (?:his|her|my) \w+|(?:twisted|sprained|pulled|strained|hurt|bruised|broken|fractured|cut) (?:his|her|my) (?:ankle|knee|wrist|back|foot|leg|arm|hand|shoulder|neck|hip|toe|finger|ribs?|hamstring|calf)|the move|moving (?:house|flat|home|out|in|to)|(?:we're|i'm|we are|i am) moving|house[- ]hunting|flat[- ]hunting|job[- ]hunt\w*|looking for (?:a )?(?:new )?(?:job|work|flat|place|house|room)|appl(?:ied|ying) (?:for|to)|waiting (?:to hear|on|for) (?:back|the results|results|news|an answer)|(?:test|exam|scan|blood) results|fell out|falling out|(?:a )?row with|(?:an )?argument with|not speaking|split up|broke up|breaking up|struggling|stressed about|worried about|nervous about|anxious about|scared about|redundan\w*|laid off|lost (?:my|his|her) job|pregnant|expecting a baby|renovat\w*|court case|visa)\b"#, ignoreCase: true)
+    static let ongoing = PyRegex(#"\b(?:ill|sick|unwell|poorly|in (?:the )?hospital|surgery|(?:an |the |his |her |my )operation|diagnos\w*|cancer|chemo|injur\w*|recovering|broke (?:his|her|my) \w+|(?:twisted|sprained|pulled|strained|hurt|bruised|broken|fractured|cut) (?:his|her|my) (?:ankle|knee|wrist|back|foot|leg|arm|hand|shoulder|neck|hip|toe|finger|ribs?|hamstring|calf)|the move|moving (?:house|flat|home|out|in|to)|(?:we're|i\s?['’]m|we are|i am) moving|house[- ]hunting|flat[- ]hunting|job[- ]hunt\w*|looking for (?:a )?(?:new )?(?:job|work|flat|place|house|room)|appl(?:ied|ying) (?:for|to)|waiting (?:to hear|on|for) (?:back|the results|results|news|an answer)|(?:test|exam|scan|blood) results|fell out|falling out|(?:a )?row with|(?:an )?argument with|not speaking|split up|broke up|breaking up|struggling|stressed about|worried about|nervous about|anxious about|scared about|redundan\w*|laid off|lost (?:my|his|her) job|pregnant|expecting a baby|renovat\w*|court case|visa)\b"#, ignoreCase: true)
     static let distress = PyRegex(#"\b(?:kill (?:my|him|her)?self|killing myself|end it(?: all)?|end my life|suicid\w*|(?:want|wanna|going) to die|don'?t want to (?:be here|live|wake up|exist)|hurt(?:ing)? myself|self[- ]harm|can'?t (?:go on|do this anymore|take (?:it|this) anymore)|no point (?:in )?(?:living|anything|any more|anymore)|hopeless|worthless|better off without me|overdose)\b"#, ignoreCase: true)
     static let low = PyRegex(#"\b(?:sad|awful|terrible|horrible|rough|bad day|crying|cried|upset|depressed|lonely|angry|furious|scared|miserable|devastated|heartbroken|exhausted|panic\w*|not (?:okay|ok|good|great|well))\b"#, ignoreCase: true)
     static let longAgo = PyRegex(#"\b(?:last (?:year|month|week|summer|winter|spring|autumn)|years? ago|months? ago|used to|when i was)\b"#, ignoreCase: true)

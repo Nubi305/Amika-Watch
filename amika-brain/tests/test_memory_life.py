@@ -547,3 +547,41 @@ def test_a_place_or_a_new_employer_ends_at_the_place(said, fact):
     # lead, 2026-12-06: the move rule filed "Leeds last week and the new flat is lovel" as his home.
     kept = [text for key, _kind, text in memory.facts_from(said) if key in ("home", "work")]
     assert kept == [fact]
+
+
+_I_AM = ["I'm", "I am", "i 'm", "I’m"]  # the curly one is what an iPhone keyboard types (Smart Punctuation)
+_I_HAVE = ["I've", "I have", "i 've", "I’ve"]
+
+
+@pytest.mark.parametrize("said, key, fact", [
+    ("{} from York.", "home", "He said he lives in or comes from York."),
+    ("{} starting at Halden next Monday.", "work", "He works at Halden now (a new job)."),
+    ("{} called Sam.", "name", "His name is Sam."),
+])
+@pytest.mark.parametrize("i_am", _I_AM)
+def test_every_rule_that_reads_i_am_takes_each_way_of_writing_it(said, key, fact, i_am):
+    # lead, 2026-12-06: "I'm from York" gave no home fact; only "i 'm from" matched.
+    assert [text for k, _kind, text in memory.facts_from(said.format(i_am)) if k == key] == [fact]
+
+
+@pytest.mark.parametrize("i_have", _I_HAVE)
+def test_a_move_takes_each_way_of_writing_i_have(i_have):
+    kept = [text for k, _kind, text in memory.facts_from(f"{i_have} moved to Leeds.") if k == "home"]
+    assert kept == ["He lives in Leeds (he moved there)."]
+
+
+@pytest.mark.parametrize("name_is", ["My name is", "My name's", "My name’s", "my name 's"])
+def test_his_name_takes_each_way_of_writing_name_is(name_is):
+    assert [t for k, _kind, t in memory.facts_from(f"{name_is} Sam.") if k == "name"] == ["His name is Sam."]
+
+
+@pytest.mark.parametrize("i_am", _I_AM)
+def test_feelings_plans_and_called_off_plans_take_each_way_of_writing_i_am(i_am):
+    assert memory._feels(f"{i_am} so nervous about tomorrow.")
+    assert memory._PLAN_TODAY.search(f"{i_am} seeing Nora tonight.")
+    assert memory._CANCEL.search(f"{i_am} out of the 10k.")
+    assert memory.thread_of(f"{i_am} moving house in spring.", date(2026, 12, 6)) == (None, "undated")
+
+
+def test_a_word_with_i_inside_is_not_i_am():
+    assert [t for k, _kind, t in memory.facts_from("Tim moved to Leeds. Kim's from York.") if k == "home"] == []

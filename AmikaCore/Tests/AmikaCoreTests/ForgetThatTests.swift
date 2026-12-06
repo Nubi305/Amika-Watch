@@ -172,3 +172,43 @@ struct PlaceEndsAtThePlaceTests {
         #expect(kept == [fact])
     }
 }
+
+/// memory.py: every rule that reads "I am", "I've" or "my name's" takes each way of writing it ("I'm", "I am",
+/// "i 'm", and the curly "I’m" an iPhone keyboard types). The same cases as test_memory_life.py.
+struct IAmEachWayTests {
+    static let iAm = ["I'm", "I am", "i 'm", "I’m"]
+
+    @Test(arguments: iAm)
+    func factsTakeEachWayOfWritingIAm(iAm: String) {
+        for (said, key, fact) in [("\(iAm) from York.", "home", "He said he lives in or comes from York."),
+                                  ("\(iAm) starting at Halden next Monday.", "work", "He works at Halden now (a new job)."),
+                                  ("\(iAm) called Sam.", "name", "His name is Sam.")] {
+            let kept = MemoryRules.factsFrom(said).filter { $0.0 == key }.map(\.2)
+            #expect(kept == [fact], "\(said)")
+        }
+    }
+
+    @Test(arguments: ["I've", "I have", "i 've", "I’ve"])
+    func aMoveTakesEachWayOfWritingIHave(iHave: String) {
+        let kept = MemoryRules.factsFrom("\(iHave) moved to Leeds.").filter { $0.0 == "home" }.map(\.2)
+        #expect(kept == ["He lives in Leeds (he moved there)."])
+    }
+
+    @Test(arguments: ["My name is", "My name's", "My name’s", "my name 's"])
+    func hisNameTakesEachWayOfWritingNameIs(nameIs: String) {
+        #expect(MemoryRules.factsFrom("\(nameIs) Sam.").filter { $0.0 == "name" }.map(\.2) == ["His name is Sam."])
+    }
+
+    @Test(arguments: iAm)
+    func feelingsPlansAndCalledOffPlansTakeEachWay(iAm: String) {
+        #expect(MemoryRules.feels("\(iAm) so nervous about tomorrow."))
+        #expect(MemoryRules.planToday.test("\(iAm) seeing Nora tonight."))
+        #expect(MemoryRules.cancel.test("\(iAm) out of the 10k."))
+        let thread = MemoryRules.threadOf("\(iAm) moving house in spring.", saidOn: MemoryDay(year: 2026, month: 12, day: 6)!)
+        #expect(thread?.day == nil && thread?.why == .undated)
+    }
+
+    @Test func aWordWithIInsideIsNotIAm() {
+        #expect(MemoryRules.factsFrom("Tim moved to Leeds. Kim's from York.").filter { $0.0 == "home" }.isEmpty)
+    }
+}
