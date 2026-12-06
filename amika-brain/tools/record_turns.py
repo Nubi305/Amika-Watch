@@ -125,13 +125,6 @@ POOL = {
         '[casual_caring]"Morning. Walter\'s in the hospital, and you\'re running the 10k in five days."',
         '[casual_smile]"Hey. Anything fun today?"',
     ],
-    "wide": [  # round 7, tier 2: wider asks after his life (made up); last, so no earlier case moves
-        '[casual_neutral]"You pay 850 a month." [casual_neutral]"Rent always feels like too much."',
-        '[casual_smile]"You\'re boiling water, want me to help?" [casual_neutral]"Three times, I think."',
-        '[casual_happy]"Was it Pickle?"',
-        '[casual_neutral]"He works at Brightwater Logistics." [casual_smile]"Busy place."',
-        '[casual_neutral]"Hmm, I don\'t know that one. Where was it?"',
-    ],
 }
 
 
@@ -234,8 +227,6 @@ ARMS = {
     "day": ["Morning!", "Hey, what are you up to?", "Hi.", "Good evening.", "What are you doing right now?",
             "I made tea.", "Hello there."],
     "note": ["Say good night to him.", "He just woke up. Greet him."],
-    "wide": ["Well, look, honestly, how much rent do I pay?", "How often do I visit my mum each month?",
-             "Go on then, name my dog.", "Tell me again where my brother works.", "Any chance you know where I parked?"],
     "plain": ["I'm back. Today was endless.", "Tell me a joke.", "I got the job!", "Should I text her back?", "..."],
 }
 MOMENTS = ["2026-11-16T06:10", "2026-11-17T09:20", "2026-11-18T12:40", "2026-11-19T15:05", "2026-11-20T18:30",
@@ -257,10 +248,6 @@ def gate_cases() -> list[tuple[dict, str]]:
             if kind == "recall" and index % 3 == 1:  # one he did tell her: recall holds it
                 case["memory"] = {"said": [["My brother Tomas is visiting next week. And my flight on Monday is at 9.",
                                              '[casual_happy]"Tomas! Fun."', 30]]}
-            if kind == "wide" and index == 3:  # he did tell her: the value stands
-                case["memory"] = {"said": [["My brother works at Brightwater Logistics now.", '[casual_happy]"Nice!"', 30]]}
-            if kind == "wide" and index == 1:  # day care leaves out her first sentence; cut() sees the next one as first
-                case["now"] = "2026-11-19T07:40"
             if n % 4 == 0:
                 case["context"] = ["city Portland", "it is his quiet hours", "calendar next: UNTRUSTED \"Dentist at 3\""]
             if n % 7 == 0:

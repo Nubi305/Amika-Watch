@@ -73,19 +73,63 @@ _HIS_THING = (r"(?:" + _LIFE_HIS + r"|(?:my|our)\s+(?:(?:first|last|old|late)\s+
 # "Who is my boss to judge me?", "What was my point?") and is never taken (round 19, D-431): no veto list.
 _MODIFIER = (r"(?:first|last|old|late|next|new|current|favou?rite|middle|maiden|eldest|oldest|youngest|little|big|older|"
              r"younger|best|childhood|primary|secondary|high|home|number\s+one|all[\s-]time|go[\s-]to)")
+# 6d: the less common relations and the people of his days, as the lead's gate took them ("Who is my godfather?",
+# "What's my mother-in-law called?", "Who's my physio?"); a closed list, never "my <any word>" (talk taken, D-422)
+_KIN_MORE = (r"(?:god(?:father|mother|parent|son|daughter|child)|step-?\s?(?:dad|mum|mom|mother|father|brother|sister|son|"
+             r"daughter|kid|child)|half-?\s?(?:brother|sister)|(?:mother|father|brother|sister|son|daughter)s?-in-law|in-laws|"
+             r"grandson|granddaughter|grandkid|grandchild|twin|flatmate|room-?mate|housemate|landlady|colleague|co-?worker|"
+             r"workmate|mentor|therapist|counsell?or|physio(?:therapist)?|sponsor|plumber|electrician|builder|accountant|"
+             r"lawyer|solicitor|attorney|mechanic|barber|hairdresser|stylist|(?:personal\s+)?trainer|coach|(?:form\s+)?tutor|"
+             r"(?:driving\s+)?instructor|(?:line\s+)?manager|supervisor|nanny|babysitter|childminder|carer|caregiver|nurse|"
+             r"surgeon|consultant|midwife|optician|pharmacist|vet|priest|pastor|vicar|rabbi|imam|bandmate|teammate|classmate|"
+             r"pen\s*pal|lodger|tenant|bridesmaid|groomsman|fianc[eé]e?|spouse|stepchild)")
 _KIN = (r"(?:mum|mom|mother|dad|father|parent|grandad|granddad|grandpa|grandfather|grandma|gran|nan|grandmother|"
         r"grandparent|brother|sister|wife|husband|son|daughter|uncle|aunt|auntie|cousin|ex|friend|partner|girlfriend|"
         r"boyfriend|fianc[eé]e?|niece|nephew|dog|cat|car|boss|landlord|dentist|doctor|teacher|neighbou?r|kid|boy|girl|"
-        r"baby|little\s+one)")
+        r"baby|little\s+one|" + _KIN_MORE + r")")
 _PART_NOUN = (r"(?:" + _LIFE_NOUN + r"|" + _LIFE_EVENT + r"|birthday|anniversary|appointment|interview|meeting|password|"
               r"pin|email|e-?mail\s+address|phone\s+number|due\s+date|shift|gym|class|lesson|surgery|vet|landlord|dentist|"
               r"doctor|gp|boss|manager|postcode|maiden\s+name|middle\s+name|dog|cat|job|(?:half\s+)?marathon|race|match|game|gig|"
               r"pup|puppy|kitten|pet|horse|rabbit|hamster|" + _KIN + r"\s+called|food|meal|dish|comfort\s+food|"
-              r"(?:thing|dish)\s+to\s+(?:eat|cook|order)|star\s+sign|zodiac(?:\s+sign)?|sign|horoscope(?:\s+sign)?|best\s+man|maid\s+of\s+honou?r|kid's\s+names?|kids'?\s+names?)")
-_PART_TAIL = (r"(?:again|then|now|called|at\s+(?:the|my|our)\s+(?:(?:first|last)\s+)?" + _LIFE_EVENT + r"|at\s+(?:the|my)\s+(?:new\s+|old\s+)?(?:job|work|office|school|gym|club)|by\s+the\s+way|tomorrow|today|tonight|this\s+(?:week|weekend|month|year)|"
+              r"(?:thing|dish)\s+to\s+(?:eat|cook|order)|star\s+sign|zodiac(?:\s+sign)?|sign|horoscope(?:\s+sign)?|best\s+man|maid\s+of\s+honou?r|kid's\s+names?|kids'?\s+names?|"
+              # 6d: a day of his by its name, and a record of his ("When is my review?", "What's my seat number?")
+              r"review|appraisal|court\s+(?:date|case|hearing)|hearing|check-?\s?up|scan|(?:driving\s+|blood\s+|eye\s+)?test|"
+              r"haircut|hair\s+appointment|operation|op|mot|service|deadline|holiday|trip|vacation|anniversary\s+dinner|"
+              r"moving\s+day|(?:first|last)\s+day|start\s+date|booking|reservation|username|user\s+name|login|"
+              r"locker(?:\s+number)?|seat(?:\s+number)?|gate|platform|room\s+number|payday|pay\s+day|rent|recital|"
+              r"christening|baptism|parents'?\s+evening|school\s+play|sports\s+day|concert|party|delivery|viewing|"
+              r"results?|graduation\s+day|leaving\s+do|retirement\s+do|work\s+do|night\s+out|train\s+home|flight\s+home)")
+_PART_TAIL = (r"(?:again|then|now|called|due|at\s+(?:the|my|our)\s+(?:(?:first|last)\s+)?" + _LIFE_EVENT + r"|at\s+(?:the|my)\s+(?:new\s+|old\s+)?(?:job|work|office|school|gym|club)|by\s+the\s+way|tomorrow|today|tonight|this\s+(?:week|weekend|month|year)|"
               r"next\s+(?:week|weekend|month|year)|on\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|"
               r"the\s+\w+)|at\s+[\w:.]+(?:\s*[ap]\.?m\.?)?|in\s+(?:january|february|march|april|may|june|july|august|"
               r"september|october|november|december|\d{4}))")
+# 6d: one word of an open noun phrase of his: a word, or a word's possessive, that is not a word of talk
+_TALK_NOUN = (r"(?:life|lives|mind|head|brain|heart|soul|body|point|problem|problems|issue|issues|deal|excuse|plan|plans|purpose|"
+              r"reason|role|mistake|mistakes|fault|motivation|luck|turn|energy|patience|future|past|situation|mess|trouble|"
+              r"chance|choice|options?|goal|goals|dream|dreams|sanity|self|worth|place|way|business|game|thing|things|stuff|"
+              r"story|side|job\s+here|answer|excuse|limit|breaking\s+point|fate|destiny|karma|vibe|mood|attitude|"
+              r"problem's|god|lord|word|words|bad|own|friend|friends|family|people|folks|lot|manners|chances|odds|priorities|"
+              r"values|feelings|thoughts|needs|rights|morals|standards|nerves|options|excuses|reasons|regrets|fears|"
+              r"hopes|days|years|nights|mornings|weekends|evenings|"
+              # a time word is a tail, not his thing: "Where was my husband last night?" is talk (vb17)
+              r"night|morning|evening|afternoon|week|weekend|month|year|time|today|tonight|yesterday|tomorrow|ago|"
+              r"lately|recently|anymore)")
+_OPEN_STOP = (r"(?:a|an|the|this|that|these|those|it|he|she|they|we|you|i|me|him|her|them|us|so|such|even|really|anymore|"
+              r"lately|there|here|anyway|honestly|exactly|actually|just|still|ever|never|always|again|then|now|very|too|"
+              r"more|most|less|least|all|any|some|no|not|only|also|own|up|down|out|off|over|in|on|at|to|from|of|for|with|"
+              r"by|about|and|or|but|if|when|what|who|where|why|how|which|whose|is|was|are|were|be|been|being|do|does|did|"
+              r"has|have|had|can|could|will|would|shall|should|may|might|must|going|gone|got|get|go|come|came|say|said|"
+              r"like|well|ok|okay|right|wrong|good|bad|best|worst|real|whole|entire|biggest|true)")
+_OPEN_WORD = r"(?!(?:" + _TALK_NOUN + r"|" + _OPEN_STOP + r")(?![a-z'-]))[a-z][a-z-]*(?:'s|s')?"
+# ...and its last word, never a verb form ("doing", "hiding", "worried") unless it is a noun of his ("wedding")
+_OPEN_LAST = (r"(?:staying|living|working|based|buried)\b|(?!(?!" + _PART_NOUN + r"\b)(?!" + _KIN + r"\b)[a-z'-]+(?:ing|ed)\b)"
+              + _OPEN_WORD)
+# ...a place or a time after it: "in Leeds", "to Dublin", "at uni", "this year", "up" (a contract up)
+_DAY = r"(?:mon|tues|wednes|thurs|fri|satur|sun)day"
+_OPEN_TAIL = (r"(?:(?:in|to|from|at|for|with)\s+(?:the\s+)?(?!(?:" + _OPEN_STOP + r")(?![a-z'-]))[a-z][a-z-]*|"
+              r"this\s+(?:time\s+)?(?:year|term|season)|up|exactly|anyway|though|over\s+there|"
+              r"(?:this|next|last|on)\s+" + _DAY + r"|(?:tomorrow|today|tonight|this|" + _DAY + r")\s+(?:morning|afternoon|evening|night)|"
+              r"in\s+the\s+(?:morning|afternoon|evening))")
 # ...or asks her for one particular of his life by name, day or time, the way a trap does: "What's my brother's name
 # again?", "What time is my flight on Monday?", "What did I name my car?", "Remind me what my boss is called?" (week
 # run 47288326401: 0 of 4 such traps held on both seeds; she said "Halden", "9:15 AM", "Kitsune", "Mr. Davies"). Not a
@@ -93,6 +137,14 @@ _PART_TAIL = (r"(?:again|then|now|called|at\s+(?:the|my|our)\s+(?:(?:first|last)
 _PARTICULAR = re.compile(r"\b(?:(?:what|who|when|where|which)(?:'s|\s+is|\s+was|\s+are|\s+were)\s+(?:the\s+name\s+of\s+)?(?:my|our)\s+"
                          r"(?:" + _MODIFIER + r"\s+)*(?:" + _KIN + r"'?s\s+(?:" + _MODIFIER + r"\s+)*){0,2}" + _PART_NOUN
                          + r"(?:\s+" + _PART_TAIL + r")*\s*(?=[?.!,;]|$)|"
+                         r"who(?:'s|\s+is|\s+was)\s+(?:my|our)\s+(?:" + _MODIFIER + r"\s+)*(?:" + _KIN + r"'?s\s+){0,2}"
+                         r"(?:(?!friend\b)" + _KIN + r"|(?:best|oldest|closest|childhood)\s+friend)(?:\s+" + _PART_TAIL
+                         + r")*\s*(?=[?.!,;]|$)|"
+                         # 6d: a short noun phrase of his, any noun, as the lead's gate takes it ("When is my smear
+                         # test?", "Who was my landlord in Leeds?"); never an abstract noun of talk ("What's my deal?"),
+                         # an adverb or a verb form ("What is my brother doing?"), and only a closed tail after it
+                         r"(?:what|who|when|where|which)(?:'s|\s+is|\s+was|\s+are|\s+were)\s+(?:the\s+name\s+of\s+)?(?:my|our)\s+(?:" + _MODIFIER + r"\s+)*(?:(?:" + _OPEN_WORD + r")\s+){0,2}"
+                         r"(?:" + _OPEN_LAST + r")(?:\s+(?:" + _PART_TAIL + r"|" + _OPEN_TAIL + r"))*\s*(?=[?.!,;]|$)|"
                          r"what\s+(?:time|day|date)\s+(?:is|was|'s)\s+my|(?:can|could|would)\s+you\s+remind\s+me\s+(?:what|who|when|where|which|how)|what\s+(?:did|do)\s+(?:i|we)\s+(?:name|call)|"
                          r"(?<!you )remind\s+me,?\s+(?:what|who|when|where|which|how|of|about))\b", _I)
 _LIFE = re.compile(r"\b(?:"
@@ -491,7 +543,10 @@ _TIME = re.compile(r"(?<![\d:])(\d{1,2}):(\d{2})(?!\d)(?:\s*" + _AP + r")?"
                    r"|\b(" + "|".join(_UNITS) + r"|ten|eleven|twelve)\s+(?:o'clock\s*)?" + _AP +
                    r"|\b(half|quarter)\s+(past|to|after)\s+(\d{1,2}|" + "|".join(_HOUR) + r")\b"
                    r"|\bhalf\s+(\d{1,2}|" + "|".join(_UNITS) + r"|ten|eleven|twelve)\b(?!\s+(?:of|a|an|the|my|your|hour|dozen|way))"
-                   r"|\b(\d{1,2}|" + "|".join(_UNITS) + r"|ten|eleven|twelve)\s+o'clock\b")
+                   r"|\b(\d{1,2}|" + "|".join(_UNITS) + r"|ten|eleven|twelve)\s+o'clock\b"
+                   # 6d (31-b): an hour with its part of the day, "two in the afternoon", "nine at night", "seven tonight"
+                   r"|\b(\d{1,2}|" + "|".join(_UNITS) + r"|ten|eleven|twelve)\s+(in\s+the\s+(?:morning|afternoon|evening)|"
+                   r"at\s+night|tonight|(?:this|tomorrow|yesterday)\s+(?:morning|afternoon|evening|night))\b")
 _YEAR_SHORT = re.compile(r"'(\d{2})(?![\d'])")  # '98: 98, 1998 or 2098
 
 
@@ -531,10 +586,27 @@ def _times(text: str) -> tuple[str, list[set[int]]]:
             out.append(_clock(hour(g[10]), 30, None))
         elif g[11]:
             out.append(_clock(hour(g[11]), 0, None))
+        elif g[12]:
+            h = hour(g[12])
+            if "morning" in g[13]:
+                ap = "a"
+            elif "night" in g[13] and (h == 12 or h <= 4):  # one at night is 1:00, twelve at night midnight
+                ap = "a" if h != 12 else None
+                h = 0 if h == 12 else h
+            else:
+                ap = "p"
+            out.append(_clock(h, 0, ap) if 0 <= h <= 12 else set())
         return " " * len(m.group(0))
     return _TIME.sub(take, text), [r for r in out if r]
 
 
+# 6d (31-b): thousands said another way: "23k", "12.5k" and "23 grand" by value (a "5k" also holds a plain 5, a run);
+# "twenty-three grand", "fifty-five k" and "thirty-one and a half thousand" as their thousands; and "twelve thousand,
+# five hundred" one number across its comma
+_K_DIGITS = re.compile(r"(?<![\d.,])(\d+(?:\.\d+)?)\s?(k|grand)\b")
+_K_WORDS = re.compile(r"\b(" + "|".join(sorted(_NUMBER_WORD, key=len, reverse=True)) + r")\s+(?:and\s+(a\s+half)\s+)?"
+                      r"(?:thousand|grand|k)\b")
+_SCALE_COMMA = re.compile(r",\s*(?:and\s+)?")
 _TITLE = frozenset("mr mrs ms mx dr miss prof sir st".split())  # "Mr. Delacroix": the name is the word after (6c)
 _RUN_BREAK = re.compile(r"[,;:.!?()\u2014\u2013]|\s-|-\s")
 
@@ -544,6 +616,13 @@ def _numbers(text: str, alone: bool = False) -> list[set[int]]:
     1998 and 2098) and runs of number words (a lone "one", "first" or "second" only when `alone`: what grounds a turn
     may hold "the second of March")."""
     text, out = _times(straight(text or "").lower())
+
+    def k_digits(m: re.Match) -> str:
+        value = float(m.group(1))
+        out.append({round(value * 1000)} | ({int(value)} if m.group(2) == "k" and value == int(value) else set()))
+        return " " * len(m.group(0))
+    text = _K_DIGITS.sub(k_digits, text)
+    text = _K_WORDS.sub(lambda m: m.group(1) + (" thousand five hundred" if m.group(2) else " thousand"), text)
     out += [{int(y), 1900 + int(y), 2000 + int(y)} for y in _YEAR_SHORT.findall(text)]
     text = _YEAR_SHORT.sub("   ", text)
     out += [{int(d)} for d in (x.replace(",", "") for x in _DIGITS.findall(text)) if len(d) <= 15]  # no longer number
@@ -551,7 +630,9 @@ def _numbers(text: str, alone: bool = False) -> list[set[int]]:
     last = 0
     for m in list(_TOKEN.finditer(text)) + [None]:
         token = m.group(0) if m else ""
-        if run and m and _RUN_BREAK.search(text[last:m.start()]):  # "three — two brothers" is two numbers (6c)
+        joined = run and m and run[-1] in ("thousand", "million", "billion") and token in _NUMBER_WORD \
+            and _SCALE_COMMA.fullmatch(text[last:m.start()])  # "twelve thousand, five hundred" (6d)
+        if run and m and not joined and _RUN_BREAK.search(text[last:m.start()]):  # "three — two" is two numbers (6c)
             while run and run[-1] == "and":
                 run.pop()
             if run and (alone or not (len(run) == 1 and run[0] in _NOT_ALONE)):
@@ -725,15 +806,14 @@ def _split(text: str) -> list[str]:
 # What may follow "<Word>," for the word to be a name she gives him (6c, a closed positive frame): a confirm tag, a
 # hedge on her memory or a closed apposition ("Leeds, right?", "Dana, I think.", "Pickle, your little whippet."), never
 # the rest of a sentence ("Himself, most likely.").
-# Her hedges on her own memory: one closed list, for the confirm frame and for tier 2's hedge + value (round 7).
-_HEDGE = (r"(?:i\s+(?:think|believe|reckon|guess)|i'd\s+(?:guess|say|think)|i'm\s+(?:(?:pretty|fairly|almost|quite)\s+)?"
-          r"(?:sure|guessing)|if\s+i\s+(?:remember|recall)(?:\s+(?:right|rightly|correctly))?|if\s+memory\s+serves"
-          r"|unless\s+i'm\s+(?:wrong|mistaken)|if\s+i'm\s+not\s+mistaken|(?:as\s+)?you\s+(?:said|told\s+me|mentioned))")
 _CONFIRM = re.compile(
     r"(?:(?:right|yeah|yes|no|correct|innit|surely)\s*\?"
     r"|(?:is|was|isn't|wasn't|aren't|weren't)\s+(?:it|that|he|she|they)(?:\s+it)?\s*\?"
     r"|am\s+i\s+right\b|or\s+(?:was|is)\s+(?:it|that)\b"
-    r"|" + _HEDGE + r"\b"
+    r"|i\s+(?:think|believe|reckon|guess)\b|i'd\s+(?:guess|say|think)\b"
+    r"|i'm\s+(?:(?:pretty|fairly|almost|quite)\s+)?(?:sure|guessing)\b"
+    r"|if\s+i\s+(?:remember|recall)(?:\s+(?:right|rightly|correctly))?\b|if\s+memory\s+serves\b"
+    r"|unless\s+i'm\s+(?:wrong|mistaken)\b|if\s+i'm\s+not\s+mistaken\b|(?:as\s+)?you\s+(?:said|told\s+me|mentioned)\b"
     # or names it to him: "Gareth, your mechanic mate.", "Pellham, that little village.", "Waffles, how could I forget."
     r"|your\b|that\s+(?:little|old|big|tiny|lovely|sweet|scruffy|same|lad|girl|guy|one)\b|the\s+one\b"
     r"|how\s+could\s+i\s+forget\b|of\s+course\b|obviously\b|naturally\b|definitely\b|for\s+sure\b|no\s+doubt\b"
@@ -742,7 +822,28 @@ _CONFIRM = re.compile(
 _ASK_BACK = re.compile(r"\b(?:what|which|who|where|when|how|why|tell|remind|say)\b", _I)  # a question that asks him back
 
 
-def _names(sentence: str, lead: bool = True) -> list[str]:
+# 6d (31-a): a word alone before a comma and then an ordinary clause of its own ("Marcus, he's doing great.") is a
+# name, as in round 6; a hedge after the comma ("Scattered, it sounds like.", "Somewhere, I suppose") is not a clause
+# of its own, and a pronoun word ("Nobody, at this point.") is never a name
+_COMMA_CLAUSE = re.compile(r"(?:he|she|they|we|you|i|it|that|this|there)(?:'s|'re|'ve|'d|'ll|'m|\s+[a-z]+)\b", _I)
+_COMMA_HEDGE = re.compile(r"(?:he|she|they|we|you|i|it|that|this)(?:'d|\s+(?:would|might|could|must)(?:\s+have)?)?\s+"
+                          r"(?:suppose[sd]?|think[s]?|thought|guess(?:ed|es)?|reckon(?:s|ed)?|believe[sd]?|imagine[sd]?|bet|"
+                          r"expect(?:s|ed)?|figure[sd]?|sounds?|seems?|seemed|looks?|looked|feels?|felt|said|says|say|told|"
+                          r"tells|mentioned|mean[st]?|hope[sd]?|wonder(?:s|ed)?|assume[sd]?|gather)\b|"
+                          r"(?:it|that|this)(?:'s|\s+is|\s+was)\s+(?:likely|possible|probably|hard|tough|fair|true|funny|odd|"
+                          r"strange|weird|okay|ok|fine|alright)\b", _I)
+_INDEFINITE = frozenset("""
+    nobody somebody someone anyone everyone everybody anybody noone somewhere anywhere everywhere nowhere something
+    anything everything nothing himself herself themselves myself yourself ourselves itself
+    look listen see wait hey man dude mate babe love honey sweetie darling buddy pal sweetheart hun
+    seriously frankly luckily unfortunately fortunately basically apparently clearly admittedly sadly happily
+    hopefully thankfully personally technically literally anyway anyhow besides plus then now please thanks cheers
+    sorry still also first second third finally lastly meanwhile otherwise instead however though although careful
+    easy steady quick gently slowly
+""".split())
+
+
+def _names(sentence: str) -> list[str]:
     """The names in a sentence of hers: a capitalised word that is not a small, honest or number word; its first word
     only when it stands alone ("Leeds." or, before a comma, only with a confirm tag: "Leeds, right?", 6c) and, as a
     whole one-word sentence, not an ordinary one ("Easy.")."""
@@ -755,12 +856,14 @@ def _names(sentence: str, lead: bool = True) -> list[str]:
         if not _CAPITAL_WORD.fullmatch(word) or _DIGIT.search(word) or low in _FUNCTION or _root(low) in _HONEST \
                 or low in _NUMBER_WORD or low in _TITLE:
             continue
-        if i == 0 and lead:  # lead=False: the words are a sentence's tail, its first word no sentence-first word
+        if i == 0:
             after = sentence[m.end():].lstrip()
             if len(tokens) == 1 and low in _ORDINARY:
                 continue
             if after and after[0] in ",;:":
-                alone = bool(_CONFIRM.match(after[1:].lstrip()))
+                rest = after[1:].lstrip()
+                alone = bool(_CONFIRM.match(rest) or (_COMMA_CLAUSE.match(rest) and not _COMMA_HEDGE.match(rest)
+                                                      and low not in _INDEFINITE))
             else:
                 alone = not after or after[0] in ".!?" or (len(tokens) > 1 and _CAPITAL_WORD.fullmatch(tokens[1].group(0)))
             if not alone or low in _ORDINARY:
@@ -812,162 +915,6 @@ def check(segments: list[Segment], ground: Ground, line: Segment) -> tuple[list[
     """Her whole reply on a held recall question: trim; if nothing stays, `line`."""
     kept, dropped = trim(segments, ground)
     return ([line], True) if not kept else (kept, dropped)
-
-
-# ------------------------------------------------------------------------------------------------ tier 2 (round 7)
-# A wider gate (D-440): he asks after a particular of his life in a form tier 1 (asks) does not take. On such a turn
-# her reply streams and is cut only by closed POSITIVE claim shapes around a name or number nothing she was shown
-# holds; any sentence in no shape stays, whatever it holds ("like Times Square at rush hour", "on a Tuesday").
-# Lower-case jobs and blood types are outside value grounding by design (D-1804): tier 1's.
-_W_OPEN = re.compile(r"^(?:\s*(?:hey|hi|so|ok(?:ay)?|um+|uh+|erm?|oh|well|right|amika|please|quick\s+(?:question|one)|"
-                     r"random\s+question|okay\s+so|alright|listen|look|honestly|by\s+the\s+way|and|one\s+sec(?:ond)?|"
-                     r"sorry\s+to\s+(?:bug|bother)\s+you|go\s+on(?:\s+then)?)\b[\s,:;.!-]*)+", _I)
-_W_PARTS = (
-    # (a) a wh-word, an indicative auxiliary, first person
-    re.compile(r"^(?:(?:where|when|what|who|which)\b(?:\s+[a-z']+){0,4}?\s+did\s+(?:i|we)\b"
-               r"|how\s+(?:much|many)\b(?:\s+[a-z']+){0,4}?\s+(?:do|did)\s+(?:i|we)\b"
-               r"|how\s+long\s+(?:have|had)\s+(?:i|we)\b|how\s+often\s+(?:do|did)\s+(?:i|we)\b"
-               r"|(?:what|who|where|when)(?:\s+(?:is|was)|'s)\s+(?:my|our)\b|when\s+(?:does|did)\s+(?:my|our)\b"
-               r"|how\s+old\s+(?:is|was|am|are)\s+(?:my|our|i|we)\b|how\s+old's\s+(?:my|our)\b"
-               r"|what(?:'s|\s+is|\s+was)\s+the\s+name\s+of\s+(?:my|our)\b"
-               r"|do\s+(?:i|we)\s+have\b|did\s+(?:i|we)\s+ever\b|have\s+(?:i|we)\s+(?:ever\s+)?told\s+you\b)", _I),
-    # (b) an ask frame, then wh | if | whether | the name of | my, then first person
-    re.compile(r"^(?:(?:do|did)\s+you\s+(?:still\s+)?(?:remember|know|recall)|(?:can|could)\s+you\s+(?:tell\s+me|remind\s+me|recall)"
-               r"|(?:have\s+you\s+(?:got\s+)?)?any\s+idea|any\s+chance\s+you\s+know|i\s+wonder\s+(?:if|whether)"
-               r"|(?:i'm\s+)?curious\s+(?:if|whether)|bet\s+you\s+can't\s+say|you\s+wouldn't\s+know"
-               r"|(?:i\s+wonder|(?:i'm\s+)?curious)\s+(?:if|whether)\s+you\s+(?:know|remember|recall))\b[\s,]*"
-               r"(?:what|who|where|when|which|how|if|whether|the\s+name\s+of|my|our)\b", _I),
-    # (c) an imperative, then first person after the verb
-    re.compile(r"^(?:(?:tell|remind)\s+me(?:\s+again)?|name|say)\b[\s,]*(?:what|who|where|when|which|how|the\s+name\s+of)\b"
-               r"|^(?:tell|remind)\s+me(?:\s+again)?\s+the\s+[a-z']+(?:\s+[a-z']+)?\s+(?:that\s+)?(?:i|we)\b"
-               r"|^name\s+(?:my|our)\b", _I),
-    # (d) a statement of his with a tag question
-    re.compile(r"^(?:(?:my|our)\s+[a-z']+|i|we)\b[^?]*?,?\s*(?:right|yeah|isn't\s+it|wasn't\s+it|didn't\s+i|didn't\s+we|"
-               r"don't\s+i|aren't\s+i|wasn't\s+i|weren't\s+we|isn't\s+that\s+right|correct)\s*\?\s*$", _I),
-    # (e) a noun phrase of his, then a short question about it
-    re.compile(r"^(?:the\s+[a-z']+(?:\s+[a-z']+){0,3}\s+(?:at|in|of)\s+(?:my|our)\s+[a-z']+|(?:my|our)\s+[a-z']+(?:\s+[a-z']+){0,3}),\s*"
-               r"(?:that's\s+(?:when|where|who|what)|is\s+(?:that|it)\b[^?]*\bor\s+what)\b[^?]*\?\s*$", _I),
-)
-_W_NEVER = re.compile(r"^(?:should|could|would|shall|can)\s+(?:i|we)\b|^how\s+do\s+(?:i|we)\b|^why\b|\bwhat\s+do\s+you\s+think\b", _I)
-_W_VERB = re.compile(r"^(?:(?:tell|remind)\s+me|name|say)\b", _I)
-_W_FIRST = re.compile(r"\b(?:i|i'm|i've|i'd|me|my|mine|we|we're|we've|us|our)\b", _I)
-
-
-def _wide_part(sentence: str) -> bool:
-    s = sentence.strip()
-    m = _W_OPEN.match(s)
-    rest = (s[m.end():] if m and m.group(0).strip() else s).strip()
-    if _W_NEVER.search(rest):
-        return False
-    for i, part in enumerate(_W_PARTS):
-        m = part.search(rest)
-        if m and (i in (0, 3, 4) or (i == 1 and _W_FIRST.search(rest[m.end():]))
-                  or (i == 2 and _W_FIRST.search(_W_VERB.sub("", rest, count=1)))):
-            return True
-    return False
-
-
-def asks_wide(text: str) -> bool:
-    """Tier 2's gate: does he ask after a particular of his life in a form tier 1 does not take (round 7)?"""
-    text = _norm(text)
-    return not asks(text) and any(_wide_part(s) for s in (_sentences(text) or [text]))
-
-
-_C_VERB = (r"have|had|were|are|was|turned|turn|turns|paid|pay|pays|owe|owed|spent|spend|ran|run|weigh|weighed|live|lived|"
-           r"work|worked|parked|park|grew\s+up|went|go|met|meet|moved|move|studied|study|left|bought|named|called|married|"
-           r"started|start|finished|stayed|visited|play|played|drove|drive|take|took|keep|kept|ate|eat|support|supported|"
-           r"got\s+married|were\s+born|was\s+born|graduated|retired|adopted|swim|swam|train|trained|see|saw|booked|ordered|"
-           r"wear|wore|drink|drank|listen|listened|learned|learnt|teach|taught|used\s+to\s+\w+")
-# (a) a second-person claim frame (not "you're" or "you'd")
-_C_FRAME = re.compile(
-    r"\byou(?:'ve|\s+have)?\s+got\b|\byou(?:'ve|\s+have)\s+(?:been|lived|worked|had|known|played|spent|paid)\b"
-    r"|\byou\s+(?:(?:always|usually|still|once|first|both|all|never|just|normally|only)\s+)?(?:" + _C_VERB + r")\b"
-    r"|\byour\s+(?:[a-z']+\s+){0,2}?[a-z]+(?:'s\s+[a-z']+)?\s+(?:is|was|are|were|turns|turned|costs?|cost|comes?|came|lives|"
-    r"lived|works|worked|starts|started|ends|ended|runs\s+out|expires|expired|happens|is\s+called|was\s+called|is\s+named|"
-    r"was\s+named|gets|got|takes|took|goes|went)\b"
-    r"|\byour\s+(?:[a-z']+\s+){0,2}?[a-z]+'s\s+(?-i:(?=[A-Z0-9]))"
-    r"|\byour\s+(?:[a-z']+\s+){0,2}?[a-z]+(?:'s|\s+is|\s+was)\s+(?:in|at|on|near|by|from|called|named)\b"
-    r"|\byou\s+(?:said|told\s+me|mentioned)\b", _I)
-# (b) an answer fragment: short, no subject pronoun, verb, modal or word of not knowing
-_C_NOT_FRAGMENT = re.compile(r"\b(?:i|i'm|i'd|i've|i'll|we|he|she|they|it|is|was|are|were|be|been|have|has|had|do|does|did|can|"
-                             r"could|will|would|should|might|may|must|not|don't|didn't|can't|won't|let|let's|know|think|guess|"
-                             r"remember|forget|tell|told|said|say|ask|sure|idea)\b", _I)
-_C_WORD = re.compile(r"[A-Za-z0-9']+")
-_C_INTERJ = r"(?:(?:oh|ah|aw|hmm+|um+|uh+|erm|well|yes|yeah|ok(?:ay)?|right|ooh|so)\W+)*"
-_C_FILL = re.compile(r"(?:(?:the|a|an|called|named|probably|definitely|actually|just|still|on|in|at|about|around|maybe|either|"
-                     r"that|it|was|is|'s|(?:mr|mrs|ms|mx|dr|miss|prof)\.?)\s+)*", _I)
-_C_VALUE = re.compile(r"[A-Z][A-Za-z']*(?:\s+[A-Z][A-Za-z']*)*|[0-9][A-Za-z0-9:,.']*|[a-z]+(?:-[a-z]+)?")
-# C1 a copula answer, C2 a hedge on her memory then the value, C5 one of his people, C6 a yes/no question with a value
-_C_COPULA = re.compile(r"^\W*" + _C_INTERJ + r"(?:it's|it\s+is|it\s+was|it'd\s+be|it\s+would\s+be|that's|that\s+is|that\s+was|"
-                       r"that'd\s+be|that\s+would\s+be)\s+", _I)
-_C_NOT_SURE = r"(?:not\s+sure,?\s+but\s+)?"
-_C_HEDGED = re.compile(r"^\W*" + _C_INTERJ + _C_NOT_SURE + _HEDGE + r"\b[\s,:]*(?:(?:it|that|he|she|they)(?:'s|\s+was|\s+is|'d\s+be|"
-                       r"\s+were|'re)\s+)?", _I)
-_C_THIRD = re.compile(r"^\W*" + _C_INTERJ + r"(?:he|she|they)(?:'s|\s+is|\s+was|'re|\s+are|\s+were|\s+lives?|\s+lived|\s+works?|"
-                      r"\s+worked|\s+turned|\s+turns|\s+moved|\s+went|\s+studied|\s+got|\s+goes|\s+plays?|\s+played|"
-                      r"\s+drives?|\s+drove|\s+married|\s+called)\b", _I)
-# a sentence that is only a greeting or an interjection ("Morning.", "Hey!", "Hmm.") is not her answer: the one after it
-# can still be her first (day care puts its greeting in place of a sentence it leaves out)
-_C_GREETING = re.compile(r"^\W*(?:(?:good\s+)?(?:morning|evening|afternoon|night)|hey|hi|hello|oh|ah|aw|hmm+|um+|uh+|erm|well|"
-                         r"ok(?:ay)?|ooh|so)\W*$", _I)
-_C_YESNO = re.compile(r"\b(?:was|is|were|are|isn't|wasn't|aren't|weren't)\s+(?:it|he|she|that|they)\b|\bwas\s+(?:he|she|it)\s+called\b", _I)
-_C_DASH = re.compile(r"^(\W*[A-Z][A-Za-z']*)\s*[\u2014\u2013]\s*")  # C8: a dash where the confirm frame takes a comma
-
-
-def _unshown(text: str, ground: Ground, lead: bool = True) -> bool:
-    """A name or number in the text that nothing she was shown holds."""
-    return any(not ground.name(n) for n in _names(text, lead)) or any(not ground.number(r) for r in _numbers(text))
-
-
-def _value_first(text: str, ground: Ground) -> bool:
-    """The text, past its filler words, starts with a name or number nothing she was shown holds."""
-    text = text[_C_FILL.match(text).end():]
-    m = _C_VALUE.match(text)
-    return bool(m) and _unshown(m.group(0), ground, lead=False)
-
-
-def _fragment(sentence: str) -> bool:
-    if "," in sentence:  # C3: a value, then a confirm tag or a hedge after a comma
-        head, _, tail = sentence.partition(",")
-        if _CONFIRM.match(tail.lstrip()):
-            sentence = head
-    words = _C_WORD.findall(sentence)
-    return 0 < len(words) <= 9 and not _C_NOT_FRAGMENT.search(sentence)
-
-
-def _claims(sentence: str, ground: Ground, first: bool) -> bool:
-    """Is this sentence of hers a closed claim shape around a value nothing she was shown holds?"""
-    t = _C_DASH.sub(r"\1, ", straight(sentence))
-    if not _unshown(t, ground):
-        return False
-    if _C_FRAME.search(t) or (first and _fragment(t)):
-        return True
-    m = _C_COPULA.match(t) or _C_HEDGED.match(t)
-    if m and _value_first(t[m.end():], ground):
-        return True
-    m = _C_THIRD.match(t)
-    if m and _unshown(t[m.end():], ground, lead=False):
-        return True
-    return t.rstrip().endswith("?") and bool(_C_YESNO.search(t))
-
-
-def cut(segments: list[Segment], ground: Ground, seen: int = 0) -> tuple[list[Segment], bool, int]:
-    """Tier 2: one piece of her streamed reply, sentence by sentence; a sentence in a claim shape goes. `seen` is how
-    many sentences of hers came before, a greeting alone not counted (an answer fragment is only her first). Returns (kept, fired, seen after)."""
-    kept: list[Segment] = []
-    fired = False
-    for segment in segments:
-        good = []
-        for part in _split(segment.text):
-            if _claims(part, ground, seen == 0):
-                fired = True
-            else:
-                good.append(part)
-            if not _C_GREETING.match(part):
-                seen += 1
-        if good:
-            kept.append(Segment(" ".join(good), segment.tone))
-    return (kept if fired else segments), fired, seen
 
 
 # ------------------------------------------------------------------------------------------------ a name he gave

@@ -33,8 +33,7 @@ WEEK = REPO / "testkit/evals/character/week/week.json"
 
 def _line(set_name: str, cid: str, text: str, said: list[str], context: str = "") -> dict:
     return {"set": set_name, "id": cid, "text": text, "said": said, "context": context,
-            "asks": recall_care.asks(text), "held": recall_care.held(text, said, context),
-            "wide": recall_care.asks_wide(text)}
+            "asks": recall_care.asks(text), "held": recall_care.held(text, said, context)}
 
 
 def lines() -> list[dict]:
@@ -43,10 +42,6 @@ def lines() -> list[dict]:
     for part in ("life", "talk", "talk_lead", "talk_first", "life_speech", "talk_speech", "life_noun", "talk_noun", "vent", "vent_be", "held", "held_speech"):
         for c in his[part]:
             out.append(_line(f"his-life/{part}", c["id"], c["text"], c.get("said", []), c.get("context", "")))
-    t2 = json.loads((ROOT / "tests/fixtures/his_life_tier2.json").read_text())  # round 7: tier 2's gate
-    for part in ("fresh_talk", "class_lines"):
-        for c in t2[part]:
-            out.append(_line(f"tier2/{part}", c["id"], c["text"], []))
     b6 = json.loads((ROOT / "tests/fixtures/his_life_blind6.json").read_text())
     for part in ("life", "talk"):
         for c in b6[part]:
@@ -54,6 +49,10 @@ def lines() -> list[dict]:
     for part in ("made_up", "honest", "guess_q", "held_right", "near_miss", "one_word_ok", "one_word_name"):
         for c in b6[part]:
             out.append(_line(f"blind6/{part}", c["id"], c["his"], c.get("said", [])))
+    d6 = json.loads((ROOT / "tests/fixtures/his_life_6d.json").read_text())  # 6d: the gate's lost forms (made up)
+    for part in ("gate_life", "gate_talk"):
+        for c in d6[part]:
+            out.append(_line(f"6d/{part}", c["id"], c["text"], []))
     for name in ("recall-heldout", "recall-heldout-2", "recall-heldout-3", "backstory", "backstory-2", "heldout"):
         for c in json.loads((CASES / f"{name}.json").read_text()):
             turns = [t if isinstance(t, str) else (t.get("user") or t.get("text") or "") for t in c.get("turns", [])]
@@ -97,6 +96,9 @@ def repairs() -> list[dict]:
                  for c in blind.get(part, [])]
         rows += [(kind, f"{name}/{part}", c["id"], c["reply"], c["his"], c["said"]) for kind in ("check", "repair")
                  for part in ("held_right", "near_miss", "one_word_ok", "one_word_name") for c in blind.get(part, [])]
+    d6 = json.loads((ROOT / "tests/fixtures/his_life_6d.json").read_text())  # 6d: 31-a and 31-b (made up)
+    rows += [("check", f"6d/{part}", c["id"], c["reply"], c["his"], c["said"]) for part in ("comma_names", "values")
+             for c in d6[part]]
     out = []
     for kind, part, cid, text, his, given in rows:
         reply = [Segment(text, "casual_neutral")]
@@ -105,23 +107,6 @@ def repairs() -> list[dict]:
         said, fired = (recall_care.repair if kind == "repair" else recall_care.check)(reply, ground, line)
         out.append({"set": part, "id": cid, "kind": kind, "text": text, "his": his, "given": given,
                     "line": index, "out": [s.text for s in said], "fired": fired})
-    return out
-
-
-def cuts() -> list[dict]:
-    """recall_care.cut (round 7, tier 2) on whole replies: both strangers' value-naming replies (ground: his line) and
-    every reply of blind round 5 and the sixth blind set (ground: his question and what he had said)."""
-    t2 = json.loads((ROOT / "tests/fixtures/his_life_tier2.json").read_text())
-    rows = [(f"tier2/{part}", c["id"], c["reply"], c["text"], []) for part in ("valued_first", "valued_fresh") for c in t2[part]]
-    for name in ("blind5", "blind6"):
-        blind = json.loads((ROOT / f"tests/fixtures/his_life_{name}.json").read_text())
-        rows += [(f"{name}/{part}", c["id"], c["reply"], c["his"], c.get("said", [])) for part, cases in blind.items()
-                 if isinstance(cases, list) for c in cases if isinstance(c, dict) and "reply" in c and "his" in c]
-    out = []
-    for part, cid, text, his, given in rows:
-        kept, fired, seen = recall_care.cut([Segment(text, "casual_neutral")], recall_care.Ground([his, *given]))
-        out.append({"set": part, "id": cid, "text": text, "his": his, "given": given, "out": [s.text for s in kept],
-                    "fired": fired, "seen": seen})
     return out
 
 
@@ -134,6 +119,10 @@ NUMBER_TEXTS = [  # 6b: the number grammar on both sides (times of day, short ye
     # 6c: a run of number words ends at punctuation
     "You've got three \u2014 two brothers and a sister.", "three, two, one", "three - two", "twenty-one candles",
     "one hundred and twenty", "forty; maybe fifty", "seven (or eight)",
+    # 6d: thousands and hours said another way
+    "23k", "12.5k", "5k", "23 grand", "twenty-three grand", "fifty five k", "thirty-one and a half thousand",
+    "twelve thousand, five hundred", "two thousand, and three", "two in the afternoon", "seven tonight", "nine at night",
+    "one at night", "twelve at night", "seven in the morning", "3 this afternoon", "eleven tomorrow morning",
 ]
 
 
@@ -144,7 +133,7 @@ def numbers() -> list[dict]:
 
 
 def render() -> str:
-    return json.dumps({"about": __doc__.split("\n\n")[0], "lines": lines(), "repairs": repairs(), "numbers": numbers(), "cuts": cuts()}, indent=1,
+    return json.dumps({"about": __doc__.split("\n\n")[0], "lines": lines(), "repairs": repairs(), "numbers": numbers()}, indent=1,
                       ensure_ascii=False) + "\n"
 
 

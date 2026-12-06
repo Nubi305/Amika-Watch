@@ -630,13 +630,8 @@ class AmikaBrain(Brain):
             recalled = not proactive and not asked and not crisis and recall_care.asks(turn.text)
             unheld = recalled and not recall_care.held(turn.text, given, full_context)
             # what she was shown this turn: the earlier turns of his in her prompt, her recall block, her context
-            # Tier 2 (round 7, D-440): a wider ask after his life that tier 1 does not take. Her reply streams; each
-            # sentence in a closed claim shape around a name or number nothing she was shown holds goes
-            # (recall_care.cut). Nothing left: a fallback line.
-            wide = not proactive and not asked and not crisis and not recalled and recall_care.asks_wide(turn.text)
-            ground = recall_care.Ground([turn.text, *given, full_context]) if recalled or wide else None
+            ground = recall_care.Ground([turn.text, *given, full_context]) if recalled else None
             trimmed = False
-            seen = 0
             # The backstory leak: asked about his own life, she never gives him her story as his. Her reply is held
             # until whole and replaced if it names her story without making it hers (story_care.py).
             story = (not proactive and not asked and not crisis and not unheld and self.persona is not None
@@ -676,9 +671,6 @@ class AmikaBrain(Brain):
                 if recalled and not unheld:
                     fresh, fired = recall_care.trim(fresh, ground)
                     trimmed = trimmed or fired
-                if wide:
-                    fresh, fired, seen = recall_care.cut(fresh, ground, seen)
-                    trimmed = trimmed or fired
                 said += fresh
                 turn.said = list(said)  # type: ignore[attr-defined]  # what a cut is placed in (barge.py)
                 if said and (more or len(said) > 1) and not surfaced and not proactive and not asked and not crisis \
@@ -696,13 +688,13 @@ class AmikaBrain(Brain):
                 if fired:
                     self.crisis_fired += 1
                     log.info("crisis care: her reply on a flagged turn was made to stay with him and name help")
-            line, index = recall_care.fallback(turn.text, self._recall_last) if recalled or wide else (None, None)
+            line, index = recall_care.fallback(turn.text, self._recall_last) if recalled else (None, None)
             fired = trimmed
             if unheld:
                 said, fired = recall_care.repair(said, ground, line)
-            elif (recalled or wide) and not said:  # every sentence went as it streamed: nothing of hers went out
+            elif recalled and not said:  # held: every sentence went as it streamed, so nothing of hers went out
                 said, fired = [line], True
-            if recalled or wide:
+            if recalled:
                 if said == [line]:
                     self._recall_last = index
                 if fired:
