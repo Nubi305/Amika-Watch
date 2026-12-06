@@ -394,7 +394,8 @@ public struct SetupStatus: Sendable, Equatable {
         }
     }
 
-    static func macRow(_ mac: SetupMac) -> SetupRow {
+    /// Public: Settings > Bridge & Pairing shows this row with no Mac paired, so the words have one source.
+    public static func macRow(_ mac: SetupMac) -> SetupRow {
         switch mac {
         case .notPaired:
             SetupRow(id: .mac, line: "Not added. Amika works without it.", state: .optional, action: .addMac)
