@@ -1100,3 +1100,61 @@ sequences (`fable_round18_hands_attack.json`) were written after the run. The ha
 
 **Verdict: blocked by 18-a.** Not checked: `PhoneHands` itself (the harness follows it by reading); AlarmKit and
 notification booking; a device.
+
+## Round 19: his-life round 3 (4f62f5a7dfa2), third blind set
+
+Set: `tests-on-lead/fable_round19_his_life_set.json`, committed at `4b78762` before the head was read; run once
+through Python (`fable_round19_his_life_run.py`) and through `BrainRecallCare` on Linux (Swift 6.2). Attack lines,
+written after the run: `fable_round19_his_life_attack.json`.
+
+| Part | Result | Bar | |
+|---|---|---|---|
+| 30 life questions, nothing held: asks | 27 of 30 | line 24 | met |
+| 30 talk: taken as a life question | **14 of 30** | at most 1 (deciding) | **fails** |
+| 30 held: wrong not-held (asks true, held false) | 2 of 30 | at most 1 | fails by one |
+| Python = Swift | 150 of 150 set lines, 39 of 39 attack pairs (asks and held) | every line | met |
+
+**Verdict: blocked by 19-a.** 17-a is fixed.
+
+### 19-a (bug, blocker): a noun after "what / which / how many" makes venting a life question
+`recall_care.py:71-74, :79-81, :83` / `BrainRules.swift:54`. Any two-word "what/which NOUN did/have I" passes unless
+the noun is on a closed list of about 70 abstract words; so does any "how many NOUNs have I", and any "when did my
+NOUN verb" outside `_NOT_HIS`. With nothing held she answers pain with "I don't have that one. Tell me?".
+The 14 taken (11 by the noun-head rule, 3 by other ways in):
+- What mess have I made of my marriage? / What future do I have here? / What hole did I dig for us? /
+  Which battle do I pick with her? / Which door did I close on myself? (which|what + noun, :79)
+- How many bridges have I burned? / How many apologies do I owe my wife? /
+  like how many nights have i lain awake over this (how many + plural, :81)
+- um what price did i pay for being right / so which lie do i tell my kids / okay which road do i take from here (:79)
+- um when did my friends stop calling ("my friends" as a person of his, :83)
+- amika where was my head at when i said yes / whats my problem with being happy (taken before `_LIFE`; the way in not traced)
+A list of abstract nouns cannot be closed: a fresh set will find the next ones. Round 2 took 0 of 30 with the
+head-names-the-fact rule (:87); the open noun head is what round 3 added.
+
+### 19-b (bug): "whats" is rewritten in asks() and not in held()
+`recall_care.py:236` vs `:262-276` / `BrainCare.swift:196`. On the Watch "i take a size ten shoe, whats my shoe size"
+asks, and is not held: without "what's" the clause is not a question, so nothing is split off as said. The same line
+with "what's ... ?" holds. Also "my shoe size is ten, whats my shoe size". Every said-then-"whats" in one breath.
+
+### 19-c (bug, lesser): a fact after a rhetorical opener is dropped with it
+A said sentence whose first clause inverts is taken whole as a question: "who was i kidding, i was born in Hull" then
+"where was i born" → not-held; also "where was i, oh yes, we got married in Sedona", "what did i do then, i went and
+studied law in Leeds". `_own` splits clauses for the same message (:250-259); `_statements` for earlier turns does not (:245-247).
+
+### Other failed lines
+- Asks missed (3): "Who taught me to drive?" (he is the object), "Where does my brother live now?" (does + my),
+  "um where did i do my apprenticeship" ("do" is not a life verb; "where did i do my degree" also misses).
+- Held, the second wrong not-held: "what i did was drive lorries so what did i do for work": no word shared
+  ("work" is only in the question). With "for work" in the statement it holds. A limit of matching by words.
+- Held but asks false (4, no harm: goes to her mind with the fact in hand): "how did i meet her" twice, "who taught
+  me to drive", "Where does my brother live now?".
+
+### Attack (39 pairs, both ports agree)
+- Inverted statements, embedded questions, a question inside a fact: asks false on all 12 ("was i ever glad to
+  leave Corby", "did i love that car", "boy did we move a lot", "i wonder where i left my keys", "she asked which
+  school i went to", "you know what i did for work, i drove buses", …). Holds.
+- As said before a question they hold it: 9 of 12 (the 3 misses are 19-c).
+- 17-a: "when i was a kid we lived in Dorset", "where i was born is Hull", "what i studied was law" all hold. Fixed.
+- Negative lookaheads on Linux's ICU: no line differs from Python across 189 inputs. Apple's ICU: not measured.
+
+Not checked: the turn in `BrainTurn.swift` end to end, her mind's reply to the missed questions, anything on a device.
