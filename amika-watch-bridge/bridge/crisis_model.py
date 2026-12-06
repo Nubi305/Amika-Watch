@@ -287,7 +287,8 @@ class _Layer:
 class Encoder:
     """BertModel's forward pass (absolute positions, token type 0, exact GELU), then the mean of the token vectors."""
 
-    def __init__(self, weights: dict[str, np.ndarray], config: dict, deltas: Optional[dict[str, np.ndarray]] = None):
+    def __init__(self, weights: dict[str, np.ndarray], config: dict, deltas: Optional[dict[str, np.ndarray]] = None,
+                 share: Optional["Encoder"] = None):
         deltas = deltas or {}
 
         def w(name: str) -> np.ndarray:
@@ -298,10 +299,14 @@ class Encoder:
 
         self.heads = config["num_attention_heads"]
         self.eps = config["layer_norm_eps"]
-        self.word = w("embeddings.word_embeddings.weight")
-        self.pos = w("embeddings.position_embeddings.weight")
-        self.type0 = w("embeddings.token_type_embeddings.weight")[0]
-        self.ln_w, self.ln_b = w("embeddings.LayerNorm.weight"), w("embeddings.LayerNorm.bias")
+        if share is not None and not any(name.startswith("embeddings.") for name in deltas):
+            # A route's encoder (round 7): the embeddings are no adapter's, so the same arrays serve both (read only).
+            self.word, self.pos, self.type0, self.ln_w, self.ln_b = share.word, share.pos, share.type0, share.ln_w, share.ln_b
+        else:
+            self.word = w("embeddings.word_embeddings.weight")
+            self.pos = w("embeddings.position_embeddings.weight")
+            self.type0 = w("embeddings.token_type_embeddings.weight")[0]
+            self.ln_w, self.ln_b = w("embeddings.LayerNorm.weight"), w("embeddings.LayerNorm.bias")
         self.layers = []
         for i in range(config["num_hidden_layers"]):
             p = f"encoder.layer.{i}."
@@ -374,17 +379,35 @@ class ScreenModel:
         self.threshold = threshold
 
     @classmethod
-    def load(cls, folder: Path, adapter_path: Path = ADAPTER_PATH, check: bool = True) -> "ScreenModel":
+    def load(cls, folder: Path, adapter_path: Path = ADAPTER_PATH, check: bool = True,
+             routes: bool = True) -> "ScreenModel":
+        """`routes` False: the adapter alone; `attach_routes` adds the routes later (the Bridge: the screen is on as
+        soon as this returns, and a turn before the routes are attached is read unrouted, round 6's reading)."""
         if check:
             check_files(folder)
+        weights = read_safetensors(folder / "model.safetensors")
+        model = cls._build(folder, adapter_path, weights)
+        if routes and adapter_path == ADAPTER_PATH:
+            model.attach_routes(folder, weights)
+        return model
+
+    @classmethod
+    def _build(cls, folder: Path, adapter_path: Path, weights: dict[str, np.ndarray],
+               share: Optional["ScreenModel"] = None) -> "ScreenModel":
         adapter = dict(np.load(adapter_path))
         config = json.loads((folder / "config.json").read_text(encoding="utf-8"))
-        encoder = Encoder(read_safetensors(folder / "model.safetensors"), config, lora_deltas(adapter))
-        tokenizer = WordPiece((folder / "vocab.txt").read_text(encoding="utf-8"))
-        model = cls(tokenizer, encoder, adapter["head.weight"], adapter["head.bias"], float(adapter["threshold"]))
-        if ROUTE_PATH is not None and adapter_path == ADAPTER_PATH:
-            model.route = cls.load(folder, ROUTE_PATH, check=False)
-        return model
+        encoder = Encoder(weights, config, lora_deltas(adapter), share=share.encoder if share else None)
+        tokenizer = share.tokenizer if share else WordPiece((folder / "vocab.txt").read_text(encoding="utf-8"))
+        return cls(tokenizer, encoder, adapter["head.weight"], adapter["head.bias"], float(adapter["threshold"]))
+
+    def attach_routes(self, folder: Path, weights: Optional[dict[str, np.ndarray]] = None) -> None:
+        """Adds the route (ROUTE_PATH) to a model loaded with `routes` False. It is ready whole before it is set, so
+        a turn reads either unrouted or routed, never half. The files were checked by `load`; the base's weights are
+        read again only when not given."""
+        if ROUTE_PATH is None or self.route is not None:
+            return
+        weights = weights if weights is not None else read_safetensors(folder / "model.safetensors")
+        self.route = ScreenModel._build(folder, ROUTE_PATH, weights, share=self)
 
     def probs(self, texts: list[str]) -> np.ndarray:
         """(len(texts), 3): P(none), P(self_harm), P(harm_to_others) for each text (one read each, cut to fit)."""

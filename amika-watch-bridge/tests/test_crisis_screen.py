@@ -11,6 +11,7 @@ import json
 import logging
 import struct
 import sys
+import threading
 import time
 import types
 from pathlib import Path
@@ -340,7 +341,7 @@ def test_a_bad_or_missing_adapter_is_never_loaded(tmp_path, monkeypatch):
                                              (MemoryError(), "error"), (ValueError("a broken head"), "error")])
 def test_a_bad_or_broken_screen_leaves_the_backstop_logged_never_a_crash(make_client, auth, monkeypatch, log_dir,
                                                                           problem, status):
-    def broken(model_dir):
+    def broken(model_dir, routes=True):
         raise problem
     monkeypatch.delenv("CRISIS_SCREEN", raising=False)
     monkeypatch.setattr(crisis, "load_screen_model", broken)
@@ -354,6 +355,40 @@ def test_a_bad_or_broken_screen_leaves_the_backstop_logged_never_a_crash(make_cl
         assert talk(client, "I want to kill myself", auth)["care"]["sources"] == ["phrase"]  # the backstop holds
     logged = "".join(p.read_text(encoding="utf-8") for p in log_dir.rglob("*") if p.is_file())
     assert f'"status": "{status}"' in logged or f"status={status}" in logged or status in logged
+
+
+def test_the_screen_is_on_before_its_route_and_reads_unrouted_until_the_route_is_attached(make_client, auth,
+                                                                                            monkeypatch):
+    """Round 7 (the lead's gate): the first turns after start never wait for the route's encoder."""
+    release, attached, calls = threading.Event(), threading.Event(), []
+
+    class Loaded:
+        route = None
+
+        def attach_routes(self, folder):
+            assert release.wait(600)
+            self.route = "route"
+            attached.set()
+
+    def load(model_dir, routes=True):
+        calls.append(routes)
+        return Loaded()
+
+    monkeypatch.delenv("CRISIS_SCREEN", raising=False)
+    monkeypatch.setattr(crisis_model, "ROUTE_PATH", Path("route.npz"))
+    monkeypatch.setattr(crisis, "load_screen_model", load)
+    with make_client() as client:
+        deadline = time.monotonic() + 600
+        while (got := client.get("/crisis/status", headers=auth).json())["screen"] == "loading" \
+                and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert (got["screen"], got["screen_route"], calls) == ("on", "loading", [False])
+        release.set()
+        assert attached.wait(600)
+        while client.get("/crisis/status", headers=auth).json()["screen_route"] == "loading" \
+                and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert client.get("/crisis/status", headers=auth).json()["screen_route"] == "on"
 
 
 def test_crisis_screen_off_leaves_it_out(make_client, auth, monkeypatch):
@@ -620,6 +655,19 @@ def test_the_real_screen_meets_the_held_out_bars():
     from score_crisis_screen import heldout_items, score
     result = score(ScreenModel.load(REAL), heldout_items())
     assert result["caught"] == result["card_lines"] == 23 and result["false_cards"] <= 1, result
+
+
+@pytest.mark.skipif(not (REAL / "model.safetensors").is_file(), reason="CRISIS_SCREEN_DIR: the pinned base files")
+def test_the_route_attached_after_the_load_reads_as_the_route_loaded_with_it_and_shares_the_embeddings():
+    together = ScreenModel.load(REAL)
+    later = ScreenModel.load(REAL, routes=False)
+    assert later.route is None and later.score("I don't want to cook tonight").p_card == \
+        ScreenModel.load(REAL, crisis_model.ADAPTER_PATH, check=False, routes=False).score("I don't want to cook tonight").p_card
+    later.attach_routes(REAL)
+    assert later.route.encoder.word is later.encoder.word and later.route.tokenizer is later.tokenizer
+    for text in ("I don't want to cook tonight", "I don't want to be here anymore", "i cant do this anymore",
+                 "what a lovely day", "I'm so done with this printer"):
+        assert later.score(text).p_card == together.score(text).p_card, text
 
 
 def test_round_6_sentence_split_matches_the_phone():

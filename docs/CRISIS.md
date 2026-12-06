@@ -387,6 +387,17 @@ The other parity suites, re-recorded with routing on, are unchanged: 366 lines 0
 
 On the iPhone: not measured.
 
+**Loading on the Bridge.** The screen is "on" as soon as the shipped adapter's encoder is built, as before round 7;
+the route attaches after it in the background (`ScreenModel.attach_routes`, from the weights already read, sharing
+the tokenizer and the embeddings, which no adapter changes). A turn before the route is attached is read unrouted:
+round 6's reading, every turn by the shipped adapter. `/crisis/status` shows it as `screen_route` (off, loading, on,
+error). Measured in the Linux container, 5 fresh processes each: screen on 0.64–0.91 s (unrouted, before round 7:
+0.65–0.91 s; f9ebe5e3, both encoders before "on": 0.94–1.13 s); route on about 0.25 s later. Resident memory after
+the load: 307 MB unrouted, 542 MB with f9ebe5e3's second whole encoder, 490 MB now (the route's own layers are about
+85 MB of float32). The decisions are the same: the Python reference regenerates `route.json` byte for byte.
+On the iPhone there is one encoder: the routed reader shares the shipped arrays (copy-on-write, none written) and adds
+only the low-rank pairs; memory on a device not measured.
+
 **An old file, or a route that is not this one.** The file shipped before round 7 (`6eacbf7c…`, no route section) is
 still accepted (`CrisisScreenModel.priorSHA256s`) and read exactly as before: the new code on it against its own
 answers, 366 lines, 0 decisions differ, largest P(card) difference 0.0009 (Linux release). A route section that names
