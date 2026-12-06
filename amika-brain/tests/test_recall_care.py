@@ -249,7 +249,7 @@ def test_what_he_asks_of_his_people_or_himself_for_comfort_is_left(text):
 # ------------------------------------------------------------------------------------------------ his-life round 3
 # fable 17-a: a statement said as speech that opens with a wh word and its subject is said, not asked; a noun head asks
 # for a particular. The set's held_speech, life_noun and talk_noun parts were written before round 3's rule.
-def test_his_life_round3_bars():
+def test_his_life_round3_bars():  # life_noun: the closed list of round 4 takes fewer, the line is 34
     held_wrong = [c["id"] for c in HIS_LIFE["held_speech"]
                   if recall_care.asks(c["text"]) and not recall_care.held(c["text"], c["said"])]
     life = [c["id"] for c in HIS_LIFE["life_noun"] if recall_care.asks(c["text"]) and not recall_care.held(c["text"], c["said"])]
@@ -274,3 +274,41 @@ def test_a_wh_word_before_its_subject_is_a_statement(sentence):
                                       "whats my dog called", "how many houses have i lived in", "what happened to my car"])
 def test_a_wh_word_before_its_verb_is_a_question(sentence):
     assert recall_care._asked(recall_care._SPOKEN.sub(lambda m: m.group(1) + "'s", sentence))
+
+
+# ------------------------------------------------------------------------------------------------ his-life round 4
+# fable 19-a: the open noun head took venting (14 of 30 on the blind set); a noun head now counts only when the noun is
+# on a closed list of a life's concrete particulars, and "my <x>" only when x is a person or thing of his. The set's
+# vent part (60 lines) was written before round 4's rule.
+def test_his_life_round4_vent_bar():
+    taken = [c["id"] for c in HIS_LIFE["vent"] if recall_care.asks(c["text"])]
+    print(f"HISLIFE round 4: venting taken {len(taken)} of {len(HIS_LIFE['vent'])} {taken}")
+    assert len(HIS_LIFE["vent"]) == 60
+    assert taken == []
+
+
+@pytest.mark.parametrize("text", ["What future do I even have now?", "What mess have I made of everything?",
+                                  "When did my friends stop calling?", "When did my marriage start falling apart?",
+                                  "What was my wife thinking?", "where was my dad when it mattered",
+                                  "who was my brother trying to protect", "honestly what name did i make for myself",
+                                  "how many jobs have i walked out of", "What did my ex want from me?"])
+def test_venting_through_a_noun_or_one_of_his_is_left(text):
+    assert not recall_care.asks(text)
+
+
+@pytest.mark.parametrize("text", ["who taught me to drive", "Where does my sister live?", "where did i do my degree",
+                                  "What did my uncle do in the navy?", "how many siblings does my dad have",
+                                  "What colour was my first car?", "What year was my wedding?", "What's my brother's name again?",
+                                  "What time is my flight on Monday?", "which school did i go to"])
+def test_a_closed_particular_of_his_life_is_taken(text):
+    assert recall_care.asks(text)
+
+
+def test_whats_is_one_form_at_both_entries():  # fable 19-b
+    text = "my home town is bend, whats my home town"
+    assert recall_care.asks(text) and recall_care.held(text, [])
+
+
+def test_an_earlier_sentence_that_opens_on_a_question_still_says_its_fact():  # fable 19-c
+    assert recall_care.held("Which town did I grow up in?", ["what can i say, i grew up in bend"])
+    assert not recall_care.held("Which town did I grow up in?", ["what can i say, it was a long day"])

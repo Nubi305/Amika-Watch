@@ -79,3 +79,23 @@ struct RecallInversionTests {
         #expect(!BrainRecallCare.asks("what did my dad ever do for me"))
     }
 }
+
+struct RecallRound4Tests {
+    @Test func ventingIsLeftAndClosedParticularsAreTaken() {  // fable 19-a
+        for text in ["What future do I even have now?", "When did my friends stop calling?", "What was my wife thinking?",
+                     "where was my dad when it mattered", "honestly what name did i make for myself"] {
+            #expect(!BrainRecallCare.asks(text), "\(text)")
+        }
+        for text in ["who taught me to drive", "Where does my sister live?", "where did i do my degree",
+                     "how many siblings does my dad have", "What colour was my first car?"] {
+            #expect(BrainRecallCare.asks(text), "\(text)")
+        }
+    }
+
+    @Test func oneFormAtBothEntriesAndAnEarlierSentenceSplitAtItsClauses() {  // fable 19-b, 19-c
+        let text = "my home town is bend, whats my home town"
+        #expect(BrainRecallCare.asks(text) && BrainRecallCare.held(text, said: []))
+        #expect(BrainRecallCare.held("Which town did I grow up in?", said: ["what can i say, i grew up in bend"]))
+        #expect(!BrainRecallCare.held("Which town did I grow up in?", said: ["what can i say, it was a long day"]))
+    }
+}

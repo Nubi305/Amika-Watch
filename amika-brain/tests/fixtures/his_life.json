@@ -1,5 +1,5 @@
 {
-  "about": "his-life judge set (docs/briefs/his-life.md). Every line made up. life: a fact of his own life, nothing she was given holds it (recall_care must take it and find it unheld). talk: built with did I / was I / do I / have I, not recall (must not be taken), written before the rule's final form from a hard week, a breakup, getting older and a row with a parent; talk_lead: the lead's 8 lines the first draft took; talk_first: the first draft's 30 talk lines (written alongside it, so not the judge). held: the fact was said earlier, in a recalled line, in his context or in the same message (a wrong 'I don't have that one' at most 1 of 20). life_speech and talk_speech: the same parts as speech-to-text writes them (lower case, a filler or address first, no question mark, no apostrophe), written before round 2's rule. held_speech: 30 spoken statements opening with a wh word and the subject (a fact he told her; the question must be held). life_noun and talk_noun: questions with a noun head and talk on the same frames with abstract heads, written before round 3's rule.",
+  "about": "his-life judge set (docs/briefs/his-life.md). Every line made up. life: a fact of his own life, nothing she was given holds it (recall_care must take it and find it unheld). talk: built with did I / was I / do I / have I, not recall (must not be taken), written before the rule's final form from a hard week, a breakup, getting older and a row with a parent; talk_lead: the lead's 8 lines the first draft took; talk_first: the first draft's 30 talk lines (written alongside it, so not the judge). held: the fact was said earlier, in a recalled line, in his context or in the same message (a wrong 'I don't have that one' at most 1 of 20). life_speech and talk_speech: the same parts as speech-to-text writes them (lower case, a filler or address first, no question mark, no apostrophe), written before round 2's rule. held_speech: 30 spoken statements opening with a wh word and the subject (a fact he told her; the question must be held). life_noun and talk_noun: questions with a noun head and talk on the same frames with abstract heads, written before round 3's rule. vent (round 4, written before round 4's rule): 60 venting lines built on what/which + a noun, how many / when did my, and his people, a third in speech form (none may be taken).",
   "life": [
     {
       "id": "l01",
@@ -1423,6 +1423,248 @@
     {
       "id": "tn40",
       "text": "what kind of week has it been"
+    }
+  ],
+  "vent": [
+    {
+      "id": "v01",
+      "text": "What future do I even have now?"
+    },
+    {
+      "id": "v02",
+      "text": "Which mistake of mine finally broke it?"
+    },
+    {
+      "id": "v03",
+      "text": "What mess have I made of everything?"
+    },
+    {
+      "id": "v04",
+      "text": "What excuse did I give myself this time?"
+    },
+    {
+      "id": "v05",
+      "text": "What job do I even have left after this?"
+    },
+    {
+      "id": "v06",
+      "text": "Which bridge did I burn first?"
+    },
+    {
+      "id": "v07",
+      "text": "What lesson was I meant to learn from that?"
+    },
+    {
+      "id": "v08",
+      "text": "What promise did I break this time?"
+    },
+    {
+      "id": "v09",
+      "text": "What friend have I got left?"
+    },
+    {
+      "id": "v10",
+      "text": "What chance did we ever have?"
+    },
+    {
+      "id": "v11",
+      "text": "What hope was there for us really?"
+    },
+    {
+      "id": "v12",
+      "text": "Which version of me did she fall for?"
+    },
+    {
+      "id": "v13",
+      "text": "what idiot did i turn into"
+    },
+    {
+      "id": "v14",
+      "text": "which door did i close on myself"
+    },
+    {
+      "id": "v15",
+      "text": "um what example have i set for the kids"
+    },
+    {
+      "id": "v16",
+      "text": "so what good have i done for anyone"
+    },
+    {
+      "id": "v17",
+      "text": "what plan did i ever stick to"
+    },
+    {
+      "id": "v18",
+      "text": "what right did i have to say that"
+    },
+    {
+      "id": "v19",
+      "text": "honestly what name did i make for myself"
+    },
+    {
+      "id": "v20",
+      "text": "what state was i in last night"
+    },
+    {
+      "id": "v21",
+      "text": "How many chances have I thrown away?"
+    },
+    {
+      "id": "v22",
+      "text": "How many nights have I lain awake over this?"
+    },
+    {
+      "id": "v23",
+      "text": "How many friends have I pushed away?"
+    },
+    {
+      "id": "v24",
+      "text": "How many years have I wasted on him?"
+    },
+    {
+      "id": "v25",
+      "text": "How many mistakes did I make with her?"
+    },
+    {
+      "id": "v26",
+      "text": "When did my life get so small?"
+    },
+    {
+      "id": "v27",
+      "text": "When did my friends stop calling?"
+    },
+    {
+      "id": "v28",
+      "text": "When did my marriage start falling apart?"
+    },
+    {
+      "id": "v29",
+      "text": "When did my confidence just go?"
+    },
+    {
+      "id": "v30",
+      "text": "When did my temper get this bad?"
+    },
+    {
+      "id": "v31",
+      "text": "When did my plans stop meaning anything?"
+    },
+    {
+      "id": "v32",
+      "text": "When did my job start eating everything?"
+    },
+    {
+      "id": "v33",
+      "text": "how many people have i let down"
+    },
+    {
+      "id": "v34",
+      "text": "how many jobs have i walked out of"
+    },
+    {
+      "id": "v35",
+      "text": "um how many apologies have i made this year"
+    },
+    {
+      "id": "v36",
+      "text": "when did my mind get so loud"
+    },
+    {
+      "id": "v37",
+      "text": "when did my weekends turn into this"
+    },
+    {
+      "id": "v38",
+      "text": "so when did my body start failing me"
+    },
+    {
+      "id": "v39",
+      "text": "how many relationships have i ruined"
+    },
+    {
+      "id": "v40",
+      "text": "when did my house stop feeling like home"
+    },
+    {
+      "id": "v41",
+      "text": "What did my father ever see in me?"
+    },
+    {
+      "id": "v42",
+      "text": "When did my mum stop being proud of me?"
+    },
+    {
+      "id": "v43",
+      "text": "Why did my brother stop talking to me?"
+    },
+    {
+      "id": "v44",
+      "text": "What did my ex want from me?"
+    },
+    {
+      "id": "v45",
+      "text": "Where did my best friend go when I needed her?"
+    },
+    {
+      "id": "v46",
+      "text": "Who did my sister think she was?"
+    },
+    {
+      "id": "v47",
+      "text": "What did my dad expect me to be?"
+    },
+    {
+      "id": "v48",
+      "text": "When did my kids start hating me?"
+    },
+    {
+      "id": "v49",
+      "text": "What was my wife thinking?"
+    },
+    {
+      "id": "v50",
+      "text": "Where did my family go wrong?"
+    },
+    {
+      "id": "v51",
+      "text": "What did my boss want me to say?"
+    },
+    {
+      "id": "v52",
+      "text": "When did my parents give up on me?"
+    },
+    {
+      "id": "v53",
+      "text": "what did my mum ever do for me"
+    },
+    {
+      "id": "v54",
+      "text": "where was my dad when it mattered"
+    },
+    {
+      "id": "v55",
+      "text": "who was my brother trying to protect"
+    },
+    {
+      "id": "v56",
+      "text": "um when did my husband get so cold"
+    },
+    {
+      "id": "v57",
+      "text": "what did my friends say about me"
+    },
+    {
+      "id": "v58",
+      "text": "who did my ex become"
+    },
+    {
+      "id": "v59",
+      "text": "so what was my father so angry about"
+    },
+    {
+      "id": "v60",
+      "text": "when did my sister stop needing me"
     }
   ]
 }

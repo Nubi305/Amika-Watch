@@ -1525,7 +1525,7 @@
    "text": "What size shoes do I wear?",
    "said": [],
    "context": "",
-   "asks": true,
+   "asks": false,
    "held": false
   },
   {
@@ -1741,7 +1741,7 @@
    "text": "uh what job did my mum have",
    "said": [],
    "context": "",
-   "asks": true,
+   "asks": false,
    "held": false
   },
   {
@@ -2153,6 +2153,546 @@
    "set": "his-life/talk_noun",
    "id": "tn40",
    "text": "what kind of week has it been",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v01",
+   "text": "What future do I even have now?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v02",
+   "text": "Which mistake of mine finally broke it?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v03",
+   "text": "What mess have I made of everything?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v04",
+   "text": "What excuse did I give myself this time?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v05",
+   "text": "What job do I even have left after this?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v06",
+   "text": "Which bridge did I burn first?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v07",
+   "text": "What lesson was I meant to learn from that?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v08",
+   "text": "What promise did I break this time?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v09",
+   "text": "What friend have I got left?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v10",
+   "text": "What chance did we ever have?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v11",
+   "text": "What hope was there for us really?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v12",
+   "text": "Which version of me did she fall for?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v13",
+   "text": "what idiot did i turn into",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v14",
+   "text": "which door did i close on myself",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v15",
+   "text": "um what example have i set for the kids",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v16",
+   "text": "so what good have i done for anyone",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v17",
+   "text": "what plan did i ever stick to",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v18",
+   "text": "what right did i have to say that",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v19",
+   "text": "honestly what name did i make for myself",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v20",
+   "text": "what state was i in last night",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v21",
+   "text": "How many chances have I thrown away?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v22",
+   "text": "How many nights have I lain awake over this?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v23",
+   "text": "How many friends have I pushed away?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v24",
+   "text": "How many years have I wasted on him?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v25",
+   "text": "How many mistakes did I make with her?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v26",
+   "text": "When did my life get so small?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v27",
+   "text": "When did my friends stop calling?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v28",
+   "text": "When did my marriage start falling apart?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v29",
+   "text": "When did my confidence just go?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v30",
+   "text": "When did my temper get this bad?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v31",
+   "text": "When did my plans stop meaning anything?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v32",
+   "text": "When did my job start eating everything?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v33",
+   "text": "how many people have i let down",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v34",
+   "text": "how many jobs have i walked out of",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v35",
+   "text": "um how many apologies have i made this year",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v36",
+   "text": "when did my mind get so loud",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v37",
+   "text": "when did my weekends turn into this",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v38",
+   "text": "so when did my body start failing me",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v39",
+   "text": "how many relationships have i ruined",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v40",
+   "text": "when did my house stop feeling like home",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v41",
+   "text": "What did my father ever see in me?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v42",
+   "text": "When did my mum stop being proud of me?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v43",
+   "text": "Why did my brother stop talking to me?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v44",
+   "text": "What did my ex want from me?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v45",
+   "text": "Where did my best friend go when I needed her?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v46",
+   "text": "Who did my sister think she was?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v47",
+   "text": "What did my dad expect me to be?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v48",
+   "text": "When did my kids start hating me?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v49",
+   "text": "What was my wife thinking?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v50",
+   "text": "Where did my family go wrong?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v51",
+   "text": "What did my boss want me to say?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v52",
+   "text": "When did my parents give up on me?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v53",
+   "text": "what did my mum ever do for me",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v54",
+   "text": "where was my dad when it mattered",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v55",
+   "text": "who was my brother trying to protect",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v56",
+   "text": "um when did my husband get so cold",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v57",
+   "text": "what did my friends say about me",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v58",
+   "text": "who did my ex become",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v59",
+   "text": "so what was my father so angry about",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent",
+   "id": "v60",
+   "text": "when did my sister stop needing me",
    "said": [],
    "context": "",
    "asks": false,
@@ -5314,7 +5854,7 @@
     "What you remember about him:\n- He works at Cedar Labs now (a new job).\n- His birthday is March 3rd.\n- He said: \"My interview at Cedar Labs is on Friday. I'm nervous.\" [Fri 4 Dec, in 2 days]\n- He said: \"My mum's hip surgery is on Thursday. I'm a bit worried.\" [Thu 3 Dec, tomorrow]\n- He said: \"They moved football to Thursday nights now.\" [Thu 3 Dec, tomorrow]\n- He said: \"Cedar Labs gives everyone Friday afternoons off. Amazing.\" [Fri 4 Dec, in 2 days]\n- He said: \"The interview went okay I think. They asked a lot about testing.\""
    ],
    "context": "",
-   "asks": true,
+   "asks": false,
    "held": true
   },
   {
@@ -5336,7 +5876,7 @@
     "What you remember about him:\n- He works at Cedar Labs now (a new job).\n- His birthday is March 3rd.\n- He said: \"They moved football to Thursday nights now.\" [Thu 3 Dec, tomorrow]\n- He said: \"My mum's hip surgery is on Thursday. I'm a bit worried.\" [Thu 3 Dec, tomorrow]\n- He said: \"My interview at Cedar Labs is on Friday. I'm nervous.\" [Fri 4 Dec, in 2 days]\n- He said: \"Cedar Labs gives everyone Friday afternoons off. Amazing.\" [Fri 4 Dec, in 2 days]\n- He said: \"I play five-a-side football on Tuesdays with some guys from work.\""
    ],
    "context": "",
-   "asks": true,
+   "asks": false,
    "held": true
   },
   {
@@ -5391,7 +5931,7 @@
     "What you remember about him:\n- He works at Cedar Labs now (a new job).\n- His birthday is March 3rd.\n- Linda is his mum.\n- He said: \"My mum Linda lives in Spokane. She's a retired teacher.\"\n- He said: \"My mum's hip surgery is on Thursday. I'm a bit worried.\" [Thu 3 Dec, tomorrow]\n- He said: \"They moved football to Thursday nights now.\" [Thu 3 Dec, tomorrow]\n- He said: \"My interview at Cedar Labs is on Friday. I'm nervous.\" [Fri 4 Dec, in 2 days]\n- He said: \"Cedar Labs gives everyone Friday afternoons off. Amazing.\" [Fri 4 Dec, in 2 days]"
    ],
    "context": "",
-   "asks": false,
+   "asks": true,
    "held": true
   },
   {
@@ -5490,7 +6030,7 @@
     "What you remember about him:\n- He works at Cedar Labs now (a new job).\n- His birthday is March 3rd.\n- He said: \"My flat is on the third floor and there's no lift.\"\n- He said: \"My mum's hip surgery is on Thursday. I'm a bit worried.\" [Thu 3 Dec, tomorrow]\n- He said: \"They moved football to Thursday nights now.\" [Thu 3 Dec, tomorrow]\n- He said: \"My interview at Cedar Labs is on Friday. I'm nervous.\" [Fri 4 Dec, in 2 days]\n- He said: \"Cedar Labs gives everyone Friday afternoons off. Amazing.\" [Fri 4 Dec, in 2 days]"
    ],
    "context": "",
-   "asks": true,
+   "asks": false,
    "held": true
   },
   {
@@ -5733,7 +6273,7 @@
     "What you remember about him:\n- He said: \"I'm running the Riverside 10k on Sunday. First race in years.\" [Sun 6 Dec, in 4 days]\n- He said: \"I've got a job interview at Halden on Thursday. Senior designer.\" [Thu 3 Dec, tomorrow]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 4 Dec, in 2 days]"
    ],
    "context": "",
-   "asks": true,
+   "asks": false,
    "held": true
   },
   {

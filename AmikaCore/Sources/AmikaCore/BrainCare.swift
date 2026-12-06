@@ -191,9 +191,13 @@ public enum BrainRecallCare {
     static func sentences(_ text: String) -> [String] { PyRe(#"[^.!?]+[.!?]*"#).findall(text) }
 
     /// Does he ask her to remember something of his or of theirs?
+    /// His words as one form at every entry (fable 19-b): a straight apostrophe, and speech's "whats" as "what's".
+    static func norm(_ text: String) -> String {
+        BrainRules.recallSpoken.sub(text.replacingOccurrences(of: "’", with: "'", options: .literal)) { ($0.group(1) ?? "") + "'s" }
+    }
+
     public static func asks(_ text: String) -> Bool {
-        var t = text.replacingOccurrences(of: "’", with: "'", options: .literal)
-        t = BrainRules.recallSpoken.sub(t) { ($0.group(1) ?? "") + "'s" }
+        let t = norm(text)
         if BrainRules.recallCount.found(t) { return false }
         guard BrainRules.recallHis.found(t) else { return false }
         let isAsked = sentences(t).contains(where: asked)
@@ -222,16 +226,22 @@ public enum BrainRecallCare {
     static func own(_ text: String) -> (said: String, asked: String) {
         var said = [statements(text)], askedParts: [String] = []
         for sentence in sentences(text) where asked(sentence) {
-            let parts = split(sentence, BrainRules.recallClause)
-            said += parts.dropLast().filter { !BrainRules.recallSpokenQ.found($0) }
-            askedParts.append(parts.last ?? "")
+            let parts = split(sentence.pyRStrip(), BrainRules.recallClause)
+            if sentence.pyRStrip().unicodeScalars.last == "?" {
+                said += parts.dropLast().filter { !BrainRules.recallSpokenQ.found($0) }
+                askedParts.append(parts.last ?? "")
+            } else {  // said as a question: its clauses that invert are asked, the rest said (19-c)
+                said += parts.filter { !BrainRules.recallSpokenQ.found($0) }
+                askedParts += parts.filter { BrainRules.recallSpokenQ.found($0) }
+            }
         }
         return (said.joined(separator: " "), askedParts.joined(separator: " "))
     }
 
     /// Does anything she was given hold it?
     public static func held(_ question: String, said: [String], context: String = "") -> Bool {
-        let kept = said.map(statements).filter { !$0.pyStrip().isEmpty }
+        let question = norm(question), context = norm(context)
+        let kept = said.map { own(norm($0)).said }.filter { !$0.pyStrip().isEmpty }
         if BrainRules.recallSaw.found(context) && BrainRules.recallSee.found(question) { return true }
         if keys(question).isEmpty { return !kept.isEmpty }
         // what he says in the same message holds it ("I grew up in Bend. Which town did I grow up in?")
