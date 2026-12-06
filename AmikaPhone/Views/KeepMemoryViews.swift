@@ -320,14 +320,31 @@ struct KeepMemoryExportSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                // The title is the form's first row, where it wraps: in the bar between Cancel and Export it was cut
+                // short at both sizes (Compile 47661727192, "Text clipped" on 'Export her memory').
                 Section {
+                    Text("Export her memory").font(.title2.bold()).foregroundStyle(.amikaText)
+                        .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                }
+                Section {
+                    // Short placeholders, each field at least a tap high, as onboarding's key field: "Passphrase again"
+                    // was cut off in its 21 pt row (same run); the field's label still says which one it is.
                     SecureField("Passphrase", text: $passphrase, prompt: prompt("Passphrase")).textContentType(.newPassword)
+                        .foregroundStyle(.amikaText).frame(minHeight: AmikaSpacing.minTap)
                         .accessibilityIdentifier("keepMemoryPassphrase")
-                    SecureField("Passphrase again", text: $again, prompt: prompt("Passphrase again")).textContentType(.newPassword)
+                    SecureField("Passphrase again", text: $again, prompt: prompt("Again")).textContentType(.newPassword)
+                        .foregroundStyle(.amikaText).frame(minHeight: AmikaSpacing.minTap)
                         .accessibilityIdentifier("keepMemoryPassphraseAgain")
                 } footer: {
                     // The note until they type; never "too short" before they have typed anything (phone-amika).
                     Text(KeepMemoryWords.exportFooter(passphrase: passphrase, again: again)).foregroundStyle(.amikaText)
+                }
+                Section {
+                    Button { seal() } label: {
+                        Text("Export").frame(maxWidth: .infinity, minHeight: AmikaSpacing.minTap)
+                    }
+                    .disabled(working || KeepMemoryWords.problem(passphrase: passphrase, again: again) != nil)
+                    .accessibilityIdentifier("keepMemoryExportConfirm")
                 }
                 if working {
                     ProgressView(KeepMemoryWords.sealing).accessibilityIdentifier("keepMemoryExportWorking")
@@ -337,15 +354,9 @@ struct KeepMemoryExportSheet: View {
                 }
             }
             .amikaScreenBackground()
-            .navigationTitle("Export her memory")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(KeepMemoryWords.cancel) { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Export") { seal() }
-                        .disabled(working || KeepMemoryWords.problem(passphrase: passphrase, again: again) != nil)
-                        .accessibilityIdentifier("keepMemoryExportConfirm")
-                }
             }
             .fileExporter(isPresented: $saving, document: file, contentType: .amikaMemory,
                           defaultFilename: KeepMemoryWords.fileName) { result in
