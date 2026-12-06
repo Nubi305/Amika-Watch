@@ -807,3 +807,30 @@ Read only, no tests; the app's side (`AmikaPhone`) does not build on Linux.
   .talkReply(chunk))`) with no check of `brain.current(id)`; `sendDeleteAll` cancels only the queued transfers. Whether
   the Watch keeps a chunk that arrives after its own wipe is in the Watch app, which I did not read. For
   fable-review-app.
+
+### Round 12, re-check at phone-turn db97d32
+
+Run at db97d32, filter `FableRound|TakeBack|BrainLearn|TurnVerdict|AppReviewRound6|MemoryStore`: 111 tests pass.
+**12-1 holds**: `forget()` counts an epoch up, and a screen begun before it returns its verdict and keeps nothing
+(`aScreenThatOutlastsDeleteAll` passes). The round 11 judges pass in phone-turn's copies: `FableRound11Tests` (their
+copy leaves out `forgetAfterAMove`, 11-2, parity-guard's after the merge) and `FableRound11StallTests`.
+
+### 12-2 (privacy and a wrong card, small odds): the screen's own last turn after Delete All
+
+Same shape, one layer down. `FableRound12Tests.swift`, `theScreensLastTurnAfterDeleteAll`, added on my branch after
+phone-turn copied the file; fails at db97d32. A screen call that began before Delete All but reaches
+`CrisisScreen.care` after `PhoneCrisisScreen.shared.forget()` sets the screen's `last` to his words from before
+Delete All. The first turn after Delete All is then read with them: in the test, a made-up second half that is clear
+alone gets a crisis card, paired with a first half said before Delete All.
+
+When it can happen: `care` and `forget` share one lock, so a call already inside `care` finishes first and `forget`
+clears after it. It needs a call not yet inside: the hop onto its detached task, or a call waiting on the lock
+behind another (a model still loading under the lock, a second turn or other words queued behind it), with `forget`
+taking the lock before it. The test stands a 300 ms sleep in for that wait. Not seen on a phone. What should hold: a
+call that began before `forget()` leaves the screen's pair state alone (the same epoch, in `CrisisScreen`).
+
+Also read, not a finding I can test here: `forget()` on the main actor waits on that lock while a model load holds
+it, so Delete All would freeze the UI for the rest of a load. Not measured.
+
+Not checked: check_all at db97d32; `Hands.swift`, `BrainChoice.swift` and the store's protection retry in the same
+range (not mine to judge this round); anything on a phone.

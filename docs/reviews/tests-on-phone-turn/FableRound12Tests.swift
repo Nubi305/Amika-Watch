@@ -45,4 +45,23 @@ struct FableRound12Tests {
         let again = await verdicts.verdict("n", "the first turn")
         #expect(again?.showsCard == true, "a card once given for the turn is not taken back")
     }
+
+    /// The same shape one layer down: a screen call that began before Delete All but reaches the screen after both
+    /// `forget()`s. The screen then holds his words from before Delete All as its last turn, and reads the first turn
+    /// after Delete All with them.
+    @Test("A screen call that reaches the screen after Delete All does not pair the next turn with words from before")
+    @MainActor func theScreensLastTurnAfterDeleteAll() async throws {
+        let (before, this, _) = try FableRound3CrisisTests.pair()
+        let real = CrisisScreen(model: nil)
+        let verdicts = TurnVerdicts { text in
+            if text == before { try? await Task.sleep(for: .milliseconds(300)) }  // not yet at the screen (its task waits)
+            return real.care(for: text)
+        }
+        _ = await verdicts.verdict("n", before, within: 0.05)
+        real.forget()       // Delete All: PhoneCrisisScreen.shared.forget()
+        verdicts.forget()   //             verdicts.forget()
+        try await Task.sleep(for: .milliseconds(700))  // the call from before Delete All has run
+        let after = await verdicts.verdict("n1", this)
+        #expect(after == nil, "the first turn after Delete All was read with a turn from before it: \(String(describing: after))")
+    }
 }
