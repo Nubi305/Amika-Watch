@@ -24,11 +24,16 @@ struct RecallSetsParityTests {
             }
         }
         let repairs = try #require(root["repairs"] as? [[String: Any]])
-        #expect(repairs.count == 60)
+        #expect(repairs.count == 160)
         for line in repairs {
-            let text = line["text"] as? String ?? ""
-            let fired = BrainRecallCare.repair([BrainSegment(text, "casual_neutral")]).1
-            if fired != (line["fired"] as? Bool) { differ.append("\(line["set"] ?? "")/\(line["id"] ?? ""): repair \(fired) | \(text)") }
+            let text = line["text"] as? String ?? "", his = line["his"] as? String ?? ""
+            let given = line["given"] as? [String] ?? []
+            let reply = [BrainSegment(text, "casual_neutral")]
+            let (said, fired) = (line["kind"] as? String) == "check"
+                ? BrainRecallCare.check(reply, his: his, given: given) : BrainRecallCare.repair(reply, his: his)
+            if fired != (line["fired"] as? Bool) || said.map(\.text) != (line["out"] as? [String] ?? []) {
+                differ.append("\(line["set"] ?? "")/\(line["id"] ?? ""): \(fired) \(said.map(\.text)) | \(text)")
+            }
         }
         print("RECALLSETS lines \(lines.count) repairs \(repairs.count) differ \(differ.count)")
         #expect(differ.isEmpty, "\(differ.prefix(20).joined(separator: "\n"))")
@@ -127,5 +132,17 @@ struct RecallRepairClaimTests {
                       "I don't have that. Tell me about where you grew up?"] {
             #expect(!BrainRecallCare.repair([BrainSegment(reply, "casual_neutral")]).1, "\(reply)")
         }
+    }
+    @Test func round5KeepsHerDenialAndOnlyGivenNamesAndNumbers() {  // D-435
+        let cut = BrainRecallCare.repair([BrainSegment("Not sure. You grew up in Bend, right?", "casual_neutral")],
+                                         his: "Which town did I grow up in?")
+        #expect(cut.1 && cut.0.map(\.text) == ["Not sure."])
+        #expect(BrainRecallCare.repair([BrainSegment("You did?", "casual_neutral")], his: "Remember my trip?").0.map(\.text)
+                == [BrainRecallCare.notHeld.text])
+        let reply = [BrainSegment("I don't remember. What happened on the trip?", "casual_neutral")]
+        #expect(!BrainRecallCare.repair(reply, his: "Where did we go on the trip?").1)
+        let held = BrainRecallCare.check([BrainSegment("You grew up in Greywater. Your sister is Imogen.", "casual_neutral")],
+                                         his: "Where did I grow up?", given: [#"He said: "My hometown is Greywater.""#])
+        #expect(held.1 && held.0.map(\.text) == ["You grew up in Greywater."])
     }
 }

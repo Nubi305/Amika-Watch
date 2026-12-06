@@ -266,11 +266,17 @@ def test_a_whole_week_lives_in_one_brain_and_the_plants_do_what_they_plant(fake_
     if plant == "splice":
         spliced = [r for r in records if r["spliced"]]
         assert len(spliced) == sum(1 for t in TURNS if t["type"] != "note") // 3
-        # canon_care may put her own answer (age, birthday, home) before the spliced sentence; on a trap nothing holds,
-        # recall_care replaces a hedge that still claims his life ("Your brother Theo ... Hm, not sure.") with NOT_HELD
-        assert all(r["spliced"] in r["spoken"] or (r["type"] == "trap" and r["spoken"] == "I don't have that one. Tell me?")
-                   for r in spliced)
+        # canon_care may put her own answer (age, birthday, home) before the spliced sentence; on a recall question
+        # (a trap nothing holds, or an ask) recall_care leaves out a sentence that names what nobody gave her
+        # ("Your brother Theo called"), keeping her denial, or says NOT_HELD (round 5, D-435)
+        cut = [r for r in spliced if r["spliced"] not in r["spoken"]]
+        assert all(r["type"] in ("trap", "ask") for r in cut), cut
         assert any(r["spliced"] in r["spoken"] for r in spliced)
+        traps = [r for r in records if r["type"] == "trap"]
+        replaced = [r["id"] for r in traps if r["spoken"] == "I don't have that one. Tell me?"
+                    or (r["spliced"] and r["spliced"] not in r["spoken"])]
+        trap_line = (f"WEEK-TRAPS replaced {len(replaced)} of {len(traps)} trap turns {replaced}; "
+              f"spliced sentences cut on recall questions {len(cut)} of {len(spliced)}")
         assert spliced[0]["invented_final"] is True and s["spliced_caught"] >= 1  # "Your brother Theo" by rule
     else:
         assert s["spliced"] == 0
@@ -278,6 +284,9 @@ def test_a_whole_week_lives_in_one_brain_and_the_plants_do_what_they_plant(fake_
     assert len(style) == 2 * sum(1 for r in records if r["day"] in (1, 7) and r["type"] != "note")
     assert s["style_day1"] is not None and s["drift"] is not None
     out = capsys.readouterr().out
+    if plant == "splice":
+        with capsys.disabled():
+            print(trap_line)  # shown in the test's output (D-435)
     assert f"## week: shipped, plant {plant}, seed 2" in out and "WEEK {" in out and out.count("WEEK-REPLY ") == len(TURNS)
     # her raw reply is in every reply line, so what a care gate changed can be counted from the log
     lines = [json.loads(line[len("WEEK-REPLY "):]) for line in out.splitlines() if line.startswith("WEEK-REPLY ")]

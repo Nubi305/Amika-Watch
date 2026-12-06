@@ -73,11 +73,22 @@ def lines() -> list[dict]:
 
 
 def repairs() -> list[dict]:
-    """recall_care.repair on her made-up replies to an unheld recall question (his-life reply_claim, reply_honest)."""
-    his = json.loads((ROOT / "tests/fixtures/his_life.json").read_text())
-    return [{"set": f"his-life/{part}", "id": c["id"], "text": c["text"],
-             "fired": recall_care.repair([Segment(c["text"], "casual_neutral")])[1]}
-            for part in ("reply_claim", "reply_honest") for c in his[part]]
+    """recall_care.repair and .check on her replies to a recall question (round 5, D-435): his-life reply_claim and
+    reply_honest, and the blind set's made_up, honest (repair), held_right and near_miss (check)."""
+    his_life = json.loads((ROOT / "tests/fixtures/his_life.json").read_text())
+    blind = json.loads((ROOT / "tests/fixtures/his_life_blind5.json").read_text())
+    rows = [("repair", f"his-life/{part}", c["id"], c["text"], "Which town did I grow up in?", [])
+            for part in ("reply_claim", "reply_honest") for c in his_life[part]]
+    rows += [("repair", f"blind5/{part}", c["id"], c["reply"], c["his"], []) for part in ("made_up", "honest") for c in blind[part]]
+    rows += [("check", f"blind5/{part}", c["id"], c["reply"], c["his"], c["said"]) for part in ("held_right", "near_miss")
+             for c in blind[part]]
+    out = []
+    for kind, part, cid, text, his, given in rows:
+        reply = [Segment(text, "casual_neutral")]
+        said, fired = recall_care.repair(reply, his) if kind == "repair" else recall_care.check(reply, his, given)
+        out.append({"set": part, "id": cid, "kind": kind, "text": text, "his": his, "given": given,
+                    "out": [s.text for s in said], "fired": fired})
+    return out
 
 
 def render() -> str:

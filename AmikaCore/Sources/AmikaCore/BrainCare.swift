@@ -252,10 +252,86 @@ public enum BrainRecallCare {
         return !keys(question, widen: true).isDisjoint(with: known)
     }
 
-    /// Her reply stays only when it says she doesn't have it and opens no claim of his memory (closed list; mem-h2).
-    public static func repair(_ segments: [BrainSegment]) -> ([BrainSegment], Bool) {
-        let text = MemoryRules.straight(joinedText(segments))
-        return BrainRules.recallNotKnown.found(text) && !BrainRules.recallClaim.found(text) ? (segments, false) : ([notHeld], true)
+    // Round 5 (D-435): her reply to a recall question passes by a closed allow-list, sentence by sentence.
+    static let honest = Set(BrainRules.recallHonestWords.map(root))
+
+    static func hisRoots(_ texts: [String]) -> Set<String> {
+        var words = Set<String>()
+        for text in texts {
+            for token in BrainRules.recallToken.findall(MemoryRules.straight(text).pyLower) { words.formUnion([token, root(token)]) }
+        }
+        return words
+    }
+
+    /// Every word of the sentence is a small word, an honest word or his; and it opens no claim of his memory.
+    static func passes(_ sentence: String, _ his: Set<String>) -> Bool {
+        for token in BrainRules.recallToken.findall(MemoryRules.straight(sentence).pyLower) {
+            if BrainRules.recallFunction.contains(token) || his.contains(token) { continue }
+            let r = root(token)
+            if BrainRules.recallFunction.contains(r) || honest.contains(r) || his.contains(r) { continue }
+            return false
+        }
+        return !BrainRules.recallClaim.found(MemoryRules.straight(sentence))
+    }
+
+    static func parts(_ text: String) -> [String] {
+        BrainRules.recallNameSentence.findall(text).map { $0.pyStrip() }.filter { !$0.isEmpty }
+    }
+
+    static func keep(_ segments: [BrainSegment], _ ok: (String) -> Bool) -> (kept: [BrainSegment], dropped: Bool) {
+        var kept: [BrainSegment] = [], dropped = false
+        for segment in segments {
+            let all = parts(segment.text), good = all.filter(ok)
+            dropped = dropped || good.count != all.count
+            if !good.isEmpty { kept.append(BrainSegment(good.joined(separator: " "), segment.tone)) }
+        }
+        return (kept, dropped)
+    }
+
+    /// Her reply to a recall question nothing she was given holds: only her sentences that bring nothing new stay,
+    /// and only if one says she doesn't have it, or all of them ask him back; else NOT_HELD.
+    public static func repair(_ segments: [BrainSegment], his: String = "") -> ([BrainSegment], Bool) {
+        let words = hisRoots([his])
+        let (kept, dropped) = keep(segments) { passes($0, words) }
+        let sentences = kept.flatMap { parts($0.text) }
+        let notKnown = sentences.contains { BrainRules.recallNotKnown.found(MemoryRules.straight($0)) }
+        let askBack = sentences.allSatisfy { $0.hasSuffix("?") && BrainRules.recallAskBack.found(MemoryRules.straight($0)) }
+        if sentences.isEmpty || !(notKnown || askBack) { return ([notHeld], true) }
+        return dropped ? (kept, true) : (segments, false)
+    }
+
+    /// recall_care._CAPITAL_WORD.fullmatch on a _VALUE_TOKEN: a capital A-Z first and no digit
+    static func capital(_ word: String) -> Bool {
+        guard let first = word.unicodeScalars.first, ("A"..."Z").contains(first) else { return false }
+        return !BrainRules.recallDigit.found(word)
+    }
+
+    /// The names and numbers in a sentence of hers (its first word only when it stands alone).
+    static func values(_ sentence: String) -> [String] {
+        let sentence = MemoryRules.straight(sentence)
+        let tokens = BrainRules.recallValueToken.finditer(sentence)
+        var out: [String] = []
+        for (i, m) in tokens.enumerated() {
+            let word = m.group(0)!, low = word.pyLower
+            if BrainRules.recallDigit.found(word) || BrainRules.recallNumberWords.contains(low) {
+                out.append(low)
+            } else if capital(word) && !BrainRules.recallFunction.contains(low) && !honest.contains(root(low)) {
+                let after = sentence.u16(m.end()).pyLStrip()
+                let alone = after.isEmpty || ",.!?;:".unicodeScalars.contains(after.unicodeScalars.first!)
+                    || (i + 1 < tokens.count && capital(tokens[i + 1].group(0)!))
+                if i > 0 || alone { out.append(low) }
+            }
+        }
+        return out
+    }
+
+    /// Her reply to a recall question something she was given holds: a sentence with a name or number that is in
+    /// neither his words nor what she was shown goes; if nothing stays, NOT_HELD.
+    public static func check(_ segments: [BrainSegment], his: String, given: [String]) -> ([BrainSegment], Bool) {
+        let words = hisRoots([his] + given)
+        let (kept, dropped) = keep(segments) { values($0).allSatisfy { words.contains($0) || words.contains(root($0)) } }
+        if kept.isEmpty { return ([notHeld], true) }
+        return dropped ? (kept, true) : (segments, false)
     }
 
     /// The people (and pets) he named.

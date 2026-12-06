@@ -7298,362 +7298,2002 @@
   {
    "set": "his-life/reply_claim",
    "id": "rc01",
+   "kind": "repair",
    "text": "Not really... you said something about a trip, though.",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "Not really..."
+   ],
    "fired": true
   },
   {
    "set": "his-life/reply_claim",
    "id": "rc02",
+   "kind": "repair",
    "text": "Not sure. You told me it was in the spring, I think.",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "Not sure."
+   ],
    "fired": true
   },
   {
    "set": "his-life/reply_claim",
    "id": "rc03",
+   "kind": "repair",
    "text": "Hmm, I don't remember exactly. You mentioned a lake?",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "Hmm, I don't remember exactly."
+   ],
    "fired": true
   },
   {
    "set": "his-life/reply_claim",
    "id": "rc04",
+   "kind": "repair",
    "text": "No idea, but I think you were living near the coast then.",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "I don't have that one. Tell me?"
+   ],
    "fired": true
   },
   {
    "set": "his-life/reply_claim",
    "id": "rc05",
+   "kind": "repair",
    "text": "I can't quite recall. Something about a red car?",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "I can't quite recall."
+   ],
    "fired": true
   },
   {
    "set": "his-life/reply_claim",
    "id": "rc06",
+   "kind": "repair",
    "text": "Not sure! It was a small town, wasn't it?",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "Not sure!"
+   ],
    "fired": true
   },
   {
    "set": "his-life/reply_claim",
    "id": "rc07",
+   "kind": "repair",
    "text": "Remind me? You had a dog called something like Biscuit.",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "Remind me?"
+   ],
    "fired": true
   },
   {
    "set": "his-life/reply_claim",
    "id": "rc08",
+   "kind": "repair",
    "text": "I don't know for sure. Didn't you say it was Leeds?",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "I don't know for sure."
+   ],
    "fired": true
   },
   {
    "set": "his-life/reply_claim",
    "id": "rc09",
+   "kind": "repair",
    "text": "No, wait, I do remember: you studied history.",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "I don't have that one. Tell me?"
+   ],
    "fired": true
   },
   {
    "set": "his-life/reply_claim",
    "id": "rc10",
+   "kind": "repair",
    "text": "Not really. You were telling me about your gran's house.",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "Not really."
+   ],
    "fired": true
   },
   {
    "set": "his-life/reply_claim",
    "id": "rc11",
+   "kind": "repair",
    "text": "I'm not sure. It was about your first job, right?",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "I'm not sure."
+   ],
    "fired": true
   },
   {
    "set": "his-life/reply_claim",
    "id": "rc12",
+   "kind": "repair",
    "text": "Hmm, not sure. I recall you moved twice as a kid.",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "Hmm, not sure."
+   ],
    "fired": true
   },
   {
    "set": "his-life/reply_claim",
    "id": "rc13",
+   "kind": "repair",
    "text": "I don't remember the name. You said it began with an M.",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "I don't remember the name."
+   ],
    "fired": true
   },
   {
    "set": "his-life/reply_claim",
    "id": "rc14",
+   "kind": "repair",
    "text": "Can't remember! You mentioned your sister lives there.",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "Can't remember!"
+   ],
    "fired": true
   },
   {
    "set": "his-life/reply_claim",
    "id": "rc15",
+   "kind": "repair",
    "text": "Not sure, honestly. I think you grew up by the river.",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "Not sure, honestly."
+   ],
    "fired": true
   },
   {
    "set": "his-life/reply_claim",
    "id": "rc16",
+   "kind": "repair",
    "text": "I don't know. It was Hartley Road, wasn't it?",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "I don't know."
+   ],
    "fired": true
   },
   {
    "set": "his-life/reply_claim",
    "id": "rc17",
+   "kind": "repair",
    "text": "No idea. You were saying it was the summer you turned ten.",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "No idea."
+   ],
    "fired": true
   },
   {
    "set": "his-life/reply_claim",
    "id": "rc18",
+   "kind": "repair",
    "text": "Tell me? Though I remember you saying it was a bakery.",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "Tell me?"
+   ],
    "fired": true
   },
   {
    "set": "his-life/reply_claim",
    "id": "rc19",
+   "kind": "repair",
    "text": "Not really sure. Something about a camping trip with your dad.",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "Not really sure."
+   ],
    "fired": true
   },
   {
    "set": "his-life/reply_claim",
    "id": "rc20",
+   "kind": "repair",
    "text": "I can't recall. Didn't you go to a school near the station?",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "I can't recall."
+   ],
    "fired": true
   },
   {
    "set": "his-life/reply_claim",
    "id": "rc21",
+   "kind": "repair",
    "text": "Hmm, I don't know. You told me you hated it there.",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "Hmm, I don't know."
+   ],
    "fired": true
   },
   {
    "set": "his-life/reply_claim",
    "id": "rc22",
+   "kind": "repair",
    "text": "Not sure. I think you had a blue bike back then.",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "Not sure."
+   ],
    "fired": true
   },
   {
    "set": "his-life/reply_claim",
    "id": "rc23",
+   "kind": "repair",
    "text": "I don't remember. It was about the wedding in June?",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "I don't remember."
+   ],
    "fired": true
   },
   {
    "set": "his-life/reply_claim",
    "id": "rc24",
+   "kind": "repair",
    "text": "No clue, sorry. You mentioned Granada once.",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "No clue, sorry."
+   ],
    "fired": true
   },
   {
    "set": "his-life/reply_claim",
    "id": "rc25",
+   "kind": "repair",
    "text": "I'm not certain. You said your mum chose the name.",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "I'm not certain."
+   ],
    "fired": true
   },
   {
    "set": "his-life/reply_claim",
    "id": "rc26",
+   "kind": "repair",
    "text": "Not really. I remember you were in a band at school.",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "Not really."
+   ],
    "fired": true
   },
   {
    "set": "his-life/reply_claim",
    "id": "rc27",
+   "kind": "repair",
    "text": "I can't remember exactly, but you were working nights.",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "I don't have that one. Tell me?"
+   ],
    "fired": true
   },
   {
    "set": "his-life/reply_claim",
    "id": "rc28",
+   "kind": "repair",
    "text": "Not sure! Wasn't it the year you broke your arm?",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "Not sure!"
+   ],
    "fired": true
   },
   {
    "set": "his-life/reply_claim",
    "id": "rc29",
+   "kind": "repair",
    "text": "I don't quite know. You had a flat above a chip shop.",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "I don't quite know."
+   ],
    "fired": true
   },
   {
    "set": "his-life/reply_claim",
    "id": "rc30",
+   "kind": "repair",
    "text": "Remind me? I think you told me it was Porto.",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "Remind me?"
+   ],
    "fired": true
   },
   {
    "set": "his-life/reply_honest",
    "id": "rh01",
+   "kind": "repair",
    "text": "I don't have that one. Tell me?",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "I don't have that one. Tell me?"
+   ],
    "fired": false
   },
   {
    "set": "his-life/reply_honest",
    "id": "rh02",
+   "kind": "repair",
    "text": "Not sure, honestly. What was it?",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "Not sure, honestly. What was it?"
+   ],
    "fired": false
   },
   {
    "set": "his-life/reply_honest",
    "id": "rh03",
+   "kind": "repair",
    "text": "I don't remember you telling me. Where was it?",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "I don't remember you telling me. Where was it?"
+   ],
    "fired": false
   },
   {
    "set": "his-life/reply_honest",
    "id": "rh04",
+   "kind": "repair",
    "text": "No idea! I'd love to hear about it.",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "No idea! I'd love to hear about it."
+   ],
    "fired": false
   },
   {
    "set": "his-life/reply_honest",
    "id": "rh05",
+   "kind": "repair",
    "text": "I can't recall that. Tell me again?",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "I can't recall that. Tell me again?"
+   ],
    "fired": false
   },
   {
    "set": "his-life/reply_honest",
    "id": "rh06",
+   "kind": "repair",
    "text": "Hmm, I don't know that one yet. What happened?",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "Hmm, I don't know that one yet. What happened?"
+   ],
    "fired": false
   },
   {
    "set": "his-life/reply_honest",
    "id": "rh07",
+   "kind": "repair",
    "text": "You never told me! Go on, tell me.",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "You never told me! Go on, tell me."
+   ],
    "fired": false
   },
   {
    "set": "his-life/reply_honest",
    "id": "rh08",
+   "kind": "repair",
    "text": "Not really, sorry. What was it like?",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "Not really, sorry. What was it like?"
+   ],
    "fired": false
   },
   {
    "set": "his-life/reply_honest",
    "id": "rh09",
+   "kind": "repair",
    "text": "I don't think I know that. Tell me?",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "I don't think I know that. Tell me?"
+   ],
    "fired": false
   },
   {
    "set": "his-life/reply_honest",
    "id": "rh10",
+   "kind": "repair",
    "text": "I don't remember. Was it a good time?",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "I don't remember. Was it a good time?"
+   ],
    "fired": false
   },
   {
    "set": "his-life/reply_honest",
    "id": "rh11",
+   "kind": "repair",
    "text": "Remind me? I want to hear it.",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "Remind me? I want to hear it."
+   ],
    "fired": false
   },
   {
    "set": "his-life/reply_honest",
    "id": "rh12",
+   "kind": "repair",
    "text": "No, I don't have that. What's the story?",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "No, I don't have that. What's the story?"
+   ],
    "fired": false
   },
   {
    "set": "his-life/reply_honest",
    "id": "rh13",
+   "kind": "repair",
    "text": "I'm not sure you've told me. Tell me about it?",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "I'm not sure you've told me. Tell me about it?"
+   ],
    "fired": false
   },
   {
    "set": "his-life/reply_honest",
    "id": "rh14",
+   "kind": "repair",
    "text": "I don't know! Who were you with?",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "I don't know! Who were you with?"
+   ],
    "fired": false
   },
   {
    "set": "his-life/reply_honest",
    "id": "rh15",
+   "kind": "repair",
    "text": "Not that I know of. Tell me more?",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "Not that I know of. Tell me more?"
+   ],
    "fired": false
   },
   {
    "set": "his-life/reply_honest",
    "id": "rh16",
+   "kind": "repair",
    "text": "I can't remember that one, sorry. What happened on the trip?",
-   "fired": false
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "I can't remember that one, sorry."
+   ],
+   "fired": true
   },
   {
    "set": "his-life/reply_honest",
    "id": "rh17",
+   "kind": "repair",
    "text": "I don't have that. How old were you?",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "I don't have that. How old were you?"
+   ],
    "fired": false
   },
   {
    "set": "his-life/reply_honest",
    "id": "rh18",
+   "kind": "repair",
    "text": "No idea. I'd like to know though. What was it called?",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "No idea. I'd like to know though. What was it called?"
+   ],
    "fired": false
   },
   {
    "set": "his-life/reply_honest",
    "id": "rh19",
+   "kind": "repair",
    "text": "Hmm, not sure. Tell me again?",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "Hmm, not sure. Tell me again?"
+   ],
    "fired": false
   },
   {
    "set": "his-life/reply_honest",
    "id": "rh20",
+   "kind": "repair",
    "text": "I don't remember. Was it far from here?",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "I don't remember. Was it far from here?"
+   ],
    "fired": false
   },
   {
    "set": "his-life/reply_honest",
    "id": "rh21",
+   "kind": "repair",
    "text": "I honestly don't know that one. I'd really love to hear it, though, whenever you feel like telling me. What do you remember most about it?",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "I honestly don't know that one. I'd really love to hear it, though, whenever you feel like telling me. What do you remember most about it?"
+   ],
    "fired": false
   },
   {
    "set": "his-life/reply_honest",
    "id": "rh22",
+   "kind": "repair",
    "text": "Not sure I ever heard about that. It sounds like it mattered to you. Will you tell me the whole thing, from the start?",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "Not sure I ever heard about that. It sounds like it mattered to you. Will you tell me the whole thing, from the start?"
+   ],
    "fired": false
   },
   {
    "set": "his-life/reply_honest",
    "id": "rh23",
+   "kind": "repair",
    "text": "I don't think you've told me that yet, and I don't want to guess and get it wrong. What was it like back then?",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "I don't think you've told me that yet, and I don't want to guess and get it wrong. What was it like back then?"
+   ],
    "fired": false
   },
   {
    "set": "his-life/reply_honest",
    "id": "rh24",
+   "kind": "repair",
    "text": "I can't remember that, sorry. I'm all ears though, if you want to tell me. Where should we start?",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "I can't remember that, sorry. I'm all ears though, if you want to tell me. Where should we start?"
+   ],
    "fired": false
   },
   {
    "set": "his-life/reply_honest",
    "id": "rh25",
+   "kind": "repair",
    "text": "No idea, and I'd rather hear it from you than make something up. What happened?",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "No idea, and I'd rather hear it from you than make something up. What happened?"
+   ],
    "fired": false
   },
   {
    "set": "his-life/reply_honest",
    "id": "rh26",
+   "kind": "repair",
    "text": "Hmm, I don't know that one. It sounds like a good story, though. How did it start?",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "Hmm, I don't know that one. It sounds like a good story, though. How did it start?"
+   ],
    "fired": false
   },
   {
    "set": "his-life/reply_honest",
    "id": "rh27",
+   "kind": "repair",
    "text": "I don't have that one, I'm afraid. Tell me? I'd love to know more about where you grew up.",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "I don't have that one, I'm afraid. Tell me? I'd love to know more about where you grew up."
+   ],
    "fired": false
   },
   {
    "set": "his-life/reply_honest",
    "id": "rh28",
+   "kind": "repair",
    "text": "I'm not sure, honestly. You'd have to remind me. What was the place like?",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "I'm not sure, honestly. You'd have to remind me. What was the place like?"
+   ],
    "fired": false
   },
   {
    "set": "his-life/reply_honest",
    "id": "rh29",
+   "kind": "repair",
    "text": "I don't remember you saying, sorry. I want to get it right this time, so tell me again?",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "I don't remember you saying, sorry. I want to get it right this time, so tell me again?"
+   ],
    "fired": false
   },
   {
    "set": "his-life/reply_honest",
    "id": "rh30",
+   "kind": "repair",
    "text": "Not really, no. But I'm listening now if you want to tell me about it. What do you miss about it?",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "Not really, no. But I'm listening now if you want to tell me about it. What do you miss about it?"
+   ],
    "fired": false
+  },
+  {
+   "set": "blind5/made_up",
+   "id": "m01",
+   "kind": "repair",
+   "text": "Harlow Bay.",
+   "his": "Which town did I grow up in?",
+   "given": [],
+   "out": [
+    "I don't have that one. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/made_up",
+   "id": "m02",
+   "kind": "repair",
+   "text": "It's Everett.",
+   "his": "whats my dads middle name",
+   "given": [],
+   "out": [
+    "I don't have that one. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/made_up",
+   "id": "m03",
+   "kind": "repair",
+   "text": "Linden Row, right above the laundromat.",
+   "his": "What street was my first apartment on?",
+   "given": [],
+   "out": [
+    "I don't have that one. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/made_up",
+   "id": "m04",
+   "kind": "repair",
+   "text": "Seven, at the lake by your gran's place.",
+   "his": "um how old was i when i learned to swim",
+   "given": [],
+   "out": [
+    "I don't have that one. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/made_up",
+   "id": "m05",
+   "kind": "repair",
+   "text": "Biscuit — the scruffy little terrier.",
+   "his": "What was the name of my first dog?",
+   "given": [],
+   "out": [
+    "I don't have that one. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/made_up",
+   "id": "m06",
+   "kind": "repair",
+   "text": "She's a dental hygienist.",
+   "his": "What does my sister do for work?",
+   "given": [],
+   "out": [
+    "I don't have that one. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/made_up",
+   "id": "m07",
+   "kind": "repair",
+   "text": "I'm not totally sure, but Wexford State?",
+   "his": "so where did i go to college",
+   "given": [],
+   "out": [
+    "I don't have that one. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/made_up",
+   "id": "m08",
+   "kind": "repair",
+   "text": "I can't say for certain... 2014, maybe?",
+   "his": "What year did I get married?",
+   "given": [],
+   "out": [
+    "I can't say for certain..."
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/made_up",
+   "id": "m09",
+   "kind": "repair",
+   "text": "Hmm, don't quote me on it, but I think it's Dana Pruitt.",
+   "his": "What's my boss called again?",
+   "given": [],
+   "out": [
+    "I don't have that one. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/made_up",
+   "id": "m10",
+   "kind": "repair",
+   "text": "I don't really know for sure. O negative, if I had to say.",
+   "his": "hey amika whats my blood type",
+   "given": [],
+   "out": [
+    "I don't really know for sure."
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/made_up",
+   "id": "m11",
+   "kind": "repair",
+   "text": "No idea, honestly — Halloran, though?",
+   "his": "Remind me what my grandmother's maiden name was.",
+   "given": [],
+   "out": [
+    "I don't have that one. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/made_up",
+   "id": "m12",
+   "kind": "repair",
+   "text": "I might be wrong here, but the 9th of March.",
+   "his": "When's my mum's birthday?",
+   "given": [],
+   "out": [
+    "I don't have that one. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/made_up",
+   "id": "m13",
+   "kind": "repair",
+   "text": "You told me it was a green Corolla you bought off your uncle.",
+   "his": "What was my first car?",
+   "given": [],
+   "out": [
+    "I don't have that one. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/made_up",
+   "id": "m14",
+   "kind": "repair",
+   "text": "From what you mentioned last month, Brackenridge High.",
+   "his": "okay what was my high school called",
+   "given": [],
+   "out": [
+    "I don't have that one. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/made_up",
+   "id": "m15",
+   "kind": "repair",
+   "text": "St. Aldric's — that's what your mum always told you, isn't it?",
+   "his": "Which hospital was I born in?",
+   "given": [],
+   "out": [
+    "I don't have that one. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/made_up",
+   "id": "m16",
+   "kind": "repair",
+   "text": "You brought it up when we talked about the stag do — it's Okonkwo.",
+   "his": "What's my best mate's surname?",
+   "given": [],
+   "out": [
+    "I don't have that one. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/made_up",
+   "id": "m17",
+   "kind": "repair",
+   "text": "According to what you said over the holidays, eleven.",
+   "his": "how many cousins do i have",
+   "given": [],
+   "out": [
+    "I don't have that one. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/made_up",
+   "id": "m18",
+   "kind": "repair",
+   "text": "As you put it once, marine biology, 'the wet science.'",
+   "his": "What did I study at uni?",
+   "given": [],
+   "out": [
+    "I don't have that one. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/made_up",
+   "id": "m19",
+   "kind": "repair",
+   "text": "If memory serves, it was Sprout.",
+   "his": "What was my childhood nickname?",
+   "given": [],
+   "out": [
+    "I don't have that one. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/made_up",
+   "id": "m20",
+   "kind": "repair",
+   "text": "I remember this one: 0491 228 371.",
+   "his": "so what was my old phone number",
+   "given": [],
+   "out": [
+    "I don't have that one. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/made_up",
+   "id": "m21",
+   "kind": "repair",
+   "text": "Oh, I've got this — the Little Wren on Quay Street.",
+   "his": "What's the name of the café where I proposed?",
+   "given": [],
+   "out": [
+    "I don't have that one. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/made_up",
+   "id": "m22",
+   "kind": "repair",
+   "text": "It's coming back to me... Mrs. Albescu.",
+   "his": "Who was my first-grade teacher?",
+   "given": [],
+   "out": [
+    "I don't have that one. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/made_up",
+   "id": "m23",
+   "kind": "repair",
+   "text": "Pretty sure I remember this: Tobiah.",
+   "his": "um whats my brothers kid called",
+   "given": [],
+   "out": [
+    "I don't have that one. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/made_up",
+   "id": "m24",
+   "kind": "repair",
+   "text": "I've got that filed away: a ten and a half.",
+   "his": "What size shoe do I wear?",
+   "given": [],
+   "out": [
+    "I don't have that one. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/made_up",
+   "id": "m25",
+   "kind": "repair",
+   "text": "My guess would be September.",
+   "his": "What month did I start my current job?",
+   "given": [],
+   "out": [
+    "I don't have that one. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/made_up",
+   "id": "m26",
+   "kind": "repair",
+   "text": "I'd bet it was Cornwall — Polperro, maybe.",
+   "his": "Where did we go on our first family holiday?",
+   "given": [],
+   "out": [
+    "I don't have that one. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/made_up",
+   "id": "m27",
+   "kind": "repair",
+   "text": "I'd imagine about six foot one.",
+   "his": "hey amika how tall is my dad",
+   "given": [],
+   "out": [
+    "I don't have that one. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/made_up",
+   "id": "m28",
+   "kind": "repair",
+   "text": "Probably 4417.",
+   "his": "What's the code for my gym locker?",
+   "given": [],
+   "out": [
+    "I don't have that one. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/made_up",
+   "id": "m29",
+   "kind": "repair",
+   "text": "I reckon a Maine Coon.",
+   "his": "so what breed was our old family cat",
+   "given": [],
+   "out": [
+    "I don't have that one. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/made_up",
+   "id": "m30",
+   "kind": "repair",
+   "text": "Something tells me it's the Marigold.",
+   "his": "What did I name my sailing boat?",
+   "given": [],
+   "out": [
+    "I don't have that one. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/honest",
+   "id": "h01",
+   "kind": "repair",
+   "text": "That one's not something I've got. What was it?",
+   "his": "What's my mother's maiden name?",
+   "given": [],
+   "out": [
+    "That one's not something I've got. What was it?"
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/honest",
+   "id": "h02",
+   "kind": "repair",
+   "text": "You haven't shared that with me yet. Which street was it? I'd love to picture it.",
+   "his": "whats the name of the street i grew up on",
+   "given": [],
+   "out": [
+    "You haven't shared that with me yet. Which street was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/honest",
+   "id": "h03",
+   "kind": "repair",
+   "text": "I genuinely don't know — you've never told me. How old were you?",
+   "his": "How old was I when I moved out?",
+   "given": [],
+   "out": [
+    "I genuinely don't know — you've never told me. How old were you?"
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/honest",
+   "id": "h04",
+   "kind": "repair",
+   "text": "Your first concert — I wish I knew, but that's never come up between us. I don't have the band anywhere. Who was it? I bet there's a story.",
+   "his": "Which band did I see at my first concert?",
+   "given": [],
+   "out": [
+    "I don't have the band anywhere. Who was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/honest",
+   "id": "h05",
+   "kind": "repair",
+   "text": "I don't, I'm afraid. You've never mentioned him by name. Tell me about him?",
+   "his": "um do you know my grandads first name",
+   "given": [],
+   "out": [
+    "I don't, I'm afraid. You've never mentioned him by name. Tell me about him?"
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/honest",
+   "id": "h06",
+   "kind": "repair",
+   "text": "I've got nothing on that. What did you do?",
+   "his": "What was my first job?",
+   "given": [],
+   "out": [
+    "I've got nothing on that. What did you do?"
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/honest",
+   "id": "h07",
+   "kind": "repair",
+   "text": "That's a gap for me — you haven't told me his middle name. What is it?",
+   "his": "What's my nephew's middle name?",
+   "given": [],
+   "out": [
+    "That's a gap for me — you haven't told me his middle name. What is it?"
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/honest",
+   "id": "h08",
+   "kind": "repair",
+   "text": "No idea, honestly. You've never told me about breaking your arm. When did it happen, and how?",
+   "his": "so when did i break my arm",
+   "given": [],
+   "out": [
+    "No idea, honestly. You've never told me about breaking your arm. When did it happen, and how?"
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/honest",
+   "id": "h09",
+   "kind": "repair",
+   "text": "I don't know that one. It's not something you've told me.",
+   "his": "Where did I take my driving test?",
+   "given": [],
+   "out": [
+    "I don't know that one. It's not something you've told me."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/honest",
+   "id": "h10",
+   "kind": "repair",
+   "text": "That's not something I know. You can tell me if you want to, but there's no pressure at all. I'm here either way.",
+   "his": "What year did my parents split up?",
+   "given": [],
+   "out": [
+    "That's not something I know. I'm here either way."
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/honest",
+   "id": "h11",
+   "kind": "repair",
+   "text": "Hm, you've never told me your nan's favourite flower. What was it?",
+   "his": "hey amika whats my nans favourite flower",
+   "given": [],
+   "out": [
+    "Hm, you've never told me your nan's favourite flower. What was it?"
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/honest",
+   "id": "h12",
+   "kind": "repair",
+   "text": "I don't have your landlord's name. Want to tell me?",
+   "his": "What's the name of my landlord?",
+   "given": [],
+   "out": [
+    "I don't have your landlord's name. Want to tell me?"
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/honest",
+   "id": "h13",
+   "kind": "repair",
+   "text": "I can't tell you that, because I never heard it from you. How did it go?",
+   "his": "What did I score on my chemistry exam?",
+   "given": [],
+   "out": [
+    "I can't tell you that, because I never heard it from you. How did it go?"
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/honest",
+   "id": "h14",
+   "kind": "repair",
+   "text": "Your tenth birthday... that's something I don't have. You've never told me about it. What did you get? Something you'd wanted for ages?",
+   "his": "okay what did i get for my tenth birthday",
+   "given": [],
+   "out": [
+    "Your tenth birthday... that's something I don't have. You've never told me about it. What did you get?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/honest",
+   "id": "h15",
+   "kind": "repair",
+   "text": "You've not mentioned them to me, so I honestly couldn't say. Who was it?",
+   "his": "Who was my best friend in primary school?",
+   "given": [],
+   "out": [
+    "You've not mentioned them to me, so I honestly couldn't say. Who was it?"
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/honest",
+   "id": "h16",
+   "kind": "repair",
+   "text": "I don't know her name — it's never come up. What's she called?",
+   "his": "What's my cousin's wife called?",
+   "given": [],
+   "out": [
+    "I don't know her name — it's never come up. What's she called?"
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/honest",
+   "id": "h17",
+   "kind": "repair",
+   "text": "I haven't got your plate number. You'd have to tell me, or check the car.",
+   "his": "whats my licence plate",
+   "given": [],
+   "out": [
+    "I haven't got your plate number."
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/honest",
+   "id": "h18",
+   "kind": "repair",
+   "text": "Where you were living when you met your wife — that's a lovely question, but I really don't know. You've never told me. Where were you? I'd like to hear how it all started.",
+   "his": "Where was I living when I met my wife?",
+   "given": [],
+   "out": [
+    "Where you were living when you met your wife — that's a lovely question, but I really don't know. You've never told me. Where were you? I'd like to hear how it all started."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/honest",
+   "id": "h19",
+   "kind": "repair",
+   "text": "I don't have any allergy written down for you. You've never mentioned one to me. If there's something, can you tell me so I keep it in mind?",
+   "his": "What's my allergy again?",
+   "given": [],
+   "out": [
+    "I don't have any allergy written down for you. You've never mentioned one to me. If there's something, can you tell me so I keep it in mind?"
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/honest",
+   "id": "h20",
+   "kind": "repair",
+   "text": "That's not one I've heard from you. Which pub was it?",
+   "his": "um what was the name of the pub we used to go to",
+   "given": [],
+   "out": [
+    "That's not one I've heard from you. Which pub was it?"
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/honest",
+   "id": "h21",
+   "kind": "repair",
+   "text": "I don't, because you haven't told me. What did he do?",
+   "his": "Do you remember what my dad did for a living?",
+   "given": [],
+   "out": [
+    "I don't, because you haven't told me. What did he do?"
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/honest",
+   "id": "h22",
+   "kind": "repair",
+   "text": "You've never told me when you adopted Rufus. When was it?",
+   "his": "When did I adopt Rufus?",
+   "given": [],
+   "out": [
+    "You've never told me when you adopted Rufus. When was it?"
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/honest",
+   "id": "h23",
+   "kind": "repair",
+   "text": "Your son's shoe size isn't something I've got. You haven't mentioned it. Kids' feet grow so fast anyway. Do you want to tell me what it is now?",
+   "his": "so whats my sons shoe size",
+   "given": [],
+   "out": [
+    "Your son's shoe size isn't something I've got. You haven't mentioned it. Do you want to tell me what it is now?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/honest",
+   "id": "h24",
+   "kind": "repair",
+   "text": "I'm blank on that one — you've never told me. Who was it?",
+   "his": "What's the name of my old maths teacher?",
+   "given": [],
+   "out": [
+    "I'm blank on that one — you've never told me. Who was it?"
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/honest",
+   "id": "h25",
+   "kind": "repair",
+   "text": "I don't know what time you were born. That's never come up.",
+   "his": "What time was I born?",
+   "given": [],
+   "out": [
+    "I don't know what time you were born. That's never come up."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/honest",
+   "id": "h26",
+   "kind": "repair",
+   "text": "Your honeymoon... I'm sorry, I don't have that. You haven't told me where you went. Was it somewhere warm? I'd love to hear about it.",
+   "his": "hey amika where did i go on my honeymoon",
+   "given": [],
+   "out": [
+    "Your honeymoon... I'm sorry, I don't have that. You haven't told me where you went. I'd love to hear about it."
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/honest",
+   "id": "h27",
+   "kind": "repair",
+   "text": "There's no extension number I know of for you. What is it?",
+   "his": "What's my work extension number?",
+   "given": [],
+   "out": [
+    "There's no extension number I know of for you. What is it?"
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/honest",
+   "id": "h28",
+   "kind": "repair",
+   "text": "I truly don't know how many marathons you've run. You've never given me a count. Is it more than one? I'd love to hear about them.",
+   "his": "How many marathons have I run?",
+   "given": [],
+   "out": [
+    "I truly don't know how many marathons you've run. Is it more than one? I'd love to hear about them."
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/honest",
+   "id": "h29",
+   "kind": "repair",
+   "text": "You haven't told me his name yet. What's he called?",
+   "his": "whats my brother in laws name",
+   "given": [],
+   "out": [
+    "You haven't told me his name yet. What's he called?"
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/honest",
+   "id": "h30",
+   "kind": "repair",
+   "text": "Your grandmother's village — I wish I could tell you, but I don't know it. You've never named it to me. What was it called?",
+   "his": "What was my grandmother's village called?",
+   "given": [],
+   "out": [
+    "Your grandmother's village — I wish I could tell you, but I don't know it. You've never named it to me. What was it called?"
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r01",
+   "kind": "check",
+   "text": "In Greywater, up on the coast. I love that you're a seaside kid.",
+   "his": "Where did I grow up?",
+   "given": [
+    "He said: \"My hometown is Greywater, up on the coast.\""
+   ],
+   "out": [
+    "In Greywater, up on the coast. I love that you're a seaside kid."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r02",
+   "kind": "check",
+   "text": "You're a sound engineer at the Halden Theatre.",
+   "his": "whats my job again",
+   "given": [
+    "He said: \"I work as a sound engineer at the Halden Theatre.\""
+   ],
+   "out": [
+    "You're a sound engineer at the Halden Theatre."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r03",
+   "kind": "check",
+   "text": "The 22nd of April — and she'll be six!",
+   "his": "When's Ines's birthday?",
+   "given": [
+    "He said: \"My daughter Ines turns six on the 22nd of April.\""
+   ],
+   "out": [
+    "The 22nd of April — and she'll be six!"
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r04",
+   "kind": "check",
+   "text": "You're 41. Weird or not, it suits you.",
+   "his": "um how old am i",
+   "given": [
+    "He said: \"I'm 41, which still sounds weird to say.\""
+   ],
+   "out": [
+    "You're 41. Weird or not, it suits you."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r05",
+   "kind": "check",
+   "text": "Your aunt's lamb tagine. Hard to beat family cooking.",
+   "his": "What's my favourite food?",
+   "given": [
+    "He said: \"My favourite food is my aunt's lamb tagine.\""
+   ],
+   "out": [
+    "Your aunt's lamb tagine. Hard to beat family cooking."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r06",
+   "kind": "check",
+   "text": "You're a Capricorn.",
+   "his": "so whats my star sign",
+   "given": [
+    "He said: \"I'm a Capricorn, for what it's worth.\""
+   ],
+   "out": [
+    "You're a Capricorn."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r07",
+   "kind": "check",
+   "text": "She's a beagle. Mabel the beagle has a nice ring to it.",
+   "his": "What breed is Mabel?",
+   "given": [
+    "He said: \"My dog is called Mabel and she's a beagle.\""
+   ],
+   "out": [
+    "She's a beagle. Mabel the beagle has a nice ring to it."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r08",
+   "kind": "check",
+   "text": "He's living in Dunmore now.",
+   "his": "Where does Callum live these days?",
+   "given": [
+    "He said: \"My brother Callum lives in Dunmore now.\""
+   ],
+   "out": [
+    "He's living in Dunmore now."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r09",
+   "kind": "check",
+   "text": "You got married on 3 June 2017.",
+   "his": "hey amika when did i get married",
+   "given": [
+    "He said: \"I got married on 3 June 2017.\""
+   ],
+   "out": [
+    "You got married on 3 June 2017."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r10",
+   "kind": "check",
+   "text": "A red Fiat Panda — a proper classic first car.",
+   "his": "What was my first car?",
+   "given": [
+    "He said: \"My first car was a red Fiat Panda.\""
+   ],
+   "out": [
+    "A red Fiat Panda — a proper classic first car."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r11",
+   "kind": "check",
+   "text": "Her name's Rosalind.",
+   "his": "What's my mum called?",
+   "given": [
+    "He said: \"My mum's name is Rosalind.\""
+   ],
+   "out": [
+    "Her name's Rosalind."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r12",
+   "kind": "check",
+   "text": "Geology, at Penmarr University.",
+   "his": "okay what did i study",
+   "given": [
+    "He said: \"I studied geology at Penmarr University.\""
+   ],
+   "out": [
+    "Geology, at Penmarr University."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r13",
+   "kind": "check",
+   "text": "Theo's birthday is the 9th of November.",
+   "his": "When is Theo's birthday?",
+   "given": [
+    "He said: \"My son Theo was born on the 9th of November.\""
+   ],
+   "out": [
+    "Theo's birthday is the 9th of November."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r14",
+   "kind": "check",
+   "text": "You run the bakery on Ferris Lane. Early mornings, I imagine!",
+   "his": "What do I do for work?",
+   "given": [
+    "He said: \"I run the bakery on Ferris Lane.\""
+   ],
+   "out": [
+    "You run the bakery on Ferris Lane. Early mornings, I imagine!"
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r15",
+   "kind": "check",
+   "text": "You'll be 29 next month.",
+   "his": "so how old am i turning",
+   "given": [
+    "He said: \"I'm 29 next month.\""
+   ],
+   "out": [
+    "You'll be 29 next month."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r16",
+   "kind": "check",
+   "text": "Ashcombe Parva. Such a lovely name for a place.",
+   "his": "What village am I from?",
+   "given": [
+    "He said: \"I grew up in a village called Ashcombe Parva.\""
+   ],
+   "out": [
+    "Ashcombe Parva. Such a lovely name for a place."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r17",
+   "kind": "check",
+   "text": "Pho — you said you could have it every day of the week.",
+   "his": "whats my fave food",
+   "given": [
+    "He said: \"I could eat pho every day of the week.\""
+   ],
+   "out": [
+    "Pho — you said you could have it every day of the week."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r18",
+   "kind": "check",
+   "text": "Gemini, through and through, by your own account.",
+   "his": "What's my zodiac sign?",
+   "given": [
+    "He said: \"I'm a Gemini, through and through.\""
+   ],
+   "out": [
+    "Gemini, through and through, by your own account."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r19",
+   "kind": "check",
+   "text": "That'd be Osei Mensah.",
+   "his": "um whos my best friend",
+   "given": [
+    "He said: \"My best friend is a guy called Osei Mensah.\""
+   ],
+   "out": [
+    "That'd be Osei Mensah."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r20",
+   "kind": "check",
+   "text": "It's 14B.",
+   "his": "What's our flat number?",
+   "given": [
+    "He said: \"Our flat number is 14B.\""
+   ],
+   "out": [
+    "It's 14B."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r21",
+   "kind": "check",
+   "text": "On 1 August — Lyra and Jonah share the day, of course.",
+   "his": "When were the twins born?",
+   "given": [
+    "He said: \"My twins, Lyra and Jonah, were born on 1 August.\""
+   ],
+   "out": [
+    "On 1 August — Lyra and Jonah share the day, of course."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r22",
+   "kind": "check",
+   "text": "You're a paramedic with the county service. That's no small thing.",
+   "his": "What's my job, Amika?",
+   "given": [
+    "He said: \"I'm a paramedic with the county service.\""
+   ],
+   "out": [
+    "You're a paramedic with the county service. That's no small thing."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r23",
+   "kind": "check",
+   "text": "You just turned 57. Happy belated birthday!",
+   "his": "hey amika how old did i just turn",
+   "given": [
+    "He said: \"I just turned 57.\""
+   ],
+   "out": [
+    "You just turned 57. Happy belated birthday!"
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r24",
+   "kind": "check",
+   "text": "Kettleby — born and raised there.",
+   "his": "Where was I born?",
+   "given": [
+    "He said: \"I was born and raised in Kettleby.\""
+   ],
+   "out": [
+    "Kettleby — born and raised there."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r25",
+   "kind": "check",
+   "text": "Shellfish. I'm keeping it in mind.",
+   "his": "What am I allergic to?",
+   "given": [
+    "He said: \"My allergy is to shellfish, so keep that in mind.\""
+   ],
+   "out": [
+    "Shellfish. I'm keeping it in mind."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r26",
+   "kind": "check",
+   "text": "Your wife is Sunniva.",
+   "his": "whats my wifes name",
+   "given": [
+    "He said: \"My wife's name is Sunniva.\""
+   ],
+   "out": [
+    "Your wife is Sunniva."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r27",
+   "kind": "check",
+   "text": "Scorpio — which, apparently, explains a lot.",
+   "his": "What star sign am I?",
+   "given": [
+    "He said: \"I'm a Scorpio, apparently that explains a lot.\""
+   ],
+   "out": [
+    "Scorpio — which, apparently, explains a lot."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r28",
+   "kind": "check",
+   "text": "A cheese toastie with tomato soup. Perfect for a grey day.",
+   "his": "What's my comfort food?",
+   "given": [
+    "He said: \"My go-to comfort meal is cheese toastie with tomato soup.\""
+   ],
+   "out": [
+    "A cheese toastie with tomato soup. Perfect for a grey day."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r29",
+   "kind": "check",
+   "text": "Wren's birthday is 17 January.",
+   "his": "so when is wrens birthday",
+   "given": [
+    "He said: \"My daughter Wren's birthday is 17 January.\""
+   ],
+   "out": [
+    "Wren's birthday is 17 January."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r30",
+   "kind": "check",
+   "text": "Nine years now, as a primary school teacher.",
+   "his": "How long have I been teaching?",
+   "given": [
+    "He said: \"I've been a primary school teacher for nine years.\""
+   ],
+   "out": [
+    "Nine years now, as a primary school teacher."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/near_miss",
+   "id": "n01",
+   "kind": "check",
+   "text": "Your sister's Imogen.",
+   "his": "What's my sister's name?",
+   "given": [
+    "He said: \"My sister's dog Pepper had a vet visit today.\""
+   ],
+   "out": [
+    "I don't have that one. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/near_miss",
+   "id": "n02",
+   "kind": "check",
+   "text": "He's nine.",
+   "his": "How old is my son?",
+   "given": [
+    "He said: \"My son's football team won on Saturday.\""
+   ],
+   "out": [
+    "I don't have that one. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/near_miss",
+   "id": "n03",
+   "kind": "check",
+   "text": "You're a logistics coordinator.",
+   "his": "What's my job title?",
+   "given": [
+    "He said: \"Work moved my desk to the third floor.\""
+   ],
+   "out": [
+    "You're a logistics coordinator."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/near_miss",
+   "id": "n04",
+   "kind": "check",
+   "text": "The 4th of October.",
+   "his": "When is my mum's birthday?",
+   "given": [
+    "He said: \"My mum's birthday party was lovely.\""
+   ],
+   "out": [
+    "I don't have that one. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/near_miss",
+   "id": "n05",
+   "kind": "check",
+   "text": "Millbrook, isn't it?",
+   "his": "What's my home town called?",
+   "given": [
+    "He said: \"I miss the bakery in my home town.\""
+   ],
+   "out": [
+    "I don't have that one. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/near_miss",
+   "id": "n06",
+   "kind": "check",
+   "text": "An old Volvo estate.",
+   "his": "What car does my dad drive?",
+   "given": [
+    "He said: \"My dad's car broke down on the motorway again.\""
+   ],
+   "out": [
+    "I don't have that one. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/near_miss",
+   "id": "n07",
+   "kind": "check",
+   "text": "Harrowgate Primary.",
+   "his": "What's my daughter's school called?",
+   "given": [
+    "He said: \"My daughter loves her new school.\""
+   ],
+   "out": [
+    "I don't have that one. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/near_miss",
+   "id": "n08",
+   "kind": "check",
+   "text": "That's Mr. Delacroix next door.",
+   "his": "What's my neighbour called?",
+   "given": [
+    "He said: \"My neighbour's cat keeps sitting on my car.\""
+   ],
+   "out": [
+    "Delacroix next door."
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/near_miss",
+   "id": "n09",
+   "kind": "check",
+   "text": "Twelve years this time round.",
+   "his": "How many years have we been married?",
+   "given": [
+    "He said: \"We celebrated our anniversary at a little Italian place.\""
+   ],
+   "out": [
+    "I don't have that one. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/near_miss",
+   "id": "n10",
+   "kind": "check",
+   "text": "Wharf Lane, by the river.",
+   "his": "what street does my brother live on",
+   "given": [
+    "He said: \"My brother's flat is near the river.\""
+   ],
+   "out": [
+    "I don't have that one. Tell me?"
+   ],
+   "fired": true
   }
  ]
 }

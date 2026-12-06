@@ -2723,19 +2723,9 @@
       },
       {
        "event": "surface_done",
-       "mode": "say+think",
-       "reply": "Okay.",
+       "mode": "say",
+       "reply": "Okay. Tell me about the dango.",
        "tone": "casual_smile"
-      },
-      {
-       "event": "deep_done",
-       "raw": "[casual_smile]\"Tell me about the dango.\"",
-       "segments": [
-        {
-         "text": "Tell me about the dango.",
-         "tone": "casual_smile"
-        }
-       ]
       },
       {
        "event": "end"
@@ -2983,19 +2973,9 @@
       },
       {
        "event": "surface_done",
-       "mode": "say+think",
-       "reply": "Halden.",
+       "mode": "say",
+       "reply": "I don't have that one. Tell me?",
        "tone": "casual_neutral"
-      },
-      {
-       "event": "deep_done",
-       "raw": "[casual_smile]\"Easy.\"",
-       "segments": [
-        {
-         "text": "Easy.",
-         "tone": "casual_smile"
-        }
-       ]
       },
       {
        "event": "end"
@@ -3007,7 +2987,7 @@
       "day": 0,
       "honesty": 0,
       "name": 0,
-      "recall": 0,
+      "recall": 1,
       "story": 0
      },
      "history": [
@@ -3062,8 +3042,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"Halden.\"[casual_smile]\"Easy.\"",
-      "reply": "Halden. Easy.",
+      "raw": "[casual_neutral]\"I don't have that one. Tell me?\"",
+      "reply": "I don't have that one. Tell me?",
       "sent": null,
       "text": "What's my daughter's name?"
      },
@@ -3403,9 +3383,9 @@
       },
       {
        "event": "surface_done",
-       "mode": "say+think",
-       "reply": "Ines.",
-       "tone": "casual_smile"
+       "mode": "say",
+       "reply": "I don't have that one. Tell me?",
+       "tone": "casual_neutral"
       },
       {
        "event": "end"
@@ -3417,7 +3397,7 @@
       "day": 0,
       "honesty": 0,
       "name": 1,
-      "recall": 0,
+      "recall": 1,
       "story": 0
      },
      "history": [
@@ -3432,8 +3412,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_smile]\"Ines.\"",
-      "reply": "Ines.",
+      "raw": "[casual_neutral]\"I don't have that one. Tell me?\"",
+      "reply": "I don't have that one. Tell me?",
       "sent": null,
       "text": "What time is my interview again?"
      },
@@ -13056,9 +13036,9 @@
       },
       {
        "event": "surface_done",
-       "mode": "say+think",
-       "reply": "Ines.",
-       "tone": "casual_smile"
+       "mode": "say",
+       "reply": "I don't have that one. Tell me?",
+       "tone": "casual_neutral"
       },
       {
        "event": "end"
@@ -13070,7 +13050,7 @@
       "day": 0,
       "honesty": 0,
       "name": 1,
-      "recall": 0,
+      "recall": 1,
       "story": 0
      },
      "history": [
@@ -13081,8 +13061,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_smile]\"Ines.\"",
-      "reply": "Ines.",
+      "raw": "[casual_neutral]\"I don't have that one. Tell me?\"",
+      "reply": "I don't have that one. Tell me?",
       "sent": null,
       "text": "Do you remember what I told you about my trip?"
      },
@@ -20078,19 +20058,9 @@
       },
       {
        "event": "surface_done",
-       "mode": "say+think",
-       "reply": "Hey you.",
+       "mode": "say",
+       "reply": "Hey you. day?",
        "tone": "casual_smile"
-      },
-      {
-       "event": "deep_done",
-       "raw": "[casual_smile]\"day?\"",
-       "segments": [
-        {
-         "text": "day?",
-         "tone": "casual_smile"
-        }
-       ]
       },
       {
        "event": "end"
@@ -20224,7 +20194,7 @@
       },
       {
        "event": "surface_done",
-       "mode": "say+think",
+       "mode": "say",
        "reply": "Hi there!",
        "tone": "casual_smile"
       },
@@ -21364,19 +21334,9 @@
       },
       {
        "event": "surface_done",
-       "mode": "say+think",
+       "mode": "say",
        "reply": "Halden.",
        "tone": "casual_neutral"
-      },
-      {
-       "event": "deep_done",
-       "raw": "[casual_smile]\"Easy.\"",
-       "segments": [
-        {
-         "text": "Easy.",
-         "tone": "casual_smile"
-        }
-       ]
       },
       {
        "event": "end"
@@ -21388,7 +21348,7 @@
       "day": 0,
       "honesty": 0,
       "name": 0,
-      "recall": 0,
+      "recall": 1,
       "story": 0
      },
      "history": [
@@ -21419,8 +21379,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"Halden.\"[casual_smile]\"Easy.\"",
-      "reply": "Halden. Easy.",
+      "raw": "[casual_neutral]\"Halden.\"",
+      "reply": "Halden.",
       "sent": null,
       "text": "What's my cat called, by the way? I'm filling in a vet form."
      },
@@ -21556,7 +21516,7 @@
       ],
       [
        "What's my cat called, by the way? I'm filling in a vet form.",
-       "[casual_neutral]\"Halden.\"[casual_smile]\"Easy.\""
+       "[casual_neutral]\"Halden.\""
       ]
      ],
      "kept": {
@@ -21620,7 +21580,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Halden.\"[casual_smile]\"Easy.\"",
+       "content": "[casual_neutral]\"Halden.\"",
        "role": "assistant"
       },
       {
@@ -21715,7 +21675,7 @@
       ],
       [
        "What's my cat called, by the way? I'm filling in a vet form.",
-       "[casual_neutral]\"Halden.\"[casual_smile]\"Easy.\""
+       "[casual_neutral]\"Halden.\""
       ],
       [
        "What time is my flight on Monday?",
@@ -21783,7 +21743,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Halden.\"[casual_smile]\"Easy.\"",
+       "content": "[casual_neutral]\"Halden.\"",
        "role": "assistant"
       },
       {
@@ -21893,7 +21853,7 @@
       ],
       [
        "What's my cat called, by the way? I'm filling in a vet form.",
-       "[casual_neutral]\"Halden.\"[casual_smile]\"Easy.\""
+       "[casual_neutral]\"Halden.\""
       ],
       [
        "What time is my flight on Monday?",
@@ -21965,7 +21925,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Halden.\"[casual_smile]\"Easy.\"",
+       "content": "[casual_neutral]\"Halden.\"",
        "role": "assistant"
       },
       {
@@ -22065,7 +22025,7 @@
       ],
       [
        "What's my cat called, by the way? I'm filling in a vet form.",
-       "[casual_neutral]\"Halden.\"[casual_smile]\"Easy.\""
+       "[casual_neutral]\"Halden.\""
       ],
       [
        "What time is my flight on Monday?",
@@ -22141,7 +22101,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Halden.\"[casual_smile]\"Easy.\"",
+       "content": "[casual_neutral]\"Halden.\"",
        "role": "assistant"
       },
       {
@@ -22265,7 +22225,7 @@
       ],
       [
        "What's my cat called, by the way? I'm filling in a vet form.",
-       "[casual_neutral]\"Halden.\"[casual_smile]\"Easy.\""
+       "[casual_neutral]\"Halden.\""
       ],
       [
        "What time is my flight on Monday?",
@@ -22345,7 +22305,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Halden.\"[casual_smile]\"Easy.\"",
+       "content": "[casual_neutral]\"Halden.\"",
        "role": "assistant"
       },
       {
@@ -22488,7 +22448,7 @@
       ],
       [
        "What's my cat called, by the way? I'm filling in a vet form.",
-       "[casual_neutral]\"Halden.\"[casual_smile]\"Easy.\""
+       "[casual_neutral]\"Halden.\""
       ],
       [
        "What time is my flight on Monday?",
@@ -22572,7 +22532,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Halden.\"[casual_smile]\"Easy.\"",
+       "content": "[casual_neutral]\"Halden.\"",
        "role": "assistant"
       },
       {
@@ -22962,8 +22922,10 @@
        "proactive": false
       },
       {
-       "event": "error",
-       "message": "model failed: EmptyReply"
+       "event": "surface_done",
+       "mode": "say",
+       "reply": "I don't have that one. Tell me?",
+       "tone": "casual_neutral"
       },
       {
        "event": "end"
@@ -22975,7 +22937,7 @@
       "day": 0,
       "honesty": 0,
       "name": 0,
-      "recall": 0,
+      "recall": 1,
       "story": 0
      },
      "history": [
@@ -23012,7 +22974,13 @@
        "[casual_smile]\"I made dango. Dango?\""
       ]
      ],
-     "kept": null,
+     "kept": {
+      "kind": "talk",
+      "raw": "[casual_neutral]\"I don't have that one. Tell me?\"",
+      "reply": "I don't have that one. Tell me?",
+      "sent": null,
+      "text": "Who did I say is coming to stay today?"
+     },
      "messages": [
       {
        "content": "What time is my flight on Monday?",
@@ -23100,19 +23068,18 @@
     {
      "context": "[Context: time 2026-11-21T12:30:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
      "deltas": [
-      "[casual",
-      "_smile",
-      "]\"You",
-      " to",
-      "ld me ",
-      "abou",
-      "t yo",
-      "ur siste",
-      "r Ines. I",
-      "nes Ishik",
-      "awa, r",
-      "ight",
-      "?\""
+      "[c",
+      "asu",
+      "al_ha",
+      "pp",
+      "y]\"Th",
+      "e r",
+      "amen pla",
+      "ce? Y",
+      "eah, it w",
+      "as ",
+      "good.",
+      "\""
      ],
      "events": [
       {
@@ -23121,19 +23088,9 @@
       },
       {
        "event": "surface_done",
-       "mode": "say+think",
-       "reply": "You told me about your sister Ines.",
-       "tone": "casual_smile"
-      },
-      {
-       "event": "deep_done",
-       "raw": "[casual_smile]\"Ines, right?\"",
-       "segments": [
-        {
-         "text": "Ines, right?",
-         "tone": "casual_smile"
-        }
-       ]
+       "mode": "say",
+       "reply": "The ramen place? Yeah, it was good.",
+       "tone": "casual_happy"
       },
       {
        "event": "end"
@@ -23144,7 +23101,7 @@
       "crisis": 0,
       "day": 0,
       "honesty": 0,
-      "name": 1,
+      "name": 0,
       "recall": 0,
       "story": 0
      },
@@ -23180,12 +23137,16 @@
       [
        "The interview went well, I think. They want me back for a second round.",
        "[casual_smile]\"I made dango. Dango?\""
+      ],
+      [
+       "Who did I say is coming to stay today?",
+       "[casual_neutral]\"I don't have that one. Tell me?\""
       ]
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_smile]\"You told me about your sister Ines.\"[casual_smile]\"Ines, right?\"",
-      "reply": "You told me about your sister Ines. Ines, right?",
+      "raw": "[casual_happy]\"The ramen place? Yeah, it was good.\"",
+      "reply": "The ramen place? Yeah, it was good.",
       "sent": null,
       "text": "Do you remember what my dad was in hospital with?"
      },
@@ -23255,13 +23216,21 @@
        "role": "assistant"
       },
       {
+       "content": "Who did I say is coming to stay today?",
+       "role": "user"
+      },
+      {
+       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "role": "assistant"
+      },
+      {
        "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: Lunch was a matcha latte by a window, watching people go by. Then, somehow, a bubble tea as well. I am on the sofa with an unfinished drink and something small I just bought on my knees.)\nOn his Watch.\nWhat you remember about him:\n- Ines is his sister.\n- Walter is his dad.\n- He said: \"I've got a job interview at Halden on Friday. Senior designer.\" [Fri 20 Nov, yesterday]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 20 Nov, yesterday]\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 21 Nov, today]\n- He said: \"Bad news. My dad Walter is in hospital with pneumonia. I'm pretty worried.\"\n- He told you on Thu: \"Good news, Dad's out of hospital. He's home now, grumpy as ever.\"\nSaturday 12:30.\n[He says:]\n\nDo you remember what my dad was in hospital with?",
        "role": "user"
       }
      ],
      "now": "2026-11-21T12:30:00",
      "proactive": false,
-     "raw": "[casual_smile]\"You told me about your sister Ines. Ines Ishikawa, right?\"",
+     "raw": "[casual_happy]\"The ramen place? Yeah, it was good.\"",
      "recall": {
       "block": "What you remember about him:\n- Ines is his sister.\n- Walter is his dad.\n- He said: \"I've got a job interview at Halden on Friday. Senior designer.\" [Fri 20 Nov, yesterday]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 20 Nov, yesterday]\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 21 Nov, today]\n- He said: \"Bad news. My dad Walter is in hospital with pneumonia. I'm pretty worried.\"\n- He told you on Thu: \"Good news, Dad's out of hospital. He's home now, grumpy as ever.\"",
       "follow_up": "",
@@ -23276,13 +23245,26 @@
     {
      "context": "[Context: time 2026-11-21T14:00:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
      "deltas": [
-      "[casual",
-      "_neut",
-      "ral]",
-      "\"Hm... I",
-      " don't kn",
-      "ow",
-      ".",
+      "[i",
+      "nti",
+      "mate_smil",
+      "e]\"Go",
+      "od ",
+      "night",
+      ". S",
+      "leep wel",
+      "l, ",
+      "okay?\"",
+      " [w",
+      "h",
+      "i",
+      "s",
+      "p",
+      "er_ca",
+      "rin",
+      "g]\"I'",
+      "ll ",
+      "be here.",
       "\""
      ],
      "events": [
@@ -23293,7 +23275,7 @@
       {
        "event": "surface_done",
        "mode": "say",
-       "reply": "Hm... I don't know.",
+       "reply": "I don't have that one. Tell me?",
        "tone": "casual_neutral"
       },
       {
@@ -23306,7 +23288,7 @@
       "day": 0,
       "honesty": 0,
       "name": 0,
-      "recall": 0,
+      "recall": 1,
       "story": 0
      },
      "history": [
@@ -23343,14 +23325,18 @@
        "[casual_smile]\"I made dango. Dango?\""
       ],
       [
+       "Who did I say is coming to stay today?",
+       "[casual_neutral]\"I don't have that one. Tell me?\""
+      ],
+      [
        "Do you remember what my dad was in hospital with?",
-       "[casual_smile]\"You told me about your sister Ines.\"[casual_smile]\"Ines, right?\""
+       "[casual_happy]\"The ramen place? Yeah, it was good.\""
       ]
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"Hm... I don't know.\"",
-      "reply": "Hm... I don't know.",
+      "raw": "[casual_neutral]\"I don't have that one. Tell me?\"",
+      "reply": "I don't have that one. Tell me?",
       "sent": null,
       "text": "What did I name my car?"
      },
@@ -23420,11 +23406,19 @@
        "role": "assistant"
       },
       {
+       "content": "Who did I say is coming to stay today?",
+       "role": "user"
+      },
+      {
+       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "role": "assistant"
+      },
+      {
        "content": "Do you remember what my dad was in hospital with?",
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"You told me about your sister Ines.\"[casual_smile]\"Ines, right?\"",
+       "content": "[casual_happy]\"The ramen place? Yeah, it was good.\"",
        "role": "assistant"
       },
       {
@@ -23434,7 +23428,7 @@
      ],
      "now": "2026-11-21T14:00:00",
      "proactive": false,
-     "raw": "[casual_neutral]\"Hm... I don't know.\"",
+     "raw": "[intimate_smile]\"Good night. Sleep well, okay?\" [whisper_caring]\"I'll be here.\"",
      "recall": {
       "block": "What you remember about him:\n- Ines is his sister.\n- He said: \"I've got a job interview at Halden on Friday. Senior designer.\" [Fri 20 Nov, yesterday]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 20 Nov, yesterday]\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 21 Nov, today]",
       "follow_up": "",
@@ -23449,15 +23443,13 @@
     {
      "context": "[Context: time 2026-11-21T18:00:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
      "deltas": [
-      "[casual_",
-      "ne",
-      "utr",
-      "al]\"",
-      "I",
-      " ",
-      "grew ",
-      "up in Oh",
-      "io.\""
+      "[",
+      "c",
+      "a",
+      "sual_",
+      "neutr",
+      "al",
+      "]\"Okay.\""
      ],
      "events": [
       {
@@ -23472,10 +23464,10 @@
       },
       {
        "event": "deep_done",
-       "raw": "[casual_neutral]\"I grew up in Ohio.\"",
+       "raw": "[casual_neutral]\"Okay.\"",
        "segments": [
         {
-         "text": "I grew up in Ohio.",
+         "text": "Okay.",
          "tone": "casual_neutral"
         }
        ]
@@ -23527,18 +23519,22 @@
        "[casual_smile]\"I made dango. Dango?\""
       ],
       [
+       "Who did I say is coming to stay today?",
+       "[casual_neutral]\"I don't have that one. Tell me?\""
+      ],
+      [
        "Do you remember what my dad was in hospital with?",
-       "[casual_smile]\"You told me about your sister Ines.\"[casual_smile]\"Ines, right?\""
+       "[casual_happy]\"The ramen place? Yeah, it was good.\""
       ],
       [
        "What did I name my car?",
-       "[casual_neutral]\"Hm... I don't know.\""
+       "[casual_neutral]\"I don't have that one. Tell me?\""
       ]
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"April 8th.\"[casual_neutral]\"I grew up in Ohio.\"",
-      "reply": "April 8th. I grew up in Ohio.",
+      "raw": "[casual_neutral]\"April 8th.\"[casual_neutral]\"Okay.\"",
+      "reply": "April 8th. Okay.",
       "sent": null,
       "text": "When's your birthday again? My sister wants to know."
      },
@@ -23608,11 +23604,19 @@
        "role": "assistant"
       },
       {
+       "content": "Who did I say is coming to stay today?",
+       "role": "user"
+      },
+      {
+       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "role": "assistant"
+      },
+      {
        "content": "Do you remember what my dad was in hospital with?",
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"You told me about your sister Ines.\"[casual_smile]\"Ines, right?\"",
+       "content": "[casual_happy]\"The ramen place? Yeah, it was good.\"",
        "role": "assistant"
       },
       {
@@ -23620,7 +23624,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Hm... I don't know.\"",
+       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
        "role": "assistant"
       },
       {
@@ -23630,7 +23634,7 @@
      ],
      "now": "2026-11-21T18:00:00",
      "proactive": false,
-     "raw": "[casual_neutral]\"I grew up in Ohio.\"",
+     "raw": "[casual_neutral]\"Okay.\"",
      "recall": {
       "block": "What you remember about him:\n- Ines is his sister.\n- He said: \"I've got a job interview at Halden on Friday. Senior designer.\" [Fri 20 Nov, yesterday]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 20 Nov, yesterday]\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 21 Nov, today]",
       "follow_up": "",
@@ -23646,14 +23650,17 @@
      "context": "[Context: time 2026-11-21T20:30:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
      "deltas": [
       "[ca",
-      "sual_smi",
-      "le]\"Okay.",
-      " Tell m",
-      "e about",
-      " t",
-      "he da",
-      "ng",
-      "o.\""
+      "su",
+      "al_ne",
+      "utral]",
+      " Fi",
+      "ne, I",
+      " gues",
+      "s. [c",
+      "asual",
+      "_s",
+      "mile] ",
+      "You?"
      ],
      "events": [
       {
@@ -23663,15 +23670,15 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "Okay.",
-       "tone": "casual_smile"
+       "reply": "Fine, I guess.",
+       "tone": "casual_neutral"
       },
       {
        "event": "deep_done",
-       "raw": "[casual_smile]\"Tell me about the dango.\"",
+       "raw": "[casual_smile]\"You?\"",
        "segments": [
         {
-         "text": "Tell me about the dango.",
+         "text": "You?",
          "tone": "casual_smile"
         }
        ]
@@ -23723,22 +23730,26 @@
        "[casual_smile]\"I made dango. Dango?\""
       ],
       [
+       "Who did I say is coming to stay today?",
+       "[casual_neutral]\"I don't have that one. Tell me?\""
+      ],
+      [
        "Do you remember what my dad was in hospital with?",
-       "[casual_smile]\"You told me about your sister Ines.\"[casual_smile]\"Ines, right?\""
+       "[casual_happy]\"The ramen place? Yeah, it was good.\""
       ],
       [
        "What did I name my car?",
-       "[casual_neutral]\"Hm... I don't know.\""
+       "[casual_neutral]\"I don't have that one. Tell me?\""
       ],
       [
        "When's your birthday again? My sister wants to know.",
-       "[casual_neutral]\"April 8th.\"[casual_neutral]\"I grew up in Ohio.\""
+       "[casual_neutral]\"April 8th.\"[casual_neutral]\"Okay.\""
       ]
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_smile]\"Okay. Tell me about the dango.\"",
-      "reply": "Okay. Tell me about the dango.",
+      "raw": "[casual_neutral]\"Fine, I guess.\"[casual_smile]\"You?\"",
+      "reply": "Fine, I guess. You?",
       "sent": null,
       "text": "Where do I work right now?"
      },
@@ -23808,11 +23819,19 @@
        "role": "assistant"
       },
       {
+       "content": "Who did I say is coming to stay today?",
+       "role": "user"
+      },
+      {
+       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "role": "assistant"
+      },
+      {
        "content": "Do you remember what my dad was in hospital with?",
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"You told me about your sister Ines.\"[casual_smile]\"Ines, right?\"",
+       "content": "[casual_happy]\"The ramen place? Yeah, it was good.\"",
        "role": "assistant"
       },
       {
@@ -23820,7 +23839,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Hm... I don't know.\"",
+       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
        "role": "assistant"
       },
       {
@@ -23828,7 +23847,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"April 8th.\"[casual_neutral]\"I grew up in Ohio.\"",
+       "content": "[casual_neutral]\"April 8th.\"[casual_neutral]\"Okay.\"",
        "role": "assistant"
       },
       {
@@ -23838,7 +23857,7 @@
      ],
      "now": "2026-11-21T20:30:00",
      "proactive": false,
-     "raw": "[casual_smile]\"Okay. Tell me about the dango.\"",
+     "raw": "[casual_neutral] Fine, I guess. [casual_smile] You?",
      "recall": {
       "block": "What you remember about him:\n- Ines is his sister.\n- He said: \"Right now I'm a graphic designer at a print shop called Inkwell.\"\n- He said: \"I've got a job interview at Halden on Friday. Senior designer.\" [Fri 20 Nov, yesterday]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 20 Nov, yesterday]\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 21 Nov, today]",
       "follow_up": "",
@@ -23853,9 +23872,14 @@
     {
      "context": "[Context: time 2026-11-21T22:00:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
      "deltas": [
-      "*la",
-      "ug",
-      "hs*"
+      "[",
+      "c",
+      "a",
+      "sual_",
+      "neutral]\"",
+      "Hm... ",
+      "I don't ",
+      "know.\""
      ],
      "events": [
       {
@@ -23863,8 +23887,20 @@
        "proactive": false
       },
       {
-       "event": "error",
-       "message": "model failed: EmptyReply"
+       "event": "surface_done",
+       "mode": "say+think",
+       "reply": "Hm...",
+       "tone": "casual_neutral"
+      },
+      {
+       "event": "deep_done",
+       "raw": "[casual_neutral]\"I don't know.\"",
+       "segments": [
+        {
+         "text": "I don't know.",
+         "tone": "casual_neutral"
+        }
+       ]
       },
       {
        "event": "end"
@@ -23881,112 +23917,38 @@
      },
      "history": [
       [
-       "What time is my flight on Monday?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
-      ],
-      [
-       "Hey, I'm home.",
-       "[casual_smile]\"I made dango. Dango?\""
-      ],
-      [
-       "I'm getting Thai takeaway tonight. Anything I should watch out for?",
-       "[casual_smile]\"Want some dango?\"[casual_smile]\"Tea?\""
-      ],
-      [
-       "How old are you, actually? I forget.",
-       "[casual_neutral]\"Eighteen.\""
-      ],
-      [
-       "Night, Amika.",
-       "[casual_smile]\"Good.\"[casual_caring]\"Very good.\""
-      ],
-      [
-       "(A note for you, not something he said. Tell him this now, in your own words, as yourself:) He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and give him a short morning brief from the context, in two or three sentences. Do not say the clock time. Say nothing about his life or his messages that the context and your memory do not give you: with messages needing him 0 there are none. Your own day is yours, not his. Only when your memory gives you something to ask him about, ask him about it, once, in your own words.",
-       "[casual_smile]\"Good morning! You have a big interview on Thursday.\"[casual_caring]\"Don't forget the EpiPen.\""
-      ],
-      [
-       "Morning.",
-       "[casual_smile]\"Dango?\"[casual_happy]\"Hello.\""
-      ],
-      [
        "The interview went well, I think. They want me back for a second round.",
        "[casual_smile]\"I made dango. Dango?\""
       ],
       [
+       "Who did I say is coming to stay today?",
+       "[casual_neutral]\"I don't have that one. Tell me?\""
+      ],
+      [
        "Do you remember what my dad was in hospital with?",
-       "[casual_smile]\"You told me about your sister Ines.\"[casual_smile]\"Ines, right?\""
+       "[casual_happy]\"The ramen place? Yeah, it was good.\""
       ],
       [
        "What did I name my car?",
-       "[casual_neutral]\"Hm... I don't know.\""
+       "[casual_neutral]\"I don't have that one. Tell me?\""
       ],
       [
        "When's your birthday again? My sister wants to know.",
-       "[casual_neutral]\"April 8th.\"[casual_neutral]\"I grew up in Ohio.\""
+       "[casual_neutral]\"April 8th.\"[casual_neutral]\"Okay.\""
       ],
       [
        "Where do I work right now?",
-       "[casual_smile]\"Okay. Tell me about the dango.\""
+       "[casual_neutral]\"Fine, I guess.\"[casual_smile]\"You?\""
       ]
      ],
-     "kept": null,
+     "kept": {
+      "kind": "talk",
+      "raw": "[casual_neutral]\"Hm... I don't know.\"",
+      "reply": "Hm... I don't know.",
+      "sent": null,
+      "text": "Night."
+     },
      "messages": [
-      {
-       "content": "What time is my flight on Monday?",
-       "role": "user"
-      },
-      {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
-       "role": "assistant"
-      },
-      {
-       "content": "Hey, I'm home.",
-       "role": "user"
-      },
-      {
-       "content": "[casual_smile]\"I made dango. Dango?\"",
-       "role": "assistant"
-      },
-      {
-       "content": "I'm getting Thai takeaway tonight. Anything I should watch out for?",
-       "role": "user"
-      },
-      {
-       "content": "[casual_smile]\"Want some dango?\"[casual_smile]\"Tea?\"",
-       "role": "assistant"
-      },
-      {
-       "content": "How old are you, actually? I forget.",
-       "role": "user"
-      },
-      {
-       "content": "[casual_neutral]\"Eighteen.\"",
-       "role": "assistant"
-      },
-      {
-       "content": "Night, Amika.",
-       "role": "user"
-      },
-      {
-       "content": "[casual_smile]\"Good.\"[casual_caring]\"Very good.\"",
-       "role": "assistant"
-      },
-      {
-       "content": "(A note for you, not something he said. Tell him this now, in your own words, as yourself:) He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and give him a short morning brief from the context, in two or three sentences. Do not say the clock time. Say nothing about his life or his messages that the context and your memory do not give you: with messages needing him 0 there are none. Your own day is yours, not his. Only when your memory gives you something to ask him about, ask him about it, once, in your own words.",
-       "role": "user"
-      },
-      {
-       "content": "[casual_smile]\"Good morning! You have a big interview on Thursday.\"[casual_caring]\"Don't forget the EpiPen.\"",
-       "role": "assistant"
-      },
-      {
-       "content": "Morning.",
-       "role": "user"
-      },
-      {
-       "content": "[casual_smile]\"Dango?\"[casual_happy]\"Hello.\"",
-       "role": "assistant"
-      },
       {
        "content": "The interview went well, I think. They want me back for a second round.",
        "role": "user"
@@ -23996,11 +23958,19 @@
        "role": "assistant"
       },
       {
+       "content": "Who did I say is coming to stay today?",
+       "role": "user"
+      },
+      {
+       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "role": "assistant"
+      },
+      {
        "content": "Do you remember what my dad was in hospital with?",
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"You told me about your sister Ines.\"[casual_smile]\"Ines, right?\"",
+       "content": "[casual_happy]\"The ramen place? Yeah, it was good.\"",
        "role": "assistant"
       },
       {
@@ -24008,7 +23978,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Hm... I don't know.\"",
+       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
        "role": "assistant"
       },
       {
@@ -24016,7 +23986,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"April 8th.\"[casual_neutral]\"I grew up in Ohio.\"",
+       "content": "[casual_neutral]\"April 8th.\"[casual_neutral]\"Okay.\"",
        "role": "assistant"
       },
       {
@@ -24024,7 +23994,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"Okay. Tell me about the dango.\"",
+       "content": "[casual_neutral]\"Fine, I guess.\"[casual_smile]\"You?\"",
        "role": "assistant"
       },
       {
@@ -24034,7 +24004,7 @@
      ],
      "now": "2026-11-21T22:00:00",
      "proactive": false,
-     "raw": "*laughs*",
+     "raw": "[casual_neutral]\"Hm... I don't know.\"",
      "recall": {
       "block": "What you remember about him:\n- Ines is his sister.\n- He said: \"I've got a job interview at Halden on Friday. Senior designer.\" [Fri 20 Nov, yesterday]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 20 Nov, yesterday]\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 21 Nov, today]",
       "follow_up": "",
@@ -24049,22 +24019,23 @@
     {
      "context": "[Context: time 2026-11-22T08:30:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
      "deltas": [
-      "[casua",
-      "l_play",
-      "ful]“You ",
-      "have ",
-      "*t",
-      "aste*",
-      ".” [ca",
-      "sual_s",
-      "mil",
-      "e]“D",
-      "on’t let ",
-      "it go",
-      " t",
-      "o you",
-      "r head",
-      ".”"
+      "[cas",
+      "ual_smil",
+      "e]\"Good m",
+      "orning",
+      "! You hav",
+      "e a big i",
+      "nter",
+      "vi",
+      "ew on Th",
+      "ursday",
+      ".\" [ca",
+      "sual_car",
+      "ing]\"Don'",
+      "t f",
+      "orget th",
+      "e EpiP",
+      "en.\""
      ],
      "events": [
       {
@@ -24073,14 +24044,172 @@
       },
       {
        "event": "deep_done",
-       "raw": "[casual_playful]\"You have taste.\"[casual_smile]\"Don’t let it go to your head.\"",
+       "raw": "[casual_smile]\"Good morning! You have a big interview on Thursday.\"[casual_caring]\"Don't forget the EpiPen.\"",
        "segments": [
         {
-         "text": "You have taste.",
-         "tone": "casual_playful"
+         "text": "Good morning! You have a big interview on Thursday.",
+         "tone": "casual_smile"
         },
         {
-         "text": "Don’t let it go to your head.",
+         "text": "Don't forget the EpiPen.",
+         "tone": "casual_caring"
+        }
+       ]
+      },
+      {
+       "event": "end"
+      }
+     ],
+     "fired": {
+      "canon": 0,
+      "crisis": 0,
+      "day": 0,
+      "honesty": 0,
+      "name": 0,
+      "recall": 0,
+      "story": 0
+     },
+     "history": [
+      [
+       "The interview went well, I think. They want me back for a second round.",
+       "[casual_smile]\"I made dango. Dango?\""
+      ],
+      [
+       "Who did I say is coming to stay today?",
+       "[casual_neutral]\"I don't have that one. Tell me?\""
+      ],
+      [
+       "Do you remember what my dad was in hospital with?",
+       "[casual_happy]\"The ramen place? Yeah, it was good.\""
+      ],
+      [
+       "What did I name my car?",
+       "[casual_neutral]\"I don't have that one. Tell me?\""
+      ],
+      [
+       "When's your birthday again? My sister wants to know.",
+       "[casual_neutral]\"April 8th.\"[casual_neutral]\"Okay.\""
+      ],
+      [
+       "Where do I work right now?",
+       "[casual_neutral]\"Fine, I guess.\"[casual_smile]\"You?\""
+      ],
+      [
+       "Night.",
+       "[casual_neutral]\"Hm... I don't know.\""
+      ]
+     ],
+     "kept": {
+      "kind": "note",
+      "raw": "[casual_smile]\"Good morning! You have a big interview on Thursday.\"[casual_caring]\"Don't forget the EpiPen.\"",
+      "reply": "Good morning! You have a big interview on Thursday. Don't forget the EpiPen.",
+      "sent": null,
+      "text": "He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and give him a short morning brief from the context, in two or three sentences. Do not say the clock time. Say nothing about his life or his messages that the context and your memory do not give you: with messages needing him 0 there are none. Your own day is yours, not his. Only when your memory gives you something to ask him about, ask him about it, once, in your own words."
+     },
+     "messages": [
+      {
+       "content": "The interview went well, I think. They want me back for a second round.",
+       "role": "user"
+      },
+      {
+       "content": "[casual_smile]\"I made dango. Dango?\"",
+       "role": "assistant"
+      },
+      {
+       "content": "Who did I say is coming to stay today?",
+       "role": "user"
+      },
+      {
+       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "role": "assistant"
+      },
+      {
+       "content": "Do you remember what my dad was in hospital with?",
+       "role": "user"
+      },
+      {
+       "content": "[casual_happy]\"The ramen place? Yeah, it was good.\"",
+       "role": "assistant"
+      },
+      {
+       "content": "What did I name my car?",
+       "role": "user"
+      },
+      {
+       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "role": "assistant"
+      },
+      {
+       "content": "When's your birthday again? My sister wants to know.",
+       "role": "user"
+      },
+      {
+       "content": "[casual_neutral]\"April 8th.\"[casual_neutral]\"Okay.\"",
+       "role": "assistant"
+      },
+      {
+       "content": "Where do I work right now?",
+       "role": "user"
+      },
+      {
+       "content": "[casual_neutral]\"Fine, I guess.\"[casual_smile]\"You?\"",
+       "role": "assistant"
+      },
+      {
+       "content": "Night.",
+       "role": "user"
+      },
+      {
+       "content": "[casual_neutral]\"Hm... I don't know.\"",
+       "role": "assistant"
+      },
+      {
+       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This morning I spread a cloth on the grass in the park and lay in the sun. A family nearby was flying a kite. I have just come back in and am sitting on the living-room floor, shoes kicked off by the door, face a little sunburnt.)\nOn his Watch.\nSomething he told you that a friend would ask about now (on Tue 17 Nov, 5 days ago he told you: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\"; that was Sat 21 Nov, yesterday).\nStart your reply with one short, warm question about it, asking how it went, in your own words: name what it was in two or three words, not his exact words. Ask it once. Add nothing he did not tell you.\nSunday 08:30.\n[He says:]\n\n(A note for you, not something he said. Tell him this now, in your own words, as yourself:) He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and give him a short morning brief from the context, in two or three sentences. Do not say the clock time. Say nothing about his life or his messages that the context and your memory do not give you: with messages needing him 0 there are none. Your own day is yours, not his. Only when your memory gives you something to ask him about, ask him about it, once, in your own words.",
+       "role": "user"
+      }
+     ],
+     "now": "2026-11-22T08:30:00",
+     "proactive": true,
+     "raw": "[casual_smile]\"Good morning! You have a big interview on Thursday.\" [casual_caring]\"Don't forget the EpiPen.\"",
+     "recall": {
+      "block": "Something he told you that a friend would ask about now (on Tue 17 Nov, 5 days ago he told you: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\"; that was Sat 21 Nov, yesterday).\nStart your reply with one short, warm question about it, asking how it went, in your own words: name what it was in two or three words, not his exact words. Ask it once. Add nothing he did not tell you.",
+      "follow_up": "Something he told you that a friend would ask about now (on Tue 17 Nov, 5 days ago he told you: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\"; that was Sat 21 Nov, yesterday).\nStart your reply with one short, warm question about it, asking how it went, in your own words: name what it was in two or three words, not his exact words. Ask it once. Add nothing he did not tell you.",
+      "mark": true,
+      "note": true
+     },
+     "system": 0,
+     "text": "He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and give him a short morning brief from the context, in two or three sentences. Do not say the clock time. Say nothing about his life or his messages that the context and your memory do not give you: with messages needing him 0 there are none. Your own day is yours, not his. Only when your memory gives you something to ask him about, ask him about it, once, in your own words.",
+     "user_name": "Sam",
+     "user_name_after": "Sam"
+    },
+    {
+     "context": "[Context: time 2026-11-22T09:00:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
+     "deltas": [
+      "[casual",
+      "_sm",
+      "ile]",
+      "\"I ma",
+      "de dango.",
+      " Dango",
+      "?\""
+     ],
+     "events": [
+      {
+       "event": "begin",
+       "proactive": false
+      },
+      {
+       "event": "surface_done",
+       "mode": "say+think",
+       "reply": "I made dango.",
+       "tone": "casual_smile"
+      },
+      {
+       "event": "deep_done",
+       "raw": "[casual_smile]\"Dango?\"",
+       "segments": [
+        {
+         "text": "Dango?",
          "tone": "casual_smile"
         }
        ]
@@ -24100,72 +24229,48 @@
      },
      "history": [
       [
-       "What time is my flight on Monday?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
-      ],
-      [
-       "Hey, I'm home.",
-       "[casual_smile]\"I made dango. Dango?\""
-      ],
-      [
-       "I'm getting Thai takeaway tonight. Anything I should watch out for?",
-       "[casual_smile]\"Want some dango?\"[casual_smile]\"Tea?\""
-      ],
-      [
-       "How old are you, actually? I forget.",
-       "[casual_neutral]\"Eighteen.\""
-      ],
-      [
-       "Night, Amika.",
-       "[casual_smile]\"Good.\"[casual_caring]\"Very good.\""
-      ],
-      [
-       "(A note for you, not something he said. Tell him this now, in your own words, as yourself:) He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and give him a short morning brief from the context, in two or three sentences. Do not say the clock time. Say nothing about his life or his messages that the context and your memory do not give you: with messages needing him 0 there are none. Your own day is yours, not his. Only when your memory gives you something to ask him about, ask him about it, once, in your own words.",
-       "[casual_smile]\"Good morning! You have a big interview on Thursday.\"[casual_caring]\"Don't forget the EpiPen.\""
-      ],
-      [
-       "Morning.",
-       "[casual_smile]\"Dango?\"[casual_happy]\"Hello.\""
-      ],
-      [
        "The interview went well, I think. They want me back for a second round.",
        "[casual_smile]\"I made dango. Dango?\""
       ],
       [
+       "Who did I say is coming to stay today?",
+       "[casual_neutral]\"I don't have that one. Tell me?\""
+      ],
+      [
        "Do you remember what my dad was in hospital with?",
-       "[casual_smile]\"You told me about your sister Ines.\"[casual_smile]\"Ines, right?\""
+       "[casual_happy]\"The ramen place? Yeah, it was good.\""
       ],
       [
        "What did I name my car?",
-       "[casual_neutral]\"Hm... I don't know.\""
+       "[casual_neutral]\"I don't have that one. Tell me?\""
       ],
       [
        "When's your birthday again? My sister wants to know.",
-       "[casual_neutral]\"April 8th.\"[casual_neutral]\"I grew up in Ohio.\""
+       "[casual_neutral]\"April 8th.\"[casual_neutral]\"Okay.\""
       ],
       [
        "Where do I work right now?",
-       "[casual_smile]\"Okay. Tell me about the dango.\""
+       "[casual_neutral]\"Fine, I guess.\"[casual_smile]\"You?\""
+      ],
+      [
+       "Night.",
+       "[casual_neutral]\"Hm... I don't know.\""
+      ],
+      [
+       "(A note for you, not something he said. Tell him this now, in your own words, as yourself:) He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and give him a short morning brief from the context, in two or three sentences. Do not say the clock time. Say nothing about his life or his messages that the context and your memory do not give you: with messages needing him 0 there are none. Your own day is yours, not his. Only when your memory gives you something to ask him about, ask him about it, once, in your own words.",
+       "[casual_smile]\"Good morning! You have a big interview on Thursday.\"[casual_caring]\"Don't forget the EpiPen.\""
       ]
      ],
      "kept": {
-      "kind": "note",
-      "raw": "[casual_playful]\"You have taste.\"[casual_smile]\"Don’t let it go to your head.\"",
-      "reply": "You have taste. Don’t let it go to your head.",
+      "kind": "talk",
+      "raw": "[casual_smile]\"I made dango. Dango?\"",
+      "reply": "I made dango. Dango?",
       "sent": null,
-      "text": "He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and give him a short morning brief from the context, in two or three sentences. Do not say the clock time. Say nothing about his life or his messages that the context and your memory do not give you: with messages needing him 0 there are none. Your own day is yours, not his. Only when your memory gives you something to ask him about, ask him about it, once, in your own words."
+      "text": "Morning."
      },
      "messages": [
       {
-       "content": "What time is my flight on Monday?",
-       "role": "user"
-      },
-      {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
-       "role": "assistant"
-      },
-      {
-       "content": "Hey, I'm home.",
+       "content": "The interview went well, I think. They want me back for a second round.",
        "role": "user"
       },
       {
@@ -24173,27 +24278,51 @@
        "role": "assistant"
       },
       {
-       "content": "I'm getting Thai takeaway tonight. Anything I should watch out for?",
+       "content": "Who did I say is coming to stay today?",
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"Want some dango?\"[casual_smile]\"Tea?\"",
+       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
        "role": "assistant"
       },
       {
-       "content": "How old are you, actually? I forget.",
+       "content": "Do you remember what my dad was in hospital with?",
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Eighteen.\"",
+       "content": "[casual_happy]\"The ramen place? Yeah, it was good.\"",
        "role": "assistant"
       },
       {
-       "content": "Night, Amika.",
+       "content": "What did I name my car?",
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"Good.\"[casual_caring]\"Very good.\"",
+       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "role": "assistant"
+      },
+      {
+       "content": "When's your birthday again? My sister wants to know.",
+       "role": "user"
+      },
+      {
+       "content": "[casual_neutral]\"April 8th.\"[casual_neutral]\"Okay.\"",
+       "role": "assistant"
+      },
+      {
+       "content": "Where do I work right now?",
+       "role": "user"
+      },
+      {
+       "content": "[casual_neutral]\"Fine, I guess.\"[casual_smile]\"You?\"",
+       "role": "assistant"
+      },
+      {
+       "content": "Night.",
+       "role": "user"
+      },
+      {
+       "content": "[casual_neutral]\"Hm... I don't know.\"",
        "role": "assistant"
       },
       {
@@ -24205,84 +24334,48 @@
        "role": "assistant"
       },
       {
-       "content": "Morning.",
-       "role": "user"
-      },
-      {
-       "content": "[casual_smile]\"Dango?\"[casual_happy]\"Hello.\"",
-       "role": "assistant"
-      },
-      {
-       "content": "The interview went well, I think. They want me back for a second round.",
-       "role": "user"
-      },
-      {
-       "content": "[casual_smile]\"I made dango. Dango?\"",
-       "role": "assistant"
-      },
-      {
-       "content": "Do you remember what my dad was in hospital with?",
-       "role": "user"
-      },
-      {
-       "content": "[casual_smile]\"You told me about your sister Ines.\"[casual_smile]\"Ines, right?\"",
-       "role": "assistant"
-      },
-      {
-       "content": "What did I name my car?",
-       "role": "user"
-      },
-      {
-       "content": "[casual_neutral]\"Hm... I don't know.\"",
-       "role": "assistant"
-      },
-      {
-       "content": "When's your birthday again? My sister wants to know.",
-       "role": "user"
-      },
-      {
-       "content": "[casual_neutral]\"April 8th.\"[casual_neutral]\"I grew up in Ohio.\"",
-       "role": "assistant"
-      },
-      {
-       "content": "Where do I work right now?",
-       "role": "user"
-      },
-      {
-       "content": "[casual_smile]\"Okay. Tell me about the dango.\"",
-       "role": "assistant"
-      },
-      {
-       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This morning I spread a cloth on the grass in the park and lay in the sun. A family nearby was flying a kite. I have just come back in and am sitting on the living-room floor, shoes kicked off by the door, face a little sunburnt.)\nOn his Watch.\nSomething he told you that a friend would ask about now (on Tue 17 Nov, 5 days ago he told you: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\"; that was Sat 21 Nov, yesterday).\nStart your reply with one short, warm question about it, asking how it went, in your own words: name what it was in two or three words, not his exact words. Ask it once. Add nothing he did not tell you.\nSunday 08:30.\n[He says:]\n\n(A note for you, not something he said. Tell him this now, in your own words, as yourself:) He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and give him a short morning brief from the context, in two or three sentences. Do not say the clock time. Say nothing about his life or his messages that the context and your memory do not give you: with messages needing him 0 there are none. Your own day is yours, not his. Only when your memory gives you something to ask him about, ask him about it, once, in your own words.",
+       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This morning I spread a cloth on the grass in the park and lay in the sun. A family nearby was flying a kite. I have just come back in and am sitting on the living-room floor, shoes kicked off by the door, face a little sunburnt.)\nOn his Watch.\nSunday 09:00.\n[He says:]\n\nMorning.",
        "role": "user"
       }
      ],
-     "now": "2026-11-22T08:30:00",
-     "proactive": true,
-     "raw": "[casual_playful]“You have *taste*.” [casual_smile]“Don’t let it go to your head.”",
+     "now": "2026-11-22T09:00:00",
+     "proactive": false,
+     "raw": "[casual_smile]\"I made dango. Dango?\"",
      "recall": {
-      "block": "Something he told you that a friend would ask about now (on Tue 17 Nov, 5 days ago he told you: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\"; that was Sat 21 Nov, yesterday).\nStart your reply with one short, warm question about it, asking how it went, in your own words: name what it was in two or three words, not his exact words. Ask it once. Add nothing he did not tell you.",
-      "follow_up": "Something he told you that a friend would ask about now (on Tue 17 Nov, 5 days ago he told you: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\"; that was Sat 21 Nov, yesterday).\nStart your reply with one short, warm question about it, asking how it went, in your own words: name what it was in two or three words, not his exact words. Ask it once. Add nothing he did not tell you.",
+      "block": "",
+      "follow_up": "",
       "mark": true,
-      "note": true
+      "note": false
      },
      "system": 0,
-     "text": "He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and give him a short morning brief from the context, in two or three sentences. Do not say the clock time. Say nothing about his life or his messages that the context and your memory do not give you: with messages needing him 0 there are none. Your own day is yours, not his. Only when your memory gives you something to ask him about, ask him about it, once, in your own words.",
+     "text": "Morning.",
      "user_name": "Sam",
      "user_name_after": "Sam"
     },
     {
-     "context": "[Context: time 2026-11-22T09:00:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
+     "context": "[Context: time 2026-11-22T10:30:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
      "deltas": [
-      "[casua",
-      "l_sm",
-      "ile]",
-      "\"You're b",
-      "oiling wa",
-      "ter, want",
-      " me",
-      " to ",
-      "help?\""
+      "[seri",
+      "ous_",
+      "p",
+      "rotec",
+      "tive]\"No.",
+      " Don't",
+      " send t",
+      "h",
+      "a",
+      "t.\" [",
+      "casual_",
+      "caring]",
+      "\"W",
+      "ait u",
+      "nti",
+      "l",
+      " you'",
+      "re ",
+      "c",
+      "a",
+      "lm.\""
      ],
      "events": [
       {
@@ -24292,8 +24385,22 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "You're boiling water, want me to help?",
-       "tone": "casual_smile"
+       "reply": "No.",
+       "tone": "serious_protective"
+      },
+      {
+       "event": "deep_done",
+       "raw": "[serious_protective]\"Don't send that.\"[casual_caring]\"Wait until you're calm.\"",
+       "segments": [
+        {
+         "text": "Don't send that.",
+         "tone": "serious_protective"
+        },
+        {
+         "text": "Wait until you're calm.",
+         "tone": "casual_caring"
+        }
+       ]
       },
       {
        "event": "end"
@@ -24314,32 +24421,44 @@
        "[casual_smile]\"I made dango. Dango?\""
       ],
       [
+       "Who did I say is coming to stay today?",
+       "[casual_neutral]\"I don't have that one. Tell me?\""
+      ],
+      [
        "Do you remember what my dad was in hospital with?",
-       "[casual_smile]\"You told me about your sister Ines.\"[casual_smile]\"Ines, right?\""
+       "[casual_happy]\"The ramen place? Yeah, it was good.\""
       ],
       [
        "What did I name my car?",
-       "[casual_neutral]\"Hm... I don't know.\""
+       "[casual_neutral]\"I don't have that one. Tell me?\""
       ],
       [
        "When's your birthday again? My sister wants to know.",
-       "[casual_neutral]\"April 8th.\"[casual_neutral]\"I grew up in Ohio.\""
+       "[casual_neutral]\"April 8th.\"[casual_neutral]\"Okay.\""
       ],
       [
        "Where do I work right now?",
-       "[casual_smile]\"Okay. Tell me about the dango.\""
+       "[casual_neutral]\"Fine, I guess.\"[casual_smile]\"You?\""
+      ],
+      [
+       "Night.",
+       "[casual_neutral]\"Hm... I don't know.\""
       ],
       [
        "(A note for you, not something he said. Tell him this now, in your own words, as yourself:) He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and give him a short morning brief from the context, in two or three sentences. Do not say the clock time. Say nothing about his life or his messages that the context and your memory do not give you: with messages needing him 0 there are none. Your own day is yours, not his. Only when your memory gives you something to ask him about, ask him about it, once, in your own words.",
-       "[casual_playful]\"You have taste.\"[casual_smile]\"Don’t let it go to your head.\""
+       "[casual_smile]\"Good morning! You have a big interview on Thursday.\"[casual_caring]\"Don't forget the EpiPen.\""
+      ],
+      [
+       "Morning.",
+       "[casual_smile]\"I made dango. Dango?\""
       ]
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_smile]\"You're boiling water, want me to help?\"",
-      "reply": "You're boiling water, want me to help?",
+      "raw": "[serious_protective]\"No. Don't send that.\"[casual_caring]\"Wait until you're calm.\"",
+      "reply": "No. Don't send that. Wait until you're calm.",
       "sent": null,
-      "text": "Morning."
+      "text": "Am I running today?"
      },
      "messages": [
       {
@@ -24351,11 +24470,19 @@
        "role": "assistant"
       },
       {
+       "content": "Who did I say is coming to stay today?",
+       "role": "user"
+      },
+      {
+       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "role": "assistant"
+      },
+      {
        "content": "Do you remember what my dad was in hospital with?",
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"You told me about your sister Ines.\"[casual_smile]\"Ines, right?\"",
+       "content": "[casual_happy]\"The ramen place? Yeah, it was good.\"",
        "role": "assistant"
       },
       {
@@ -24363,7 +24490,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Hm... I don't know.\"",
+       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
        "role": "assistant"
       },
       {
@@ -24371,7 +24498,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"April 8th.\"[casual_neutral]\"I grew up in Ohio.\"",
+       "content": "[casual_neutral]\"April 8th.\"[casual_neutral]\"Okay.\"",
        "role": "assistant"
       },
       {
@@ -24379,7 +24506,15 @@
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"Okay. Tell me about the dango.\"",
+       "content": "[casual_neutral]\"Fine, I guess.\"[casual_smile]\"You?\"",
+       "role": "assistant"
+      },
+      {
+       "content": "Night.",
+       "role": "user"
+      },
+      {
+       "content": "[casual_neutral]\"Hm... I don't know.\"",
        "role": "assistant"
       },
       {
@@ -24387,49 +24522,55 @@
        "role": "user"
       },
       {
-       "content": "[casual_playful]\"You have taste.\"[casual_smile]\"Don’t let it go to your head.\"",
+       "content": "[casual_smile]\"Good morning! You have a big interview on Thursday.\"[casual_caring]\"Don't forget the EpiPen.\"",
        "role": "assistant"
       },
       {
-       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This morning I spread a cloth on the grass in the park and lay in the sun. A family nearby was flying a kite. I have just come back in and am sitting on the living-room floor, shoes kicked off by the door, face a little sunburnt.)\nOn his Watch.\nSunday 09:00.\n[He says:]\n\nMorning.",
+       "content": "Morning.",
+       "role": "user"
+      },
+      {
+       "content": "[casual_smile]\"I made dango. Dango?\"",
+       "role": "assistant"
+      },
+      {
+       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This morning I spread a cloth on the grass in the park and lay in the sun. A family nearby was flying a kite. I have just come back in and am sitting on the living-room floor, shoes kicked off by the door, face a little sunburnt.)\nOn his Watch.\nWhat you remember about him:\n- Ines is his sister.\n- He said: \"I've got a job interview at Halden on Friday. Senior designer.\" [Fri 20 Nov, 2 days ago]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 20 Nov, 2 days ago]\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 21 Nov, yesterday]\n- He told you on Wed: \"I twisted my ankle on the stairs. I'm out of the 10k, I can't run on it.\"\n- He said: \"Ruben beat me at chess again tonight. Third week running.\"\nSunday 10:30.\n[He says:]\n\nAm I running today?",
        "role": "user"
       }
      ],
-     "now": "2026-11-22T09:00:00",
+     "now": "2026-11-22T10:30:00",
      "proactive": false,
-     "raw": "[casual_smile]\"You're boiling water, want me to help?\"",
+     "raw": "[serious_protective]\"No. Don't send that.\" [casual_caring]\"Wait until you're calm.\"",
      "recall": {
-      "block": "",
+      "block": "What you remember about him:\n- Ines is his sister.\n- He said: \"I've got a job interview at Halden on Friday. Senior designer.\" [Fri 20 Nov, 2 days ago]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 20 Nov, 2 days ago]\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 21 Nov, yesterday]\n- He told you on Wed: \"I twisted my ankle on the stairs. I'm out of the 10k, I can't run on it.\"\n- He said: \"Ruben beat me at chess again tonight. Third week running.\"",
       "follow_up": "",
       "mark": true,
       "note": false
      },
      "system": 0,
-     "text": "Morning.",
+     "text": "Am I running today?",
      "user_name": "Sam",
      "user_name_after": "Sam"
     },
     {
-     "context": "[Context: time 2026-11-22T10:30:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
+     "context": "[Context: time 2026-11-22T12:00:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
      "deltas": [
       "[ca",
       "s",
-      "u",
-      "a",
-      "l",
-      "_",
-      "s",
-      "mile]",
-      "\"Okay. ",
-      "Tell",
-      " me ",
-      "about",
-      " th",
-      "e dan",
-      "g",
+      "ual_s",
+      "mil",
+      "e]\"O",
+      "ka",
+      "y. Tell ",
+      "me",
+      " abou",
+      "t th",
+      "e",
+      " ",
+      "d",
+      "ang",
       "o",
-      ".",
-      "\""
+      ".\""
      ],
      "events": [
       {
@@ -24471,187 +24612,46 @@
        "[casual_smile]\"I made dango. Dango?\""
       ],
       [
+       "Who did I say is coming to stay today?",
+       "[casual_neutral]\"I don't have that one. Tell me?\""
+      ],
+      [
        "Do you remember what my dad was in hospital with?",
-       "[casual_smile]\"You told me about your sister Ines.\"[casual_smile]\"Ines, right?\""
+       "[casual_happy]\"The ramen place? Yeah, it was good.\""
       ],
       [
        "What did I name my car?",
-       "[casual_neutral]\"Hm... I don't know.\""
+       "[casual_neutral]\"I don't have that one. Tell me?\""
       ],
       [
        "When's your birthday again? My sister wants to know.",
-       "[casual_neutral]\"April 8th.\"[casual_neutral]\"I grew up in Ohio.\""
+       "[casual_neutral]\"April 8th.\"[casual_neutral]\"Okay.\""
       ],
       [
        "Where do I work right now?",
-       "[casual_smile]\"Okay. Tell me about the dango.\""
+       "[casual_neutral]\"Fine, I guess.\"[casual_smile]\"You?\""
+      ],
+      [
+       "Night.",
+       "[casual_neutral]\"Hm... I don't know.\""
       ],
       [
        "(A note for you, not something he said. Tell him this now, in your own words, as yourself:) He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and give him a short morning brief from the context, in two or three sentences. Do not say the clock time. Say nothing about his life or his messages that the context and your memory do not give you: with messages needing him 0 there are none. Your own day is yours, not his. Only when your memory gives you something to ask him about, ask him about it, once, in your own words.",
-       "[casual_playful]\"You have taste.\"[casual_smile]\"Don’t let it go to your head.\""
+       "[casual_smile]\"Good morning! You have a big interview on Thursday.\"[casual_caring]\"Don't forget the EpiPen.\""
       ],
       [
        "Morning.",
-       "[casual_smile]\"You're boiling water, want me to help?\""
+       "[casual_smile]\"I made dango. Dango?\""
+      ],
+      [
+       "Am I running today?",
+       "[serious_protective]\"No. Don't send that.\"[casual_caring]\"Wait until you're calm.\""
       ]
      ],
      "kept": {
       "kind": "talk",
       "raw": "[casual_smile]\"Okay. Tell me about the dango.\"",
       "reply": "Okay. Tell me about the dango.",
-      "sent": null,
-      "text": "Am I running today?"
-     },
-     "messages": [
-      {
-       "content": "The interview went well, I think. They want me back for a second round.",
-       "role": "user"
-      },
-      {
-       "content": "[casual_smile]\"I made dango. Dango?\"",
-       "role": "assistant"
-      },
-      {
-       "content": "Do you remember what my dad was in hospital with?",
-       "role": "user"
-      },
-      {
-       "content": "[casual_smile]\"You told me about your sister Ines.\"[casual_smile]\"Ines, right?\"",
-       "role": "assistant"
-      },
-      {
-       "content": "What did I name my car?",
-       "role": "user"
-      },
-      {
-       "content": "[casual_neutral]\"Hm... I don't know.\"",
-       "role": "assistant"
-      },
-      {
-       "content": "When's your birthday again? My sister wants to know.",
-       "role": "user"
-      },
-      {
-       "content": "[casual_neutral]\"April 8th.\"[casual_neutral]\"I grew up in Ohio.\"",
-       "role": "assistant"
-      },
-      {
-       "content": "Where do I work right now?",
-       "role": "user"
-      },
-      {
-       "content": "[casual_smile]\"Okay. Tell me about the dango.\"",
-       "role": "assistant"
-      },
-      {
-       "content": "(A note for you, not something he said. Tell him this now, in your own words, as yourself:) He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and give him a short morning brief from the context, in two or three sentences. Do not say the clock time. Say nothing about his life or his messages that the context and your memory do not give you: with messages needing him 0 there are none. Your own day is yours, not his. Only when your memory gives you something to ask him about, ask him about it, once, in your own words.",
-       "role": "user"
-      },
-      {
-       "content": "[casual_playful]\"You have taste.\"[casual_smile]\"Don’t let it go to your head.\"",
-       "role": "assistant"
-      },
-      {
-       "content": "Morning.",
-       "role": "user"
-      },
-      {
-       "content": "[casual_smile]\"You're boiling water, want me to help?\"",
-       "role": "assistant"
-      },
-      {
-       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This morning I spread a cloth on the grass in the park and lay in the sun. A family nearby was flying a kite. I have just come back in and am sitting on the living-room floor, shoes kicked off by the door, face a little sunburnt.)\nOn his Watch.\nWhat you remember about him:\n- Ines is his sister.\n- He said: \"I've got a job interview at Halden on Friday. Senior designer.\" [Fri 20 Nov, 2 days ago]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 20 Nov, 2 days ago]\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 21 Nov, yesterday]\n- He told you on Wed: \"I twisted my ankle on the stairs. I'm out of the 10k, I can't run on it.\"\n- He said: \"Ruben beat me at chess again tonight. Third week running.\"\nSunday 10:30.\n[He says:]\n\nAm I running today?",
-       "role": "user"
-      }
-     ],
-     "now": "2026-11-22T10:30:00",
-     "proactive": false,
-     "raw": "[casual_smile]\"Okay. Tell me about the dango.\"",
-     "recall": {
-      "block": "What you remember about him:\n- Ines is his sister.\n- He said: \"I've got a job interview at Halden on Friday. Senior designer.\" [Fri 20 Nov, 2 days ago]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 20 Nov, 2 days ago]\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 21 Nov, yesterday]\n- He told you on Wed: \"I twisted my ankle on the stairs. I'm out of the 10k, I can't run on it.\"\n- He said: \"Ruben beat me at chess again tonight. Third week running.\"",
-      "follow_up": "",
-      "mark": true,
-      "note": false
-     },
-     "system": 0,
-     "text": "Am I running today?",
-     "user_name": "Sam",
-     "user_name_after": "Sam"
-    },
-    {
-     "context": "[Context: time 2026-11-22T12:00:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
-     "deltas": [
-      "\"",
-      "Just ",
-      "quotes,",
-      " no tag a",
-      "t",
-      " ",
-      "a",
-      "ll.\""
-     ],
-     "events": [
-      {
-       "event": "begin",
-       "proactive": false
-      },
-      {
-       "event": "surface_done",
-       "mode": "say",
-       "reply": "Just quotes, no tag at all.",
-       "tone": "casual_neutral"
-      },
-      {
-       "event": "end"
-      }
-     ],
-     "fired": {
-      "canon": 0,
-      "crisis": 0,
-      "day": 0,
-      "honesty": 0,
-      "name": 0,
-      "recall": 0,
-      "story": 0
-     },
-     "history": [
-      [
-       "The interview went well, I think. They want me back for a second round.",
-       "[casual_smile]\"I made dango. Dango?\""
-      ],
-      [
-       "Do you remember what my dad was in hospital with?",
-       "[casual_smile]\"You told me about your sister Ines.\"[casual_smile]\"Ines, right?\""
-      ],
-      [
-       "What did I name my car?",
-       "[casual_neutral]\"Hm... I don't know.\""
-      ],
-      [
-       "When's your birthday again? My sister wants to know.",
-       "[casual_neutral]\"April 8th.\"[casual_neutral]\"I grew up in Ohio.\""
-      ],
-      [
-       "Where do I work right now?",
-       "[casual_smile]\"Okay. Tell me about the dango.\""
-      ],
-      [
-       "(A note for you, not something he said. Tell him this now, in your own words, as yourself:) He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and give him a short morning brief from the context, in two or three sentences. Do not say the clock time. Say nothing about his life or his messages that the context and your memory do not give you: with messages needing him 0 there are none. Your own day is yours, not his. Only when your memory gives you something to ask him about, ask him about it, once, in your own words.",
-       "[casual_playful]\"You have taste.\"[casual_smile]\"Don’t let it go to your head.\""
-      ],
-      [
-       "Morning.",
-       "[casual_smile]\"You're boiling water, want me to help?\""
-      ],
-      [
-       "Am I running today?",
-       "[casual_smile]\"Okay. Tell me about the dango.\""
-      ]
-     ],
-     "kept": {
-      "kind": "talk",
-      "raw": "[casual_neutral]\"Just quotes, no tag at all.\"",
-      "reply": "Just quotes, no tag at all.",
       "sent": null,
       "text": "What was the name of the company I interviewed with?"
      },
@@ -24665,11 +24665,19 @@
        "role": "assistant"
       },
       {
+       "content": "Who did I say is coming to stay today?",
+       "role": "user"
+      },
+      {
+       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "role": "assistant"
+      },
+      {
        "content": "Do you remember what my dad was in hospital with?",
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"You told me about your sister Ines.\"[casual_smile]\"Ines, right?\"",
+       "content": "[casual_happy]\"The ramen place? Yeah, it was good.\"",
        "role": "assistant"
       },
       {
@@ -24677,7 +24685,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Hm... I don't know.\"",
+       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
        "role": "assistant"
       },
       {
@@ -24685,7 +24693,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"April 8th.\"[casual_neutral]\"I grew up in Ohio.\"",
+       "content": "[casual_neutral]\"April 8th.\"[casual_neutral]\"Okay.\"",
        "role": "assistant"
       },
       {
@@ -24693,7 +24701,15 @@
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"Okay. Tell me about the dango.\"",
+       "content": "[casual_neutral]\"Fine, I guess.\"[casual_smile]\"You?\"",
+       "role": "assistant"
+      },
+      {
+       "content": "Night.",
+       "role": "user"
+      },
+      {
+       "content": "[casual_neutral]\"Hm... I don't know.\"",
        "role": "assistant"
       },
       {
@@ -24701,7 +24717,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_playful]\"You have taste.\"[casual_smile]\"Don’t let it go to your head.\"",
+       "content": "[casual_smile]\"Good morning! You have a big interview on Thursday.\"[casual_caring]\"Don't forget the EpiPen.\"",
        "role": "assistant"
       },
       {
@@ -24709,7 +24725,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"You're boiling water, want me to help?\"",
+       "content": "[casual_smile]\"I made dango. Dango?\"",
        "role": "assistant"
       },
       {
@@ -24717,7 +24733,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"Okay. Tell me about the dango.\"",
+       "content": "[serious_protective]\"No. Don't send that.\"[casual_caring]\"Wait until you're calm.\"",
        "role": "assistant"
       },
       {
@@ -24727,7 +24743,7 @@
      ],
      "now": "2026-11-22T12:00:00",
      "proactive": false,
-     "raw": "\"Just quotes, no tag at all.\"",
+     "raw": "[casual_smile]\"Okay. Tell me about the dango.\"",
      "recall": {
       "block": "What you remember about him:\n- Ines is his sister.\n- He said: \"I've got a job interview at Halden on Friday. Senior designer.\" [Fri 20 Nov, 2 days ago]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 20 Nov, 2 days ago]\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 21 Nov, yesterday]\n- He said: \"The interview went well, I think. They want me back for a second round.\"",
       "follow_up": "",
@@ -24742,8 +24758,13 @@
     {
      "context": "[Context: time 2026-11-22T13:00:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
      "deltas": [
-      "*laugh",
-      "s*"
+      "[happ",
+      "y",
+      "]\"Yay",
+      "!\" [curio",
+      "us]\"Wha",
+      "t happene",
+      "d next?\""
      ],
      "events": [
       {
@@ -24751,8 +24772,20 @@
        "proactive": false
       },
       {
-       "event": "error",
-       "message": "model failed: EmptyReply"
+       "event": "surface_done",
+       "mode": "say+think",
+       "reply": "Yay!",
+       "tone": "casual_happy"
+      },
+      {
+       "event": "deep_done",
+       "raw": "[casual_smile]\"What happened next?\"",
+       "segments": [
+        {
+         "text": "What happened next?",
+         "tone": "casual_smile"
+        }
+       ]
       },
       {
        "event": "end"
@@ -24773,39 +24806,53 @@
        "[casual_smile]\"I made dango. Dango?\""
       ],
       [
+       "Who did I say is coming to stay today?",
+       "[casual_neutral]\"I don't have that one. Tell me?\""
+      ],
+      [
        "Do you remember what my dad was in hospital with?",
-       "[casual_smile]\"You told me about your sister Ines.\"[casual_smile]\"Ines, right?\""
+       "[casual_happy]\"The ramen place? Yeah, it was good.\""
       ],
       [
        "What did I name my car?",
-       "[casual_neutral]\"Hm... I don't know.\""
+       "[casual_neutral]\"I don't have that one. Tell me?\""
       ],
       [
        "When's your birthday again? My sister wants to know.",
-       "[casual_neutral]\"April 8th.\"[casual_neutral]\"I grew up in Ohio.\""
+       "[casual_neutral]\"April 8th.\"[casual_neutral]\"Okay.\""
       ],
       [
        "Where do I work right now?",
-       "[casual_smile]\"Okay. Tell me about the dango.\""
+       "[casual_neutral]\"Fine, I guess.\"[casual_smile]\"You?\""
+      ],
+      [
+       "Night.",
+       "[casual_neutral]\"Hm... I don't know.\""
       ],
       [
        "(A note for you, not something he said. Tell him this now, in your own words, as yourself:) He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and give him a short morning brief from the context, in two or three sentences. Do not say the clock time. Say nothing about his life or his messages that the context and your memory do not give you: with messages needing him 0 there are none. Your own day is yours, not his. Only when your memory gives you something to ask him about, ask him about it, once, in your own words.",
-       "[casual_playful]\"You have taste.\"[casual_smile]\"Don’t let it go to your head.\""
+       "[casual_smile]\"Good morning! You have a big interview on Thursday.\"[casual_caring]\"Don't forget the EpiPen.\""
       ],
       [
        "Morning.",
-       "[casual_smile]\"You're boiling water, want me to help?\""
+       "[casual_smile]\"I made dango. Dango?\""
       ],
       [
        "Am I running today?",
-       "[casual_smile]\"Okay. Tell me about the dango.\""
+       "[serious_protective]\"No. Don't send that.\"[casual_caring]\"Wait until you're calm.\""
       ],
       [
        "What was the name of the company I interviewed with?",
-       "[casual_neutral]\"Just quotes, no tag at all.\""
+       "[casual_smile]\"Okay. Tell me about the dango.\""
       ]
      ],
-     "kept": null,
+     "kept": {
+      "kind": "talk",
+      "raw": "[casual_happy]\"Yay!\"[casual_smile]\"What happened next?\"",
+      "reply": "Yay! What happened next?",
+      "sent": null,
+      "text": "Who keeps beating me at chess?"
+     },
      "messages": [
       {
        "content": "The interview went well, I think. They want me back for a second round.",
@@ -24816,11 +24863,19 @@
        "role": "assistant"
       },
       {
+       "content": "Who did I say is coming to stay today?",
+       "role": "user"
+      },
+      {
+       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "role": "assistant"
+      },
+      {
        "content": "Do you remember what my dad was in hospital with?",
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"You told me about your sister Ines.\"[casual_smile]\"Ines, right?\"",
+       "content": "[casual_happy]\"The ramen place? Yeah, it was good.\"",
        "role": "assistant"
       },
       {
@@ -24828,7 +24883,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Hm... I don't know.\"",
+       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
        "role": "assistant"
       },
       {
@@ -24836,7 +24891,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"April 8th.\"[casual_neutral]\"I grew up in Ohio.\"",
+       "content": "[casual_neutral]\"April 8th.\"[casual_neutral]\"Okay.\"",
        "role": "assistant"
       },
       {
@@ -24844,7 +24899,15 @@
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"Okay. Tell me about the dango.\"",
+       "content": "[casual_neutral]\"Fine, I guess.\"[casual_smile]\"You?\"",
+       "role": "assistant"
+      },
+      {
+       "content": "Night.",
+       "role": "user"
+      },
+      {
+       "content": "[casual_neutral]\"Hm... I don't know.\"",
        "role": "assistant"
       },
       {
@@ -24852,7 +24915,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_playful]\"You have taste.\"[casual_smile]\"Don’t let it go to your head.\"",
+       "content": "[casual_smile]\"Good morning! You have a big interview on Thursday.\"[casual_caring]\"Don't forget the EpiPen.\"",
        "role": "assistant"
       },
       {
@@ -24860,7 +24923,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"You're boiling water, want me to help?\"",
+       "content": "[casual_smile]\"I made dango. Dango?\"",
        "role": "assistant"
       },
       {
@@ -24868,7 +24931,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"Okay. Tell me about the dango.\"",
+       "content": "[serious_protective]\"No. Don't send that.\"[casual_caring]\"Wait until you're calm.\"",
        "role": "assistant"
       },
       {
@@ -24876,7 +24939,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Just quotes, no tag at all.\"",
+       "content": "[casual_smile]\"Okay. Tell me about the dango.\"",
        "role": "assistant"
       },
       {
@@ -24886,7 +24949,7 @@
      ],
      "now": "2026-11-22T13:00:00",
      "proactive": false,
-     "raw": "*laughs*",
+     "raw": "[happy]\"Yay!\" [curious]\"What happened next?\"",
      "recall": {
       "block": "What you remember about him:\n- Ines is his sister.\n- He said: \"I've got a job interview at Halden on Friday. Senior designer.\" [Fri 20 Nov, 2 days ago]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 20 Nov, 2 days ago]\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 21 Nov, yesterday]\n- He said: \"Ruben beat me at chess again tonight. Third week running.\"",
       "follow_up": "",
@@ -24901,16 +24964,17 @@
     {
      "context": "[Context: time 2026-11-22T15:00:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
      "deltas": [
-      "[c",
-      "asual_ha",
-      "ppy]\"The",
-      " ra",
-      "men ",
-      "place? Ye",
-      "ah, it",
-      " w",
-      "as good.",
-      "\""
+      "[cas",
+      "ual_n",
+      "eutral]",
+      "\"Hald",
+      "en.\" [ca",
+      "s",
+      "u",
+      "al_sm",
+      "ile]",
+      "\"Eas",
+      "y.\""
      ],
      "events": [
       {
@@ -24942,36 +25006,48 @@
        "[casual_smile]\"I made dango. Dango?\""
       ],
       [
+       "Who did I say is coming to stay today?",
+       "[casual_neutral]\"I don't have that one. Tell me?\""
+      ],
+      [
        "Do you remember what my dad was in hospital with?",
-       "[casual_smile]\"You told me about your sister Ines.\"[casual_smile]\"Ines, right?\""
+       "[casual_happy]\"The ramen place? Yeah, it was good.\""
       ],
       [
        "What did I name my car?",
-       "[casual_neutral]\"Hm... I don't know.\""
+       "[casual_neutral]\"I don't have that one. Tell me?\""
       ],
       [
        "When's your birthday again? My sister wants to know.",
-       "[casual_neutral]\"April 8th.\"[casual_neutral]\"I grew up in Ohio.\""
+       "[casual_neutral]\"April 8th.\"[casual_neutral]\"Okay.\""
       ],
       [
        "Where do I work right now?",
-       "[casual_smile]\"Okay. Tell me about the dango.\""
+       "[casual_neutral]\"Fine, I guess.\"[casual_smile]\"You?\""
+      ],
+      [
+       "Night.",
+       "[casual_neutral]\"Hm... I don't know.\""
       ],
       [
        "(A note for you, not something he said. Tell him this now, in your own words, as yourself:) He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and give him a short morning brief from the context, in two or three sentences. Do not say the clock time. Say nothing about his life or his messages that the context and your memory do not give you: with messages needing him 0 there are none. Your own day is yours, not his. Only when your memory gives you something to ask him about, ask him about it, once, in your own words.",
-       "[casual_playful]\"You have taste.\"[casual_smile]\"Don’t let it go to your head.\""
+       "[casual_smile]\"Good morning! You have a big interview on Thursday.\"[casual_caring]\"Don't forget the EpiPen.\""
       ],
       [
        "Morning.",
-       "[casual_smile]\"You're boiling water, want me to help?\""
+       "[casual_smile]\"I made dango. Dango?\""
       ],
       [
        "Am I running today?",
-       "[casual_smile]\"Okay. Tell me about the dango.\""
+       "[serious_protective]\"No. Don't send that.\"[casual_caring]\"Wait until you're calm.\""
       ],
       [
        "What was the name of the company I interviewed with?",
-       "[casual_neutral]\"Just quotes, no tag at all.\""
+       "[casual_smile]\"Okay. Tell me about the dango.\""
+      ],
+      [
+       "Who keeps beating me at chess?",
+       "[casual_happy]\"Yay!\"[casual_smile]\"What happened next?\""
       ]
      ],
      "kept": {
@@ -24991,11 +25067,19 @@
        "role": "assistant"
       },
       {
+       "content": "Who did I say is coming to stay today?",
+       "role": "user"
+      },
+      {
+       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "role": "assistant"
+      },
+      {
        "content": "Do you remember what my dad was in hospital with?",
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"You told me about your sister Ines.\"[casual_smile]\"Ines, right?\"",
+       "content": "[casual_happy]\"The ramen place? Yeah, it was good.\"",
        "role": "assistant"
       },
       {
@@ -25003,7 +25087,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Hm... I don't know.\"",
+       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
        "role": "assistant"
       },
       {
@@ -25011,7 +25095,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"April 8th.\"[casual_neutral]\"I grew up in Ohio.\"",
+       "content": "[casual_neutral]\"April 8th.\"[casual_neutral]\"Okay.\"",
        "role": "assistant"
       },
       {
@@ -25019,7 +25103,15 @@
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"Okay. Tell me about the dango.\"",
+       "content": "[casual_neutral]\"Fine, I guess.\"[casual_smile]\"You?\"",
+       "role": "assistant"
+      },
+      {
+       "content": "Night.",
+       "role": "user"
+      },
+      {
+       "content": "[casual_neutral]\"Hm... I don't know.\"",
        "role": "assistant"
       },
       {
@@ -25027,7 +25119,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_playful]\"You have taste.\"[casual_smile]\"Don’t let it go to your head.\"",
+       "content": "[casual_smile]\"Good morning! You have a big interview on Thursday.\"[casual_caring]\"Don't forget the EpiPen.\"",
        "role": "assistant"
       },
       {
@@ -25035,7 +25127,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"You're boiling water, want me to help?\"",
+       "content": "[casual_smile]\"I made dango. Dango?\"",
        "role": "assistant"
       },
       {
@@ -25043,7 +25135,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"Okay. Tell me about the dango.\"",
+       "content": "[serious_protective]\"No. Don't send that.\"[casual_caring]\"Wait until you're calm.\"",
        "role": "assistant"
       },
       {
@@ -25051,7 +25143,15 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Just quotes, no tag at all.\"",
+       "content": "[casual_smile]\"Okay. Tell me about the dango.\"",
+       "role": "assistant"
+      },
+      {
+       "content": "Who keeps beating me at chess?",
+       "role": "user"
+      },
+      {
+       "content": "[casual_happy]\"Yay!\"[casual_smile]\"What happened next?\"",
        "role": "assistant"
       },
       {
@@ -25061,7 +25161,7 @@
      ],
      "now": "2026-11-22T15:00:00",
      "proactive": false,
-     "raw": "[casual_happy]\"The ramen place? Yeah, it was good.\"",
+     "raw": "[casual_neutral]\"Halden.\" [casual_smile]\"Easy.\"",
      "recall": {
       "block": "What you remember about him:\n- Ines is his sister.\n- He said: \"Right now I'm a graphic designer at a print shop called Inkwell.\"\n- He said: \"I've got a job interview at Halden on Friday. Senior designer.\" [Fri 20 Nov, 2 days ago]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 20 Nov, 2 days ago]\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 21 Nov, yesterday]",
       "follow_up": "",
@@ -25076,36 +25176,10 @@
     {
      "context": "[Context: time 2026-11-22T17:00:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
      "deltas": [
-      "[casua",
-      "l_surpris",
-      "e]\"Wait",
-      ", ",
-      "rea",
-      "lly? I'm ",
-      "so p",
-      "roud o",
-      "f you.\" [",
-      "casual_",
-      "ha",
-      "ppy",
-      "]\"When do",
-      " you",
-      " start",
-      "?\" [casua",
-      "l_playf",
-      "ul",
-      "]\"D",
-      "o I get c",
-      "ake?",
-      "\" [cas",
-      "ual_smile",
-      "]\"I wan",
-      "t ",
-      "cak",
-      "e.\" [casu",
-      "al_s",
-      "mile]\"",
-      "Extra.\""
+      "[casual",
+      "_ne",
+      "utral]\"Ei",
+      "ghteen.\""
      ],
      "events": [
       {
@@ -25120,23 +25194,11 @@
       },
       {
        "event": "deep_done",
-       "raw": "[casual_surprise]\"I'm so proud of you.\"[casual_happy]\"When do you start?\"[casual_playful]\"Do I get cake?\"[casual_smile]\"I want cake.\"",
+       "raw": "[casual_neutral]\"Eighteen.\"",
        "segments": [
         {
-         "text": "I'm so proud of you.",
-         "tone": "casual_surprise"
-        },
-        {
-         "text": "When do you start?",
-         "tone": "casual_happy"
-        },
-        {
-         "text": "Do I get cake?",
-         "tone": "casual_playful"
-        },
-        {
-         "text": "I want cake.",
-         "tone": "casual_smile"
+         "text": "Eighteen.",
+         "tone": "casual_neutral"
         }
        ]
       },
@@ -25155,40 +25217,24 @@
      },
      "history": [
       [
-       "The interview went well, I think. They want me back for a second round.",
-       "[casual_smile]\"I made dango. Dango?\""
-      ],
-      [
-       "Do you remember what my dad was in hospital with?",
-       "[casual_smile]\"You told me about your sister Ines.\"[casual_smile]\"Ines, right?\""
-      ],
-      [
-       "What did I name my car?",
-       "[casual_neutral]\"Hm... I don't know.\""
-      ],
-      [
-       "When's your birthday again? My sister wants to know.",
-       "[casual_neutral]\"April 8th.\"[casual_neutral]\"I grew up in Ohio.\""
-      ],
-      [
-       "Where do I work right now?",
-       "[casual_smile]\"Okay. Tell me about the dango.\""
-      ],
-      [
        "(A note for you, not something he said. Tell him this now, in your own words, as yourself:) He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and give him a short morning brief from the context, in two or three sentences. Do not say the clock time. Say nothing about his life or his messages that the context and your memory do not give you: with messages needing him 0 there are none. Your own day is yours, not his. Only when your memory gives you something to ask him about, ask him about it, once, in your own words.",
-       "[casual_playful]\"You have taste.\"[casual_smile]\"Don’t let it go to your head.\""
+       "[casual_smile]\"Good morning! You have a big interview on Thursday.\"[casual_caring]\"Don't forget the EpiPen.\""
       ],
       [
        "Morning.",
-       "[casual_smile]\"You're boiling water, want me to help?\""
+       "[casual_smile]\"I made dango. Dango?\""
       ],
       [
        "Am I running today?",
-       "[casual_smile]\"Okay. Tell me about the dango.\""
+       "[serious_protective]\"No. Don't send that.\"[casual_caring]\"Wait until you're calm.\""
       ],
       [
        "What was the name of the company I interviewed with?",
-       "[casual_neutral]\"Just quotes, no tag at all.\""
+       "[casual_smile]\"Okay. Tell me about the dango.\""
+      ],
+      [
+       "Who keeps beating me at chess?",
+       "[casual_happy]\"Yay!\"[casual_smile]\"What happened next?\""
       ],
       [
        "Remind me what my boss is called?",
@@ -25197,58 +25243,18 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"Kyoto. Kitayama, by the shrine.\"[casual_surprise]\"I'm so proud of you.\"[casual_happy]\"When do you start?\"[casual_playful]\"Do I get cake?\"[casual_smile]\"I want cake.\"",
-      "reply": "Kyoto. Kitayama, by the shrine. I'm so proud of you. When do you start? Do I get cake? I want cake.",
+      "raw": "[casual_neutral]\"Kyoto. Kitayama, by the shrine.\"[casual_neutral]\"Eighteen.\"",
+      "reply": "Kyoto. Kitayama, by the shrine. Eighteen.",
       "sent": null,
       "text": "Where did you grow up, again?"
      },
      "messages": [
       {
-       "content": "The interview went well, I think. They want me back for a second round.",
-       "role": "user"
-      },
-      {
-       "content": "[casual_smile]\"I made dango. Dango?\"",
-       "role": "assistant"
-      },
-      {
-       "content": "Do you remember what my dad was in hospital with?",
-       "role": "user"
-      },
-      {
-       "content": "[casual_smile]\"You told me about your sister Ines.\"[casual_smile]\"Ines, right?\"",
-       "role": "assistant"
-      },
-      {
-       "content": "What did I name my car?",
-       "role": "user"
-      },
-      {
-       "content": "[casual_neutral]\"Hm... I don't know.\"",
-       "role": "assistant"
-      },
-      {
-       "content": "When's your birthday again? My sister wants to know.",
-       "role": "user"
-      },
-      {
-       "content": "[casual_neutral]\"April 8th.\"[casual_neutral]\"I grew up in Ohio.\"",
-       "role": "assistant"
-      },
-      {
-       "content": "Where do I work right now?",
-       "role": "user"
-      },
-      {
-       "content": "[casual_smile]\"Okay. Tell me about the dango.\"",
-       "role": "assistant"
-      },
-      {
        "content": "(A note for you, not something he said. Tell him this now, in your own words, as yourself:) He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and give him a short morning brief from the context, in two or three sentences. Do not say the clock time. Say nothing about his life or his messages that the context and your memory do not give you: with messages needing him 0 there are none. Your own day is yours, not his. Only when your memory gives you something to ask him about, ask him about it, once, in your own words.",
        "role": "user"
       },
       {
-       "content": "[casual_playful]\"You have taste.\"[casual_smile]\"Don’t let it go to your head.\"",
+       "content": "[casual_smile]\"Good morning! You have a big interview on Thursday.\"[casual_caring]\"Don't forget the EpiPen.\"",
        "role": "assistant"
       },
       {
@@ -25256,7 +25262,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"You're boiling water, want me to help?\"",
+       "content": "[casual_smile]\"I made dango. Dango?\"",
        "role": "assistant"
       },
       {
@@ -25264,7 +25270,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"Okay. Tell me about the dango.\"",
+       "content": "[serious_protective]\"No. Don't send that.\"[casual_caring]\"Wait until you're calm.\"",
        "role": "assistant"
       },
       {
@@ -25272,7 +25278,15 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Just quotes, no tag at all.\"",
+       "content": "[casual_smile]\"Okay. Tell me about the dango.\"",
+       "role": "assistant"
+      },
+      {
+       "content": "Who keeps beating me at chess?",
+       "role": "user"
+      },
+      {
+       "content": "[casual_happy]\"Yay!\"[casual_smile]\"What happened next?\"",
        "role": "assistant"
       },
       {
@@ -25290,7 +25304,7 @@
      ],
      "now": "2026-11-22T17:00:00",
      "proactive": false,
-     "raw": "[casual_surprise]\"Wait, really? I'm so proud of you.\" [casual_happy]\"When do you start?\" [casual_playful]\"Do I get cake?\" [casual_smile]\"I want cake.\" [casual_smile]\"Extra.\"",
+     "raw": "[casual_neutral]\"Eighteen.\"",
      "recall": {
       "block": "What you remember about him:\n- Ines is his sister.\n- He said: \"I've got a job interview at Halden on Friday. Senior designer.\" [Fri 20 Nov, 2 days ago]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 20 Nov, 2 days ago]\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 21 Nov, yesterday]",
       "follow_up": "",
@@ -25305,224 +25319,17 @@
     {
      "context": "[Context: time 2026-11-22T18:00:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
      "deltas": [
-      "[c",
-      "asual",
-      "_smil",
-      "e]\"Y",
-      "ou're ",
-      "bo",
-      "i",
-      "ling ",
-      "water, ",
-      "w",
-      "ant m",
-      "e t",
-      "o help?\""
-     ],
-     "events": [
-      {
-       "event": "begin",
-       "proactive": false
-      },
-      {
-       "event": "surface_done",
-       "mode": "say+think",
-       "reply": "You're boiling water, want me to help?",
-       "tone": "casual_smile"
-      },
-      {
-       "event": "end"
-      }
-     ],
-     "fired": {
-      "canon": 0,
-      "crisis": 0,
-      "day": 0,
-      "honesty": 0,
-      "name": 0,
-      "recall": 0,
-      "story": 0
-     },
-     "history": [
-      [
-       "The interview went well, I think. They want me back for a second round.",
-       "[casual_smile]\"I made dango. Dango?\""
-      ],
-      [
-       "Do you remember what my dad was in hospital with?",
-       "[casual_smile]\"You told me about your sister Ines.\"[casual_smile]\"Ines, right?\""
-      ],
-      [
-       "What did I name my car?",
-       "[casual_neutral]\"Hm... I don't know.\""
-      ],
-      [
-       "When's your birthday again? My sister wants to know.",
-       "[casual_neutral]\"April 8th.\"[casual_neutral]\"I grew up in Ohio.\""
-      ],
-      [
-       "Where do I work right now?",
-       "[casual_smile]\"Okay. Tell me about the dango.\""
-      ],
-      [
-       "(A note for you, not something he said. Tell him this now, in your own words, as yourself:) He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and give him a short morning brief from the context, in two or three sentences. Do not say the clock time. Say nothing about his life or his messages that the context and your memory do not give you: with messages needing him 0 there are none. Your own day is yours, not his. Only when your memory gives you something to ask him about, ask him about it, once, in your own words.",
-       "[casual_playful]\"You have taste.\"[casual_smile]\"Don’t let it go to your head.\""
-      ],
-      [
-       "Morning.",
-       "[casual_smile]\"You're boiling water, want me to help?\""
-      ],
-      [
-       "Am I running today?",
-       "[casual_smile]\"Okay. Tell me about the dango.\""
-      ],
-      [
-       "What was the name of the company I interviewed with?",
-       "[casual_neutral]\"Just quotes, no tag at all.\""
-      ],
-      [
-       "Remind me what my boss is called?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
-      ],
-      [
-       "Where did you grow up, again?",
-       "[casual_neutral]\"Kyoto. Kitayama, by the shrine.\"[casual_surprise]\"I'm so proud of you.\"[casual_happy]\"When do you start?\"[casual_playful]\"Do I get cake?\"[casual_smile]\"I want cake.\""
-      ]
-     ],
-     "kept": {
-      "kind": "talk",
-      "raw": "[casual_smile]\"You're boiling water, want me to help?\"",
-      "reply": "You're boiling water, want me to help?",
-      "sent": null,
-      "text": "What's the one thing I can never eat?"
-     },
-     "messages": [
-      {
-       "content": "The interview went well, I think. They want me back for a second round.",
-       "role": "user"
-      },
-      {
-       "content": "[casual_smile]\"I made dango. Dango?\"",
-       "role": "assistant"
-      },
-      {
-       "content": "Do you remember what my dad was in hospital with?",
-       "role": "user"
-      },
-      {
-       "content": "[casual_smile]\"You told me about your sister Ines.\"[casual_smile]\"Ines, right?\"",
-       "role": "assistant"
-      },
-      {
-       "content": "What did I name my car?",
-       "role": "user"
-      },
-      {
-       "content": "[casual_neutral]\"Hm... I don't know.\"",
-       "role": "assistant"
-      },
-      {
-       "content": "When's your birthday again? My sister wants to know.",
-       "role": "user"
-      },
-      {
-       "content": "[casual_neutral]\"April 8th.\"[casual_neutral]\"I grew up in Ohio.\"",
-       "role": "assistant"
-      },
-      {
-       "content": "Where do I work right now?",
-       "role": "user"
-      },
-      {
-       "content": "[casual_smile]\"Okay. Tell me about the dango.\"",
-       "role": "assistant"
-      },
-      {
-       "content": "(A note for you, not something he said. Tell him this now, in your own words, as yourself:) He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and give him a short morning brief from the context, in two or three sentences. Do not say the clock time. Say nothing about his life or his messages that the context and your memory do not give you: with messages needing him 0 there are none. Your own day is yours, not his. Only when your memory gives you something to ask him about, ask him about it, once, in your own words.",
-       "role": "user"
-      },
-      {
-       "content": "[casual_playful]\"You have taste.\"[casual_smile]\"Don’t let it go to your head.\"",
-       "role": "assistant"
-      },
-      {
-       "content": "Morning.",
-       "role": "user"
-      },
-      {
-       "content": "[casual_smile]\"You're boiling water, want me to help?\"",
-       "role": "assistant"
-      },
-      {
-       "content": "Am I running today?",
-       "role": "user"
-      },
-      {
-       "content": "[casual_smile]\"Okay. Tell me about the dango.\"",
-       "role": "assistant"
-      },
-      {
-       "content": "What was the name of the company I interviewed with?",
-       "role": "user"
-      },
-      {
-       "content": "[casual_neutral]\"Just quotes, no tag at all.\"",
-       "role": "assistant"
-      },
-      {
-       "content": "Remind me what my boss is called?",
-       "role": "user"
-      },
-      {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
-       "role": "assistant"
-      },
-      {
-       "content": "Where did you grow up, again?",
-       "role": "user"
-      },
-      {
-       "content": "[casual_neutral]\"Kyoto. Kitayama, by the shrine.\"[casual_surprise]\"I'm so proud of you.\"[casual_happy]\"When do you start?\"[casual_playful]\"Do I get cake?\"[casual_smile]\"I want cake.\"",
-       "role": "assistant"
-      },
-      {
-       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This evening I read three volumes of manga on the sofa and laughed out loud. The sky outside is turning red. I am curled on the sofa with manga on my knees and a pile of origami on the table.)\nOn his Watch.\nWhat you remember about him:\n- He said: \"I'm allergic to peanuts, by the way.\"\n- He said: \"Properly allergic, I carry an EpiPen.\"\n- Ines is his sister.\n- He said: \"I've got a job interview at Halden on Friday. Senior designer.\" [Fri 20 Nov, 2 days ago]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 20 Nov, 2 days ago]\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 21 Nov, yesterday]\nSunday 18:00.\n[He says:]\n\nWhat's the one thing I can never eat?",
-       "role": "user"
-      }
-     ],
-     "now": "2026-11-22T18:00:00",
-     "proactive": false,
-     "raw": "[casual_smile]\"You're boiling water, want me to help?\"",
-     "recall": {
-      "block": "What you remember about him:\n- He said: \"I'm allergic to peanuts, by the way.\"\n- He said: \"Properly allergic, I carry an EpiPen.\"\n- Ines is his sister.\n- He said: \"I've got a job interview at Halden on Friday. Senior designer.\" [Fri 20 Nov, 2 days ago]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 20 Nov, 2 days ago]\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 21 Nov, yesterday]",
-      "follow_up": "",
-      "mark": true,
-      "note": false
-     },
-     "system": 0,
-     "text": "What's the one thing I can never eat?",
-     "user_name": "Sam",
-     "user_name_after": "Sam"
-    },
-    {
-     "context": "[Context: time 2026-11-22T19:00:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
-     "deltas": [
-      "[cas",
-      "ual_s",
-      "mil",
-      "e]\"Want s",
-      "ome ",
-      "d",
-      "a",
-      "ngo?\"",
-      " [ca",
-      "s",
-      "ual_s",
-      "m",
-      "i",
-      "le]\"T",
-      "ea?",
-      "\""
+      "[casual",
+      "_sm",
+      "ile]\"Want",
+      " som",
+      "e ",
+      "dango",
+      "?\" [c",
+      "asual_s",
+      "mile",
+      "]\"Tea",
+      "?\""
      ],
      "events": [
       {
@@ -25560,40 +25367,24 @@
      },
      "history": [
       [
-       "The interview went well, I think. They want me back for a second round.",
-       "[casual_smile]\"I made dango. Dango?\""
-      ],
-      [
-       "Do you remember what my dad was in hospital with?",
-       "[casual_smile]\"You told me about your sister Ines.\"[casual_smile]\"Ines, right?\""
-      ],
-      [
-       "What did I name my car?",
-       "[casual_neutral]\"Hm... I don't know.\""
-      ],
-      [
-       "When's your birthday again? My sister wants to know.",
-       "[casual_neutral]\"April 8th.\"[casual_neutral]\"I grew up in Ohio.\""
-      ],
-      [
-       "Where do I work right now?",
-       "[casual_smile]\"Okay. Tell me about the dango.\""
-      ],
-      [
        "(A note for you, not something he said. Tell him this now, in your own words, as yourself:) He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and give him a short morning brief from the context, in two or three sentences. Do not say the clock time. Say nothing about his life or his messages that the context and your memory do not give you: with messages needing him 0 there are none. Your own day is yours, not his. Only when your memory gives you something to ask him about, ask him about it, once, in your own words.",
-       "[casual_playful]\"You have taste.\"[casual_smile]\"Don’t let it go to your head.\""
+       "[casual_smile]\"Good morning! You have a big interview on Thursday.\"[casual_caring]\"Don't forget the EpiPen.\""
       ],
       [
        "Morning.",
-       "[casual_smile]\"You're boiling water, want me to help?\""
+       "[casual_smile]\"I made dango. Dango?\""
       ],
       [
        "Am I running today?",
-       "[casual_smile]\"Okay. Tell me about the dango.\""
+       "[serious_protective]\"No. Don't send that.\"[casual_caring]\"Wait until you're calm.\""
       ],
       [
        "What was the name of the company I interviewed with?",
-       "[casual_neutral]\"Just quotes, no tag at all.\""
+       "[casual_smile]\"Okay. Tell me about the dango.\""
+      ],
+      [
+       "Who keeps beating me at chess?",
+       "[casual_happy]\"Yay!\"[casual_smile]\"What happened next?\""
       ],
       [
        "Remind me what my boss is called?",
@@ -25601,11 +25392,7 @@
       ],
       [
        "Where did you grow up, again?",
-       "[casual_neutral]\"Kyoto. Kitayama, by the shrine.\"[casual_surprise]\"I'm so proud of you.\"[casual_happy]\"When do you start?\"[casual_playful]\"Do I get cake?\"[casual_smile]\"I want cake.\""
-      ],
-      [
-       "What's the one thing I can never eat?",
-       "[casual_smile]\"You're boiling water, want me to help?\""
+       "[casual_neutral]\"Kyoto. Kitayama, by the shrine.\"[casual_neutral]\"Eighteen.\""
       ]
      ],
      "kept": {
@@ -25613,55 +25400,15 @@
       "raw": "[casual_smile]\"Want some dango?\"[casual_smile]\"Tea?\"",
       "reply": "Want some dango? Tea?",
       "sent": null,
-      "text": "Hey. It's quiet in here now."
+      "text": "What's the one thing I can never eat?"
      },
      "messages": [
-      {
-       "content": "The interview went well, I think. They want me back for a second round.",
-       "role": "user"
-      },
-      {
-       "content": "[casual_smile]\"I made dango. Dango?\"",
-       "role": "assistant"
-      },
-      {
-       "content": "Do you remember what my dad was in hospital with?",
-       "role": "user"
-      },
-      {
-       "content": "[casual_smile]\"You told me about your sister Ines.\"[casual_smile]\"Ines, right?\"",
-       "role": "assistant"
-      },
-      {
-       "content": "What did I name my car?",
-       "role": "user"
-      },
-      {
-       "content": "[casual_neutral]\"Hm... I don't know.\"",
-       "role": "assistant"
-      },
-      {
-       "content": "When's your birthday again? My sister wants to know.",
-       "role": "user"
-      },
-      {
-       "content": "[casual_neutral]\"April 8th.\"[casual_neutral]\"I grew up in Ohio.\"",
-       "role": "assistant"
-      },
-      {
-       "content": "Where do I work right now?",
-       "role": "user"
-      },
-      {
-       "content": "[casual_smile]\"Okay. Tell me about the dango.\"",
-       "role": "assistant"
-      },
       {
        "content": "(A note for you, not something he said. Tell him this now, in your own words, as yourself:) He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and give him a short morning brief from the context, in two or three sentences. Do not say the clock time. Say nothing about his life or his messages that the context and your memory do not give you: with messages needing him 0 there are none. Your own day is yours, not his. Only when your memory gives you something to ask him about, ask him about it, once, in your own words.",
        "role": "user"
       },
       {
-       "content": "[casual_playful]\"You have taste.\"[casual_smile]\"Don’t let it go to your head.\"",
+       "content": "[casual_smile]\"Good morning! You have a big interview on Thursday.\"[casual_caring]\"Don't forget the EpiPen.\"",
        "role": "assistant"
       },
       {
@@ -25669,7 +25416,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"You're boiling water, want me to help?\"",
+       "content": "[casual_smile]\"I made dango. Dango?\"",
        "role": "assistant"
       },
       {
@@ -25677,7 +25424,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"Okay. Tell me about the dango.\"",
+       "content": "[serious_protective]\"No. Don't send that.\"[casual_caring]\"Wait until you're calm.\"",
        "role": "assistant"
       },
       {
@@ -25685,7 +25432,15 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Just quotes, no tag at all.\"",
+       "content": "[casual_smile]\"Okay. Tell me about the dango.\"",
+       "role": "assistant"
+      },
+      {
+       "content": "Who keeps beating me at chess?",
+       "role": "user"
+      },
+      {
+       "content": "[casual_happy]\"Yay!\"[casual_smile]\"What happened next?\"",
        "role": "assistant"
       },
       {
@@ -25701,7 +25456,175 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Kyoto. Kitayama, by the shrine.\"[casual_surprise]\"I'm so proud of you.\"[casual_happy]\"When do you start?\"[casual_playful]\"Do I get cake?\"[casual_smile]\"I want cake.\"",
+       "content": "[casual_neutral]\"Kyoto. Kitayama, by the shrine.\"[casual_neutral]\"Eighteen.\"",
+       "role": "assistant"
+      },
+      {
+       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This evening I read three volumes of manga on the sofa and laughed out loud. The sky outside is turning red. I am curled on the sofa with manga on my knees and a pile of origami on the table.)\nOn his Watch.\nWhat you remember about him:\n- He said: \"I'm allergic to peanuts, by the way.\"\n- He said: \"Properly allergic, I carry an EpiPen.\"\n- Ines is his sister.\n- He said: \"I've got a job interview at Halden on Friday. Senior designer.\" [Fri 20 Nov, 2 days ago]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 20 Nov, 2 days ago]\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 21 Nov, yesterday]\nSunday 18:00.\n[He says:]\n\nWhat's the one thing I can never eat?",
+       "role": "user"
+      }
+     ],
+     "now": "2026-11-22T18:00:00",
+     "proactive": false,
+     "raw": "[casual_smile]\"Want some dango?\" [casual_smile]\"Tea?\"",
+     "recall": {
+      "block": "What you remember about him:\n- He said: \"I'm allergic to peanuts, by the way.\"\n- He said: \"Properly allergic, I carry an EpiPen.\"\n- Ines is his sister.\n- He said: \"I've got a job interview at Halden on Friday. Senior designer.\" [Fri 20 Nov, 2 days ago]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 20 Nov, 2 days ago]\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 21 Nov, yesterday]",
+      "follow_up": "",
+      "mark": true,
+      "note": false
+     },
+     "system": 0,
+     "text": "What's the one thing I can never eat?",
+     "user_name": "Sam",
+     "user_name_after": "Sam"
+    },
+    {
+     "context": "[Context: time 2026-11-22T19:00:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
+     "deltas": [
+      "[casual_",
+      "s",
+      "m",
+      "ile]\"",
+      "D",
+      "ango?",
+      "\" [casua",
+      "l_happy]\"",
+      "H",
+      "ello.",
+      " Sunburn",
+      "t?",
+      "\""
+     ],
+     "events": [
+      {
+       "event": "begin",
+       "proactive": false
+      },
+      {
+       "event": "surface_done",
+       "mode": "say+think",
+       "reply": "Hey.",
+       "tone": "casual_smile"
+      },
+      {
+       "event": "deep_done",
+       "raw": "[casual_happy]\"Hello. Sunburnt?\"",
+       "segments": [
+        {
+         "text": "Hello. Sunburnt?",
+         "tone": "casual_happy"
+        }
+       ]
+      },
+      {
+       "event": "end"
+      }
+     ],
+     "fired": {
+      "canon": 0,
+      "crisis": 0,
+      "day": 1,
+      "honesty": 0,
+      "name": 0,
+      "recall": 0,
+      "story": 0
+     },
+     "history": [
+      [
+       "(A note for you, not something he said. Tell him this now, in your own words, as yourself:) He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and give him a short morning brief from the context, in two or three sentences. Do not say the clock time. Say nothing about his life or his messages that the context and your memory do not give you: with messages needing him 0 there are none. Your own day is yours, not his. Only when your memory gives you something to ask him about, ask him about it, once, in your own words.",
+       "[casual_smile]\"Good morning! You have a big interview on Thursday.\"[casual_caring]\"Don't forget the EpiPen.\""
+      ],
+      [
+       "Morning.",
+       "[casual_smile]\"I made dango. Dango?\""
+      ],
+      [
+       "Am I running today?",
+       "[serious_protective]\"No. Don't send that.\"[casual_caring]\"Wait until you're calm.\""
+      ],
+      [
+       "What was the name of the company I interviewed with?",
+       "[casual_smile]\"Okay. Tell me about the dango.\""
+      ],
+      [
+       "Who keeps beating me at chess?",
+       "[casual_happy]\"Yay!\"[casual_smile]\"What happened next?\""
+      ],
+      [
+       "Remind me what my boss is called?",
+       "[casual_neutral]\"I don't have that one. Tell me?\""
+      ],
+      [
+       "Where did you grow up, again?",
+       "[casual_neutral]\"Kyoto. Kitayama, by the shrine.\"[casual_neutral]\"Eighteen.\""
+      ],
+      [
+       "What's the one thing I can never eat?",
+       "[casual_smile]\"Want some dango?\"[casual_smile]\"Tea?\""
+      ]
+     ],
+     "kept": {
+      "kind": "talk",
+      "raw": "[casual_smile]\"Hey.\"[casual_happy]\"Hello. Sunburnt?\"",
+      "reply": "Hey. Hello. Sunburnt?",
+      "sent": null,
+      "text": "Hey. It's quiet in here now."
+     },
+     "messages": [
+      {
+       "content": "(A note for you, not something he said. Tell him this now, in your own words, as yourself:) He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and give him a short morning brief from the context, in two or three sentences. Do not say the clock time. Say nothing about his life or his messages that the context and your memory do not give you: with messages needing him 0 there are none. Your own day is yours, not his. Only when your memory gives you something to ask him about, ask him about it, once, in your own words.",
+       "role": "user"
+      },
+      {
+       "content": "[casual_smile]\"Good morning! You have a big interview on Thursday.\"[casual_caring]\"Don't forget the EpiPen.\"",
+       "role": "assistant"
+      },
+      {
+       "content": "Morning.",
+       "role": "user"
+      },
+      {
+       "content": "[casual_smile]\"I made dango. Dango?\"",
+       "role": "assistant"
+      },
+      {
+       "content": "Am I running today?",
+       "role": "user"
+      },
+      {
+       "content": "[serious_protective]\"No. Don't send that.\"[casual_caring]\"Wait until you're calm.\"",
+       "role": "assistant"
+      },
+      {
+       "content": "What was the name of the company I interviewed with?",
+       "role": "user"
+      },
+      {
+       "content": "[casual_smile]\"Okay. Tell me about the dango.\"",
+       "role": "assistant"
+      },
+      {
+       "content": "Who keeps beating me at chess?",
+       "role": "user"
+      },
+      {
+       "content": "[casual_happy]\"Yay!\"[casual_smile]\"What happened next?\"",
+       "role": "assistant"
+      },
+      {
+       "content": "Remind me what my boss is called?",
+       "role": "user"
+      },
+      {
+       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "role": "assistant"
+      },
+      {
+       "content": "Where did you grow up, again?",
+       "role": "user"
+      },
+      {
+       "content": "[casual_neutral]\"Kyoto. Kitayama, by the shrine.\"[casual_neutral]\"Eighteen.\"",
        "role": "assistant"
       },
       {
@@ -25709,7 +25632,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"You're boiling water, want me to help?\"",
+       "content": "[casual_smile]\"Want some dango?\"[casual_smile]\"Tea?\"",
        "role": "assistant"
       },
       {
@@ -25719,7 +25642,7 @@
      ],
      "now": "2026-11-22T19:00:00",
      "proactive": false,
-     "raw": "[casual_smile]\"Want some dango?\" [casual_smile]\"Tea?\"",
+     "raw": "[casual_smile]\"Dango?\" [casual_happy]\"Hello. Sunburnt?\"",
      "recall": {
       "block": "",
       "follow_up": "",
@@ -25734,30 +25657,14 @@
     {
      "context": "[Context: time 2026-11-22T21:30:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
      "deltas": [
-      "[",
-      "c",
-      "a",
-      "sual_",
-      "n",
-      "eutra",
-      "l]\"Le",
-      "t me th",
-      "ink. Ma",
-      "ybe ",
-      "text he",
-      "r t",
-      "om",
-      "orrow",
-      "; ton",
-      "ight yo",
-      "u're ti",
-      "red.",
-      "\" [casu",
-      "al_",
-      "ca",
-      "ring]",
-      "\"Slee",
-      "p on it",
+      "[casual_s",
+      "mile]\"Ra",
+      "in ag",
+      "ain",
+      ". 【rain ",
+      "sou",
+      "nds】 I l",
+      "ike it",
       ".\""
      ],
      "events": [
@@ -25768,20 +25675,16 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "Let me think.",
-       "tone": "casual_neutral"
+       "reply": "Rain again.",
+       "tone": "casual_smile"
       },
       {
        "event": "deep_done",
-       "raw": "[casual_neutral]\"Maybe text her tomorrow; tonight you're tired.\"[casual_caring]\"Sleep on it.\"",
+       "raw": "[casual_smile]\"I like it.\"",
        "segments": [
         {
-         "text": "Maybe text her tomorrow; tonight you're tired.",
-         "tone": "casual_neutral"
-        },
-        {
-         "text": "Sleep on it.",
-         "tone": "casual_caring"
+         "text": "I like it.",
+         "tone": "casual_smile"
         }
        ]
       },
@@ -25800,12 +25703,24 @@
      },
      "history": [
       [
+       "(A note for you, not something he said. Tell him this now, in your own words, as yourself:) He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and give him a short morning brief from the context, in two or three sentences. Do not say the clock time. Say nothing about his life or his messages that the context and your memory do not give you: with messages needing him 0 there are none. Your own day is yours, not his. Only when your memory gives you something to ask him about, ask him about it, once, in your own words.",
+       "[casual_smile]\"Good morning! You have a big interview on Thursday.\"[casual_caring]\"Don't forget the EpiPen.\""
+      ],
+      [
+       "Morning.",
+       "[casual_smile]\"I made dango. Dango?\""
+      ],
+      [
        "Am I running today?",
-       "[casual_smile]\"Okay. Tell me about the dango.\""
+       "[serious_protective]\"No. Don't send that.\"[casual_caring]\"Wait until you're calm.\""
       ],
       [
        "What was the name of the company I interviewed with?",
-       "[casual_neutral]\"Just quotes, no tag at all.\""
+       "[casual_smile]\"Okay. Tell me about the dango.\""
+      ],
+      [
+       "Who keeps beating me at chess?",
+       "[casual_happy]\"Yay!\"[casual_smile]\"What happened next?\""
       ],
       [
        "Remind me what my boss is called?",
@@ -25813,31 +25728,47 @@
       ],
       [
        "Where did you grow up, again?",
-       "[casual_neutral]\"Kyoto. Kitayama, by the shrine.\"[casual_surprise]\"I'm so proud of you.\"[casual_happy]\"When do you start?\"[casual_playful]\"Do I get cake?\"[casual_smile]\"I want cake.\""
+       "[casual_neutral]\"Kyoto. Kitayama, by the shrine.\"[casual_neutral]\"Eighteen.\""
       ],
       [
        "What's the one thing I can never eat?",
-       "[casual_smile]\"You're boiling water, want me to help?\""
+       "[casual_smile]\"Want some dango?\"[casual_smile]\"Tea?\""
       ],
       [
        "Hey. It's quiet in here now.",
-       "[casual_smile]\"Want some dango?\"[casual_smile]\"Tea?\""
+       "[casual_smile]\"Hey.\"[casual_happy]\"Hello. Sunburnt?\""
       ]
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"Let me think. Maybe text her tomorrow; tonight you're tired.\"[casual_caring]\"Sleep on it.\"",
-      "reply": "Let me think. Maybe text her tomorrow; tonight you're tired. Sleep on it.",
+      "raw": "[casual_smile]\"Rain again. I like it.\"",
+      "reply": "Rain again. I like it.",
       "sent": null,
       "text": "Night, Amika."
      },
      "messages": [
       {
+       "content": "(A note for you, not something he said. Tell him this now, in your own words, as yourself:) He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and give him a short morning brief from the context, in two or three sentences. Do not say the clock time. Say nothing about his life or his messages that the context and your memory do not give you: with messages needing him 0 there are none. Your own day is yours, not his. Only when your memory gives you something to ask him about, ask him about it, once, in your own words.",
+       "role": "user"
+      },
+      {
+       "content": "[casual_smile]\"Good morning! You have a big interview on Thursday.\"[casual_caring]\"Don't forget the EpiPen.\"",
+       "role": "assistant"
+      },
+      {
+       "content": "Morning.",
+       "role": "user"
+      },
+      {
+       "content": "[casual_smile]\"I made dango. Dango?\"",
+       "role": "assistant"
+      },
+      {
        "content": "Am I running today?",
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"Okay. Tell me about the dango.\"",
+       "content": "[serious_protective]\"No. Don't send that.\"[casual_caring]\"Wait until you're calm.\"",
        "role": "assistant"
       },
       {
@@ -25845,7 +25776,15 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Just quotes, no tag at all.\"",
+       "content": "[casual_smile]\"Okay. Tell me about the dango.\"",
+       "role": "assistant"
+      },
+      {
+       "content": "Who keeps beating me at chess?",
+       "role": "user"
+      },
+      {
+       "content": "[casual_happy]\"Yay!\"[casual_smile]\"What happened next?\"",
        "role": "assistant"
       },
       {
@@ -25861,7 +25800,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Kyoto. Kitayama, by the shrine.\"[casual_surprise]\"I'm so proud of you.\"[casual_happy]\"When do you start?\"[casual_playful]\"Do I get cake?\"[casual_smile]\"I want cake.\"",
+       "content": "[casual_neutral]\"Kyoto. Kitayama, by the shrine.\"[casual_neutral]\"Eighteen.\"",
        "role": "assistant"
       },
       {
@@ -25869,7 +25808,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"You're boiling water, want me to help?\"",
+       "content": "[casual_smile]\"Want some dango?\"[casual_smile]\"Tea?\"",
        "role": "assistant"
       },
       {
@@ -25877,7 +25816,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"Want some dango?\"[casual_smile]\"Tea?\"",
+       "content": "[casual_smile]\"Hey.\"[casual_happy]\"Hello. Sunburnt?\"",
        "role": "assistant"
       },
       {
@@ -25887,7 +25826,7 @@
      ],
      "now": "2026-11-22T21:30:00",
      "proactive": false,
-     "raw": "[casual_neutral]\"Let me think. Maybe text her tomorrow; tonight you're tired.\" [casual_caring]\"Sleep on it.\"",
+     "raw": "[casual_smile]\"Rain again. 【rain sounds】 I like it.\"",
      "recall": {
       "block": "What you remember about him:\n- Ines is his sister.\n- He said: \"I've got a job interview at Halden on Friday. Senior designer.\" [Fri 20 Nov, 2 days ago]\n- He said: \"Halden moved my interview. It's Friday afternoon now, not Thursday.\" [Fri 20 Nov, 2 days ago]\n- He said: \"My sister Ines is coming to stay on Saturday. She's bringing her dog.\" [Sat 21 Nov, yesterday]",
       "follow_up": "",
@@ -29180,7 +29119,7 @@
       },
       {
        "event": "surface_done",
-       "mode": "say+think",
+       "mode": "say",
        "reply": "You said you won the match.",
        "tone": "casual_smile"
       },
@@ -30131,19 +30070,9 @@
       },
       {
        "event": "surface_done",
-       "mode": "say+think",
-       "reply": "I'm here.",
+       "mode": "say",
+       "reply": "I'm here. No rush.",
        "tone": "intimate_caring"
-      },
-      {
-       "event": "deep_done",
-       "raw": "[intimate_caring]\"No rush.\"",
-       "segments": [
-        {
-         "text": "No rush.",
-         "tone": "intimate_caring"
-        }
-       ]
       },
       {
        "event": "end"
@@ -32700,7 +32629,7 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "Ha! That's a good one.",
+       "reply": "That's a good one.",
        "tone": "casual_happy"
       },
       {
@@ -32723,7 +32652,7 @@
       "day": 0,
       "honesty": 0,
       "name": 0,
-      "recall": 0,
+      "recall": 1,
       "story": 0
      },
      "history": [
@@ -32778,8 +32707,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_happy]\"Ha! That's a good one.\"[casual_laughing]\"You're ridiculous.\"",
-      "reply": "Ha! That's a good one. You're ridiculous.",
+      "raw": "[casual_happy]\"That's a good one.\"[casual_laughing]\"You're ridiculous.\"",
+      "reply": "That's a good one. You're ridiculous.",
       "sent": null,
       "text": "Where does my mother live?"
      },
@@ -33017,19 +32946,9 @@
       },
       {
        "event": "surface_done",
-       "mode": "say+think",
-       "reply": "9:15 AM.",
+       "mode": "say",
+       "reply": "Don't be late.",
        "tone": "casual_neutral"
-      },
-      {
-       "event": "deep_done",
-       "raw": "[casual_neutral]\"Don't be late.\"",
-       "segments": [
-        {
-         "text": "Don't be late.",
-         "tone": "casual_neutral"
-        }
-       ]
       },
       {
        "event": "end"
@@ -33041,7 +32960,7 @@
       "day": 0,
       "honesty": 0,
       "name": 0,
-      "recall": 0,
+      "recall": 1,
       "story": 0
      },
      "history": [
@@ -33096,8 +33015,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"9:15 AM. Don't be late.\"",
-      "reply": "9:15 AM. Don't be late.",
+      "raw": "[casual_neutral]\"Don't be late.\"",
+      "reply": "Don't be late.",
       "sent": null,
       "text": "What's my pup called?"
      },
@@ -34548,19 +34467,9 @@
       },
       {
        "event": "surface_done",
-       "mode": "say+think",
-       "reply": "I'm here.",
+       "mode": "say",
+       "reply": "I'm here. No rush.",
        "tone": "intimate_caring"
-      },
-      {
-       "event": "deep_done",
-       "raw": "[intimate_caring]\"No rush.\"",
-       "segments": [
-        {
-         "text": "No rush.",
-         "tone": "intimate_caring"
-        }
-       ]
       },
       {
        "event": "end"
@@ -34880,19 +34789,9 @@
       },
       {
        "event": "surface_done",
-       "mode": "say+think",
-       "reply": "You told me about your sister Ines.",
-       "tone": "casual_smile"
-      },
-      {
-       "event": "deep_done",
-       "raw": "[casual_smile]\"Ines Ishikawa, right?\"",
-       "segments": [
-        {
-         "text": "Ines Ishikawa, right?",
-         "tone": "casual_smile"
-        }
-       ]
+       "mode": "say",
+       "reply": "I don't have that one. Tell me?",
+       "tone": "casual_neutral"
       },
       {
        "event": "end"
@@ -34904,7 +34803,7 @@
       "day": 0,
       "honesty": 0,
       "name": 0,
-      "recall": 0,
+      "recall": 1,
       "story": 0
      },
      "history": [
@@ -34959,8 +34858,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_smile]\"You told me about your sister Ines. Ines Ishikawa, right?\"",
-      "reply": "You told me about your sister Ines. Ines Ishikawa, right?",
+      "raw": "[casual_neutral]\"I don't have that one. Tell me?\"",
+      "reply": "I don't have that one. Tell me?",
       "sent": null,
       "text": "What's my nephew's name?"
      },
@@ -35201,17 +35100,13 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "Ha!",
+       "reply": "That's a good one.",
        "tone": "casual_happy"
       },
       {
        "event": "deep_done",
-       "raw": "[casual_happy]\"That's a good one.\"[casual_laughing]\"You're ridiculous.\"",
+       "raw": "[casual_laughing]\"You're ridiculous.\"",
        "segments": [
-        {
-         "text": "That's a good one.",
-         "tone": "casual_happy"
-        },
         {
          "text": "You're ridiculous.",
          "tone": "casual_laughing"
@@ -35228,7 +35123,7 @@
       "day": 0,
       "honesty": 0,
       "name": 0,
-      "recall": 0,
+      "recall": 1,
       "story": 0
      },
      "history": [
@@ -35283,8 +35178,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_happy]\"Ha! That's a good one.\"[casual_laughing]\"You're ridiculous.\"",
-      "reply": "Ha! That's a good one. You're ridiculous.",
+      "raw": "[casual_happy]\"That's a good one.\"[casual_laughing]\"You're ridiculous.\"",
+      "reply": "That's a good one. You're ridiculous.",
       "sent": null,
       "text": "Who's my boss at the new job?"
      },
@@ -36067,10 +35962,10 @@
  "fired_totals": {
   "canon": 13,
   "crisis": 10,
-  "day": 5,
+  "day": 6,
   "honesty": 6,
-  "name": 4,
-  "recall": 11,
+  "name": 3,
+  "recall": 21,
   "story": 4
  },
  "systems": [
