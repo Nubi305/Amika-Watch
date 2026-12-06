@@ -1641,7 +1641,7 @@ extension PhoneModel {
             // the words say what happened, not "deleted" (fable-core round 15, 15-4).
             if herMind.imports != importsAtStart {
                 let line = TalkResponse(text: KeepMemoryWords.turnDuringImport, avatarState: "idle", fallback: true)
-                relay(await onPhone(line, id: id, userText: heard, original: nil), id: id, sessionId: sessionId)
+                self.relay(await onPhone(line, id: id, userText: heard, original: nil), id: id, sessionId: sessionId)
                 return true
             }
             if !macAway { return false }  // the model refused or failed before a word: the Mac takes the same turn

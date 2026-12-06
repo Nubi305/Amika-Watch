@@ -351,11 +351,11 @@ private struct KeepMemoryExportSheet: View {
                     again = ""
                     done(KeepMemoryWords.exported())
                     dismiss()
+                case .failure(let error as CocoaError) where error.code == .userCancelled:
+                    break  // they closed the save sheet: this one stays, their passphrase typed, for another try
                 case let .failure(error):
                     fail(KeepMemoryWords.failed(error))
                 }
-            } onCancellation: {
-                file = nil  // they closed the save sheet: this one stays, their passphrase typed, for another try
             }
         }
     }
