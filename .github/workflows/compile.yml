@@ -97,7 +97,7 @@ jobs:
           # $ONLY unquoted on purpose: one argument per name; compile_probe.py lets only [A-Za-z0-9_/] names through.
           xcodebuild test-without-building -scheme AmikaPhone -destination "id=$IPHONE" -derivedDataPath build/dd \
             -resultBundlePath build/probe.xcresult $ONLY CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/probe.log \
-            | grep --line-buffered -E "error:|Test Case|TEST|xcodebuild: error|AUDIT|MEASURE " | awk 'NR<=1500 { print; fflush() }'
+            | grep --line-buffered -E "error:|Test Case|TEST|xcodebuild: error|AUDIT|MEASURE |NAMES-SHIP" | awk 'NR<=1500 { print; fflush() }'
       # xcodebuild runs nothing for an -only-testing name that matches no test, silently: probe 47637934285 named
       # LabUITests (the file; the class is PhoneLabUITests) and that test never started. compile_probe.py refuses a
       # name it cannot find in AmikaPhoneUITests before the run; this step fails, with the names, when one named

@@ -201,6 +201,11 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **Disk:** whether the disk, an SSD or system copies (File History, Time Machine) keep deleted blocks
   (amika-watch-bridge/README.md).
 - **Logs outside `bridge.log`:** uvicorn's own console tracebacks (docs/SECURITY.md).
+- **The names list inside the iPhone app:** `given_names.txt` (the given names that file after "call me" when typed
+  in lower case) is an AmikaCore package resource. SwiftPM finds it on Linux and in the Mac package tests; whether
+  Xcode copies it into Amika.app is shown only by `AmikaPhoneTests/GivenNamesShipTests` running on a Mac (a compile
+  probe names it). The loader fails closed, so if the file were missing every lower-case name would be dropped without
+  a sound. Not measured until that test has run green on macOS (round 20).
 
 ## Limits of a free Apple ID
 

@@ -102,6 +102,21 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: $(AMIKA_BUNDLE_PREFIX).amikawatch.uitests
         TEST_TARGET_NAME: AmikaPhone
+  # Unit tests hosted in the iPhone app (Bundle.main is Amika.app): what only the app bundle can show, such as
+  # AmikaCore's names list being copied into it (lead, round 20; GivenNamesShipTests).
+  AmikaPhoneTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [AmikaPhoneTests]
+    dependencies:
+      - target: AmikaPhone
+      - package: AmikaCore
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: $(AMIKA_BUNDLE_PREFIX).amikawatch.tests
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Amika.app/Amika
+        BUNDLE_LOADER: $(TEST_HOST)
   AmikaWatchUITests:
     type: bundle.ui-testing
     platform: watchOS
@@ -208,7 +223,7 @@ schemes:
         AmikaPhone: all
         AmikaWatch: all
     test:
-      targets: [AmikaPhoneUITests]
+      targets: [AmikaPhoneTests, AmikaPhoneUITests]
   AmikaWatch:
     build:
       targets:
