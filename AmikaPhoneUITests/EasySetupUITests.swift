@@ -36,21 +36,36 @@ final class EasySetupUITests: XCTestCase {
         add(attachment)
     }
 
-    private func audit(_ app: XCUIApplication, _ screen: String) throws {
-        AuditRules.settle(app, timeout: 5)
-        add(AuditRules.evidence(app, "easy-setup-\(screen)"))
-        continueAfterFailure = true
+    /// Contrast first, on its own, then every other check (as CrisisUITests): one audit of every type moved Home
+    /// 419 pt between the evidence shot and the contrast samples (run 47629769364, dark-xxxl-home-setup-1,
+    /// AUDIT-EVIDENCE-SHIFT-ALL dy=419 on every text), so the colours were read on a page the screenshot did not show.
+    /// `watch` (the group's first element) is read before and after each pass and printed when it moved.
+    private func audit(_ app: XCUIApplication, _ screen: String, watch: XCUIElement? = nil) throws {
         let failuresBefore = testRun?.totalFailureCount ?? 0
-        let tabBar = AuditRules.tabBarFrame(app)  // read before the audit, not inside its handler
-        let audited = Result { try app.performAccessibilityAudit { issue in
-            // The floating tab bar on Home (D-25, D-74, D-75): a row under its glass is sampled against the glass.
-            // .zero left that rule off, and run 47601722382 failed the Setup card's buttons there (y 789 to 905).
-            AuditRules.handle(issue, prefix: "AUDIT-EASYSETUP", screen: screen, tabBar: tabBar)
-        } }
-        // Element-less issues (D-416): springboard, every shifted text with its frame, and a full screenshot.
-        if let shot = AuditRules.describeElementless(app, prefix: "AUDIT-EASYSETUP", screen: screen) { add(shot) }
-        continueAfterFailure = false
-        try audited.get()
+        var auditError: Error?
+        for (pass, types) in [("contrast", XCUIAccessibilityAuditType.contrast),
+                              ("other", XCUIAccessibilityAuditType.all.subtracting(.contrast))] {
+            AuditRules.settle(app, timeout: 5)
+            add(AuditRules.evidence(app, "easy-setup-\(screen)-\(pass)"))
+            continueAfterFailure = true
+            let tabBar = AuditRules.tabBarFrame(app)  // read before the audit, not inside its handler
+            let before = watch?.frame
+            let audited = Result { try app.performAccessibilityAudit(for: types) { issue in
+                // The floating tab bar on Home (D-25, D-74, D-75): a row under its glass is sampled against the glass.
+                // .zero left that rule off, and run 47601722382 failed the Setup card's buttons there (y 789 to 905).
+                AuditRules.handle(issue, prefix: "AUDIT-EASYSETUP", screen: "\(screen)-\(pass)", tabBar: tabBar)
+            } }
+            if let watch, let before, watch.frame != before {
+                print("AUDIT-EASYSETUP [\(screen)] moved during the \(pass) audit: '\(watch.label.prefix(40))' \(before) -> \(watch.frame)")
+            }
+            // Element-less issues (D-416): springboard, every shifted text with its frame, and a full screenshot.
+            if let shot = AuditRules.describeElementless(app, prefix: "AUDIT-EASYSETUP", screen: "\(screen)-\(pass)") {
+                add(shot)
+            }
+            continueAfterFailure = false
+            if case .failure(let error) = audited { auditError = error; break }
+        }
+        if let auditError { throw auditError }
         if (testRun?.totalFailureCount ?? 0) > failuresBefore {
             throw AuditFailed(screen: screen)
         }
@@ -201,9 +216,20 @@ final class EasySetupUITests: XCTestCase {
             let last = group.to < anchors.count ? anchors[group.to] : end
             place(app, anchors[group.from], last, screen, upToLastsTop: group.to < anchors.count)
             shot(app, screen)
-            try audit(app, screen)
+            try audit(app, screen, watch: anchors[group.from])
             print("EASY-SETUP [\(screen)] after the audit: first \(anchors[group.from].frame), tab bar \(AuditRules.tabBarFrame(app))")
         }
+    }
+
+    /// The copy of button `id` that can be tapped now (a sheet's, not Home's behind it), scrolling up to find it.
+    private func inSheet(_ app: XCUIApplication, _ id: String) -> XCUIElement? {
+        let matches = app.buttons.matching(identifier: id)
+        _ = matches.firstMatch.waitForExistence(timeout: 10)
+        for i in 0..<10 {
+            if let hit = matches.allElementsBoundByIndex.first(where: { $0.exists && $0.isHittable }) { return hit }
+            scrollUp(app, i)
+        }
+        return nil
     }
 
     private func waitGone(_ target: XCUIElement, timeout: TimeInterval = 5) -> Bool {
@@ -435,20 +461,23 @@ final class EasySetupUITests: XCTestCase {
         // A row's action inside Show all swaps the sheet for its own (review, 453d68d: not checked until now). SwiftUI's
         // sheet(item:): when the item changes while a sheet is up, that sheet is dismissed and the new one presented.
         // Her mind's Download first (its card, nothing requested), then, from Show all again, Add my Mac.
-        let mindAction = app.buttons["setupAction-mind"].firstMatch
-        XCTAssertTrue(reveal(app, mindAction), "her mind's action inside Show all")
+        // Home's own short card has the same row behind the sheet (run 47632254030: firstMatch was Home's Download,
+        // not hittable under Show all), so the copy that can be tapped is the sheet's.
+        guard let mindAction = inSheet(app, "setupAction-mind") else { return XCTFail("her mind's action inside Show all") }
         mindAction.tap()
-        XCTAssertTrue(app.buttons["mindDownloadStart"].firstMatch.waitForExistence(timeout: 10), "her mind's card replaces Show all")
+        // Her card's first row: at this size its Download button is below the fold of a lazy Form, so it is not in the
+        // element tree at all (run 47635913604: waitForExistence on mindDownloadStart timed out).
+        let mindCard = element(app, "mindDownloadStatus")
+        XCTAssertTrue(mindCard.waitForExistence(timeout: 10), "her mind's card replaces Show all")
         app.buttons["setupSheetDone"].firstMatch.tap()
-        XCTAssertTrue(waitGone(app.buttons["mindDownloadStart"].firstMatch), "her mind's card closed")
+        XCTAssertTrue(waitGone(mindCard), "her mind's card closed")
         XCTAssertFalse(app.staticTexts["setupLine-watch"].firstMatch.exists, "Show all's sheet not left open: one row on Home")
         XCTAssertTrue(hostRequests(app, are: 0, timeout: 2), "opening her mind's card from Show all requests nothing")
         XCTAssertTrue(reveal(app, showAll))
         place(app, showAll, showAll, "xxxl-show-all-again")
         showAll.tap()
         XCTAssertTrue(app.staticTexts["setupLine-mac"].firstMatch.waitForExistence(timeout: 10), "Show all again")
-        let addMac = app.buttons["setupAction-mac"].firstMatch
-        XCTAssertTrue(reveal(app, addMac), "Add my Mac inside Show all")
+        guard let addMac = inSheet(app, "setupAction-mac") else { return XCTFail("Add my Mac inside Show all") }
         addMac.tap()
         XCTAssertTrue(app.staticTexts["macCommand"].firstMatch.waitForExistence(timeout: 10), "the Mac's sheet replaces Show all")
         app.buttons["setupSheetDone"].firstMatch.tap()
@@ -464,7 +493,13 @@ final class EasySetupUITests: XCTestCase {
 
     private func auditNewScreens(scheme: String, largest: Bool) throws {
         var arguments = ["-AmikaScheme", scheme]
-        if largest { arguments += ["-UIPreferredContentSizeCategoryName", Self.largest] }
+        if largest {
+            // Apple's audit scrolls Home to its composer before it samples (F-ci-79; run 47632254030: after every audit
+            // 'Message Amika' sat at y 500 and the Setup card 839 pt lower than at the evidence shot), so at this size
+            // the card's groups were measured off screen. The composer is hidden here (HomeBisect, UI tests only);
+            // PhoneHomeUITests audit it at this size.
+            arguments += ["-UIPreferredContentSizeCategoryName", Self.largest, HomeBisect.argument, "composer"]
+        }
         let app = launch(arguments)
         let tag = "\(scheme)\(largest ? "-xxxl" : "")"
         func check(_ screen: String) throws {
