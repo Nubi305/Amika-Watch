@@ -9,12 +9,25 @@ import Foundation
 // The engine itself (MindLlama, AmikaCore/MindLlama) is not in AmikaCore: AmikaCore stays Foundation only. Which
 // engine runs where, and when the GPU may be used, is MindGovernor's (MindGovernor.swift).
 
-/// One chat message as her brain sends it to Ollama's /api/chat: role "system", "user" or "assistant".
 /// One reply's handle on MindGovernor: `stop(ticket)` cuts that reply and no other.
 public struct MindTicket: Hashable, Sendable {
     let id: Int
 }
 
+/// The Lab switch for where the learn call runs on the phone (MindLlamaConfig.sideContextTokens). Off by default:
+/// the learn call runs in her context and her next turn reads her conversation again. On: it runs in a context of
+/// its own, `tokens` long, and her next turn reads only what is new. The proxy for the phone could not decide it
+/// (the lead, after Mind run 47581414656 and the Linux preview F-phone-mind-80402: peak memory 1.0313x today's, every
+/// reply the same); the Device day report with the switch off and on decides it on the user's own phone. Read once,
+/// when her mind is made: a change takes effect at the next launch.
+public enum MindLearnContext {
+    public static let defaultsKey = "lab.mind.learnInOwnContext"
+    public static let tokens: Int32 = 512
+    /// The engine's sideContextTokens for the switch: 0 off, `tokens` on.
+    public static func contextTokens(on: Bool) -> Int32 { on ? tokens : 0 }
+}
+
+/// One chat message as her brain sends it to Ollama's /api/chat: role "system", "user" or "assistant".
 public struct MindMessage: Codable, Sendable, Equatable {
     public var role: String
     public var content: String
