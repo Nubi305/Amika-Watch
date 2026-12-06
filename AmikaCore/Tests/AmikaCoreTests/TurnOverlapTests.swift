@@ -34,7 +34,7 @@ struct TurnOverlapTests {
         let start = try #require(model.range(of: "func answerOnIPhone("))
         let body = String(model[start.lowerBound...])
         let overlap = try #require(body.range(of: "TurnOverlap.outcome(")).lowerBound
-        let verdict = try #require(body.range(of: "await turnVerdict(id, heard)")).lowerBound
+        let verdict = try #require(body.range(of: "await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait)")).lowerBound
         let hands = try #require(body.range(of: "PhoneHands.shared.line(")).lowerBound
         #expect(overlap < verdict && overlap < hands, "the overlap is settled before anything of the turn is booked")
         #expect(!model.contains("guard !streaming.isBusy, stoppedTurns.remove(id) == nil else { return true }"))

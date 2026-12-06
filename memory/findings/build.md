@@ -608,3 +608,9 @@ Why: Swift coverage 47591630288 on 562db0a0 failed MemoryStoreTests speed (debug
 After MindEngine gained cancelLoad and clearCancel (requirements with default implementations), an incremental 'swift test' in AmikaCore left AmikaPhoneTurnTests' FakeEngine with a stale witness table: GovernorTests crashed in MindGovernor.reply with signal 4 or 11, and an earlier build failed to link on a stale MindCounts init symbol. 'rm -rf AmikaCore/.build' and a full rebuild: 80/80 passed. Clean the build after changing a public protocol's requirements or a public init's signature before reading a crash as a bug.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-build-108 Bridge test_hung_voice_on_a_spoken_turn missed its 2.0 s bound once (2.16 s) in a full gate; 5 of 5 alone and the suite
+tests/test_openamika_live.py::test_hung_voice_on_a_spoken_turn_still_lets_the_text_out_before_the_timeout asserts the reply is out within TALK_TIMEOUT_S (2 s) of real time, with a 1 s speech-to-text delay inside. In gate full12 (the phone-eval merge, no Bridge change) it took 2.16 s; alone 5 of 5 passed (2.2 to 4.4 s for the whole test), and the full Bridge suite run again passed 3667. Same class as the pauses crisis-reach measured in the Bridge's tests (its GC change (B): no collection inside a test, bars 0 pauses over 0.2 s and 5 full runs with 0 failures). Until (B) is merged, a single failure of this test in a gate is re-run, not fixed by widening the bound: the bound is the product's promise.
+Why: gate full12 on ea6b3d49, 2026-12-06
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
