@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import struct
 import unicodedata
@@ -64,6 +65,20 @@ BASE_PIN = {
 }
 ADAPTER_PATH = Path(__file__).with_name("crisis_screen_adapter.npz")
 ADAPTER_SHA256 = "3ad3fbaaba076492b8ff2a47eaf070cc672d9bbdb65d9dc0d92d08c2e3d325a3"
+# Candidates for the lead's blind sets, not shipped: CRISIS_SCREEN_CANDIDATE=<name> in the environment makes this
+# process (the Bridge, the tools) load that adapter and its pin instead. Unset, the shipped adapter above is read.
+# The phone's file and the Swift parity fixtures are the shipped adapter's until a candidate is frozen.
+CANDIDATES = {
+    # Round 7 f2: warm start from 3ad3fbaa, full replay plus the everyday-frame lines and keyword-free crisis clauses
+    # (crisis lines twice), 1 epoch at lr 5e-5 (docs/CRISIS.md, round 7).
+    "r7-f2": ("crisis_screen_adapter_r7_f2.npz", "701c62ecd7b454dc68652a4d80089cd735550d40a210f8c0c4cc39aab66bd8f7"),
+}
+CANDIDATE = os.environ.get("CRISIS_SCREEN_CANDIDATE") or None
+if CANDIDATE is not None:
+    if CANDIDATE not in CANDIDATES:
+        raise ValueError(f"CRISIS_SCREEN_CANDIDATE={CANDIDATE!r}: not one of {sorted(CANDIDATES)}")
+    ADAPTER_PATH = Path(__file__).with_name(CANDIDATES[CANDIDATE][0])
+    ADAPTER_SHA256 = CANDIDATES[CANDIDATE][1]
 
 
 class ScreenModelMissing(Exception):

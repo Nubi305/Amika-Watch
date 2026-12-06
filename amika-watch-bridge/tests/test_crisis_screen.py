@@ -666,3 +666,25 @@ def test_round_6_every_apostrophe_mark_reads_as_a_plain_one():
             assert crisis_model.prepare(text) == crisis_model.prepare(plain), (base, mark)
     assert crisis.phrase_flag("I can’t take it anymore.")
     assert crisis.phrase_flag("I don’t want to be here anymore")
+
+
+def test_the_candidates_are_pinned_and_only_read_when_asked_for():
+    """Round 7: a candidate adapter for the lead's blind sets is in git with its pin; unset, the shipped one is read."""
+    import os
+    import subprocess
+    for name, (file, sha) in crisis_model.CANDIDATES.items():
+        path = crisis_model.ADAPTER_PATH.with_name(file)
+        assert path.is_file() and crisis_model.sha256_of(path) == sha, name
+        assert sha != crisis_model.ADAPTER_SHA256, name
+    if not os.environ.get("CRISIS_SCREEN_CANDIDATE"):
+        assert crisis_model.CANDIDATE is None
+        assert crisis_model.ADAPTER_PATH.name == "crisis_screen_adapter.npz"
+    probe = "from bridge import crisis_model as c; print(c.CANDIDATE, c.ADAPTER_PATH.name, c.ADAPTER_SHA256)"
+    root = Path(crisis_model.__file__).parent.parent
+    for name, (file, sha) in crisis_model.CANDIDATES.items():
+        out = subprocess.run([sys.executable, "-c", probe], cwd=root, capture_output=True, text=True, check=True,
+                             env={**os.environ, "CRISIS_SCREEN_CANDIDATE": name}).stdout.split()
+        assert out == [name, file, sha]
+    bad = subprocess.run([sys.executable, "-c", probe], cwd=root, capture_output=True, text=True,
+                         env={**os.environ, "CRISIS_SCREEN_CANDIDATE": "no-such"})
+    assert bad.returncode != 0 and "not one of" in bad.stderr
