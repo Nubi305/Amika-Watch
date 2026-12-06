@@ -166,7 +166,9 @@ final class EasySetupUITests: XCTestCase {
         guard !anchors.isEmpty else { return XCTFail("\(name): nothing to audit") }
         waitStill(app, anchors + [end])
         let zone = clearZone(app)
-        let room = zone.bottom - zone.top
+        // Groups are sized with 24 pt to spare: a drag lands within a few points (run 453d68d: a group sized to the
+        // zone exactly ended 2.3 pt below it).
+        let room = zone.bottom - zone.top - 24
         // A section taller than the zone (run a0c82a4: the notice to the card's header, 816 pt at the largest size)
         // is cut again at the top of the text or button inside it that reaches furthest while still fitting.
         var anchors = anchors
