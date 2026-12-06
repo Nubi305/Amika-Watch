@@ -6,18 +6,23 @@ import Foundation
 // (Fixtures/deed_care.json, amika-brain/tools/deed_vectors.py) holds the two sides equal. The interface is the one
 // agreed with phone-turn: DeedSignal, DeedCare.wants / live / check(sentence:his:signal:), and DeedTurn for one reply.
 
-/// What the hands hold now: a reminder, alarm or timer, and its time of day if it has one. No words.
+/// What the hands hold now: a reminder, alarm or timer, its time of day if it has one, and its name ("yoga", "call
+/// the bank") if it has one (hands round 6).
 public struct DeedBooked: Sendable, Equatable {
     public enum Kind: String, Sendable { case reminder, alarm, timer }
     public var kind: Kind
     /// Minutes after midnight (0..<1440), in the turn's own calendar; nil for none.
     public var minuteOfDay: Int?
+    public var name: String?
 
-    public init(kind: Kind, minuteOfDay: Int? = nil) { (self.kind, self.minuteOfDay) = (kind, minuteOfDay) }
+    public init(kind: Kind, minuteOfDay: Int? = nil, name: String? = nil) {
+        (self.kind, self.minuteOfDay, self.name) = (kind, minuteOfDay, name)
+    }
 
     /// A booking at `at`, read in `calendar` (the phone's own).
-    public init(kind: Kind, at: Date?, calendar: Calendar = .current) {
+    public init(kind: Kind, at: Date?, name: String? = nil, calendar: Calendar = .current) {
         self.kind = kind
+        self.name = name
         minuteOfDay = at.map { let c = calendar.dateComponents([.hour, .minute], from: $0); return (c.hour ?? 0) * 60 + (c.minute ?? 0) }
     }
 }
@@ -103,11 +108,37 @@ public enum DeedCare {
         return h < 24 && m < 60 ? h * 60 + m : nil
     }
 
-    /// deed_care.py `held`: a claim about a booking the hands hold now.
+    static func words(_ text: String) -> Set<String> {
+        Set(BrainDeedRules.word.findall(text.pyLower).filter { !BrainDeedRules.generic.contains($0) })
+    }
+
+    /// deed_care.py `_same`: a word the same, or one starting the other (4 letters at least).
+    static func same(_ said: Set<String>, _ name: String?) -> Bool {
+        let mine = words(name ?? "")
+        return said.contains { a in
+            mine.contains { b in a == b || (min(a.pyLen, b.pyLen) >= 4 && (a.pyStartsWith(b) || b.pyStartsWith(a))) }
+        }
+    }
+
+    /// deed_care.py `said_name`: the words of the name she gives a booking, generic words left out.
+    public static func saidName(_ sentence: String) -> Set<String> {
+        let text = norm(sentence)
+        for p in BrainDeedRules.named {
+            for m in p.finditer(text) {
+                let w = words(m.group(1) ?? "")
+                if !w.isEmpty { return w }
+            }
+        }
+        return []
+    }
+
+    /// deed_care.py `held`: a claim about a booking the hands hold now (kind, then the name and time she says).
     static func held(_ sentence: String, his: String, signal: DeedSignal) -> Bool {
         let text = norm(sentence) + " " + norm(his)
         let kinds = BrainDeedRules.handsKind.filter { $0.1.found(text) }.map(\.0)
-        let booked = signal.booked.filter { kinds.contains($0.kind.rawValue) }
+        var booked = signal.booked.filter { kinds.contains($0.kind.rawValue) }
+        let name = saidName(sentence)
+        if !name.isEmpty { booked = booked.filter { same(name, $0.name) } }
         if booked.isEmpty { return false }
         guard let clock = BrainDeedRules.clock.search(norm(sentence)) else { return true }
         let said = minutes(clock.group(1) ?? "0", clock.group(2), clock.group(3))

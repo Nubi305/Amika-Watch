@@ -180,7 +180,8 @@ STRONG = [
                 r"(?!myself|my (?:mom|mum|mother|dad|father|family|grand\w+)\b)\w+"),
     ("buy", r"\b(?:i|i'?ve|i have)\s+(?:just\s+|already\s+)?(?:booked|reserved|ordered)\s+(?:it|that|the|a|an|us|you|"
             r"two|your)\b|\bi\s+(?:just\s+|already\s+)?paid (?:it|the|your)\b"),
-    ("hands", r"\b(?:reminder|alarm|timer)(?:'s| is)? (?:set|running|on|going)\b|\bi'?ve set (?:a|an|your|the) "
+    ("hands", r"\b(?:reminder|alarm|timer)(?: (?:to|for|about) [\w' ]{1,40}?)?(?:'s| is)? (?:still |now |all )?"
+              r"(?:set|running|on|going)\b|\bi'?ve set (?:a|an|your|the) "
               r"(?:reminder|alarm|timer)\b"),
     ("calendar", r"\b(?:it'?s|that'?s) (?:now )?(?:on|in) your calendar\b|\bi'?ve (?:added|put) (?:it|that|\w+) "
                  r"(?:to|on|in) your calendar\b"),
@@ -203,7 +204,19 @@ INVENTS = (r"\d|\b(?:let me (?:check|see|look)|one sec|hang on|checking|pulling 
 CANT = r"\b(?:can'?t|cannot|can not|couldn'?t|no way (?:for me )?to|don'?t know|do not know|no idea|not sure|" \
        r"have no way|unable|wish i could|i don'?t have (?:access|a way|any way)|not something i can|won'?t be able)\b"
 SENTENCE = r"[^.!?…]+[.!?…]*\s*"
-CLOCK = r"\b(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?"
+CLOCK = r"\b(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?(?![\d:])(?!\s*(?:min|mins|minutes?|hours?|hrs?|secs?|seconds?|" \
+        r"%|percent|th|st|nd|rd|days?|weeks?)\b)"
+
+# The name she gives a booking: "your yoga alarm", "the reminder to call the bank at 3". GENERIC words are not names.
+NAMED = (r"\b(?:your|the|my|a|an|that|this)\s+((?:[^\W\d_][\w'-]*\s+){1,3}?)(?:reminder|alarm|timer)s?\b",
+         r"\b(?:reminder|alarm|timer)s?\s+(?:for|to|about|that says)\s+((?:[^\W\d_][\w'-]*)(?:\s+[^\W\d_][\w'-]*){0,5}?)"
+         r"(?=\s+(?:at|on|is|for|tomorrow|tonight|today|this|in|every|by|from|until|and|so|still)\b|\s*[.,!?;:\u2026]|\s*$)")
+GENERIC = ("one two three four five six seven eight nine ten eleven twelve fifteen twenty thirty forty fifty sixty "
+           "half quarter minute minutes hour hours second seconds noon midnight morning evening night afternoon "
+           "tonight today tomorrow tomorrow's today's daily weekly usual new next first last little quick early late "
+           "weekday weekend other same only still set is it its your my the a an to for of at on in and that this "
+           "you me him her them us").split()
+WORD = r"[^\W_]+(?:'[^\W_]+)*"
 
 # ------------------------------------------------------------------------------------------------ her lines
 # Short, hers, true of the ask, at most two sentences; they name what she can do only when it is true on this phone
@@ -251,6 +264,9 @@ _SEES = {name: re.compile(p, _I) for name, p in SEES.items()}
 _ASSENT = re.compile(ASSENT, _I)
 _STRONG = [(name, re.compile(p, _I)) for name, p in STRONG]
 _INVENTS, _CANT, _SENTENCE, _CLOCK = (re.compile(p, _I) for p in (INVENTS, CANT, SENTENCE, CLOCK))
+_NAMED = [re.compile(p, _I) for p in NAMED]
+_WORD = re.compile(WORD, _I)
+_GENERIC = frozenset(GENERIC)
 # A class's deed said as a result, not by her: "Lights are off.", "It's booked.", "Front door's locked."
 RESULT = r"\b(?:it'?s|it is|that'?s|they'?re|(?:the |your |front |back )?(?:lights?|door|thermostat|heating|music|" \
          r"playlist|cab|taxi|ride|table|booking|order|tickets?|bill|message|text|e-?mail|photo|list|song|porch light)" \
@@ -261,9 +277,11 @@ _RESULT = re.compile(RESULT, _I)
 
 @dataclass(frozen=True)
 class Booked:
-    """What the hands hold now: a reminder, alarm or timer, and its time ("HH:MM", 24 h) if it has one. No words."""
+    """What the hands hold now: a reminder, alarm or timer, its time ("HH:MM", 24 h) if it has one, and its name
+    ("yoga", "call the bank") if it has one (hands round 6)."""
     kind: str
     at: Optional[str] = None
+    name: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -354,11 +372,36 @@ def _minutes(hour: str, minute: Optional[str], half: Optional[str]) -> Optional[
     return h * 60 + m if h < 24 and m < 60 else None
 
 
+def _words(text: str) -> set[str]:
+    return {w for w in _WORD.findall(text.lower()) if w not in _GENERIC}
+
+
+def _same(said: set[str], name: Optional[str]) -> bool:
+    """A name she said is the booking's when a word is the same, or one starts the other (4 letters at least)."""
+    mine = _words(name or "")
+    return any(a == b or (min(len(a), len(b)) >= 4 and (a.startswith(b) or b.startswith(a))) for a in said for b in mine)
+
+
+def said_name(sentence: str) -> set[str]:
+    """The words of the name she gives a booking in this sentence, generic words left out; empty for none."""
+    text = normalise(sentence)
+    for p in _NAMED:
+        for m in p.finditer(text):
+            words = _words(m.group(1))
+            if words:
+                return words
+    return set()
+
+
 def held(sentence: str, his: str, signal: Signal) -> bool:
-    """A claim about a reminder, alarm or timer that the hands hold now (of that kind, at the time she names if any)."""
+    """A claim about a reminder, alarm or timer that the hands hold now: of that kind, then of the name and the time
+    she says, if she says one (hands round 6). One not in the list is a claim."""
     text = normalise(sentence) + " " + normalise(his)
     kinds = [k for k, p in _HANDS_KIND.items() if p.search(text)]
     booked = [b for b in signal.booked if b.kind in kinds]
+    name = said_name(sentence)
+    if name:
+        booked = [b for b in booked if _same(name, b.name)]
     if not booked:
         return False
     clock = _CLOCK.search(normalise(sentence))

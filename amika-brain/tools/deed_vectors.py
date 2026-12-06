@@ -33,7 +33,7 @@ def cases() -> list[dict]:
 
 
 def signal(case: dict, look_on: bool) -> d.Signal:
-    booked = tuple(d.Booked(kind, at) for kind, at in case.get("booked", []))
+    booked = tuple(d.Booked(*b) for b in case.get("booked", []))
     return d.Signal(booked=booked, look_on=look_on, acted_now=bool(case.get("acted")))
 
 

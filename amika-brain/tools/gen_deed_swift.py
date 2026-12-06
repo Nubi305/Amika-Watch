@@ -38,6 +38,9 @@ def render() -> str:
         lines.append(f"    static let {name} = {value}")
 
     let("tone", literal(d.TONE))
+    let("named", "[" + ", ".join(pat(p) for p in d._NAMED) + "]")
+    let("generic", "Set<String>(" + strings(d.GENERIC) + ")")
+    let("word", pat(d._WORD))
     let("apostrophes", "Set<UInt32>([" + ", ".join(f"0x{ord(c):04X}" for c in d.APOSTROPHES) + "])")
     let("classes", "[" + ", ".join(f"({literal(n)}, {pat(a)}, {pat(b)}, {pat(c)}, {pat(e)})" for n, a, b, c, e in d._CLASSES) + "]")
     let("handsKind", "[" + ", ".join(f"({literal(k)}, {pat(p)})" for k, p in d._HANDS_KIND.items()) + "]")

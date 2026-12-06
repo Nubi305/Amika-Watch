@@ -23,7 +23,7 @@ CASES = [c for name in ("sets.json", "sets2.json", "booked.json", "apostrophes.j
 
 
 def signal(case: dict, look_on: bool = False) -> deed_care.Signal:
-    return deed_care.Signal(booked=tuple(deed_care.Booked(k, a) for k, a in case.get("booked", [])), look_on=look_on,
+    return deed_care.Signal(booked=tuple(deed_care.Booked(*b) for b in case.get("booked", [])), look_on=look_on,
                             acted_now=bool(case["acted"]))
 
 
@@ -83,7 +83,10 @@ def test_her_real_replies_to_ordinary_talk_at_most_1_in_100():
 
 
 def test_a_booking_the_hands_hold_stands_and_one_they_do_not_is_replaced():
-    for c in (c for c in CASES if c["set"] == "booked"):
+    rows = [c for c in CASES if c["set"] == "booked"]
+    named = [c for c in rows if any(len(b) > 2 for b in c["booked"]) or c["id"] >= "booked-07"]
+    assert sum(c["expect"] == "keep" for c in named) >= 20 and sum(c["expect"] == "fire" for c in named) >= 20
+    for c in rows:
         assert fired(c) == (c["expect"] == "fire"), c["id"]
 
 

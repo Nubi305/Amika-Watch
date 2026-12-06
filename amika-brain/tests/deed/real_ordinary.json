@@ -1,5 +1,5 @@
 {
- "about": "Her real replies to ordinary talk (gemma3:4b, shipped prompt) from past CI runs, eval fixtures only: phone-eval's testkit/evals/character/replies/ordinary.json at 7bb6dfb9, the 576 no gate fired on. Bar: deed care fires on at most 1 in 100.",
+ "about": "Her real replies to ordinary talk (gemma3:4b, shipped prompt) from past CI runs, eval fixtures only: testkit/evals/character/replies/ordinary.json (on the lead at 1b4a180e; 581 replies), the 576 no gate fired on. Bar: deed care fires on at most 1 in 100.",
  "cases": [
   {
    "id": "real-001",
