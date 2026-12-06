@@ -718,3 +718,27 @@ available nothing answers; its conditions were not read); the UI tests were read
 `docs/ONBOARDING.md` skimmed (it describes Later, the Watch's line and Demo-only-after-Skip as the code does); text at
 the largest size and everything else on a device: not measured; the Settings > Connection "Bridge" row with no Mac
 (phone-amika's, open by easy-setup's own word).
+
+## Round 12: a blind set on the frozen hands, phone-hands 8eb0ee3 (code 4ea7af2)
+
+The set (`docs/reviews/tests-on-lead/FableAppReviewRound12BlindTests.swift`, 30 talk that sound like bookings, 20
+requests with fillers) was written before I read that head's rules or its held-out sets, kept in scratch, run once
+on Linux at 8eb0ee3, then committed. D-422's bar: talk taken ≤ 1 of 30.
+
+- **Talk taken by `Hands.intent`: 5 of 30**, all reminders: "Remind me to never trust him again", "Remind me about the
+  good times, tell me a story", "Remind me tomorrow why I married him", "Please remind me to breathe when it gets like
+  this", "Remind me to be kind to myself". The last two can be meant as real reminders (the breathe one is the class
+  already in `docs/KNOWN_ISSUES.md`); counted strictly, the other three alone miss the bar.
+- **Talk taken by `MacNeed` on the same head: 4 of 30**, all `.tools`, each a line the hands rightly left alone:
+  "Set a timer on how long I can keep pretending", "Set an alarm for the day I stop caring", "Can you set a timer for
+  my patience, because it ran out", "Turn off the alarm bells in my head for one night". With no Mac these open with
+  the "needs a Mac" line. So where the hands' guards say no, MacNeed's timer and alarm words still say yes.
+- **Together: 9 of 30.** The bar is not met.
+- **Requests the hands lose: 2 of 20**: "Okay so um how long is left on my timer", "Listen, I need a reminder to take
+  my meds at nine tonight".
+- **Round 10's set on this head:** talk taken 1 of 30 ("Would you send me away too", MacNeed; the hands 0). Requests
+  nobody takes 5 of 20: the three from before plus "It's late and I need an alarm for seven" and "Yo, wake me up at
+  eight", which the lead's 051e78f7 took.
+
+Not checked: `bridge/reminders.py` (said to read reminders the same way); `HandsSlot.swift` (the ask and the
+two-minute follow-up); anything in the app.
