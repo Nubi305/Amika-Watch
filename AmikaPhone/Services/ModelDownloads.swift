@@ -286,6 +286,8 @@ final class MindDownload {
     private var consent: MindDownloadConsent?  // observed: the gate (and the card) follow it
     @ObservationIgnored private let monitor = NWPathMonitor()
     @ObservationIgnored private var fetcher: ModelFetcher?
+    /// Bumped by wipe(): a run begun before Delete All ends without setting `ready` or `failure` (review S1).
+    @ObservationIgnored private var wipes = 0
 
     var mind: PhoneModelEntry? { Self.seed != nil ? Self.seededMind : PhoneModels.manifest?.mind }
 
@@ -359,9 +361,11 @@ final class MindDownload {
                                               hasher: { CryptoHasher() }, log: { PhoneModels.record($0) },
                                               progress: { bytes in Task { @MainActor in MindDownload.shared.done = bytes } })
         self.fetcher = fetcher
+        let wipesBefore = wipes
         Task {
             let outcome = await fetcher.run()
             running = false
+            guard wipes == wipesBefore else { return }  // Delete All came meanwhile: no consent on record
             switch outcome {
             case .ready: ready = true; done = nil
             case .interrupted: break  // resumes when the network allows (networkChanged) or he taps Resume
@@ -379,14 +383,15 @@ final class MindDownload {
         guard !running, !ready, let file = mind?.files.first else { return }
         FakeModelHost.shared.requested(file.url)
         running = true
+        let wipesBefore = wipes
         Task {
-            for step in 1...10 {
+            for step in 1...10 where wipes == wipesBefore {
                 try? await Task.sleep(for: .milliseconds(300))
                 done = total / 10 * step
             }
             running = false
             done = nil
-            ready = true
+            if wipes == wipesBefore { ready = true }  // as the real run: not after Delete All (review S1)
         }
     }
     #endif
@@ -401,11 +406,16 @@ final class MindDownload {
     }
 
     /// Delete All and Delete Lite Data: the files go only when Settings says so; his consent always goes.
+    /// A download in flight stops first, whatever is kept: with the files kept it went on with no consent on record,
+    /// the card offered Download for a file already coming, and `ready` came true later (review S1, D-290). A stopped
+    /// download's failure goes too (S3): the next first run starts clean.
     func wipe() {
+        wipes += 1
+        pause()
+        failure = nil
         consent = nil
         UserDefaults.standard.removeObject(forKey: Keys.consent)
         guard ModelKeep.removesFiles(setting: UserDefaults.standard.object(forKey: ModelKeep.key) as? Bool) else { return }
-        pause()
         try? FileManager.default.removeItem(at: PhoneModels.directory)
         fetcher = nil
         ready = false

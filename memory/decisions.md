@@ -3015,3 +3015,9 @@ Merged with phone-turn's Delete All fixes (stream ended, one gate for every repl
 Why: The user asked for an easy install and connection; the app's reviewer holds on this head and its Compile built the iPhon
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-426 The own-history sentence does not ship; a question about his life gets a rule (worker his-life)
+One rule sentence after a long persona does not outweigh the persona on the small model, so the sentence ('Your own history is yours…', 36 tokens, phone-turn's eval-only switch) stays out of the app. The fix is in two places: recall (phone-memory's irregular-past table, waiting on the user's approval of its memory.py edit in that session) and recall_care.asks, which today does not read 'Which town did I grow up in?' as a question about his life, so NOT_HELD never acts. Worker his-life (branch claude/v15-his-life, brief docs/briefs/his-life.md) extends asks as a class, Python and its Swift twin. Bars: at least 27 of 30 unheld questions taken, talk taken at most 1 of 30, wrong 'I don't have that one' at most 1 of 20, a fresh blind set by the reviewer, 0 parity differences, and on her real mind q22 no longer her birthplace with backstory unchanged and held-out within 0.04. Memory-long q01 to q20 with the can't-do note: not worse than the control beyond noise (A +0 to +2 right).
+Why: phone-eval, memory-long on the phone's mind: q22 answered with her own birthplace in 8 of 8 runs, 0 of 4 with the senten
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->

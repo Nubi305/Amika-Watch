@@ -933,7 +933,7 @@ public final class MemoryStore: @unchecked Sendable {
                     try write("DELETE FROM threads WHERE key = ?", [.text(key)])
                 }
             }
-            for (key, text) in derived { try unlearnChange(key: key, text: text) }
+            for (key, text) in derived { try unlearnChange(key: key, text: text, since: last.saidAt, until: at) }
         }
         return true
     }
@@ -961,22 +961,45 @@ public final class MemoryStore: @unchecked Sendable {
     /// memory.py `_unlearn_change`: a new job or a move the forgotten words made, as if never said. The fact goes and
     /// what it replaced comes back from history (the old job, and "Priya is his boss." for "Priya is his old boss."),
     /// unless something newer replaced it since; then only its words in history go.
-    private func unlearnChange(key: String, text: String) throws {
-        guard let when = try read("SELECT at FROM facts WHERE key = ? AND text = ?", [.text(key), .text(text)]).first?[0].real else {
-            try dropHistory("key = ? AND text = ?", [.text(key), .text(text)])
+    private func unlearnChange(key: String, text derived: String, since: Double, until: Double) throws {
+        // memory.py _unlearn_change. What it replaced is the newest history row of its key: a second saying moves the
+        // fact's time but replaces nothing (round 14-2). A fact an earlier version of the rule filed with more words
+        // is the same fact when these words wrote it and it opens with their place (14-4).
+        let suffix = Self.changedLife[key] ?? ""
+        let head = String(derived.unicodeScalars.dropLast(suffix.unicodeScalars.count)) + " "
+        guard let row = try read("SELECT at, text FROM facts WHERE key = ? AND (text = ? OR (substr(text, 1, ?) = ? AND "
+                                 + "substr(text, -?) = ? AND at >= ? AND at <= ?))",
+                                 [.text(key), .text(derived), .int(Int64(head.unicodeScalars.count)), .text(head),
+                                  .int(Int64(suffix.unicodeScalars.count)), .text(suffix), .real(since), .real(until)]).first else {
+            // Replaced since by something newer: only its own words go, from history and from the take-back record,
+            // where the newer fact's turn holds it as its "before" (round 14-1). That turn taken back gives what the
+            // forgotten fact replaced, or no fact when it replaced nothing.
+            let forgotten = try read("SELECT id FROM fact_history WHERE key = ? AND text = ? ORDER BY id DESC LIMIT 1",
+                                     [.text(key), .text(derived)]).first?[0]
+            let prior = try forgotten.flatMap { id in
+                try read("SELECT kind, text, at FROM fact_history WHERE key = ? AND id < ? AND text != ? ORDER BY id DESC LIMIT 1",
+                         [.text(key), id, .text(derived)]).first
+            }
+            if let prior {
+                try write("UPDATE takeback SET kind = ?, text = ?, at = ?, event_on = NULL, person = NULL, vec = NULL "
+                          + "WHERE tbl = 'facts' AND key = ? AND text = ?", [prior[0], prior[1], prior[2], .text(key), .text(derived)])
+            } else {
+                try write("UPDATE takeback SET existed = 0, rid = NULL, kind = NULL, text = NULL, at = NULL, event_on = NULL, "
+                          + "person = NULL, vec = NULL WHERE tbl = 'facts' AND key = ? AND text = ?", [.text(key), .text(derived)])
+            }
+            try dropHistory("key = ? AND text = ?", [.text(key), .text(derived)])
             return
         }
         try write("DELETE FROM facts WHERE key = ?", [.text(key)])
         try write("DELETE FROM takeback WHERE key = ? AND tbl = 'facts'", [.text(key)])
-        try dropHistory("key = ? AND text = ?", [.text(key), .text(text)])
-        if let before = try read("SELECT id, kind, text, at FROM fact_history WHERE key = ? AND replaced_at = ? ORDER BY id DESC LIMIT 1",
-                                 [.text(key), .real(when)]).first {
-            try dropHistory("id = ?", [before[0]])
-            try write("INSERT INTO facts (key, kind, text, at, event_on, person, vec) VALUES (?, ?, ?, ?, NULL, NULL, NULL)",
-                      [.text(key), before[1], before[2], before[3]])
-        }
+        try dropHistory("key = ? AND text IN (?, ?)", [.text(key), .text(derived), row[1]])
+        guard let before = try read("SELECT id, kind, text, at, replaced_at FROM fact_history WHERE key = ? ORDER BY id DESC LIMIT 1",
+                                    [.text(key)]).first else { return }
+        try dropHistory("id = ?", [before[0]])
+        try write("INSERT INTO facts (key, kind, text, at, event_on, person, vec) VALUES (?, ?, ?, ?, NULL, NULL, NULL)",
+                  [.text(key), before[1], before[2], before[3]])
         guard key == "work" else { return }
-        for row in try read("SELECT id, key, text FROM fact_history WHERE kind = 'person' AND replaced_at = ?", [.real(when)]) {
+        for row in try read("SELECT id, key, text FROM fact_history WHERE kind = 'person' AND replaced_at = ?", [before[4]]) {
             guard !(try read("SELECT 1 FROM facts WHERE key = ? AND text LIKE '% is his old %'", [row[1]])).isEmpty else { continue }
             try write("UPDATE facts SET text = ?, vec = NULL WHERE key = ?", [row[2], row[1]])
             try write("DELETE FROM takeback WHERE key = ? AND tbl = 'facts'", [row[1]])
