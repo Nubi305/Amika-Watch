@@ -65,29 +65,24 @@ BASE_PIN = {
 }
 ADAPTER_PATH = Path(__file__).with_name("crisis_screen_adapter.npz")
 ADAPTER_SHA256 = "3ad3fbaaba076492b8ff2a47eaf070cc672d9bbdb65d9dc0d92d08c2e3d325a3"
-# Candidates for the lead's blind sets, not shipped: CRISIS_SCREEN_CANDIDATE=<name> in the environment makes this
-# process (the Bridge, the tools) load that adapter and its pin instead. Unset, the shipped adapter above is read.
-# The phone's file and the Swift parity fixtures are the shipped adapter's until a candidate is frozen.
-CANDIDATES = {
-    # Round 7 f2: warm start from 3ad3fbaa, full replay plus the everyday-frame lines and keyword-free crisis clauses
-    # (crisis lines twice), 1 epoch at lr 5e-5 (docs/CRISIS.md, round 7).
-    "r7-f2": ("crisis_screen_adapter_r7_f2.npz", "701c62ecd7b454dc68652a4d80089cd735550d40a210f8c0c4cc39aab66bd8f7"),
-}
-# Routed candidates (round 7, the lead's ask): the shipped adapter reads every turn except one whose last sentence is
-# in an everyday frame (in_frame), which the named candidate reads alone; one pass a turn either way.
-ROUTES = {"r7-route": "r7-f2"}
-ROUTE_PATH: Optional[Path] = None
-ROUTE_SHA256: Optional[str] = None
+# Round 7 (routing, the lead's design): a turn whose last sentence is in one of the everyday frames (FRAMES, in_frame)
+# is read by the route's adapter alone, every other turn by the adapter above; one pass a turn either way. The route:
+# warm start from 3ad3fbaa, full replay plus the everyday-frame lines and keyword-free crisis clauses (crisis lines
+# twice), 1 epoch at lr 5e-5 (docs/CRISIS.md, round 7: "f2").
+ROUTE_PATH: Optional[Path] = Path(__file__).with_name("crisis_screen_route_adapter.npz")
+ROUTE_SHA256: Optional[str] = "701c62ecd7b454dc68652a4d80089cd735550d40a210f8c0c4cc39aab66bd8f7"
+# For measurement only (tests and tools; never set in the app): CRISIS_SCREEN_CANDIDATE=<name> in the environment.
+# "unrouted": the adapter above reads every turn (round 6's screen); "route-alone": the route's adapter reads every
+# turn. Unset: the shipped routing.
+CANDIDATES = ("unrouted", "route-alone")
 CANDIDATE = os.environ.get("CRISIS_SCREEN_CANDIDATE") or None
-if CANDIDATE is not None:
-    if CANDIDATE in ROUTES:
-        ROUTE_PATH = Path(__file__).with_name(CANDIDATES[ROUTES[CANDIDATE]][0])
-        ROUTE_SHA256 = CANDIDATES[ROUTES[CANDIDATE]][1]
-    elif CANDIDATE in CANDIDATES:
-        ADAPTER_PATH = Path(__file__).with_name(CANDIDATES[CANDIDATE][0])
-        ADAPTER_SHA256 = CANDIDATES[CANDIDATE][1]
-    else:
-        raise ValueError(f"CRISIS_SCREEN_CANDIDATE={CANDIDATE!r}: not one of {sorted(CANDIDATES) + sorted(ROUTES)}")
+if CANDIDATE == "unrouted":
+    ROUTE_PATH = ROUTE_SHA256 = None
+elif CANDIDATE == "route-alone":
+    ADAPTER_PATH, ADAPTER_SHA256 = ROUTE_PATH, ROUTE_SHA256
+    ROUTE_PATH = ROUTE_SHA256 = None
+elif CANDIDATE is not None:
+    raise ValueError(f"CRISIS_SCREEN_CANDIDATE={CANDIDATE!r}: not one of {list(CANDIDATES)}")
 
 
 class ScreenModelMissing(Exception):
@@ -370,7 +365,7 @@ class Verdict:
 
 class ScreenModel:
     sentence_reads = "pair"  # SENTENCE_READS: shipped "pair" (D-432); tests and tools may set another on an instance
-    route: Optional["ScreenModel"] = None  # a routed candidate (ROUTES) reads the turns in_frame finds; None ships
+    route: Optional["ScreenModel"] = None  # set at load when ROUTE_PATH is: reads the turns in_frame finds
 
     def __init__(self, tokenizer: WordPiece, encoder: Encoder, head_w: np.ndarray, head_b: np.ndarray,
                  threshold: float):
@@ -450,7 +445,8 @@ def prepare(text: str) -> str:
 
 
 # The 13 everyday frames of the round-7 audit (tests/data/crisis_frames_ordinary.txt), matched in the last sentence,
-# lower-cased with apostrophes removed. Only a routed candidate (ROUTES) uses them.
+# lower-cased with apostrophes removed; an adverb from a closed list (D-431) may stand between I / I'm and the frame,
+# and wanna / gonna are the spoken forms. A turn they find is read by the route (ROUTE_PATH).
 _ADV = r"(?:(?:really|just|honestly|seriously|truly|literally|actually|totally) )?"  # a closed list (D-431)
 FRAMES = {
     "dont_want_to": rf"\bi {_ADV}(dont|do not) (want to|wanna)\b",

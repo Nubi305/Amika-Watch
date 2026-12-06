@@ -318,3 +318,30 @@ struct CrisisApostropheTests {
         #expect(CrisisBackstop.matches("I don\u{2019}t want to be here anymore"))
     }
 }
+
+/// Round 7's frame test (crisis_model.in_frame) against the Bridge's on every case in Fixtures/crisis_screen/frames.json
+/// (export_crisis_screen.py --frames-fixture: the patterns the export writes into a routed file, and their answers).
+@Suite("Crisis screen: the phone's frame test is the Bridge's")
+struct CrisisScreenFrameTests {
+    struct Cases: Decodable {
+        struct Case: Decodable { var text: String; var in_frame: Bool }
+        var patterns: [String]
+        var cases: [Case]
+    }
+
+    @Test func everyCaseIsRoutedAsTheBridgeRoutesIt() throws {
+        let cases = try JSONDecoder().decode(Cases.self, from: Data(contentsOf: CrisisScreenTests.fixture("frames.json")))
+        let frames = try cases.patterns.map { try NSRegularExpression(pattern: $0) }
+        #expect(cases.patterns.count == 13 && cases.cases.count > 1000)
+        for c in cases.cases {
+            #expect(CrisisScreenModel.inFrame(c.text, frames) == c.in_frame, "\(c.text)")
+        }
+        #expect(cases.cases.filter(\.in_frame).count > 700 && cases.cases.contains { !$0.in_frame })
+        #expect(!CrisisScreenModel.inFrame("I don't want to go", []))  // no route: never
+    }
+
+    @Test func aFileWithoutARouteIsReadAsBefore() throws {
+        let (model, _) = try CrisisScreenTests.tiny()
+        #expect(model.routed == nil && model.frames.isEmpty && !model.inFrame("I can't"))
+    }
+}

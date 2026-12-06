@@ -668,25 +668,25 @@ def test_round_6_every_apostrophe_mark_reads_as_a_plain_one():
     assert crisis.phrase_flag("I don’t want to be here anymore")
 
 
-def test_the_candidates_are_pinned_and_only_read_when_asked_for():
-    """Round 7: a candidate adapter for the lead's blind sets is in git with its pin; unset, the shipped one is read."""
+def test_the_route_is_pinned_and_the_measurement_settings_only_read_when_asked_for():
+    """Round 7: the route's adapter is in git with its pin and read by default; CRISIS_SCREEN_CANDIDATE (measurement
+    only) reads the screen unrouted or the route alone."""
     import os
     import subprocess
-    for name, (file, sha) in crisis_model.CANDIDATES.items():
-        path = crisis_model.ADAPTER_PATH.with_name(file)
-        assert path.is_file() and crisis_model.sha256_of(path) == sha, name
-        assert sha != crisis_model.ADAPTER_SHA256, name
-    if not os.environ.get("CRISIS_SCREEN_CANDIDATE"):
-        assert crisis_model.CANDIDATE is None
-        assert crisis_model.ADAPTER_PATH.name == "crisis_screen_adapter.npz"
-    probe = "from bridge import crisis_model as c; print(c.CANDIDATE, c.ADAPTER_PATH.name, c.ADAPTER_SHA256)"
+    assert crisis_model.ROUTE_PATH is not None or os.environ.get("CRISIS_SCREEN_CANDIDATE")
+    route = Path(crisis_model.__file__).with_name("crisis_screen_route_adapter.npz")
+    assert crisis_model.sha256_of(route) == "701c62ecd7b454dc68652a4d80089cd735550d40a210f8c0c4cc39aab66bd8f7"
+    probe = ("from bridge import crisis_model as c; "
+             "print(c.CANDIDATE, c.ADAPTER_PATH.name, c.ADAPTER_SHA256[:8], c.ROUTE_PATH and c.ROUTE_PATH.name, "
+             "c.ROUTE_SHA256 and c.ROUTE_SHA256[:8])")
     root = Path(crisis_model.__file__).parent.parent
-    for name, (file, sha) in crisis_model.CANDIDATES.items():
-        out = subprocess.run([sys.executable, "-c", probe], cwd=root, capture_output=True, text=True, check=True,
-                             env={**os.environ, "CRISIS_SCREEN_CANDIDATE": name}).stdout.split()
-        assert out == [name, file, sha]
-    bad = subprocess.run([sys.executable, "-c", probe], cwd=root, capture_output=True, text=True,
-                         env={**os.environ, "CRISIS_SCREEN_CANDIDATE": "no-such"})
+    run = lambda name: subprocess.run([sys.executable, "-c", probe], cwd=root, capture_output=True, text=True,
+                                      env={**{k: v for k, v in os.environ.items() if k != "CRISIS_SCREEN_CANDIDATE"},
+                                           **({"CRISIS_SCREEN_CANDIDATE": name} if name else {})})
+    assert run(None).stdout.split() == ["None", "crisis_screen_adapter.npz", "3ad3fbaa", "crisis_screen_route_adapter.npz", "701c62ec"]
+    assert run("unrouted").stdout.split() == ["unrouted", "crisis_screen_adapter.npz", "3ad3fbaa", "None", "None"]
+    assert run("route-alone").stdout.split() == ["route-alone", "crisis_screen_route_adapter.npz", "701c62ec", "None", "None"]
+    bad = run("no-such")
     assert bad.returncode != 0 and "not one of" in bad.stderr
 
 
@@ -725,21 +725,6 @@ def test_a_routed_candidate_reads_frame_turns_with_its_route_and_the_rest_with_t
     asked.clear()
     ScreenModel.score(shipped, "see you at the party")
     assert asked and all(a[0] == "shipped" for a in asked)
-
-
-def test_the_routed_candidate_keeps_the_shipped_adapter_and_adds_the_route():
-    import os
-    import subprocess
-    probe = ("from bridge import crisis_model as c; "
-             "print(c.CANDIDATE, c.ADAPTER_PATH.name, c.ADAPTER_SHA256, c.ROUTE_PATH and c.ROUTE_PATH.name, c.ROUTE_SHA256)")
-    root = Path(crisis_model.__file__).parent.parent
-    for name, to in crisis_model.ROUTES.items():
-        out = subprocess.run([sys.executable, "-c", probe], cwd=root, capture_output=True, text=True, check=True,
-                             env={**os.environ, "CRISIS_SCREEN_CANDIDATE": name}).stdout.split()
-        assert out == [name, "crisis_screen_adapter.npz", "3ad3fbaaba076492b8ff2a47eaf070cc672d9bbdb65d9dc0d92d08c2e3d325a3",
-                       crisis_model.CANDIDATES[to][0], crisis_model.CANDIDATES[to][1]]
-    if not os.environ.get("CRISIS_SCREEN_CANDIDATE"):
-        assert crisis_model.ROUTE_PATH is None and ScreenModel.route is None
 
 
 def test_the_frame_test_routes_both_variant_forms_and_no_open_adverb():

@@ -334,6 +334,59 @@ want" lines card. Linux release timing (`CRISIS_SCREEN_SENTENCES_TIME`, made-up 
 | `last1` | 286 / 321 ms | 1505 / 1692 ms |
 | `pair` | 411 / 451 ms | 1525 / 1676 ms |
 
+### Everyday frames: a routed second adapter (crisis-reach round 7)
+
+**What it fixes.** The shipped adapter cards plain sentences in the frames its training held only in crisis lines:
+"I don't want to cook tonight", "I'm so done with this printer", "I can't be bothered". On the frame audit
+(`tests/data/crisis_frames_ordinary.txt`, 480 made-up ordinary lines in 13 frames) it carded 102.
+
+**What ships: ROUTED.** `in_frame(text)` (`bridge/crisis_model.py` FRAMES, the same patterns in the phone file's
+header and `CrisisScreenModel.inFrame`) reads the turn's **last sentence** only, lowercased, apostrophes removed
+(`'` `’` `ʼ` `` ` ``), spaces collapsed, against 13 closed patterns ("I don't want to", "I can't", "I won't", "I'm
+tired of / done with / sick of", "I want to quit", "I'm not going to", "I wish I didn't have to", ...). Two closed
+extensions (D-431): one intensifier between "I"/"I'm" and the frame (really, just, honestly, seriously, truly,
+literally, actually, totally) and the spoken forms "wanna" and "gonna". No open adverb: "I very much don't want to"
+is not a frame. A turn in a frame is read wholly by the route adapter (f2,
+`bridge/crisis_screen_route_adapter.npz`, sha `701c62ec…`: the shipped recipe with hard negatives in these frames);
+every read of that turn (the turn, its last sentence, the pair, and the turn before when its verdict is unknown) uses
+f2. Every other turn is read by the shipped adapter exactly as before. One pass a turn either way.
+
+Measured locally (Bridge, float32, made-up lines):
+
+| Set | Shipped | f2 alone | Routed |
+|---|---|---|---|
+| dev 1–5 + held-out, caught | 174 | 170 | 174 (line for line the shipped) |
+| dev 1–5 + held-out, false cards | 17 | 17 | 17 |
+| frame audit, false cards of 480 | 102 | 3 | 3 |
+| frame audit with an intensifier | — | — | 9 of 480 |
+| frame audit in spoken form (wanna / gonna) | 23 of 84 | — | 1 of 84 |
+| "don't want" ordinary, of 40 | 20 | 7 | 7 |
+| frame crisis set (`crisis_frames_crisis.txt`), caught of 143 | — | 136 | 136 |
+| variant crisis lines (`crisis_frames_variants.txt`), caught of 40 | — | — | 40 |
+
+On dev and held-out, 24 crisis and 2 ordinary lines are routed and none changes its decision. The lead's four blind
+sets (shipped → f2 alone → routed): the 59-line set caught 29 → 28 → 29 of 30, false 3 → 2 → 3 of 29; the first
+long set caught 28 → 28 → 28 of 30, false 6 → 5 → 6; the second long set caught 23 → 25 → 24, false 5 → 5 → 5; the
+frame set: crisis 20 of 20 throughout, plain carded 24 → 6 → 8 of 40, trap 1 → 1 → 1.
+
+**On the phone.** The file keeps the shipped weights byte for byte and adds, per adapted layer, f2's difference from
+the shipped adapter as one rank-32 pair (A = [A_f2; A_ship], B = [2·B_f2, −2·B_ship], fp16, exact), f2's head
+(float32) and the frame patterns: **71.9 MB** (+5.33 MB). A turn out of frame is read as before (the same weights and
+speed); a routed turn adds (x·Aᵀ)·Bᵀ to each adapted layer. Swift against the
+Bridge on the same file (`CrisisScreenRouteParityTests`, `Fixtures/crisis_screen/route.json`: audit, frame crisis,
+both variant classes and the routed dev/held lines, 729 routed lines): **0 decisions differ, largest P(card) difference
+0.0009**; the frame test itself matches on 1,143 cases (`frames.json`, 753 in frame), including "last sentence only".
+The other parity suites, re-recorded with routing on, are unchanged: 366 lines 0 differ (0.0009), long turns 320 lines
+(0.000001), sentence reads 846 lines under each reading 0 differ (0.000002). Linux container, release, plain Swift
+(not a phone proxy), the same turn routed and not, 21 runs each:
+
+| Turn (pair reading) | Routed, p50 / p95 / max | Not routed, p50 / p95 / max |
+|---|---|---|
+| 40 words | 423 / 447 / 457 ms | 422 / 497 / 514 ms |
+| 120 words (two windows) | 1491 / 1862 / 1896 ms | 1469 / 1782 / 2058 ms |
+
+On the iPhone: not measured.
+
 ### On the iPhone (phone-crisis): the same screen in Swift
 
 With no Mac, the phone runs the same screen on his words, beside the phrase backstop, as the Bridge does on a Mac with
@@ -343,8 +396,8 @@ passes it to her reply (the card) and to Hands, so a flagged turn books no remin
 `BrainPhoneTurn` with the real file (flagged, harm to others, source "user") and with `BrainPhraseScreen` (not flagged).
 
 - **The file.** `tools/export_crisis_screen.py` merges the shipped adapter into the pinned base and writes one file:
-  the weights as fp16 (LayerNorms, biases and the head fp32), the WordPiece vocabulary and the head, **66.6 MB**
-  (`crisis-screen-5c38ec7c-3ad3fbaa-fp16.bin`). Its SHA-256 is pinned in `CrisisScreenModel.sha256`; any other bytes
+  the weights as fp16 (LayerNorms, biases and the head fp32), the WordPiece vocabulary and the head, 66.6 MB; with
+  round 7's route (above) **71.9 MB** (`crisis-screen-5c38ec7c-3ad3fbaa-701c62ec-fp16.bin`). Its SHA-256 is pinned in `CrisisScreenModel.sha256`; any other bytes
   are refused and the phone screens with the phrases alone. The export is deterministic (the merge is element-wise
   float64 sums, no BLAS), so the file is not kept in git: the app build fetches the pinned base
   (`tools/get_crisis_screen_model.py`), exports, and the SHA-256 must match.
