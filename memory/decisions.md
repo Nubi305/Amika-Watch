@@ -3009,3 +3009,9 @@ setup_hello / setup_hello_ack via sendMessage with replyHandler (Watch answers i
 Why: WCMessage switches are exhaustive and owned by phone-turn; the application context is one dictionary (latest wins) that
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-425 Easy setup is on the lead (easy-setup 1035cf2): phone-first first run, Setup card, the Watch's setup line
+Merged with phone-turn's Delete All fixes (stream ended, one gate for every reply to the Watch, no wait on the crisis screen), hands round 4, phone-pocket's Watch-talk screen time, phone-amika's Lab contrast fix and crisis-reach's test changes. Gate on the merged tree: check_all exit 0, 2185 Swift tests in 393 suites, Bridge 3685 passed. Blind crisis set on Swift (release): card 29 of 30, false cards 3 of 29, 0 of 59 decisions differ from Python: unchanged. Easy-setup's probe 47620123898: 12 of 14 UI tests pass, the default-size audits light and dark among them; the 2 failing are the largest-size audits, on one placement assertion (the Home Setup card is about 2117 pt tall at the largest size and cannot sit whole inside the 145 to 708 band). That blocks main, not the lead; easy-setup owns the fix. The whole EasySetupUITests + OnboardingUITests classes run past the probe's 31 minutes, so the lead's probe line names single tests. Not measured: anything on a real iPhone or Watch (the hello's round trip, the download's time, the notice).
+Why: The user asked for an easy install and connection; the app's reviewer holds on this head and its Compile built the iPhon
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
