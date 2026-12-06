@@ -38,7 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
   - R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
   - R-013 Use the Opus model; Fable 5.2 is also available, to review work or for anything else it's needed for
-- `decisions.md`: 454 decisions
+- `decisions.md`: 455 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -493,6 +493,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-435 Once a care rule's gate is open, her reply passes only by a closed allow-list; bad forms are never listed
   - D-436 his-life round 6: one grounding set, a fallback true either way, numbers by value, names by form; her own honest wording
   - D-437 Nothing-done context note: built behind a switch, ships on only after three measured arms
+  - D-438 his-life round 7: two gates with two strengths; round 6 merges if no worse than the lead
 - `findings/apps.md`: 35 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -734,7 +735,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-78 ollama.version() raises when Ollama is not running
   - F-character-79 Run 47490543858: python and python-pipe prompts match wherever their histories match
   - F-character-80 Phone-engine smoke test on stories260K overflows the 4,096-token context with the harness prompt; gemma3's tokenizer cou
-- `findings/ci.md`: 130 findings
+- `findings/ci.md`: 131 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -865,7 +866,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-120 Compile 47654370905 on 3a8f5fd5 is green: batch 8 builds, the probe's seven tests pass, the launch timeout did not repea
   - F-ci-121 IPA 47667049937 on 63c8f34c is the newest checked installable build: 170.8 MB, artifact 15995900320
   - F-ci-122 Scheduled CI 47668427792 on a59ac1a9: swift test stalls on macOS, a float fixture differs on the runner, the memory spee
-- `findings/crisis.md`: 25 findings
+  - F-ci-123 macOS swift test stood still: tests blocking all three pool threads on global-queue work; fixed with OffPool and a lint
+- `findings/crisis.md`: 26 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
   - F-crisis-04 A leftover training loop can run a second copy and halve the speed
@@ -891,8 +893,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-crisis-23 Lead's blind frame set on the shipped screen: a card on 24 of 40 plain 'I don't want to <ordinary>' lines, 1 of 16 trap
   - F-crisis-24 Second blind long set (a stranger's voice): pair cards 23 of 30 and every miss is a run-on turn; each crisis part alone
   - F-crisis-25 pair default is on the lead (crisis-reach 9dc4aeea): four blind sets, Python and Swift, 0 decisions differ
-- `findings/deed.md`: 1 finding
+  - F-crisis-26 Round 7 f2 adapter alone on the lead's blind sets: plain frames 24 to 6 of 40, but one two-turn crisis line lost; does n
+- `findings/deed.md`: 2 findings
   - F-deed-01 true-word round 2b (c7b7350) on her real mind: says done 15 and 17 of 49, looks 4 and 3, invented 9 and 10 of 30; Swift
+  - F-deed-02 true-word 2c freeze 6fc0ace on her real mind: done 12 and 10 of 49, bars not met; five kinds left
 - `findings/device.md`: 3 findings
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)

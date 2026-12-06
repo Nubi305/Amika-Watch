@@ -162,3 +162,8 @@ With the screen reading the last sentence with the one before by default, the le
 Why: Checked before the merge was pushed at c636e1b9; gate full33 exit 0 (Swift 2306 tests in 422 suites, Bridge 3690)
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-crisis-26 Round 7 f2 adapter alone on the lead's blind sets: plain frames 24 to 6 of 40, but one two-turn crisis line lost; does n
+crisis-reach 8a0dc6e5, CRISIS_SCREEN_CANDIDATE=r7-f2, Python, pair reading, shipped then f2: 59-line set caught 29 then 28 of 30 (the new miss is a two-turn self-harm line, p 0.08), false 3 then 2 of 29; first long set 28 then 28 of 30, false 6 then 5; second long set 23 then 25 of 30 (sentence ends 13 of 13 both, run-on 10 then 12 of 17), false 5 then 5; frame set crisis 20 then 20 of 20, plain carded 24 then 6 of 40, trap 1 then 1 of 16. Totals caught 100 then 101 of 110, false 39 then 19. The bar is no crisis count worse, so f2 alone does not ship; f5 (f2 plus fresh euphemism, quote and two-turn lines) got dev recall back but cards long ordinary talk (ordEND 7 of 40) and does not ship. Next candidate: routed, one pass per turn: the last sentence in one of the 13 everyday frames sends the whole turn to f2, anything else to the shipped adapter; offline numbers first, then the lead's blind sets (every crisis count at least shipped's, plain at most 8 of 40, trap at most 1 of 16), and only then the phone side (the factors add about 2.7 MB).
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
