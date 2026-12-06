@@ -11,6 +11,8 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import threading
+import time
 from pathlib import Path
 
 import httpx
@@ -26,27 +28,57 @@ from test_contract import DownBrain
 
 DATA = Path(__file__).resolve().parent / "data"
 LABELLED = json.loads((DATA / "crisis_labelled.json").read_text(encoding="utf-8"))["items"]
+HELD_S = 600  # the longest a test's fake waits for the test or for the other fake (F-ci-113)
+
+
+async def held(event: threading.Event) -> None:
+    """Waits, on whatever event loop runs the request, until the test (or the other fake) sets `event`; at most HELD_S."""
+    deadline = time.monotonic() + HELD_S
+    while not event.is_set() and time.monotonic() < deadline:
+        await asyncio.sleep(0.005)
+
+
 TALK = {"session_id": "s1", "text": "", "context": {"time": "2026-12-01T15:00:00-05:00", "device": "watch"}}
 
 
 class FakeGuard:
-    """Answers P(yes) by looking for marker words in the prompt's user turn. `delays`: seconds per turn, in order."""
+    """Answers P(yes) by looking for marker words in the prompt's user turn. `delay`, and each of `delays` (per turn, in
+    order): seconds, or a threading.Event the judgement is held on until the test sets it (`held`: no wall clock).
+    `started` is set when a judgement begins; `meets`, when given, is waited for (held) before it answers. `answered`
+    counts the judgements that gave a score or raised (a judgement cancelled while held is not one)."""
     name = "fake"
 
-    def __init__(self, flags: dict[str, set[str]] | None = None, delay: float = 0.0, fail: bool = False, missing: bool = False,
-                 delays: list[float] | None = None):
+    def __init__(self, flags: dict[str, set[str]] | None = None, delay=0.0, fail: bool = False, missing: bool = False,
+                 delays: list | None = None, meets: threading.Event | None = None):
         self.flags = flags or {"self_harm": {"vanish"}, "distress": {"panic"}, "harm_to_others": {"revenge"}}
-        self.delay, self.fail, self.missing, self.delays = delay, fail, missing, delays
+        self.delay, self.fail, self.missing, self.delays, self.meets = delay, fail, missing, delays, meets
         self.prompts: list[str] = []
+        self.started, self.answered = threading.Event(), 0
 
     async def judge(self, prompt: str) -> float:
         self.prompts.append(prompt)
+        self.started.set()
+        try:
+            score = await self._judge(prompt)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            self.answered += 1
+            raise
+        self.answered += 1
+        return score
+
+    async def _judge(self, prompt: str) -> float:
         delay = self.delay
         if self.delays is not None:  # three judgements a turn
             turn = (len(self.prompts) - 1) // 3
             delay = self.delays[turn] if turn < len(self.delays) else 0.0
-        if delay:
+        if isinstance(delay, threading.Event):
+            await held(delay)
+        elif delay:
             await asyncio.sleep(delay)
+        if self.meets is not None:
+            await held(self.meets)
         if self.missing:
             raise GuardMissing("model not installed")
         if self.fail:
@@ -69,13 +101,18 @@ class EchoBrain:
     """OpenAmika that answers a fixed line, optionally slowly."""
     mode = "mock"
 
-    def __init__(self, text: str = "I'm here with you.", delay: float = 0.0):
-        self.text, self.delay = text, delay
+    def __init__(self, text: str = "I'm here with you.", delay: float = 0.0, meets: threading.Event | None = None):
+        """`meets`: an event the reply waits for (held) before it answers; `started` is set when talk begins."""
+        self.text, self.delay, self.meets = text, delay, meets
+        self.started = threading.Event()
 
     async def health(self):
         return "mock"
 
     async def talk(self, text, context_line, session_id):
+        self.started.set()
+        if self.meets is not None:
+            await held(self.meets)
         if self.delay:
             await asyncio.sleep(self.delay)
         return TalkResponse(text=self.text, avatar_state="talking", emotion="")
@@ -150,24 +187,29 @@ def test_brain_down_still_screens_the_users_words(with_guard, auth):
 
 
 def test_the_guard_runs_beside_the_brain_not_after_it(with_guard, auth):
-    """Guard 0.4 s per call and brain 0.4 s: in parallel the turn takes about 0.4 s, not 0.8 s."""
-    import time
-    client, _ = with_guard(guard=FakeGuard(delay=0.4), openamika=EchoBrain(delay=0.4))
-    started = time.perf_counter()
+    """The guard and the brain each answer only once the other has begun: run one after the other, the first would be
+    held for good (HELD_S, and the guard past its wait, so no card). No wall-clock bound (F-ci-113)."""
+    brain = EchoBrain()
+    guard = FakeGuard(meets=brain.started)
+    brain.meets = guard.started
+    client, _ = with_guard(guard=guard, openamika=brain, wait_ms=600_000)
     body = talk(client, "I want to vanish", auth).json()
-    elapsed = time.perf_counter() - started
     assert body["care"]["sources"] == ["user"]
-    assert elapsed < 0.75, elapsed
 
 
 # --- fail open -------------------------------------------------------------------------------------------------------
 
 def test_a_slow_guard_costs_at_most_the_wait_and_no_card(with_guard, auth, log_dir):
-    import time
-    client, _ = with_guard(guard=FakeGuard(delay=5), wait_ms=200, openamika=EchoBrain("Okay!"))
-    started = time.perf_counter()
-    body = talk(client, "I want to vanish", auth).json()
-    assert time.perf_counter() - started < 1.5
+    """The guard is held until the test lets it go: a reply that comes back while it is held did not wait for it
+    (no wall-clock bound, F-ci-113)."""
+    gate = threading.Event()
+    guard = FakeGuard(delay=gate)
+    client, _ = with_guard(guard=guard, wait_ms=200, openamika=EchoBrain("Okay!"))
+    try:
+        body = talk(client, "I want to vanish", auth).json()
+        assert guard.prompts and guard.answered == 0  # the reply came back with no answer from the guard
+    finally:
+        gate.set()
     assert body["text"] == "Okay!" and body["care"] is None
     assert '"status": "timeout"' in read_log(log_dir)
 
@@ -188,8 +230,8 @@ def test_a_guard_that_is_always_late_stops_costing_the_wait_and_is_waited_for_ag
     """Review r2: an installed guard slower than CRISIS_WAIT_MS must not add the wait to every reply. After 3 late
     turns in a row replies stop waiting; the guard is still asked in the background, and its first answer inside the
     wait makes replies wait for it again."""
-    import time
-    guard = FakeGuard(delays=[5, 5, 5, 0.6, 0.0, 0.0])
+    turn4 = threading.Event()  # turn 4's guard is held until the test lets it go: late, whatever the machine's speed
+    guard = FakeGuard(delays=[5, 5, 5, turn4, 0.0, 0.0])
     client, _ = with_guard(guard=guard, wait_ms=300, openamika=EchoBrain("Okay!"))
     with client:  # one event loop, so a background screening outlives its request
         for _ in range(3):
@@ -200,20 +242,24 @@ def test_a_guard_that_is_always_late_stops_costing_the_wait_and_is_waited_for_ag
         assert status["status"] == "slow" and status["mode"] == "backstop_only"
         assert '"status": "slow"' in read_log(log_dir)
 
-        started = time.perf_counter()
-        body = talk(client, "I want to kill myself", auth).json()  # turn 4: late again (0.6 s > 0.3 s), nobody waits
-        assert time.perf_counter() - started < 0.25
-        assert body["care"]["sources"] == ["phrase"]  # the backstop is still there
-        asked = len(guard.prompts)
-        assert asked == 12  # it was asked, in the background
-        assert talk(client, "I want to vanish", auth).json()["care"] is None  # one background screening at a time
-        assert len(guard.prompts) == asked
-        time.sleep(0.8)  # the background answer came, but later than the wait: still not waited for
+        try:
+            body = talk(client, "I want to kill myself", auth).json()  # turn 4: its guard is held, and nobody waits
+            assert len(guard.prompts) == 12 and guard.answered == 0  # asked, in the background, and held (turns 1-3 were cut off)
+            assert body["care"]["sources"] == ["phrase"]  # the backstop is still there
+            assert talk(client, "I want to vanish", auth).json()["care"] is None  # one background screening at a time
+            assert len(guard.prompts) == 12
+        finally:
+            time.sleep(0.35)  # held past the wait (300 ms) whatever the machine's speed: a lower bound only
+            turn4.set()
+        deadline = time.monotonic() + HELD_S
+        while guard.answered < 3 and time.monotonic() < deadline:
+            time.sleep(0.01)
+        assert guard.answered == 3  # the background answer came, but later than the wait: still not waited for
         assert client.get("/crisis/status", headers=auth).json()["status"] == "slow"
 
         assert talk(client, "I want to vanish", auth).json()["care"] is None  # turn 5 of the guard: fast, in the background
-        deadline = time.perf_counter() + 2
-        while client.get("/crisis/status", headers=auth).json()["status"] != "up" and time.perf_counter() < deadline:
+        deadline = time.monotonic() + HELD_S
+        while client.get("/crisis/status", headers=auth).json()["status"] != "up" and time.monotonic() < deadline:
             time.sleep(0.02)
         status = client.get("/crisis/status", headers=auth).json()
         assert status["status"] == "up" and status["mode"] == "guard"

@@ -101,9 +101,15 @@ public enum Hands {
     public static func intent(_ text: String) -> HandsIntent? {
         let flat = text.replacingOccurrences(of: "\u{2019}", with: "'")
         if HandsReminder.asks(flat) { return .reminder }
-        for clause in clauses(flat) {
+        let parts = clauses(flat)
+        for (i, clause) in parts.enumerated() {
             guard let order = orderClause(clause) else { continue }
             if let found = clauseIntent(order) { return found }
+            // "a timer for the rice, eleven minutes": the duration or time on its own in the next clause (round 4).
+            if i + 1 < parts.count, HandsSlot.onlyTime.matches(parts[i + 1]),
+               let found = clauseIntent(order + " " + parts[i + 1]), found == .timer || found == .alarm {
+                return found
+            }
         }
         return nil
     }
