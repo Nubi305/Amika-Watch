@@ -669,3 +669,9 @@ Compile 47624691203 on 672cb778 built the iPhone app, the Watch app and the devi
 Why: The first macOS run of easy setup, the Delete All fixes, hands round 4 and phone-pocket's Watch-talk timing together
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-ci-115 Lead probe on a2b3035b: 6 of 6 green (Compile 47632459320); a Watch Talk's crisis screen p95 304.4 ms on the simulator
+Compile 47632459320 on a2b3035b: all three builds succeeded and the probe's six tests passed: EasySetupUITests testTheDefaultPathReachesHomeWithNoMacAndNoSettings (104.8 s), testLaterWithNoMacIsLiveOnLiteNotDemo, testHomesSetupCardIsShortAtTheLargestSize; OnboardingUITests testAFreshInstallWalksEveryStepAndEveryStepPassesTheAudit (149.0 s); both DeviceDayUITests. PhoneLabUITests' audit is left out of the lead's probe line because it fails only on text measured far above 4.5:1 (D-416, the user's decision). IPA 47632461100 on the same commit: check_ipa ok, 170.4 MB, iPhone app 198.6 MB installed, Watch app 29.7 MB, artifact 15981035944. phone-pocket's Compile 47631168169 printed 'MEASURE DeviceDay pocket.screen.timed=1 pocket.screen.p95_ms=304.4 pocket.screen.late=0' (one Talk, a CI runner's simulator; a real phone is not measured). easy-setup's probe 47632254030 on 77b6d1f: the short-card test failed at EasySetupUITests.swift:440 (her mind's Download button inside the Show all sheet at the largest size is on screen and not hittable; whether that is the app is being found out), so the lead's probe on e7f221ee is expected to show that one test red.
+Why: The first lead probe with every named test green since easy setup landed; the Lab audit was left out (D-416).
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
