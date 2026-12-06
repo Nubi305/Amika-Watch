@@ -225,7 +225,7 @@ import Testing
                          "Hands.reply(to: said, intent: intent, clock: HandsClock(now: Date(), timeZone: .current), ledger: ledger,",
                          "calendar: calendar, bridge: care, id: id, among: among)",
                          "guard var reply = decide() else { slot.forget(keep: care == nil); after.forget(); return nil }",
-                         "if let failed = await act(reply) { return failed }",
+                         "if let failed = await act(reply) { outcomes.record(turnId, .refused); return failed }",
                          "if let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: Date()) }"]
         at = hands.startIndex
         for step in handSteps {
