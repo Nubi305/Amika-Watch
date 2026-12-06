@@ -1,0 +1,157 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+// Review round 30 (fable-review-app): adversarial probes of watch-real's pure types. Prints counts; asserts nothing.
+// Made-up text only.
+
+private let H: [AudioHolder] = [.talk, .wakeMic, .clip, .look]
+
+private enum Op: Hashable { case acq(AudioHolder), rel(AudioHolder), prep(AudioHolder), sys }
+
+@Suite struct ProbeWR {
+    // MARK: 1. the owner
+
+    @Test func ownerEverySequence() {
+        let ops: [Op] = H.map(Op.acq) + H.map(Op.rel) + H.map(Op.prep) + [.sys]
+        var seqs = 0
+        var activeNoHolder = 0, inactiveWithHolderAfterSys = 0, inactiveWithHolderOther = 0
+        var deactWhileHeld = 0, catUnderMic = 0, catUnderPlayback = 0, activateOnRelease = 0, activateOnPrepare = 0
+        var micHolderOnPlayback = 0, talkOnListen = 0, playOnlyOnRecord = 0, staleInactive = 0
+        var firstTalkOnListen: [Op]? = nil, firstActOnRel: [Op]? = nil, firstCatPlay: [Op]? = nil
+        func walk(_ o: AudioSessionOwner, _ path: [Op], _ depth: Int) {
+            if depth == 0 { seqs += 1; return }
+            for op in ops {
+                var n = o
+                let wasActive = o.active, wasConfig = o.config, hadRecorder = o.holders.contains { $0.records }
+                var acts: [AudioSessionAction] = []
+                switch op {
+                case .acq(let h): acts = n.acquire(h)
+                case .rel(let h): acts = n.release(h)
+                case .prep(let h): acts = n.prepare(for: h)
+                case .sys: n.systemDeactivated()
+                }
+                let p = path + [op]
+                let sets = acts.contains { if case .setCategory = $0 { return true }; return false }
+                if n.active && n.holders.isEmpty { activeNoHolder += 1 }
+                if !n.active && !n.holders.isEmpty { if op == .sys || !o.active { inactiveWithHolderAfterSys += 1 } else { inactiveWithHolderOther += 1 } }
+                if !n.active && !n.holders.isEmpty, case .rel = op { staleInactive += 1 }
+                if acts.contains(.deactivate) && !n.holders.isEmpty { deactWhileHeld += 1 }
+                if sets && wasActive && wasConfig?.records == true && hadRecorder { catUnderMic += 1 }
+                if sets && wasActive && wasConfig == .playback { catUnderPlayback += 1; if firstCatPlay == nil { firstCatPlay = p } }
+                if acts.contains(.activate), case .rel = op { activateOnRelease += 1; if firstActOnRel == nil { firstActOnRel = p } }
+                if acts.contains(.activate), case .prep = op { activateOnPrepare += 1 }
+                if n.active && n.config == .playback && n.holders.contains(where: { $0.records }) { micHolderOnPlayback += 1 }
+                if n.active && n.config == .listen && n.holders.contains(.talk) { talkOnListen += 1; if firstTalkOnListen == nil { firstTalkOnListen = p } }
+                if n.active && n.config?.records == true && !n.holders.isEmpty && !n.holders.contains(where: { $0.records }) { playOnlyOnRecord += 1 }
+                walk(n, p, depth - 1)
+            }
+        }
+        walk(AudioSessionOwner(), [], 5)
+        print("WR owner: sequences of 5 ops over 13 ops: \(seqs)")
+        print("WR owner: active with no holder \(activeNoHolder); inactive with a holder, after systemDeactivated \(inactiveWithHolderAfterSys), otherwise \(inactiveWithHolderOther)")
+        print("WR owner: a release that leaves holders and the session inactive \(staleInactive)")
+        print("WR owner: deactivate while a holder is in \(deactWhileHeld); category set under a running mic \(catUnderMic); category set under active playback \(catUnderPlayback) first \(String(describing: firstCatPlay))")
+        print("WR owner: activation by a release \(activateOnRelease) first \(String(describing: firstActOnRel)); by prepare \(activateOnPrepare)")
+        print("WR owner: recording holder on playback category \(micHolderOnPlayback); talk held on the wake mic's mode \(talkOnListen) first \(String(describing: firstTalkOnListen)); playback-only on a record category \(playOnlyOnRecord)")
+    }
+
+    @Test func ownerIdleHourAndEdges() {
+        // every holder mix held, an hour of ticks through the machine and the turn-end watch
+        var worstDeact = 0, turnEnds = 0, mixes = 0
+        for mask in 0..<(1 << AudioHolder.allCases.count) {
+            mixes += 1
+            var o = AudioSessionOwner()
+            for (i, h) in AudioHolder.allCases.enumerated() where mask & (1 << i) != 0 && h != .talk { _ = o.acquire(h) }
+            let d0 = o.deactivations
+            var talk = TalkMachine(); var ends = TurnEndWatch()
+            for i in 0..<7_200 {
+                let before = talk.state
+                talk.handle(.tick, now: Double(i) * 0.5)
+                if ends.ended(from: before, to: talk.state) { _ = o.release(.talk); turnEnds += 1 }
+            }
+            worstDeact = max(worstDeact, o.deactivations - d0)
+        }
+        print("WR idle hour: \(mixes) holder mixes x 7200 ticks: deactivations \(worstDeact), turn ends \(turnEnds)")
+        // a failed turn, then an hour of ticks: one end only
+        var talk = TalkMachine(); var ends = TurnEndWatch(); var n = 0
+        talk.handle(.typedSent, now: 0)
+        for i in 0..<7_200 { let b = talk.state; talk.handle(.tick, now: Double(i) * 0.5); if ends.ended(from: b, to: talk.state) { n += 1 } }
+        print("WR idle hour after a turn that timed out: turn ends \(n), state \(talk.state)")
+        var o = AudioSessionOwner()
+        print("WR double: release never acquired -> \(o.release(.clip))")
+        _ = o.acquire(.clip); let r1 = o.release(.clip); let r2 = o.release(.clip)
+        print("WR double: release twice -> \(r1) then \(r2)")
+        var two = AudioSessionOwner()
+        _ = two.acquire(.look); let second = two.acquire(.look); let firstEnds = two.release(.look)
+        print("WR two users of one holder: second acquire \(second); the first one's end \(firstEnds); active \(two.active) with the second still speaking")
+        var mix = AudioSessionOwner()
+        _ = mix.acquire(.lab); _ = mix.acquire(.lab); let labEnd = mix.release(.lab)
+        print("WR two lab users (played tone + loopback): first end \(labEnd)")
+        // an interruption with two holders: who activates again?
+        var it = AudioSessionOwner()
+        _ = it.acquire(.wakeMic); _ = it.acquire(.talk); it.systemDeactivated()
+        let relTalk = it.release(.talk)
+        print("WR interruption, wake mic + talk held: talk's release during it -> \(relTalk), active \(it.active)")
+        var it2 = AudioSessionOwner()
+        _ = it2.acquire(.wakeMic); it2.systemDeactivated()
+        print("WR interruption, wake mic held, nothing else called: active \(it2.active), holders \(it2.holders.count); wake mic acquires again -> \(it2.acquire(.wakeMic))")
+        // a failed activation as the driver handles it: systemDeactivated + release
+        var f = AudioSessionOwner()
+        _ = f.acquire(.clip); let a = f.acquire(.talk); f.systemDeactivated(); let b = f.release(.talk)
+        print("WR failed talk acquire under a playing clip (driver's path): acquire \(a); then \(b); config \(String(describing: f.config)) active \(f.active) activations \(f.activations)")
+        var g = AudioSessionOwner()
+        _ = g.acquire(.clip); _ = g.release(.clip); let pre = g.prepare(for: .talk); let c = g.acquire(.clip)
+        print("WR prepare then a clip: prepare \(pre); clip \(c)")
+    }
+
+    // MARK: 3. the watchdog
+
+    /// As MicRecorder runs it: ticks every 0.5 s at `phase`, one extra check at 1.05 s, buffers every 64 ms from `first`.
+    func dog(first: Double?, phase: Double, peaks: (Double) -> Int32, until: Double = 8, stopBuffersAt: Double? = nil) -> (live: Double?, fault: MicFault?, faultAt: Double?) {
+        var d = MicWatchdog(startedAt: 0)
+        var events: [(Double, Int)] = []  // 0 tick/check, 1 buffer
+        var t = phase; while t <= until { events.append((t, 0)); t += 0.5 }
+        events.append((1.05, 0))
+        if let first { var b = first; while b <= until, b < (stopBuffersAt ?? .infinity) { events.append((b, 1)); b += 0.064 } }
+        events.sort { $0.0 < $1.0 || ($0.0 == $1.0 && $0.1 > $1.1) }
+        var live: Double?, faultAt: Double?
+        for (at, kind) in events {
+            let had = d.fault
+            if kind == 1 { if d.buffer(peak: peaks(at), at: at) { live = at } } else { _ = d.check(at: at) }
+            if had == nil, d.fault != nil { faultAt = at }
+        }
+        return (live, d.fault, faultAt)
+    }
+
+    @Test func watchdog() {
+        let loud: (Double) -> Int32 = { _ in 900 }
+        for first in [0.5, 0.9, 0.99, 1.01, 1.04, 1.2, 2.0, 5.0] {
+            var faults = 0; var at: Set<String> = []
+            for p in stride(from: 0.01, through: 0.5, by: 0.049) {
+                let r = dog(first: first, phase: p, peaks: loud)
+                if r.fault != nil { faults += 1; at.insert(String(format: "%.2f", r.faultAt ?? -1)) }
+            }
+            print("WR dog: first buffer at \(first) s, real sound: fault in \(faults) of 11 tick phases, at \(at.sorted())")
+        }
+        let r5 = dog(first: 5, phase: 0.25, peaks: loud)
+        print("WR dog: 5 s start: fault \(String(describing: r5.fault)) at \(String(describing: r5.faultAt)), live \(String(describing: r5.live)) (sound after the fault ignored)")
+        for z in [0.5, 1.4, 1.45, 1.5, 1.6] {
+            let r = dog(first: 0.1, phase: 0.25, peaks: { $0 < 0.1 + z ? 0 : 900 })
+            print("WR dog: zeros for \(z) s then sound: fault \(String(describing: r.fault)) at \(String(describing: r.faultAt)), live at \(String(describing: r.live))")
+        }
+        let st = dog(first: 0.1, phase: 0.25, peaks: { $0 < 3 ? 900 : 0 })
+        print("WR dog: sound 3 s then zeros: fault \(String(describing: st.fault)) at \(String(describing: st.faultAt)) (after live at \(String(describing: st.live)))")
+        let q = dog(first: 0.1, phase: 0.25, peaks: { _ in 1 })
+        print("WR dog: a room at peak 1 of 32767: live at \(String(describing: q.live)), fault \(String(describing: q.fault))")
+        let sparse = dog(first: 0.1, phase: 0.25, peaks: { Int(($0 - 0.1) / 0.064 + 0.5) % 22 == 0 ? 1 : 0 }, until: 60)
+        print("WR dog: zeros with one sample of 1 every 1.4 s for 60 s: fault \(String(describing: sparse.fault))")
+        let stall = dog(first: 0.1, phase: 0.25, peaks: loud, until: 60, stopBuffersAt: 2)
+        print("WR dog: buffers stop at 2 s after real sound, 58 s of nothing: fault \(String(describing: stall.fault))")
+        let stallZ = dog(first: 0.1, phase: 0.25, peaks: { _ in 0 }, until: 60, stopBuffersAt: 0.15)
+        print("WR dog: one zero buffer then nothing: fault \(String(describing: stallZ.fault)) at \(String(describing: stallZ.faultAt))")
+        var d = MicWatchdog(startedAt: 0); _ = d.buffer(peak: 5, at: 0.1); _ = d.buffer(peak: 0, at: 1); _ = d.check(at: 2.6)
+        let again = d.buffer(peak: 900, at: 3)
+        print("WR dog: fault after live, then sound: goes live again \(again), isLive \(d.isLive), verdict \(d.check(at: 3))")
+    }
+}

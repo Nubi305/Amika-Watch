@@ -1,0 +1,204 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+// Review round 30: her reply over a fake link, with the Watch wired as WatchViewModel.handle wires it at 9d7e1869
+// (text appended in arrival order while it is not final; a whole text replaces it, stops her voice and ends the turn;
+// the ask for missed parts goes only on a tick gap over 2 s or when reachability comes back, and only while Thinking,
+// Speaking or "taking too long"). Made-up text only.
+
+private let whole = "One made-up line, two made-up lines, three."
+
+private func script() -> [TalkReplyChunk] {
+    func text(_ s: String, final: Bool) -> TalkReplyChunk {
+        TalkReplyChunk(id: "turn", sessionId: "s", textChunk: s, textIsFinal: final, audioChunk: nil, audioChunkIndex: 0,
+                       audioTotalChunks: -1, audioIsFinal: false, avatarState: "happy", fallback: false, error: "", timestamp: 0)
+    }
+    func voice(_ i: Int, final: Bool) -> TalkReplyChunk {
+        TalkReplyChunk(id: "turn", sessionId: "s", textChunk: "", textIsFinal: false, audioChunk: Data([UInt8(i)]),
+                       audioChunkIndex: i, audioTotalChunks: final ? 4 : -1, audioIsFinal: final, avatarState: "happy",
+                       fallback: false, error: "", timestamp: 0)
+    }
+    return [text("One made-up line, ", final: false), voice(0, final: false), text("two made-up lines, ", final: false),
+            voice(1, final: false), text("three.", final: true), voice(2, final: false), voice(3, final: true)]
+}
+
+private struct Case {
+    var name: String
+    /// Parts whose send fails with the Watch awake and no reachability change (sendMessage's error handler).
+    var sendFails: Set<Int> = []
+    /// The Watch is unreachable for parts in this range.
+    var away: Range<Int>? = nil
+    /// While away the Watch app is suspended (no ticks); false: awake, only the link is down.
+    var suspended = true
+    /// On coming back: the reachability callback fires (the Watch asks).
+    var reachabilityFires = true
+    /// The away time is under 2 s of ticks: no gap is seen.
+    var short = false
+    var watchRelaunchBefore: Int? = nil
+    var phoneRelaunchBefore: Int? = nil
+    var duplicate: Int? = nil
+    var swap: Int? = nil
+    /// Seconds the Watch stays away after the last part.
+    var lateBy: Double = 0
+    var resumeForGoneTurn = false
+    var askFirst = false
+}
+
+private struct Out {
+    var text = ""; var voice: [Int] = []; var tooLong = false; var wholeCame = false; var voiceCutAt: Int? = nil
+    var asks = 0; var resentAudioAgeMax: Double = 0; var idle = false; var letGo = false; var kept = 0
+    var textOK: Bool { text == whole }
+    var twice: Bool { Set(voice).count != voice.count }
+    var voiceFull: Bool { voice.sorted() == [0, 1, 2, 3] }
+    var pass: Bool { textOK && !twice && !tooLong && (voiceFull || wholeCame) }
+}
+
+private struct Sim {
+    var c: Case
+    var ledger = ReplyLedger(); var userInfo: [TalkReplyChunk] = []
+    var talk = TalkMachine(); var receiver = ReplyReceiver(); var talkId = "turn"
+    var text = ""; var textFinal = false; var out = Out(); var now = 0.0; var lastTick = 0.0
+    var awayNow = false; var phoneDead = false; var sentAt: [Int: Double] = [:]
+
+    mutating func run() -> Out {
+        receiver.begin("turn"); talk.handle(.typedSent, now: 0)
+        var parts = script()
+        if let s = c.swap { parts.swapAt(s, s + 1) }
+        for (i, chunk) in parts.enumerated() {
+            advance(to: 3 + Double(i))
+            if c.watchRelaunchBefore == i { receiver = ReplyReceiver(); talkId = ""; talk = TalkMachine(); text = ""; textFinal = false }
+            if c.phoneRelaunchBefore == i { ledger = ReplyLedger(); phoneDead = true }
+            if let a = c.away { if i == a.lowerBound { awayNow = true }; if i == a.upperBound { back() } }
+            if phoneDead { continue }
+            var stamped = ledger.stamp(chunk).chunk
+            if let s = c.swap, i == s || i == s + 1 { stamped = ledger.parts[i]; }  // numbered in send order; delivered swapped below
+            sentAt[stamped.part ?? -1] = now
+            if awayNow || c.sendFails.contains(i) {
+                if let w = ledger.dropped(id: chunk.id) { userInfo.append(w); if !awayNow || !c.suspended { deliverUserInfo() } }
+                continue
+            }
+            watch(stamped)
+            if c.duplicate == i { watch(stamped) }
+        }
+        advance(to: 10)
+        if awayNow { now += c.lateBy; back() }
+        if c.resumeForGoneTurn {
+            _ = ledger.stamp(TalkReplyChunk(id: "next", sessionId: "s", textChunk: "x", textIsFinal: true, audioChunk: nil, audioChunkIndex: 0,
+                                            audioTotalChunks: 0, audioIsFinal: true, avatarState: "", fallback: false, error: "", timestamp: 0))
+            ask(force: true)
+        }
+        advance(to: now + TalkMachine.giveUpAfter + 20)
+        out.text = text; out.idle = talk.state == .idle; out.letGo = ledger.confirmed; out.kept = ledger.parts.count
+        return out
+    }
+
+    mutating func back() {
+        awayNow = false
+        if c.suspended, !c.short, now - lastTick > WatchTickGap.suspended {
+            if case .thinking = talk.state { talk.handle(.linkResumed, now: now) }
+            lastTick = now
+            if c.askFirst { ask(force: false); deliverUserInfo() } else { deliverUserInfo(); ask(force: false) }
+        } else {
+            lastTick = max(lastTick, now)
+            deliverUserInfo()
+            if c.reachabilityFires { ask(force: false) }
+        }
+    }
+
+    mutating func ask(force: Bool) {
+        switch talk.state { case .thinking, .speaking, .failed(.tooSlow): break; default: if !force { return } }
+        guard !talkId.isEmpty, case .resume(let id, let after, _)? = receiver.resumeAsk(at: now) else { return }
+        out.asks += 1
+        for part in ledger.resend(id: id, after: after) ?? [] {
+            if part.audioChunk != nil { out.resentAudioAgeMax = max(out.resentAudioAgeMax, now - (sentAt[part.part ?? -1] ?? now)) }
+            watch(part)
+        }
+    }
+
+    mutating func deliverUserInfo() { let q = userInfo; userInfo = []; for w in q { watch(w) } }
+
+    mutating func advance(to t: Double) {
+        guard !(awayNow && c.suspended) else { now = max(now, t); return }
+        while lastTick + 0.5 <= t {
+            lastTick += 0.5; now = lastTick
+            talk.handle(.tick, now: now)
+            if talk.state == .failed(.tooSlow) { out.tooLong = true }
+            if talk.audioStalled(at: now) { talk.handle(.audioFinished, now: now) }
+        }
+        now = max(now, t)
+    }
+
+    mutating func watch(_ r: TalkReplyChunk) {
+        guard !talkId.isEmpty, r.id == talkId else { return }
+        if r.wholeText {
+            guard receiver.receive(r) == .take else { return }
+            if !textFinal { textFinal = true; text = r.textChunk }
+            out.wholeCame = true; out.voiceCutAt = out.voice.count
+            talk.handle(.wholeTextShown(text: text), now: now)
+            confirm(); return
+        }
+        if receiver.receive(r) == .duplicate { return }
+        let newText = !textFinal
+        if newText, !r.textChunk.isEmpty { text += r.textChunk; if !r.textIsFinal { talk.handle(.replyProgress, now: now) } }
+        if r.audioChunk != nil, !out.wholeCame { out.voice.append(r.audioChunkIndex); talk.handle(.audioPlaying(playsUntil: now + 0.5), now: now) }
+        if newText, r.textIsFinal { textFinal = true; talk.handle(.reply(text: text, hasAudio: !out.voice.isEmpty, fallback: false), now: now) }
+        confirm()
+    }
+
+    mutating func confirm() {
+        if case .confirm(let id, let through, _)? = receiver.confirmIfComplete(at: now) { ledger.confirm(id: id, through: through) }
+    }
+}
+
+@Suite struct ProbeWRLink {
+    @Test func drops() {
+        var cases: [Case] = []
+        for i in 0...6 { cases.append(Case(name: "A send fails once, Watch awake, part \(i)", sendFails: [i])) }
+        for i in 0...6 { cases.append(Case(name: "B link down for one part, Watch awake, reachability fires, part \(i)", away: i..<(i + 1), suspended: false)) }
+        for i in 0...6 { cases.append(Case(name: "C wrist down under 2 s for one part, no callback, part \(i)", away: i..<(i + 1), suspended: true, reachabilityFires: false, short: true)) }
+        for i in 0...6 { cases.append(Case(name: "D wrist down from part \(i) to the end", away: i..<7)) }
+        for i in [1, 3, 5] { cases.append(Case(name: "E Watch app relaunched before part \(i)", watchRelaunchBefore: i)) }
+        for i in [1, 4, 6] { cases.append(Case(name: "F iPhone app relaunched before part \(i), Watch asks", away: i..<7, suspended: false, phoneRelaunchBefore: i)) }
+        for i in [0, 3, 6] { cases.append(Case(name: "G part \(i) delivered twice", duplicate: i)) }
+        for i in [0, 2, 4] { cases.append(Case(name: "H parts \(i) and \(i + 1) arrive swapped", swap: i)) }
+        cases.append(Case(name: "I resume asked for a turn that is gone", away: 2..<7, resumeForGoneTurn: true))
+        cases.append(Case(name: "J wrist down from part 1, back an hour later", away: 1..<7, lateBy: 3_600))
+        cases.append(Case(name: "K wrist down from part 1, back an hour later, the ask goes before the queued text", away: 1..<7, lateBy: 3_600, askFirst: true))
+        cases.append(Case(name: "K wrist down from part 5, back 90 s later, the ask goes first", away: 5..<7, lateBy: 90, askFirst: true))
+        var pass = 0; var byGroup: [String: (Int, Int)] = [:]
+        for c in cases {
+            var s = Sim(c: c); let o = s.run()
+            if o.pass { pass += 1 }
+            let g = String(c.name.prefix(1)); var e = byGroup[g] ?? (0, 0); e.1 += 1; if o.pass { e.0 += 1 }; byGroup[g] = e
+            print("WRL \(o.pass ? "PASS" : "FAIL") \(c.name): textOK \(o.textOK) text '\(o.text)' voice \(o.voice) twice \(o.twice) whole \(o.wholeCame) cutAfter \(String(describing: o.voiceCutAt)) tooLong \(o.tooLong) asks \(o.asks) idle \(o.idle) letGo \(o.letGo) kept \(o.kept) oldestResentAudio \(Int(o.resentAudioAgeMax)) s")
+        }
+        print("WRL total: \(pass) of \(cases.count) pass; by group \(byGroup.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value.0)/\($0.value.1)" })")
+        // the ledger: growth and how long it keeps
+        var l = ReplyLedger()
+        for i in 0..<2_000 {
+            _ = l.stamp(TalkReplyChunk(id: "long", sessionId: "s", textChunk: "word ", textIsFinal: false, audioChunk: Data(count: 6_400), audioChunkIndex: i,
+                                       audioTotalChunks: -1, audioIsFinal: false, avatarState: "", fallback: false, error: "", timestamp: 0))
+        }
+        print("WRL ledger: one turn of 2000 voice parts never confirmed keeps \(l.parts.count) parts, \(l.parts.reduce(0) { $0 + ($1.audioChunk?.count ?? 0) }) bytes of audio, \(l.text.count) characters; an age limit: none in the type")
+        _ = l.stamp(TalkReplyChunk(id: "next", sessionId: "s", textChunk: "x", textIsFinal: false, audioChunk: nil, audioChunkIndex: 0,
+                                   audioTotalChunks: -1, audioIsFinal: false, avatarState: "", fallback: false, error: "", timestamp: 0))
+        print("WRL ledger: after the next turn's first part: \(l.parts.count) part kept")
+        // a resend of an audio index after confirm, and a confirm that lies
+        var m = ReplyLedger()
+        for p in script() { _ = m.stamp(p) }
+        m.confirm(id: "turn", through: 3)
+        print("WRL ledger: confirm through 3 of 6 lets go: \(m.confirmed)")
+        m.confirm(id: "turn", through: 99)
+        let after = m.stamp(script()[1])
+        print("WRL ledger: a voice resend (chunk_missing) after the confirm: numbered \(String(describing: after.chunk.part)) resend \(after.resend), parts kept again \(m.parts.count), confirmed \(m.confirmed)")
+        var r = ReplyReceiver(); r.begin("turn")
+        var p0 = script()[0]; p0.part = nil
+        print("WRL receiver: unnumbered part twice: \(r.receive(p0)) \(r.receive(p0))")
+        var again = ReplyReceiver(); again.begin("turn")
+        var ps = [TalkReplyChunk](); var led = ReplyLedger(); for p in script() { ps.append(led.stamp(p).chunk) }
+        for p in ps { _ = again.receive(p) }
+        again.begin("turn")
+        print("WRL receiver: begin again with the same turn id (a second typed send, a seeded stream): asks from \(String(describing: again.resumeAsk(at: 0))); the iPhone would send \(led.resend(id: "turn", after: -1)?.count ?? 0) parts, \(led.resend(id: "turn", after: -1)?.filter { $0.audioChunk != nil }.count ?? 0) with voice")
+    }
+}

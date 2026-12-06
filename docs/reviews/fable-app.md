@@ -1913,3 +1913,149 @@ words, a pair joined by "and"), a re-ask 4 (a synonym for the name, "furthest aw
    - if the app is killed during the wait the late side dies with it; an add iOS completes afterwards stays booked
      with no list holding it (nit; not measured on a phone);
    - `PhoneHands.swift:97`: the AlarmKit booking has no wait bound at all; a hung `schedule` holds the turn (nit).
+
+## Round 30: watch-real 9d7e1869, first read (not a blind set)
+
+Adversarial probes of the pure types on Linux (AmikaCore at 9d7e1869), and a read of the Watch and iPhone wiring.
+Nothing here ran on a Watch. Probes: `tests-on-lead/fable_round30_watch_real_probe.swift.txt` (owner, watchdog) and
+`fable_round30_watch_real_link_probe.swift.txt` (her reply over a fake link, the Watch wired as
+`WatchViewModel.handle` wires it). They print counts and assert nothing; copy them into
+`AmikaCore/Tests/AmikaCoreTests/` and run `swift test --filter ProbeWR`.
+
+### Numbers
+
+**Owner.** Every sequence of 5 calls out of 13 (acquire, release, prepare for talk, wake mic, clip, Look; and
+systemDeactivated): 371,293 sequences.
+
+| what | count |
+|---|---|
+| active with no holder | 0 |
+| deactivate while a holder is in | 0 |
+| category set under a running mic | 0 |
+| recording holder on the playback category | 0 |
+| inactive with a holder | 36,744 states, every one after systemDeactivated |
+| activation caused by a release | 888 |
+| category set while a playback-only session is active (a recorder joins a playing clip) | 13,760 |
+| Talk held on the wake mic's mode (no voice chat mode) | 13,382 states |
+| idle hour, 64 holder mixes x 7,200 ticks: deactivations; turn ends | 0; 0 |
+| an hour of ticks after a turn that timed out: turn ends | 1 |
+| release never acquired; second release | no action; no action |
+| two users of one holder kind: the first one's end | deactivates under the second |
+
+**Reply parts.** 44 scripted cases, 7 parts each (3 text, 4 voice). Pass: the text whole, nothing twice, no "taking
+too long", and the voice whole or the whole text came.
+
+| group | pass | what happened in the others |
+|---|---|---|
+| A one send fails, Watch awake, no reachability change (7) | 3 | parts 0 to 3: the hole is never asked for (text short 2, a voice part missing 2) |
+| B link down for one part, reachability fires (7) | 7 | |
+| C wrist down under 2 s, no callback (7) | 3 | as A |
+| D wrist down to the end (7) | 7 | |
+| E Watch app relaunched mid-turn (3) | 0 | nothing of her reply is shown after the relaunch |
+| F iPhone app relaunched mid-turn (3) | 0 | the turn dies with the app; one says "taking too long" |
+| G a part twice (3), H two parts swapped (3), I resume for a gone turn (1) | 7 | |
+| J, K back an hour or 90 s late (3) | 3 | see 30-3 |
+| total | 30 of 44 | spoken twice 0; text shown twice 0; old audio after a relaunch 0 |
+
+The full reply with all four voice parts reached the Watch in 12 of 44. In all 9 cases of A, B and C where the lost
+part came after her text was complete, the whole text arrived while she was speaking and her voice stopped after 2
+or 3 of 4 parts.
+
+**Watchdog** (ticks every 0.5 s at 11 phases, the one extra check at 1.05 s, buffers every 64 ms):
+
+| script | verdict |
+|---|---|
+| first buffer at 0.5, 0.9, 0.99 s | live, 0 of 11 phases fault |
+| first buffer at 1.01 s; 1.04 s | fault in 1 of 11; 2 of 11 |
+| first buffer at 1.2, 2.0, 5.0 s | fault in 11 of 11, at 1.00 to 1.05 s; the sound that follows is ignored |
+| zeros for 0.5, 1.4, 1.45, 1.5 s, then sound | live |
+| zeros for 1.6 s, then sound | fault all_zero |
+| sound for 3 s, then zeros | fault all_zero 1.58 s later, after live |
+| a room at peak 1 of 32,767 | live at the first buffer, never a fault |
+| zeros with one sample of 1 every 1.4 s, 60 s | no fault |
+| real sound, then the buffers stop for 58 s | no fault |
+| one zero buffer, then nothing | fault all_zero at 1.75 s |
+| a fault after live, then sound | stays a fault |
+
+### The lead's four points
+
+1. **Interruption end with a holder still holding: confirmed, and one thing more.** After `systemDeactivated` the
+   owner is inactive with its holders, and nothing in the driver activates again when the interruption ends except
+   Talk's own resume (`WatchViewModel.swift:1492`). More: a release by another holder during the interruption
+   activates (888 sequences; `AudioSessionOwner.swift:112-116`). The driver runs that through `try?`
+   (`AudioManager.swift:255-257`), so if iOS refuses, the owner says active while the session is not, and the next
+   acquire does nothing.
+2. **The watchdog's clock against the first activation: refuted in part.** The clock starts in `MicRecorder.start`
+   (`AudioManager.swift:51`), which the driver runs after the activation has returned (`AudioManager.swift:192-197`).
+   A slow activation is outside it. A slow `engine.start()` (`AudioManager.swift:66`) is inside it: the Watch's tick
+   checks the watchdog (`WatchViewModel.swift:430`) while the engine is still starting, so an engine that needs more
+   than 1 s is a fault before it has run.
+3. **A one-time warm cycle: confirmed that there is none.** `prepare` only sets the category (0 activations by
+   prepare in the walk) and `warm` only prepares the engine. The first activation is still paid at the first tap,
+   under "Starting the mic...". Not measured.
+4. **acquireNow on the main actor: confirmed, with two more.** `queue.sync` from the main actor at
+   `AlwaysListeningEngine.swift:63`, `CompanionMode.swift:113`, `HourlyVoiceClips.swift:74`,
+   `WatchViewModel.swift:1601`. Also: every mic stop goes through `onQueue` (`WatchViewModel.swift:269`,
+   `AudioManager.swift:226-228`), so a Stop during a slow Talk start holds the main thread until that start ends.
+   And two engines start on the main actor: the wake mic's (`AlwaysListeningEngine.swift:80-83`) and her voice's
+   (`AudioManager.swift:380`).
+
+### Findings
+
+**30-1 (bug, reproduced). One failed send after her text is complete stops her voice.** `PhoneServices.swift:93-97`
+sends the whole text by transferUserInfo on any send error; the Watch, if awake, takes it, resets the player and
+ends the turn (`WatchViewModel.swift:1614-1630`), and every later voice part is a duplicate (`ReplyParts.swift:186`).
+9 of 9 such cases: 2 or 3 of 4 voice parts heard. The whole text was meant for a Watch that is away.
+
+**30-2 (bug, reproduced). A hole is asked for only after a 2 s tick gap or a reachability change.**
+(`WatchViewModel.swift:107`, `:428`, `askForMissedParts`.) A part lost with the Watch awake, or a wrist down under
+2 s, is never asked for: 8 of 14 cases end short, 4 of them with a piece of her text missing and shown as whole. The
+other 4 miss a voice part; the older chunk_missing path may cover those (not modelled here). By reading: text is
+appended in arrival order (`WatchViewModel.swift:570-571`), so a text part resent late lands after later text, or is
+dropped if the text is already final.
+
+**30-3 (bug, reproduced). Old voice is played.** `ReplyLedger.resend` has no age limit (`ReplyParts.swift:132-135`).
+When the Watch's ask reaches the iPhone before the queued whole text reaches the Watch, the voice is sent and played:
+3,606 s old in one case, 92 s in the other. Which of the two comes first after a wrist-up is not controlled by the
+code. The field report's rule was nothing older than 60 s.
+
+**30-4 (bug, reproduced). A Watch app relaunch mid-turn loses her reply.** The turn id is not kept across a launch,
+so every later part, and the queued whole text, matches no turn: 0 of 3. No old audio is replayed after a relaunch.
+
+**30-5 (bug, by reading; device only). Speech then a pause may end as "I can't hear the microphone".** The watchdog
+faults on 1.5 s of exact zeros after live; the end-of-speech silence is also 1.5 s; and in
+`AudioManager.swift:143-149` the fault returns before the silence callback. If the Watch's voice chat mode gates a
+quiet room to exact zero (not measured; zero is tested on Int16 after conversion, so anything under about -90 dBFS
+counts), a normal turn ends in the fault and `micFailed` tells the iPhone to drop what it heard
+(`WatchViewModel.swift:290-293`).
+
+**30-6 (bug, reproduced). A mic that stops delivering after it went live is never caught.** 58 s without a buffer:
+no fault (`MicWatchdog.swift:75-91` checks for missing buffers only before the first one).
+
+**30-7 (bug, by reading). A playback holder can stay in with no sound.** `holdPlayback` (`WatchViewModel.swift:1598`)
+is released only from `player.onFinished`. `onFailed` (`:115-118`) and `player.reset()` (a new turn while a Look
+answer speaks) do not release it; the session then stays active until some later voice ends. One key per holder
+kind: a Lab tone and the Lab loopback both hold `.lab` (`:845`, `:878-883`), and the first to end deactivates under
+the other (reproduced in the type).
+
+**30-8 (nit). The ledger.** It keeps one turn, her text and all her voice, in memory until the confirm, the next
+turn's first part or Delete All; no age or size bound (2,000 unconfirmed voice parts: 12.8 MB). It holds her words
+and voice, none of the person's (her text may quote him). A chunk_missing resend after the confirm is numbered 0 and
+kept again until the next turn.
+
+**30-9 (nit).** A first buffer between 1.00 and 1.05 s is a fault or live by the tick's phase (1 or 2 of 11).
+
+**30-10 (nit, by reading).** If one main-actor job stops a turn whose mic is still starting and starts the next,
+the first turn's late callback stops the recorder the second has just started (`WatchViewModel.swift:249-253`); the
+watchdog is nil after a stop, so nothing reports it. No such caller found.
+
+### Item 4, by reading
+
+- Session category or active state set outside the driver: 0 places in `AmikaWatch` and `Shared` (the only other
+  session reads are `outputLatency`).
+- `finishTalk` is called from one place, on the turn-end change (`WatchViewModel.swift:373`); the tick never
+  reaches it (idle hour: 0).
+- The start haptic waits for the first real buffer (`WatchViewModel.swift:279-285`, `:944-951`), and both Talk
+  screens show "Starting the mic..." until then (`WatchViews.swift:157`, `HoldToTalk.swift:85`). In UI-test mode it
+  plays at once.
+- Main actor work: listed under point 4.
