@@ -554,3 +554,52 @@ the app and Watch code was not re-read. New failing test:
   The rule looks at which words are in the clause, not at who does the verb. A request is an order ("send her
   ...", "check my ...") or asks her ("can you", "could you", "please", "I need you to"); "I" followed by the verb
   ("I can't send", "I wanted to write", "I draft", "I check") is him talking about himself.
+
+## Easy setup: `claude/v15-easy-setup` d281946
+
+Read as a first-time user with an iPhone and a Watch and no Mac. Its own tests pass on Linux (73 tests in 9 suites,
+filter `EasySetup|Onboarding`). Four failing tests of mine: `docs/reviews/tests-on-lead/FableAppReviewEasySetupTests.swift`
+(4 tests, 4 issues on d281946). The app code is read only: nothing here was run on an iPhone, a Watch or a simulator.
+
+### Findings, ranked
+
+| # | Where | Defect | Concrete failure | Severity | Reproduced |
+|---|---|---|---|---|---|
+| E1 | `AmikaCore/Sources/AmikaCore/Onboarding.swift:288` (`isLive`), `:426`, `:427`, `:463`, `OnboardingScreens.swift:296`; `AmikaPhone/Views/PhoneViews.swift:21-33`, `:168`; `AmikaWatch/Views/WatchFirstRunView.swift:239` | Her mind's step, Later, no Mac ends first run as Demo Mode, whose words name the Bridge and say she cannot hear them. | Every tab shows "Demo Mode - Connect Bridge in Settings"; Chat offers the mock reply "This is Demo Mode, so I can't really hear you yet. Connect the Bridge in Settings"; the Watch says "Connect the Bridge in the iPhone app". The same Chat's Send does answer, as Lite, and the Setup card says "Until then she answers as lite". Both cannot be true, and "Bridge" is on the default path. | bug (lied to) | test `laterWithNoMacIsNeverToldToConnectTheBridge`; views read only |
+| E2 | `AmikaPhone/Onboarding/PhoneSetup.swift:52`, `SetupStatus.swift:324`, `OnboardingViews.swift:180` | Every download failure is shown as a failed checksum. | `ModelFetch.swift:362-438` fails with `.network`, `.notAllowed` or `.disk` too. A full disk mid-download or a refused request reads "The download failed its check. Nothing was kept." / "did not match its checksum twice", and Try again repeats it. Free space is only looked at before the Download tap (`PhoneSetup.swift:65`, `.notAsked` only). | bug (lied to; stuck when the disk is full) | read only |
+| E3 | `PhoneSetup.swift:151-153`, `AmikaPhone/Services/PhoneServices.swift:74-75` | The stage is marked as sent before `pushSetup` returns early (not paired, Watch app not installed, session not activated). | Amika is put on the Watch after her mind is ready: the stage does not change again, so the Watch never gets it until the iPhone app restarts. The Watch shows no line and, with no Mac, its Demo row. | bug | read only |
+| E4 | `SetupStatus.swift:396-397` | After first run with Later (or a failed download) and no Mac the stage stays `finishOnPhone`. | The Watch's Home says "Finish setup on your iPhone" for good, also after Hide on the iPhone's card. Setup was finished; Later was a choice. | bug | test `afterLaterTheWatchDoesNotKeepSayingFinishSetup` |
+| E5 | `SetupStatus.swift:102-106` | An answer that comes after the 8 s is thrown away, and nothing sends a new hello (`PhoneSetup.swift:101` only when `.idle`). | The Watch app wakes slowly and answers at 9 s: the row stays "Amika is on your Watch but not answering now" until Try again or the link changes, though the round trip happened. | bug | test `aLateAnswerStillCounts` |
+| E6 | `Onboarding.swift:319` | A first run saved before easy setup never reaches her mind's step. | Saved at `bridgeSetup` it resumes on the Mac step (right), then "Just my iPhone and Watch" goes to Try and finishes as Demo Mode (E1's words). Her mind is offered only by the Setup card on Home. Flows saved at a permission, Try or defaults step: the same. | bug | read only (the decode itself is tested by the branch's fixtures and passes) |
+| E7 | `SetupStatus.swift:348` | The Watch row says "not answering now" before any hello was sent. | For up to one tick after launch, and in the first-run Watch step when it opens in that tick. | nit | test `beforeTheFirstHelloNothingSaysNotAnswering` |
+| E8 | `SetupStatus.swift:79-87`, `:344` | "Connected." is never taken back while the Watch stays paired with the app installed. | The Watch is switched off an hour later: the row still says "Connected." | nit | read only |
+| E9 | `SetupStatus.swift:337` | "Looking for your Watch..." offers Try again, which does nothing while the session is not activated (`send` returns nil). | A button with no effect. | nit | read only |
+| E10 | `PhoneOnboarding.swift:297-306` | "Say hi" labels the reply "Her mind" for every mode but `.lite` once the file is ready. | If the turn was answered by another on-iPhone path (the Apple model, a fallback), it is still labelled "Her mind". Which modes can occur here: not checked. | nit | read only |
+
+### The lead's points
+
+- **Stuck or lied to.** Her mind: no space: not stuck (Download disabled, Check again, Later). No Wi-Fi: "Waiting for
+  Wi-Fi" with Use cellular; offline: goes on by itself. Failed: E2. Later: E1, E4. Watch: none, not installed, not
+  answering each have a line and one action; E5, E7, E9. Mac skipped: goes on, "Not added. Amika works without it."
+- **"Connected" only after the round trip.** Holds: `.answered` is set only by `received(ackFor:)` with the id that is
+  waiting, and the Watch answers from `didReceiveMessage(replyHandler:)`. E8 is the other direction.
+- **"Say hi" never a canned line as her mind.** Holds on the no-Mac path: a real typed turn, labelled Lite or Her
+  mind (E10's edge). With a Mac that did not answer the old `DemoMode.label` line is kept.
+- **D-290.** Holds as read: before the tap the step reads the bundled manifest, the path monitor and local files;
+  the licence link opens only on its own tap; `accept` is the only caller of `start` without consent. Not checked:
+  what `BackgroundModelTransport.shared` does when it is first created.
+- **SetupStatus: one primary or none.** Holds (the branch's `everyCombinationHasOneNextThingOrNoneAndNoDeadEnd` passes;
+  I read `primary` and `deadEnds`). It does not cover E2, which is one state with the wrong words.
+- **SetupWire.** Holds as read: both calls go through `SetupWire.context(previous:settings:setup:)`
+  (`PhoneServices.swift:69`, `:77`); the check_guards exception is one regex for the exact `pushSetup` line.
+  I did not run check_guards.
+- **Old saved flows.** Decode and land on the Mac step: holds. E6 is what follows.
+- **isDemoMode(mindChosen:).** Download chosen and no Mac: live, and Digest keeps its Demo label
+  (`PhoneOnboarding.swift:380`): holds. Later and no Mac: E1.
+- **The words.** "Bridge" is on the default path through Demo Mode (E1). Wrapping: every new text I read has
+  `fixedSize(horizontal: false, vertical: true)` or is a `StepText`; at the largest size on a device: not measured.
+
+### Not checked
+
+The UI tests and `FakeModelHost`; `docs/ONBOARDING.md`; HealthKit's reason banner timing on the Watch; anything on
+a real iPhone or Watch (the hello's timing, the download, the notice, text sizes).
