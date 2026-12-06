@@ -53,6 +53,25 @@ final class WatchViewModel {
     private let connectivity: WatchConnectivityManager
     private let recorder = MicRecorder()
     private let player = VoicePlayer()
+    /// watch-real: the one owner of the audio session (AudioSessionDriver, AmikaCore AudioSessionOwner).
+    private let audio = AudioSessionDriver.shared
+    /// watch-real: a turn ends once, on its change to a resting state (never on the idle tick).
+    @ObservationIgnored private var turnEnds = TurnEndWatch()
+    /// watch-real: which numbered parts of her reply came (AmikaCore ReplyParts.swift).
+    @ObservationIgnored private var receiver = ReplyReceiver()
+    /// watch-real: the mic proved live (its first real buffer came) in this turn. "Listening" and the start haptic wait
+    /// for it.
+    private(set) var micLive = false
+    /// The start haptic of this turn, held until the mic is live.
+    @ObservationIgnored private var pendingStartHaptic: HapticKind?
+    /// When the last 0.5 s tick ran: a longer gap means the app was suspended (wrist down).
+    @ObservationIgnored private var lastTickAt: TimeInterval?
+    /// A holder of the session outside a Talk turn (a Look answer, a Lab sound), let go when her voice ends.
+    @ObservationIgnored private var playbackHolder: AudioHolder?
+    /// watch-real: the last mic fault and when, for the Lab (docs/LAB.md); nil when none this launch.
+    private(set) var lastMicFault: (fault: MicFault, at: Date)?
+    /// talk-flow's hook (startTurnFromWakePhrase(quiet:carried:)): words heard after the wake phrase, sent first.
+    @ObservationIgnored fileprivate var carriedSpeech = Data()
     /// Her Talk voice, for SpeechRouteGuard (AirPods lost mid-reply, docs/VOICE.md).
     var talkVoice: VoicePlayer { player }
     private let uiTestMode = ProcessInfo.processInfo.arguments.contains("-AmikaUITest")
@@ -85,10 +104,14 @@ final class WatchViewModel {
             self?.iPhoneReachable = reachable
             self?.banner = reachable ? nil : "iPhone not connected"
             if reachable { IdeaStore.shared.resendWaiting() }  // Quick Ideas dictated while the iPhone was away
+            if reachable { self?.askForMissedParts() }  // watch-real: her reply's parts sent while it was away
             WatchResilience.shared.linkChanged()  // resilience: the spec's line for where the iPhone is (spec 17.5, 22.5)
         }
         connectivity.onActivationFailed = { [weak self] _ in self?.banner = "Watch not paired - Check iPhone" }
-        player.onFinished = { [weak self] in self?.event(.audioFinished) }
+        player.onFinished = { [weak self] in
+            self?.releasePlayback()
+            self?.event(.audioFinished)
+        }
         player.onFailed = { [weak self] in
             self?.replay.dropAudio()  // the kept audio would fail again: a replay uses the system voice
             self?.event(.audioFailed)
@@ -97,6 +120,8 @@ final class WatchViewModel {
         // Silence ends the turn in Tap-to-Talk and Voice Chat; in Hold-to-Talk the finger decides (TalkModes.swift).
         recorder.onSilence = { [weak self] in Task { @MainActor in self?.talkInput(.silenceDetected) } }
         recorder.onLevel = { [weak self] level in Task { @MainActor in self?.setMicLevel(level) } }
+        recorder.onLive = { [weak self] in Task { @MainActor in self?.micWentLive() } }
+        recorder.onFault = { [weak self] fault in Task { @MainActor in self?.micFailed(fault) } }
         watchAudioDisruptions()
         if uiTestMode { iPhoneReachable = true }
         if uiTestMode, ProcessInfo.processInfo.arguments.contains("-AmikaSeedLite") {
@@ -154,6 +179,7 @@ final class WatchViewModel {
     private func beginListening(fromPress: Bool) {
         streaming.reset()
         if uiTestMode {
+            micLive = true  // UI tests have no mic: "Listening" shows at once, as before
             event(.tapTalk(reachable: true, micAllowed: !uiTestTakeMicDenied()))
             if ProcessInfo.processInfo.arguments.contains("-AmikaSeedStream") { uiTestSeedStream() }
             return
@@ -165,6 +191,7 @@ final class WatchViewModel {
             micGate.end()
             event(.tapTalk(reachable: connectivity.isReachable, micAllowed: allowed))
             guard case .listening = talk.state else {
+                pendingStartHaptic = nil  // no turn: its start haptic never plays
                 Haptics.play(.failure, enabled: settings.haptics)
                 return
             }
@@ -175,7 +202,7 @@ final class WatchViewModel {
     }
 
     func stop() {
-        if case .listening = talk.state { _ = recorder.stop() }
+        if case .listening = talk.state { _ = stopRecorder() }
         micLevel = 0
         tailToken = nil
         pausedSpeech = nil
@@ -194,8 +221,7 @@ final class WatchViewModel {
                               onError: AmikaLog.sendFailed("talk_interrupted"))
         }
         petPreviousTalk = .none  // Amika Pet: a turn the user stopped ends with no mood
-        event(.stop)
-        finishTalk()
+        event(.stop)  // the turn's end (if it was one) lets go of the session: afterTalkEvent
     }
 
     private func startListening() {
@@ -209,20 +235,64 @@ final class WatchViewModel {
         replyMouth = nil
         replyFallback = false
         voice = ReplyVoiceQueue()  // per turn: a text-only reply after a voiced one is spoken (re-review N3)
+        receiver.begin(talkId)
+        micLive = false
         LipSyncClock.shared.stop()  // a new turn: the last reply's mouth timing is over
         player.reset()
         replay.clear()  // the last reply is kept only until the next turn starts
-        do {
-            try VoicePlayer.activateSession()
-            try recorder.start()
+        // watch-real: the session's activation and the engine's start run off the main thread (AudioSessionDriver's
+        // queue); "Listening" and the start haptic wait for the mic's first real buffer (micWentLive).
+        let id = talkId
+        let recorder = recorder
+        audio.acquire(.talk, then: { try recorder.start() }) { [weak self] error in
+            guard let self else { return }
+            guard self.talkId == id, case .listening = self.talk.state else {
+                // Stopped (or a new turn) while the mic was starting: it must not stay open.
+                if error == nil { _ = self.stopRecorder() }
+                return
+            }
+            if error != nil {
+                self.micFailed(.startFailed)
+                return
+            }
             WatchPresence.shared.listeningStarted()  // presence: how long he speaks
             // The iPhone's 5 s "no chunk" clock starts here, so a turn whose chunks are all lost times out (spec 22.3).
-            connectivity.send(.talkStart(id: talkId, sessionId: sessionId, timestamp: now), onError: AmikaLog.sendFailed("talk_start"))
-        } catch {
-            banner = "Mic not available"
-            event(.recordingEnded(hadAudio: false))
-            finishTalk()
+            self.connectivity.send(.talkStart(id: id, sessionId: self.sessionId, timestamp: self.now),
+                                   onError: AmikaLog.sendFailed("talk_start"))
+            self.sendCarried(id: id)  // talk-flow's hook: words said after the wake phrase, if any
         }
+    }
+
+    /// Every stop of the mic goes through the session queue, where its start ran (AudioSessionDriver.onQueue).
+    private func stopRecorder() -> Data {
+        let recorder = recorder
+        return audio.onQueue { recorder.stop() }
+    }
+
+    /// watch-real: the first real buffer came. Now the start haptic plays and Talk says "Listening".
+    private func micWentLive() {
+        guard case .listening(let startedAt) = talk.state, !micLive else { return }
+        micLive = true
+        lab.micStarted(afterMs: Int((now - startedAt) * 1_000))  // from the tap (the listening state) to the live mic
+        if let haptic = pendingStartHaptic { Haptics.play(haptic, enabled: settings.haptics) }
+        pendingStartHaptic = nil
+    }
+
+    /// watch-real: the mic watchdog tripped, or the session or engine would not start. The turn stops with plain
+    /// words and Type instead (TalkFailure.micSilent); the cause is kept for the Lab. Nothing is sent as speech.
+    private func micFailed(_ fault: MicFault) {
+        lastMicFault = (fault, Date())
+        lab.micFault(fault)
+        guard case .listening = talk.state else { return }
+        pendingStartHaptic = nil
+        tailToken = nil
+        micLevel = 0
+        if !talkId.isEmpty {
+            // The iPhone drops the turn as it drops a stopped one: nothing it heard is answered.
+            connectivity.send(.talkInterrupted(id: talkId, timestamp: now, heardWords: 0), onError: AmikaLog.sendFailed("talk_interrupted"))
+        }
+        event(.micFault)  // stops the recorder (TalkMachine says so) and ends the turn
+        Haptics.play(.failure, enabled: settings.haptics)
     }
 
     /// Ends the turn after a 0.3 s tail (MicStop.tail) so the last word isn't cut off; called again during the tail, it
@@ -243,7 +313,7 @@ final class WatchViewModel {
         tailToken = nil
         guard case .listening = talk.state else { return }
         micLevel = 0
-        let rest = recorder.stop()
+        let rest = stopRecorder()
         let hadAudio = chunkIndex > 0 || !rest.isEmpty
         sendChunk(rest, isFinal: true)
         lab.talkRecordEnded(talkId)
@@ -275,9 +345,15 @@ final class WatchViewModel {
         }
     }
 
+    /// watch-real: a turn has ended (once per turn: TurnEndWatch). Talk lets go of the audio session (deactivated
+    /// only when no other holder, such as the wake mic, is in) and the turn's end time moves. Never from the tick.
     private func finishTalk() {
-        VoicePlayer.deactivateSession()
+        micLive = false
+        pendingStartHaptic = nil
+        audio.release(.talk)
         lastTurnAt = Date()
+        let ended = turnEnds.count
+        audio.counts { [weak self] on, off in self?.lab.session(activations: on, deactivations: off, turnsEnded: ended) }
     }
 
     private func event(_ e: TalkEvent) {
@@ -290,16 +366,15 @@ final class WatchViewModel {
         case .no: break
         case .sendTheRest: stopRecorderAfterCap()
         case .discard:
-            _ = recorder.stop()
+            _ = stopRecorder()
             micLevel = 0
             tailToken = nil
         }
-        if case .failed = talk.state { finishTalk() }
-        if case .idle = talk.state { finishTalk() }
+        if turnEnds.ended(from: before, to: talk.state) { finishTalk() }
     }
 
     private func stopRecorderAfterCap() {
-        let rest = recorder.stop()
+        let rest = stopRecorder()
         sendChunk(rest, isFinal: true)
         lab.talkRecordEnded(talkId)
         acknowledgeSpoken()  // presence
@@ -348,6 +423,11 @@ final class WatchViewModel {
     }
 
     private func tick() {
+        // watch-real: a gap between ticks means the app was suspended (wrist down). A turn waiting for her resumes
+        // first, so "taking too long" never comes for an answer that is on its way, and the missed parts are asked for.
+        if WatchTickGap.wasSuspended(lastTick: lastTickAt, now: now) { resumeTurn() }
+        lastTickAt = now
+        recorder.checkWatchdog()
         event(.tick)
         screensTick()
         if voiceWanted, let step = voice.tick(at: now) { playVoice(step) }
@@ -457,7 +537,13 @@ final class WatchViewModel {
 
     private func handle(_ message: WCMessage) {
         switch message {
+        case .talkReply(let r) where TalkReplyMatch.matches(r.id, talkId: talkId) && r.wholeText:
+            showWholeText(r)
+            confirmReplyIfComplete()
+        case .talkReply(let r) where TalkReplyMatch.matches(r.id, talkId: talkId) && receiver.receive(r) == .duplicate:
+            break  // watch-real: a part seen before (a resend after the wrist came up) is not shown or played again
         case .talkReply(let r) where TalkReplyMatch.matches(r.id, talkId: talkId):
+            defer { confirmReplyIfComplete() }
             replySpokenOnPhone = r.spokenOnPhone
             // v1.5 streaming: the end of a turn that was stopped (on the Watch or the iPhone). Whatever text came is
             // kept and shown; nothing is spoken (no system voice reading a cut-off sentence, review r2 B1), her voice
@@ -551,13 +637,17 @@ final class WatchViewModel {
                 Haptics.play(.success, enabled: settings.haptics)
                 // Spec 23.5: at 5% battery her voice is off; the description stays on screen.
                 if LowBattery.speaksLook(voiceSetting: settings.voice, batteryLevel: DeviceState.batteryLevel) {
+                    holdPlayback(.look)  // watch-real: her Look answer outside a turn holds the session while it plays
                     player.speak(r.description, speed: settings.voiceSpeed)
                 } else if settings.voice {
                     banner = LowBattery.textOnlyMessage
                 }
             } else {
                 look = .failed(r.description.isEmpty ? r.error : r.description)
-                if settings.voice, !r.description.isEmpty { player.speak(r.description, speed: settings.voiceSpeed) }
+                if settings.voice, !r.description.isEmpty {
+                    holdPlayback(.look)
+                    player.speak(r.description, speed: settings.voiceSpeed)
+                }
             }
         case .digestPush(let push):
             let alerts = DigestAlert.shouldAlert(previous: digest, new: push)  // D-59: known senders only
@@ -655,6 +745,7 @@ final class WatchViewModel {
         // A chunk of her reply sent before the iPhone's wipe matches no turn now (fable-review-app round 11): it is not
         // shown, saved, spoken or announced after Delete All.
         talkId = ""
+        receiver = ReplyReceiver()
         replyTextFinal = false
         replyText = ""
         voice = ReplyVoiceQueue()
@@ -751,7 +842,7 @@ final class WatchViewModel {
         ports.lastErrorCode = { [weak self] in self?.connectivity.lastLabErrorCode }
         ports.playPCM = { [weak self] pcm in
             guard let self else { return }
-            try? VoicePlayer.activateSession()
+            holdPlayback(.lab)
             player.reset()
             player.enqueue([pcm], isLast: true)
         }
@@ -781,14 +872,15 @@ final class WatchViewModel {
         let talkChunk = recorder.onChunk
         recorder.onChunk = { chunk in box.append(chunk) }
         defer { recorder.onChunk = talkChunk }
-        do {
-            try VoicePlayer.activateSession()
-            try recorder.start()
-        } catch {
-            return Data()
+        let recorder = recorder
+        // watch-real: the Lab holds the session for its loopback, started off the main thread like a Talk turn.
+        let started: Bool = await withCheckedContinuation { done in
+            audio.acquire(.lab, then: { try recorder.start() }) { error in done.resume(returning: error == nil) }
         }
+        guard started else { return Data() }
         try? await Task.sleep(for: .seconds(seconds))
-        box.append(recorder.stop())
+        box.append(stopRecorder())
+        audio.release(.lab)
         return box.data
     }
 
@@ -849,7 +941,15 @@ extension WatchViewModel {
             banner = block.message
             step = TalkStep(.none, haptic: .failure)
         }
-        if let haptic = step.haptic { Haptics.play(haptic, enabled: settings.haptics) }
+        if let haptic = step.haptic {
+            // watch-real: a turn's start haptic waits for the mic to be live (micWentLive), never before it.
+            let starts = step.action == .startListening || step.action == .interruptAndListen
+            if starts && haptic != .failure && !uiTestMode {
+                pendingStartHaptic = haptic
+            } else {
+                Haptics.play(haptic, enabled: settings.haptics)
+            }
+        }
         switch step.action {
         case .none:
             break
@@ -1066,17 +1166,16 @@ extension WatchViewModel {
     func replayLast() {
         guard canReplay, let playback = replay.playback(now: now) else { return }
         Haptics.play(.click, enabled: settings.haptics)
-        if !uiTestMode {
-            try? VoicePlayer.activateSession()
-            player.reset()
-        }
+        if !uiTestMode { player.reset() }
+        // watch-real: a replay is a turn (Speaking until she ends): it holds Talk's session, let go at its end.
         switch playback {
         case .audio(let chunks):
             event(.replay(text: replay.text, fallback: false))
-            if !uiTestMode { player.enqueue(chunks, isLast: true) }
+            if !uiTestMode { audio.acquire(.talk) { [weak self] _ in self?.player.enqueue(chunks, isLast: true) } }
         case .systemVoice(let text):
             event(.replay(text: text, fallback: true))
-            if !uiTestMode { player.speak(text, speed: settings.voiceSpeed) }
+            let speed = settings.voiceSpeed
+            if !uiTestMode { audio.acquire(.talk) { [weak self] _ in self?.player.speak(text, speed: speed) } }
         }
     }
 
@@ -1105,7 +1204,8 @@ extension WatchViewModel {
         Haptics.play(.success, enabled: settings.haptics)
         guard !uiTestMode else { return }
         player.reset()
-        try? VoicePlayer.activateSession()  // her answer is heard
+        receiver.begin(talkId)
+        audio.acquire(.talk) { _ in }  // her answer is heard (watch-real: off the main thread, let go at the turn's end)
         WatchPresence.shared.typedSent(text, settings: settings)  // presence: "Mm." / "Hmm." while she thinks
         let request = TextRequest(id: talkId, sessionId: sessionId, text: text, timestamp: now, context: WatchContext())
         connectivity.send(.textRequest(request)) { [weak self] _ in
@@ -1359,6 +1459,7 @@ extension WatchViewModel {
                                                                   object: nil, queue: nil) { @Sendable [weak self] note in
             let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
             let began = raw.flatMap(AVAudioSession.InterruptionType.init(rawValue:)) == .began
+            if began { AudioSessionDriver.shared.systemDeactivated() }  // watch-real: the next hold activates again
             Task { @MainActor in self?.audioDisrupted(began ? .interruptionBegan : .interruptionEnded) }
         }
         audioObservers = [interruption]
@@ -1386,9 +1487,9 @@ extension WatchViewModel {
         guard case .paused(let reason) = talk.state, reason == AudioDisruptionPolicy.pausedReason,
               let paused = pausedSpeech else { return false }
         pausedSpeech = nil
-        try? VoicePlayer.activateSession()  // the interruption deactivated the session
         event(.resumed(text: paused.text, fallback: paused.fallback))
-        player.resumeAfterRoute()
+        // The interruption deactivated the session (systemDeactivated): Talk's hold activates it again, then she goes on.
+        audio.acquire(.talk) { [weak self] _ in self?.player.resumeAfterRoute() }
         if banner == AudioDisruptionPolicy.resumeHint { banner = nil }
         return true
     }
@@ -1402,6 +1503,7 @@ extension WatchViewModel {
     fileprivate func uiTestSeedStream() {
         let id = "ui-stream"
         talkId = id
+        receiver.begin(id)
         replyText = ""
         replyTextFinal = false
         voice = ReplyVoiceQueue()
@@ -1458,9 +1560,10 @@ extension WatchViewModel {
         lookPhoneLooking = false
         look = .idle  // the turn shows her answer; the Look clock stops
         event(.typedSent)
+        receiver.begin(talkId)
         if !uiTestMode {
             player.reset()
-            try? VoicePlayer.activateSession()  // her answer is heard
+            audio.acquire(.talk) { _ in }  // her answer is heard; let go at the turn's end
         }
         handle(.talkReply(first))
     }
@@ -1471,5 +1574,105 @@ extension WatchViewModel {
         lab.lookAnswered(ok: true)
         look = .sees(answer.description, Date())
         rememberLook(answer.description)
+    }
+}
+
+// MARK: - watch-real: the audio session's holders, her reply's parts, the mic's start (docs/briefs/watch-real.md)
+
+extension WatchViewModel {
+    /// Talk's line: "Listening..." only once the mic is live; before that, that it is starting.
+    var talkLabel: String {
+        if case .listening = talk.state, !micLive { return MicWatchdog.startingLabel }
+        return talk.state.label
+    }
+
+    /// The Talk screen appeared: the session's category and the mic engine are made ready off the main thread, so a
+    /// tap only activates and starts. Nothing is held and the mic stays off. Not measured on a Watch how much it saves.
+    func talkScreenAppeared() {
+        guard !uiTestMode else { return }
+        let recorder = recorder
+        audio.prepare(.talk) { recorder.warm() }
+    }
+
+    /// Her voice outside a Talk turn (a Look answer, a Lab sound) holds the session until it ends.
+    fileprivate func holdPlayback(_ holder: AudioHolder) {
+        if let held = playbackHolder, held != holder { audio.release(held) }
+        playbackHolder = holder
+        try? audio.acquireNow(holder)
+    }
+
+    fileprivate func releasePlayback() {
+        guard let held = playbackHolder else { return }
+        playbackHolder = nil
+        audio.release(held)
+    }
+
+    /// Her whole reply's text came by transferUserInfo (the Watch was away when its parts were sent). Shown once, in
+    /// place of what had come; a notification when the app is in the background; nothing spoken; the turn ends.
+    fileprivate func showWholeText(_ r: TalkReplyChunk) {
+        guard receiver.receive(r) == .take else { return }  // the parts had all come: nothing more to show
+        if !replyTextFinal {
+            replyTextFinal = true
+            replyText = r.textChunk
+            streaming.finish(fullText: replyText)
+            lastReplyMode = r.mode
+            UserDefaults.standard.set(r.mode.rawValue, forKey: "amika.lastReplyMode")
+            lastAmikaText = replyText
+            lastCare = r.care
+            UserDefaults.standard.set(replyText, forKey: Keys.lastText)
+            transcript.append(replyText)
+            replay.finish(text: replyText, now: now)
+            notifyReplyIfInBackground(replyText)  // spec 22.5: haptic + notification
+        }
+        player.reset()  // no callback: her voice of this turn is over
+        LipSyncClock.shared.stop()
+        event(.wholeTextShown(text: replyText))
+    }
+
+    /// Every part of her reply came: the iPhone may let go of it (once).
+    fileprivate func confirmReplyIfComplete() {
+        guard let confirm = receiver.confirmIfComplete(at: now) else { return }
+        connectivity.send(.replyLink(confirm), onError: AmikaLog.sendFailed("reply_confirm"))
+    }
+
+    /// The app ran again after a suspension (wrist down) or the iPhone came back: a turn still waiting for her keeps
+    /// waiting from now, and the parts missed are asked for from the last number seen.
+    fileprivate func resumeTurn() {
+        if case .thinking = talk.state { event(.linkResumed) }
+        askForMissedParts()
+    }
+
+    fileprivate func askForMissedParts() {
+        switch talk.state {
+        case .thinking, .speaking, .failed(.tooSlow): break
+        default: return
+        }
+        guard connectivity.isReachable, let ask = receiver.resumeAsk(at: now) else { return }
+        connectivity.send(.replyLink(ask), onError: AmikaLog.sendFailed("reply_resume"))
+    }
+}
+
+// MARK: - talk-flow's hook: words said after the wake phrase (watch-real gives the hook; talk-flow fills it)
+
+extension WatchViewModel {
+    /// The wake phrase started this turn with `carried`: 16 kHz mono PCM16 the wake capture heard after the phrase
+    /// (talk-flow decides what that is). It is sent as the turn's first chunks once the mic is live, before the
+    /// mic's own, so the iPhone hears the words in order. Empty: nothing is carried (today's behaviour).
+    func startTurnFromWakePhrase(quiet: Bool, carried: Data) {
+        carriedSpeech = carried
+        startTurnFromWakePhrase(quiet: quiet)
+    }
+
+    /// Called once the turn's mic has started: the carried words go first, in upload-sized chunks.
+    fileprivate func sendCarried(id: String) {
+        let carried = carriedSpeech
+        carriedSpeech = Data()
+        guard !carried.isEmpty, talkId == id else { return }
+        var offset = 0
+        while offset < carried.count {
+            let end = min(offset + AudioFormat.uploadChunkBytes, carried.count)
+            sendChunk(carried.subdata(in: offset..<end), isFinal: false)
+            offset = end
+        }
     }
 }

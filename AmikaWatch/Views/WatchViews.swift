@@ -138,7 +138,7 @@ struct TalkView: View {
                 .overlay(alignment: .top) {
                     Color.clear.frame(height: 1)
                         .accessibilityElement()
-                        .accessibilityLabel(model.talk.state.label)
+                        .accessibilityLabel(model.talkLabel)
                         .accessibilityAddTraits(.isStaticText)
                         .accessibilityIdentifier("talkStateLabel")
                 }
@@ -154,7 +154,7 @@ struct TalkView: View {
                 }
                 .defaultScrollAnchor(.bottom)
                 TalkStage(model: model)  // Amika, or Retry / Type instead after a failed turn (spec 16.10)
-                Text(model.talk.state.label).amikaFont(AmikaType.watchTitle).multilineTextAlignment(.center)
+                Text(model.talkLabel).amikaFont(AmikaType.watchTitle).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("talkStateLabel")
             }
@@ -175,6 +175,7 @@ struct TalkView: View {
         // The height Talk is given is set by the screen, not by what is in it, so measuring it cannot feed back.
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onGeometryChange(for: Double.self) { Double($0.size.height) } action: { visibleHeight = $0 }
+        .onAppear { model.talkScreenAppeared() }  // watch-real: the session and the mic engine warm off the main thread
     }
 
     /// Three lines of the streamed text's font, or more on a larger Watch.

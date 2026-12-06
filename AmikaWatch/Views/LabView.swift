@@ -63,6 +63,8 @@ final class WatchLab {
     private(set) var finishedRuns: [BatteryRun] = []
     // wake word
     private(set) var wake = WakeWordTally()
+    // watch-real: the Watch audio path (mic faults, tap to live mic, the session's holds), this launch only
+    private(set) var audio = WatchAudioTally()
 
     private var ticker: Timer?
     private let defaults = UserDefaults.standard
@@ -298,6 +300,17 @@ final class WatchLab {
 
     // MARK: - wake word (counts only; the detector is Always Listening's)
 
+    // MARK: - watch-real: the Watch audio path (docs/LAB.md, the device script)
+
+    /// Hooks from WatchViewModel. In memory only: the person reads the lines out from the Lab screen.
+    func micFault(_ fault: MicFault) { audio.fault(fault) }
+
+    func micStarted(afterMs ms: Int) { audio.micStarted(afterMs: ms) }
+
+    func session(activations: Int, deactivations: Int, turnsEnded: Int) {
+        audio.session(activations: activations, deactivations: deactivations, turnsEnded: turnsEnded)
+    }
+
     func startWakeTry() { _ = wake.startTry(now: now) }
 
     /// Called by the wake-word detector when it fires.
@@ -414,6 +427,12 @@ struct WatchLabView: View {
     var body: some View {
         ScrollView {
           VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 2) {  // watch-real: the device script reads these (docs/LAB.md)
+                Text("Watch audio").font(.footnote.weight(.semibold))
+                ForEach(lab.audio.lines, id: \.self) { Text($0).font(.caption2) }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("lab.watchAudio")
             ForEach(LabCheck.allCases, id: \.self) { check in
                 if check.device == .watch {
                     NavigationLink { WatchLabCheckView(lab: lab, check: check) } label: {

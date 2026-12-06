@@ -24,32 +24,85 @@ final class MicRecorder: @unchecked Sendable {
     var onSilence: (@Sendable () -> Void)?
     /// The mic level, 0...1, for the meter; on the audio thread.
     var onLevel: (@Sendable (Double) -> Void)?
+    /// watch-real: the first buffer with a real sample came (the mic is live); once per start, on the audio thread.
+    var onLive: (@Sendable () -> Void)?
+    /// watch-real: the watchdog tripped (no buffer within 1 s, or 1.5 s of zeros); once per start, off the main thread.
+    var onFault: (@Sendable (MicFault) -> Void)?
+    /// AmikaCore MicWatchdog, under `lock`; nil while stopped.
+    private var watchdog: MicWatchdog?
+    private var tapInstalled = false
+    /// Bumped on each start and stop: a late watchdog check of an earlier start does nothing.
+    private var run = 0
 
+    /// watch-real: the Talk screen appeared. Builds the input node and prepares the engine ahead of the tap, off
+    /// the main thread (on the session queue), so the turn's start only installs the tap and starts. Not measured
+    /// on a Watch how much this saves.
+    func warm() {
+        _ = engine.inputNode
+        engine.prepare()
+    }
+
+    /// Off the main thread (AudioSessionDriver's queue), after the session is active for Talk.
     func start() throws {
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else { throw AmikaAudioError.noMicrophone }
         converter = AVAudioConverter(from: format, to: output)
-        lock.withLock {
+        let startedAt = Date().timeIntervalSince1970
+        let thisRun: Int = lock.withLock {
             pending = Data()
-            activity = VoiceActivity(startedAt: Date().timeIntervalSince1970)
+            activity = VoiceActivity(startedAt: startedAt)
+            watchdog = MicWatchdog(startedAt: startedAt)
+            run += 1
+            return run
         }
+        if tapInstalled { input.removeTap(onBus: 0) }
         input.installTap(onBus: 0, bufferSize: 1_024, format: format) { [weak self] buffer, _ in
             self?.consume(buffer)
         }
+        tapInstalled = true
         engine.prepare()
-        try engine.start()
+        do {
+            try engine.start()
+        } catch {
+            input.removeTap(onBus: 0)
+            tapInstalled = false
+            lock.withLock { watchdog = nil }
+            throw error
+        }
+        // No buffer at all: nothing would call the watchdog, so it is asked once the first-buffer deadline is past.
+        DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + MicWatchdog.firstBufferDeadline + 0.05) { [weak self] in
+            self?.checkWatchdog(run: thisRun)
+        }
     }
 
     /// Stops and returns whatever is left (the final, possibly short, chunk).
     func stop() -> Data {
-        engine.inputNode.removeTap(onBus: 0)
+        if tapInstalled {
+            engine.inputNode.removeTap(onBus: 0)
+            tapInstalled = false
+        }
         engine.stop()
         return lock.withLock {
+            watchdog = nil
+            run += 1
             let rest = pending
             pending = Data()
             return rest
         }
+    }
+
+    /// The watchdog's verdict now (the Watch's tick also asks, so a fault is never missed between buffers).
+    func checkWatchdog(run expected: Int? = nil) {
+        let fault: MicFault? = lock.withLock {
+            guard expected == nil || expected == run, var dog = watchdog else { return nil }
+            let before = dog.fault
+            let verdict = dog.check(at: Date().timeIntervalSince1970)
+            watchdog = dog
+            if before == nil, case .fault(let fault) = verdict { return fault }
+            return nil
+        }
+        if let fault { onFault?(fault) }
     }
 
     private func consume(_ buffer: AVAudioPCMBuffer) {
@@ -68,13 +121,28 @@ final class MicRecorder: @unchecked Sendable {
 
         var ready: [Data] = []
         var reading = VoiceActivity.Reading(level: 0, speechEnded: false)
+        var wentLive = false
+        var fault: MicFault?
+        let at = Date().timeIntervalSince1970
         lock.withLock {
-            reading = activity.feed(peak: peak, at: Date().timeIntervalSince1970)
+            reading = activity.feed(peak: peak, at: at)
             pending.append(bytes)
             while pending.count >= AudioFormat.uploadChunkBytes {
                 ready.append(pending.prefix(AudioFormat.uploadChunkBytes))
                 pending.removeFirst(AudioFormat.uploadChunkBytes)
             }
+            // watch-real: the watchdog sees every buffer (its peak; 0 = all zero).
+            if var dog = watchdog {
+                let hadFault = dog.fault != nil
+                wentLive = dog.buffer(peak: peak, at: at)
+                if !hadFault, let found = dog.fault { fault = found }
+                watchdog = dog
+            }
+        }
+        if wentLive { onLive?() }
+        if let fault {
+            onFault?(fault)
+            return
         }
         for chunk in ready { onChunk?(Data(chunk)) }
         onLevel?(reading.level)
@@ -106,6 +174,160 @@ enum AmikaAudioError: Error {
     case noMicrophone
 }
 
+/// watch-real: the one owner of the Watch's audio session. Every part of the Watch that needs the session acquires
+/// and releases it here (AmikaCore AudioSessionOwner holds the rules); nothing else sets its category or active
+/// state. The session calls run on this type's own serial queue, off the main thread.
+final class AudioSessionDriver: @unchecked Sendable {
+    static let shared = AudioSessionDriver()
+
+    private let queue = DispatchQueue(label: "amika.audio.session", qos: .userInitiated)
+    /// On `queue` only.
+    private var owner = AudioSessionOwner()
+
+    /// Sets the session up for `holder` off the main thread, runs `then` there too (Talk starts its engine in it), and
+    /// reports to the main actor: nil, or the error that stopped it (the holder is released then).
+    func acquire(_ holder: AudioHolder, then work: (@Sendable () throws -> Void)? = nil,
+                 done: @escaping @MainActor @Sendable (Error?) -> Void) {
+        queue.async {
+            var failure = self.applyAcquire(holder)
+            if failure == nil, let work {
+                do { try work() } catch {
+                    failure = error
+                    self.perform(self.owner.release(holder))
+                }
+            }
+            let error = failure
+            Task { @MainActor in done(error) }
+        }
+    }
+
+    /// For a caller that must play or listen at once and cannot wait for a callback (the hour line, a clip, the
+    /// wake mic, a Lab check): waits for the session queue. Talk never uses this.
+    func acquireNow(_ holder: AudioHolder) throws {
+        if let error = queue.sync(execute: { applyAcquire(holder) }) { throw error }
+    }
+
+    /// `holder` is done. The session is deactivated only when it was the last holder.
+    func release(_ holder: AudioHolder) {
+        queue.async { self.perform(self.owner.release(holder)) }
+    }
+
+    /// The Talk screen appeared: the category Talk needs is set ahead while nothing holds the session, and `warm`
+    /// runs (the mic engine prepares). Off the main thread.
+    func prepare(_ holder: AudioHolder, warm: (@Sendable () -> Void)? = nil) {
+        queue.async {
+            self.perform(self.owner.prepare(for: holder))
+            warm?()
+        }
+    }
+
+    /// Runs `work` on the session queue and waits: a mic stop never races the start that runs there (a Stop during
+    /// the mic's off-main start waits for it to finish, then stops it).
+    func onQueue<T>(_ work: () -> T) -> T {
+        queue.sync(execute: work)
+    }
+
+    /// An interruption began: the system deactivated the session. The next acquire activates it again.
+    func systemDeactivated() {
+        queue.async { self.owner.systemDeactivated() }
+    }
+
+    /// For the Lab: how often the owner activated and deactivated the session since launch.
+    func counts(_ result: @escaping @MainActor @Sendable (_ activations: Int, _ deactivations: Int) -> Void) {
+        queue.async {
+            let (a, d) = (self.owner.activations, self.owner.deactivations)
+            Task { @MainActor in result(a, d) }
+        }
+    }
+
+    /// On `queue`.
+    private func applyAcquire(_ holder: AudioHolder) -> Error? {
+        do {
+            try perform(owner.acquire(holder), throwing: true)
+            return nil
+        } catch {
+            owner.systemDeactivated()  // the activation did not happen
+            perform(owner.release(holder))
+            return error
+        }
+    }
+
+    private func perform(_ actions: [AudioSessionAction]) {
+        try? perform(actions, throwing: false)
+    }
+
+    /// Spec 22.4: Talk is play-and-record, so she can be heard while the mic is ready; it routes to AirPods when
+    /// connected. `.allowBluetoothA2DP` (watchOS 3+): her voice may go to AirPods while the mic stays the Watch's.
+    /// Apple documents it as required for A2DP output with playAndRecord; whether watchOS also routes without it: not
+    /// documented, not measured. `.defaultToSpeaker` does not exist on watchOS (docs/VOICE.md, AirPods).
+    private func perform(_ actions: [AudioSessionAction], throwing: Bool) throws {
+        let session = AVAudioSession.sharedInstance()
+        for action in actions {
+            switch action {
+            case .setCategory(.talk):
+                try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.allowBluetoothA2DP])
+            case .setCategory(.listen):
+                try session.setCategory(.playAndRecord, mode: .default)
+            case .setCategory(.playback):
+                // .playback with the default policy: the speaker is allowed (spike a2 in docs/VOICE.md).
+                try session.setCategory(.playback, mode: .spokenAudio)
+            case .activate:
+                try session.setActive(true)
+            case .deactivate:
+                try? session.setActive(false, options: .notifyOthersOnDeactivation)
+            }
+        }
+    }
+}
+
+/// watch-real: the second capture path, `AVAudioRecorder` to a file deleted when the turn ends. Built and OFF
+/// (`MicFileFallback.enabled`, AmikaCore): PRIVACY.md promises voice audio is never written to disk, and this path
+/// changes that; it waits for the real Watch to prove the tap silent and for the person's yes. Nothing calls it
+/// while the switch is off. Not run on a Watch.
+final class FileMicRecorder: NSObject, @unchecked Sendable {
+    private var recorder: AVAudioRecorder?
+    private var url: URL?
+
+    /// Starts recording 16 kHz mono PCM16 to a new file in tmp. Refuses while the switch is off.
+    func start() throws {
+        guard MicFileFallback.enabled else { throw AmikaAudioError.noMicrophone }
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("amika-turn-\(UUID().uuidString).caf")
+        let settings: [String: Any] = [AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: Double(AudioFormat.uploadSampleRate),
+                                       AVNumberOfChannelsKey: 1, AVLinearPCMBitDepthKey: 16, AVLinearPCMIsFloatKey: false,
+                                       AVLinearPCMIsBigEndianKey: false]
+        let recorder = try AVAudioRecorder(url: file, settings: settings)
+        url = file
+        self.recorder = recorder
+        guard recorder.record() else {
+            discard()
+            throw AmikaAudioError.noMicrophone
+        }
+    }
+
+    /// Stops, returns the recorded PCM (header skipped) and deletes the file at once.
+    func stop() -> Data {
+        recorder?.stop()
+        defer { discard() }
+        guard let url, let file = try? AVAudioFile(forReading: url),
+              let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)),
+              (try? file.read(into: buffer)) != nil, let floats = buffer.floatChannelData?[0] else { return Data() }
+        var pcm = Data(capacity: Int(buffer.frameLength) * 2)
+        for i in 0..<Int(buffer.frameLength) {
+            let sample = Int16(max(-1, min(1, floats[i])) * 32_767).littleEndian
+            withUnsafeBytes(of: sample) { pcm.append(contentsOf: $0) }
+        }
+        return pcm
+    }
+
+    /// The file goes when the turn ends, whatever happened.
+    func discard() {
+        recorder?.stop()
+        recorder = nil
+        if let url { try? FileManager.default.removeItem(at: url) }
+        url = nil
+    }
+}
+
 /// Her voice: streamed PCM chunks played gaplessly, or the system voice when the Bridge sent no audio.
 @MainActor
 final class VoicePlayer: NSObject {
@@ -128,20 +350,6 @@ final class VoicePlayer: NSObject {
         engine.attach(node)
         engine.connect(node, to: engine.mainMixerNode, format: format)
         speech.delegate = self
-    }
-
-    /// Spec 22.4: play-and-record, so she can be heard while the mic is ready. Routes to AirPods when connected.
-    /// `.allowBluetoothA2DP` (watchOS 3+): her voice may go to AirPods while the mic stays the Watch's. Apple documents
-    /// it as required for A2DP output with playAndRecord; whether watchOS also routes without it: not documented, not
-    /// measured. `.defaultToSpeaker` does not exist on watchOS (docs/VOICE.md, AirPods).
-    static func activateSession() throws {
-        let session = AVAudioSession.sharedInstance()
-        try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.allowBluetoothA2DP])
-        try session.setActive(true)
-    }
-
-    static func deactivateSession() {
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
     func reset() {

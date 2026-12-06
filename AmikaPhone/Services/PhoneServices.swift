@@ -27,6 +27,10 @@ final class PhoneConnectivityManager: NSObject {
     private var pendingDeleteAll: WCMessage?
     /// The one gate for every reply to the Watch (review round 13, 13-2): none of a turn from before Delete All.
     private var replies = WatchReplyFence()
+    /// watch-real (AmikaCore ReplyParts.swift): the last turn's reply parts, numbered, kept until the Watch confirms
+    /// its last one. A part the Watch could not take stays here; once her text is complete the whole text goes by
+    /// transferUserInfo; a Watch that comes back asks for what it missed (reply_resume).
+    private var ledger = ReplyLedger()
 
     /// The iPhone starts a turn of its own (one whose replies may go to the Watch).
     func began(_ id: String) { replies.began(id) }
@@ -35,7 +39,10 @@ final class PhoneConnectivityManager: NSObject {
     func isCurrent(_ id: String) -> Bool { replies.current(id) }
 
     /// Delete All: no reply of a turn begun before now goes to the Watch, by any path.
-    func wipeReplies() { replies.wipe() }
+    func wipeReplies() {
+        replies.wipe()
+        ledger = ReplyLedger()  // watch-real: no kept part of her reply survives Delete All
+    }
 
     func activate() {
         guard WCSession.isSupported() else {
@@ -48,10 +55,29 @@ final class PhoneConnectivityManager: NSObject {
     }
 
     /// Immediate (talk_reply, look_reply, chunk_missing, talk_timeout). Always with an error handler (spec 22.5).
+    /// A talk_reply is numbered here as its turn's next part (watch-real); a resend of a voice chunk keeps its number.
     func send(_ message: WCMessage) {
         guard replies.allows(message) else {
             return AmikaLog.link.debug("not sent (a turn from before Delete All)")
         }
+        guard case .talkReply(let chunk) = message else { return deliver(message) }
+        deliver(.talkReply(ledger.stamp(chunk).chunk))
+    }
+
+    /// watch-real: the Watch asked for the parts it missed, or confirmed the last one. Kept parts go out as they were
+    /// numbered; the turn is let go once its last part (or its whole text) is confirmed.
+    func replyLink(_ link: ReplyLinkMessage) {
+        switch link {
+        case .resume(let id, let after, _):
+            for part in ledger.resend(id: id, after: after) ?? [] where replies.allows(.talkReply(part)) {
+                deliver(.talkReply(part))
+            }
+        case .confirm(let id, let through, _):
+            ledger.confirm(id: id, through: through)
+        }
+    }
+
+    private func deliver(_ message: WCMessage) {
         let session = WCSession.default
         let wire = message.dictionary()
         let type = wire["type"] as? String ?? "?"
@@ -60,12 +86,24 @@ final class PhoneConnectivityManager: NSObject {
         if let drop = PocketDelivery.drop(activated: session.activationState == .activated, reachable: session.isReachable) {
             AmikaLog.link.debug("not sent (\(drop.rawValue, privacy: .public)): \(type, privacy: .public)")
             PhonePocket.shared.dropped(message, drop)
+            sendWholeTextIfDue(after: message, activated: session.activationState == .activated)
             return
         }
         PhonePocket.shared.sent(message)  // the turn's last reply chunk ends its background task
         session.sendMessage(wire, replyHandler: nil, errorHandler: AmikaLog.sendFailed(type) { @Sendable _ in
-            Task { @MainActor in PhonePocket.shared.dropped(message, .sendFailed) }
+            Task { @MainActor in
+                PhonePocket.shared.dropped(message, .sendFailed)
+                PhoneConnectivityManager.shared.sendWholeTextIfDue(after: message, activated: true)
+            }
         })
+    }
+
+    /// A reply part did not reach the Watch: once her text is complete, her whole text goes by transferUserInfo
+    /// (queued; delivered when the Watch app runs, where it shows as a notification). Once per turn.
+    private func sendWholeTextIfDue(after message: WCMessage, activated: Bool) {
+        guard case .talkReply(let chunk) = message, activated, let whole = ledger.dropped(id: chunk.id),
+              replies.allows(.talkReply(whole)) else { return }
+        WCSession.default.transferUserInfo(WCMessage.talkReply(whole).dictionary())
     }
 
     /// Spec 22.1: digest goes with transferUserInfo (queued, delivered in order, survives the Watch app being closed).
@@ -178,6 +216,7 @@ final class PhoneConnectivityManager: NSObject {
     }
 
     fileprivate func received(_ message: WCMessage) {
+        if case .replyLink(let link) = message { return replyLink(link) }  // watch-real: handled here, not by the model
         replies.heard(message)  // a Talk, Text or Look from the Watch begins its turn
         onMessage?(message)
     }

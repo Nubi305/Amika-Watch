@@ -69,10 +69,16 @@ final class HourlyVoiceClips: NSObject {
         guard let clip = HourlyRuntime.clip(for: hour, in: clips) else { return false }
         let url = Self.directory.appendingPathComponent(clip.fileName)
         do {
-            let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.playback, mode: .spokenAudio)
-            try session.setActive(true)
-            let player = try AVAudioPlayer(contentsOf: url)
+            // watch-real: the clip holds the session through its one owner. Under the open wake mic it plays through
+            // the mic's play-and-record session unchanged: the wake engine's capture is not ended behind its back.
+            try AudioSessionDriver.shared.acquireNow(.clip)
+            let player: AVAudioPlayer
+            do {
+                player = try AVAudioPlayer(contentsOf: url)
+            } catch {
+                AudioSessionDriver.shared.release(.clip)
+                throw error
+            }
             player.delegate = self
             self.player = player
             // Her line must not wake her through an open Always Listening mic (review of voice, B1).
@@ -81,6 +87,9 @@ final class HourlyVoiceClips: NSObject {
             VoiceMouth.shared.follow(file: url, player: player)
             if player.play() { return true }
             VoiceMouth.shared.stop(owner: ObjectIdentifier(player))
+            self.player = nil
+            AlwaysListeningEngine.shared.ownVoice(until: nil, source: .hourlyClip)
+            AudioSessionDriver.shared.release(.clip)
             return false
         } catch {
             return false
@@ -88,8 +97,11 @@ final class HourlyVoiceClips: NSObject {
     }
 
     func stop() {
-        if let player { VoiceMouth.shared.stop(owner: ObjectIdentifier(player)) }
-        player?.stop()
+        if let player {
+            VoiceMouth.shared.stop(owner: ObjectIdentifier(player))
+            player.stop()
+            AudioSessionDriver.shared.release(.clip)  // watch-real: a stopped clip lets go (no finish callback comes)
+        }
         player = nil
     }
 
@@ -139,9 +151,10 @@ extension HourlyVoiceClips: AVAudioPlayerDelegate {
         let finished = ObjectIdentifier(player)
         Task { @MainActor in
             VoiceMouth.shared.ended(owner: finished)
+            guard let current = self.player, ObjectIdentifier(current) == finished else { return }  // stopped already
             self.player = nil
             AlwaysListeningEngine.shared.ownVoice(until: nil, source: .hourlyClip)
-            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            AudioSessionDriver.shared.release(.clip)  // watch-real: deactivated only if nothing else holds it
         }
     }
 }

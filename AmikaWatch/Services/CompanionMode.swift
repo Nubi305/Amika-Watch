@@ -104,12 +104,13 @@ final class HourVoice: NSObject {
         // Missed until the audio is known to have started: if the clip never plays or the synthesizer never starts
         // (in the background: not measured), the hour still has its line in the Lab (review B2).
         record(VoiceAtHourSample(hour: hour.timeIntervalSince1970, audioStart: nil, route: route))
-        if !keepSession {
-            // .playback with the default policy: the speaker is allowed (not .longFormAudio, which needs a Bluetooth
-            // route on older watchOS and never plays on the speaker while charging). Spike a2 in docs/VOICE.md.
-            let session = AVAudioSession.sharedInstance()
-            try? session.setCategory(.playback, mode: .spokenAudio)
-            try? session.setActive(true)
+        // watch-real: her hour line holds the session through its one owner (AudioSessionDriver). Under the open wake
+        // mic (`keepSession`) the owner keeps its play-and-record session unchanged, so the mic keeps running; alone,
+        // the session is .playback with the default policy: the speaker is allowed (not .longFormAudio, which needs a
+        // Bluetooth route on older watchOS and never plays on the speaker while charging). Spike a2 in docs/VOICE.md.
+        _ = keepSession
+        if !ownsSession {
+            try? AudioSessionDriver.shared.acquireNow(.hourLine)
             ownsSession = true
         }
         let now = Date().timeIntervalSince1970
@@ -169,8 +170,8 @@ final class HourVoice: NSObject {
         }
         if ownsSession {
             ownsSession = false
-            guard talkActive?() != true else { return }
-            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            // watch-real: deactivated by the owner only if no Talk turn, wake mic or clip still holds it.
+            AudioSessionDriver.shared.release(.hourLine)
         }
     }
 

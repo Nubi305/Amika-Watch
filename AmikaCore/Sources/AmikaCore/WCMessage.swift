@@ -54,6 +54,8 @@ public enum WCMessage: Sendable, Equatable {
     case calendarPush(CalendarPush)
     /// Wrist part 4: iPhone -> Watch, a reminder to book as a local notification (Wrist.swift).
     case reminderSet(ReminderPush)
+    /// watch-real: a reply's numbered parts, asked for again or confirmed (ReplyParts.swift).
+    case replyLink(ReplyLinkMessage)
     case unknown(type: String)
 
     public var type: String {
@@ -91,6 +93,7 @@ public enum WCMessage: Sendable, Equatable {
         case .threadActionResult: "thread_action_result"
         case .calendarPush: "calendar_push"
         case .reminderSet: ReminderPush.type
+        case .replyLink(let m): m.type
         case .unknown(let type): type
         }
     }
@@ -198,6 +201,14 @@ public struct TalkReplyChunk: Sendable, Equatable {
     /// Watch can tell the iPhone at a Stop how many words had begun to play (`heard_words`). Optional key
     /// "sentence_words"; absent (an older iPhone, a chunk inside a sentence): nil.
     public var sentenceWords: Int?
+    /// watch-real (ReplyParts.swift): this message's number among the turn's reply parts, text and voice alike, from 0.
+    /// Optional key "part"; absent (an older iPhone): nil, and the Watch takes the part as before.
+    public var part: Int?
+    /// watch-real: this is the turn's last part (key "last_part"). The Watch confirms through it.
+    public var lastPart = false
+    /// watch-real: `textChunk` holds her whole reply's text, sent by transferUserInfo when the Watch was not reachable
+    /// (key "whole_text"). The Watch shows it in place of the parts it had and ends the turn without speaking.
+    public var wholeText = false
 
     public init(id: String, sessionId: String, textChunk: String, textIsFinal: Bool, audioChunk: Data?, audioChunkIndex: Int,
                 audioTotalChunks: Int, audioIsFinal: Bool, avatarState: String, fallback: Bool, error: String, timestamp: TimeInterval) {
@@ -427,6 +438,9 @@ extension WCMessage {
             if m.spokenOnPhone { d["spoken_on_phone"] = true }
             if let mouth = m.mouth, !mouth.frames.isEmpty { d["mouth"] = Data(mouth.frames) }
             if let words = m.sentenceWords, m.audioChunk != nil { d["sentence_words"] = max(0, words) }
+            if let part = m.part { d["part"] = max(0, part) }
+            if m.lastPart { d["last_part"] = true }
+            if m.wholeText { d["whole_text"] = true }
         case .lookRequest(let m):
             d += ["id": m.id, "timestamp": m.timestamp, "source": m.source.rawValue, "camera": m.camera.rawValue]
         case .lookReply(let m):
@@ -486,6 +500,8 @@ extension WCMessage {
         case .calendarPush(let m):
             d += m.fields
         case .reminderSet(let m):
+            d += m.fields
+        case .replyLink(let m):
             d += m.fields
         case .unknown:
             break
@@ -552,6 +568,12 @@ extension WCMessage {
             }
             if case .talkReply(var reply) = self, reply.audioChunk != nil, let words = r.int("sentence_words") {
                 reply.sentenceWords = max(0, words)
+                self = .talkReply(reply)
+            }
+            if case .talkReply(var reply) = self, let part = r.int("part"), part >= 0 {
+                reply.part = part
+                reply.lastPart = r.bool("last_part") ?? false
+                reply.wholeText = r.bool("whole_text") ?? false
                 self = .talkReply(reply)
             }
         case "look_request":
@@ -624,6 +646,9 @@ extension WCMessage {
         case ReminderPush.type:
             guard let push = ReminderPush(d) else { return nil }
             self = .reminderSet(push)
+        case _ where ReplyLinkMessage.types.contains(type):
+            guard let m = ReplyLinkMessage(type: type, dictionary: d) else { return nil }
+            self = .replyLink(m)
         default:
             if let decoded = WCMessage.momentsMessage(type: type, d) {
                 guard let message = decoded else { return nil }

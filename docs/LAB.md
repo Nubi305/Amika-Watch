@@ -387,6 +387,38 @@ What each check needs once the phone is her whole brain:
 - **14. Pocket day:** Mac-free. It lacked why a Talk went unanswered, memory warnings, the prefix path, the crisis
   screen's time on the phone (B6) and tokens/s; Device day adds them.
 
+### 16. Watch voice path (Watch + iPhone, at most 10 minutes; watch-real)
+
+Nothing in the Watch voice path has run on a real Watch. This script says, line by line, what works there. Each line
+ends with **pass**, **fail** or a number you read out. Before: iPhone app open and unlocked next to you, Watch on
+your wrist, Always Listening **off** unless a step turns it on. The numbers come from Watch Lab > **Watch audio**
+(top of the Lab screen; this launch only, reset when the app restarts). Write down what each line says.
+
+1. **Mic loopback (1 min).** Check 3 above, once. Peak in dBFS: *number*. At or above -30 dBFS: **pass**.
+2. **First turn (1 min).** Force-quit the Watch app, open it, open Talk, tap Talk and say "What time is it?".
+   The start haptic and "Listening..." must come only once the mic works ("Starting the mic..." before).
+   Watch audio > *First turn, tap to live mic*: *number* ms. Her answer came, spoken: **pass** or **fail**.
+3. **Watchdog (30 s).** Watch audio > *Mic faults* after step 2: "none" is **pass**; any fault on a working mic is
+   **fail** (write the cause it names: no_buffers, all_zero, start_failed). If a turn ever says "I can't hear the
+   microphone", write **fault seen** and the cause: that is the tap failing on this Watch, the case the file path
+   (off, the person's decision 5) exists for.
+4. **Wrist down while listening (1 min).** Tap Talk, start a long sentence, lower your wrist while still speaking,
+   finish it, wait 10 s, raise it. Her answer to the whole sentence: **pass**; to half of it or none: **fail**.
+5. **Wrist down while she thinks (2 min).** Ask "Tell me a short story about a lighthouse." and lower your wrist the
+   moment you stop speaking. Wait 30 s, raise it. Her whole story on screen (or a notification with it), and never
+   "Amika is taking too long": **pass**. Otherwise **fail**, and write what the screen says.
+6. **Wrist down while she speaks (1 min).** Ask the same; lower your wrist once her voice starts; raise it after 20 s.
+   Her whole text on screen, no line shown twice: **pass**. Otherwise **fail**.
+7. **Hour line under the open wake mic (2 min).** Run the script so this step falls just before an hour, with her
+   voice at :00 on. Turn Always Listening on (Start listening) before :00. At :00 her line plays (or tap the
+   hourly notification to hear its clip). After her line ends, say "Hey Amika". She wakes: **pass**. "Amika
+   stopped listening" or no wake: **fail**.
+8. **Idle session (1 min).** Leave the Watch on Talk, idle, for 60 s. Watch audio > *Session*: the "off" count must
+   not grow while idle: write the two counts (before, after). Same count: **pass**.
+
+Read out: 1 dBFS, 2 ms and pass/fail, 3 pass/fail or cause, 4 to 8 pass/fail, 8 two counts. All of it is **not
+measured** until a person runs it on a real Watch; what CI and AmikaCore's tests show is in docs/briefs/watch-real.md.
+
 ## Checked automatically on CI
 
 The `wc-pair` job of `.github/workflows/ci.yml` pairs an iPhone and a Watch simulator, runs both apps, and has

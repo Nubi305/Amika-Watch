@@ -58,12 +58,16 @@ final class WakeCapture: @unchecked Sendable {
 
     /// Must first be called from a user tap in the foreground (watchOS rule, F-listening-01).
     func start() throws {
-        let session = AVAudioSession.sharedInstance()
-        try session.setCategory(.playAndRecord, mode: .default)
-        try session.setActive(true)
+        // watch-real: the wake mic holds the session through its one owner (AudioSessionDriver): play-and-record,
+        // kept as it is while a Talk turn, her hour line or a clip comes and goes; let go in stop().
+        try AudioSessionDriver.shared.acquireNow(.wakeMic)
+        holdsSession = true
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
-        guard format.sampleRate > 0, format.channelCount > 0 else { throw AmikaAudioError.noMicrophone }
+        guard format.sampleRate > 0, format.channelCount > 0 else {
+            releaseSession()
+            throw AmikaAudioError.noMicrophone
+        }
         converter = AVAudioConverter(from: format, to: output)
         lock.withLock {
             collector.reset()
@@ -80,8 +84,18 @@ final class WakeCapture: @unchecked Sendable {
         } catch {
             input.removeTap(onBus: 0)
             tapInstalled = false
+            releaseSession()
             throw error
         }
+    }
+
+    /// The wake mic holds the session (watch-real); on the main actor, like start and stop.
+    private var holdsSession = false
+
+    private func releaseSession() {
+        guard holdsSession else { return }
+        holdsSession = false
+        AudioSessionDriver.shared.release(.wakeMic)
     }
 
     func stop() {
@@ -90,6 +104,7 @@ final class WakeCapture: @unchecked Sendable {
             tapInstalled = false
         }
         engine.stop()
+        releaseSession()
         lock.withLock {
             collector.reset()
             generation += 1
@@ -298,6 +313,7 @@ final class AlwaysListeningEngine {
                                             queue: nil) { @Sendable note in
             let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
             guard raw.flatMap(AVAudioSession.InterruptionType.init(rawValue:)) == .began else { return }
+            AudioSessionDriver.shared.systemDeactivated()  // watch-real: the next hold activates again
             Task { @MainActor in AlwaysListeningEngine.shared.interrupted() }
         })
         observers.append(center.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: nil) { @Sendable _ in
