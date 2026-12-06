@@ -254,10 +254,14 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
                 || (afterMail && rest.first.map(objectWords.contains) == true) { return .mail }
         }
         if verbIs(writingVerbs) { return nil }  // writing to someone is never a request for her tools
+        // A timer, an alarm or a reminder is never the Mac's on the iPhone (B2, the reviewer's blind round 12): the hands
+        // book them here, and what they decline is talk or an unclear ask, for her mind ("set an alarm for the day I
+        // stop being sad", "turn off the alarm bells in my head").
+        if has(handsThings) { return nil }
         if verbIs(toolVerbs) || has(toolThings) { return .tools }
-        // A meeting, a timer or his calendar: her tools only for an order (add, move, cancel, schedule…); his question
-        // about them is a read, the iPhone's hands' (Hands.intent) or talk ("are there any good days left on my calendar").
-        if clause.verb != nil || clause.own, has(calendarThings) { return .tools }
+        // His calendar or a meeting: the Mac's only to write it (add, move, cancel, schedule, book, put…); a read is the
+        // iPhone's hands' (Hands.intent) or talk ("are there any good days left on my calendar").
+        if verbIs(calendarWriteVerbs), has(calendarThings) { return .tools }
         return nil
     }
 
@@ -282,7 +286,7 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
                          "tell", "summarize", "summarise", "go through", "search", "google", "look up", "look for", "play",
                          "put on", "translate", "browse", "approve", "deny", "reject", "decline", "schedule", "book",
                          "add", "cancel", "move", "set up", "turn on", "turn off", "switch on", "switch off", "dim", "get me",
-                         "pull up", "list", "give me", "set the", "set a", "set an", "set my"]
+                         "pull up", "list", "give me", "set the", "set a", "set an", "set my", "put"]
     /// Orders that are talk with the words after them: "tell me the truth about the meeting", "find the words".
     static let talkOrders = ["tell me the truth", "tell me something", "tell me i'm", "tell me it's", "tell me a story",
                              "find the words", "find the courage", "find the strength", "find the time", "find the energy",
@@ -386,7 +390,11 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
     static let toolVerbs = ["search", "google", "look up", "look for", "play", "put on", "translate", "browse"]
     /// Her tools in a request clause: "what's the weather", "find the latest news about the storm". Timer, alarm and
     /// calendar reads are the iPhone's hands (Hands.intent, above); a new meeting or a change stays here.
-    static let calendarThings = ["timer", "alarm", "calendar", "schedule", "meeting", "meetings", "appointment", "appointments"]
+    static let calendarThings = ["calendar", "schedule", "meeting", "meetings", "appointment", "appointments"]
+    /// What the iPhone's hands own (timers, alarms, reminders): never a need for the Mac.
+    static let handsThings = ["timer", "timers", "alarm", "alarms", "reminder", "reminders", "remind"]
+    /// Orders that write his calendar: the Mac's.
+    static let calendarWriteVerbs = ["schedule", "book", "add", "cancel", "move", "set up", "set a", "set an", "set the", "set my", "put"]
     static let toolThings = ["weather", "forecast", "umbrella", "search", "news", "lights", "thermostat", "website", "web",
                              "online", "internet", "download", "stocks", "price", "tasks", "todo", "to-do", "music", "song",
                              "songs", "playlist", "podcast", "listen", "note that", "list"]
