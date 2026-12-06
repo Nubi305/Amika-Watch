@@ -178,3 +178,22 @@ struct MindDeleteAllTests {
         #expect(DeleteAll.knownStoringCalls["AmikaPhone/Services/PhoneMind.swift FileManager.default.urls(for:"] == .mindState)
     }
 }
+
+@Suite("The Lab switch for the learn call's own context")
+struct MindLearnContextTests {
+    @Test func offByDefaultAndFiveHundredTwelveWhenOn() {
+        #expect(MindLearnContext.contextTokens(on: false) == 0)
+        #expect(MindLearnContext.contextTokens(on: true) == 512)
+        #expect(!UserDefaults(suiteName: "mind-learn-context-\(UUID().uuidString)")!.bool(forKey: MindLearnContext.defaultsKey))
+    }
+
+    @Test func herMindOnThePhoneReadsTheSwitchWhenItIsMade() throws {
+        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let mind = try String(contentsOf: repo.appendingPathComponent("AmikaPhone/Services/PhoneMind.swift"), encoding: .utf8)
+        let made = try #require(mind.range(of: "init(model: Model"))
+        let body = mind[made.upperBound...].prefix(900)
+        #expect(body.contains("MindLearnContext.contextTokens(on: UserDefaults.standard.bool(forKey: MindLearnContext.defaultsKey))"))
+        #expect(body.contains("config.sideSequence = side > 0") && body.contains("config.sideContextTokens = side"))
+    }
+}

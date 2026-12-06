@@ -12,6 +12,10 @@ It fails (exit 1, one line per problem) unless the .ipa has:
 - bundle IDs that nest: the Watch app's and every extension's ID start with their parent app's ID and a dot, and the
   Watch app's WKCompanionAppBundleIdentifier is the iPhone app's ID (otherwise iOS will not pair them);
 - no unfilled build variable such as $(PRODUCT_BUNDLE_IDENTIFIER) in any of those Info.plists;
+- an app icon in the iPhone app and in the Watch app: the asset catalog's compiler writes CFBundleIconName (or
+  CFBundleIcons / CFBundleIconFiles) into the built Info.plist only when the app has one (project.yml
+  ASSETCATALOG_COMPILER_APPICON_NAME, Assets.xcassets/AppIcon.appiconset); which key a real watchOS build writes is
+  not measured, so any of the three counts;
 - no private file names: no PrivateAssets catalog (D-009), no .env, no provisioning profile. It reads names only:
   art compiled into Assets.car is not seen (CI never has the git-ignored PrivateAssets, so it cannot be compiled in);
 - a size of at most 200 MB (the .ipa file itself, compressed; docs/PHONE_FIRST.md B11, phone-ship);
@@ -74,6 +78,15 @@ def check_bundle(archive: zipfile.ZipFile, names: set[str], bundle: str, what: s
         problems.append(f"{what}: bundle ID {info.get('CFBundleIdentifier')!r} in {bundle} does not start with "
                         f"its parent's {parent_id!r} and a dot")
     return info
+
+
+ICON_KEYS = ("CFBundleIconName", "CFBundleIcons", "CFBundleIconFiles")
+
+
+def check_icon(info: dict, bundle: str, what: str, problems: list[str]) -> None:
+    if not any(info.get(key) for key in ICON_KEYS):
+        problems.append(f"{what}: no app icon ({bundle}/Info.plist has none of {', '.join(ICON_KEYS)}): "
+                        "App Store Connect and TestFlight refuse it")
 
 
 def bundles(names: set[str], parent: str, suffix: str) -> list[str]:
@@ -182,6 +195,7 @@ def check_ipa(path: str, manifest: dict | None = None, limit: int = LIMIT_BYTES)
         info = check_bundle(archive, names, app, "iPhone app", problems)
         phone_id = str(info.get("CFBundleIdentifier") or "") if info is not None else None
         if info is not None:
+            check_icon(info, app, "iPhone app", problems)
             packed, unpacked = sizes(archive, app, exclude=f"{app}/Watch")
             summary.append(f"iPhone app  {app}  {phone_id}  without the Watch app: {mb(packed)} compressed, "
                            f"{mb(unpacked)} installed")
@@ -193,6 +207,8 @@ def check_ipa(path: str, manifest: dict | None = None, limit: int = LIMIT_BYTES)
             problems.append(f"no Watch app: nothing at {app}/Watch/*.app")
         for watch in watches:
             winfo = check_bundle(archive, names, watch, "Watch app", problems, phone_id)
+            if winfo is not None:
+                check_icon(winfo, watch, "Watch app", problems)
             if winfo is not None and winfo.get("WKApplication") is not True:
                 problems.append(f"Watch app: {watch}/Info.plist does not say WKApplication = true")
             if winfo is not None and phone_id and winfo.get("WKCompanionAppBundleIdentifier") != phone_id:
@@ -227,8 +243,8 @@ def main(argv: list[str]) -> int:
     if problems:
         print(f"{PurePosixPath(argv[0]).name}: {len(problems)} problem(s); not uploaded.", file=sys.stderr)
         return 1
-    print(f"{PurePosixPath(argv[0]).name}: ok (iPhone app, Watch app, extensions, nested IDs; no private file names; "
-          f"size within the limit{'; every bundled model file' if manifest is not None else ''})")
+    print(f"{PurePosixPath(argv[0]).name}: ok (iPhone app, Watch app, extensions, nested IDs, app icons; "
+          f"no private file names; size within the limit{'; every bundled model file' if manifest is not None else ''})")
     return 0
 
 
