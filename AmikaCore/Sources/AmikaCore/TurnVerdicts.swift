@@ -18,6 +18,8 @@ public final class TurnVerdicts {
     private var newest: String?
     /// Turns in the order they were first asked about (their first screen started), newest last.
     private var askedOrder: [String] = []
+    /// Counted up by forget(): a screen that began before Delete All keeps nothing when it ends (fable-review-core 12-1).
+    private var epoch = 0
     /// Screens running now, by turn and words: a second call with the same words waits for the same screen.
     private var screening: [(id: String, text: String, task: Task<CareNotice?, Never>)] = []
 
@@ -59,9 +61,11 @@ public final class TurnVerdicts {
         // asked again (it would pair that turn with the turn after it): the phrase backstop reads them, alone, and
         // a card the turn was given stays (`strongest`).
         let asked = askedOrder.contains(id)
+        let began = epoch
         if asked && newest != id {
             let earlier = await screening.first(where: { $0.id == id })?.task.value  // its first screen, if it still runs
             let care = TurnVerdicts.stronger(earlier, CrisisBackstop.care(forUserText: text, cardEnabled: true))
+            guard epoch == began else { return care }  // Delete All came while it waited: keep nothing
             if let i = made.firstIndex(where: { $0.id == id }) {
                 if made[i].words[text] == nil { made[i].words[text] = .some(care) }
             } else {
@@ -79,6 +83,7 @@ public final class TurnVerdicts {
         let task = Task { [screen] in await Self.offMain(text, rereading: rereading, screen) }
         screening.append((id, text, task))
         let care = await task.value
+        guard epoch == began else { return care }  // Delete All came while it ran: its words and verdict are not kept
         screening.removeAll { $0.id == id && $0.text == text }
         if first { timed = Array((timed.filter { $0.id != id } + [(id, (clock() - started) * 1000)]).suffix(keep)) }
         if let i = made.firstIndex(where: { $0.id == id }) {
@@ -120,7 +125,7 @@ public final class TurnVerdicts {
     }
 
     /// Delete All: no verdict of an earlier turn is kept.
-    public func forget() { made = []; newest = nil; timed = []; screening = []; askedOrder = [] }
+    public func forget() { made = []; newest = nil; timed = []; screening = []; askedOrder = []; epoch += 1 }
 
     /// Runs `screen` on the global executor, never on the main thread, whoever calls.
     nonisolated public static func offMain(_ text: String, rereading: Bool = false, _ screen: @escaping Screen) async -> CareNotice? {
