@@ -360,6 +360,13 @@ a relaunch; B9 at most 5 points per 60 Talks and no `serious` heat; B10 peak foo
 AG the App Group: its container exists and the widget shares it.
 Each says **pass**, **fail** or **not measured** (too few Talks, no pocket day, or a simulator report: a simulator
 report judges nothing).
+Under the facts it prints **the phone's numbers**, one line each (`answers` in `--json`): first sound p50 and p95
+(scripted, Talk unlocked, Talk locked); the crisis screen's time on Watch Talks; Talks answered and failed with the
+phone locked and with the app not in front; battery percent at the day's first and last reading and the hours
+between; heat state at both ends; peak memory; the app on disk (`disk.*`: bundle, data container, and of it the
+downloaded models, read when the report is copied); and the turns each speech path heard (`stt.analyzer.*`,
+`stt.recognizer.*`: heard, empty, failed, fell_back). Each is "not measured" when the report lacks it. All are
+numbers or fixed state codes, and Delete All clears them with the pocket day and the scripted run.
 
 **Not measured by it:** jetsam itself (iOS does not tell an app it was killed for memory: relaunches stand in
 for evictions, and memory warnings are counted); the Watch's own battery (check 8); first sound as heard on the

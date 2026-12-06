@@ -212,3 +212,53 @@ def test_command_line(tmp_path):
     bad = tmp_path / "bad.txt"
     bad.write_text("nothing")
     assert subprocess.run([sys.executable, str(SCRIPT), str(bad)], capture_output=True, text=True).returncode == 2
+
+
+THE_PHONES_NUMBERS = {
+    "script.first_sound_p95_ms": "1290", "pocket.first_voice_unlocked_p95_ms": "1900",
+    "pocket.first_voice_locked_p95_ms": "6100", "pocket.screen.timed": "40", "pocket.screen.p95_ms": "31.0",
+    "pocket.screen.max_ms": "44.0", "pocket.screen.late": "0",
+    "pocket.locked_talks": "30", "pocket.locked_answered": "29", "pocket.locked_failed": "1",
+    "pocket.background_failed": "1", "battery.start_percent": "100", "battery.end_percent": "71",
+    "battery.span_hours": "13.50", "thermal.start": "nominal", "thermal.end": "fair",
+    "disk.bundle_mb": "210", "disk.data_mb": "2650", "disk.total_mb": "2860", "disk.models_mb": "2490",
+    "stt.analyzer.heard": "50", "stt.analyzer.fell_back": "2", "stt.recognizer.heard": "12",
+}
+
+
+def test_one_report_answers_each_number_the_lead_needs():
+    a = ddr.answers(ddr.parse(report(**{k.replace(".", "__"): v for k, v in THE_PHONES_NUMBERS.items()})))
+    assert a["first_sound_script"] == "p50 1210 ms, p95 1290 ms"
+    assert a["first_sound_talk_unlocked"] == "p50 1400 ms, p95 1900 ms"
+    assert a["first_sound_talk_locked"] == "p50 4300 ms, p95 6100 ms"
+    assert a["crisis_screen_on_talks"].startswith("p95 31 ms")
+    assert a["talks_locked"] == "29 of 30 answered, 1 failed"
+    assert a["talks_background"] == "39 of 40 answered, 1 failed"
+    assert a["battery"] == "battery 100% to 71% over 14 h"
+    assert a["heat"] == "heat nominal to fair"
+    assert a["memory_peak"] == "3350 MB"
+    assert a["disk"] == "2860 MB (bundle 210 MB, data 2650 MB, of it downloaded models 2490 MB)"
+    assert a["speech_paths"] == "analyzer: heard 50, fell_back 2; recognizer: heard 12"
+    b = {x.id: x.detail for x in ddr.bars(ddr.parse(report(**{k.replace(".", "__"): v for k, v in THE_PHONES_NUMBERS.items()})))}
+    assert "p95 6100 ms" in b["B7-locked"] and "29/30 locked" in b["B8"]
+    assert "100% to 71%" in b["B9-battery"] and "nominal to fair" in b["B9-heat"]
+
+
+def test_without_them_each_says_not_measured():
+    a = ddr.answers(ddr.parse(report(**{"pocket.first_voice_locked_median_ms": "-", "memory.footprint_peak_mb": None,
+                                        "memory.talk_peak_mb": None, "pocket.background_talks": "0"})))
+    for key in ("first_sound_talk_locked", "crisis_screen_on_talks", "talks_locked", "talks_background", "battery",
+                "heat", "memory_peak", "disk", "speech_paths"):
+        assert a[key] == "not measured", key
+    sim = ddr.answers(ddr.parse(report(where="simulator")))
+    assert all(v.startswith("not measured") for v in sim.values())
+
+
+def test_the_answers_are_on_the_command_line(tmp_path):
+    path = tmp_path / "report.txt"
+    path.write_text(report())
+    out = subprocess.run([sys.executable, str(SCRIPT), str(path)], capture_output=True, text=True, check=True)
+    assert "talks_locked: not measured" in out.stdout and "first_sound_script: p50 1210 ms" in out.stdout
+    data = json.loads(subprocess.run([sys.executable, str(SCRIPT), "--json", str(path)], capture_output=True, text=True,
+                                     check=True).stdout)
+    assert data["answers"]["disk"] == "not measured"
