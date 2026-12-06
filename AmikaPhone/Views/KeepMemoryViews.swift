@@ -244,7 +244,11 @@ struct KeepMemoryImportScreen: View {
                     Text(line).font(.footnote).foregroundStyle(.amikaText).accessibilityIdentifier("keepMemoryImportLine")
                 }
             } footer: {
-                Text(KeepMemoryWords.setupDetail).foregroundStyle(.amikaText)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(KeepMemoryWords.setupDetail).foregroundStyle(.amikaText)
+                    Text(KeepMemoryWords.olderFile).foregroundStyle(.amikaText)
+                        .accessibilityIdentifier("keepMemoryOlderFile")
+                }
             }
         }
         .amikaScreenBackground()

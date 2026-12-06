@@ -373,6 +373,27 @@ for evictions, and memory warnings are counted); the Watch's own battery (check 
 Watch's speaker (the iPhone's first audio is the end point); whether a free Apple ID signs the memory or background
 inference entitlements (check 14).
 
+### 16. Keep her memory (iPhone, about 10 minutes; Settings > Privacy)
+
+What only the phone can show (fable-review-core round 20 checked the rest on Linux; Apple's side is not measured):
+
+1. **The texts on screen.** Export her memory with a passphrase of 8 characters or more, and save the file to Files.
+   Open "Bring her memory from a file…" and choose that file. The footer should say that a file brings back everything
+   she knew when it was exported, including what you have asked her to forget since. Type the passphrase. The
+   replace question should count "exchanges with you", not conversations, and so should "She remembers again".
+   Note whether iOS offered to save the passphrase in Passwords.
+2. **A killed import leaves nothing unsealed.** Start an import with Replace and, while "Bringing her memory
+   back…" shows, kill the app from the app switcher. Open the app again. In Xcode > Devices > the app's container
+   (Download Container), `Library/Application Support/Memory/` should hold only `memory.sqlite3` (with its `-wal` and
+   `-shm`) and `learn-queue.json`: no `amika-keep-…` file and no other SQLite file under any name. Note any other
+   name you find; Apple's Foundation's temporary names and places are not measured.
+3. **Her memory is whole.** After the kill, ask her one thing you told her before the export and one thing from
+   the file: she knows one memory or the other, never a mix.
+4. **Open in Amika.** In Files, share the file to Amika: the import screen opens with the file chosen. Afterwards,
+   `Documents/Inbox/` in the container should be empty.
+
+Report: the four results, the iOS version, and any file name from step 2.
+
 #### Phone-first audit of checks 5, 8, 13 and 14 (2026-12-05)
 
 What each check needs once the phone is her whole brain:
