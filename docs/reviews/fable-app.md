@@ -426,3 +426,71 @@ Asked: wrong "pass" or "fail" readings in the report. Read only; nothing run, no
   so no verdict is wrong; the line would mislead. Whether the log matches on iOS 27 is not measured.
 - **In order:** the appex name (`AmikaWidgets.appex`) matches `project.yml`; the widget's Info.plist carries
   `AmikaAppGroup`; a learn call's record is not taken for the turn; AG fails on any 0 and passes only on three 1s.
+
+## Round 6: phone-turn 2537017 (round 5's fixes and round 10), 00:10 UTC, 6 Dec
+
+Run on Linux against that tree: 53 tests in the suites named FableAppReview, PhoneTurnRound8, PhoneTurnRound10,
+Watch and MacNeed; all pass but round 5's five MacNeed sentences (my copy). The app and Watch targets are read only;
+nothing ran on a device. New failing test: `docs/reviews/tests-on-lead/FableAppReviewRound6Tests.swift`.
+
+### 1. MacAway.answer takes herReady: closed
+One caller (`PhoneModel.swift:1448`); `careFirst` and `answer` now read the same value. What the Watch hears on a
+flagged Mac request with the Mac away:
+- her mind downloading (not made): the fixed Mac line, with the card;
+- her mind made, the plan keeps it unloaded: the same line and card;
+- her mind ready but loading cold: nothing until the load ends, then her reply and the card (the wait is the
+  load's; not measured);
+- her mind failed before a word: Lite's error line with the card (`liteUnavailable` through `onPhone`).
+
+### 2. The spoken-word count at Stop: closed, one race left
+`newTurn()` zeroes the count on every run and a Stop records only for a turn spoken here, 0 included. Read through:
+Stop during the first sentence's synthesis gives 0 (unflagged: dropped; flagged: his words with an empty reply);
+between sentences gives the sentences begun; a second turn stopped before audio gives 0, not the first turn's
+count; a turn the Watch speaks records nothing here and is cut by the Watch's `heard_words`.
+- **New 2 (small; read only):** the count is read after two awaits (`producer.value`, `herTurn.settled()`,
+  `PhoneModel.swift:1525-1528`, read at `:1545`). When he talks over her, the next turn is already waiting; if its
+  `streaming.run` starts first it sets `heardAtStop = nil` and the old turn's cut is skipped, so her history and
+  learn turn keep what was written, not what played. Read `streaming.heardWords(id)` right after `run` returns.
+
+### 3. `settled()` after `producer.value`
+- No hang found for a dropped turn, a cancelled turn or the deleted path: every branch of the chain's task ends,
+  and `BrainTurnFailed.deleted` goes to neither the Mac nor Lite (`guard brain.current(id)` comes first).
+- **Small (read only):** `settled()` has no bound. Before, a Stop let `answerOnIPhone` return as soon as the
+  producer was cancelled; now it waits for the engine to give the turn back. A Stop during a cold load or a long
+  prompt read holds the turn loop until then (typed messages queue behind it), and an engine that never returns
+  holds it for good. A bound (`Deadline`) with "not cut" as the fallback would keep the old behaviour there.
+- **Small (read only):** `settled()` waits for the chain's tail as it is when called. If the next turn has
+  already queued her reply, the old turn waits for all of it, and its Chat lines are appended after the new
+  turn's.
+- `watchStops.ended` is not reached when Delete All came mid-turn (the guard returns first); the entry stays until
+  8 newer turns pass. Harmless.
+
+### 4. The bounded verdict on her own path
+Nothing is spoken or shown before the verdict or the backstop has answered: the wait (`:1440`) comes before the
+hands and before `streaming.run`, and the busy line passes `onPhone`, which is bounded too. Confirmed by reading.
+- **New 1 (crisis; source test fails):** the turn reads the verdict once. If the screen takes longer than 2 s on
+  words the phrase list misses, the turn's verdict stays nil to its end: her model gets no crisis note, the hands
+  are not held, no card comes at the reply's end (`:1507`, `:1520`), and her learner is told the turn was not
+  flagged (`:1557`), so it learns from it. `TurnVerdicts` keeps the screen's verdict when it comes (my test shows
+  it is there to read), but nothing asks again. Before round 10 this path waited without a bound and always had
+  the card; the bound was my round 5 item, so this is the other side of that trade. Ask again where the reply ends
+  (the `care` closure, and before `replied`). How long the screen takes on its first turn on his phone is not
+  measured, so how often this happens is not known.
+
+### 5. Watch-side Int on arm64_32
+`WatchHeardWords.frames`, `VoicePlayer.playedFrames` and the clamp are Int64 and read correctly. I grepped
+AmikaWatch, AmikaComplication, Shared and AmikaCore for epoch-sized or byte-sized values put in `Int`: what is left
+is seconds since 1970 (under 2^31 until 2038) and short durations in ms. Not exhaustive: a grep, not a build for
+arm64_32.
+- **New 3 (bug, small; read only):** `playedFrames` is 0 whenever the node is not playing
+  (`AudioManager.swift:226`). After AirPods drop mid-reply the node is paused (`pauseForRoute`); a Stop then sends
+  `heard_words 0` and the iPhone forgets a turn he had partly heard (unflagged), or empties her reply (flagged).
+  It errs toward forgetting, never toward keeping unheard words.
+
+### 6. Round 5's MacNeed test
+Not satisfied. Round 10 on the branch does not touch `MacNeed`; all five sentences still read as `.tools`. The
+branch's copy of my round 5 file had that test taken out, with a comment saying it waits for round 10.
+
+### Not checked
+The core changes in this range (BrainLearn, MemoryStore take-back, parity work); the Watch's count against real
+playback (the node's clock runs ahead while it waits for a late chunk; the code says so); anything on a device.
