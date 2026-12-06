@@ -181,7 +181,7 @@ struct EasySetupFlowTests {
         #expect(OnboardingText.mindAsk(bytes: 2_500_000_000) == "Her mind is a 2.5 GB download. It needs Wi-Fi unless you allow cellular.")
         #expect(OnboardingText.title(.mind) == "Her mind" && OnboardingText.title(.mac) == "Your Mac (optional)")
         #expect(OnboardingText.title(.watch) == "Your Apple Watch")
-        #expect(MacSetupCommand.line.contains("install-amika.sh") && MacSetupCommand.line.contains("--mac-brain"))
+        #expect(MacSetupCommand.line.contains("install-amika.sh") && MacSetupCommand.line.hasSuffix("install-amika.sh) --mac-brain-only"))
     }
 }
 
@@ -528,6 +528,10 @@ struct EasySetupSourceTests {
             }
         }
         #expect(mentions >= 5)
+        // FakeModelHost.swift is wholly inside #if DEBUG: past its comments, its first line opens it and its last closes it.
+        let host = Self.source("AmikaPhone/Onboarding/FakeModelHost.swift").components(separatedBy: "\n")
+            .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty && !$0.hasPrefix("//") }
+        #expect(host.first == "#if DEBUG" && host.last == "#endif" && host.filter { $0.hasPrefix("#if") }.count == 1)
         let downloads = Self.source("AmikaPhone/Services/ModelDownloads.swift")
         #expect(downloads.contains("#else\n    static let seed: String? = nil\n    #endif"), "release: no seed, the real manifest")
     }

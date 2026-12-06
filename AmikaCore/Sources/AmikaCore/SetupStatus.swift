@@ -505,10 +505,11 @@ public enum SetupWire: Sendable, Equatable {
 
 // MARK: - The Mac's one line
 
-/// "Add my Mac": the one command they paste in the Mac's Terminal (install-amika.sh, docs/briefs/easy-install.md,
-/// with --mac-brain: the optional bigger brain). The branch follows install-amika.sh's own constant.
+/// "Add my Mac": the one command they paste in the Mac's Terminal (install-amika.sh, docs/briefs/easy-install.md).
+/// --mac-brain-only runs only the Mac's setup and ends on its pairing code (Amika is already on this iPhone). Written
+/// out in full: install-amika.sh's test (test_the_apps_add_my_mac_line_is_the_scripts_own) looks for this exact line,
+/// and its branch flips with the script's AMIKA_BRANCH.
 public enum MacSetupCommand {
-    public static let branch = "claude/epic-brown-wgr4lg"
     public static let line =
-        "bash <(curl -fsSL https://raw.githubusercontent.com/Nubi305/Amika-Watch/\(branch)/install-amika.sh) --mac-brain"
+        "bash <(curl -fsSL https://raw.githubusercontent.com/Nubi305/Amika-Watch/claude/epic-brown-wgr4lg/install-amika.sh) --mac-brain-only"
 }
