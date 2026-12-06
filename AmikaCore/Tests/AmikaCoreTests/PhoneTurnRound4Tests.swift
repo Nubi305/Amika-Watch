@@ -58,7 +58,7 @@ struct TurnVerdictsTests {
     @MainActor
     func mainActorIsFreeWhileScreening() async throws {
         let gate = Gate()
-        let verdicts = TurnVerdicts { _ in gate.hold(within: 3) ? nil : Self.flagged }
+        let verdicts = TurnVerdicts { _ in gate.hold(within: 600) ? nil : Self.flagged }  // holds as long as the wait reading it (F-ci-113)
         let turn = Task { @MainActor in await verdicts.verdict("t1", "hello") }
         let start = Date()
         while !gate.waiting, Date().timeIntervalSince(start) < 600 { try await Task.sleep(for: .milliseconds(5)) }

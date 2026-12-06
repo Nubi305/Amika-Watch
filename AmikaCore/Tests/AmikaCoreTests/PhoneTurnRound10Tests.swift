@@ -306,13 +306,16 @@ struct HerTurnWatchCutRound10Tests {
         let whole = BrainKeptTurn(turnId: "w1", text: "How was the market?", reply: "The market was busy today. I found ripe figs.",
                                   raw: "")
         await BrainLearnTests.talk(whole, store, learner)
-        try await Task.sleep(for: .milliseconds(200))
+        // Polled for the event, bounded at 600 s (F-ci-113), not one read after 200 ms.
+        let end = Date().addingTimeInterval(600)
+        while try !store.facts().contains(where: { $0.text.contains("figs") }), Date() < end { try await Task.sleep(for: .milliseconds(10)) }
         await learner.settled()
         #expect(try store.facts().contains { $0.text.contains("figs") })
         var cut = whole
         cut.reply = "The market was busy today."
+        let asked = mind.prompts.count
         await learner.heardCut("w1", kept: cut)
-        try await Task.sleep(for: .milliseconds(200))
+        while mind.prompts.count == asked, Date() < end { try await Task.sleep(for: .milliseconds(10)) }
         await learner.settled()
         #expect(try !store.facts().contains { $0.text.contains("figs") }, "nothing from words he never heard")
         #expect(mind.prompts.last?.contains("figs") == false, "asked again with what he heard")
