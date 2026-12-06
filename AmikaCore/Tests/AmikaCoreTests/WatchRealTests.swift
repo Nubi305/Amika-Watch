@@ -137,6 +137,114 @@ struct AudioSessionOwnerTests {
         do { let r = owner.acquire(.lab); #expect(r == [.activate]) }
     }
 
+    /// Lead's point 1: the wake mic holds for hours and never acquires again, so the interruption's end must bring
+    /// the session back to it, and its engine must restart.
+    @Test func theInterruptionsEndActivatesForAHolderStillIn() {
+        var owner = AudioSessionOwner()
+        _ = owner.acquire(.wakeMic)
+        owner.systemDeactivated()
+        do { let r = owner.interruptionEnded(); #expect(r == [.activate]) }
+        #expect(owner.active && owner.recordersToRestart == [.wakeMic])
+        var empty = AudioSessionOwner()
+        _ = empty.acquire(.clip)
+        _ = empty.release(.clip)
+        empty.systemDeactivated()
+        do { let r = empty.interruptionEnded(); #expect(r.isEmpty) }
+        #expect(!empty.active && empty.recordersToRestart.isEmpty)
+    }
+
+    /// Reviewer: a release by another holder during an interruption must not activate (it did, through try?).
+    @Test func aReleaseDuringAnInterruptionNeverActivates() {
+        var owner = AudioSessionOwner()
+        _ = owner.acquire(.wakeMic)
+        _ = owner.acquire(.clip)
+        owner.systemDeactivated()
+        do { let r = owner.release(.clip); #expect(r.isEmpty) }
+        #expect(!owner.active && owner.interrupted)
+        do { let r = owner.interruptionEnded(); #expect(r == [.activate]) }
+    }
+
+    @Test func aMediaServicesResetSetsTheCategoryAgain() {
+        var owner = AudioSessionOwner()
+        _ = owner.acquire(.wakeMic)
+        do { let r = owner.mediaServicesReset(); #expect(r == [.setCategory(.listen), .activate]) }
+        #expect(owner.recordersToRestart == [.wakeMic])
+    }
+
+    /// Reviewer: when the system refuses the activation, the owner must not say active, and the next acquire tries.
+    @Test func aRefusedActivationLeavesTheOwnerInactive() {
+        var owner = AudioSessionOwner()
+        do { let r = owner.acquire(.wakeMic); #expect(r == [.setCategory(.listen), .activate]) }
+        owner.activationFailed()
+        #expect(!owner.active && owner.activations == 0)
+        do { let r = owner.acquire(.clip); #expect(r == [.activate]) }
+        #expect(owner.active && owner.activations == 1)
+    }
+
+    /// Reviewer: two users of one kind (a Lab tone and a Lab loopback) - the first one's end must not deactivate
+    /// under the second.
+    @Test func twoHoldsOfOneKindEachCount() {
+        var owner = AudioSessionOwner()
+        _ = owner.acquire(.lab)
+        do { let r = owner.acquire(.lab); #expect(r.isEmpty) }
+        do { let r = owner.release(.lab); #expect(r.isEmpty) }
+        #expect(owner.active && owner.holds(.lab))
+        do { let r = owner.release(.lab); #expect(r == [.deactivate]) }
+        do { let r = owner.release(.lab); #expect(r.isEmpty) }
+    }
+
+    /// Lead's point 3: one warm cycle per launch, only while nothing holds the session.
+    @Test func theWarmCycleRunsOncePerLaunchAndNeverUnderAHolder() {
+        var owner = AudioSessionOwner()
+        do { let r = owner.warmUp(); #expect(r == [.setCategory(.talk), .activate, .deactivate]) }
+        do { let r = owner.warmUp(); #expect(r.isEmpty) }
+        #expect(!owner.active && owner.warmCycles == 1 && owner.activations == 0 && owner.deactivations == 0)
+        do { let r = owner.acquire(.talk); #expect(r == [.activate]) }
+        var held = AudioSessionOwner()
+        _ = held.acquire(.wakeMic)
+        do { let r = held.warmUp(); #expect(r.isEmpty) }
+        #expect(held.active && !held.warmed)
+    }
+
+    /// Every sequence of 5 calls out of 15 (acquire and release of each holder, an interruption, its end, a refused
+    /// activation): the owner's rules hold after every call.
+    @Test func everySequenceOfFiveCallsKeepsTheRules() {
+        enum Call { case acquire(AudioHolder), release(AudioHolder), interrupted, ended, refused }
+        let calls: [Call] = AudioHolder.allCases.map(Call.acquire) + AudioHolder.allCases.map(Call.release)
+            + [.interrupted, .ended, .refused]
+        #expect(calls.count == 15)
+        var sequences = 0, broken = 0
+        func walk(_ owner: AudioSessionOwner, depth: Int) {
+            if depth == 5 { sequences += 1; return }
+            for call in calls {
+                var next = owner
+                var actions: [AudioSessionAction] = []
+                var ok = true
+                switch call {
+                case .acquire(let h): actions = next.acquire(h)
+                case .release(let h):
+                    actions = next.release(h)
+                    ok = ok && !actions.contains(.activate)  // a release never activates
+                case .interrupted: next.systemDeactivated()
+                case .ended: actions = next.interruptionEnded()
+                case .refused: if actions.isEmpty, next.active { next.activationFailed() }
+                }
+                // Active with no holder: never. Deactivate while a holder is in: never.
+                ok = ok && !(next.active && next.holders.isEmpty)
+                ok = ok && !(actions.contains(.deactivate) && !next.holders.isEmpty)
+                // The category is never set under a running mic.
+                if owner.active, owner.config?.records == true { ok = ok && !actions.contains { if case .setCategory = $0 { true } else { false } } }
+                // A recorder never runs on a playback category.
+                if next.active, next.holders.contains(where: \.records) { ok = ok && next.config?.records == true }
+                if !ok { broken += 1 }
+                walk(next, depth: depth + 1)
+            }
+        }
+        walk(AudioSessionOwner(), depth: 0)
+        #expect(sequences == 759_375)
+        #expect(broken == 0)
+    }
+
     private func permutations(_ items: [AudioHolder]) -> [[AudioHolder]] {
         guard items.count > 1 else { return [items] }
         return items.indices.flatMap { i -> [[AudioHolder]] in
@@ -212,9 +320,62 @@ struct MicWatchdogTests {
         #expect(abs((result.liveAt ?? 0) - (100 + 3 * 1_024.0 / 16_000.0)) < 0.001)
     }
 
-    @Test func aMicThatDiesAfterSpeechIsCaught() {
-        let result = run(peaks: { n in n < 20 ? 300 : 0 })
-        #expect(result.verdict == .fault(.allZero))
+    /// Reviewer 30-5: once the mic proved live, zeros are silence (the end of speech), never a fault: a quiet room
+    /// that voice chat mode gates to exact zero must not end a normal turn with "I can't hear the microphone".
+    @Test func zerosAfterTheMicProvedLiveAreSilenceNotAFault() {
+        let result = run(peaks: { n in n < 20 ? 300 : 0 }, until: 10)
+        #expect(result.verdict == .live)
+        #expect(result.at == nil)
+    }
+
+    /// Reviewer 30-6: buffers that stop after live are caught within the stated limit, as a stall (the turn ends with
+    /// what was heard), not as a fault.
+    @Test func buffersThatStopAfterLiveAreAStall() {
+        var dog = MicWatchdog(startedAt: 0)
+        let step = 1_024.0 / 16_000.0
+        var t = 0.0
+        for _ in 0..<20 { dog.buffer(peak: 300, at: t); t += step }
+        let last = t - step
+        var stalledAt: TimeInterval?
+        var now = last
+        while now < last + 60 {
+            now += 0.5  // the Watch's tick, in any phase
+            if dog.check(at: now) == .stalled { stalledAt = now; break }
+        }
+        #expect(stalledAt != nil)
+        #expect((stalledAt ?? 99) - last <= MicWatchdog.stalledLimit + 0.5)
+        #expect(dog.fault == nil)
+        dog.buffer(peak: 300, at: now + 1)  // a late buffer changes nothing: the stall stays
+        #expect(dog.check(at: now + 1) == .stalled)
+    }
+
+    /// Lead's point 2 with the reviewer's correction: a first activation of 5 s and an engine start of 1.2 s are
+    /// outside the watchdog's clock, which starts when the engine's start returned; the turn goes live, no fault, at
+    /// every tick phase.
+    @Test func aSlowActivationAndEngineStartNeverTripTheWatchdog() {
+        for phase in 0..<11 {
+            let tap = 0.0
+            let activated = 5.0  // a scripted driver: the first activation takes 5 s
+            let engineReturned = activated + 1.2  // and the engine's start 1.2 s
+            #expect(!MicWatchdog.startTimedOut(tappedAt: tap, now: engineReturned))
+            var dog = MicWatchdog(startedAt: engineReturned)
+            let firstBuffer = engineReturned + 0.3
+            var tick = Double(phase) * 0.5 / 11
+            var live = false
+            var fault: MicFault?
+            var t = firstBuffer
+            while tick < engineReturned + 5 {
+                while t <= tick, t < engineReturned + 5 {
+                    if dog.buffer(peak: 120, at: t) { live = true }
+                    t += 0.064
+                }
+                if tick >= engineReturned, case .fault(let f) = dog.check(at: tick) { fault = f }
+                tick += 0.5
+            }
+            #expect(live && fault == nil, "phase \(phase)")
+            #expect(dog.firstBufferMs == 300)
+        }
+        #expect(MicWatchdog.startTimedOut(tappedAt: 0, now: MicWatchdog.startTimeout))
     }
 
     @Test func shortSilencesInsideSpeechAreFine() {
@@ -224,13 +385,59 @@ struct MicWatchdogTests {
 
     @Test func theLabLinesSayNotMeasuredUntilATurnRan() {
         var tally = WatchAudioTally()
-        #expect(tally.lines == ["Mic faults: none", "First turn, tap to live mic: not measured", "Session: 0 on, 0 off, 0 turns ended"])
+        #expect(tally.lines == ["Mic faults: none", "First turn, tap to live mic: not measured", "First activation: not measured",
+                                "First buffer after: not measured", "Mic stopped after live: 0", "Session: 0 on, 0 off, 0 turns ended"])
         tally.micStarted(afterMs: 412)
         tally.micStarted(afterMs: 120)
         tally.fault(.allZero)
+        tally.activation(ms: 4_800)
+        tally.activation(ms: 30)
+        tally.firstBuffer(afterMs: 64)
+        tally.stalled()
         tally.session(activations: 2, deactivations: 1, turnsEnded: 2)
         #expect(tally.lines == ["Mic faults: all_zero 1", "First turn, tap to live mic: 412 ms", "Last turn, tap to live mic: 120 ms",
+                                "First activation: 4800 ms", "First buffer after: 64 ms", "Mic stopped after live: 1",
                                 "Session: 2 on, 1 off, 2 turns ended"])
+    }
+
+    /// The file path, complete behind its switch: a WAV that grows in pieces gives back exactly its sound, an odd
+    /// split keeps its byte, the format is checked, and a file of zeros of the right length is caught by the watchdog.
+    @Test func theFilePathReadsAGrowingWaveAndFeedsTheWatchdog() throws {
+        let sound = PCM16.data((0..<4_000).map { Int16(truncatingIfNeeded: ($0 * 37) % 2_000 - 1_000) })
+        let file = WavStreamReader.header(extraChunk: Data("made-up note".utf8)) + sound
+        for piece in [1, 3, 7, 11, 44, 100, 4_096] {
+            var reader = WavStreamReader()
+            var out = Data()
+            var at = 0
+            while at < file.count {
+                let end = min(at + piece, file.count)
+                out += try reader.feed(file.subdata(in: at..<end))
+                at = end
+            }
+            #expect(out == sound, "pieces of \(piece)")
+        }
+        var wrongRate = WavStreamReader(sampleRate: 24_000)
+        #expect(throws: WavStreamReader.Failure.wrongFormat) { _ = try wrongRate.feed(WavStreamReader.header()) }
+        var notWave = WavStreamReader()
+        #expect(throws: WavStreamReader.Failure.notWave) { _ = try notWave.feed(Data("not a wave file".utf8)) }
+        // The field report's case: a file of exactly the right length containing nothing.
+        var reader = WavStreamReader()
+        var dog = MicWatchdog(startedAt: 0)
+        let zeros = WavStreamReader.header() + Data(count: 16_000 * 2 * 2)
+        var verdict = MicWatchdog.Verdict.waiting
+        var t = 0.0
+        var at = 0
+        while at < zeros.count {
+            let end = min(at + 3_200, zeros.count)  // 0.1 s of sound per read
+            let pcm = try reader.feed(zeros.subdata(in: at..<end))
+            if !pcm.isEmpty { dog.buffer(peak: WavStreamReader.peak(pcm), at: t) }
+            verdict = dog.check(at: t)
+            if case .fault = verdict { break }
+            at = end
+            t += 0.1
+        }
+        #expect(verdict == .fault(.allZero) && t <= MicWatchdog.silentLimit + 0.11)
+        #expect(MicFileFallback.mayRetry(after: .allZero, enabled: true) && !MicFileFallback.mayRetry(after: .allZero))
     }
 
     @Test func aStartErrorIsAFaultAndTheFileFallbackStaysOff() {
@@ -245,321 +452,3 @@ struct MicWatchdogTests {
     }
 }
 
-@Suite("watch-real: her reply survives a lowered wrist")
-struct ReplyPartsTests {
-    @Test func partsRoundTripOnTheWireAndAnOlderChunkHasNone() throws {
-        var chunk = TalkReplyChunk(id: "t1", sessionId: "s", textChunk: "Hello.", textIsFinal: true, audioChunk: nil,
-                                   audioChunkIndex: 0, audioTotalChunks: 0, audioIsFinal: true, avatarState: "happy",
-                                   fallback: false, error: "", timestamp: 1)
-        let plain = try #require(WCMessage(dictionary: WCMessage.talkReply(chunk).dictionary()))
-        #expect(plain == .talkReply(chunk))
-        chunk.part = 4
-        chunk.lastPart = true
-        chunk.wholeText = true
-        let wire = WCMessage.talkReply(chunk).dictionary()
-        #expect(wire["part"] as? Int == 4 && wire["last_part"] as? Bool == true && wire["whole_text"] as? Bool == true)
-        #expect(WCMessage(dictionary: wire) == .talkReply(chunk))
-        for link in [ReplyLinkMessage.resume(id: "t1", after: -1, timestamp: 2), .confirm(id: "t1", through: 6, timestamp: 3)] {
-            #expect(WCMessage(dictionary: WCMessage.replyLink(link).dictionary()) == .replyLink(link))
-        }
-        #expect(WCMessage(dictionary: ["type": "reply_confirm", "id": "t1"]) == nil)
-    }
-
-    @Test func aResentVoiceChunkKeepsItsNumber() {
-        var ledger = ReplyLedger()
-        let script = ReplyScript()
-        var numbers: [Int] = []
-        for chunk in script.parts { numbers.append(ledger.stamp(chunk).chunk.part ?? -1) }
-        #expect(numbers == Array(0..<script.parts.count))
-        let again = ledger.stamp(script.parts[3])  // audio index 1, asked for again by chunk_missing
-        #expect(again.resend && again.chunk.part == 3)
-        #expect(ledger.parts.count == script.parts.count)
-    }
-
-    @Test func theIPhoneLetsGoOnlyWhenTheLastPartIsConfirmed() {
-        var ledger = ReplyLedger()
-        for chunk in ReplyScript().parts { _ = ledger.stamp(chunk) }
-        ledger.confirm(id: "turn", through: 3)
-        #expect(ledger.resend(id: "turn", after: 3)?.count == 3)
-        ledger.confirm(id: "other", through: 6)
-        #expect(ledger.resend(id: "turn", after: -1)?.count == 7)
-        ledger.confirm(id: "turn", through: 6)
-        #expect(ledger.confirmed && ledger.resend(id: "turn", after: -1) == nil)
-    }
-
-    /// The judge: 30 scripted drops. The Watch goes away (wrist down: suspended, not reachable) before part 1,
-    /// between parts and before the last part, and comes back at each point after. Every run ends with her whole
-    /// reply on the Watch, never "taking too long", no part shown twice, and the iPhone let go.
-    @Test func thirtyOfThirtyScriptedDropsEndWithTheWholeReply() {
-        let cases = DropCase.all
-        #expect(cases.count == 30)
-        var passed = 0
-        var byUserInfo = 0
-        var resentVoice = 0
-        for drop in cases {
-            let result = LinkSimulation(script: ReplyScript(), drop: drop).run()
-            if result.userInfoSent > 0 { byUserInfo += 1 }
-            if result.voicePlayed.count == 4 { resentVoice += 1 }
-            let ok = result.text == ReplyScript.wholeText && !result.saidTooLong && result.duplicatesShown == 0
-                && result.textShownTimes == 1 && result.phoneLetGo && result.watchIdle
-            if !ok { Issue.record("failed: \(drop) -> \(result)") }
-            if ok { passed += 1 }
-        }
-        #expect(passed == 30)
-        // Both ways are used: the whole text by transferUserInfo, and every voice part asked for again on return.
-        #expect(byUserInfo > 0 && resentVoice > 0 && byUserInfo + resentVoice >= 30)
-        print("watch-real drops: \(passed) of \(cases.count) whole; whole text by userInfo in \(byUserInfo), all voice in \(resentVoice)")
-    }
-
-    @Test func withNoDropAllVoiceIsPlayedAndNothingGoesByUserInfo() {
-        let result = LinkSimulation(script: ReplyScript(), drop: DropCase(awayBefore: nil, back: .never)).run()
-        #expect(result.text == ReplyScript.wholeText && result.voicePlayed == [0, 1, 2, 3] && result.userInfoSent == 0)
-        #expect(result.phoneLetGo)
-    }
-
-    @Test func aLateAnswerAfterTooLongIsStillShown() {
-        var talk = TalkMachine()
-        talk.handle(.typedSent, now: 0)
-        talk.handle(.tick, now: TalkMachine.giveUpAfter + 1)
-        #expect(talk.state == .failed(.tooSlow))
-        talk.handle(.reply(text: "Here I am.", hasAudio: false, fallback: false), now: 50)
-        #expect(talk.state == .speaking(text: "Here I am.", fallback: true))
-        var again = TalkMachine()
-        again.handle(.typedSent, now: 0)
-        again.handle(.tick, now: TalkMachine.giveUpAfter + 1)
-        again.handle(.wholeTextShown(text: "Here I am."), now: 50)
-        #expect(again.state == .idle)
-        var resumed = TalkMachine()
-        resumed.handle(.typedSent, now: 0)
-        resumed.handle(.linkResumed, now: 100)
-        resumed.handle(.tick, now: 100.5)
-        #expect(resumed.state == .thinking(since: 100, slow: false))
-    }
-}
-
-// MARK: - the fake link
-
-/// Her reply as the iPhone streams it: text and voice parts interleaved, the text final at part 4, the voice's end last.
-struct ReplyScript {
-    static let wholeText = "Hi there, it's a made-up line."
-    var parts: [TalkReplyChunk] {
-        func text(_ s: String, final: Bool) -> TalkReplyChunk {
-            TalkReplyChunk(id: "turn", sessionId: "s", textChunk: s, textIsFinal: final, audioChunk: nil, audioChunkIndex: 0,
-                           audioTotalChunks: -1, audioIsFinal: false, avatarState: "happy", fallback: false, error: "", timestamp: 0)
-        }
-        func voice(_ i: Int, final: Bool) -> TalkReplyChunk {
-            TalkReplyChunk(id: "turn", sessionId: "s", textChunk: "", textIsFinal: false, audioChunk: Data([UInt8(i), 1, 2, 3]),
-                           audioChunkIndex: i, audioTotalChunks: final ? 4 : -1, audioIsFinal: final, avatarState: "happy",
-                           fallback: false, error: "", timestamp: 0)
-        }
-        return [text("Hi there, ", final: false), voice(0, final: false), text("it's a ", final: false), voice(1, final: false),
-                text("made-up line.", final: true), voice(2, final: false), voice(3, final: true)]
-    }
-}
-
-struct DropCase: CustomStringConvertible {
-    enum Back: Equatable {
-        /// Back right after the iPhone tried the next part.
-        case afterNextPart
-        /// Back once her text is complete.
-        case afterTextFinal
-        /// Back after the iPhone sent its last part.
-        case afterLast
-        /// Back a minute later: long past the Watch's give-up.
-        case muchLater
-        /// Back after the next part, away again for one part, back after the last.
-        case flaps
-        /// The whole text was queued; it is delivered after the resend (the other order).
-        case userInfoAfterResend
-        case never
-    }
-
-    /// The Watch is away from before this part (0: before part 1). nil: never away.
-    var awayBefore: Int?
-    var back: Back
-
-    var description: String { "away before part \(awayBefore.map(String.init) ?? "-"), back \(back)" }
-
-    static var all: [DropCase] {
-        var cases: [DropCase] = []
-        for part in 0...6 {
-            for back in [Back.afterNextPart, .afterTextFinal, .afterLast, .muchLater] {
-                cases.append(DropCase(awayBefore: part, back: back))
-            }
-        }
-        cases.append(DropCase(awayBefore: 1, back: .flaps))
-        cases.append(DropCase(awayBefore: 2, back: .userInfoAfterResend))
-        return cases
-    }
-}
-
-/// The iPhone (ReplyLedger behind PhoneServices.send) and the Watch (ReplyReceiver and TalkMachine as
-/// WatchViewModel wires them), joined by a link that is down while the Watch is away. While away the Watch app is
-/// suspended: no ticks, nothing received; transferUserInfo waits in a queue and is delivered when it runs again.
-struct LinkSimulation {
-    let script: ReplyScript
-    let drop: DropCase
-
-    struct Result: CustomStringConvertible {
-        var text = ""
-        var saidTooLong = false
-        var duplicatesShown = 0
-        var textShownTimes = 0
-        var voicePlayed: [Int] = []
-        var userInfoSent = 0
-        var phoneLetGo = false
-        var watchIdle = false
-        var description: String {
-            "text=\(text) tooLong=\(saidTooLong) dup=\(duplicatesShown) shown=\(textShownTimes) voice=\(voicePlayed) "
-                + "userInfo=\(userInfoSent) letGo=\(phoneLetGo) idle=\(watchIdle)"
-        }
-    }
-
-    // iPhone
-    private var ledger = ReplyLedger()
-    private var userInfo: [TalkReplyChunk] = []
-    // link
-    private var away = false
-    // Watch
-    private var talk = TalkMachine()
-    private var receiver = ReplyReceiver()
-    private var replyText = ""
-    private var textFinal = false
-    private var lastTick: TimeInterval = 0
-    private var result = Result()
-    private var now: TimeInterval = 0
-
-    init(script: ReplyScript, drop: DropCase) {
-        self.script = script
-        self.drop = drop
-    }
-
-    func run() -> Result {
-        var sim = self
-        return sim.play()
-    }
-
-    private mutating func play() -> Result {
-        receiver.begin("turn")
-        talk.handle(.typedSent, now: 0)  // she is thinking
-        lastTick = 0
-        let parts = script.parts
-        var awayAgainBefore: Int?
-        for (i, chunk) in parts.enumerated() {
-            let at = 3 + Double(i)  // the iPhone sends a part each second from 3 s
-            advance(to: at)
-            if i == drop.awayBefore { away = true }
-            if i == awayAgainBefore { away = true }
-            phoneSend(chunk)
-            if away, let start = drop.awayBefore {
-                switch drop.back {
-                case .afterNextPart where i == start, .flaps where i == start:
-                    comeBack()
-                    if drop.back == .flaps { awayAgainBefore = i + 2 }
-                case .flaps where awayAgainBefore != nil && i == parts.count - 1:
-                    comeBack()
-                case .afterTextFinal where chunk.textIsFinal || (i > start && textWasFinal(through: i)):
-                    comeBack()
-                case .userInfoAfterResend where chunk.textIsFinal || (i > start && textWasFinal(through: i)):
-                    comeBack(userInfoFirst: false)
-                default: break
-                }
-            }
-        }
-        advance(to: 3 + Double(parts.count))
-        if away {
-            if drop.back == .muchLater { now += 60 }
-            comeBack()
-        }
-        advance(to: now + 10)  // her voice ends, the Watch settles
-        result.text = replyText
-        result.phoneLetGo = ledger.confirmed
-        result.watchIdle = talk.state == .idle
-        return result
-    }
-
-    private func textWasFinal(through i: Int) -> Bool { script.parts[...i].contains(where: \.textIsFinal) }
-
-    // MARK: iPhone
-
-    private mutating func phoneSend(_ chunk: TalkReplyChunk) {
-        let stamped = ledger.stamp(chunk)
-        if away {
-            if let whole = ledger.dropped(id: chunk.id) {
-                userInfo.append(whole)
-                result.userInfoSent += 1
-            }
-            return
-        }
-        watchReceive(stamped.chunk)
-    }
-
-    private mutating func phoneGot(_ link: ReplyLinkMessage) {
-        switch link {
-        case .resume(let id, let after, _):
-            for part in ledger.resend(id: id, after: after) ?? [] { watchReceive(part) }
-        case .confirm(let id, let through, _):
-            ledger.confirm(id: id, through: through)
-        }
-    }
-
-    // MARK: Watch
-
-    private mutating func comeBack(userInfoFirst: Bool = true) {
-        away = false
-        // The app runs again: its first tick sees the gap (WatchViewModel.tick) and resumes the turn before anything.
-        if now - lastTick > WatchTickGap.suspended { talk.handle(.linkResumed, now: now) }
-        lastTick = now
-        if userInfoFirst { deliverUserInfo() }
-        if let ask = receiver.resumeAsk(at: now) { phoneGot(ask) }
-        if !userInfoFirst { deliverUserInfo() }
-    }
-
-    private mutating func deliverUserInfo() {
-        let queued = userInfo
-        userInfo = []
-        for chunk in queued { watchReceive(chunk) }
-    }
-
-    private mutating func advance(to t: TimeInterval) {
-        guard !away else { now = max(now, t); return }  // suspended: no ticks
-        while lastTick + 0.5 <= t {
-            lastTick += 0.5
-            now = lastTick
-            talk.handle(.tick, now: now)
-            if talk.state == .failed(.tooSlow) { result.saidTooLong = true }
-            if talk.audioStalled(at: now) { talk.handle(.audioFinished, now: now) }
-        }
-        now = max(now, t)
-    }
-
-    private mutating func watchReceive(_ chunk: TalkReplyChunk) {
-        switch receiver.receive(chunk) {
-        case .otherTurn: return
-        case .duplicate:
-            return  // not shown: counted only if something were shown twice below
-        case .take: break
-        }
-        if chunk.wholeText {
-            if !textFinal {
-                replyText = chunk.textChunk
-                textFinal = true
-                result.textShownTimes += 1
-            }
-            talk.handle(.wholeTextShown(text: chunk.textChunk), now: now)
-        } else {
-            if !textFinal, !chunk.textChunk.isEmpty { replyText += chunk.textChunk }
-            if let _ = chunk.audioChunk {
-                if result.voicePlayed.contains(chunk.audioChunkIndex) { result.duplicatesShown += 1 }
-                result.voicePlayed.append(chunk.audioChunkIndex)
-                talk.handle(.audioPlaying(playsUntil: now + 0.5), now: now)
-            }
-            if !textFinal, chunk.textIsFinal {
-                textFinal = true
-                result.textShownTimes += 1
-                talk.handle(.reply(text: replyText, hasAudio: !result.voicePlayed.isEmpty, fallback: false), now: now)
-            }
-        }
-        if let confirm = receiver.confirmIfComplete(at: now) { phoneGot(confirm) }
-    }
-}

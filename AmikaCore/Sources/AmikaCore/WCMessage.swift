@@ -207,8 +207,12 @@ public struct TalkReplyChunk: Sendable, Equatable {
     /// watch-real: this is the turn's last part (key "last_part"). The Watch confirms through it.
     public var lastPart = false
     /// watch-real: `textChunk` holds her whole reply's text, sent by transferUserInfo when the Watch was not reachable
-    /// (key "whole_text"). The Watch shows it in place of the parts it had and ends the turn without speaking.
+    /// (key "whole_text"). The Watch shows it as her whole text; it ends the turn only when no part can still come
+    /// (ReplyReceiver).
     public var wholeText = false
+    /// watch-real: this part's voice was not resent (older than ReplyLedger.voiceMaxAge, already played before a
+    /// relaunch, or not kept): `audioChunk` is empty and only holds its place (key "voice_dropped").
+    public var voiceDropped = false
 
     public init(id: String, sessionId: String, textChunk: String, textIsFinal: Bool, audioChunk: Data?, audioChunkIndex: Int,
                 audioTotalChunks: Int, audioIsFinal: Bool, avatarState: String, fallback: Bool, error: String, timestamp: TimeInterval) {
@@ -441,6 +445,7 @@ extension WCMessage {
             if let part = m.part { d["part"] = max(0, part) }
             if m.lastPart { d["last_part"] = true }
             if m.wholeText { d["whole_text"] = true }
+            if m.voiceDropped { d["voice_dropped"] = true }
         case .lookRequest(let m):
             d += ["id": m.id, "timestamp": m.timestamp, "source": m.source.rawValue, "camera": m.camera.rawValue]
         case .lookReply(let m):
@@ -574,6 +579,7 @@ extension WCMessage {
                 reply.part = part
                 reply.lastPart = r.bool("last_part") ?? false
                 reply.wholeText = r.bool("whole_text") ?? false
+                reply.voiceDropped = r.bool("voice_dropped") ?? false
                 self = .talkReply(reply)
             }
         case "look_request":

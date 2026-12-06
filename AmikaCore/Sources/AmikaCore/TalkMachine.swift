@@ -96,6 +96,9 @@ public enum TalkEvent: Sendable, Equatable {
     /// watch-real: her whole reply's text came by transferUserInfo (the Watch was away): it is shown, nothing is
     /// spoken, and the turn ends, from Thinking, Speaking or a "taking too long" the Watch had already shown.
     case wholeTextShown(text: String)
+    /// watch-real: the Watch app was relaunched inside a turn it had open (ReplyReceiver.OpenTurn): it waits for the
+    /// rest of her reply again, from idle, as a slow Thinking.
+    case reopened
     /// watch-real: the mic watchdog tripped while listening (no buffer within 1 s, or 1.5 s of zeros).
     case micFault
 }
@@ -156,6 +159,8 @@ public struct TalkMachine: Sendable {
             else if now - since >= Self.slowAfter { state = .thinking(since: since, slow: true) }
         case (.thinking(_, let slow), .replyProgress):
             state = .thinking(since: now, slow: slow)
+        case (.idle, .reopened):
+            state = .thinking(since: now, slow: true)
         case (.thinking(_, let slow), .linkResumed):
             state = .thinking(since: now, slow: slow)
         case (.failed(.tooSlow), .replyProgress):
