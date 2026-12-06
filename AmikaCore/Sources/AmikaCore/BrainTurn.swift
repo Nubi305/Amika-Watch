@@ -122,6 +122,7 @@ public final class BrainSession {
     var windowFirst: String?
     /// The newest turns the screen flagged (D-413): a Stop leaves his words in her history and memory.
     private var flaggedTurns: [String] = []
+    private var recallLast: Int?  // the FALLBACK line said last, in this session only
     /// Barge-in: where he cut her off, for the next message's context (barge.py `note`), set by the caller.
     public var cutNote = ""
     public private(set) var fired = BrainFired()
@@ -219,14 +220,15 @@ public final class BrainSession {
         let crisis = !proactive && BrainCrisisCare.flagged(context)
         if crisis { flaggedTurns = Array((flaggedTurns + [turnId]).suffix(16)) }
         let given = historyFor()
-        // Round 5 (D-435): on a recall question, held, each sentence as it streams loses a name or number that is in
-        // neither his words nor what she was shown this turn (BrainRecallCare.trim, in take()); unheld, her reply is
-        // held until whole and only what brings nothing new stays (BrainRecallCare.repair).
+        // Round 6 (D-436): one ground on every recall question, his words and what she was shown this turn. Held, each
+        // sentence as it streams loses a name or number that does not stand on it (BrainRecallCare.trim, in take());
+        // unheld, her reply is held until whole and only what is honest or grounded stays (BrainRecallCare.repair).
+        // Nothing left: a FALLBACK line, never the one said last.
         let recallGiven = given.map(\.0) + [recall.block]
         let recalled = !proactive && !asked && !crisis && BrainRecallCare.asks(text)
         let unheld = recalled && !BrainRecallCare.held(text, said: recallGiven, context: fullContext)
         // what she was shown this turn: his earlier turns in her prompt, her recall block, her context
-        let shown = recalled && !unheld ? BrainRecallCare.checkWords(his: text, given: recallGiven + [fullContext]) : nil
+        let ground = recalled ? BrainRecallCare.Ground([text] + recallGiven + [fullContext]) : nil
         var trimmed = false
         let story = !proactive && !asked && !crisis && !unheld && BrainStoryCare.asksHisLife(text)
         let canon = proactive || asked || crisis || unheld || story ? nil : BrainCanonCare.asks(text, canonValues)
@@ -268,8 +270,8 @@ public final class BrainSession {
                 fresh = out
                 if didFire { fired.name += 1 }
             }
-            if let shown {
-                let (out, didFire) = BrainRecallCare.trim(fresh, words: shown)
+            if let ground, !unheld {
+                let (out, didFire) = BrainRecallCare.trim(fresh, ground: ground)
                 fresh = out
                 trimmed = trimmed || didFire
             }
@@ -296,10 +298,12 @@ public final class BrainSession {
                 said = out
                 if didFire { fired.crisis += 1 }
             }
-            if recalled {
-                let (out, didFire) = unheld ? BrainRecallCare.repair(said, his: text)
-                    : said.isEmpty ? ([BrainRecallCare.notHeld], true) : (said, trimmed)  // every sentence went: NOT_HELD
+            if let ground {
+                let (line, index) = BrainRecallCare.fallback(text, last: recallLast)
+                let (out, didFire) = unheld ? BrainRecallCare.repair(said, ground: ground, line: line)
+                    : said.isEmpty ? ([line], true) : (said, trimmed)  // every sentence went: a FALLBACK line
                 said = out
+                if said == [line] { recallLast = index }
                 if didFire { fired.recall += 1 }
             }
             if story {

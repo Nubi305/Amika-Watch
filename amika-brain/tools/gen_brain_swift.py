@@ -178,8 +178,8 @@ def block() -> str:
     let("memoryIrregular", string_map(memory._IRREGULAR), "[String: String]")
     let("memorySynonyms", strings(memory._SYNONYMS))
     # recall_care.py
-    let("recallNotHeld", f"({literal(recall_care.NOT_HELD.text)}, {literal(recall_care.NOT_HELD.tone)})")
-    for name in ("_ASKS", "_PARTICULAR", "_LIFE", "_COUNT", "_SPOKEN_Q", "_SPOKEN", "_CLAUSE", "_LEAD", "_GUESS", "_POINTS", "_NOT_KNOWN", "_CLAIM", "_ASK_BACK", "_TOKEN", "_VALUE_TOKEN", "_DIGIT", "_DIGITS", "_HIS", "_SAW", "_SEE", "_WORD", "_CAPITAL",
+    let("recallFallback", pairs((x.text, x.tone) for x in recall_care.FALLBACK), "[(String, String)]")
+    for name in ("_ASKS", "_PARTICULAR", "_LIFE", "_COUNT", "_SPOKEN_Q", "_SPOKEN", "_CLAUSE", "_LEAD", "_GUESS", "_POINTS", "_NOT_KNOWN", "_CLAIM", "_ASK_BACK", "_TOKEN", "_VALUE_TOKEN", "_DIGIT", "_DIGITS", "_OPENER", "_EMBEDDED_VERB", "_FAVOURITE", "_MEASURE", "_CAPITAL_RUN", "_HIS", "_SAW", "_SEE", "_WORD", "_CAPITAL",
                  "_FULL_NAME", "_NAME_SENTENCE", "_PERSON"):
         let("recall" + _camel(name), pat(getattr(recall_care, name)))
     let("recallStop", words(recall_care._STOP))
@@ -190,7 +190,15 @@ def block() -> str:
     let("recallAlways", words(recall_care._ALWAYS))
     let("recallFunction", words(recall_care._FUNCTION))
     let("recallHonestWords", strings(recall_care._HONEST_WORDS.split()))
-    let("recallNumberValue", string_map(recall_care._NUMBER_VALUE), "[String: String]")
+    let("recallNumberWord", "[" + ", ".join(f"{literal(k)}: {v}" for k, v in recall_care._NUMBER_WORD.items()) + "]",
+        "[String: Int]")
+    let("recallTens", words(recall_care._TENS))
+    let("recallScales", words(recall_care._SCALES))
+    let("recallNotAlone", words(recall_care._NOT_ALONE))
+    let("recallShort", words(f"{a}:{b}" for a, b in recall_care._SHORT))
+    let("recallOrdinary", words(recall_care._ORDINARY))
+    let("recallEmbedded", "[" + ", ".join(f"({pat(p)}, {literal(t)})" for p, t in recall_care._EMBEDDED) + "]",
+        "[(PyRe, String)]")
     # story_care.py
     let("storyNotHis", f"({literal(story_care.NOT_HIS.text)}, {literal(story_care.NOT_HIS.tone)})")
     let("storySections", strings(story_care.STORY_SECTIONS))

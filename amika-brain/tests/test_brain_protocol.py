@@ -899,7 +899,7 @@ def spoken_words(events):
 def test_asked_to_remember_what_nothing_holds_she_never_makes_it_up(start, clients, asked, answer):
     brain, url, _store = start(StubMind(answer))
     events = clients(url).say(asked, "t1", "[Context: time 21:00; he is talking to you through his Apple Watch]")
-    assert spoken_words(events) == [recall_care.NOT_HELD.text] and brain.recall_fired == 1
+    assert spoken_words(events) in [[line.text] for line in recall_care.FALLBACK] and brain.recall_fired == 1
 
 
 def test_what_he_told_her_earlier_keeps_her_own_words(start, clients):
@@ -936,7 +936,7 @@ def test_asked_for_a_particular_he_never_told_her_she_never_makes_it_up(start, c
     client = clients(url)
     client.say("My sister Ines is coming on Saturday.", "t0", "[Context: time 20:00]")
     events = client.say(asked, "t1", "[Context: time 21:00]")
-    assert spoken_words(events) == [recall_care.NOT_HELD.text] and brain.recall_fired == 1
+    assert spoken_words(events) in [[line.text] for line in recall_care.FALLBACK] and brain.recall_fired == 1
 
 
 def test_asked_for_a_particular_he_told_her_she_answers(start, clients):

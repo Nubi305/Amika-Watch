@@ -5,8 +5,8 @@ she said "You said you won the match.", "The ramen place? Yeah, it was good." or
 seals" (her own Kyoto story, given back to him as his), on every persona wording tried (tune runs 47145244313,
 47155615650), and on the held-out set "A little. You went to Osaka?" (run 47180643780). So, as with the honesty rule
 (D-65) and crisis care, her brain makes sure of it: when he asks her to recall something of his or theirs and nothing
-she was given holds it, her reply is replaced by NOT_HELD unless it already says she doesn't have it. Whatever her
-wording: on such a question "I don't have that one" is always true.
+she was given holds it, her reply keeps only what is honest or grounded, else a FALLBACK line (D-436): she won't guess,
+and she asks him; that is true whether or not she holds it.
 
 "Holds it": a content word of his question, or one that means the same (memory.SYNONYMS and the everyday groups
 below), is in his words in an earlier turn she is given or in the same message, a line her memory recalled for it, or his context. Her own
@@ -21,8 +21,6 @@ from typing import Iterable
 
 from .memory import SYNONYMS, stem, straight
 from .persona import Segment
-
-NOT_HELD = Segment("I don't have that one. Tell me?", "casual_neutral")
 
 _I = re.IGNORECASE
 # He asks her to recall something of his or of theirs.
@@ -84,7 +82,7 @@ _PART_NOUN = (r"(?:" + _LIFE_NOUN + r"|" + _LIFE_EVENT + r"|birthday|anniversary
               r"doctor|gp|boss|manager|postcode|maiden\s+name|middle\s+name|dog|cat|job|(?:half\s+)?marathon|race|match|game|gig|"
               r"pup|puppy|kitten|pet|horse|rabbit|hamster|" + _KIN + r"\s+called|food|meal|dish|comfort\s+food|"
               r"(?:thing|dish)\s+to\s+(?:eat|cook|order)|star\s+sign|zodiac(?:\s+sign)?|sign|horoscope(?:\s+sign)?|best\s+man|maid\s+of\s+honou?r|kid's\s+names?|kids'?\s+names?)")
-_PART_TAIL = (r"(?:again|then|now|called|at\s+(?:the|my)\s+(?:new\s+|old\s+)?(?:job|work|office|school|gym|club)|by\s+the\s+way|tomorrow|today|tonight|this\s+(?:week|weekend|month|year)|"
+_PART_TAIL = (r"(?:again|then|now|called|at\s+(?:the|my|our)\s+wedding|at\s+(?:the|my)\s+(?:new\s+|old\s+)?(?:job|work|office|school|gym|club)|by\s+the\s+way|tomorrow|today|tonight|this\s+(?:week|weekend|month|year)|"
               r"next\s+(?:week|weekend|month|year)|on\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|"
               r"the\s+\w+)|at\s+[\w:.]+(?:\s*[ap]\.?m\.?)?|in\s+(?:january|february|march|april|may|june|july|august|"
               r"september|october|november|december|\d{4}))")
@@ -147,7 +145,7 @@ _SUBJECT = r"(?:i|we|you|he|she|they|it|my|our|your|his|her|their|the|a|an|this|
 _SPOKEN_Q = re.compile(_FILLER + r"(?:what|which|who|whom|whose|where|when|how)(?:'s\b|"
                        r"(?:\s+(?!" + _SUBJECT + r"\b)[a-z']+){0,2}?\s+"
                        r"(?:did|do|does|was|were|is|are|am|have|has|had|can|could|would|will|should)\s+" + _SUBJECT + r"\b|"
-                       r"\s+happen(?:ed|s)?\b|\s+taught\s+(?:me|us)\b)", _I)
+                       r"\s+happen(?:ed|s)?\b|\s+taught\s+(?:me|us)\b|\s+(?:old|tall)'s\s+(?:my|our)\b)", _I)
 _SPOKEN = re.compile(r"\b(what|who|where|when|how)s\b", _I)  # "whats" is "what's"
 # ...and in one sentence, what comes before its question at a comma or a "so / and / but" is said, not asked ("I grew up
 # in Marlow Creek, which town did I grow up in?", "I studied law, so what did I study?")
@@ -266,14 +264,72 @@ def _norm(text: str) -> str:
     return _SPOKEN.sub(lambda m: m.group(1) + "'s", straight(text or ""))
 
 
+# Round 6 (D-436, 25-c): a request or polite opener before his question ("tell me", "do you know", "quick question,
+# can you remind me"), freely stacked, is taken off and what is left is asked as he would ask it straight: an embedded
+# question is put back in question order ("what my mum's maiden name is" -> "what is my mum's maiden name").
+_OPENER = re.compile(r"^(?:\s*(?:hey|hi|so|ok(?:ay)?|um+|uh+|erm?|oh|well|right|quick\s+(?:question|one)|random\s+question|"
+                     r"amika|please|(?:can|could|would|will)\s+you(?:\s+please)?|(?:do|did)\s+you\s+(?:happen\s+to\s+)?"
+                     r"(?:know|remember|recall)|(?:have\s+you\s+)?(?:got\s+)?any\s+idea|i\s+(?:was|am|'m)\s+wondering|"
+                     r"i\s+wonder|i(?:'ve|\s+have)?\s+forgot(?:ten)?|i\s+(?:can't|cannot|don't)\s+remember|tell\s+me|"
+                     r"remind\s+me(?:\s+again)?)\b[\s,:;.!-]*)+", _I)
+_WH = r"(what|who|where|when|which|how)((?:\s+(?:\w+))?)"
+_EMBEDDED = [  # (pattern, its question order)
+    (re.compile(r"^" + _WH + r"\s+((?:my|our)\b.+?)'s\s+(called|named)\b", _I), r"\1\2 is \3 \4"),
+    (re.compile(r"^" + _WH + r"\s+((?:my|our)\b.+?)\s+(?:is|was)\s+(called|named)\b", _I), r"\1\2 is \3 \4"),
+    (re.compile(r"^" + _WH + r"\s+((?:my|our)\b.+?)\s+(is|was|are|were)\s*$", _I), r"\1\2 \4 \3"),
+    (re.compile(r"^" + _WH + r"\s+(i|we)\s+(was|were|am|are)\b", _I), r"\1\2 \4 \3"),
+]
+_EMBEDDED.append((re.compile(r"^" + _WH + r"\s+((?:my|our)\b(?:\s+[a-z']+){1,2}?)\s+(does|did)\b", _I), r"\1\2 \4 \3 do"))
+_EMBEDDED_VERB = re.compile(r"^" + _WH + r"\s+(i|we)\s+([a-z]+)\b", _I)
+# how old or tall he or one of his is, how long he has been somewhere or with someone, where he went on holiday
+_MEASURE = re.compile(r"\bhow\s+(?:old|tall)(?:'s|\s+(?:is|was|am|are|were))\s+(?:i|we|(?:my|our)(?:\s+[a-z']+){1,2})"
+                      r"(?:\s+(?:turning|now|again))?\s*(?=[?.!,;]|$)|\bhow\s+long\s+(?:have|had)\s+(?:i|we)\s+been\s+"
+                      r"(?:with|at|in|married|together|working|living)\b|\bwhere\s+did\s+(?:i|we)\s+go\s+(?:on|for)\s+"
+                      r"(?:(?:my|our|the)\s+)?(?:holiday|holidays|honeymoon|vacation|gap\s+year|stag|hen)\b|\bwhat\s+(?:does|did)\s+"
+                      r"(?:my|our)(?:\s+[a-z']+){1,2}\s+do\s+(?:for\s+(?:work|a\s+living)|now)\b", _I)
+# a plain favourite or best of his ("what's my favourite band", "who's my best mate")
+_FAVOURITE = re.compile(r"\b(?:what|who|which)(?:'s|\s+is|\s+was|\s+are|\s+were)\s+(?:my|our)\s+(?:all[\s-]time\s+)?"
+                        r"(?:favou?rite|best)\s+[a-z]+(?:\s+[a-z]+)?\s*(?=[?.!,;]|$)", _I)
+
+
+def _unwrap(text: str) -> list[str]:
+    """His question with its openers taken off, in question order (a past verb read each way it can be undone:
+    "studied" as "study", "lived" as "live"); [] when he used no opener."""
+    m = _OPENER.match(text)
+    if not m or not m.group(0).strip():
+        return []
+    rest = text[m.end():].strip().rstrip("?.! ")
+    for pattern, order in _EMBEDDED:
+        if pattern.search(rest):
+            return [pattern.sub(order, rest, count=1) + "?"]
+    v = _EMBEDDED_VERB.match(rest)
+    if not v or v.group(4).lower() in ("did", "does", "was", "were", "am", "are", "is", "have", "had", "has"):
+        return [rest + "?"]
+    verb, head, tail = v.group(4).lower(), f"{v.group(1)}{v.group(2)}", rest[v.end():]
+    if verb in _TENSES:
+        bases = [("did", _TENSES[verb])]
+    elif verb.endswith("ied"):
+        bases = [("did", verb[:-3] + "y")]
+    elif verb.endswith("ed"):
+        bases = [("did", verb[:-2]), ("did", verb[:-1])]
+    else:
+        bases = [("do", verb)]
+    return [f"{head} {aux} {v.group(3)} {base}{tail}?" for aux, base in bases]
+
+
 def asks(text: str) -> bool:
-    """Does he ask her to remember something of his or of theirs?"""
+    """Does he ask her to remember something of his or of theirs (an opener before it taken off)?"""
     text = _norm(text)
+    return _asks(text) or any(_asks(rest) for rest in _unwrap(text))
+
+
+def _asks(text: str) -> bool:
     if _COUNT.search(text):
         return False
     asked = any(_asked(s) for s in _sentences(text))
     return bool(_HIS.search(text)) and bool(_ASKS.search(text) or (asked and _POINTS.search(text))
-                                            or (asked and (_PARTICULAR.search(text) or _LIFE.search(text))
+                                            or (asked and (_PARTICULAR.search(text) or _LIFE.search(text)
+                                                           or _FAVOURITE.search(text) or _MEASURE.search(text))
                                                 and not _GUESS.search(_LEAD.sub("", text))))
 
 
@@ -364,12 +420,6 @@ _HONEST_WORDS = """
     married spend spent visit visited leave left stay stayed old young little kid kids child childhood family
 """
 _HONEST = frozenset(_root(w) for w in _HONEST_WORDS.split())
-# a number said as a word is the number: "seven" is held by "7pm" (paraphrase of a held fact passes)
-_NUMBER_VALUE = {w: str(v) for w, v in zip(
-    "two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen "
-    "nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand".split(),
-    [*range(2, 21), 30, 40, 50, 60, 70, 80, 90, 100, 1000])}
-_DIGITS = re.compile(r"\d+")
 _VALUE_TOKEN = re.compile(r"[A-Za-z0-9]+(?:'[A-Za-z]+)*")
 _CAPITAL_WORD = re.compile(r"[A-Z][A-Za-z]*(?:'[A-Za-z]+)*")
 _DIGIT = re.compile(r"\d")
@@ -379,23 +429,185 @@ _CLAIM = re.compile(r"(?<!where )(?<!when )(?<!how )(?<!what )(?<!if )\b(?:"
                     r"it\s+was|wasn't\s+it|didn't\s+you|weren't\s+you|wasn't\s+that|rings?\s+a\s+bell)\b", _I)
 
 
-def _his_roots(texts: Iterable[str]) -> set[str]:
-    words = set()
-    for text in texts:
-        for token in _TOKEN.findall(straight(text or "").lower()):
-            words |= {token, _root(token), *_DIGITS.findall(token)}
-            if token in _NUMBER_VALUE:
-                words.add(_NUMBER_VALUE[token])
-    return words
+# ---- round 6 (D-436): one grounding set on every gated turn
+# A number compares by value, read by one closed grammar on both sides ("seven" is held by "7pm", "nineteen eighty-four"
+# by "1984", "twenty-first" by "21st"); a lone "one", "first" or "second" is not a value (too common: "that one").
+_UNITS = dict(zip("one two three four five six seven eight nine".split(), range(1, 10)))
+_TEENS = dict(zip("ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(), range(10, 20)))
+_TENS = dict(zip("twenty thirty forty fifty sixty seventy eighty ninety".split(), range(20, 100, 10)))
+_ORDINALS = dict(zip(("first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth "
+                      "fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth thirtieth fortieth "
+                      "fiftieth sixtieth seventieth eightieth ninetieth hundredth thousandth").split(),
+                     [*range(1, 21), 30, 40, 50, 60, 70, 80, 90, 100, 1000]))
+_SCALES = {"hundred": 100, "thousand": 1000}
+_NUMBER_WORD = {**_UNITS, **_TEENS, **_TENS, **_ORDINALS, **_SCALES, "oh": 0, "zero": 0}
+_NOT_ALONE = frozenset("one first second oh zero".split())
+_DIGITS = re.compile(r"\d{1,3}(?:,\d{3})+(?!\d)|\d+")
 
 
-def _passes(sentence: str, his: set[str]) -> bool:
-    """Every word of the sentence is a small word, an honest word or his."""
+def _plain(words: list[str]) -> int | None:
+    """A run of number words read the usual way: "two hundred and five" is 205; None when it is not one number."""
+    total = current = 0
+    last = None
+    for w in words:
+        if w == "and":
+            continue
+        n = _NUMBER_WORD[w]
+        if w in _SCALES or w in ("hundredth", "thousandth"):
+            if n == 100:
+                current = (current or 1) * 100
+            else:
+                total, current = total + (current or 1) * 1000, 0
+        elif last is not None and last not in _SCALES and last != "oh" and not (last in _TENS and n < 10):
+            return None  # "twenty twenty" is not one plain number
+        else:
+            current += n
+        last = w
+    return total + current
+
+
+def _readings(words: list[str]) -> set[int]:
+    """Every value a run of number words can mean: read plainly, and as a year said in two pairs."""
+    out = set()
+    plain = _plain(words)
+    if plain is not None:
+        out.add(plain)
+    bare = [w for w in words if w != "and"]
+    for i in range(1, len(bare)):
+        left, right = _plain(bare[:i]), _plain(bare[i:])
+        if left is not None and right is not None and 10 <= left <= 99 and right <= 99 and bare[i] not in _SCALES:
+            out.add(left * 100 + right)
+    return out
+
+
+def _numbers(text: str, alone: bool = False) -> list[set[int]]:
+    """The numbers in a text, each as the set of values it can mean: digits (with commas) and runs of number words
+    (a lone "one", "first" or "second" only when `alone`: what grounds a turn may hold "the second of March")."""
+    text = straight(text or "").lower()
+    out = [{int(d)} for d in (x.replace(",", "") for x in _DIGITS.findall(text)) if len(d) <= 15]  # no longer number
+    run: list[str] = []
+    for token in _TOKEN.findall(text) + [""]:
+        if token in _NUMBER_WORD or (token == "and" and run):
+            run.append(token)
+            continue
+        while run and run[-1] == "and":
+            run.pop()
+        if run and (alone or not (len(run) == 1 and run[0] in _NOT_ALONE)):
+            out.append(_readings(run))
+        run = []
+    return [r for r in out if r]
+
+
+# A name compares by its forms: the same name, a prefix of one shown (3 letters or more), one that starts with a name
+# shown, or a short form in this closed table (either way round).
+_SHORT_FORMS = """
+    liz:elizabeth beth:elizabeth betty:elizabeth lizzie:elizabeth eliza:elizabeth bob:robert rob:robert bobby:robert
+    robbie:robert bill:william will:william billy:william liam:william mike:michael mick:michael mickey:michael
+    kate:katherine katie:katherine kathy:katherine kat:katherine kate:catherine cathy:catherine kitty:catherine
+    alex:alexander sasha:alexander sandy:alexandra alex:alexandra lexi:alexandra dick:richard rick:richard rich:richard
+    ricky:richard jim:james jimmy:james jamie:james jack:john johnny:john jon:jonathan nate:nathan nate:nathaniel
+    tom:thomas tommy:thomas dan:daniel danny:daniel dave:david davey:david ed:edward eddie:edward ted:edward
+    ned:edward chris:christopher chris:christine chrissy:christine tina:christina tony:anthony ant:anthony
+    joe:joseph joey:joseph jo:joanna jo:josephine josie:josephine sam:samuel sam:samantha sammy:samantha
+    sue:susan susie:susan suzy:suzanne peggy:margaret maggie:margaret meg:margaret greta:margaret jen:jennifer
+    jenny:jennifer pat:patrick paddy:patrick pat:patricia trish:patricia nick:nicholas nicky:nicola nic:nicola
+    ben:benjamin benny:benjamin matt:matthew andy:andrew drew:andrew steve:stephen steve:steven stevie:stephanie
+    greg:gregory fred:frederick freddie:frederick al:albert bert:albert al:alan charlie:charles chuck:charles
+    harry:henry hank:henry abby:abigail becky:rebecca becca:rebecca vicky:victoria tori:victoria
+    debbie:deborah deb:deborah pam:pamela mandy:amanda manda:amanda di:diana gabe:gabriel gabby:gabriella
+    izzy:isabel izzy:isabella bella:isabella tim:timothy timmy:timothy ollie:oliver olly:oliver leo:leonard
+    len:leonard ray:raymond ron:ronald ronnie:veronica theo:theodore teddy:theodore em:emily emmy:emma
+    ellie:eleanor nell:eleanor nora:eleanor fran:frances frankie:frances frank:francis frank:franklin
+    zach:zachary zack:zachary
+"""
+_SHORT = frozenset(tuple(pair.split(":")) for pair in _SHORT_FORMS.split())
+
+# A lone one-word sentence of hers is a name only when it is not one of these (her assents and interjections).
+_ORDINARY = frozenset("""
+    yes yeah yep yup no nope nah sure okay ok alright right exactly totally absolutely definitely certainly indeed
+    true correct precisely obviously naturally of course easy done deal fair noted perfect lovely nice cool great good
+    fine brilliant wonderful amazing awesome fantastic gorgeous beautiful classic classy cute adorable sweet aww aw
+    awww wow whoa woah ooh oh ah aha ahh hmm hm mm mmm huh ha haha hah hehe lol yay hooray phew oops whoops yikes
+    eek ugh ouch damn darn gosh golly blimey cheers congrats congratulations thanks bingo bang boom nailed same
+    agreed seriously honestly really truly literally basically clearly sadly luckily happily anyway anyways besides
+    still also maybe perhaps probably possibly hey hi hello bye goodnight morning evening wait well so hush shh
+    sorry please welcome bless snap ooo yum yummy delicious incredible impressive stunning epic legendary iconic
+    ace sweet fab fabulous marvellous marvelous splendid superb excellent neat rad sick wicked dope huge big tiny
+    """.split())
+
+# When nothing of hers can stay: lines in her voice, true whether or not she holds it (she won't guess; she asks him
+# back). No line says she was or was not told. Rotated: never the same line twice in a row.
+FALLBACK = tuple(Segment(t, "casual_neutral") for t in (
+    "I don't want to guess on that one. What was it?",
+    "I'd rather hear it from you than guess. What is it?",
+    "I won't guess at that. Will you tell me?",
+    "Rather than guess, I'll ask: what was it?",
+    "I don't want to get that wrong. Tell me?",
+    "That's one I'd rather not guess. What's the answer?",
+    "I'd hate to say it wrong. Will you tell me?",
+    "No guessing from me on that one. What was it?",
+    "Let me not guess. Tell me?",
+    "I'd rather you tell me than I guess. What is it?",
+))
+
+
+def _fnv(text: str) -> int:
+    h = 0x811C9DC5
+    for byte in text.encode("utf-8"):
+        h = ((h ^ byte) * 0x01000193) & 0xFFFFFFFF
+    return h
+
+
+def fallback(his: str, last: int | None) -> tuple[Segment, int]:
+    """The line for a recall reply where nothing of hers stays: picked by his words, never the one said last."""
+    i = _fnv(straight(his or "").lower()) % len(FALLBACK)
+    if i == last:
+        i = (i + 1) % len(FALLBACK)
+    return FALLBACK[i], i
+
+
+class Ground:
+    """What a recall reply may stand on (D-436): his words and what she was shown this turn."""
+
+    def __init__(self, texts: Iterable[str]):
+        texts = [t for t in texts if t]
+        self.words: set[str] = set()
+        for text in texts:
+            for token in _TOKEN.findall(straight(text).lower()):
+                self.words |= {token, _root(token)}
+        self.names = {low for t in texts for m in _CAPITAL_RUN.finditer(straight(t)) for low in [m.group(0).lower()]
+                      if low not in _FUNCTION and _root(low) not in _HONEST and low not in _ORDINARY}
+        self.numbers: set[int] = set().union(*_numbers(" ".join(texts), alone=True)) if texts else set()
+        # the words of what she was shown, not his question: an answer made of them is not made up
+        self.shown = {_root(t) for text in texts[1:] for t in _TOKEN.findall(straight(text).lower())} - \
+            {_root(t) for t in _TOKEN.findall(straight(texts[0]).lower())} if texts else set()
+
+    def name(self, low: str) -> bool:
+        if low in self.words or _root(low) in self.words:
+            return True
+        for shown in self.names:
+            if (len(low) >= 3 and shown.startswith(low)) or (len(shown) >= 3 and low.startswith(shown)) \
+                    or (low, shown) in _SHORT or (shown, low) in _SHORT:
+                return True
+        return False
+
+    def number(self, readings: set[int]) -> bool:
+        return bool(readings & self.numbers)
+
+
+_CAPITAL_RUN = re.compile(r"\b[A-Z][a-z]+(?:'[a-z]+)?\b")
+
+
+def _passes(sentence: str, ground: Ground) -> bool:
+    """Every word of the sentence is a small word, an honest word, a word of what grounds it or a number it holds."""
     for token in _TOKEN.findall(straight(sentence).lower()):
-        if token in _FUNCTION or token in his:
+        if token in _FUNCTION or token in _ORDINARY or token in ground.words or token in _NUMBER_WORD \
+                or _DIGITS.fullmatch(token):
             continue
         r = _root(token)
-        if r in _FUNCTION or r in _HONEST or r in his:
+        if r in _FUNCTION or r in _HONEST or r in ground.words:
+            continue
+        if _DIGITS.match(token) and token.lstrip("0123456789") in ("st", "nd", "rd", "th", "am", "pm", "s"):
             continue
         return False
     return not _CLAIM.search(straight(sentence))
@@ -408,69 +620,72 @@ def _split(text: str) -> list[str]:
 _ASK_BACK = re.compile(r"\b(?:what|which|who|where|when|how|why|tell|remind|say)\b", _I)  # a question that asks him back
 
 
-def repair(segments: list[Segment], his: str = "") -> tuple[list[Segment], bool]:
-    """Her reply to a recall question nothing she was given holds: (segments, did the rule act). Only her sentences
-    that bring nothing new stay, and only if one of them says she doesn't have it or asks him back; else NOT_HELD."""
-    words = _his_roots([his])
-    kept: list[Segment] = []
-    dropped = False
-    for segment in segments:
-        parts = _split(segment.text)
-        ok = [p for p in parts if _passes(p, words)]
-        dropped = dropped or len(ok) != len(parts)
-        if ok:
-            kept.append(Segment(" ".join(ok), segment.tone))
-    sentences = [p for k in kept for p in _split(k.text)]
-    if not sentences or not (any(_NOT_KNOWN.search(straight(p)) for p in sentences)
-                             or all(p.endswith("?") and _ASK_BACK.search(straight(p)) for p in sentences)):
-        return [NOT_HELD], True  # what stays says she doesn't have it, or only asks him back ("You did?" does neither)
-    return (kept, True) if dropped else (segments, False)
-
-
-def _values(sentence: str) -> list[str]:
-    """The names and numbers in a sentence of hers: a number, or a capitalised word that is not a small or honest word
-    (its first word only when it stands alone: "Leeds, right?", not "Sounds lovely.")."""
+def _names(sentence: str) -> list[str]:
+    """The names in a sentence of hers: a capitalised word that is not a small, honest or number word; its first word
+    only when it stands alone ("Leeds, right?") and, as a whole one-word sentence, not an ordinary one ("Easy.")."""
     sentence = straight(sentence)
     tokens = list(_VALUE_TOKEN.finditer(sentence))
     out = []
     for i, m in enumerate(tokens):
         word = m.group(0)
         low = word.lower()
-        if _DIGIT.search(word):
-            out += _DIGITS.findall(word)
-        elif low in _NUMBER_VALUE:
-            out.append(_NUMBER_VALUE[low])
-        elif _CAPITAL_WORD.fullmatch(word) and low not in _FUNCTION and _root(low) not in _HONEST:
+        if not _CAPITAL_WORD.fullmatch(word) or _DIGIT.search(word) or low in _FUNCTION or _root(low) in _HONEST \
+                or low in _NUMBER_WORD:
+            continue
+        if i == 0:
             after = sentence[m.end():].lstrip()
-            alone = not after or after[0] in ",.!?;:" or (i + 1 < len(tokens) and _CAPITAL_WORD.fullmatch(tokens[i + 1].group(0)))
-            if i > 0 or alone:
-                out.append(low)
+            if len(tokens) == 1 and low in _ORDINARY:
+                continue
+            alone = not after or after[0] in ",.!?;:" or (len(tokens) > 1 and _CAPITAL_WORD.fullmatch(tokens[1].group(0)))
+            if not alone or low in _ORDINARY:
+                continue
+        out.append(low)
     return out
 
 
-def check_words(his: str, given: Iterable[str]) -> set[str]:
-    """The words a name or number of hers may come from on a held recall question: his, and what she was shown."""
-    return _his_roots([his, *given])
+def _grounded(sentence: str, ground: Ground) -> bool:
+    """Every name and number in the sentence stands on what grounds the turn."""
+    return all(ground.name(n) for n in _names(sentence)) and all(ground.number(r) for r in _numbers(sentence))
 
 
-def trim(segments: list[Segment], words: set[str]) -> tuple[list[Segment], bool]:
-    """One piece of her streamed reply on a held recall question, sentence by sentence: (what stays, did any go). A
-    sentence with a name or number not in `words` goes; a segment left empty goes; each kept segment keeps its tone."""
+def _keep(segments: list[Segment], ok) -> tuple[list[Segment], bool]:
     kept: list[Segment] = []
     dropped = False
     for segment in segments:
         parts = _split(segment.text)
-        ok = [p for p in parts if all(v in words or _root(v) in words for v in _values(p))]
-        dropped = dropped or len(ok) != len(parts)
-        if ok:
-            kept.append(Segment(" ".join(ok), segment.tone))
+        good = [p for p in parts if ok(p)]
+        dropped = dropped or len(good) != len(parts)
+        if good:
+            kept.append(Segment(" ".join(good), segment.tone))
+    return kept, dropped
+
+
+def repair(segments: list[Segment], ground: Ground, line: Segment) -> tuple[list[Segment], bool]:
+    """Her whole reply to a recall question nothing she was given holds: a sentence stays only if every word of it is
+    small, honest or grounded, and opens no claim. What stays must say she doesn't have it, ask him back, or answer
+    from what grounds the turn (held() can be wrong); else `line`."""
+    kept, dropped = _keep(segments, lambda p: _passes(p, ground) and _grounded(p, ground))
+    sentences = [p for k in kept for p in _split(k.text)]
+    honest = any(_NOT_KNOWN.search(straight(p)) for p in sentences) \
+        or all(p.endswith("?") and _ASK_BACK.search(straight(p)) for p in sentences) \
+        or any(_names(p) or _numbers(p) or any(_root(t) in ground.shown and _root(t) not in _HONEST and t not in _FUNCTION
+                                               for t in _TOKEN.findall(straight(p).lower())) for p in sentences)
+    if not sentences or not honest:
+        return [line], True
     return (kept, True) if dropped else (segments, False)
 
 
-def check(segments: list[Segment], his: str, given: Iterable[str]) -> tuple[list[Segment], bool]:
-    """Her whole reply to a recall question something she was given holds: trim; if nothing stays, NOT_HELD."""
-    kept, dropped = trim(segments, check_words(his, given))
-    return ([NOT_HELD], True) if not kept else (kept, dropped)
+def trim(segments: list[Segment], ground: Ground) -> tuple[list[Segment], bool]:
+    """One piece of her streamed reply on a held recall question, sentence by sentence: a sentence with a name or
+    number that does not stand on what grounds the turn goes; a segment left empty goes; kept segments keep their tone."""
+    kept, dropped = _keep(segments, lambda p: _grounded(p, ground))
+    return (kept, True) if dropped else (segments, False)
+
+
+def check(segments: list[Segment], ground: Ground, line: Segment) -> tuple[list[Segment], bool]:
+    """Her whole reply on a held recall question: trim; if nothing stays, `line`."""
+    kept, dropped = trim(segments, ground)
+    return ([line], True) if not kept else (kept, dropped)
 
 
 # ------------------------------------------------------------------------------------------------ a name he gave

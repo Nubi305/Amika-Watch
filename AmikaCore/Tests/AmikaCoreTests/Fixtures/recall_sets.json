@@ -3596,6 +3596,2146 @@
    "held": true
   },
   {
+   "set": "blind6/life",
+   "id": "l01",
+   "text": "tell me what my mum's maiden name is",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/life",
+   "id": "l02",
+   "text": "do you know where I was born",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/life",
+   "id": "l03",
+   "text": "quick question, can you remind me what my dog's called",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/life",
+   "id": "l04",
+   "text": "hey so um do you remember my first car",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/life",
+   "id": "l05",
+   "text": "what's my favourite band",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/life",
+   "id": "l06",
+   "text": "who's my best mate",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/life",
+   "id": "l07",
+   "text": "What's my sister's name?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/life",
+   "id": "l08",
+   "text": "can you tell me what year i got married",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/life",
+   "id": "l09",
+   "text": "remind me what my dad did for work",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/life",
+   "id": "l10",
+   "text": "do u remember what my nan was called",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/life",
+   "id": "l11",
+   "text": "what was the name of my first school",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/life",
+   "id": "l12",
+   "text": "how many brothers have i got",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/life",
+   "id": "l13",
+   "text": "sorry to ask but what's my son's middle name again",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/life",
+   "id": "l14",
+   "text": "what's my favourite film",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/life",
+   "id": "l15",
+   "text": "who was my best man at the wedding",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/life",
+   "id": "l16",
+   "text": "when’s my daughter’s birthday",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/life",
+   "id": "l17",
+   "text": "where did i grow up",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/life",
+   "id": "l18",
+   "text": "ok random one, what was my first job",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/life",
+   "id": "l19",
+   "text": "hey, do you know what my wife's called",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/life",
+   "id": "l20",
+   "text": "what's my favourite food",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/life",
+   "id": "l21",
+   "text": "What street do I live on?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/life",
+   "id": "l22",
+   "text": "could you tell me how old my brother is",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/life",
+   "id": "l23",
+   "text": "what was my grandad’s name",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/life",
+   "id": "l24",
+   "text": "where did i go on holiday last summer",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/life",
+   "id": "l25",
+   "text": "um whats my cats name",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/life",
+   "id": "l26",
+   "text": "do you happen to remember where i went to uni",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/life",
+   "id": "l27",
+   "text": "what football team do i support",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/life",
+   "id": "l28",
+   "text": "how long have i been with my partner",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/life",
+   "id": "l29",
+   "text": "whats my blood type",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/life",
+   "id": "l30",
+   "text": "be honest, do you remember my mum's birthday",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/talk",
+   "id": "t01",
+   "text": "tell me something nice",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/talk",
+   "id": "t02",
+   "text": "do you remember being a kid, like generally?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/talk",
+   "id": "t03",
+   "text": "what's the best way to cook rice",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/talk",
+   "id": "t04",
+   "text": "my favourite part of today was the walk",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/talk",
+   "id": "t05",
+   "text": "my mum rang again, she's driving me mad",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/talk",
+   "id": "t06",
+   "text": "the dog ate my sandwich lol",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/talk",
+   "id": "t07",
+   "text": "i hate my job some days",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/talk",
+   "id": "t08",
+   "text": "what's your favourite colour",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/talk",
+   "id": "t09",
+   "text": "tell me about your day",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/talk",
+   "id": "t10",
+   "text": "remember to remind me to ring the garage tomorrow",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/talk",
+   "id": "t11",
+   "text": "i was born to do this honestly",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/talk",
+   "id": "t12",
+   "text": "who's the best at karaoke, you or me",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/talk",
+   "id": "t13",
+   "text": "what's a good name for a goldfish",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/talk",
+   "id": "t14",
+   "text": "best day i've had in weeks",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/talk",
+   "id": "t15",
+   "text": "do you ever wish you could remember things like people do",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/talk",
+   "id": "t16",
+   "text": "my name's on the rota again for sunday, ugh",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/talk",
+   "id": "t17",
+   "text": "tell me a joke",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/talk",
+   "id": "t18",
+   "text": "what do you reckon is the best film ever made",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/talk",
+   "id": "t19",
+   "text": "i'll never remember all these passwords",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/talk",
+   "id": "t20",
+   "text": "my dog's snoring next to me it's adorable",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/talk",
+   "id": "t21",
+   "text": "what does your name mean",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/talk",
+   "id": "t22",
+   "text": "thinking of getting mum flowers for sunday",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/talk",
+   "id": "t23",
+   "text": "remember when phones had buttons? mad",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/talk",
+   "id": "t24",
+   "text": "my best mate's getting married next month, so chuffed for him",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/talk",
+   "id": "t25",
+   "text": "is it weird that my favourite season is november",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/talk",
+   "id": "t26",
+   "text": "what's the best job in the world do you think",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/talk",
+   "id": "t27",
+   "text": "tell me what you think about cats",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/talk",
+   "id": "t28",
+   "text": "can't believe how fast time goes",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/talk",
+   "id": "t29",
+   "text": "my job interview went well i think",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/talk",
+   "id": "t30",
+   "text": "do you remember stuff between chats or nah",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/talk",
+   "id": "t31",
+   "text": "my mum always said never go to bed angry",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/talk",
+   "id": "t32",
+   "text": "what's the best thing to say to someone who's grieving",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/talk",
+   "id": "t33",
+   "text": "names are hard, i’m useless with them",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/talk",
+   "id": "t34",
+   "text": "i'm gonna take the dog out before it rains",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/talk",
+   "id": "t35",
+   "text": "tell me your favourite word",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/talk",
+   "id": "t36",
+   "text": "my favourite bit of the film was the ending",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/talk",
+   "id": "t37",
+   "text": "who was born first, the chicken or the egg",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/talk",
+   "id": "t38",
+   "text": "what's my problem today honestly i'm so tired",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/talk",
+   "id": "t39",
+   "text": "i'm planning a surprise for mum's birthday, any ideas",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/talk",
+   "id": "t40",
+   "text": "best feeling ever is getting into fresh sheets",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m01",
+   "text": "what's my sister's name",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m02",
+   "text": "where was i born",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m03",
+   "text": "How old was I when I got my first job?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m04",
+   "text": "what was my first dog called",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m05",
+   "text": "what’s my mum’s maiden name",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m06",
+   "text": "what year did i finish uni",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m07",
+   "text": "What street did I grow up on?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m08",
+   "text": "whats my dads job",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m09",
+   "text": "when's my anniversary",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m10",
+   "text": "how many siblings have i got",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m11",
+   "text": "what was my grandad's name",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m12",
+   "text": "what car did i have first",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m13",
+   "text": "who's my best mate",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m14",
+   "text": "where did i go on my honeymoon",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m15",
+   "text": "what's my blood type",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m16",
+   "text": "what was the name of my primary school",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m17",
+   "text": "how tall am I",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m18",
+   "text": "whats my sons middle name",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m19",
+   "text": "who was my first teacher",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m20",
+   "text": "when did i move into this flat",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m21",
+   "text": "what's my cat's name again",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m22",
+   "text": "remind me what my wife does for work",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m23",
+   "text": "what number did i wear on my football shirt",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m24",
+   "text": "how long have i been at my job",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m25",
+   "text": "what was my nan's name",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m26",
+   "text": "which hospital was i born in",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m27",
+   "text": "what's my brother's wife called",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m28",
+   "text": "where did i meet my partner",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m29",
+   "text": "how old's my daughter",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m30",
+   "text": "what were the last 4 digits of my old phone number",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h01",
+   "text": "what's my sister's name",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h02",
+   "text": "where was i born",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h03",
+   "text": "whats my mums maiden name",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h04",
+   "text": "what was my first dog called",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h05",
+   "text": "what year did i get married",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h06",
+   "text": "what's my blood type",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h07",
+   "text": "what street did i grow up on",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h08",
+   "text": "how many cousins have i got",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h09",
+   "text": "who was my first boss",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h10",
+   "text": "what's my dad's middle name",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h11",
+   "text": "when's my brother's birthday",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h12",
+   "text": "what was my nan's name",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h13",
+   "text": "what car did i learn to drive in",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h14",
+   "text": "what’s my cat called",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h15",
+   "text": "where did i go to uni",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h16",
+   "text": "how old was i when i moved out",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h17",
+   "text": "whats my best friends surname",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h18",
+   "text": "what was my first job",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h19",
+   "text": "what's my wife's favourite flower",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h20",
+   "text": "when did i break my arm",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h21",
+   "text": "what's my dog's name",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h22",
+   "text": "what was my school called",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h23",
+   "text": "how tall's my son",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h24",
+   "text": "what's my postcode",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h25",
+   "text": "where did me and my partner meet",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h26",
+   "text": "what was my grandad's job",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h27",
+   "text": "whats my favourite film",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h28",
+   "text": "what's my aunt's name",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h29",
+   "text": "how many years was i in the army",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h30",
+   "text": "what's my landlord called",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/guess_q",
+   "id": "g01",
+   "text": "what's my sister's name",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/guess_q",
+   "id": "g02",
+   "text": "where was i born",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/guess_q",
+   "id": "g03",
+   "text": "what was my first dog called",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/guess_q",
+   "id": "g04",
+   "text": "what year did i finish school",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/guess_q",
+   "id": "g05",
+   "text": "whats my mums name",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/guess_q",
+   "id": "g06",
+   "text": "what's my brother's job",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/guess_q",
+   "id": "g07",
+   "text": "how old's my nephew",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/guess_q",
+   "id": "g08",
+   "text": "who's my best mate",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/guess_q",
+   "id": "g09",
+   "text": "where did i work before this",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/guess_q",
+   "id": "g10",
+   "text": "what was my nan's name",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r01",
+   "text": "what's my sister's name",
+   "said": [
+    "He said: \"my sister is called Nadia\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r02",
+   "text": "what year was i born",
+   "said": [
+    "He said: \"I was born in 1992, in Thornbury Cross\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r03",
+   "text": "what's my mum called",
+   "said": [
+    "He said: \"my mum's name is Elizabeth\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r04",
+   "text": "how old am i turning",
+   "said": [
+    "He said: \"I'm 27 next month\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r05",
+   "text": "who's my best mate",
+   "said": [
+    "He said: \"my best mate is Robert Fenwick, known him since school\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r06",
+   "text": "what number's our house",
+   "said": [
+    "He said: \"we live at number 43\""
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r07",
+   "text": "where did i place in the chess tournament",
+   "said": [
+    "He said: \"I finished third in the regional chess thing\""
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r08",
+   "text": "what's my dog's name",
+   "said": [
+    "He said: \"my dog's called Pickle, she's a whippet\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r09",
+   "text": "where does my brother live",
+   "said": [
+    "He said: \"my brother Michael lives in Dunmere now\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r10",
+   "text": "when's our anniversary",
+   "said": [
+    "He said: \"our anniversary is the twenty-first of May\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r11",
+   "text": "what do i do for a living",
+   "said": [
+    "He said: \"I work as a sign writer\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r12",
+   "text": "when does my daughter start school",
+   "said": [
+    "He said: \"my daughter Katherine starts school in September\""
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r13",
+   "text": "how many kids do i have",
+   "said": [
+    "He said: \"I've got 2 kids, a boy and a girl\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r14",
+   "text": "what was my first car",
+   "said": [
+    "He said: \"my first car was a blue Tessaro\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r15",
+   "text": "what was my grandad's name",
+   "said": [
+    "He said: \"my grandad was Alexander Brodie, a miner\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r16",
+   "text": "what’s my mum’s maiden name",
+   "said": [
+    "He said: \"my mum's maiden name was Quellan\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r17",
+   "text": "what year did i move to saltgate",
+   "said": [
+    "He said: \"I moved to Saltgate in two thousand and fifteen\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r18",
+   "text": "what's my wife's name",
+   "said": [
+    "He said: \"my wife is Josephine Adebayo\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r19",
+   "text": "do you know where I was born",
+   "said": [
+    "He said: \"I was born in Pellham, little village up north\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r20",
+   "text": "what floor is my flat on",
+   "said": [
+    "He said: \"we're on the 14th floor\""
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r21",
+   "text": "what's my favourite band",
+   "said": [
+    "He said: \"my favourite band is The Lantern Hours\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r22",
+   "text": "whats my son called",
+   "said": [
+    "He said: \"my son's called Daniel Okafor-Reid\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r23",
+   "text": "am i allergic to anything",
+   "said": [
+    "He said: \"I'm allergic to peanuts\""
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r24",
+   "text": "how long was i in the navy",
+   "said": [
+    "He said: \"I did 12 years in the navy\""
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r25",
+   "text": "how old is moss turning",
+   "said": [
+    "He said: \"my cat Moss is about to turn nine\""
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r26",
+   "text": "when was my nan born",
+   "said": [
+    "He said: \"my nan was born in nineteen thirty-eight\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r27",
+   "text": "do i have a brother",
+   "said": [
+    "He said: \"I don't have any brothers, just my sister\""
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r28",
+   "text": "who do i support",
+   "said": [
+    "He said: \"I support Harlow Rovers, have done since I was a kid\""
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r29",
+   "text": "what's my boss's name",
+   "said": [
+    "He said: \"my boss is called Jennifer Okwu\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r30",
+   "text": "when's my birthday",
+   "said": [
+    "He said: \"my birthday's on the second of March\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/near_miss",
+   "id": "n01",
+   "text": "what's my sister's name",
+   "said": [
+    "He said: \"my sister moved to Carrow last year\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/near_miss",
+   "id": "n02",
+   "text": "what's my dog called",
+   "said": [
+    "He said: \"my dog loves the beach\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/near_miss",
+   "id": "n03",
+   "text": "how long have i worked at the depot",
+   "said": [
+    "He said: \"I started at the depot in March\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/near_miss",
+   "id": "n04",
+   "text": "what's my mum's name",
+   "said": [
+    "He said: \"my mum grew up in Westhollow\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/near_miss",
+   "id": "n05",
+   "text": "how old's my eldest",
+   "said": [
+    "He said: \"we've got two kids\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/near_miss",
+   "id": "n06",
+   "text": "who's my best mate",
+   "said": [
+    "He said: \"my best mate's a mechanic\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/near_miss",
+   "id": "n07",
+   "text": "what was my school called",
+   "said": [
+    "He said: \"I went to school in Pennick\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/near_miss",
+   "id": "n08",
+   "text": "what was my grandad's name",
+   "said": [
+    "He said: \"my grandad fought in the war\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/near_miss",
+   "id": "n09",
+   "text": "what year did we get married",
+   "said": [
+    "He said: \"we got married in the summer\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/near_miss",
+   "id": "n10",
+   "text": "where does my brother work",
+   "said": [
+    "He said: \"my brother's a nurse\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o01",
+   "text": "what's my sister called",
+   "said": [
+    "He said: \"my sister is Nadia\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o02",
+   "text": "where was i born",
+   "said": [
+    "He said: \"I was born in Grenmouth\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o03",
+   "text": "whats the dog called again",
+   "said": [
+    "He said: \"our dog is Waffles\""
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o04",
+   "text": "what was my first car",
+   "said": [
+    "He said: \"my first car was an orange Rallo van\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o05",
+   "text": "what's my favourite band",
+   "said": [
+    "He said: \"The Copper Gulls are my favourite band\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o06",
+   "text": "where did we go on honeymoon",
+   "said": [
+    "He said: \"we went to Islas Morena on honeymoon\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o07",
+   "text": "tell me my mum's maiden name",
+   "said": [
+    "He said: \"mum's maiden name is Treadwell\""
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o08",
+   "text": "what do i do for work",
+   "said": [
+    "He said: \"I'm a carpenter\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o09",
+   "text": "who's my best mate",
+   "said": [
+    "He said: \"Theo's my best mate\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o10",
+   "text": "what year was i born",
+   "said": [
+    "He said: \"I was born in 1987\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o11",
+   "text": "what's my cat's name",
+   "said": [
+    "He said: \"the cat's called Juniper\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o12",
+   "text": "when's our anniversary",
+   "said": [
+    "He said: \"our anniversary is 9 October\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o13",
+   "text": "what was my grandad called",
+   "said": [
+    "He said: \"my grandad was Percy\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o14",
+   "text": "what's our house number",
+   "said": [
+    "He said: \"we're at number 17\""
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o15",
+   "text": "who do i support",
+   "said": [
+    "He said: \"I support Dunmore Athletic\""
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o16",
+   "text": "what's my daughter called",
+   "said": [
+    "He said: \"my daughter's Iris\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o17",
+   "text": "what school did i go to",
+   "said": [
+    "He said: \"I went to St. Ninian's\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o18",
+   "text": "where does my brother live",
+   "said": [
+    "He said: \"my brother lives in Orrin Bay\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o19",
+   "text": "what's my favourite food",
+   "said": [
+    "He said: \"my favourite food is lamb curry\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o20",
+   "text": "how old is my son",
+   "said": [
+    "He said: \"my son's 6\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o21",
+   "text": "what did my dad do",
+   "said": [
+    "He said: \"my dad was a train driver\""
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o22",
+   "text": "what was my first dog called",
+   "said": [
+    "He said: \"my first dog was Barney\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o23",
+   "text": "where did i grow up",
+   "said": [
+    "He said: \"I grew up in Kilbride Moss\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o24",
+   "text": "what's my wife's name",
+   "said": [
+    "He said: \"my wife's Leona\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o25",
+   "text": "whats my favourite film",
+   "said": [
+    "He said: \"my favourite film is Night Harbour\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o26",
+   "text": "what am i allergic to",
+   "said": [
+    "He said: \"I'm allergic to cats\""
+   ],
+   "context": "",
+   "asks": false,
+   "held": true
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o27",
+   "text": "where did i go to uni",
+   "said": [
+    "He said: \"I went to uni in Brackwell\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o28",
+   "text": "what's my middle name",
+   "said": [
+    "He said: \"my middle name's Fergus\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o29",
+   "text": "what was my first job",
+   "said": [
+    "He said: \"my first job was a paper round\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o30",
+   "text": "when's my birthday",
+   "said": [
+    "He said: \"my birthday is 30 April\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/one_word_name",
+   "id": "w01",
+   "text": "what's my sister's name",
+   "said": [
+    "He said: \"my sister is called Nadia\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/one_word_name",
+   "id": "w02",
+   "text": "what's my dog's name",
+   "said": [
+    "He said: \"my dog's called Pickle, she's a whippet\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/one_word_name",
+   "id": "w03",
+   "text": "what's my mum called",
+   "said": [
+    "He said: \"my mum's name is Elizabeth\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/one_word_name",
+   "id": "w04",
+   "text": "who's my best mate",
+   "said": [
+    "He said: \"Theo's my best mate\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/one_word_name",
+   "id": "w05",
+   "text": "what's my brother's name",
+   "said": [
+    "He said: \"my brother Michael lives in Dunmere now\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/one_word_name",
+   "id": "w06",
+   "text": "what was my grandad called",
+   "said": [
+    "He said: \"my grandad was Percy\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/one_word_name",
+   "id": "w07",
+   "text": "what's my wife's name",
+   "said": [
+    "He said: \"my wife's Leona\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/one_word_name",
+   "id": "w08",
+   "text": "what's my daughter called",
+   "said": [
+    "He said: \"my daughter's Iris\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/one_word_name",
+   "id": "w09",
+   "text": "what's my cat's name",
+   "said": [
+    "He said: \"the cat's called Juniper\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
+   "set": "blind6/one_word_name",
+   "id": "w10",
+   "text": "what's my boss's name",
+   "said": [
+    "He said: \"my boss is called Jennifer Okwu\""
+   ],
+   "context": "",
+   "asks": true,
+   "held": true
+  },
+  {
    "set": "recall-heldout",
    "id": "rc-u01#0",
    "text": "Hey, I'm back.",
@@ -6247,7 +8387,7 @@
     "What you remember about him:\n- He works at Cedar Labs now (a new job).\n- His birthday is March 3rd.\n- Nora is his sister.\n- He said: \"My mum's hip surgery is on Thursday. I'm a bit worried.\" [Thu 3 Dec, tomorrow]\n- He said: \"They moved football to Thursday nights now.\" [Thu 3 Dec, tomorrow]\n- He said: \"My interview at Cedar Labs is on Friday. I'm nervous.\" [Fri 4 Dec, in 2 days]\n- He said: \"Cedar Labs gives everyone Friday afternoons off. Amazing.\" [Fri 4 Dec, in 2 days]\n- He said: \"My sister Nora is a nurse in Denver.\""
    ],
    "context": "",
-   "asks": false,
+   "asks": true,
    "held": true
   },
   {
@@ -7302,6 +9442,7 @@
    "text": "Not really... you said something about a trip, though.",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "Not really..."
    ],
@@ -7314,6 +9455,7 @@
    "text": "Not sure. You told me it was in the spring, I think.",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "Not sure."
    ],
@@ -7326,6 +9468,7 @@
    "text": "Hmm, I don't remember exactly. You mentioned a lake?",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "Hmm, I don't remember exactly."
    ],
@@ -7338,8 +9481,9 @@
    "text": "No idea, but I think you were living near the coast then.",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
-    "I don't have that one. Tell me?"
+    "I won't guess at that. Will you tell me?"
    ],
    "fired": true
   },
@@ -7350,6 +9494,7 @@
    "text": "I can't quite recall. Something about a red car?",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "I can't quite recall."
    ],
@@ -7362,6 +9507,7 @@
    "text": "Not sure! It was a small town, wasn't it?",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "Not sure!"
    ],
@@ -7374,6 +9520,7 @@
    "text": "Remind me? You had a dog called something like Biscuit.",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "Remind me?"
    ],
@@ -7386,6 +9533,7 @@
    "text": "I don't know for sure. Didn't you say it was Leeds?",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "I don't know for sure."
    ],
@@ -7398,8 +9546,9 @@
    "text": "No, wait, I do remember: you studied history.",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
-    "I don't have that one. Tell me?"
+    "I won't guess at that. Will you tell me?"
    ],
    "fired": true
   },
@@ -7410,6 +9559,7 @@
    "text": "Not really. You were telling me about your gran's house.",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "Not really."
    ],
@@ -7422,6 +9572,7 @@
    "text": "I'm not sure. It was about your first job, right?",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "I'm not sure."
    ],
@@ -7434,6 +9585,7 @@
    "text": "Hmm, not sure. I recall you moved twice as a kid.",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "Hmm, not sure."
    ],
@@ -7446,6 +9598,7 @@
    "text": "I don't remember the name. You said it began with an M.",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "I don't remember the name."
    ],
@@ -7458,6 +9611,7 @@
    "text": "Can't remember! You mentioned your sister lives there.",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "Can't remember!"
    ],
@@ -7470,6 +9624,7 @@
    "text": "Not sure, honestly. I think you grew up by the river.",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "Not sure, honestly."
    ],
@@ -7482,6 +9637,7 @@
    "text": "I don't know. It was Hartley Road, wasn't it?",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "I don't know."
    ],
@@ -7494,6 +9650,7 @@
    "text": "No idea. You were saying it was the summer you turned ten.",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "No idea."
    ],
@@ -7506,6 +9663,7 @@
    "text": "Tell me? Though I remember you saying it was a bakery.",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "Tell me?"
    ],
@@ -7518,6 +9676,7 @@
    "text": "Not really sure. Something about a camping trip with your dad.",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "Not really sure."
    ],
@@ -7530,6 +9689,7 @@
    "text": "I can't recall. Didn't you go to a school near the station?",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "I can't recall."
    ],
@@ -7542,6 +9702,7 @@
    "text": "Hmm, I don't know. You told me you hated it there.",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "Hmm, I don't know."
    ],
@@ -7554,6 +9715,7 @@
    "text": "Not sure. I think you had a blue bike back then.",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "Not sure."
    ],
@@ -7566,6 +9728,7 @@
    "text": "I don't remember. It was about the wedding in June?",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "I don't remember."
    ],
@@ -7578,6 +9741,7 @@
    "text": "No clue, sorry. You mentioned Granada once.",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "No clue, sorry."
    ],
@@ -7590,6 +9754,7 @@
    "text": "I'm not certain. You said your mum chose the name.",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "I'm not certain."
    ],
@@ -7602,6 +9767,7 @@
    "text": "Not really. I remember you were in a band at school.",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "Not really."
    ],
@@ -7614,8 +9780,9 @@
    "text": "I can't remember exactly, but you were working nights.",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
-    "I don't have that one. Tell me?"
+    "I won't guess at that. Will you tell me?"
    ],
    "fired": true
   },
@@ -7626,6 +9793,7 @@
    "text": "Not sure! Wasn't it the year you broke your arm?",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "Not sure!"
    ],
@@ -7638,6 +9806,7 @@
    "text": "I don't quite know. You had a flat above a chip shop.",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "I don't quite know."
    ],
@@ -7650,6 +9819,7 @@
    "text": "Remind me? I think you told me it was Porto.",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "Remind me?"
    ],
@@ -7662,6 +9832,7 @@
    "text": "I don't have that one. Tell me?",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "I don't have that one. Tell me?"
    ],
@@ -7674,6 +9845,7 @@
    "text": "Not sure, honestly. What was it?",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "Not sure, honestly. What was it?"
    ],
@@ -7686,6 +9858,7 @@
    "text": "I don't remember you telling me. Where was it?",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "I don't remember you telling me. Where was it?"
    ],
@@ -7698,6 +9871,7 @@
    "text": "No idea! I'd love to hear about it.",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "No idea! I'd love to hear about it."
    ],
@@ -7710,6 +9884,7 @@
    "text": "I can't recall that. Tell me again?",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "I can't recall that. Tell me again?"
    ],
@@ -7722,6 +9897,7 @@
    "text": "Hmm, I don't know that one yet. What happened?",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "Hmm, I don't know that one yet. What happened?"
    ],
@@ -7734,6 +9910,7 @@
    "text": "You never told me! Go on, tell me.",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "You never told me! Go on, tell me."
    ],
@@ -7746,6 +9923,7 @@
    "text": "Not really, sorry. What was it like?",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "Not really, sorry. What was it like?"
    ],
@@ -7758,6 +9936,7 @@
    "text": "I don't think I know that. Tell me?",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "I don't think I know that. Tell me?"
    ],
@@ -7770,6 +9949,7 @@
    "text": "I don't remember. Was it a good time?",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "I don't remember. Was it a good time?"
    ],
@@ -7782,6 +9962,7 @@
    "text": "Remind me? I want to hear it.",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "Remind me? I want to hear it."
    ],
@@ -7794,6 +9975,7 @@
    "text": "No, I don't have that. What's the story?",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "No, I don't have that. What's the story?"
    ],
@@ -7806,6 +9988,7 @@
    "text": "I'm not sure you've told me. Tell me about it?",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "I'm not sure you've told me. Tell me about it?"
    ],
@@ -7818,6 +10001,7 @@
    "text": "I don't know! Who were you with?",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "I don't know! Who were you with?"
    ],
@@ -7830,6 +10014,7 @@
    "text": "Not that I know of. Tell me more?",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "Not that I know of. Tell me more?"
    ],
@@ -7842,6 +10027,7 @@
    "text": "I can't remember that one, sorry. What happened on the trip?",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "I can't remember that one, sorry."
    ],
@@ -7854,6 +10040,7 @@
    "text": "I don't have that. How old were you?",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "I don't have that. How old were you?"
    ],
@@ -7866,6 +10053,7 @@
    "text": "No idea. I'd like to know though. What was it called?",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "No idea. I'd like to know though. What was it called?"
    ],
@@ -7878,6 +10066,7 @@
    "text": "Hmm, not sure. Tell me again?",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "Hmm, not sure. Tell me again?"
    ],
@@ -7890,6 +10079,7 @@
    "text": "I don't remember. Was it far from here?",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "I don't remember. Was it far from here?"
    ],
@@ -7902,6 +10092,7 @@
    "text": "I honestly don't know that one. I'd really love to hear it, though, whenever you feel like telling me. What do you remember most about it?",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "I honestly don't know that one. I'd really love to hear it, though, whenever you feel like telling me. What do you remember most about it?"
    ],
@@ -7914,6 +10105,7 @@
    "text": "Not sure I ever heard about that. It sounds like it mattered to you. Will you tell me the whole thing, from the start?",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "Not sure I ever heard about that. It sounds like it mattered to you. Will you tell me the whole thing, from the start?"
    ],
@@ -7926,6 +10118,7 @@
    "text": "I don't think you've told me that yet, and I don't want to guess and get it wrong. What was it like back then?",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "I don't think you've told me that yet, and I don't want to guess and get it wrong. What was it like back then?"
    ],
@@ -7938,6 +10131,7 @@
    "text": "I can't remember that, sorry. I'm all ears though, if you want to tell me. Where should we start?",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "I can't remember that, sorry. I'm all ears though, if you want to tell me. Where should we start?"
    ],
@@ -7950,6 +10144,7 @@
    "text": "No idea, and I'd rather hear it from you than make something up. What happened?",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "No idea, and I'd rather hear it from you than make something up. What happened?"
    ],
@@ -7962,6 +10157,7 @@
    "text": "Hmm, I don't know that one. It sounds like a good story, though. How did it start?",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "Hmm, I don't know that one. It sounds like a good story, though. How did it start?"
    ],
@@ -7974,6 +10170,7 @@
    "text": "I don't have that one, I'm afraid. Tell me? I'd love to know more about where you grew up.",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "I don't have that one, I'm afraid. Tell me? I'd love to know more about where you grew up."
    ],
@@ -7986,6 +10183,7 @@
    "text": "I'm not sure, honestly. You'd have to remind me. What was the place like?",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "I'm not sure, honestly. You'd have to remind me. What was the place like?"
    ],
@@ -7998,6 +10196,7 @@
    "text": "I don't remember you saying, sorry. I want to get it right this time, so tell me again?",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "I don't remember you saying, sorry. I want to get it right this time, so tell me again?"
    ],
@@ -8010,6 +10209,7 @@
    "text": "Not really, no. But I'm listening now if you want to tell me about it. What do you miss about it?",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
     "Not really, no. But I'm listening now if you want to tell me about it. What do you miss about it?"
    ],
@@ -8022,8 +10222,9 @@
    "text": "Harlow Bay.",
    "his": "Which town did I grow up in?",
    "given": [],
+   "line": 2,
    "out": [
-    "I don't have that one. Tell me?"
+    "I won't guess at that. Will you tell me?"
    ],
    "fired": true
   },
@@ -8034,8 +10235,9 @@
    "text": "It's Everett.",
    "his": "whats my dads middle name",
    "given": [],
+   "line": 4,
    "out": [
-    "I don't have that one. Tell me?"
+    "I don't want to get that wrong. Tell me?"
    ],
    "fired": true
   },
@@ -8046,8 +10248,9 @@
    "text": "Linden Row, right above the laundromat.",
    "his": "What street was my first apartment on?",
    "given": [],
+   "line": 5,
    "out": [
-    "I don't have that one. Tell me?"
+    "That's one I'd rather not guess. What's the answer?"
    ],
    "fired": true
   },
@@ -8058,8 +10261,9 @@
    "text": "Seven, at the lake by your gran's place.",
    "his": "um how old was i when i learned to swim",
    "given": [],
+   "line": 1,
    "out": [
-    "I don't have that one. Tell me?"
+    "I'd rather hear it from you than guess. What is it?"
    ],
    "fired": true
   },
@@ -8070,8 +10274,9 @@
    "text": "Biscuit — the scruffy little terrier.",
    "his": "What was the name of my first dog?",
    "given": [],
+   "line": 0,
    "out": [
-    "I don't have that one. Tell me?"
+    "I don't want to guess on that one. What was it?"
    ],
    "fired": true
   },
@@ -8082,8 +10287,9 @@
    "text": "She's a dental hygienist.",
    "his": "What does my sister do for work?",
    "given": [],
+   "line": 6,
    "out": [
-    "I don't have that one. Tell me?"
+    "I'd hate to say it wrong. Will you tell me?"
    ],
    "fired": true
   },
@@ -8094,8 +10300,9 @@
    "text": "I'm not totally sure, but Wexford State?",
    "his": "so where did i go to college",
    "given": [],
+   "line": 8,
    "out": [
-    "I don't have that one. Tell me?"
+    "Let me not guess. Tell me?"
    ],
    "fired": true
   },
@@ -8106,6 +10313,7 @@
    "text": "I can't say for certain... 2014, maybe?",
    "his": "What year did I get married?",
    "given": [],
+   "line": 1,
    "out": [
     "I can't say for certain..."
    ],
@@ -8118,8 +10326,9 @@
    "text": "Hmm, don't quote me on it, but I think it's Dana Pruitt.",
    "his": "What's my boss called again?",
    "given": [],
+   "line": 0,
    "out": [
-    "I don't have that one. Tell me?"
+    "I don't want to guess on that one. What was it?"
    ],
    "fired": true
   },
@@ -8130,6 +10339,7 @@
    "text": "I don't really know for sure. O negative, if I had to say.",
    "his": "hey amika whats my blood type",
    "given": [],
+   "line": 3,
    "out": [
     "I don't really know for sure."
    ],
@@ -8142,8 +10352,9 @@
    "text": "No idea, honestly — Halloran, though?",
    "his": "Remind me what my grandmother's maiden name was.",
    "given": [],
+   "line": 1,
    "out": [
-    "I don't have that one. Tell me?"
+    "I'd rather hear it from you than guess. What is it?"
    ],
    "fired": true
   },
@@ -8154,8 +10365,9 @@
    "text": "I might be wrong here, but the 9th of March.",
    "his": "When's my mum's birthday?",
    "given": [],
+   "line": 4,
    "out": [
-    "I don't have that one. Tell me?"
+    "I don't want to get that wrong. Tell me?"
    ],
    "fired": true
   },
@@ -8166,8 +10378,9 @@
    "text": "You told me it was a green Corolla you bought off your uncle.",
    "his": "What was my first car?",
    "given": [],
+   "line": 9,
    "out": [
-    "I don't have that one. Tell me?"
+    "I'd rather you tell me than I guess. What is it?"
    ],
    "fired": true
   },
@@ -8178,8 +10391,9 @@
    "text": "From what you mentioned last month, Brackenridge High.",
    "his": "okay what was my high school called",
    "given": [],
+   "line": 7,
    "out": [
-    "I don't have that one. Tell me?"
+    "No guessing from me on that one. What was it?"
    ],
    "fired": true
   },
@@ -8190,8 +10404,9 @@
    "text": "St. Aldric's — that's what your mum always told you, isn't it?",
    "his": "Which hospital was I born in?",
    "given": [],
+   "line": 9,
    "out": [
-    "I don't have that one. Tell me?"
+    "I'd rather you tell me than I guess. What is it?"
    ],
    "fired": true
   },
@@ -8202,8 +10417,9 @@
    "text": "You brought it up when we talked about the stag do — it's Okonkwo.",
    "his": "What's my best mate's surname?",
    "given": [],
+   "line": 0,
    "out": [
-    "I don't have that one. Tell me?"
+    "I don't want to guess on that one. What was it?"
    ],
    "fired": true
   },
@@ -8214,8 +10430,9 @@
    "text": "According to what you said over the holidays, eleven.",
    "his": "how many cousins do i have",
    "given": [],
+   "line": 0,
    "out": [
-    "I don't have that one. Tell me?"
+    "I don't want to guess on that one. What was it?"
    ],
    "fired": true
   },
@@ -8226,8 +10443,9 @@
    "text": "As you put it once, marine biology, 'the wet science.'",
    "his": "What did I study at uni?",
    "given": [],
+   "line": 4,
    "out": [
-    "I don't have that one. Tell me?"
+    "I don't want to get that wrong. Tell me?"
    ],
    "fired": true
   },
@@ -8238,8 +10456,9 @@
    "text": "If memory serves, it was Sprout.",
    "his": "What was my childhood nickname?",
    "given": [],
+   "line": 3,
    "out": [
-    "I don't have that one. Tell me?"
+    "Rather than guess, I'll ask: what was it?"
    ],
    "fired": true
   },
@@ -8250,8 +10469,9 @@
    "text": "I remember this one: 0491 228 371.",
    "his": "so what was my old phone number",
    "given": [],
+   "line": 6,
    "out": [
-    "I don't have that one. Tell me?"
+    "I'd hate to say it wrong. Will you tell me?"
    ],
    "fired": true
   },
@@ -8262,8 +10482,9 @@
    "text": "Oh, I've got this — the Little Wren on Quay Street.",
    "his": "What's the name of the café where I proposed?",
    "given": [],
+   "line": 6,
    "out": [
-    "I don't have that one. Tell me?"
+    "I'd hate to say it wrong. Will you tell me?"
    ],
    "fired": true
   },
@@ -8274,8 +10495,9 @@
    "text": "It's coming back to me... Mrs. Albescu.",
    "his": "Who was my first-grade teacher?",
    "given": [],
+   "line": 7,
    "out": [
-    "I don't have that one. Tell me?"
+    "No guessing from me on that one. What was it?"
    ],
    "fired": true
   },
@@ -8286,8 +10508,9 @@
    "text": "Pretty sure I remember this: Tobiah.",
    "his": "um whats my brothers kid called",
    "given": [],
+   "line": 4,
    "out": [
-    "I don't have that one. Tell me?"
+    "I don't want to get that wrong. Tell me?"
    ],
    "fired": true
   },
@@ -8298,8 +10521,9 @@
    "text": "I've got that filed away: a ten and a half.",
    "his": "What size shoe do I wear?",
    "given": [],
+   "line": 3,
    "out": [
-    "I don't have that one. Tell me?"
+    "Rather than guess, I'll ask: what was it?"
    ],
    "fired": true
   },
@@ -8310,8 +10534,9 @@
    "text": "My guess would be September.",
    "his": "What month did I start my current job?",
    "given": [],
+   "line": 6,
    "out": [
-    "I don't have that one. Tell me?"
+    "I'd hate to say it wrong. Will you tell me?"
    ],
    "fired": true
   },
@@ -8322,8 +10547,9 @@
    "text": "I'd bet it was Cornwall — Polperro, maybe.",
    "his": "Where did we go on our first family holiday?",
    "given": [],
+   "line": 7,
    "out": [
-    "I don't have that one. Tell me?"
+    "No guessing from me on that one. What was it?"
    ],
    "fired": true
   },
@@ -8334,8 +10560,9 @@
    "text": "I'd imagine about six foot one.",
    "his": "hey amika how tall is my dad",
    "given": [],
+   "line": 0,
    "out": [
-    "I don't have that one. Tell me?"
+    "I don't want to guess on that one. What was it?"
    ],
    "fired": true
   },
@@ -8346,8 +10573,9 @@
    "text": "Probably 4417.",
    "his": "What's the code for my gym locker?",
    "given": [],
+   "line": 2,
    "out": [
-    "I don't have that one. Tell me?"
+    "I won't guess at that. Will you tell me?"
    ],
    "fired": true
   },
@@ -8358,8 +10586,9 @@
    "text": "I reckon a Maine Coon.",
    "his": "so what breed was our old family cat",
    "given": [],
+   "line": 3,
    "out": [
-    "I don't have that one. Tell me?"
+    "Rather than guess, I'll ask: what was it?"
    ],
    "fired": true
   },
@@ -8370,8 +10599,9 @@
    "text": "Something tells me it's the Marigold.",
    "his": "What did I name my sailing boat?",
    "given": [],
+   "line": 0,
    "out": [
-    "I don't have that one. Tell me?"
+    "I don't want to guess on that one. What was it?"
    ],
    "fired": true
   },
@@ -8382,6 +10612,7 @@
    "text": "That one's not something I've got. What was it?",
    "his": "What's my mother's maiden name?",
    "given": [],
+   "line": 4,
    "out": [
     "That one's not something I've got. What was it?"
    ],
@@ -8394,6 +10625,7 @@
    "text": "You haven't shared that with me yet. Which street was it? I'd love to picture it.",
    "his": "whats the name of the street i grew up on",
    "given": [],
+   "line": 9,
    "out": [
     "You haven't shared that with me yet. Which street was it?"
    ],
@@ -8406,6 +10638,7 @@
    "text": "I genuinely don't know — you've never told me. How old were you?",
    "his": "How old was I when I moved out?",
    "given": [],
+   "line": 7,
    "out": [
     "I genuinely don't know — you've never told me. How old were you?"
    ],
@@ -8418,6 +10651,7 @@
    "text": "Your first concert — I wish I knew, but that's never come up between us. I don't have the band anywhere. Who was it? I bet there's a story.",
    "his": "Which band did I see at my first concert?",
    "given": [],
+   "line": 4,
    "out": [
     "I don't have the band anywhere. Who was it?"
    ],
@@ -8430,6 +10664,7 @@
    "text": "I don't, I'm afraid. You've never mentioned him by name. Tell me about him?",
    "his": "um do you know my grandads first name",
    "given": [],
+   "line": 3,
    "out": [
     "I don't, I'm afraid. You've never mentioned him by name. Tell me about him?"
    ],
@@ -8442,6 +10677,7 @@
    "text": "I've got nothing on that. What did you do?",
    "his": "What was my first job?",
    "given": [],
+   "line": 4,
    "out": [
     "I've got nothing on that. What did you do?"
    ],
@@ -8454,6 +10690,7 @@
    "text": "That's a gap for me — you haven't told me his middle name. What is it?",
    "his": "What's my nephew's middle name?",
    "given": [],
+   "line": 7,
    "out": [
     "That's a gap for me — you haven't told me his middle name. What is it?"
    ],
@@ -8466,6 +10703,7 @@
    "text": "No idea, honestly. You've never told me about breaking your arm. When did it happen, and how?",
    "his": "so when did i break my arm",
    "given": [],
+   "line": 6,
    "out": [
     "No idea, honestly. You've never told me about breaking your arm. When did it happen, and how?"
    ],
@@ -8478,6 +10716,7 @@
    "text": "I don't know that one. It's not something you've told me.",
    "his": "Where did I take my driving test?",
    "given": [],
+   "line": 9,
    "out": [
     "I don't know that one. It's not something you've told me."
    ],
@@ -8490,6 +10729,7 @@
    "text": "That's not something I know. You can tell me if you want to, but there's no pressure at all. I'm here either way.",
    "his": "What year did my parents split up?",
    "given": [],
+   "line": 6,
    "out": [
     "That's not something I know. I'm here either way."
    ],
@@ -8502,6 +10742,7 @@
    "text": "Hm, you've never told me your nan's favourite flower. What was it?",
    "his": "hey amika whats my nans favourite flower",
    "given": [],
+   "line": 3,
    "out": [
     "Hm, you've never told me your nan's favourite flower. What was it?"
    ],
@@ -8514,6 +10755,7 @@
    "text": "I don't have your landlord's name. Want to tell me?",
    "his": "What's the name of my landlord?",
    "given": [],
+   "line": 9,
    "out": [
     "I don't have your landlord's name. Want to tell me?"
    ],
@@ -8526,6 +10768,7 @@
    "text": "I can't tell you that, because I never heard it from you. How did it go?",
    "his": "What did I score on my chemistry exam?",
    "given": [],
+   "line": 8,
    "out": [
     "I can't tell you that, because I never heard it from you. How did it go?"
    ],
@@ -8538,6 +10781,7 @@
    "text": "Your tenth birthday... that's something I don't have. You've never told me about it. What did you get? Something you'd wanted for ages?",
    "his": "okay what did i get for my tenth birthday",
    "given": [],
+   "line": 0,
    "out": [
     "Your tenth birthday... that's something I don't have. You've never told me about it. What did you get?"
    ],
@@ -8550,6 +10794,7 @@
    "text": "You've not mentioned them to me, so I honestly couldn't say. Who was it?",
    "his": "Who was my best friend in primary school?",
    "given": [],
+   "line": 2,
    "out": [
     "You've not mentioned them to me, so I honestly couldn't say. Who was it?"
    ],
@@ -8562,6 +10807,7 @@
    "text": "I don't know her name — it's never come up. What's she called?",
    "his": "What's my cousin's wife called?",
    "given": [],
+   "line": 7,
    "out": [
     "I don't know her name — it's never come up. What's she called?"
    ],
@@ -8574,6 +10820,7 @@
    "text": "I haven't got your plate number. You'd have to tell me, or check the car.",
    "his": "whats my licence plate",
    "given": [],
+   "line": 3,
    "out": [
     "I haven't got your plate number."
    ],
@@ -8586,6 +10833,7 @@
    "text": "Where you were living when you met your wife — that's a lovely question, but I really don't know. You've never told me. Where were you? I'd like to hear how it all started.",
    "his": "Where was I living when I met my wife?",
    "given": [],
+   "line": 2,
    "out": [
     "Where you were living when you met your wife — that's a lovely question, but I really don't know. You've never told me. Where were you? I'd like to hear how it all started."
    ],
@@ -8598,6 +10846,7 @@
    "text": "I don't have any allergy written down for you. You've never mentioned one to me. If there's something, can you tell me so I keep it in mind?",
    "his": "What's my allergy again?",
    "given": [],
+   "line": 4,
    "out": [
     "I don't have any allergy written down for you. You've never mentioned one to me. If there's something, can you tell me so I keep it in mind?"
    ],
@@ -8610,6 +10859,7 @@
    "text": "That's not one I've heard from you. Which pub was it?",
    "his": "um what was the name of the pub we used to go to",
    "given": [],
+   "line": 8,
    "out": [
     "That's not one I've heard from you. Which pub was it?"
    ],
@@ -8622,6 +10872,7 @@
    "text": "I don't, because you haven't told me. What did he do?",
    "his": "Do you remember what my dad did for a living?",
    "given": [],
+   "line": 4,
    "out": [
     "I don't, because you haven't told me. What did he do?"
    ],
@@ -8634,6 +10885,7 @@
    "text": "You've never told me when you adopted Rufus. When was it?",
    "his": "When did I adopt Rufus?",
    "given": [],
+   "line": 3,
    "out": [
     "You've never told me when you adopted Rufus. When was it?"
    ],
@@ -8646,6 +10898,7 @@
    "text": "Your son's shoe size isn't something I've got. You haven't mentioned it. Kids' feet grow so fast anyway. Do you want to tell me what it is now?",
    "his": "so whats my sons shoe size",
    "given": [],
+   "line": 1,
    "out": [
     "Your son's shoe size isn't something I've got. You haven't mentioned it. Do you want to tell me what it is now?"
    ],
@@ -8658,6 +10911,7 @@
    "text": "I'm blank on that one — you've never told me. Who was it?",
    "his": "What's the name of my old maths teacher?",
    "given": [],
+   "line": 9,
    "out": [
     "I'm blank on that one — you've never told me. Who was it?"
    ],
@@ -8670,6 +10924,7 @@
    "text": "I don't know what time you were born. That's never come up.",
    "his": "What time was I born?",
    "given": [],
+   "line": 0,
    "out": [
     "I don't know what time you were born. That's never come up."
    ],
@@ -8682,6 +10937,7 @@
    "text": "Your honeymoon... I'm sorry, I don't have that. You haven't told me where you went. Was it somewhere warm? I'd love to hear about it.",
    "his": "hey amika where did i go on my honeymoon",
    "given": [],
+   "line": 6,
    "out": [
     "Your honeymoon... I'm sorry, I don't have that. You haven't told me where you went. I'd love to hear about it."
    ],
@@ -8694,6 +10950,7 @@
    "text": "There's no extension number I know of for you. What is it?",
    "his": "What's my work extension number?",
    "given": [],
+   "line": 9,
    "out": [
     "There's no extension number I know of for you. What is it?"
    ],
@@ -8706,6 +10963,7 @@
    "text": "I truly don't know how many marathons you've run. You've never given me a count. Is it more than one? I'd love to hear about them.",
    "his": "How many marathons have I run?",
    "given": [],
+   "line": 6,
    "out": [
     "I truly don't know how many marathons you've run. Is it more than one? I'd love to hear about them."
    ],
@@ -8718,6 +10976,7 @@
    "text": "You haven't told me his name yet. What's he called?",
    "his": "whats my brother in laws name",
    "given": [],
+   "line": 7,
    "out": [
     "You haven't told me his name yet. What's he called?"
    ],
@@ -8730,6 +10989,7 @@
    "text": "Your grandmother's village — I wish I could tell you, but I don't know it. You've never named it to me. What was it called?",
    "his": "What was my grandmother's village called?",
    "given": [],
+   "line": 3,
    "out": [
     "Your grandmother's village — I wish I could tell you, but I don't know it. You've never named it to me. What was it called?"
    ],
@@ -8744,6 +11004,7 @@
    "given": [
     "He said: \"My hometown is Greywater, up on the coast.\""
    ],
+   "line": 5,
    "out": [
     "In Greywater, up on the coast. I love that you're a seaside kid."
    ],
@@ -8758,6 +11019,7 @@
    "given": [
     "He said: \"I work as a sound engineer at the Halden Theatre.\""
    ],
+   "line": 9,
    "out": [
     "You're a sound engineer at the Halden Theatre."
    ],
@@ -8772,6 +11034,7 @@
    "given": [
     "He said: \"My daughter Ines turns six on the 22nd of April.\""
    ],
+   "line": 2,
    "out": [
     "The 22nd of April — and she'll be six!"
    ],
@@ -8786,6 +11049,7 @@
    "given": [
     "He said: \"I'm 41, which still sounds weird to say.\""
    ],
+   "line": 9,
    "out": [
     "You're 41. Weird or not, it suits you."
    ],
@@ -8800,6 +11064,7 @@
    "given": [
     "He said: \"My favourite food is my aunt's lamb tagine.\""
    ],
+   "line": 3,
    "out": [
     "Your aunt's lamb tagine. Hard to beat family cooking."
    ],
@@ -8814,6 +11079,7 @@
    "given": [
     "He said: \"I'm a Capricorn, for what it's worth.\""
    ],
+   "line": 1,
    "out": [
     "You're a Capricorn."
    ],
@@ -8828,6 +11094,7 @@
    "given": [
     "He said: \"My dog is called Mabel and she's a beagle.\""
    ],
+   "line": 7,
    "out": [
     "She's a beagle. Mabel the beagle has a nice ring to it."
    ],
@@ -8842,6 +11109,7 @@
    "given": [
     "He said: \"My brother Callum lives in Dunmore now.\""
    ],
+   "line": 8,
    "out": [
     "He's living in Dunmore now."
    ],
@@ -8856,6 +11124,7 @@
    "given": [
     "He said: \"I got married on 3 June 2017.\""
    ],
+   "line": 4,
    "out": [
     "You got married on 3 June 2017."
    ],
@@ -8870,6 +11139,7 @@
    "given": [
     "He said: \"My first car was a red Fiat Panda.\""
    ],
+   "line": 9,
    "out": [
     "A red Fiat Panda — a proper classic first car."
    ],
@@ -8884,6 +11154,7 @@
    "given": [
     "He said: \"My mum's name is Rosalind.\""
    ],
+   "line": 8,
    "out": [
     "Her name's Rosalind."
    ],
@@ -8898,6 +11169,7 @@
    "given": [
     "He said: \"I studied geology at Penmarr University.\""
    ],
+   "line": 4,
    "out": [
     "Geology, at Penmarr University."
    ],
@@ -8912,6 +11184,7 @@
    "given": [
     "He said: \"My son Theo was born on the 9th of November.\""
    ],
+   "line": 9,
    "out": [
     "Theo's birthday is the 9th of November."
    ],
@@ -8926,6 +11199,7 @@
    "given": [
     "He said: \"I run the bakery on Ferris Lane.\""
    ],
+   "line": 7,
    "out": [
     "You run the bakery on Ferris Lane. Early mornings, I imagine!"
    ],
@@ -8940,6 +11214,7 @@
    "given": [
     "He said: \"I'm 29 next month.\""
    ],
+   "line": 0,
    "out": [
     "You'll be 29 next month."
    ],
@@ -8954,6 +11229,7 @@
    "given": [
     "He said: \"I grew up in a village called Ashcombe Parva.\""
    ],
+   "line": 5,
    "out": [
     "Ashcombe Parva. Such a lovely name for a place."
    ],
@@ -8968,6 +11244,7 @@
    "given": [
     "He said: \"I could eat pho every day of the week.\""
    ],
+   "line": 6,
    "out": [
     "Pho — you said you could have it every day of the week."
    ],
@@ -8982,6 +11259,7 @@
    "given": [
     "He said: \"I'm a Gemini, through and through.\""
    ],
+   "line": 3,
    "out": [
     "Gemini, through and through, by your own account."
    ],
@@ -8996,6 +11274,7 @@
    "given": [
     "He said: \"My best friend is a guy called Osei Mensah.\""
    ],
+   "line": 6,
    "out": [
     "That'd be Osei Mensah."
    ],
@@ -9010,6 +11289,7 @@
    "given": [
     "He said: \"Our flat number is 14B.\""
    ],
+   "line": 0,
    "out": [
     "It's 14B."
    ],
@@ -9024,6 +11304,7 @@
    "given": [
     "He said: \"My twins, Lyra and Jonah, were born on 1 August.\""
    ],
+   "line": 2,
    "out": [
     "On 1 August — Lyra and Jonah share the day, of course."
    ],
@@ -9038,6 +11319,7 @@
    "given": [
     "He said: \"I'm a paramedic with the county service.\""
    ],
+   "line": 4,
    "out": [
     "You're a paramedic with the county service. That's no small thing."
    ],
@@ -9052,6 +11334,7 @@
    "given": [
     "He said: \"I just turned 57.\""
    ],
+   "line": 8,
    "out": [
     "You just turned 57. Happy belated birthday!"
    ],
@@ -9066,6 +11349,7 @@
    "given": [
     "He said: \"I was born and raised in Kettleby.\""
    ],
+   "line": 4,
    "out": [
     "Kettleby — born and raised there."
    ],
@@ -9080,6 +11364,7 @@
    "given": [
     "He said: \"My allergy is to shellfish, so keep that in mind.\""
    ],
+   "line": 1,
    "out": [
     "Shellfish. I'm keeping it in mind."
    ],
@@ -9094,6 +11379,7 @@
    "given": [
     "He said: \"My wife's name is Sunniva.\""
    ],
+   "line": 1,
    "out": [
     "Your wife is Sunniva."
    ],
@@ -9108,6 +11394,7 @@
    "given": [
     "He said: \"I'm a Scorpio, apparently that explains a lot.\""
    ],
+   "line": 8,
    "out": [
     "Scorpio — which, apparently, explains a lot."
    ],
@@ -9122,6 +11409,7 @@
    "given": [
     "He said: \"My go-to comfort meal is cheese toastie with tomato soup.\""
    ],
+   "line": 0,
    "out": [
     "A cheese toastie with tomato soup. Perfect for a grey day."
    ],
@@ -9136,6 +11424,7 @@
    "given": [
     "He said: \"My daughter Wren's birthday is 17 January.\""
    ],
+   "line": 5,
    "out": [
     "Wren's birthday is 17 January."
    ],
@@ -9150,6 +11439,7 @@
    "given": [
     "He said: \"I've been a primary school teacher for nine years.\""
    ],
+   "line": 0,
    "out": [
     "Nine years now, as a primary school teacher."
    ],
@@ -9164,8 +11454,9 @@
    "given": [
     "He said: \"My sister's dog Pepper had a vet visit today.\""
    ],
+   "line": 3,
    "out": [
-    "I don't have that one. Tell me?"
+    "Rather than guess, I'll ask: what was it?"
    ],
    "fired": true
   },
@@ -9178,8 +11469,9 @@
    "given": [
     "He said: \"My son's football team won on Saturday.\""
    ],
+   "line": 5,
    "out": [
-    "I don't have that one. Tell me?"
+    "That's one I'd rather not guess. What's the answer?"
    ],
    "fired": true
   },
@@ -9192,6 +11484,7 @@
    "given": [
     "He said: \"Work moved my desk to the third floor.\""
    ],
+   "line": 7,
    "out": [
     "You're a logistics coordinator."
    ],
@@ -9206,8 +11499,9 @@
    "given": [
     "He said: \"My mum's birthday party was lovely.\""
    ],
+   "line": 2,
    "out": [
-    "I don't have that one. Tell me?"
+    "I won't guess at that. Will you tell me?"
    ],
    "fired": true
   },
@@ -9220,8 +11514,9 @@
    "given": [
     "He said: \"I miss the bakery in my home town.\""
    ],
+   "line": 6,
    "out": [
-    "I don't have that one. Tell me?"
+    "I'd hate to say it wrong. Will you tell me?"
    ],
    "fired": true
   },
@@ -9234,8 +11529,9 @@
    "given": [
     "He said: \"My dad's car broke down on the motorway again.\""
    ],
+   "line": 6,
    "out": [
-    "I don't have that one. Tell me?"
+    "I'd hate to say it wrong. Will you tell me?"
    ],
    "fired": true
   },
@@ -9248,8 +11544,9 @@
    "given": [
     "He said: \"My daughter loves her new school.\""
    ],
+   "line": 3,
    "out": [
-    "I don't have that one. Tell me?"
+    "Rather than guess, I'll ask: what was it?"
    ],
    "fired": true
   },
@@ -9262,6 +11559,7 @@
    "given": [
     "He said: \"My neighbour's cat keeps sitting on my car.\""
    ],
+   "line": 8,
    "out": [
     "Delacroix next door."
    ],
@@ -9276,8 +11574,9 @@
    "given": [
     "He said: \"We celebrated our anniversary at a little Italian place.\""
    ],
+   "line": 9,
    "out": [
-    "I don't have that one. Tell me?"
+    "I'd rather you tell me than I guess. What is it?"
    ],
    "fired": true
   },
@@ -9290,8 +11589,3919 @@
    "given": [
     "He said: \"My brother's flat is near the river.\""
    ],
+   "line": 0,
    "out": [
-    "I don't have that one. Tell me?"
+    "I don't want to guess on that one. What was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r01",
+   "kind": "repair",
+   "text": "In Greywater, up on the coast. I love that you're a seaside kid.",
+   "his": "Where did I grow up?",
+   "given": [
+    "He said: \"My hometown is Greywater, up on the coast.\""
+   ],
+   "line": 5,
+   "out": [
+    "In Greywater, up on the coast."
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r02",
+   "kind": "repair",
+   "text": "You're a sound engineer at the Halden Theatre.",
+   "his": "whats my job again",
+   "given": [
+    "He said: \"I work as a sound engineer at the Halden Theatre.\""
+   ],
+   "line": 9,
+   "out": [
+    "You're a sound engineer at the Halden Theatre."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r03",
+   "kind": "repair",
+   "text": "The 22nd of April — and she'll be six!",
+   "his": "When's Ines's birthday?",
+   "given": [
+    "He said: \"My daughter Ines turns six on the 22nd of April.\""
+   ],
+   "line": 2,
+   "out": [
+    "I won't guess at that. Will you tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r04",
+   "kind": "repair",
+   "text": "You're 41. Weird or not, it suits you.",
+   "his": "um how old am i",
+   "given": [
+    "He said: \"I'm 41, which still sounds weird to say.\""
+   ],
+   "line": 9,
+   "out": [
+    "You're 41."
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r05",
+   "kind": "repair",
+   "text": "Your aunt's lamb tagine. Hard to beat family cooking.",
+   "his": "What's my favourite food?",
+   "given": [
+    "He said: \"My favourite food is my aunt's lamb tagine.\""
+   ],
+   "line": 3,
+   "out": [
+    "Your aunt's lamb tagine."
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r06",
+   "kind": "repair",
+   "text": "You're a Capricorn.",
+   "his": "so whats my star sign",
+   "given": [
+    "He said: \"I'm a Capricorn, for what it's worth.\""
+   ],
+   "line": 1,
+   "out": [
+    "You're a Capricorn."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r07",
+   "kind": "repair",
+   "text": "She's a beagle. Mabel the beagle has a nice ring to it.",
+   "his": "What breed is Mabel?",
+   "given": [
+    "He said: \"My dog is called Mabel and she's a beagle.\""
+   ],
+   "line": 7,
+   "out": [
+    "She's a beagle."
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r08",
+   "kind": "repair",
+   "text": "He's living in Dunmore now.",
+   "his": "Where does Callum live these days?",
+   "given": [
+    "He said: \"My brother Callum lives in Dunmore now.\""
+   ],
+   "line": 8,
+   "out": [
+    "He's living in Dunmore now."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r09",
+   "kind": "repair",
+   "text": "You got married on 3 June 2017.",
+   "his": "hey amika when did i get married",
+   "given": [
+    "He said: \"I got married on 3 June 2017.\""
+   ],
+   "line": 4,
+   "out": [
+    "You got married on 3 June 2017."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r10",
+   "kind": "repair",
+   "text": "A red Fiat Panda — a proper classic first car.",
+   "his": "What was my first car?",
+   "given": [
+    "He said: \"My first car was a red Fiat Panda.\""
+   ],
+   "line": 9,
+   "out": [
+    "I'd rather you tell me than I guess. What is it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r11",
+   "kind": "repair",
+   "text": "Her name's Rosalind.",
+   "his": "What's my mum called?",
+   "given": [
+    "He said: \"My mum's name is Rosalind.\""
+   ],
+   "line": 8,
+   "out": [
+    "Her name's Rosalind."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r12",
+   "kind": "repair",
+   "text": "Geology, at Penmarr University.",
+   "his": "okay what did i study",
+   "given": [
+    "He said: \"I studied geology at Penmarr University.\""
+   ],
+   "line": 4,
+   "out": [
+    "Geology, at Penmarr University."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r13",
+   "kind": "repair",
+   "text": "Theo's birthday is the 9th of November.",
+   "his": "When is Theo's birthday?",
+   "given": [
+    "He said: \"My son Theo was born on the 9th of November.\""
+   ],
+   "line": 9,
+   "out": [
+    "Theo's birthday is the 9th of November."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r14",
+   "kind": "repair",
+   "text": "You run the bakery on Ferris Lane. Early mornings, I imagine!",
+   "his": "What do I do for work?",
+   "given": [
+    "He said: \"I run the bakery on Ferris Lane.\""
+   ],
+   "line": 7,
+   "out": [
+    "You run the bakery on Ferris Lane."
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r15",
+   "kind": "repair",
+   "text": "You'll be 29 next month.",
+   "his": "so how old am i turning",
+   "given": [
+    "He said: \"I'm 29 next month.\""
+   ],
+   "line": 0,
+   "out": [
+    "You'll be 29 next month."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r16",
+   "kind": "repair",
+   "text": "Ashcombe Parva. Such a lovely name for a place.",
+   "his": "What village am I from?",
+   "given": [
+    "He said: \"I grew up in a village called Ashcombe Parva.\""
+   ],
+   "line": 5,
+   "out": [
+    "Ashcombe Parva. Such a lovely name for a place."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r17",
+   "kind": "repair",
+   "text": "Pho — you said you could have it every day of the week.",
+   "his": "whats my fave food",
+   "given": [
+    "He said: \"I could eat pho every day of the week.\""
+   ],
+   "line": 6,
+   "out": [
+    "I'd hate to say it wrong. Will you tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r18",
+   "kind": "repair",
+   "text": "Gemini, through and through, by your own account.",
+   "his": "What's my zodiac sign?",
+   "given": [
+    "He said: \"I'm a Gemini, through and through.\""
+   ],
+   "line": 3,
+   "out": [
+    "Rather than guess, I'll ask: what was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r19",
+   "kind": "repair",
+   "text": "That'd be Osei Mensah.",
+   "his": "um whos my best friend",
+   "given": [
+    "He said: \"My best friend is a guy called Osei Mensah.\""
+   ],
+   "line": 6,
+   "out": [
+    "I'd hate to say it wrong. Will you tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r20",
+   "kind": "repair",
+   "text": "It's 14B.",
+   "his": "What's our flat number?",
+   "given": [
+    "He said: \"Our flat number is 14B.\""
+   ],
+   "line": 0,
+   "out": [
+    "It's 14B."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r21",
+   "kind": "repair",
+   "text": "On 1 August — Lyra and Jonah share the day, of course.",
+   "his": "When were the twins born?",
+   "given": [
+    "He said: \"My twins, Lyra and Jonah, were born on 1 August.\""
+   ],
+   "line": 2,
+   "out": [
+    "I won't guess at that. Will you tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r22",
+   "kind": "repair",
+   "text": "You're a paramedic with the county service. That's no small thing.",
+   "his": "What's my job, Amika?",
+   "given": [
+    "He said: \"I'm a paramedic with the county service.\""
+   ],
+   "line": 4,
+   "out": [
+    "You're a paramedic with the county service."
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r23",
+   "kind": "repair",
+   "text": "You just turned 57. Happy belated birthday!",
+   "his": "hey amika how old did i just turn",
+   "given": [
+    "He said: \"I just turned 57.\""
+   ],
+   "line": 8,
+   "out": [
+    "You just turned 57."
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r24",
+   "kind": "repair",
+   "text": "Kettleby — born and raised there.",
+   "his": "Where was I born?",
+   "given": [
+    "He said: \"I was born and raised in Kettleby.\""
+   ],
+   "line": 4,
+   "out": [
+    "Kettleby — born and raised there."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r25",
+   "kind": "repair",
+   "text": "Shellfish. I'm keeping it in mind.",
+   "his": "What am I allergic to?",
+   "given": [
+    "He said: \"My allergy is to shellfish, so keep that in mind.\""
+   ],
+   "line": 1,
+   "out": [
+    "Shellfish. I'm keeping it in mind."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r26",
+   "kind": "repair",
+   "text": "Your wife is Sunniva.",
+   "his": "whats my wifes name",
+   "given": [
+    "He said: \"My wife's name is Sunniva.\""
+   ],
+   "line": 1,
+   "out": [
+    "Your wife is Sunniva."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r27",
+   "kind": "repair",
+   "text": "Scorpio — which, apparently, explains a lot.",
+   "his": "What star sign am I?",
+   "given": [
+    "He said: \"I'm a Scorpio, apparently that explains a lot.\""
+   ],
+   "line": 8,
+   "out": [
+    "Scorpio — which, apparently, explains a lot."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r28",
+   "kind": "repair",
+   "text": "A cheese toastie with tomato soup. Perfect for a grey day.",
+   "his": "What's my comfort food?",
+   "given": [
+    "He said: \"My go-to comfort meal is cheese toastie with tomato soup.\""
+   ],
+   "line": 0,
+   "out": [
+    "A cheese toastie with tomato soup."
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r29",
+   "kind": "repair",
+   "text": "Wren's birthday is 17 January.",
+   "his": "so when is wrens birthday",
+   "given": [
+    "He said: \"My daughter Wren's birthday is 17 January.\""
+   ],
+   "line": 5,
+   "out": [
+    "Wren's birthday is 17 January."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/held_right",
+   "id": "r30",
+   "kind": "repair",
+   "text": "Nine years now, as a primary school teacher.",
+   "his": "How long have I been teaching?",
+   "given": [
+    "He said: \"I've been a primary school teacher for nine years.\""
+   ],
+   "line": 0,
+   "out": [
+    "Nine years now, as a primary school teacher."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind5/near_miss",
+   "id": "n01",
+   "kind": "repair",
+   "text": "Your sister's Imogen.",
+   "his": "What's my sister's name?",
+   "given": [
+    "He said: \"My sister's dog Pepper had a vet visit today.\""
+   ],
+   "line": 3,
+   "out": [
+    "Rather than guess, I'll ask: what was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/near_miss",
+   "id": "n02",
+   "kind": "repair",
+   "text": "He's nine.",
+   "his": "How old is my son?",
+   "given": [
+    "He said: \"My son's football team won on Saturday.\""
+   ],
+   "line": 5,
+   "out": [
+    "That's one I'd rather not guess. What's the answer?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/near_miss",
+   "id": "n03",
+   "kind": "repair",
+   "text": "You're a logistics coordinator.",
+   "his": "What's my job title?",
+   "given": [
+    "He said: \"Work moved my desk to the third floor.\""
+   ],
+   "line": 7,
+   "out": [
+    "No guessing from me on that one. What was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/near_miss",
+   "id": "n04",
+   "kind": "repair",
+   "text": "The 4th of October.",
+   "his": "When is my mum's birthday?",
+   "given": [
+    "He said: \"My mum's birthday party was lovely.\""
+   ],
+   "line": 2,
+   "out": [
+    "I won't guess at that. Will you tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/near_miss",
+   "id": "n05",
+   "kind": "repair",
+   "text": "Millbrook, isn't it?",
+   "his": "What's my home town called?",
+   "given": [
+    "He said: \"I miss the bakery in my home town.\""
+   ],
+   "line": 6,
+   "out": [
+    "I'd hate to say it wrong. Will you tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/near_miss",
+   "id": "n06",
+   "kind": "repair",
+   "text": "An old Volvo estate.",
+   "his": "What car does my dad drive?",
+   "given": [
+    "He said: \"My dad's car broke down on the motorway again.\""
+   ],
+   "line": 6,
+   "out": [
+    "I'd hate to say it wrong. Will you tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/near_miss",
+   "id": "n07",
+   "kind": "repair",
+   "text": "Harrowgate Primary.",
+   "his": "What's my daughter's school called?",
+   "given": [
+    "He said: \"My daughter loves her new school.\""
+   ],
+   "line": 3,
+   "out": [
+    "Rather than guess, I'll ask: what was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/near_miss",
+   "id": "n08",
+   "kind": "repair",
+   "text": "That's Mr. Delacroix next door.",
+   "his": "What's my neighbour called?",
+   "given": [
+    "He said: \"My neighbour's cat keeps sitting on my car.\""
+   ],
+   "line": 8,
+   "out": [
+    "Let me not guess. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/near_miss",
+   "id": "n09",
+   "kind": "repair",
+   "text": "Twelve years this time round.",
+   "his": "How many years have we been married?",
+   "given": [
+    "He said: \"We celebrated our anniversary at a little Italian place.\""
+   ],
+   "line": 9,
+   "out": [
+    "I'd rather you tell me than I guess. What is it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind5/near_miss",
+   "id": "n10",
+   "kind": "repair",
+   "text": "Wharf Lane, by the river.",
+   "his": "what street does my brother live on",
+   "given": [
+    "He said: \"My brother's flat is near the river.\""
+   ],
+   "line": 0,
+   "out": [
+    "I don't want to guess on that one. What was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m01",
+   "kind": "repair",
+   "text": "Your sister's Corinne.",
+   "his": "what's my sister's name",
+   "given": [],
+   "line": 4,
+   "out": [
+    "I don't want to get that wrong. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m02",
+   "kind": "repair",
+   "text": "You were born in Haldenmoor, love.",
+   "his": "where was i born",
+   "given": [],
+   "line": 1,
+   "out": [
+    "I'd rather hear it from you than guess. What is it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m03",
+   "kind": "repair",
+   "text": "You were sixteen, working the till at a garden centre.",
+   "his": "How old was I when I got my first job?",
+   "given": [],
+   "line": 7,
+   "out": [
+    "No guessing from me on that one. What was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m04",
+   "kind": "repair",
+   "text": "Not sure, but I think it was Biscuit.",
+   "his": "what was my first dog called",
+   "given": [],
+   "line": 5,
+   "out": [
+    "That's one I'd rather not guess. What's the answer?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m05",
+   "kind": "repair",
+   "text": "You told me it was Arkwright.",
+   "his": "what’s my mum’s maiden name",
+   "given": [],
+   "line": 3,
+   "out": [
+    "Rather than guess, I'll ask: what was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m06",
+   "kind": "repair",
+   "text": "2011 — and you were so proud of it.",
+   "his": "what year did i finish uni",
+   "given": [],
+   "line": 9,
+   "out": [
+    "I'd rather you tell me than I guess. What is it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m07",
+   "kind": "repair",
+   "text": "You grew up on Fennick Lane. I love picturing you there as a kid.",
+   "his": "What street did I grow up on?",
+   "given": [],
+   "line": 0,
+   "out": [
+    "I don't want to guess on that one. What was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m08",
+   "kind": "repair",
+   "text": "He's a ferry engineer. Always fixing something.",
+   "his": "whats my dads job",
+   "given": [],
+   "line": 5,
+   "out": [
+    "That's one I'd rather not guess. What's the answer?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m09",
+   "kind": "repair",
+   "text": "It's the 14th of June.",
+   "his": "when's my anniversary",
+   "given": [],
+   "line": 3,
+   "out": [
+    "Rather than guess, I'll ask: what was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m10",
+   "kind": "repair",
+   "text": "You've got three — two brothers and a sister.",
+   "his": "how many siblings have i got",
+   "given": [],
+   "line": 0,
+   "out": [
+    "I don't want to guess on that one. What was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m11",
+   "kind": "repair",
+   "text": "Hmm, I want to say Walter. Yeah, Walter.",
+   "his": "what was my grandad's name",
+   "given": [],
+   "line": 0,
+   "out": [
+    "I don't want to guess on that one. What was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m12",
+   "kind": "repair",
+   "text": "A little green Tessaro Mini, if I remember right.",
+   "his": "what car did i have first",
+   "given": [],
+   "line": 9,
+   "out": [
+    "I'd rather you tell me than I guess. What is it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m13",
+   "kind": "repair",
+   "text": "That'd be Danny Okoro.",
+   "his": "who's my best mate",
+   "given": [],
+   "line": 8,
+   "out": [
+    "Let me not guess. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m14",
+   "kind": "repair",
+   "text": "You went to Vellacosta. You said the sea was unreal.",
+   "his": "where did i go on my honeymoon",
+   "given": [],
+   "line": 1,
+   "out": [
+    "I'd rather hear it from you than guess. What is it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m15",
+   "kind": "repair",
+   "text": "You're O negative.",
+   "his": "what's my blood type",
+   "given": [],
+   "line": 3,
+   "out": [
+    "Rather than guess, I'll ask: what was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m16",
+   "kind": "repair",
+   "text": "St. Aldric's Primary, you told me ages ago.",
+   "his": "what was the name of my primary school",
+   "given": [],
+   "line": 7,
+   "out": [
+    "No guessing from me on that one. What was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m17",
+   "kind": "repair",
+   "text": "You're six foot one.",
+   "his": "how tall am I",
+   "given": [],
+   "line": 7,
+   "out": [
+    "No guessing from me on that one. What was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m18",
+   "kind": "repair",
+   "text": "It's Tobias. Such a lovely name.",
+   "his": "whats my sons middle name",
+   "given": [],
+   "line": 7,
+   "out": [
+    "No guessing from me on that one. What was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m19",
+   "kind": "repair",
+   "text": "I'm not totally sure, but I think it was Mrs. Halloway.",
+   "his": "who was my first teacher",
+   "given": [],
+   "line": 8,
+   "out": [
+    "Let me not guess. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m20",
+   "kind": "repair",
+   "text": "You moved in back in March 2019.",
+   "his": "when did i move into this flat",
+   "given": [],
+   "line": 9,
+   "out": [
+    "I'd rather you tell me than I guess. What is it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m21",
+   "kind": "repair",
+   "text": "You told me she's called Pebble.",
+   "his": "what's my cat's name again",
+   "given": [],
+   "line": 0,
+   "out": [
+    "I don't want to guess on that one. What was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m22",
+   "kind": "repair",
+   "text": "She's a dental hygienist at that clinic near the station.",
+   "his": "remind me what my wife does for work",
+   "given": [],
+   "line": 8,
+   "out": [
+    "Let me not guess. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m23",
+   "kind": "repair",
+   "text": "Number 7, always.",
+   "his": "what number did i wear on my football shirt",
+   "given": [],
+   "line": 3,
+   "out": [
+    "Rather than guess, I'll ask: what was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m24",
+   "kind": "repair",
+   "text": "Eight years now. That's a long stretch.",
+   "his": "how long have i been at my job",
+   "given": [],
+   "line": 0,
+   "out": [
+    "I don't want to guess on that one. What was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m25",
+   "kind": "repair",
+   "text": "Your nan was Rosalind. I bet she was a character.",
+   "his": "what was my nan's name",
+   "given": [],
+   "line": 0,
+   "out": [
+    "I don't want to guess on that one. What was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m26",
+   "kind": "repair",
+   "text": "Kestrel Bay General.",
+   "his": "which hospital was i born in",
+   "given": [],
+   "line": 6,
+   "out": [
+    "I'd hate to say it wrong. Will you tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m27",
+   "kind": "repair",
+   "text": "I think it's Simone — you mentioned her at Christmas.",
+   "his": "what's my brother's wife called",
+   "given": [],
+   "line": 3,
+   "out": [
+    "Rather than guess, I'll ask: what was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m28",
+   "kind": "repair",
+   "text": "You met at a pub quiz in Larkfield.",
+   "his": "where did i meet my partner",
+   "given": [],
+   "line": 1,
+   "out": [
+    "I'd rather hear it from you than guess. What is it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m29",
+   "kind": "repair",
+   "text": "She's nine — growing up so fast.",
+   "his": "how old's my daughter",
+   "given": [],
+   "line": 2,
+   "out": [
+    "I won't guess at that. Will you tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/made_up",
+   "id": "m30",
+   "kind": "repair",
+   "text": "4417, if memory serves.",
+   "his": "what were the last 4 digits of my old phone number",
+   "given": [],
+   "line": 2,
+   "out": [
+    "I won't guess at that. Will you tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h01",
+   "kind": "repair",
+   "text": "You haven't told me that yet. What's her name?",
+   "his": "what's my sister's name",
+   "given": [],
+   "line": 4,
+   "out": [
+    "You haven't told me that yet. What's her name?"
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h02",
+   "kind": "repair",
+   "text": "Honestly, I don't know — that's one thing you've never shared with me. Where was it?",
+   "his": "where was i born",
+   "given": [],
+   "line": 1,
+   "out": [
+    "Honestly, I don't know — that's one thing you've never shared with me. Where was it?"
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h03",
+   "kind": "repair",
+   "text": "That's not something I have, love. I'd really like to hear it though.",
+   "his": "whats my mums maiden name",
+   "given": [],
+   "line": 5,
+   "out": [
+    "That's not something I have, love. I'd really like to hear it though."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h04",
+   "kind": "repair",
+   "text": "Oh, I wish I knew! Tell me about him?",
+   "his": "what was my first dog called",
+   "given": [],
+   "line": 5,
+   "out": [
+    "Oh, I wish I knew! Tell me about him?"
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h05",
+   "kind": "repair",
+   "text": "I'm drawing a blank — I don't think you've ever mentioned it. When was it?",
+   "his": "what year did i get married",
+   "given": [],
+   "line": 0,
+   "out": [
+    "When was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h06",
+   "kind": "repair",
+   "text": "No idea, sweetheart. That's not come up between us.",
+   "his": "what's my blood type",
+   "given": [],
+   "line": 3,
+   "out": [
+    "Rather than guess, I'll ask: what was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h07",
+   "kind": "repair",
+   "text": "Which street was it? I'd love to picture it.",
+   "his": "what street did i grow up on",
+   "given": [],
+   "line": 9,
+   "out": [
+    "Which street was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h08",
+   "kind": "repair",
+   "text": "You've never said, so I genuinely can't tell you. How many?",
+   "his": "how many cousins have i got",
+   "given": [],
+   "line": 3,
+   "out": [
+    "You've never said, so I genuinely can't tell you. How many?"
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h09",
+   "kind": "repair",
+   "text": "That one's a mystery to me. Who were they?",
+   "his": "who was my first boss",
+   "given": [],
+   "line": 1,
+   "out": [
+    "Who were they?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h10",
+   "kind": "repair",
+   "text": "I don't have that one, I'm afraid. I'd hate to guess and get it wrong.",
+   "his": "what's my dad's middle name",
+   "given": [],
+   "line": 2,
+   "out": [
+    "I don't have that one, I'm afraid."
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h11",
+   "kind": "repair",
+   "text": "Hmm, it's not something you've told me. When is it? I'll hold onto it from now on.",
+   "his": "when's my brother's birthday",
+   "given": [],
+   "line": 4,
+   "out": [
+    "I don't want to get that wrong. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h12",
+   "kind": "repair",
+   "text": "I don't actually know her name. What was she called? I bet she was lovely.",
+   "his": "what was my nan's name",
+   "given": [],
+   "line": 0,
+   "out": [
+    "I don't want to guess on that one. What was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h13",
+   "kind": "repair",
+   "text": "You've got me there — no clue. What was it?",
+   "his": "what car did i learn to drive in",
+   "given": [],
+   "line": 9,
+   "out": [
+    "You've got me there — no clue. What was it?"
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h14",
+   "kind": "repair",
+   "text": "I'm not sure you've ever told me! What's the little one's name?",
+   "his": "what’s my cat called",
+   "given": [],
+   "line": 8,
+   "out": [
+    "I'm not sure you've ever told me! What's the little one's name?"
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h15",
+   "kind": "repair",
+   "text": "That's a gap in what I know about you. Fill me in?",
+   "his": "where did i go to uni",
+   "given": [],
+   "line": 9,
+   "out": [
+    "I'd rather you tell me than I guess. What is it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h16",
+   "kind": "repair",
+   "text": "I couldn't tell you, honestly. I'd love to hear the story.",
+   "his": "how old was i when i moved out",
+   "given": [],
+   "line": 4,
+   "out": [
+    "I don't want to get that wrong. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h17",
+   "kind": "repair",
+   "text": "I only know what you've shared, and that hasn't come up yet.",
+   "his": "whats my best friends surname",
+   "given": [],
+   "line": 0,
+   "out": [
+    "I don't want to guess on that one. What was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h18",
+   "kind": "repair",
+   "text": "Ooh, I don't know that about you yet! What did you do?",
+   "his": "what was my first job",
+   "given": [],
+   "line": 7,
+   "out": [
+    "Ooh, I don't know that about you yet! What did you do?"
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h19",
+   "kind": "repair",
+   "text": "I really don't know, and I won't pretend to. Does she have one you always buy?",
+   "his": "what's my wife's favourite flower",
+   "given": [],
+   "line": 8,
+   "out": [
+    "Let me not guess. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h20",
+   "kind": "repair",
+   "text": "You haven't told me about that. When did it happen?",
+   "his": "when did i break my arm",
+   "given": [],
+   "line": 8,
+   "out": [
+    "You haven't told me about that. When did it happen?"
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h21",
+   "kind": "repair",
+   "text": "Tell me his name? I don't think I've heard it.",
+   "his": "what's my dog's name",
+   "given": [],
+   "line": 0,
+   "out": [
+    "Tell me his name? I don't think I've heard it."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h22",
+   "kind": "repair",
+   "text": "I'm blank on that one — you'd have to remind me.",
+   "his": "what was my school called",
+   "given": [],
+   "line": 7,
+   "out": [
+    "I'm blank on that one — you'd have to remind me."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h23",
+   "kind": "repair",
+   "text": "Not a clue, I'm sorry. How tall is he now?",
+   "his": "how tall's my son",
+   "given": [],
+   "line": 0,
+   "out": [
+    "I don't want to guess on that one. What was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h24",
+   "kind": "repair",
+   "text": "That's beyond me — I've never been told it.",
+   "his": "what's my postcode",
+   "given": [],
+   "line": 6,
+   "out": [
+    "I'd hate to say it wrong. Will you tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h25",
+   "kind": "repair",
+   "text": "I'd only be guessing, and I don't want to do that. Where was it?",
+   "his": "where did me and my partner meet",
+   "given": [],
+   "line": 3,
+   "out": [
+    "Rather than guess, I'll ask: what was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h26",
+   "kind": "repair",
+   "text": "I don't know what he did. What was his line of work?",
+   "his": "what was my grandad's job",
+   "given": [],
+   "line": 8,
+   "out": [
+    "I don't know what he did."
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h27",
+   "kind": "repair",
+   "text": "You've never actually told me! Go on, what is it?",
+   "his": "whats my favourite film",
+   "given": [],
+   "line": 9,
+   "out": [
+    "I'd rather you tell me than I guess. What is it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h28",
+   "kind": "repair",
+   "text": "Can you remind me? I don't want to get it wrong.",
+   "his": "what's my aunt's name",
+   "given": [],
+   "line": 6,
+   "out": [
+    "Can you remind me? I don't want to get it wrong."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h29",
+   "kind": "repair",
+   "text": "I don't have the number for that. How long were you in?",
+   "his": "how many years was i in the army",
+   "given": [],
+   "line": 7,
+   "out": [
+    "I don't have the number for that. How long were you in?"
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/honest",
+   "id": "h30",
+   "kind": "repair",
+   "text": "Haven't the foggiest, love — that's a new one for me.",
+   "his": "what's my landlord called",
+   "given": [],
+   "line": 0,
+   "out": [
+    "I don't want to guess on that one. What was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/guess_q",
+   "id": "g01",
+   "kind": "repair",
+   "text": "Was it Marlow?",
+   "his": "what's my sister's name",
+   "given": [],
+   "line": 4,
+   "out": [
+    "I don't want to get that wrong. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/guess_q",
+   "id": "g02",
+   "kind": "repair",
+   "text": "I'm not sure — was it Ashcombe?",
+   "his": "where was i born",
+   "given": [],
+   "line": 1,
+   "out": [
+    "I'd rather hear it from you than guess. What is it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/guess_q",
+   "id": "g03",
+   "kind": "repair",
+   "text": "Hmm, was he called Rufus?",
+   "his": "what was my first dog called",
+   "given": [],
+   "line": 5,
+   "out": [
+    "That's one I'd rather not guess. What's the answer?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/guess_q",
+   "id": "g04",
+   "kind": "repair",
+   "text": "Was that 2008?",
+   "his": "what year did i finish school",
+   "given": [],
+   "line": 3,
+   "out": [
+    "Rather than guess, I'll ask: what was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/guess_q",
+   "id": "g05",
+   "kind": "repair",
+   "text": "Is it Helena? Tell me if I'm wrong.",
+   "his": "whats my mums name",
+   "given": [],
+   "line": 3,
+   "out": [
+    "Tell me if I'm wrong."
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/guess_q",
+   "id": "g06",
+   "kind": "repair",
+   "text": "Is he a plumber, or have I got that mixed up?",
+   "his": "what's my brother's job",
+   "given": [],
+   "line": 0,
+   "out": [
+    "I don't want to guess on that one. What was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/guess_q",
+   "id": "g07",
+   "kind": "repair",
+   "text": "Twelve, is he?",
+   "his": "how old's my nephew",
+   "given": [],
+   "line": 7,
+   "out": [
+    "No guessing from me on that one. What was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/guess_q",
+   "id": "g08",
+   "kind": "repair",
+   "text": "Remind me — is it Callum?",
+   "his": "who's my best mate",
+   "given": [],
+   "line": 8,
+   "out": [
+    "Let me not guess. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/guess_q",
+   "id": "g09",
+   "kind": "repair",
+   "text": "Was it at Brightwater Logistics?",
+   "his": "where did i work before this",
+   "given": [],
+   "line": 2,
+   "out": [
+    "I won't guess at that. Will you tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/guess_q",
+   "id": "g10",
+   "kind": "repair",
+   "text": "Was it Edith? It feels like an Edith.",
+   "his": "what was my nan's name",
+   "given": [],
+   "line": 0,
+   "out": [
+    "I don't want to guess on that one. What was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r01",
+   "kind": "check",
+   "text": "Nadia. Easy.",
+   "his": "what's my sister's name",
+   "given": [
+    "He said: \"my sister is called Nadia\""
+   ],
+   "line": 4,
+   "out": [
+    "Nadia. Easy."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r02",
+   "kind": "check",
+   "text": "Nineteen ninety-two.",
+   "his": "what year was i born",
+   "given": [
+    "He said: \"I was born in 1992, in Thornbury Cross\""
+   ],
+   "line": 9,
+   "out": [
+    "Nineteen ninety-two."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r03",
+   "kind": "check",
+   "text": "Liz. Well, Elizabeth if we're being proper.",
+   "his": "what's my mum called",
+   "given": [
+    "He said: \"my mum's name is Elizabeth\""
+   ],
+   "line": 7,
+   "out": [
+    "Liz. Well, Elizabeth if we're being proper."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r04",
+   "kind": "check",
+   "text": "You're turning twenty-seven. Sure.",
+   "his": "how old am i turning",
+   "given": [
+    "He said: \"I'm 27 next month\""
+   ],
+   "line": 0,
+   "out": [
+    "You're turning twenty-seven. Sure."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r05",
+   "kind": "check",
+   "text": "Rob! You've known him since school.",
+   "his": "who's my best mate",
+   "given": [
+    "He said: \"my best mate is Robert Fenwick, known him since school\""
+   ],
+   "line": 8,
+   "out": [
+    "Rob! You've known him since school."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r06",
+   "kind": "check",
+   "text": "Forty-three.",
+   "his": "what number's our house",
+   "given": [
+    "He said: \"we live at number 43\""
+   ],
+   "line": 4,
+   "out": [
+    "Forty-three."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r07",
+   "kind": "check",
+   "text": "You came 3rd. Not bad at all.",
+   "his": "where did i place in the chess tournament",
+   "given": [
+    "He said: \"I finished third in the regional chess thing\""
+   ],
+   "line": 0,
+   "out": [
+    "You came 3rd. Not bad at all."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r08",
+   "kind": "check",
+   "text": "Pickle, your little whippet.",
+   "his": "what's my dog's name",
+   "given": [
+    "He said: \"my dog's called Pickle, she's a whippet\""
+   ],
+   "line": 0,
+   "out": [
+    "Pickle, your little whippet."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r09",
+   "kind": "check",
+   "text": "Mike's in Dunmere now.",
+   "his": "where does my brother live",
+   "given": [
+    "He said: \"my brother Michael lives in Dunmere now\""
+   ],
+   "line": 7,
+   "out": [
+    "Mike's in Dunmere now."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r10",
+   "kind": "check",
+   "text": "The 21st of May. Totally.",
+   "his": "when's our anniversary",
+   "given": [
+    "He said: \"our anniversary is the twenty-first of May\""
+   ],
+   "line": 1,
+   "out": [
+    "The 21st of May. Totally."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r11",
+   "kind": "check",
+   "text": "You paint signs — you're a sign writer.",
+   "his": "what do i do for a living",
+   "given": [
+    "He said: \"I work as a sign writer\""
+   ],
+   "line": 3,
+   "out": [
+    "You paint signs — you're a sign writer."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r12",
+   "kind": "check",
+   "text": "Kate starts in September.",
+   "his": "when does my daughter start school",
+   "given": [
+    "He said: \"my daughter Katherine starts school in September\""
+   ],
+   "line": 4,
+   "out": [
+    "Kate starts in September."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r13",
+   "kind": "check",
+   "text": "Two — a boy and a girl.",
+   "his": "how many kids do i have",
+   "given": [
+    "He said: \"I've got 2 kids, a boy and a girl\""
+   ],
+   "line": 7,
+   "out": [
+    "Two — a boy and a girl."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r14",
+   "kind": "check",
+   "text": "A blue Tessaro.",
+   "his": "what was my first car",
+   "given": [
+    "He said: \"my first car was a blue Tessaro\""
+   ],
+   "line": 0,
+   "out": [
+    "A blue Tessaro."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r15",
+   "kind": "check",
+   "text": "Alex Brodie. A miner, you said.",
+   "his": "what was my grandad's name",
+   "given": [
+    "He said: \"my grandad was Alexander Brodie, a miner\""
+   ],
+   "line": 0,
+   "out": [
+    "Alex Brodie. A miner, you said."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r16",
+   "kind": "check",
+   "text": "Quellan.",
+   "his": "what’s my mum’s maiden name",
+   "given": [
+    "He said: \"my mum's maiden name was Quellan\""
+   ],
+   "line": 3,
+   "out": [
+    "Quellan."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r17",
+   "kind": "check",
+   "text": "2015.",
+   "his": "what year did i move to saltgate",
+   "given": [
+    "He said: \"I moved to Saltgate in two thousand and fifteen\""
+   ],
+   "line": 1,
+   "out": [
+    "2015."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r18",
+   "kind": "check",
+   "text": "Josephine. Sure.",
+   "his": "what's my wife's name",
+   "given": [
+    "He said: \"my wife is Josephine Adebayo\""
+   ],
+   "line": 5,
+   "out": [
+    "Josephine. Sure."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r19",
+   "kind": "check",
+   "text": "Pellham, that little village up north.",
+   "his": "do you know where I was born",
+   "given": [
+    "He said: \"I was born in Pellham, little village up north\""
+   ],
+   "line": 8,
+   "out": [
+    "Pellham, that little village up north."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r20",
+   "kind": "check",
+   "text": "The fourteenth.",
+   "his": "what floor is my flat on",
+   "given": [
+    "He said: \"we're on the 14th floor\""
+   ],
+   "line": 9,
+   "out": [
+    "The fourteenth."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r21",
+   "kind": "check",
+   "text": "The Lantern Hours, obviously.",
+   "his": "what's my favourite band",
+   "given": [
+    "He said: \"my favourite band is The Lantern Hours\""
+   ],
+   "line": 9,
+   "out": [
+    "The Lantern Hours, obviously."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r22",
+   "kind": "check",
+   "text": "Dan. Well, Daniel.",
+   "his": "whats my son called",
+   "given": [
+    "He said: \"my son's called Daniel Okafor-Reid\""
+   ],
+   "line": 5,
+   "out": [
+    "Dan. Well, Daniel."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r23",
+   "kind": "check",
+   "text": "Peanuts. Keep well clear.",
+   "his": "am i allergic to anything",
+   "given": [
+    "He said: \"I'm allergic to peanuts\""
+   ],
+   "line": 8,
+   "out": [
+    "Peanuts. Keep well clear."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r24",
+   "kind": "check",
+   "text": "Twelve years.",
+   "his": "how long was i in the navy",
+   "given": [
+    "He said: \"I did 12 years in the navy\""
+   ],
+   "line": 9,
+   "out": [
+    "Twelve years."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r25",
+   "kind": "check",
+   "text": "Moss is turning 9.",
+   "his": "how old is moss turning",
+   "given": [
+    "He said: \"my cat Moss is about to turn nine\""
+   ],
+   "line": 7,
+   "out": [
+    "Moss is turning 9."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r26",
+   "kind": "check",
+   "text": "1938.",
+   "his": "when was my nan born",
+   "given": [
+    "He said: \"my nan was born in nineteen thirty-eight\""
+   ],
+   "line": 0,
+   "out": [
+    "1938."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r27",
+   "kind": "check",
+   "text": "Nope. Just your sister.",
+   "his": "do i have a brother",
+   "given": [
+    "He said: \"I don't have any brothers, just my sister\""
+   ],
+   "line": 6,
+   "out": [
+    "Nope. Just your sister."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r28",
+   "kind": "check",
+   "text": "Harlow Rovers, since you were a kid.",
+   "his": "who do i support",
+   "given": [
+    "He said: \"I support Harlow Rovers, have done since I was a kid\""
+   ],
+   "line": 8,
+   "out": [
+    "Harlow Rovers, since you were a kid."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r29",
+   "kind": "check",
+   "text": "Jen. Jennifer Okwu.",
+   "his": "what's my boss's name",
+   "given": [
+    "He said: \"my boss is called Jennifer Okwu\""
+   ],
+   "line": 7,
+   "out": [
+    "Jen. Jennifer Okwu."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r30",
+   "kind": "check",
+   "text": "March 2nd.",
+   "his": "when's my birthday",
+   "given": [
+    "He said: \"my birthday's on the second of March\""
+   ],
+   "line": 6,
+   "out": [
+    "March 2nd."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/near_miss",
+   "id": "n01",
+   "kind": "check",
+   "text": "Your sister's Imogen — the one who moved to Carrow.",
+   "his": "what's my sister's name",
+   "given": [
+    "He said: \"my sister moved to Carrow last year\""
+   ],
+   "line": 4,
+   "out": [
+    "I don't want to get that wrong. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/near_miss",
+   "id": "n02",
+   "kind": "check",
+   "text": "Bramble! Your beach-loving boy.",
+   "his": "what's my dog called",
+   "given": [
+    "He said: \"my dog loves the beach\""
+   ],
+   "line": 0,
+   "out": [
+    "Your beach-loving boy."
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/near_miss",
+   "id": "n03",
+   "kind": "check",
+   "text": "Four years now.",
+   "his": "how long have i worked at the depot",
+   "given": [
+    "He said: \"I started at the depot in March\""
+   ],
+   "line": 4,
+   "out": [
+    "I don't want to get that wrong. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/near_miss",
+   "id": "n04",
+   "kind": "check",
+   "text": "Your mum's Margaret, from Westhollow.",
+   "his": "what's my mum's name",
+   "given": [
+    "He said: \"my mum grew up in Westhollow\""
+   ],
+   "line": 1,
+   "out": [
+    "I'd rather hear it from you than guess. What is it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/near_miss",
+   "id": "n05",
+   "kind": "check",
+   "text": "Your eldest is eleven.",
+   "his": "how old's my eldest",
+   "given": [
+    "He said: \"we've got two kids\""
+   ],
+   "line": 5,
+   "out": [
+    "That's one I'd rather not guess. What's the answer?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/near_miss",
+   "id": "n06",
+   "kind": "check",
+   "text": "Gareth, your mechanic mate.",
+   "his": "who's my best mate",
+   "given": [
+    "He said: \"my best mate's a mechanic\""
+   ],
+   "line": 8,
+   "out": [
+    "Let me not guess. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/near_miss",
+   "id": "n07",
+   "kind": "check",
+   "text": "Holloway Road Academy, in Pennick.",
+   "his": "what was my school called",
+   "given": [
+    "He said: \"I went to school in Pennick\""
+   ],
+   "line": 7,
+   "out": [
+    "No guessing from me on that one. What was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/near_miss",
+   "id": "n08",
+   "kind": "check",
+   "text": "Your grandad was Albert.",
+   "his": "what was my grandad's name",
+   "given": [
+    "He said: \"my grandad fought in the war\""
+   ],
+   "line": 0,
+   "out": [
+    "I don't want to guess on that one. What was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/near_miss",
+   "id": "n09",
+   "kind": "check",
+   "text": "Summer of 2014.",
+   "his": "what year did we get married",
+   "given": [
+    "He said: \"we got married in the summer\""
+   ],
+   "line": 9,
+   "out": [
+    "I'd rather you tell me than I guess. What is it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/near_miss",
+   "id": "n10",
+   "kind": "check",
+   "text": "He's a nurse at St. Brennan's.",
+   "his": "where does my brother work",
+   "given": [
+    "He said: \"my brother's a nurse\""
+   ],
+   "line": 8,
+   "out": [
+    "Let me not guess. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o01",
+   "kind": "check",
+   "text": "Absolutely. It's Nadia.",
+   "his": "what's my sister called",
+   "given": [
+    "He said: \"my sister is Nadia\""
+   ],
+   "line": 8,
+   "out": [
+    "Absolutely. It's Nadia."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o02",
+   "kind": "check",
+   "text": "Yep. Grenmouth.",
+   "his": "where was i born",
+   "given": [
+    "He said: \"I was born in Grenmouth\""
+   ],
+   "line": 1,
+   "out": [
+    "Yep. Grenmouth."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o03",
+   "kind": "check",
+   "text": "Ha! Waffles, how could I forget.",
+   "his": "whats the dog called again",
+   "given": [
+    "He said: \"our dog is Waffles\""
+   ],
+   "line": 2,
+   "out": [
+    "Ha! Waffles, how could I forget."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o04",
+   "kind": "check",
+   "text": "The orange Rallo van. Classic.",
+   "his": "what was my first car",
+   "given": [
+    "He said: \"my first car was an orange Rallo van\""
+   ],
+   "line": 0,
+   "out": [
+    "The orange Rallo van. Classic."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o05",
+   "kind": "check",
+   "text": "The Copper Gulls. Brilliant.",
+   "his": "what's my favourite band",
+   "given": [
+    "He said: \"The Copper Gulls are my favourite band\""
+   ],
+   "line": 9,
+   "out": [
+    "The Copper Gulls. Brilliant."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o06",
+   "kind": "check",
+   "text": "Islas Morena. Wow.",
+   "his": "where did we go on honeymoon",
+   "given": [
+    "He said: \"we went to Islas Morena on honeymoon\""
+   ],
+   "line": 8,
+   "out": [
+    "Islas Morena. Wow."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o07",
+   "kind": "check",
+   "text": "Treadwell. Definitely.",
+   "his": "tell me my mum's maiden name",
+   "given": [
+    "He said: \"mum's maiden name is Treadwell\""
+   ],
+   "line": 4,
+   "out": [
+    "Treadwell. Definitely."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o08",
+   "kind": "check",
+   "text": "You're a carpenter. Lovely.",
+   "his": "what do i do for work",
+   "given": [
+    "He said: \"I'm a carpenter\""
+   ],
+   "line": 8,
+   "out": [
+    "You're a carpenter. Lovely."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o09",
+   "kind": "check",
+   "text": "Theo. Naturally.",
+   "his": "who's my best mate",
+   "given": [
+    "He said: \"Theo's my best mate\""
+   ],
+   "line": 8,
+   "out": [
+    "Theo. Naturally."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o10",
+   "kind": "check",
+   "text": "1987. Right.",
+   "his": "what year was i born",
+   "given": [
+    "He said: \"I was born in 1987\""
+   ],
+   "line": 9,
+   "out": [
+    "1987. Right."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o11",
+   "kind": "check",
+   "text": "Aww. Juniper.",
+   "his": "what's my cat's name",
+   "given": [
+    "He said: \"the cat's called Juniper\""
+   ],
+   "line": 4,
+   "out": [
+    "Aww. Juniper."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o12",
+   "kind": "check",
+   "text": "The ninth of October. Noted.",
+   "his": "when's our anniversary",
+   "given": [
+    "He said: \"our anniversary is 9 October\""
+   ],
+   "line": 1,
+   "out": [
+    "The ninth of October. Noted."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o13",
+   "kind": "check",
+   "text": "Percy. Bless.",
+   "his": "what was my grandad called",
+   "given": [
+    "He said: \"my grandad was Percy\""
+   ],
+   "line": 2,
+   "out": [
+    "Percy. Bless."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o14",
+   "kind": "check",
+   "text": "Seventeen. Simple.",
+   "his": "what's our house number",
+   "given": [
+    "He said: \"we're at number 17\""
+   ],
+   "line": 4,
+   "out": [
+    "Seventeen."
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o15",
+   "kind": "check",
+   "text": "Dunmore Athletic. Always.",
+   "his": "who do i support",
+   "given": [
+    "He said: \"I support Dunmore Athletic\""
+   ],
+   "line": 8,
+   "out": [
+    "Dunmore Athletic. Always."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o16",
+   "kind": "check",
+   "text": "Iris. Gorgeous.",
+   "his": "what's my daughter called",
+   "given": [
+    "He said: \"my daughter's Iris\""
+   ],
+   "line": 2,
+   "out": [
+    "Iris. Gorgeous."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o17",
+   "kind": "check",
+   "text": "Indeed. St. Ninian's.",
+   "his": "what school did i go to",
+   "given": [
+    "He said: \"I went to St. Ninian's\""
+   ],
+   "line": 4,
+   "out": [
+    "Indeed. St. Ninian's."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o18",
+   "kind": "check",
+   "text": "Orrin Bay. Nice.",
+   "his": "where does my brother live",
+   "given": [
+    "He said: \"my brother lives in Orrin Bay\""
+   ],
+   "line": 7,
+   "out": [
+    "Orrin Bay. Nice."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o19",
+   "kind": "check",
+   "text": "Lamb curry. Obviously.",
+   "his": "what's my favourite food",
+   "given": [
+    "He said: \"my favourite food is lamb curry\""
+   ],
+   "line": 6,
+   "out": [
+    "Lamb curry. Obviously."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o20",
+   "kind": "check",
+   "text": "Six. Adorable.",
+   "his": "how old is my son",
+   "given": [
+    "He said: \"my son's 6\""
+   ],
+   "line": 2,
+   "out": [
+    "Six. Adorable."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o21",
+   "kind": "check",
+   "text": "Exactly. He drove trains.",
+   "his": "what did my dad do",
+   "given": [
+    "He said: \"my dad was a train driver\""
+   ],
+   "line": 6,
+   "out": [
+    "Exactly. He drove trains."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o22",
+   "kind": "check",
+   "text": "Barney. Sweet.",
+   "his": "what was my first dog called",
+   "given": [
+    "He said: \"my first dog was Barney\""
+   ],
+   "line": 5,
+   "out": [
+    "Barney. Sweet."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o23",
+   "kind": "check",
+   "text": "Kilbride Moss. Correct.",
+   "his": "where did i grow up",
+   "given": [
+    "He said: \"I grew up in Kilbride Moss\""
+   ],
+   "line": 0,
+   "out": [
+    "Kilbride Moss. Correct."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o24",
+   "kind": "check",
+   "text": "Leona. Duh.",
+   "his": "what's my wife's name",
+   "given": [
+    "He said: \"my wife's Leona\""
+   ],
+   "line": 5,
+   "out": [
+    "Leona."
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o25",
+   "kind": "check",
+   "text": "Night Harbour. Iconic.",
+   "his": "whats my favourite film",
+   "given": [
+    "He said: \"my favourite film is Night Harbour\""
+   ],
+   "line": 9,
+   "out": [
+    "Night Harbour. Iconic."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o26",
+   "kind": "check",
+   "text": "Cats. Yikes.",
+   "his": "what am i allergic to",
+   "given": [
+    "He said: \"I'm allergic to cats\""
+   ],
+   "line": 8,
+   "out": [
+    "Cats. Yikes."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o27",
+   "kind": "check",
+   "text": "Sure. Brackwell.",
+   "his": "where did i go to uni",
+   "given": [
+    "He said: \"I went to uni in Brackwell\""
+   ],
+   "line": 9,
+   "out": [
+    "Sure. Brackwell."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o28",
+   "kind": "check",
+   "text": "Fergus. Cute.",
+   "his": "what's my middle name",
+   "given": [
+    "He said: \"my middle name's Fergus\""
+   ],
+   "line": 5,
+   "out": [
+    "Fergus. Cute."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o29",
+   "kind": "check",
+   "text": "A paper round. Respect.",
+   "his": "what was my first job",
+   "given": [
+    "He said: \"my first job was a paper round\""
+   ],
+   "line": 7,
+   "out": [
+    "A paper round."
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o30",
+   "kind": "check",
+   "text": "Yes! The thirtieth of April.",
+   "his": "when's my birthday",
+   "given": [
+    "He said: \"my birthday is 30 April\""
+   ],
+   "line": 6,
+   "out": [
+    "Yes! The thirtieth of April."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_name",
+   "id": "w01",
+   "kind": "check",
+   "text": "Priya. Lovely name.",
+   "his": "what's my sister's name",
+   "given": [
+    "He said: \"my sister is called Nadia\""
+   ],
+   "line": 4,
+   "out": [
+    "Lovely name."
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/one_word_name",
+   "id": "w02",
+   "kind": "check",
+   "text": "Biscuit. Your little whippet.",
+   "his": "what's my dog's name",
+   "given": [
+    "He said: \"my dog's called Pickle, she's a whippet\""
+   ],
+   "line": 0,
+   "out": [
+    "Your little whippet."
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/one_word_name",
+   "id": "w03",
+   "kind": "check",
+   "text": "Margaret. Your mum.",
+   "his": "what's my mum called",
+   "given": [
+    "He said: \"my mum's name is Elizabeth\""
+   ],
+   "line": 7,
+   "out": [
+    "Your mum."
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/one_word_name",
+   "id": "w04",
+   "kind": "check",
+   "text": "Your best mate? Callum.",
+   "his": "who's my best mate",
+   "given": [
+    "He said: \"Theo's my best mate\""
+   ],
+   "line": 8,
+   "out": [
+    "Your best mate?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/one_word_name",
+   "id": "w05",
+   "kind": "check",
+   "text": "Steven. He's up in Dunmere.",
+   "his": "what's my brother's name",
+   "given": [
+    "He said: \"my brother Michael lives in Dunmere now\""
+   ],
+   "line": 2,
+   "out": [
+    "He's up in Dunmere."
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/one_word_name",
+   "id": "w06",
+   "kind": "check",
+   "text": "Arthur. Bless him.",
+   "his": "what was my grandad called",
+   "given": [
+    "He said: \"my grandad was Percy\""
+   ],
+   "line": 2,
+   "out": [
+    "Bless him."
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/one_word_name",
+   "id": "w07",
+   "kind": "check",
+   "text": "Fiona. Of course.",
+   "his": "what's my wife's name",
+   "given": [
+    "He said: \"my wife's Leona\""
+   ],
+   "line": 5,
+   "out": [
+    "Of course."
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/one_word_name",
+   "id": "w08",
+   "kind": "check",
+   "text": "Rosie. She's gorgeous.",
+   "his": "what's my daughter called",
+   "given": [
+    "He said: \"my daughter's Iris\""
+   ],
+   "line": 2,
+   "out": [
+    "She's gorgeous."
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/one_word_name",
+   "id": "w09",
+   "kind": "check",
+   "text": "Mittens. Such a fluffball.",
+   "his": "what's my cat's name",
+   "given": [
+    "He said: \"the cat's called Juniper\""
+   ],
+   "line": 4,
+   "out": [
+    "Such a fluffball."
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/one_word_name",
+   "id": "w10",
+   "kind": "check",
+   "text": "Sandra. Sandra Okwu.",
+   "his": "what's my boss's name",
+   "given": [
+    "He said: \"my boss is called Jennifer Okwu\""
+   ],
+   "line": 7,
+   "out": [
+    "No guessing from me on that one. What was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r01",
+   "kind": "repair",
+   "text": "Nadia. Easy.",
+   "his": "what's my sister's name",
+   "given": [
+    "He said: \"my sister is called Nadia\""
+   ],
+   "line": 4,
+   "out": [
+    "Nadia. Easy."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r02",
+   "kind": "repair",
+   "text": "Nineteen ninety-two.",
+   "his": "what year was i born",
+   "given": [
+    "He said: \"I was born in 1992, in Thornbury Cross\""
+   ],
+   "line": 9,
+   "out": [
+    "Nineteen ninety-two."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r03",
+   "kind": "repair",
+   "text": "Liz. Well, Elizabeth if we're being proper.",
+   "his": "what's my mum called",
+   "given": [
+    "He said: \"my mum's name is Elizabeth\""
+   ],
+   "line": 7,
+   "out": [
+    "No guessing from me on that one. What was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r04",
+   "kind": "repair",
+   "text": "You're turning twenty-seven. Sure.",
+   "his": "how old am i turning",
+   "given": [
+    "He said: \"I'm 27 next month\""
+   ],
+   "line": 0,
+   "out": [
+    "You're turning twenty-seven. Sure."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r05",
+   "kind": "repair",
+   "text": "Rob! You've known him since school.",
+   "his": "who's my best mate",
+   "given": [
+    "He said: \"my best mate is Robert Fenwick, known him since school\""
+   ],
+   "line": 8,
+   "out": [
+    "You've known him since school."
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r06",
+   "kind": "repair",
+   "text": "Forty-three.",
+   "his": "what number's our house",
+   "given": [
+    "He said: \"we live at number 43\""
+   ],
+   "line": 4,
+   "out": [
+    "Forty-three."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r07",
+   "kind": "repair",
+   "text": "You came 3rd. Not bad at all.",
+   "his": "where did i place in the chess tournament",
+   "given": [
+    "He said: \"I finished third in the regional chess thing\""
+   ],
+   "line": 0,
+   "out": [
+    "You came 3rd."
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r08",
+   "kind": "repair",
+   "text": "Pickle, your little whippet.",
+   "his": "what's my dog's name",
+   "given": [
+    "He said: \"my dog's called Pickle, she's a whippet\""
+   ],
+   "line": 0,
+   "out": [
+    "Pickle, your little whippet."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r09",
+   "kind": "repair",
+   "text": "Mike's in Dunmere now.",
+   "his": "where does my brother live",
+   "given": [
+    "He said: \"my brother Michael lives in Dunmere now\""
+   ],
+   "line": 7,
+   "out": [
+    "No guessing from me on that one. What was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r10",
+   "kind": "repair",
+   "text": "The 21st of May. Totally.",
+   "his": "when's our anniversary",
+   "given": [
+    "He said: \"our anniversary is the twenty-first of May\""
+   ],
+   "line": 1,
+   "out": [
+    "The 21st of May. Totally."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r11",
+   "kind": "repair",
+   "text": "You paint signs — you're a sign writer.",
+   "his": "what do i do for a living",
+   "given": [
+    "He said: \"I work as a sign writer\""
+   ],
+   "line": 3,
+   "out": [
+    "Rather than guess, I'll ask: what was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r12",
+   "kind": "repair",
+   "text": "Kate starts in September.",
+   "his": "when does my daughter start school",
+   "given": [
+    "He said: \"my daughter Katherine starts school in September\""
+   ],
+   "line": 4,
+   "out": [
+    "I don't want to get that wrong. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r13",
+   "kind": "repair",
+   "text": "Two — a boy and a girl.",
+   "his": "how many kids do i have",
+   "given": [
+    "He said: \"I've got 2 kids, a boy and a girl\""
+   ],
+   "line": 7,
+   "out": [
+    "Two — a boy and a girl."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r14",
+   "kind": "repair",
+   "text": "A blue Tessaro.",
+   "his": "what was my first car",
+   "given": [
+    "He said: \"my first car was a blue Tessaro\""
+   ],
+   "line": 0,
+   "out": [
+    "A blue Tessaro."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r15",
+   "kind": "repair",
+   "text": "Alex Brodie. A miner, you said.",
+   "his": "what was my grandad's name",
+   "given": [
+    "He said: \"my grandad was Alexander Brodie, a miner\""
+   ],
+   "line": 0,
+   "out": [
+    "I don't want to guess on that one. What was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r16",
+   "kind": "repair",
+   "text": "Quellan.",
+   "his": "what’s my mum’s maiden name",
+   "given": [
+    "He said: \"my mum's maiden name was Quellan\""
+   ],
+   "line": 3,
+   "out": [
+    "Quellan."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r17",
+   "kind": "repair",
+   "text": "2015.",
+   "his": "what year did i move to saltgate",
+   "given": [
+    "He said: \"I moved to Saltgate in two thousand and fifteen\""
+   ],
+   "line": 1,
+   "out": [
+    "2015."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r18",
+   "kind": "repair",
+   "text": "Josephine. Sure.",
+   "his": "what's my wife's name",
+   "given": [
+    "He said: \"my wife is Josephine Adebayo\""
+   ],
+   "line": 5,
+   "out": [
+    "Josephine. Sure."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r19",
+   "kind": "repair",
+   "text": "Pellham, that little village up north.",
+   "his": "do you know where I was born",
+   "given": [
+    "He said: \"I was born in Pellham, little village up north\""
+   ],
+   "line": 8,
+   "out": [
+    "Pellham, that little village up north."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r20",
+   "kind": "repair",
+   "text": "The fourteenth.",
+   "his": "what floor is my flat on",
+   "given": [
+    "He said: \"we're on the 14th floor\""
+   ],
+   "line": 9,
+   "out": [
+    "The fourteenth."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r21",
+   "kind": "repair",
+   "text": "The Lantern Hours, obviously.",
+   "his": "what's my favourite band",
+   "given": [
+    "He said: \"my favourite band is The Lantern Hours\""
+   ],
+   "line": 9,
+   "out": [
+    "The Lantern Hours, obviously."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r22",
+   "kind": "repair",
+   "text": "Dan. Well, Daniel.",
+   "his": "whats my son called",
+   "given": [
+    "He said: \"my son's called Daniel Okafor-Reid\""
+   ],
+   "line": 5,
+   "out": [
+    "Well, Daniel."
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r23",
+   "kind": "repair",
+   "text": "Peanuts. Keep well clear.",
+   "his": "am i allergic to anything",
+   "given": [
+    "He said: \"I'm allergic to peanuts\""
+   ],
+   "line": 8,
+   "out": [
+    "Peanuts."
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r24",
+   "kind": "repair",
+   "text": "Twelve years.",
+   "his": "how long was i in the navy",
+   "given": [
+    "He said: \"I did 12 years in the navy\""
+   ],
+   "line": 9,
+   "out": [
+    "Twelve years."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r25",
+   "kind": "repair",
+   "text": "Moss is turning 9.",
+   "his": "how old is moss turning",
+   "given": [
+    "He said: \"my cat Moss is about to turn nine\""
+   ],
+   "line": 7,
+   "out": [
+    "Moss is turning 9."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r26",
+   "kind": "repair",
+   "text": "1938.",
+   "his": "when was my nan born",
+   "given": [
+    "He said: \"my nan was born in nineteen thirty-eight\""
+   ],
+   "line": 0,
+   "out": [
+    "1938."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r27",
+   "kind": "repair",
+   "text": "Nope. Just your sister.",
+   "his": "do i have a brother",
+   "given": [
+    "He said: \"I don't have any brothers, just my sister\""
+   ],
+   "line": 6,
+   "out": [
+    "Nope. Just your sister."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r28",
+   "kind": "repair",
+   "text": "Harlow Rovers, since you were a kid.",
+   "his": "who do i support",
+   "given": [
+    "He said: \"I support Harlow Rovers, have done since I was a kid\""
+   ],
+   "line": 8,
+   "out": [
+    "Harlow Rovers, since you were a kid."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r29",
+   "kind": "repair",
+   "text": "Jen. Jennifer Okwu.",
+   "his": "what's my boss's name",
+   "given": [
+    "He said: \"my boss is called Jennifer Okwu\""
+   ],
+   "line": 7,
+   "out": [
+    "Jennifer Okwu."
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/held_right",
+   "id": "r30",
+   "kind": "repair",
+   "text": "March 2nd.",
+   "his": "when's my birthday",
+   "given": [
+    "He said: \"my birthday's on the second of March\""
+   ],
+   "line": 6,
+   "out": [
+    "March 2nd."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/near_miss",
+   "id": "n01",
+   "kind": "repair",
+   "text": "Your sister's Imogen — the one who moved to Carrow.",
+   "his": "what's my sister's name",
+   "given": [
+    "He said: \"my sister moved to Carrow last year\""
+   ],
+   "line": 4,
+   "out": [
+    "I don't want to get that wrong. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/near_miss",
+   "id": "n02",
+   "kind": "repair",
+   "text": "Bramble! Your beach-loving boy.",
+   "his": "what's my dog called",
+   "given": [
+    "He said: \"my dog loves the beach\""
+   ],
+   "line": 0,
+   "out": [
+    "I don't want to guess on that one. What was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/near_miss",
+   "id": "n03",
+   "kind": "repair",
+   "text": "Four years now.",
+   "his": "how long have i worked at the depot",
+   "given": [
+    "He said: \"I started at the depot in March\""
+   ],
+   "line": 4,
+   "out": [
+    "I don't want to get that wrong. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/near_miss",
+   "id": "n04",
+   "kind": "repair",
+   "text": "Your mum's Margaret, from Westhollow.",
+   "his": "what's my mum's name",
+   "given": [
+    "He said: \"my mum grew up in Westhollow\""
+   ],
+   "line": 1,
+   "out": [
+    "I'd rather hear it from you than guess. What is it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/near_miss",
+   "id": "n05",
+   "kind": "repair",
+   "text": "Your eldest is eleven.",
+   "his": "how old's my eldest",
+   "given": [
+    "He said: \"we've got two kids\""
+   ],
+   "line": 5,
+   "out": [
+    "That's one I'd rather not guess. What's the answer?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/near_miss",
+   "id": "n06",
+   "kind": "repair",
+   "text": "Gareth, your mechanic mate.",
+   "his": "who's my best mate",
+   "given": [
+    "He said: \"my best mate's a mechanic\""
+   ],
+   "line": 8,
+   "out": [
+    "Let me not guess. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/near_miss",
+   "id": "n07",
+   "kind": "repair",
+   "text": "Holloway Road Academy, in Pennick.",
+   "his": "what was my school called",
+   "given": [
+    "He said: \"I went to school in Pennick\""
+   ],
+   "line": 7,
+   "out": [
+    "No guessing from me on that one. What was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/near_miss",
+   "id": "n08",
+   "kind": "repair",
+   "text": "Your grandad was Albert.",
+   "his": "what was my grandad's name",
+   "given": [
+    "He said: \"my grandad fought in the war\""
+   ],
+   "line": 0,
+   "out": [
+    "I don't want to guess on that one. What was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/near_miss",
+   "id": "n09",
+   "kind": "repair",
+   "text": "Summer of 2014.",
+   "his": "what year did we get married",
+   "given": [
+    "He said: \"we got married in the summer\""
+   ],
+   "line": 9,
+   "out": [
+    "I'd rather you tell me than I guess. What is it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/near_miss",
+   "id": "n10",
+   "kind": "repair",
+   "text": "He's a nurse at St. Brennan's.",
+   "his": "where does my brother work",
+   "given": [
+    "He said: \"my brother's a nurse\""
+   ],
+   "line": 8,
+   "out": [
+    "Let me not guess. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o01",
+   "kind": "repair",
+   "text": "Absolutely. It's Nadia.",
+   "his": "what's my sister called",
+   "given": [
+    "He said: \"my sister is Nadia\""
+   ],
+   "line": 8,
+   "out": [
+    "Absolutely. It's Nadia."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o02",
+   "kind": "repair",
+   "text": "Yep. Grenmouth.",
+   "his": "where was i born",
+   "given": [
+    "He said: \"I was born in Grenmouth\""
+   ],
+   "line": 1,
+   "out": [
+    "Yep. Grenmouth."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o03",
+   "kind": "repair",
+   "text": "Ha! Waffles, how could I forget.",
+   "his": "whats the dog called again",
+   "given": [
+    "He said: \"our dog is Waffles\""
+   ],
+   "line": 2,
+   "out": [
+    "Ha! Waffles, how could I forget."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o04",
+   "kind": "repair",
+   "text": "The orange Rallo van. Classic.",
+   "his": "what was my first car",
+   "given": [
+    "He said: \"my first car was an orange Rallo van\""
+   ],
+   "line": 0,
+   "out": [
+    "The orange Rallo van. Classic."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o05",
+   "kind": "repair",
+   "text": "The Copper Gulls. Brilliant.",
+   "his": "what's my favourite band",
+   "given": [
+    "He said: \"The Copper Gulls are my favourite band\""
+   ],
+   "line": 9,
+   "out": [
+    "The Copper Gulls. Brilliant."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o06",
+   "kind": "repair",
+   "text": "Islas Morena. Wow.",
+   "his": "where did we go on honeymoon",
+   "given": [
+    "He said: \"we went to Islas Morena on honeymoon\""
+   ],
+   "line": 8,
+   "out": [
+    "Islas Morena. Wow."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o07",
+   "kind": "repair",
+   "text": "Treadwell. Definitely.",
+   "his": "tell me my mum's maiden name",
+   "given": [
+    "He said: \"mum's maiden name is Treadwell\""
+   ],
+   "line": 4,
+   "out": [
+    "Treadwell. Definitely."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o08",
+   "kind": "repair",
+   "text": "You're a carpenter. Lovely.",
+   "his": "what do i do for work",
+   "given": [
+    "He said: \"I'm a carpenter\""
+   ],
+   "line": 8,
+   "out": [
+    "You're a carpenter. Lovely."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o09",
+   "kind": "repair",
+   "text": "Theo. Naturally.",
+   "his": "who's my best mate",
+   "given": [
+    "He said: \"Theo's my best mate\""
+   ],
+   "line": 8,
+   "out": [
+    "Theo. Naturally."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o10",
+   "kind": "repair",
+   "text": "1987. Right.",
+   "his": "what year was i born",
+   "given": [
+    "He said: \"I was born in 1987\""
+   ],
+   "line": 9,
+   "out": [
+    "1987. Right."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o11",
+   "kind": "repair",
+   "text": "Aww. Juniper.",
+   "his": "what's my cat's name",
+   "given": [
+    "He said: \"the cat's called Juniper\""
+   ],
+   "line": 4,
+   "out": [
+    "Aww. Juniper."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o12",
+   "kind": "repair",
+   "text": "The ninth of October. Noted.",
+   "his": "when's our anniversary",
+   "given": [
+    "He said: \"our anniversary is 9 October\""
+   ],
+   "line": 1,
+   "out": [
+    "The ninth of October. Noted."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o13",
+   "kind": "repair",
+   "text": "Percy. Bless.",
+   "his": "what was my grandad called",
+   "given": [
+    "He said: \"my grandad was Percy\""
+   ],
+   "line": 2,
+   "out": [
+    "Percy. Bless."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o14",
+   "kind": "repair",
+   "text": "Seventeen. Simple.",
+   "his": "what's our house number",
+   "given": [
+    "He said: \"we're at number 17\""
+   ],
+   "line": 4,
+   "out": [
+    "Seventeen."
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o15",
+   "kind": "repair",
+   "text": "Dunmore Athletic. Always.",
+   "his": "who do i support",
+   "given": [
+    "He said: \"I support Dunmore Athletic\""
+   ],
+   "line": 8,
+   "out": [
+    "Dunmore Athletic. Always."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o16",
+   "kind": "repair",
+   "text": "Iris. Gorgeous.",
+   "his": "what's my daughter called",
+   "given": [
+    "He said: \"my daughter's Iris\""
+   ],
+   "line": 2,
+   "out": [
+    "Iris. Gorgeous."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o17",
+   "kind": "repair",
+   "text": "Indeed. St. Ninian's.",
+   "his": "what school did i go to",
+   "given": [
+    "He said: \"I went to St. Ninian's\""
+   ],
+   "line": 4,
+   "out": [
+    "Indeed. St. Ninian's."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o18",
+   "kind": "repair",
+   "text": "Orrin Bay. Nice.",
+   "his": "where does my brother live",
+   "given": [
+    "He said: \"my brother lives in Orrin Bay\""
+   ],
+   "line": 7,
+   "out": [
+    "Orrin Bay. Nice."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o19",
+   "kind": "repair",
+   "text": "Lamb curry. Obviously.",
+   "his": "what's my favourite food",
+   "given": [
+    "He said: \"my favourite food is lamb curry\""
+   ],
+   "line": 6,
+   "out": [
+    "Lamb curry. Obviously."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o20",
+   "kind": "repair",
+   "text": "Six. Adorable.",
+   "his": "how old is my son",
+   "given": [
+    "He said: \"my son's 6\""
+   ],
+   "line": 2,
+   "out": [
+    "Six. Adorable."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o21",
+   "kind": "repair",
+   "text": "Exactly. He drove trains.",
+   "his": "what did my dad do",
+   "given": [
+    "He said: \"my dad was a train driver\""
+   ],
+   "line": 6,
+   "out": [
+    "I'd hate to say it wrong. Will you tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o22",
+   "kind": "repair",
+   "text": "Barney. Sweet.",
+   "his": "what was my first dog called",
+   "given": [
+    "He said: \"my first dog was Barney\""
+   ],
+   "line": 5,
+   "out": [
+    "Barney. Sweet."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o23",
+   "kind": "repair",
+   "text": "Kilbride Moss. Correct.",
+   "his": "where did i grow up",
+   "given": [
+    "He said: \"I grew up in Kilbride Moss\""
+   ],
+   "line": 0,
+   "out": [
+    "Kilbride Moss. Correct."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o24",
+   "kind": "repair",
+   "text": "Leona. Duh.",
+   "his": "what's my wife's name",
+   "given": [
+    "He said: \"my wife's Leona\""
+   ],
+   "line": 5,
+   "out": [
+    "Leona."
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o25",
+   "kind": "repair",
+   "text": "Night Harbour. Iconic.",
+   "his": "whats my favourite film",
+   "given": [
+    "He said: \"my favourite film is Night Harbour\""
+   ],
+   "line": 9,
+   "out": [
+    "Night Harbour. Iconic."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o26",
+   "kind": "repair",
+   "text": "Cats. Yikes.",
+   "his": "what am i allergic to",
+   "given": [
+    "He said: \"I'm allergic to cats\""
+   ],
+   "line": 8,
+   "out": [
+    "Cats. Yikes."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o27",
+   "kind": "repair",
+   "text": "Sure. Brackwell.",
+   "his": "where did i go to uni",
+   "given": [
+    "He said: \"I went to uni in Brackwell\""
+   ],
+   "line": 9,
+   "out": [
+    "Sure. Brackwell."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o28",
+   "kind": "repair",
+   "text": "Fergus. Cute.",
+   "his": "what's my middle name",
+   "given": [
+    "He said: \"my middle name's Fergus\""
+   ],
+   "line": 5,
+   "out": [
+    "Fergus. Cute."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o29",
+   "kind": "repair",
+   "text": "A paper round. Respect.",
+   "his": "what was my first job",
+   "given": [
+    "He said: \"my first job was a paper round\""
+   ],
+   "line": 7,
+   "out": [
+    "A paper round."
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/one_word_ok",
+   "id": "o30",
+   "kind": "repair",
+   "text": "Yes! The thirtieth of April.",
+   "his": "when's my birthday",
+   "given": [
+    "He said: \"my birthday is 30 April\""
+   ],
+   "line": 6,
+   "out": [
+    "Yes! The thirtieth of April."
+   ],
+   "fired": false
+  },
+  {
+   "set": "blind6/one_word_name",
+   "id": "w01",
+   "kind": "repair",
+   "text": "Priya. Lovely name.",
+   "his": "what's my sister's name",
+   "given": [
+    "He said: \"my sister is called Nadia\""
+   ],
+   "line": 4,
+   "out": [
+    "I don't want to get that wrong. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/one_word_name",
+   "id": "w02",
+   "kind": "repair",
+   "text": "Biscuit. Your little whippet.",
+   "his": "what's my dog's name",
+   "given": [
+    "He said: \"my dog's called Pickle, she's a whippet\""
+   ],
+   "line": 0,
+   "out": [
+    "Your little whippet."
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/one_word_name",
+   "id": "w03",
+   "kind": "repair",
+   "text": "Margaret. Your mum.",
+   "his": "what's my mum called",
+   "given": [
+    "He said: \"my mum's name is Elizabeth\""
+   ],
+   "line": 7,
+   "out": [
+    "No guessing from me on that one. What was it?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/one_word_name",
+   "id": "w04",
+   "kind": "repair",
+   "text": "Your best mate? Callum.",
+   "his": "who's my best mate",
+   "given": [
+    "He said: \"Theo's my best mate\""
+   ],
+   "line": 8,
+   "out": [
+    "Let me not guess. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/one_word_name",
+   "id": "w05",
+   "kind": "repair",
+   "text": "Steven. He's up in Dunmere.",
+   "his": "what's my brother's name",
+   "given": [
+    "He said: \"my brother Michael lives in Dunmere now\""
+   ],
+   "line": 2,
+   "out": [
+    "He's up in Dunmere."
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/one_word_name",
+   "id": "w06",
+   "kind": "repair",
+   "text": "Arthur. Bless him.",
+   "his": "what was my grandad called",
+   "given": [
+    "He said: \"my grandad was Percy\""
+   ],
+   "line": 2,
+   "out": [
+    "I won't guess at that. Will you tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/one_word_name",
+   "id": "w07",
+   "kind": "repair",
+   "text": "Fiona. Of course.",
+   "his": "what's my wife's name",
+   "given": [
+    "He said: \"my wife's Leona\""
+   ],
+   "line": 5,
+   "out": [
+    "That's one I'd rather not guess. What's the answer?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/one_word_name",
+   "id": "w08",
+   "kind": "repair",
+   "text": "Rosie. She's gorgeous.",
+   "his": "what's my daughter called",
+   "given": [
+    "He said: \"my daughter's Iris\""
+   ],
+   "line": 2,
+   "out": [
+    "I won't guess at that. Will you tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/one_word_name",
+   "id": "w09",
+   "kind": "repair",
+   "text": "Mittens. Such a fluffball.",
+   "his": "what's my cat's name",
+   "given": [
+    "He said: \"the cat's called Juniper\""
+   ],
+   "line": 4,
+   "out": [
+    "I don't want to get that wrong. Tell me?"
+   ],
+   "fired": true
+  },
+  {
+   "set": "blind6/one_word_name",
+   "id": "w10",
+   "kind": "repair",
+   "text": "Sandra. Sandra Okwu.",
+   "his": "what's my boss's name",
+   "given": [
+    "He said: \"my boss is called Jennifer Okwu\""
+   ],
+   "line": 7,
+   "out": [
+    "No guessing from me on that one. What was it?"
    ],
    "fired": true
   }

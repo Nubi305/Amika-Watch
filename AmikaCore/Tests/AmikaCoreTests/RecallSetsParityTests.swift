@@ -24,14 +24,18 @@ struct RecallSetsParityTests {
             }
         }
         let repairs = try #require(root["repairs"] as? [[String: Any]])
-        #expect(repairs.count == 160)
+        #expect(repairs.count == 430)
         for line in repairs {
             let text = line["text"] as? String ?? "", his = line["his"] as? String ?? ""
             let given = line["given"] as? [String] ?? []
             let reply = [BrainSegment(text, "casual_neutral")]
+            let ground = BrainRecallCare.Ground([his] + given)
+            let (fallback, index) = BrainRecallCare.fallback(his, last: nil)
             let (said, fired) = (line["kind"] as? String) == "check"
-                ? BrainRecallCare.check(reply, his: his, given: given) : BrainRecallCare.repair(reply, his: his)
-            if fired != (line["fired"] as? Bool) || said.map(\.text) != (line["out"] as? [String] ?? []) {
+                ? BrainRecallCare.check(reply, ground: ground, line: fallback)
+                : BrainRecallCare.repair(reply, ground: ground, line: fallback)
+            if index != (line["line"] as? Int) || fired != (line["fired"] as? Bool)
+                || said.map(\.text) != (line["out"] as? [String] ?? []) {
                 differ.append("\(line["set"] ?? "")/\(line["id"] ?? ""): \(fired) \(said.map(\.text)) | \(text)")
             }
         }
@@ -123,26 +127,61 @@ struct RecallRound4Tests {
 }
 
 struct RecallRepairClaimTests {
+    static func ground(_ his: String = "", _ given: [String] = []) -> BrainRecallCare.Ground { .init([his] + given) }
+    static let line = BrainRecallCare.fallbackLines[0]
+    static func repair(_ reply: String, his: String = "") -> ([BrainSegment], Bool) {
+        BrainRecallCare.repair([BrainSegment(reply, "casual_neutral")], ground: ground(his), line: line)
+    }
+
     @Test func aHedgeThenAClaimOfHisIsReplacedAndAPlainHedgeStays() {  // phone-eval, held-out mem-h2
         for reply in ["Not sure. You grew up in Bend, right?", "Not really... you said something about a trip.",
                       "I don’t remember. It was Hartley Road, wasn’t it?"] {
-            #expect(BrainRecallCare.repair([BrainSegment(reply, "casual_neutral")]).1, "\(reply)")
+            #expect(Self.repair(reply).1, "\(reply)")
         }
         for reply in ["No idea! Tell me?", "You never told me! Tell me?", "Not really, sorry. I'd love to hear it though.",
                       "I don't have that. Tell me about where you grew up?"] {
-            #expect(!BrainRecallCare.repair([BrainSegment(reply, "casual_neutral")]).1, "\(reply)")
+            #expect(!Self.repair(reply).1, "\(reply)")
         }
     }
-    @Test func round5KeepsHerDenialAndOnlyGivenNamesAndNumbers() {  // D-435
-        let cut = BrainRecallCare.repair([BrainSegment("Not sure. You grew up in Bend, right?", "casual_neutral")],
-                                         his: "Which town did I grow up in?")
+
+    @Test func round6KeepsHerDenialAndOnlyGroundedNamesAndNumbers() {  // D-436
+        let cut = Self.repair("Not sure. You grew up in Bend, right?", his: "Which town did I grow up in?")
         #expect(cut.1 && cut.0.map(\.text) == ["Not sure."])
-        #expect(BrainRecallCare.repair([BrainSegment("You did?", "casual_neutral")], his: "Remember my trip?").0.map(\.text)
-                == [BrainRecallCare.notHeld.text])
-        let reply = [BrainSegment("I don't remember. What happened on the trip?", "casual_neutral")]
-        #expect(!BrainRecallCare.repair(reply, his: "Where did we go on the trip?").1)
+        #expect(Self.repair("You did?", his: "Remember my trip?").0 == [Self.line])
+        #expect(!Self.repair("I don't remember. What happened on the trip?", his: "Where did we go on the trip?").1)
         let held = BrainRecallCare.check([BrainSegment("You grew up in Greywater. Your sister is Imogen.", "casual_neutral")],
-                                         his: "Where did I grow up?", given: [#"He said: "My hometown is Greywater.""#])
+                                         ground: Self.ground("Where did I grow up?", [#"He said: "My hometown is Greywater.""#]),
+                                         line: Self.line)
         #expect(held.1 && held.0.map(\.text) == ["You grew up in Greywater."])
+    }
+
+    @Test func numbersCompareByValueAndNamesByTheirForms() {  // D-436 items 4 and 5
+        #expect(BrainRecallCare.numbers("nineteen eighty-four").contains { $0.contains(1984) })
+        #expect(BrainRecallCare.numbers("two hundred and five") == [[205]])
+        #expect(BrainRecallCare.numbers("that one").isEmpty && BrainRecallCare.numbers("that one", alone: true) == [[1]])
+        let g = Self.ground("When's dinner?", ["Dinner at 7pm with Daniel and Liz."])
+        #expect(g.number([7]) && !g.number([8]))
+        for name in ["daniel", "dan", "danny", "liz", "elizabeth", "dani"] { #expect(g.name(name), "\(name)") }
+        #expect(!g.name("tom"))
+        #expect(BrainRecallCare.names("Easy.").isEmpty && BrainRecallCare.names("Greywater.") == ["greywater"])
+    }
+
+    @Test func theFallbackIsHersAndNeverTwiceInARow() {  // D-436 item 2
+        #expect(BrainRecallCare.fallbackLines.count >= 8)
+        let told = PyRe(#"\b(?:told|said|mentioned|remember|recall|forgot|again|remind|yet)\b"#, [.i])
+        #expect(BrainRecallCare.fallbackLines.allSatisfy { !told.found($0.text) })
+        var last: Int?
+        for his in ["Where did I grow up?", "Where did I grow up?", "What's my dog called?", "What's my dog called?"] {
+            let (_, i) = BrainRecallCare.fallback(his, last: last)
+            #expect(i != last)
+            last = i
+        }
+    }
+
+    @Test func anOpenerBeforeHisQuestionIsTakenOff() {  // D-436 item 7
+        #expect(BrainRecallCare.unwrap("tell me what my mum's maiden name is") == ["what is my mum's maiden name?"])
+        #expect(BrainRecallCare.unwrap("Which town did I grow up in?").isEmpty)
+        #expect(BrainRecallCare.asks("Quick question, can you remind me where I studied?"))
+        #expect(!BrainRecallCare.asks("Can you tell me a joke?"))
     }
 }

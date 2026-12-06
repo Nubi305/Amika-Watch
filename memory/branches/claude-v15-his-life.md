@@ -24,3 +24,16 @@ Unheld recall question: recall_care.repair(segments, his) keeps a sentence of he
 Why: The lead's D-435: the gate stays on his side; precision first (D-422)
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-1803 his-life round 6 (D-436): one ground per gated turn, fallback lines, numbers by value, names by form
+recall_care.py and BrainRecallCare (BrainCare.swift) round 6:
+- Ground(his words + what she was shown this turn) is built on every gated turn. held() only picks strictness: held turns are trimmed per sentence (a name or number not on the ground goes); unheld turns are repaired (strict allow-list; what stays must deny, ask back, or answer from the ground).
+- If nothing is left, she says one of 10 FALLBACK lines, picked by FNV-1a over his lowered words, never the same line twice in a row (session recallLast/_recall_last, in memory only). No line holds told/said/mentioned/remember/recall/forgot/again/remind/yet.
+- Numbers compare by value through a closed word grammar (also years said in pairs). A lone one/first/second/oh/zero counts only on the ground side.
+- Names match if equal, by prefix of 3+ letters either way, or by a short-form table. Known gap: a longer form passes even when wrong (Dan→Dana).
+- A lone one-word sentence is a name only if the word is not in ORDINARY.
+- Gate: openers are stripped and embedded questions reordered (_OPENER/_EMBEDDED/_unwrap); _FAVOURITE and _MEASURE were added.
+- Tests: the stranger set is tests/fixtures/his_life_blind6.json. The recall_sets.json repairs (430) give the Swift = Python check.
+Why: Blind round 25 on ceda937 was a blocker (honest 19/30, held 22/30, life 21/30); the lead's D-436 design
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->

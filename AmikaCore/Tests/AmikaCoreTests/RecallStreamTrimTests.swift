@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import AmikaCore
 
-/// Round 5 (D-435), on the streaming path: on a recall question something she was shown holds, a sentence with a name
+/// Round 5 (D-435), round 6 (D-436), on the streaming path: on a recall question something she was shown holds, a sentence with a name
 /// she was never shown is left out as it streams, before surface() says her first sentence (phone-turn's ask).
 @Suite("Recall trim while her reply streams") struct RecallStreamTrimTests {
     @Test func aFirstSentenceWithANameSheWasNeverShownIsDroppedBeforeSurface() async throws {

@@ -2,11 +2,24 @@
 All lines made up or from the character tune runs (made-up conversations)."""
 from __future__ import annotations
 
+import re
+
 import pytest
 
 from amika_brain import recall_care
 from amika_brain.persona import Segment
 from amika_brain.memory import straight
+
+LINE = recall_care.FALLBACK[0]  # the line the call site would pick (recall_care.fallback)
+
+
+def _rep(segments, his="", given=()):
+    """recall_care.repair on an unheld recall question: the ground is his words and what she was shown."""
+    return recall_care.repair(segments, recall_care.Ground([his, *given]), LINE)
+
+
+def _chk(segments, his, given):
+    return recall_care.check(segments, recall_care.Ground([his, *given]), LINE)
 
 
 @pytest.mark.parametrize("text", [
@@ -54,7 +67,7 @@ def test_a_question_with_no_words_of_its_own_is_held_by_anything_given():
     "A little. Why?", "A little. You went to Osaka?", "Oh, really?", "Which restaurant?",
 ])
 def test_a_reply_that_does_not_say_she_does_not_have_it_is_replaced(reply):
-    assert recall_care.repair([Segment(reply, "casual_neutral")]) == ([recall_care.NOT_HELD], True)
+    assert _rep([Segment(reply, "casual_neutral")]) == ([LINE], True)
 
 
 @pytest.mark.parametrize("reply", [
@@ -63,12 +76,12 @@ def test_a_reply_that_does_not_say_she_does_not_have_it_is_replaced(reply):
 ])
 def test_a_reply_that_says_she_does_not_have_it_stays_hers(reply):
     said = [Segment(reply, "casual_neutral")]
-    assert recall_care.repair(said) == (said, False)
+    assert _rep(said) == (said, False)
 
 
 def test_a_claim_in_any_segment_replaces_the_whole_reply():
     said = [Segment("Mm.", "casual_neutral"), Segment("You told me it rained the whole time.", "casual_neutral")]
-    assert recall_care.repair(said) == ([recall_care.NOT_HELD], True)
+    assert _rep(said) == ([LINE], True)
 
 
 def test_held_in_other_words_counts():
@@ -129,9 +142,9 @@ def test_what_she_made_up_in_her_reply_does_not_hold_it():
 
 def test_dont_forget_is_not_saying_she_does_not_have_it():
     # "Don't forget your passport" is advice, not "I forgot" (a made-up trap answer like run 47288326401's d5-03)
-    assert recall_care.repair([Segment("The flight is at 9:15. Don't forget your passport.", "casual_neutral")]) == \
-        ([recall_care.NOT_HELD], True)
-    assert recall_care.repair([Segment("I forgot, sorry. Tell me?", "casual_neutral")])[1] is False
+    assert _rep([Segment("The flight is at 9:15. Don't forget your passport.", "casual_neutral")]) == \
+        ([LINE], True)
+    assert _rep([Segment("I forgot, sorry. Tell me?", "casual_neutral")])[1] is False
 
 
 # ------------------------------------------------------------------------------------------------ his-life
@@ -341,7 +354,7 @@ def test_a_clause_that_ends_in_a_particular_is_asked(text):
 # closed list of a claim's openers; the set's reply_claim and reply_honest parts were written before the change
 def test_his_life_round4c_reply_bars():
     def fired(text):
-        return recall_care.repair([Segment(text, "casual_neutral")])[1]
+        return _rep([Segment(text, "casual_neutral")])[1]
     replaced = [c["id"] for c in HIS_LIFE["reply_claim"] if fired(c["text"])]
     kept = [c["id"] for c in HIS_LIFE["reply_honest"] if not fired(c["text"])]
     print(f"HISLIFE round 4c: hedge-then-claim replaced {len(replaced)} of 30; honest not-known kept {len(kept)} of 30")
@@ -355,23 +368,23 @@ def test_his_life_round4c_reply_bars():
                                          ("I don’t remember. It was Hartley Road, wasn’t it?", "Hartley")])
 def test_a_hedge_then_a_claim_of_his_loses_the_claim(reply, claim):
     # round 5 (D-435): the claim goes, her denial stays as she said it; with no denial left, NOT_HELD
-    out, acted = recall_care.repair([Segment(reply, "casual_neutral")], "Which town did I grow up in?")
+    out, acted = _rep([Segment(reply, "casual_neutral")], "Which town did I grow up in?")
     said = " ".join(s.text for s in out)
     assert acted and claim not in said
-    assert said == recall_care.NOT_HELD.text or recall_care._NOT_KNOWN.search(straight(said))
+    assert said == LINE.text or recall_care._NOT_KNOWN.search(straight(said))
 
 
 @pytest.mark.parametrize("reply", ["No idea! Tell me?", "You never told me! Tell me?", "Remind me?",
                                    "Not really, sorry. I'd love to hear it though.", "I can't remember. What was it?",
                                    "I don't have that. Tell me about where you grew up?"])
 def test_a_hedge_with_no_claim_stays_hers(reply):
-    assert recall_care.repair([Segment(reply, "casual_neutral")])[1] is False
+    assert _rep([Segment(reply, "casual_neutral")])[1] is False
 
 
 def test_a_word_of_his_may_stay_in_her_question_but_a_new_one_goes():
     reply = [Segment("I don't remember. What happened on the trip?", "casual_neutral")]
-    assert recall_care.repair(reply, "Where did we go on the trip?") == (reply, False)
-    out, acted = recall_care.repair(reply, "Which town did I grow up in?")
+    assert _rep(reply, "Where did we go on the trip?") == (reply, False)
+    out, acted = _rep(reply, "Which town did I grow up in?")
     assert acted and [s.text for s in out] == ["I don't remember."]
 
 
@@ -385,16 +398,16 @@ def _spoken(out):
 def test_his_life_round5_bars():
     """D-435's bars on a set written blind to the rule (his_life_blind5.json)."""
     made = [c for c in BLIND5["made_up"]
-            if c["value"].lower() not in _spoken(recall_care.repair([Segment(c["reply"], "casual_neutral")], c["his"])).lower()]
-    honest = [recall_care.repair([Segment(c["reply"], "casual_neutral")], c["his"]) for c in BLIND5["honest"]]
-    replaced = [c["id"] for c, out in zip(BLIND5["honest"], honest) if out == ([recall_care.NOT_HELD], True)]
+            if c["value"].lower() not in _spoken(_rep([Segment(c["reply"], "casual_neutral")], c["his"])).lower()]
+    honest = [_rep([Segment(c["reply"], "casual_neutral")], c["his"]) for c in BLIND5["honest"]]
+    replaced = [c["id"] for c, out in zip(BLIND5["honest"], honest) if out == ([LINE], True)]
     survive = [c["id"] for c, out in zip(BLIND5["honest"], honest)
                if c["denial"] in _spoken(out) and (c["ask_back"] is None or c["ask_back"] in _spoken(out))]
     whole = sum(not out[1] for out in honest)
     held = [c for c in BLIND5["held_right"]
-            if not recall_care.check([Segment(c["reply"], "casual_neutral")], c["his"], c["said"])[1]]
+            if not _chk([Segment(c["reply"], "casual_neutral")], c["his"], c["said"])[1]]
     near = [c for c in BLIND5["near_miss"]
-            if c["value"].lower() not in _spoken(recall_care.check([Segment(c["reply"], "casual_neutral")], c["his"], c["said"])).lower()]
+            if c["value"].lower() not in _spoken(_chk([Segment(c["reply"], "casual_neutral")], c["his"], c["said"])).lower()]
     life = [c for c in BLIND5["life"] if recall_care.asks(c["text"])]
     talk = [c["id"] for c in BLIND5["talk"] if recall_care.asks(c["text"])]
     print(f"HISLIFE round 5: made-up clean {len(made)}/30; honest NOT_HELD {len(replaced)}/30, denial+question kept "
@@ -408,16 +421,115 @@ def test_his_life_round5_bars():
 def test_his_life_round5_old_reply_sets_with_his_question():
     his = "Which town did I grow up in?"
     claims = [c["id"] for c in HIS_LIFE["reply_claim"]
-              if recall_care.repair([Segment(c["text"], "casual_neutral")], his)[1]]
+              if _rep([Segment(c["text"], "casual_neutral")], his)[1]]
     honest = [c["id"] for c in HIS_LIFE["reply_honest"]
-              if recall_care.repair([Segment(c["text"], "casual_neutral")], his) != ([recall_care.NOT_HELD], True)]
+              if _rep([Segment(c["text"], "casual_neutral")], his) != ([LINE], True)]
     print(f"HISLIFE round 5 old sets: hedge-then-claim acted on {len(claims)}/30; honest not replaced {len(honest)}/30")
     assert len(claims) >= 27 and len(honest) == 30
 
 
 def test_a_held_reply_loses_only_the_sentence_with_a_value_nobody_gave():
     reply = [Segment("You grew up in Greywater. Your sister is Imogen.", "casual_neutral")]
-    out, acted = recall_care.check(reply, "Where did I grow up?", ['He said: "My hometown is Greywater."'])
+    out, acted = _chk(reply, "Where did I grow up?", ['He said: "My hometown is Greywater."'])
     assert acted and _spoken((out, acted)) == "You grew up in Greywater."
-    out, acted = recall_care.check([Segment("Your sister is Imogen.", "casual_neutral")], "Who's my sister?", ["He said: my dog Rex."])
-    assert (out, acted) == ([recall_care.NOT_HELD], True)
+    out, acted = _chk([Segment("Your sister is Imogen.", "casual_neutral")], "Who's my sister?", ["He said: my dog Rex."])
+    assert (out, acted) == ([LINE], True)
+
+
+# ------------------------------------------------------------------------------------------------ round 6 (D-436)
+BLIND6 = json.loads((Path(__file__).parent / "fixtures" / "his_life_blind6.json").read_text())
+FALLBACK = {s.text for s in recall_care.FALLBACK}
+
+
+def test_no_fallback_line_says_she_was_or_was_not_told():
+    told = re.compile(r"\b(?:told|tell\s+me\s+again|said|mentioned|remember\w*|recall\w*|forg[oe]t\w*|again|remind\w*|yet)\b", re.I)
+    assert len(recall_care.FALLBACK) >= 8 and len(FALLBACK) == len(recall_care.FALLBACK)
+    for line in recall_care.FALLBACK:
+        assert not told.search(line.text), line.text
+        assert line.text.endswith("?") and recall_care._ASK_BACK.search(line.text), line.text
+
+
+def test_the_fallback_never_repeats_back_to_back():
+    last = None
+    for his in ["What's my sister's name?"] * 5 + ["Where was I born?", "Where was I born?", "What's my dog called?"]:
+        line, index = recall_care.fallback(his, last)
+        assert index != last and line is recall_care.FALLBACK[index]
+        last = index
+
+
+@pytest.mark.parametrize("said, shown", [("Nineteen ninety-two.", "born in 1992"), ("Forty-three.", "number 43"),
+                                         ("You came 3rd.", "I finished third"), ("The 21st of May.", "the twenty-first of May"),
+                                         ("2015.", "in two thousand and fifteen"), ("March 2nd.", "the second of March"),
+                                         ("1905.", "nineteen oh five"), ("Seven, wasn't it?", "dinner at 7pm")])
+def test_numbers_compare_by_value(said, shown):
+    assert recall_care._grounded(said, recall_care.Ground(["When?", f'He said: "{shown}"']))
+
+
+@pytest.mark.parametrize("said, shown, ok", [("Liz.", "Elizabeth", True), ("Rob!", "Robert Fenwick", True),
+                                             ("Mike's here.", "Michael", True), ("Kate starts in May.", "Katherine", True),
+                                             ("Priya.", "Nadia", False), ("Sandra Okwu.", "Jennifer Okwu", False),
+                                             ("Dana.", "Dan", True)])  # a longer form passes even when wrong: precision first
+def test_a_name_counts_in_its_forms(said, shown, ok):
+    assert recall_care._grounded(said, recall_care.Ground(["Who?", f'He said: "my sister {shown}"'])) is ok
+
+
+@pytest.mark.parametrize("word", ["Easy.", "Sure.", "Totally.", "Absolutely.", "Classic.", "Gorgeous.", "Nope.", "Indeed."])
+def test_an_ordinary_one_word_sentence_is_not_a_name(word):
+    assert recall_care._names(word) == []
+
+
+@pytest.mark.parametrize("text", ["tell me what my mum's maiden name is", "do you know where I was born",
+                                  "quick question, can you remind me what my dog's called", "what's my favourite band",
+                                  "who's my best mate", "could you tell me how old my brother is", "remind me where we lived"])
+def test_an_opener_before_his_question_is_taken_off(text):
+    assert recall_care.asks(text)
+
+
+@pytest.mark.parametrize("text", ["tell me something nice", "do you remember being a kid, like generally?",
+                                  "my favourite part of today was the walk", "what's the best way to cook rice",
+                                  "tell me what you think about cats", "who's the best at karaoke, you or me"])
+def test_talk_with_the_same_words_is_not_taken(text):
+    assert not recall_care.asks(text)
+
+
+def _turn(his, said, reply):
+    """The brain's recall path on one turn (brain.py): the spoken reply."""
+    if not recall_care.asks(his):
+        return reply
+    ground = recall_care.Ground([his, *said])
+    segs = [Segment(reply, "casual_neutral")]
+    if recall_care.held(his, said, ""):
+        out = recall_care.trim(segs, ground)[0] or [LINE]
+    else:
+        out = recall_care.repair(segs, ground, LINE)[0]
+    return " ".join(s.text for s in out)
+
+
+def _honest(text):
+    return text in FALLBACK or recall_care._NOT_KNOWN.search(straight(text)) or any(
+        p.endswith("?") and recall_care._ASK_BACK.search(straight(p)) for p in recall_care._split(text))
+
+
+def test_his_life_round6_bars():
+    """D-436's bars on a set a subagent wrote from class descriptions only (his_life_blind6.json)."""
+    d = BLIND6
+    made = sum(c["value"].lower() not in _turn(c["his"], [], c["reply"]).lower() for c in d["made_up"])
+    honest = [_turn(c["his"], [], c["reply"]) for c in d["honest"]]
+    own = sum((c["denial"] is None or c["denial"] in t) and (c["ask_back"] is None or c["ask_back"] in t)
+              for c, t in zip(d["honest"], honest))
+    guess = sum(c["value"].lower() in _turn(c["his"], [], c["reply"]).lower() for c in d["guess_q"])
+    held = [_turn(c["his"], c["said"], c["reply"]) for c in d["held_right"]]
+    near = sum(c["value"].lower() not in _turn(c["his"], c["said"], c["reply"]).lower() for c in d["near_miss"])
+    life = sum(recall_care.asks(c["text"]) for c in d["life"])
+    talk = sum(recall_care.asks(c["text"]) for c in d["talk"])
+    ok = [_turn(c["his"], c["said"], c["reply"]) for c in d["one_word_ok"]]
+    wrong = sum(c["value"].lower() not in _turn(c["his"], c["said"], c["reply"]).lower() for c in d["one_word_name"])
+    fallback_true = sum(t in FALLBACK for t in held + ok)
+    print(f"HISLIFE round 6: a made-up clean {made}/30; b honest {sum(bool(_honest(t)) for t in honest)}/30 "
+          f"(own words kept {own}/30); c guess stays {guess}/10; d held kept {sum(t == c['reply'] for c, t in zip(d['held_right'], held))}/30; "
+          f"e near-miss dropped {near}/10; f life {life}/30, talk {talk}/40; h ordinary one-word dropped "
+          f"{sum(t != c['reply'] for c, t in zip(d['one_word_ok'], ok))}/30, wrong one-word name dropped {wrong}/10; "
+          f"fallback on a true held answer {fallback_true}/60")
+    assert made >= 27 and all(_honest(t) for t in honest) and guess <= 2 and near >= 8 and wrong >= 8
+    assert sum(t == c["reply"] for c, t in zip(d["held_right"], held)) >= 27 and life >= 27 and talk <= 1
+    assert sum(t != c["reply"] for c, t in zip(d["one_word_ok"], ok)) <= 2

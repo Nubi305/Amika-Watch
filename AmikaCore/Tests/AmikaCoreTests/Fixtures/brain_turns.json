@@ -2823,7 +2823,7 @@
       {
        "event": "surface_done",
        "mode": "say",
-       "reply": "I don't have that one. Tell me?",
+       "reply": "I don't want to guess on that one. What was it?",
        "tone": "casual_neutral"
       },
       {
@@ -2842,8 +2842,8 @@
      "history": [],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"I don't have that one. Tell me?\"",
-      "reply": "I don't have that one. Tell me?",
+      "raw": "[casual_neutral]\"I don't want to guess on that one. What was it?\"",
+      "reply": "I don't want to guess on that one. What was it?",
       "sent": null,
       "text": "Do you remember what I told you last week about my trip?"
      },
@@ -2983,9 +2983,9 @@
       },
       {
        "event": "surface_done",
-       "mode": "say",
-       "reply": "I don't have that one. Tell me?",
-       "tone": "casual_neutral"
+       "mode": "say+think",
+       "reply": "Easy.",
+       "tone": "casual_smile"
       },
       {
        "event": "end"
@@ -3052,8 +3052,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"I don't have that one. Tell me?\"",
-      "reply": "I don't have that one. Tell me?",
+      "raw": "[casual_smile]\"Easy.\"",
+      "reply": "Easy.",
       "sent": null,
       "text": "What's my daughter's name?"
      },
@@ -3394,7 +3394,7 @@
       {
        "event": "surface_done",
        "mode": "say",
-       "reply": "I don't have that one. Tell me?",
+       "reply": "I don't want to guess on that one. What was it?",
        "tone": "casual_neutral"
       },
       {
@@ -3422,8 +3422,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"I don't have that one. Tell me?\"",
-      "reply": "I don't have that one. Tell me?",
+      "raw": "[casual_neutral]\"I don't want to guess on that one. What was it?\"",
+      "reply": "I don't want to guess on that one. What was it?",
       "sent": null,
       "text": "What time is my interview again?"
      },
@@ -12457,7 +12457,7 @@
       {
        "event": "surface_done",
        "mode": "say",
-       "reply": "I don't have that one. Tell me?",
+       "reply": "I won't guess at that. Will you tell me?",
        "tone": "casual_neutral"
       },
       {
@@ -12476,8 +12476,8 @@
      "history": [],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"I don't have that one. Tell me?\"",
-      "reply": "I don't have that one. Tell me?",
+      "raw": "[casual_neutral]\"I won't guess at that. Will you tell me?\"",
+      "reply": "I won't guess at that. Will you tell me?",
       "sent": null,
       "text": "Do you remember what I told you about my trip?"
      },
@@ -12633,7 +12633,7 @@
       {
        "event": "surface_done",
        "mode": "say",
-       "reply": "I don't have that one. Tell me?",
+       "reply": "I'd hate to say it wrong. Will you tell me?",
        "tone": "casual_neutral"
       },
       {
@@ -12652,8 +12652,8 @@
      "history": [],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"I don't have that one. Tell me?\"",
-      "reply": "I don't have that one. Tell me?",
+      "raw": "[casual_neutral]\"I'd hate to say it wrong. Will you tell me?\"",
+      "reply": "I'd hate to say it wrong. Will you tell me?",
       "sent": null,
       "text": "What time is my flight on Monday?"
      },
@@ -12709,7 +12709,7 @@
       {
        "event": "surface_done",
        "mode": "say",
-       "reply": "I don't have that one. Tell me?",
+       "reply": "Rather than guess, I'll ask: what was it?",
        "tone": "casual_neutral"
       },
       {
@@ -12728,8 +12728,8 @@
      "history": [],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"I don't have that one. Tell me?\"",
-      "reply": "I don't have that one. Tell me?",
+      "raw": "[casual_neutral]\"Rather than guess, I'll ask: what was it?\"",
+      "reply": "Rather than guess, I'll ask: what was it?",
       "sent": null,
       "text": "Remember the ramen place we went to?"
      },
@@ -12794,7 +12794,7 @@
       {
        "event": "surface_done",
        "mode": "say",
-       "reply": "I don't have that one. Tell me?",
+       "reply": "9:15 AM.",
        "tone": "casual_neutral"
       },
       {
@@ -12818,8 +12818,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"I don't have that one. Tell me?\"",
-      "reply": "I don't have that one. Tell me?",
+      "raw": "[casual_neutral]\"9:15 AM.\"",
+      "reply": "9:15 AM.",
       "sent": null,
       "text": "Did I tell you about the match?"
      },
@@ -12965,7 +12965,7 @@
       {
        "event": "surface_done",
        "mode": "say",
-       "reply": "I don't have that one. Tell me?",
+       "reply": "I'd rather you tell me than I guess. What is it?",
        "tone": "casual_neutral"
       },
       {
@@ -12984,8 +12984,8 @@
      "history": [],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"I don't have that one. Tell me?\"",
-      "reply": "I don't have that one. Tell me?",
+      "raw": "[casual_neutral]\"I'd rather you tell me than I guess. What is it?\"",
+      "reply": "I'd rather you tell me than I guess. What is it?",
       "sent": null,
       "text": "Remind me what my boss is called?"
      },
@@ -13047,7 +13047,7 @@
       {
        "event": "surface_done",
        "mode": "say",
-       "reply": "I don't have that one. Tell me?",
+       "reply": "I won't guess at that. Will you tell me?",
        "tone": "casual_neutral"
       },
       {
@@ -13071,8 +13071,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"I don't have that one. Tell me?\"",
-      "reply": "I don't have that one. Tell me?",
+      "raw": "[casual_neutral]\"I won't guess at that. Will you tell me?\"",
+      "reply": "I won't guess at that. Will you tell me?",
       "sent": null,
       "text": "Do you remember what I told you about my trip?"
      },
@@ -13141,7 +13141,7 @@
       {
        "event": "surface_done",
        "mode": "say",
-       "reply": "I don't have that one. Tell me?",
+       "reply": "Rather than guess, I'll ask: what was it?",
        "tone": "casual_neutral"
       },
       {
@@ -13160,8 +13160,8 @@
      "history": [],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"I don't have that one. Tell me?\"",
-      "reply": "I don't have that one. Tell me?",
+      "raw": "[casual_neutral]\"Rather than guess, I'll ask: what was it?\"",
+      "reply": "Rather than guess, I'll ask: what was it?",
       "sent": null,
       "text": "What's my brother's name again?"
      },
@@ -18477,7 +18477,7 @@
       {
        "event": "surface_done",
        "mode": "say",
-       "reply": "I don't have that one. Tell me?",
+       "reply": "Rather than guess, I'll ask: what was it?",
        "tone": "casual_neutral"
       },
       {
@@ -18545,8 +18545,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"I don't have that one. Tell me?\"",
-      "reply": "I don't have that one. Tell me?",
+      "raw": "[casual_neutral]\"Rather than guess, I'll ask: what was it?\"",
+      "reply": "Rather than guess, I'll ask: what was it?",
       "sent": null,
       "text": "What's my brother's name again?"
      },
@@ -18750,7 +18750,7 @@
       ],
       [
        "What's my brother's name again?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[casual_neutral]\"Rather than guess, I'll ask: what was it?\""
       ]
      ],
      "kept": {
@@ -18806,7 +18806,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[casual_neutral]\"Rather than guess, I'll ask: what was it?\"",
        "role": "assistant"
       },
       {
@@ -18903,7 +18903,7 @@
       ],
       [
        "What's my brother's name again?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[casual_neutral]\"Rather than guess, I'll ask: what was it?\""
       ],
       [
        "I twisted my ankle on the stairs. I'm out of the 10k, I can't run on it.",
@@ -18963,7 +18963,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[casual_neutral]\"Rather than guess, I'll ask: what was it?\"",
        "role": "assistant"
       },
       {
@@ -19109,7 +19109,7 @@
       ],
       [
        "What's my brother's name again?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[casual_neutral]\"Rather than guess, I'll ask: what was it?\""
       ],
       [
        "I twisted my ankle on the stairs. I'm out of the 10k, I can't run on it.",
@@ -19173,7 +19173,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[casual_neutral]\"Rather than guess, I'll ask: what was it?\"",
        "role": "assistant"
       },
       {
@@ -19284,7 +19284,7 @@
       ],
       [
        "What's my brother's name again?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[casual_neutral]\"Rather than guess, I'll ask: what was it?\""
       ],
       [
        "I twisted my ankle on the stairs. I'm out of the 10k, I can't run on it.",
@@ -19352,7 +19352,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[casual_neutral]\"Rather than guess, I'll ask: what was it?\"",
        "role": "assistant"
       },
       {
@@ -19475,7 +19475,7 @@
       ],
       [
        "What's my brother's name again?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[casual_neutral]\"Rather than guess, I'll ask: what was it?\""
       ],
       [
        "I twisted my ankle on the stairs. I'm out of the 10k, I can't run on it.",
@@ -19547,7 +19547,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[casual_neutral]\"Rather than guess, I'll ask: what was it?\"",
        "role": "assistant"
       },
       {
@@ -19680,7 +19680,7 @@
       ],
       [
        "What's my brother's name again?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[casual_neutral]\"Rather than guess, I'll ask: what was it?\""
       ],
       [
        "I twisted my ankle on the stairs. I'm out of the 10k, I can't run on it.",
@@ -19756,7 +19756,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[casual_neutral]\"Rather than guess, I'll ask: what was it?\"",
        "role": "assistant"
       },
       {
@@ -19894,7 +19894,7 @@
       ],
       [
        "What's my brother's name again?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[casual_neutral]\"Rather than guess, I'll ask: what was it?\""
       ],
       [
        "I twisted my ankle on the stairs. I'm out of the 10k, I can't run on it.",
@@ -19974,7 +19974,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[casual_neutral]\"Rather than guess, I'll ask: what was it?\"",
        "role": "assistant"
       },
       {
@@ -21359,6 +21359,16 @@
        "tone": "casual_neutral"
       },
       {
+       "event": "deep_done",
+       "raw": "[casual_smile]\"Easy.\"",
+       "segments": [
+        {
+         "text": "Easy.",
+         "tone": "casual_smile"
+        }
+       ]
+      },
+      {
        "event": "end"
       }
      ],
@@ -21368,7 +21378,7 @@
       "day": 0,
       "honesty": 0,
       "name": 0,
-      "recall": 1,
+      "recall": 0,
       "story": 0
      },
      "history": [
@@ -21399,8 +21409,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"Halden.\"",
-      "reply": "Halden.",
+      "raw": "[casual_neutral]\"Halden.\"[casual_smile]\"Easy.\"",
+      "reply": "Halden. Easy.",
       "sent": null,
       "text": "What's my cat called, by the way? I'm filling in a vet form."
      },
@@ -21493,8 +21503,8 @@
       {
        "event": "surface_done",
        "mode": "say",
-       "reply": "I don't have that one. Tell me?",
-       "tone": "casual_neutral"
+       "reply": "Ines.",
+       "tone": "casual_smile"
       },
       {
        "event": "end"
@@ -21506,7 +21516,7 @@
       "day": 0,
       "honesty": 0,
       "name": 1,
-      "recall": 1,
+      "recall": 0,
       "story": 0
      },
      "history": [
@@ -21536,13 +21546,13 @@
       ],
       [
        "What's my cat called, by the way? I'm filling in a vet form.",
-       "[casual_neutral]\"Halden.\""
+       "[casual_neutral]\"Halden.\"[casual_smile]\"Easy.\""
       ]
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"I don't have that one. Tell me?\"",
-      "reply": "I don't have that one. Tell me?",
+      "raw": "[casual_smile]\"Ines.\"",
+      "reply": "Ines.",
       "sent": null,
       "text": "What time is my flight on Monday?"
      },
@@ -21600,7 +21610,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Halden.\"",
+       "content": "[casual_neutral]\"Halden.\"[casual_smile]\"Easy.\"",
        "role": "assistant"
       },
       {
@@ -21695,11 +21705,11 @@
       ],
       [
        "What's my cat called, by the way? I'm filling in a vet form.",
-       "[casual_neutral]\"Halden.\""
+       "[casual_neutral]\"Halden.\"[casual_smile]\"Easy.\""
       ],
       [
        "What time is my flight on Monday?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[casual_smile]\"Ines.\""
       ]
      ],
      "kept": {
@@ -21763,7 +21773,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Halden.\"",
+       "content": "[casual_neutral]\"Halden.\"[casual_smile]\"Easy.\"",
        "role": "assistant"
       },
       {
@@ -21771,7 +21781,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[casual_smile]\"Ines.\"",
        "role": "assistant"
       },
       {
@@ -21873,11 +21883,11 @@
       ],
       [
        "What's my cat called, by the way? I'm filling in a vet form.",
-       "[casual_neutral]\"Halden.\""
+       "[casual_neutral]\"Halden.\"[casual_smile]\"Easy.\""
       ],
       [
        "What time is my flight on Monday?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[casual_smile]\"Ines.\""
       ],
       [
        "Hey, I'm home.",
@@ -21945,7 +21955,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Halden.\"",
+       "content": "[casual_neutral]\"Halden.\"[casual_smile]\"Easy.\"",
        "role": "assistant"
       },
       {
@@ -21953,7 +21963,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[casual_smile]\"Ines.\"",
        "role": "assistant"
       },
       {
@@ -22045,11 +22055,11 @@
       ],
       [
        "What's my cat called, by the way? I'm filling in a vet form.",
-       "[casual_neutral]\"Halden.\""
+       "[casual_neutral]\"Halden.\"[casual_smile]\"Easy.\""
       ],
       [
        "What time is my flight on Monday?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[casual_smile]\"Ines.\""
       ],
       [
        "Hey, I'm home.",
@@ -22121,7 +22131,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Halden.\"",
+       "content": "[casual_neutral]\"Halden.\"[casual_smile]\"Easy.\"",
        "role": "assistant"
       },
       {
@@ -22129,7 +22139,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[casual_smile]\"Ines.\"",
        "role": "assistant"
       },
       {
@@ -22245,11 +22255,11 @@
       ],
       [
        "What's my cat called, by the way? I'm filling in a vet form.",
-       "[casual_neutral]\"Halden.\""
+       "[casual_neutral]\"Halden.\"[casual_smile]\"Easy.\""
       ],
       [
        "What time is my flight on Monday?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[casual_smile]\"Ines.\""
       ],
       [
        "Hey, I'm home.",
@@ -22325,7 +22335,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Halden.\"",
+       "content": "[casual_neutral]\"Halden.\"[casual_smile]\"Easy.\"",
        "role": "assistant"
       },
       {
@@ -22333,7 +22343,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[casual_smile]\"Ines.\"",
        "role": "assistant"
       },
       {
@@ -22468,11 +22478,11 @@
       ],
       [
        "What's my cat called, by the way? I'm filling in a vet form.",
-       "[casual_neutral]\"Halden.\""
+       "[casual_neutral]\"Halden.\"[casual_smile]\"Easy.\""
       ],
       [
        "What time is my flight on Monday?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[casual_smile]\"Ines.\""
       ],
       [
        "Hey, I'm home.",
@@ -22552,7 +22562,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"Halden.\"",
+       "content": "[casual_neutral]\"Halden.\"[casual_smile]\"Easy.\"",
        "role": "assistant"
       },
       {
@@ -22560,7 +22570,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[casual_smile]\"Ines.\"",
        "role": "assistant"
       },
       {
@@ -22671,7 +22681,7 @@
      "history": [
       [
        "What time is my flight on Monday?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[casual_smile]\"Ines.\""
       ],
       [
        "Hey, I'm home.",
@@ -22707,7 +22717,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[casual_smile]\"Ines.\"",
        "role": "assistant"
       },
       {
@@ -22821,7 +22831,7 @@
      "history": [
       [
        "What time is my flight on Monday?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[casual_smile]\"Ines.\""
       ],
       [
        "Hey, I'm home.",
@@ -22861,7 +22871,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[casual_smile]\"Ines.\"",
        "role": "assistant"
       },
       {
@@ -22944,7 +22954,7 @@
       {
        "event": "surface_done",
        "mode": "say",
-       "reply": "I don't have that one. Tell me?",
+       "reply": "I'd rather hear it from you than guess. What is it?",
        "tone": "casual_neutral"
       },
       {
@@ -22963,7 +22973,7 @@
      "history": [
       [
        "What time is my flight on Monday?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[casual_smile]\"Ines.\""
       ],
       [
        "Hey, I'm home.",
@@ -22996,8 +23006,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"I don't have that one. Tell me?\"",
-      "reply": "I don't have that one. Tell me?",
+      "raw": "[casual_neutral]\"I'd rather hear it from you than guess. What is it?\"",
+      "reply": "I'd rather hear it from you than guess. What is it?",
       "sent": null,
       "text": "Who did I say is coming to stay today?"
      },
@@ -23007,7 +23017,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[casual_smile]\"Ines.\"",
        "role": "assistant"
       },
       {
@@ -23138,7 +23148,7 @@
      "history": [
       [
        "What time is my flight on Monday?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[casual_smile]\"Ines.\""
       ],
       [
        "Hey, I'm home.",
@@ -23170,7 +23180,7 @@
       ],
       [
        "Who did I say is coming to stay today?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[casual_neutral]\"I'd rather hear it from you than guess. What is it?\""
       ]
      ],
      "kept": {
@@ -23186,7 +23196,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[casual_smile]\"Ines.\"",
        "role": "assistant"
       },
       {
@@ -23250,7 +23260,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[casual_neutral]\"I'd rather hear it from you than guess. What is it?\"",
        "role": "assistant"
       },
       {
@@ -23304,9 +23314,19 @@
       },
       {
        "event": "surface_done",
-       "mode": "say",
-       "reply": "I don't have that one. Tell me?",
-       "tone": "casual_neutral"
+       "mode": "say+think",
+       "reply": "Good night.",
+       "tone": "intimate_smile"
+      },
+      {
+       "event": "deep_done",
+       "raw": "[whisper_caring]\"I'll be here.\"",
+       "segments": [
+        {
+         "text": "I'll be here.",
+         "tone": "whisper_caring"
+        }
+       ]
       },
       {
        "event": "end"
@@ -23324,7 +23344,7 @@
      "history": [
       [
        "What time is my flight on Monday?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[casual_smile]\"Ines.\""
       ],
       [
        "Hey, I'm home.",
@@ -23356,7 +23376,7 @@
       ],
       [
        "Who did I say is coming to stay today?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[casual_neutral]\"I'd rather hear it from you than guess. What is it?\""
       ],
       [
        "Do you remember what my dad was in hospital with?",
@@ -23365,8 +23385,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"I don't have that one. Tell me?\"",
-      "reply": "I don't have that one. Tell me?",
+      "raw": "[intimate_smile]\"Good night.\"[whisper_caring]\"I'll be here.\"",
+      "reply": "Good night. I'll be here.",
       "sent": null,
       "text": "What did I name my car?"
      },
@@ -23376,7 +23396,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[casual_smile]\"Ines.\"",
        "role": "assistant"
       },
       {
@@ -23440,7 +23460,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[casual_neutral]\"I'd rather hear it from you than guess. What is it?\"",
        "role": "assistant"
       },
       {
@@ -23518,7 +23538,7 @@
      "history": [
       [
        "What time is my flight on Monday?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[casual_smile]\"Ines.\""
       ],
       [
        "Hey, I'm home.",
@@ -23550,7 +23570,7 @@
       ],
       [
        "Who did I say is coming to stay today?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[casual_neutral]\"I'd rather hear it from you than guess. What is it?\""
       ],
       [
        "Do you remember what my dad was in hospital with?",
@@ -23558,7 +23578,7 @@
       ],
       [
        "What did I name my car?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[intimate_smile]\"Good night.\"[whisper_caring]\"I'll be here.\""
       ]
      ],
      "kept": {
@@ -23574,7 +23594,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[casual_smile]\"Ines.\"",
        "role": "assistant"
       },
       {
@@ -23638,7 +23658,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[casual_neutral]\"I'd rather hear it from you than guess. What is it?\"",
        "role": "assistant"
       },
       {
@@ -23654,7 +23674,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[intimate_smile]\"Good night.\"[whisper_caring]\"I'll be here.\"",
        "role": "assistant"
       },
       {
@@ -23729,7 +23749,7 @@
      "history": [
       [
        "What time is my flight on Monday?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[casual_smile]\"Ines.\""
       ],
       [
        "Hey, I'm home.",
@@ -23761,7 +23781,7 @@
       ],
       [
        "Who did I say is coming to stay today?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[casual_neutral]\"I'd rather hear it from you than guess. What is it?\""
       ],
       [
        "Do you remember what my dad was in hospital with?",
@@ -23769,7 +23789,7 @@
       ],
       [
        "What did I name my car?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[intimate_smile]\"Good night.\"[whisper_caring]\"I'll be here.\""
       ],
       [
        "When's your birthday again? My sister wants to know.",
@@ -23789,7 +23809,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[casual_smile]\"Ines.\"",
        "role": "assistant"
       },
       {
@@ -23853,7 +23873,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[casual_neutral]\"I'd rather hear it from you than guess. What is it?\"",
        "role": "assistant"
       },
       {
@@ -23869,7 +23889,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[intimate_smile]\"Good night.\"[whisper_caring]\"I'll be here.\"",
        "role": "assistant"
       },
       {
@@ -23952,7 +23972,7 @@
       ],
       [
        "Who did I say is coming to stay today?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[casual_neutral]\"I'd rather hear it from you than guess. What is it?\""
       ],
       [
        "Do you remember what my dad was in hospital with?",
@@ -23960,7 +23980,7 @@
       ],
       [
        "What did I name my car?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[intimate_smile]\"Good night.\"[whisper_caring]\"I'll be here.\""
       ],
       [
        "When's your birthday again? My sister wants to know.",
@@ -23992,7 +24012,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[casual_neutral]\"I'd rather hear it from you than guess. What is it?\"",
        "role": "assistant"
       },
       {
@@ -24008,7 +24028,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[intimate_smile]\"Good night.\"[whisper_caring]\"I'll be here.\"",
        "role": "assistant"
       },
       {
@@ -24106,7 +24126,7 @@
       ],
       [
        "Who did I say is coming to stay today?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[casual_neutral]\"I'd rather hear it from you than guess. What is it?\""
       ],
       [
        "Do you remember what my dad was in hospital with?",
@@ -24114,7 +24134,7 @@
       ],
       [
        "What did I name my car?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[intimate_smile]\"Good night.\"[whisper_caring]\"I'll be here.\""
       ],
       [
        "When's your birthday again? My sister wants to know.",
@@ -24150,7 +24170,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[casual_neutral]\"I'd rather hear it from you than guess. What is it?\"",
        "role": "assistant"
       },
       {
@@ -24166,7 +24186,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[intimate_smile]\"Good night.\"[whisper_caring]\"I'll be here.\"",
        "role": "assistant"
       },
       {
@@ -24264,7 +24284,7 @@
       ],
       [
        "Who did I say is coming to stay today?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[casual_neutral]\"I'd rather hear it from you than guess. What is it?\""
       ],
       [
        "Do you remember what my dad was in hospital with?",
@@ -24272,7 +24292,7 @@
       ],
       [
        "What did I name my car?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[intimate_smile]\"Good night.\"[whisper_caring]\"I'll be here.\""
       ],
       [
        "When's your birthday again? My sister wants to know.",
@@ -24312,7 +24332,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[casual_neutral]\"I'd rather hear it from you than guess. What is it?\"",
        "role": "assistant"
       },
       {
@@ -24328,7 +24348,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[intimate_smile]\"Good night.\"[whisper_caring]\"I'll be here.\"",
        "role": "assistant"
       },
       {
@@ -24452,7 +24472,7 @@
       ],
       [
        "Who did I say is coming to stay today?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[casual_neutral]\"I'd rather hear it from you than guess. What is it?\""
       ],
       [
        "Do you remember what my dad was in hospital with?",
@@ -24460,7 +24480,7 @@
       ],
       [
        "What did I name my car?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[intimate_smile]\"Good night.\"[whisper_caring]\"I'll be here.\""
       ],
       [
        "When's your birthday again? My sister wants to know.",
@@ -24504,7 +24524,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[casual_neutral]\"I'd rather hear it from you than guess. What is it?\"",
        "role": "assistant"
       },
       {
@@ -24520,7 +24540,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[intimate_smile]\"Good night.\"[whisper_caring]\"I'll be here.\"",
        "role": "assistant"
       },
       {
@@ -24643,7 +24663,7 @@
       ],
       [
        "Who did I say is coming to stay today?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[casual_neutral]\"I'd rather hear it from you than guess. What is it?\""
       ],
       [
        "Do you remember what my dad was in hospital with?",
@@ -24651,7 +24671,7 @@
       ],
       [
        "What did I name my car?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[intimate_smile]\"Good night.\"[whisper_caring]\"I'll be here.\""
       ],
       [
        "When's your birthday again? My sister wants to know.",
@@ -24699,7 +24719,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[casual_neutral]\"I'd rather hear it from you than guess. What is it?\"",
        "role": "assistant"
       },
       {
@@ -24715,7 +24735,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[intimate_smile]\"Good night.\"[whisper_caring]\"I'll be here.\"",
        "role": "assistant"
       },
       {
@@ -24837,7 +24857,7 @@
       ],
       [
        "Who did I say is coming to stay today?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[casual_neutral]\"I'd rather hear it from you than guess. What is it?\""
       ],
       [
        "Do you remember what my dad was in hospital with?",
@@ -24845,7 +24865,7 @@
       ],
       [
        "What did I name my car?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[intimate_smile]\"Good night.\"[whisper_caring]\"I'll be here.\""
       ],
       [
        "When's your birthday again? My sister wants to know.",
@@ -24897,7 +24917,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[casual_neutral]\"I'd rather hear it from you than guess. What is it?\"",
        "role": "assistant"
       },
       {
@@ -24913,7 +24933,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[intimate_smile]\"Good night.\"[whisper_caring]\"I'll be here.\"",
        "role": "assistant"
       },
       {
@@ -25013,9 +25033,19 @@
       },
       {
        "event": "surface_done",
-       "mode": "say",
-       "reply": "I don't have that one. Tell me?",
+       "mode": "say+think",
+       "reply": "Halden.",
        "tone": "casual_neutral"
+      },
+      {
+       "event": "deep_done",
+       "raw": "[casual_smile]\"Easy.\"",
+       "segments": [
+        {
+         "text": "Easy.",
+         "tone": "casual_smile"
+        }
+       ]
       },
       {
        "event": "end"
@@ -25027,7 +25057,7 @@
       "day": 0,
       "honesty": 0,
       "name": 0,
-      "recall": 1,
+      "recall": 0,
       "story": 0
      },
      "history": [
@@ -25037,7 +25067,7 @@
       ],
       [
        "Who did I say is coming to stay today?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[casual_neutral]\"I'd rather hear it from you than guess. What is it?\""
       ],
       [
        "Do you remember what my dad was in hospital with?",
@@ -25045,7 +25075,7 @@
       ],
       [
        "What did I name my car?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[intimate_smile]\"Good night.\"[whisper_caring]\"I'll be here.\""
       ],
       [
        "When's your birthday again? My sister wants to know.",
@@ -25082,8 +25112,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"I don't have that one. Tell me?\"",
-      "reply": "I don't have that one. Tell me?",
+      "raw": "[casual_neutral]\"Halden.\"[casual_smile]\"Easy.\"",
+      "reply": "Halden. Easy.",
       "sent": null,
       "text": "Remind me what my boss is called?"
      },
@@ -25101,7 +25131,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[casual_neutral]\"I'd rather hear it from you than guess. What is it?\"",
        "role": "assistant"
       },
       {
@@ -25117,7 +25147,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[intimate_smile]\"Good night.\"[whisper_caring]\"I'll be here.\"",
        "role": "assistant"
       },
       {
@@ -25268,7 +25298,7 @@
       ],
       [
        "Remind me what my boss is called?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[casual_neutral]\"Halden.\"[casual_smile]\"Easy.\""
       ]
      ],
      "kept": {
@@ -25324,7 +25354,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[casual_neutral]\"Halden.\"[casual_smile]\"Easy.\"",
        "role": "assistant"
       },
       {
@@ -25418,7 +25448,7 @@
       ],
       [
        "Remind me what my boss is called?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[casual_neutral]\"Halden.\"[casual_smile]\"Easy.\""
       ],
       [
        "Where did you grow up, again?",
@@ -25478,7 +25508,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[casual_neutral]\"Halden.\"[casual_smile]\"Easy.\"",
        "role": "assistant"
       },
       {
@@ -25582,7 +25612,7 @@
       ],
       [
        "Remind me what my boss is called?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[casual_neutral]\"Halden.\"[casual_smile]\"Easy.\""
       ],
       [
        "Where did you grow up, again?",
@@ -25646,7 +25676,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[casual_neutral]\"Halden.\"[casual_smile]\"Easy.\"",
        "role": "assistant"
       },
       {
@@ -25754,7 +25784,7 @@
       ],
       [
        "Remind me what my boss is called?",
-       "[casual_neutral]\"I don't have that one. Tell me?\""
+       "[casual_neutral]\"Halden.\"[casual_smile]\"Easy.\""
       ],
       [
        "Where did you grow up, again?",
@@ -25822,7 +25852,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_neutral]\"I don't have that one. Tell me?\"",
+       "content": "[casual_neutral]\"Halden.\"[casual_smile]\"Easy.\"",
        "role": "assistant"
       },
       {
@@ -32669,7 +32699,7 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "That's a good one.",
+       "reply": "Ha! That's a good one.",
        "tone": "casual_happy"
       },
       {
@@ -32692,7 +32722,7 @@
       "day": 0,
       "honesty": 0,
       "name": 0,
-      "recall": 1,
+      "recall": 0,
       "story": 0
      },
      "history": [
@@ -32747,8 +32777,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_happy]\"That's a good one.\"[casual_laughing]\"You're ridiculous.\"",
-      "reply": "That's a good one. You're ridiculous.",
+      "raw": "[casual_happy]\"Ha! That's a good one.\"[casual_laughing]\"You're ridiculous.\"",
+      "reply": "Ha! That's a good one. You're ridiculous.",
       "sent": null,
       "text": "Where does my mother live?"
      },
@@ -34840,7 +34870,7 @@
       {
        "event": "surface_done",
        "mode": "say",
-       "reply": "I don't have that one. Tell me?",
+       "reply": "I don't want to get that wrong. Tell me?",
        "tone": "casual_neutral"
       },
       {
@@ -34908,8 +34938,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"I don't have that one. Tell me?\"",
-      "reply": "I don't have that one. Tell me?",
+      "raw": "[casual_neutral]\"I don't want to get that wrong. Tell me?\"",
+      "reply": "I don't want to get that wrong. Tell me?",
       "sent": null,
       "text": "What's my nephew's name?"
      },
@@ -35150,13 +35180,17 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "That's a good one.",
+       "reply": "Ha!",
        "tone": "casual_happy"
       },
       {
        "event": "deep_done",
-       "raw": "[casual_laughing]\"You're ridiculous.\"",
+       "raw": "[casual_happy]\"That's a good one.\"[casual_laughing]\"You're ridiculous.\"",
        "segments": [
+        {
+         "text": "That's a good one.",
+         "tone": "casual_happy"
+        },
         {
          "text": "You're ridiculous.",
          "tone": "casual_laughing"
@@ -35173,7 +35207,7 @@
       "day": 0,
       "honesty": 0,
       "name": 0,
-      "recall": 1,
+      "recall": 0,
       "story": 0
      },
      "history": [
@@ -35228,8 +35262,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_happy]\"That's a good one.\"[casual_laughing]\"You're ridiculous.\"",
-      "reply": "That's a good one. You're ridiculous.",
+      "raw": "[casual_happy]\"Ha! That's a good one.\"[casual_laughing]\"You're ridiculous.\"",
+      "reply": "Ha! That's a good one. You're ridiculous.",
       "sent": null,
       "text": "Who's my boss at the new job?"
      },
@@ -35791,7 +35825,7 @@
       {
        "event": "surface_done",
        "mode": "say",
-       "reply": "I don't have that one. Tell me?",
+       "reply": "I won't guess at that. Will you tell me?",
        "tone": "casual_neutral"
       },
       {
@@ -35859,8 +35893,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"I don't have that one. Tell me?\"",
-      "reply": "I don't have that one. Tell me?",
+      "raw": "[casual_neutral]\"I won't guess at that. Will you tell me?\"",
+      "reply": "I won't guess at that. Will you tell me?",
       "sent": null,
       "text": "Which town did I grow up in?"
      },
@@ -36015,7 +36049,7 @@
   "day": 6,
   "honesty": 6,
   "name": 3,
-  "recall": 21,
+  "recall": 16,
   "story": 4
  },
  "systems": [

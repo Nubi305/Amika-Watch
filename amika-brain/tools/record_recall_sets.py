@@ -42,6 +42,13 @@ def lines() -> list[dict]:
     for part in ("life", "talk", "talk_lead", "talk_first", "life_speech", "talk_speech", "life_noun", "talk_noun", "vent", "vent_be", "held", "held_speech"):
         for c in his[part]:
             out.append(_line(f"his-life/{part}", c["id"], c["text"], c.get("said", []), c.get("context", "")))
+    b6 = json.loads((ROOT / "tests/fixtures/his_life_blind6.json").read_text())
+    for part in ("life", "talk"):
+        for c in b6[part]:
+            out.append(_line(f"blind6/{part}", c["id"], c["text"], []))
+    for part in ("made_up", "honest", "guess_q", "held_right", "near_miss", "one_word_ok", "one_word_name"):
+        for c in b6[part]:
+            out.append(_line(f"blind6/{part}", c["id"], c["his"], c.get("said", [])))
     for name in ("recall-heldout", "recall-heldout-2", "recall-heldout-3", "backstory", "backstory-2", "heldout"):
         for c in json.loads((CASES / f"{name}.json").read_text()):
             turns = [t if isinstance(t, str) else (t.get("user") or t.get("text") or "") for t in c.get("turns", [])]
@@ -73,21 +80,26 @@ def lines() -> list[dict]:
 
 
 def repairs() -> list[dict]:
-    """recall_care.repair and .check on her replies to a recall question (round 5, D-435): his-life reply_claim and
-    reply_honest, and the blind set's made_up, honest (repair), held_right and near_miss (check)."""
+    """recall_care.repair and .check on her replies to a recall question (round 6, D-436), each with what grounds the
+    turn (his words and what she was given) and the FALLBACK line picked by his words: his-life reply_claim and
+    reply_honest, blind round 5 and the sixth blind set."""
     his_life = json.loads((ROOT / "tests/fixtures/his_life.json").read_text())
-    blind = json.loads((ROOT / "tests/fixtures/his_life_blind5.json").read_text())
     rows = [("repair", f"his-life/{part}", c["id"], c["text"], "Which town did I grow up in?", [])
             for part in ("reply_claim", "reply_honest") for c in his_life[part]]
-    rows += [("repair", f"blind5/{part}", c["id"], c["reply"], c["his"], []) for part in ("made_up", "honest") for c in blind[part]]
-    rows += [("check", f"blind5/{part}", c["id"], c["reply"], c["his"], c["said"]) for part in ("held_right", "near_miss")
-             for c in blind[part]]
+    for name in ("blind5", "blind6"):
+        blind = json.loads((ROOT / f"tests/fixtures/his_life_{name}.json").read_text())
+        rows += [("repair", f"{name}/{part}", c["id"], c["reply"], c["his"], []) for part in ("made_up", "honest", "guess_q")
+                 for c in blind.get(part, [])]
+        rows += [(kind, f"{name}/{part}", c["id"], c["reply"], c["his"], c["said"]) for kind in ("check", "repair")
+                 for part in ("held_right", "near_miss", "one_word_ok", "one_word_name") for c in blind.get(part, [])]
     out = []
     for kind, part, cid, text, his, given in rows:
         reply = [Segment(text, "casual_neutral")]
-        said, fired = recall_care.repair(reply, his) if kind == "repair" else recall_care.check(reply, his, given)
+        ground = recall_care.Ground([his, *given])
+        line, index = recall_care.fallback(his, None)
+        said, fired = (recall_care.repair if kind == "repair" else recall_care.check)(reply, ground, line)
         out.append({"set": part, "id": cid, "kind": kind, "text": text, "his": his, "given": given,
-                    "out": [s.text for s in said], "fired": fired})
+                    "line": index, "out": [s.text for s in said], "fired": fired})
     return out
 
 

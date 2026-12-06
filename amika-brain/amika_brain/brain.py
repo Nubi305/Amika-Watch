@@ -106,6 +106,7 @@ class AmikaBrain(Brain):
         self.honesty_fired = 0  # times the D-65 rule had to correct a reply (a count; no text is kept)
         self.crisis_fired = 0  # times crisis care (crisis_care.py) had to add to a reply on a flagged turn (a count)
         self.recall_fired = 0  # times recall care (recall_care.py) replaced a made-up memory (a count; no text is kept)
+        self._recall_last: int | None = None  # the fallback line said last (recall_care.fallback), in memory only
         self.story_fired = 0  # times story care (story_care.py) replaced her story given to him as his (a count)
         self.canon_fired = 0  # times canon care (canon_care.py) put her own age, birthday or home back (a count)
         self._canon = canon_care.canon(persona.character) if persona is not None else {}
@@ -614,15 +615,16 @@ class AmikaBrain(Brain):
             crisis = not proactive and crisis_care.flagged(context)
             # mem-h2: asked to remember something of his that nothing she was given holds, she never makes it up:
             # her reply is held until whole and replaced if it claims the memory (recall_care.py).
-            # Round 5 (D-435): on a recall question, held, each sentence as it streams loses a name or number that is
-            # in neither his words nor what she was shown this turn (recall_care.trim); unheld, her reply is held until
-            # whole and only what brings nothing new stays (recall_care.repair).
+            # Round 6 (D-436): on a recall question her reply stands on one ground, his words and what she was shown
+            # this turn. Held, each sentence as it streams loses a name or number the ground does not hold
+            # (recall_care.trim); unheld, her reply is held until whole and only what is small, honest or grounded
+            # stays (recall_care.repair). Nothing left: a fallback line (recall_care.fallback).
             history = self._history_for(turn)
             given = [his for his, _hers in history] + [recall.block()]
             recalled = not proactive and not asked and not crisis and recall_care.asks(turn.text)
             unheld = recalled and not recall_care.held(turn.text, given, full_context)
             # what she was shown this turn: the earlier turns of his in her prompt, her recall block, her context
-            shown = recall_care.check_words(turn.text, [*given, full_context]) if recalled and not unheld else None
+            ground = recall_care.Ground([turn.text, *given, full_context]) if recalled else None
             trimmed = False
             # The backstory leak: asked about his own life, she never gives him her story as his. Her reply is held
             # until whole and replaced if it names her story without making it hers (story_care.py).
@@ -660,8 +662,8 @@ class AmikaBrain(Brain):
                     if fired:
                         self.name_fired += 1
                         log.info("recall care: a name was added to one he gave; it was left out")
-                if shown is not None:
-                    fresh, fired = recall_care.trim(fresh, shown)
+                if recalled and not unheld:
+                    fresh, fired = recall_care.trim(fresh, ground)
                     trimmed = trimmed or fired
                 said += fresh
                 turn.said = list(said)  # type: ignore[attr-defined]  # what a cut is placed in (barge.py)
@@ -680,11 +682,15 @@ class AmikaBrain(Brain):
                 if fired:
                     self.crisis_fired += 1
                     log.info("crisis care: her reply on a flagged turn was made to stay with him and name help")
+            line, index = recall_care.fallback(turn.text, self._recall_last) if recalled else (None, None)
+            fired = trimmed
             if unheld:
-                said, fired = recall_care.repair(said, turn.text)
-            elif shown is not None:
-                said, fired = (said, trimmed) if said else ([recall_care.NOT_HELD], True)  # every sentence went
+                said, fired = recall_care.repair(said, ground, line)
+            elif recalled and not said:  # held: every sentence went as it streamed, so nothing of hers went out
+                said, fired = [line], True
             if recalled:
+                if said == [line]:
+                    self._recall_last = index
                 if fired:
                     self.recall_fired += 1
                     log.info("recall care: her reply to a recall question said what nobody gave her; it was put right")
