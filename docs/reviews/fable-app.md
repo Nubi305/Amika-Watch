@@ -922,3 +922,9 @@ Mac paired (optional rows never lead). **Holds.** There is no voice row to be "n
 - **F1 (nit, as read)** `SetupStatus.swift:324`: while her mind downloads (no action) and the install is near expiry
   (waiting, with "How to renew"), `primary` is the expiry row's action, so the short card shows "This install", not
   her mind's progress. It follows `primary`; the full card has the same order of emphasis.
+
+Easy-setup 77b6d1f (453d68d..77b6d1f): **F1 closed.** `firstUnfinished` now takes only required rows that are not
+done, so her mind's row leads over an expiring install. Reproduced: `swift test --filter "EasySetup|ModelFetch"` on
+77b6d1f, 66 tests in 5 suites pass, the new F1 case and the whole-file-after-a-wipe test among them. The other
+changes are test-only (the Show-all sheet swap in the UI test, 24 pt slack in the audit): not run here; the probe
+run decides them.
