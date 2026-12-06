@@ -90,3 +90,13 @@ struct TalkFlowWakeTests {
         #expect(m.textIsFinal && m.audioIsFinal && m.textChunk.isEmpty && m.audioChunk == nil && m.error == "interrupted")
     }
 }
+
+struct NoMacTextFireTests {
+    // Other tests swap lines in parallel, so only a rise is asserted, never an exact count.
+    @Test("Each swap is counted")
+    func counts() {
+        let before = NoMacText.fires
+        _ = NoMacText.shown(BridgeError.unreachable("").userMessage, paired: false)
+        #expect(NoMacText.fires >= before + 1)
+    }
+}

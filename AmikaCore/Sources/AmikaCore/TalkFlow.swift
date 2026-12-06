@@ -14,9 +14,25 @@ public enum NoMacText {
 
     /// `text` as shown and said: unchanged once a Mac is paired; with none, a line naming the Mac, the Bridge or
     /// OpenAmika (BridgeError.userMessage, LiteReason.fallbackText) becomes `line`.
+    /// The net, not the fix (the lead's ruling): every swap is counted, and a swap in a test is a bug for the path
+    /// that made the line. The gate shows 0 fires on the no-Mac paths once their causes are fixed.
     public static func shown(_ text: String, paired: Bool) -> String {
         guard !paired, mentionsMac(text) else { return text }
+        fired.add()
         return line
+    }
+
+    /// How many lines were swapped since launch (or since `resetFires`).
+    public static var fires: Int { fired.value }
+    public static func resetFires() { fired.reset() }
+
+    private static let fired = FireCount()
+    private final class FireCount: @unchecked Sendable {
+        private let lock = NSLock()
+        private var count = 0
+        func add() { lock.lock(); count += 1; lock.unlock() }
+        func reset() { lock.lock(); count = 0; lock.unlock() }
+        var value: Int { lock.lock(); defer { lock.unlock() }; return count }
     }
 
     /// The words a person with no Mac must never be shown or told on a turn (whole words, any case).

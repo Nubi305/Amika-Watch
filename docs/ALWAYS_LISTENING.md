@@ -156,6 +156,12 @@ Settings keys (settings sync, and the Bridge's `/settings` mirror — settings o
   turn is kept; a Watch turn gets the end of a stopped turn (error "interrupted"), as for Stop. Turns the Mac answers
   are not read by it (the iPhone does not transcribe them). Rejected: a stop word found inside a sentence ("stop the
   timer"), and a list of exceptions to it (D-431).
+- **Candidate, not built: a keyword detector on the Watch itself**, so the Watch stops sending speech snippets to
+  the iPhone for the check (the battery and radio risk of the snippet relay). Another project's wake design names an
+  open-vocabulary keyword spotter for typed phrases with no training (sherpa), free and with no key, firing only after
+  a few consecutive over-threshold frames, with a sensitivity default chosen because a lower one let near-misses
+  through. Before anyone builds it, the model's licence is read at its source: one ready-made wake model family
+  already checked is non-commercial. Its size, battery and false wakes on a Watch: not measured.
 - **The listening messages are one `WCMessage.listening` case** wrapping `ListeningMessage`, so the shared
   `WCMessage.swift` gets four small additions instead of three cases in every switch (other sessions edit it too).
 - **Wake starts a turn through the TalkModes wake input** (`startTurnFromWakePhrase` → `startTurnFromWake()`), so
