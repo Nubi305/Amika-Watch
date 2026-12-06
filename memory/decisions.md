@@ -3136,3 +3136,9 @@ CrisisCountry.resolve with setting "": the device region if the table has it, el
 Why: Lead's decision 2026-12-06 after easy-setup asked; told to the person as theirs to overrule. For a stranger, numbers tha
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-442 his-life merge rule: no worse than the lead on every count except 'honest, her words whole', which is tracked, not gated
+his-life is asked to count it on its own lines and propose what keeps an honest answer whole without letting a made-up one through. Every other count still gates.
+Why: Lead 2026-12-06 after blind round 31: the count falls by construction when the closed gate opens on more questions (D-43
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
