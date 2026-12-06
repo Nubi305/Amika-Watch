@@ -21,3 +21,8 @@ fable-review-app wrote 30 talk lines and 20 requests in round 5's two new shapes
 Why: The reviewer's blind set, written before it read the code, run once; merged at e7f221ee.
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-hands-04 Blind round 18 on hands round 6 (d98f02a5): talk 0 of 30, wrong time 0, BLOCKER 18-a cancel-all after a narrowed Which o
+fable-review-app, set committed before reading the code (its branch 4c2a609). Talk taken 0 of 30 (bar met). 30 requests: right action and time 19, not taken 7, name not kept or not found 4, wrong time booked 0, wrong thing cancelled in the set 0. 18-a (reproduced 4 of 4, HandsNames.which): after 'You have 2 alarms like that', the answers both / all of them / both of them become 'cancel all my alarms' and cancel every alarm or timer. Also: only 'wake me (up)' is taken as a wake-up (get me up, a wake-up at, waking me not taken); names after the time or duration not kept; 18-d cancel by a two-word name or one with an apostrophe not taken and MacNeed says .tools; day + part of day not taken; 'wake me at six every morning' not taken. Wake rule edges and both clock changes hold where taken. Sent to phone-hands as classes.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->

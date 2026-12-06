@@ -354,6 +354,8 @@ final class PhoneModel {
         switch message {
         case .talkRequest(let chunk):
             guard !finishedTalks.contains(chunk.id) else { break }  // a late resend after the turn finished (review B1)
+            // Said before Delete All, arriving after it: gone with everything else, never a turn (review 13-a).
+            guard !DeleteAll.saidBefore(chunk.timestamp, wipeStartedAt: wipeStartedAt) else { finishedTalks.insert(chunk.id); break }
             PhoneTalkVoice.shared.noteTurn(id: chunk.id, charging: chunk.context.charging)
             var entry = assemblers[chunk.id] ?? (ChunkAssembler.iPhone(startedAt: Date().timeIntervalSince1970), chunk.sessionId)
             entry.assembler.add(index: chunk.chunkIndex, data: chunk.audioData, isFinal: chunk.isFinal, total: chunk.totalChunks,
@@ -375,6 +377,8 @@ final class PhoneModel {
             petAudioArrived()
             checkAssemblers()
         case .textRequest(let request):
+            // Typed before Delete All, arriving after it: gone with everything else, never a turn (review 13-a).
+            guard !DeleteAll.saidBefore(request.timestamp, wipeStartedAt: wipeStartedAt) else { break }
             PhoneTalkVoice.shared.noteTurn(id: request.id, charging: request.context.charging)
             chat.append(ChatLine(fromAmika: false, text: request.text, at: Date()))
             if request.streams { streamingIds.insert(request.id) }  // v1.5 streaming
@@ -386,14 +390,18 @@ final class PhoneModel {
                     await answerText(id: request.id, sessionId: request.sessionId, text: request.text)
                 }
             }
-        case .talkStart(let id, let sessionId, _):
+        case .talkStart(let id, let sessionId, let startedAt):
+            // Begun before Delete All: its chunks are gone with everything else (review 13-a).
+            guard !DeleteAll.saidBefore(startedAt, wipeStartedAt: wipeStartedAt) else { finishedTalks.insert(id); break }
             // The 5 s "no chunk" clock starts now, so a turn whose chunks are all lost times out (spec 22.3; audit 22.3-u6).
             if assemblers[id] == nil, !finishedTalks.contains(id) {
                 assemblers[id] = (ChunkAssembler.iPhone(startedAt: Date().timeIntervalSince1970), sessionId)
             }
         case .talkInterrupted(let id, _, let heardWords):
             // Round 10: her turn the Watch spoke is cut to what it had played, at the turn's end or now if it ended.
-            if case .cut(let words) = watchStops.stopped(id, heardWords: heardWords), let herTurn = PhoneHerMind.shared.turn {
+            // A Stop of a turn from before Delete All (the Watch's wipe sends one) cuts nothing here (review 13-c).
+            let current = connectivity.isCurrent(id)
+            if current, case .cut(let words) = watchStops.stopped(id, heardWords: heardWords), let herTurn = PhoneHerMind.shared.turn {
                 let mind = PhoneHerMind.shared
                 Task { await mind.heardCut(id, kept: await herTurn.heardKept(id, words: words)) }
             }
@@ -410,7 +418,7 @@ final class PhoneModel {
             if stoppedTurns.count > 64 { stoppedTurns = [id] }
             if streaming.currentId == id {
                 stopAmika()  // v1.5 streaming: Stop on the Watch ends her turn on the Bridge
-            } else if let session = streaming.finishedWatchTurn(id) {
+            } else if current, let session = streaming.finishedWatchTurn(id) {
                 // The stream had ended and the Watch was still playing: the Bridge cuts her line to what he heard.
                 Task { _ = try? await client().stopTalk(sessionId: session, playedMs: nil) }
             }
@@ -531,6 +539,7 @@ final class PhoneModel {
     }
 
     private func answerAudio(id: String, sessionId: String, pcm: Data, sampleRate: Int = AudioFormat.uploadSampleRate) async {
+        PhoneHands.shared.turnBegins()  // a turn begins, whichever path answers it: the hands' slot lives one turn (round 4)
         // Lite Amika (docs/LITE.md): a sleeping PC is not asked again on every turn; a failed turn is answered on the iPhone.
         let streams = streamingIds.remove(id) != nil  // v1.5 streaming
         await PhoneHerMind.shared.heard()  // he is talking: her learn call stops (brain.py `_stop_learning`)
@@ -591,6 +600,7 @@ final class PhoneModel {
     }
 
     private func answerText(id: String, sessionId: String, text: String) async {
+        PhoneHands.shared.turnBegins()  // a turn begins, whichever path answers it: the hands' slot lives one turn (round 4)
         let streams = streamingIds.remove(id) != nil  // v1.5 streaming
         await PhoneHerMind.shared.heard()  // he is talking: her learn call stops (brain.py `_stop_learning`)
         if streams, await answerOnIPhone(id: id, sessionId: sessionId, text: text, pcm: nil, sampleRate: AudioFormat.uploadSampleRate, fromWatch: true) { return }  // phone brain
@@ -984,6 +994,7 @@ extension PhoneModel {
         // First, before any await: no reply of a turn from before now goes to the Watch, by any path (review round
         // 13, 13-2); the running stream ends (the Bridge's too), her voice here and the typed messages waiting (13-1).
         connectivity.wipeReplies()
+        watchStops = WatchStops()  // how far the Watch played each turn: no turn from before now is cut after it (13-c)
         turnStops.values.forEach { $0() }  // her replies still being made stop
         turnStops = [:]
         streaming.stopForDeleteAll()
@@ -1021,6 +1032,8 @@ extension PhoneModel {
         // wipe), her last replies kept for a resend, Watch audio half arrived, a lite reply being written.
         replyRelays = []
         replyDesk.clear()  // its UserDefaults copy goes with the domain sweep above
+        // A Talk half arrived is over: its later chunks, sent after the wipe began, never start it again (review 13-a).
+        assemblers.keys.forEach { finishedTalks.insert($0) }
         assemblers = [:]
         liteDraft = ""
         lastLook = nil
@@ -1325,6 +1338,7 @@ extension PhoneModel {
         while streaming.isBusy { try? await Task.sleep(for: .milliseconds(100)) }
         let id = UUID().uuidString, sessionId = TurnOrigin.phoneSessionId(turnId: id)
         connectivity.began(id)  // the iPhone's own turn: a Delete All after this fences its reply (13-2)
+        PhoneHands.shared.turnBegins()  // a turn begins, whichever path answers it: the hands' slot lives one turn (round 4)
         if let text { chat.append(ChatLine(fromAmika: false, text: text, at: Date())) }
         await PhoneHerMind.shared.heard()  // he is talking: her learn call stops (brain.py `_stop_learning`)
         if ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {

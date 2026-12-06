@@ -59,7 +59,7 @@ struct HandsRound4Tests {
     @Test func spelledHours() throws {
         #expect(HandsReminder.clockWords("for one thing, at one with it, by two votes") == "for one thing, at one with it, by two votes")
         #expect(HandsReminder.clockWords("at nine tonight, for seven, by eight to go") == "at 9 tonight, for 7, by 8 to go")
-        for (said, fireAt) in [("It's late and I need an alarm for six", wall(18)), ("Hey, wake me up at seven", wall(19)),
+        for (said, fireAt) in [("It's late and I need an alarm for six", wall(18)), ("Hey, wake me up at seven", wall(7, daysAhead: 1)),
                                ("set an alarm for five tomorrow", wall(5, daysAhead: 1)), ("wake me at eleven tonight", wall(23))] {
             #expect(Hands.intent(said) == .alarm, "\(said)")
             let b = try #require(r4Booked(r4Reply(said)).first, "\(said)")
@@ -151,7 +151,7 @@ struct HandsRound4Tests {
         #expect(HandsReminder.clockWords("at nine oh five, for two twenty-somethings, by half past caring")
                 == "at 9:05, for two twenty-somethings, by half past caring")
         let cases: [(String, HandsBooking.Kind, TimeInterval)] = [
-            ("wake me at six thirty", .alarm, r4Clock.wall(daysAhead: 0, hour: 18, minute: 30)!.timeIntervalSince1970),
+            ("wake me at six thirty", .alarm, r4Clock.wall(daysAhead: 1, hour: 6, minute: 30)!.timeIntervalSince1970),  // a wake-up: the morning (round 6)
             ("set an alarm for a quarter to seven", .alarm, r4Clock.wall(daysAhead: 0, hour: 18, minute: 45)!.timeIntervalSince1970),
             ("remind me at half past five to call the vet", .reminder, r4Clock.wall(daysAhead: 0, hour: 17, minute: 30)!.timeIntervalSince1970),
             ("remind me at seven forty-five pm to take the bins out", .reminder, r4Clock.wall(daysAhead: 0, hour: 19, minute: 45)!.timeIntervalSince1970),

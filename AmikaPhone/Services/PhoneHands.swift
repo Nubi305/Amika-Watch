@@ -69,6 +69,8 @@ final class PhoneHands {
                 break
             }
         }
+        // "Which one should I cancel?": his next turn may answer it (round 6).
+        if let kind = reply.asksWhich { slot.askedWhich(kind, now: Date()) }
         return reply.text
     }
 

@@ -8,7 +8,8 @@ import Foundation
 
 /// What the hands asked for on the last turn: the kind and when. No words of his.
 public struct HandsAsked: Sendable, Equatable {
-    public enum Kind: String, Sendable, Equatable { case timer, alarm, reminder }
+    /// A bare order's missing time, or (round 6) which of his alarms, timers or reminders to cancel.
+    public enum Kind: String, Sendable, Equatable { case timer, alarm, reminder, cancelTimer, cancelAlarm, cancelReminder }
     public let kind: Kind
     public let at: Date
     /// How long the slot waits for his answer.
@@ -29,8 +30,13 @@ public struct HandsSlot: Sendable, Equatable {
         let waiting = asked.flatMap { now.timeIntervalSince($0.at) <= HandsAsked.lasts && now >= $0.at && begun <= 1 ? $0 : nil }
         asked = nil
         begun = 0
-        if let waiting, let order = Self.answer(said, to: waiting.kind), let intent = Hands.intent(order) {
-            return (intent, order)
+        if let waiting, let order = Self.answer(said, to: waiting.kind) {
+            switch waiting.kind {
+            case .cancelTimer: return (.cancelTimer, order)
+            case .cancelAlarm: return (.cancelAlarm, order)
+            case .cancelReminder: return (.cancelReminders, order)
+            case .timer, .alarm, .reminder: if let intent = Hands.intent(order) { return (intent, order) }
+            }
         }
         if let intent = Hands.intent(said) { return (intent, said) }
         guard let kind = Self.bareOrder(said) else { return nil }
@@ -39,7 +45,19 @@ public struct HandsSlot: Sendable, Equatable {
         case .timer: return (.timer, said)
         case .alarm: return (.alarm, said)
         case .reminder: return (.reminder, said)
+        case .cancelTimer, .cancelAlarm, .cancelReminder: return nil
         }
+    }
+
+    /// She asked "Which one should I cancel?" (HandsReply.asksWhich): his next turn may name it ("the Tuesday one",
+    /// "both", "the gym one"); "never mind" or anything else empties the slot and cancels nothing.
+    public mutating func askedWhich(_ kind: HandsBooking.Kind, now: Date) {
+        switch kind {
+        case .timer: asked = HandsAsked(kind: .cancelTimer, at: now)
+        case .alarm: asked = HandsAsked(kind: .cancelAlarm, at: now)
+        case .reminder: asked = HandsAsked(kind: .cancelReminder, at: now)
+        }
+        begun = 0
     }
 
     /// The turn booked nothing because it was flagged, or the Mac does it: nothing waits.
@@ -93,6 +111,9 @@ public struct HandsSlot: Sendable, Equatable {
             // The answer to the slot, so a spelled-out hour is a clock time: "seven", "at eight".
             let order = "set an alarm for \(flat)"
             return onlyTime.matches(flat) && HandsReminder.hasTime(HandsReminder.clockWords(order)) ? order : nil
+        case .cancelTimer: return HandsNames.which(said, kind: .timer)
+        case .cancelAlarm: return HandsNames.which(said, kind: .alarm)
+        case .cancelReminder: return HandsNames.which(said, kind: .reminder)
         case .reminder:
             // Books only with a time (rule 1): "at 5 to call the bank", "in 20 minutes"; not "about tonight, it was so bad".
             let order = "remind me \(flat)"

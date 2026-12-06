@@ -41,6 +41,14 @@ public enum DeleteAll {
         return wiping ? .hold : .forward
     }
 
+    /// Review round 13-a: a Talk or a Text from the Watch said before Delete All was pressed (its `timestamp`, the
+    /// Watch's clock as a Quick Idea's `createdAt` is) is dropped when it arrives after: it would start a turn in the
+    /// new generation, be answered and be kept. False when no Delete All ran.
+    public static func saidBefore(_ timestamp: TimeInterval, wipeStartedAt: Date?) -> Bool {
+        guard let wipeStartedAt else { return false }
+        return Date(timeIntervalSince1970: timestamp) < wipeStartedAt
+    }
+
     /// Review N4: OpenAmika was busy, so her memory was not wiped. The iPhone offers "Delete anyway" with this warning
     /// (DELETE /data with force: the Bridge tells her to stop what she is doing and wipe now).
     public static let forceButton = "Delete anyway"

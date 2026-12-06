@@ -15,10 +15,14 @@ final class PhoneDeviceDay {
     static let storageKey = "amika.lab.deviceRun"
 
     private(set) var turns: [DeviceTurn] = []
+    /// Per speech path, turns heard and turns with a sentence end (SpeechPathCounts): counts only, never text.
+    private(set) var speech: SpeechPathCounts
     private(set) var running = false
     private(set) var progress = "The scripted run has not run yet"
 
     private init() {
+        speech = UserDefaults.standard.data(forKey: SpeechPathCounts.storageKey)
+            .flatMap { try? JSONDecoder().decode(SpeechPathCounts.self, from: $0) } ?? SpeechPathCounts()
         if let data = UserDefaults.standard.data(forKey: Self.storageKey),
            let saved = try? JSONDecoder().decode([DeviceTurn].self, from: data) {
             turns = saved
@@ -58,14 +62,47 @@ final class PhoneDeviceDay {
         let footprint = PhonePocket.footprintMB()
         return DeviceDayReport.text(meta: Self.meta(), script: turns, day: PhonePocket.shared.day,
                                     now: Date().timeIntervalSince1970, footprintNowMB: footprint?.now,
-                                    footprintPeakMB: footprint?.peak, appGroup: Self.appGroup())
+                                    footprintPeakMB: footprint?.peak, appGroup: Self.appGroup(), disk: Self.disk(),
+                                    speech: speech)
+    }
+
+    /// The app on disk now: the bundle, the data container (Library, Documents, tmp) and the downloaded models.
+    static func disk() -> DeviceDisk {
+        let home = URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
+        let data = ["Library", "Documents", "tmp"].compactMap { megabytes(home.appendingPathComponent($0, isDirectory: true)) }
+        return DeviceDisk(bundleMB: megabytes(Bundle.main.bundleURL), dataMB: data.isEmpty ? nil : data.reduce(0, +),
+                          modelsMB: megabytes(PhoneModels.directory))
+    }
+
+    /// Allocated size of a folder's files, MB; nil when it is not there.
+    static func megabytes(_ folder: URL) -> Double? {
+        let keys: [URLResourceKey] = [.totalFileAllocatedSizeKey, .fileAllocatedSizeKey, .isRegularFileKey]
+        guard FileManager.default.fileExists(atPath: folder.path),
+              let walk = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: keys) else { return nil }
+        var bytes = 0
+        for case let url as URL in walk {
+            guard let v = try? url.resourceValues(forKeys: Set(keys)), v.isRegularFile == true else { continue }
+            bytes += v.totalFileAllocatedSize ?? v.fileAllocatedSize ?? 0
+        }
+        return Double(bytes) / 1_048_576
     }
 
     /// Delete All: the run's numbers go with the pocket day.
     func deleteAll() {
         turns = []
+        speech = SpeechPathCounts()
+        UserDefaults.standard.removeObject(forKey: SpeechPathCounts.storageKey)
         progress = "The scripted run has not run yet"
         UserDefaults.standard.removeObject(forKey: Self.storageKey)
+    }
+
+    /// A turn's words came back from speech-to-text on `path` (LiteListener.transcribe): counted, not kept.
+    nonisolated static func heard(_ text: String, path: SpeechPathCounts.Path) async {
+        await MainActor.run {
+            let day = PhoneDeviceDay.shared
+            day.speech.heard(text, path: path)
+            if let data = try? JSONEncoder().encode(day.speech) { UserDefaults.standard.set(data, forKey: SpeechPathCounts.storageKey) }
+        }
     }
 
     private func save() {

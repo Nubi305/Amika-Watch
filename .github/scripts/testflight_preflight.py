@@ -126,7 +126,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     if "ITSAppUsesNonExemptEncryption" not in phone:
         notes.append("AmikaPhone/Info.plist has no ITSAppUsesNonExemptEncryption: each build waits for the export "
                      "compliance answer in App Store Connect, which the account holder gives "
-                     "(docs/QUICKSTART.md, the ten-minute checklist): not set here on purpose")
+                     "(docs/TESTFLIGHT_DAY.md, step 9): not set here on purpose")
     return blockers, notes
 
 

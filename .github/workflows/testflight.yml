@@ -157,6 +157,27 @@ jobs:
       # strings), read from the repo. Fails here with those lines (easy-install item 5).
       - name: TestFlight preflight (app icons, privacy manifests, purpose strings, export compliance)
         run: set -o pipefail; python3 .github/scripts/testflight_preflight.py | tee -a "$GITHUB_STEP_SUMMARY"
+      # The key, then App Store Connect's answer before any Mac minute goes to the archive: does this team hold the
+      # bundle ID and have the app record (asc_check.py; docs/TESTFLIGHT_DAY.md step 8 lists what it prints).
+      - name: API key (written to the runner's temp folder, removed at the end)
+        env:
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+        run: |
+          umask 077
+          # The .p8 file's text pasted as is, or its base64 (docs/TESTFLIGHT_DAY.md step 7).
+          if printf '%s' "$ASC_KEY_P8_BASE64" | grep -q -- "-----BEGIN PRIVATE KEY-----"; then
+            printf '%s\n' "$ASC_KEY_P8_BASE64" > "$RUNNER_TEMP/AuthKey.p8"
+          else
+            printf '%s' "$ASC_KEY_P8_BASE64" | base64 --decode > "$RUNNER_TEMP/AuthKey.p8" \
+              || { echo "ASC_KEY_P8_BASE64 is neither the .p8 file's text nor its base64"; exit 1; }
+          fi
+          openssl pkey -in "$RUNNER_TEMP/AuthKey.p8" -noout 2>/dev/null \
+            || { echo "ASC_KEY_P8_BASE64 does not hold a private key: paste the whole .p8 file, from -----BEGIN to the end"; exit 1; }
+      - name: Does this team hold the bundle ID and the app record?
+        run: |
+          set -o pipefail
+          printf '%s' "$PREFIX" | grep -Eq '^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$' || { echo "AMIKA_BUNDLE_PREFIX must look like com.example, without .amikawatch"; exit 1; }
+          python3 .github/scripts/asc_check.py "$PREFIX.amikawatch" "$ASC_KEY_ID" "$ASC_ISSUER_ID" "$RUNNER_TEMP/AuthKey.p8" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Toolchain (the newest Xcode 26, unless one is named)
         env:
           WANT_XCODE: ${{ inputs.xcode }}
@@ -189,12 +210,6 @@ jobs:
           .github/scripts/build_crisis_screen.sh PhoneModels/voice
           python3 .github/scripts/phone_models.py check
           python3 .github/scripts/phone_models.py fetch PhoneModels/voice
-      - name: API key (written to the runner's temp folder, removed at the end)
-        env:
-          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
-        run: |
-          umask 077
-          printf '%s' "$ASC_KEY_P8_BASE64" | base64 --decode > "$RUNNER_TEMP/AuthKey.p8"
       # MindLlama's XCFramework before xcodegen: project.yml's MindLlama package needs it to resolve, for
       # every scheme (D-271; the release's slices and a simulator slice built from the pin).
       - name: llama.xcframework (cache)
@@ -209,12 +224,20 @@ jobs:
           set -euo pipefail
           printf '%s' "$PREFIX" | grep -Eq '^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$' || { echo "AMIKA_BUNDLE_PREFIX must look like com.yourname"; exit 1; }
           xcodegen generate
+          mkdir -p build
           AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8"
                 -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
           xcodebuild archive -project AmikaWatch.xcodeproj -scheme AmikaPhone -configuration Release \
             -destination 'generic/platform=iOS' -archivePath build/Amika.xcarchive "${AUTH[@]}" \
             DEVELOPMENT_TEAM="$TEAM" AMIKA_BUNDLE_PREFIX="$PREFIX" CODE_SIGN_STYLE=Automatic \
-            CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER}"
+            CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER}" 2>&1 | tee build/archive.log | grep -E "error:|\*\* ARCHIVE" || true
+          if ! grep -q "\*\* ARCHIVE SUCCEEDED \*\*" build/archive.log; then
+            # The Watch app's, the extensions' or the App Group's ID held by another team (a free Apple ID's install).
+            if grep -qiE "is not available|already (in use|taken)|cannot be registered" build/archive.log; then
+              echo "An ID under $PREFIX is held by another team (the lines above name it): set AMIKA_BUNDLE_PREFIX to a new prefix, register <new prefix>.amikawatch and make its app record (docs/TESTFLIGHT_DAY.md steps 3, 4, 7), then run again." | tee -a "$GITHUB_STEP_SUMMARY"
+            fi
+            exit 1
+          fi
           # Before anything is uploaded: the app as an .ipa would hold it, checked as ipa.yml checks it (every model
           # file's size and SHA-256, each part's size, at most 200 MB).
           mkdir -p build/check/Payload
