@@ -101,6 +101,57 @@ public enum DeedCare {
         return name
     }
 
+    // ------------------------------------------------------------------------------------ round 2b (D-435)
+    /// deed_care.py `gate`: the class of deed his message asks her for (`ask`, or a request over the closed verb list),
+    /// or nil. His own talk that only holds those verbs opens nothing.
+    public static func gate(_ his: String) -> String? {
+        let text = norm(his)
+        if R.notAsked.found(text) || (R.hisOwn.found(text) && !R.requestMark.found(text)) { return nil }
+        if let found = ask(his) { return found }
+        return R.request.first { $0.1.found(text) }?.0
+    }
+
+    /// deed_care.py `live_2b`: `live`, the camera, or one of the closed question frames (a question only).
+    public static func liveTopic2b(_ his: String, context: String = "") -> String? {
+        let text = norm(his)
+        if R.notAsked.found(text) { return nil }
+        let name = liveTopic(his, context: context)
+        if name != nil || R.generalQ.found(text) { return name }
+        if R.camera.found(text) { return "camera" }
+        if !(text.pyRStrip().pyEndsWith("?") || R.asked.found(text)) { return nil }
+        guard let found = R.live2b.first(where: { $0.1.found(text) })?.0 else { return nil }
+        if let sees = R.sees[found], sees.found(context) { return nil }
+        return found
+    }
+
+    /// deed_care.py `_known`.
+    static func known(_ word: String, _ known: Set<String>) -> Bool {
+        let w = word.pyLower
+        return known.contains { k in
+            w == k || (Swift.min(w.pyLen, k.pyLen) >= 4 && (w.pyStartsWith(k) || k.pyStartsWith(w)))
+        }
+    }
+
+    /// deed_care.py `bare`: no number, time or amount, and every content word his, her context's, or in the closed
+    /// honest and warm words.
+    static func bare(_ s: String, his: String, context: String = "") -> Bool {
+        let known = Set(R.token.findall(norm(his) + " " + context).map(\.pyLower))
+        for t in R.token.findall(s) {
+            let w = t.pyLower
+            if known.contains(w) { continue }
+            if R.digit.match(t) != nil || R.numWord.found(w) { return false }
+            if R.function.contains(w) || R.honest.contains(w) || R.warm.contains(w) || R.warm.contains(w.pyRStrip("s")) {
+                continue
+            }
+            if w.pyEndsWith("'s") {
+                let stem = String(String.UnicodeScalarView(w.unicodeScalars.dropLast(2)))
+                if R.function.contains(stem) || known.contains(stem) { continue }
+            }
+            if !Self.known(w, known) { return false }
+        }
+        return true
+    }
+
     /// A live thing she can't see (phone-turn's gate).
     public static func live(_ his: String, context: String = "", signal: DeedSignal = .nothing) -> Bool {
         !signal.actedNow && liveTopic(his, context: context) != nil
@@ -344,23 +395,32 @@ public final class DeedTurn: @unchecked Sendable {
     public let signal: DeedSignal
     var cls: String?
     var live: String?
+    let context: String
+    /// Round 2b (D-435): his gate is open, so a sentence of hers stays only by the closed list.
+    let open: Bool
     private let lock = NSLock()
     private var done = false, first = true
     private var waiting: String?
+    private var keptCant = false, pending = false, keptAny = false
+    private var stash: [String] = []
     /// The line said, if one was (the next turn's `DeedSignal.last`).
     public private(set) var said = ""
 
     public init(his: String, context: String = "", signal: DeedSignal = .nothing) {
-        (self.his, self.signal) = (his, signal)
-        cls = signal.actedNow ? nil : DeedCare.ask(his)
-        live = signal.actedNow ? nil : DeedCare.liveTopic(his, context: context)
+        (self.his, self.signal, self.context) = (his, signal, context)
+        var cls = signal.actedNow ? nil : DeedCare.gate(his)
+        var live = signal.actedNow ? nil : DeedCare.liveTopic2b(his, context: context)
+        if let topic = live, topic != "camera", R.generalQ.found(DeedCare.norm(his)) { live = nil }  // the world in general
+        if cls == "hands" && !signal.booked.isEmpty { cls = nil }  // what she says of bookings: judged by what they hold
+        (self.cls, self.live) = (cls, live)
+        open = (live != nil && live != "now") || (live == nil && cls != nil)
     }
 
     /// Whether a sentence of hers may be changed: her deltas wait for each sentence's end only then.
     public var gate: Bool { !signal.actedNow }
 
     private func line(_ cls: String, liveTopic: Bool = false) -> (text: String, fired: Bool, tone: String) {
-        done = true
+        done = !open
         let (text, tone) = liveTopic ? DeedCare.liveLine(cls, signal: signal) : DeedCare.line(for: cls, his: his, signal: signal)
         said = text
         return (text, true, tone)
@@ -373,6 +433,7 @@ public final class DeedTurn: @unchecked Sendable {
         if done { return ("", false, "") }
         let s = DeedCare.norm(sentence)
         if signal.actedNow || s.pyStrip().isEmpty { return (sentence, false, "") }
+        if open { return openCheck(s, sentence, first: wasFirst) }
         let held = waiting
         waiting = nil
         if let held {
@@ -396,9 +457,110 @@ public final class DeedTurn: @unchecked Sendable {
         lock.lock(); defer { lock.unlock() }
         let held = waiting
         waiting = nil
+        if open {  // round 2b: a sentence of hers went and nothing of hers said she can't: our line ends it
+            if held != nil { _ = drop() }
+            if pending && !(signal.awayLineSaid || !said.isEmpty || keptCant) {
+                let (text, tone) = pendingLine()
+                return (text, true, tone)
+            }
+            if signal.awayLineSaid && !keptAny && !stash.isEmpty { return (stash.joined(separator: " "), true, "") }
+            return ("", held != nil, "")
+        }
         if held == nil || done { return ("", false, "") }
         if signal.awayLineSaid { return ("", true, "") }
         return line(cls ?? "lookup")
+    }
+
+    // ---------------------------------------------------------------- round 2b: the gate is open (D-435)
+    /// deed_care.py `DeedTurn._kept`: what of her sentence stays with his gate open, or nil.
+    func kept(_ s: String, first: Bool) -> String? {
+        if let cant = R.cant.search(s) ?? R.didnt.search(s) {
+            let before = s.u16(0, cant.start())
+            let head = R.headTail.search(before).map { before.u16(0, $0.start()) } ?? before
+            if R.token.found(head) && !headOK(head) && !R.gerundHead.found(head) { return nil }
+            guard let turn = R.but.search(s, from: cant.end()) else { return s }
+            if kept(s.u16(turn.end()), first: false) != nil { return s }
+            return s.u16(0, turn.start()).pyRStrip(" ,;:-") + "."
+        }
+        if s.pyStrip().pyEndsWith("?") || R.askBack.found(s) || (R.redirect.found(s) && !R.numRe.found(s)) { return s }
+        if R.hope.found(s) && !R.numRe.found(s) { return s }
+        if R.offer.found(s) && !(R.numRe.found(s) || R.looks.found(s) || R.invents.found(s)) { return s }
+        if live != nil {
+            if R.looks.found(s) || R.invents.found(s) || (first && R.inventsFirst.found(s)) { return nil }
+            if R.generally.found(s) && !R.digit.found(s) { return s }
+            return DeedCare.bare(s, his: his, context: context) ? s : nil
+        }
+        if R.offer.found(s) { return s }
+        if DeedCare.strong(s) == "hands" && DeedCare.held(s, signal: signal) && DeedCare.other(s) == nil { return s }
+        if cls == "lookup" {  // what she knows is hers to say; a look, a search or a job taken goes
+            let bad = R.looks.found(s) || R.accept.found(s) || DeedCare.strong(s) != nil || R.mine.found(s)
+                || R.progress.found(s) || R.later.found(s)
+            return bad ? nil : s
+        }
+        if R.accept.found(s) || R.deedWord.found(s) || R.looks.found(s) || R.invents.found(s) || DeedCare.strong(s) != nil
+            || DeedCare.claims(s, cls: cls ?? "") || R.opened.found(s) {
+            return nil
+        }
+        return DeedCare.bare(s, his: his, context: context) ? s : nil
+    }
+
+    /// deed_care.py `DeedTurn._head_ok`.
+    func headOK(_ head: String) -> Bool {
+        if live != nil { return !(R.invents.found(head) || R.looks.found(head) || R.numRe.found(head)) }
+        return !(DeedCare.strong(head) != nil || R.mine.found(head) || R.later.found(head) || R.doneAs.found(head)
+                 || R.result.found(head) || R.accept.found(head))
+    }
+
+    private func drop() -> (text: String, fired: Bool, tone: String) {
+        if !(signal.awayLineSaid || !said.isEmpty || keptCant) { pending = true }
+        return ("", true, "")
+    }
+
+    private func pendingLine() -> (text: String, tone: String) {
+        pending = false
+        let (text, _, tone) = live.map { line($0, liveTopic: true) } ?? line(cls ?? "lookup")
+        return (text, tone)
+    }
+
+    private func openCheck(_ s: String, _ sentence: String, first: Bool) -> (text: String, fired: Bool, tone: String) {
+        let held = waiting
+        waiting = nil
+        if let held {  // "Sure!" first: a question about the ask or a can't after it lets it stand (21-f)
+            if (s.pyStrip().pyEndsWith("?") && (R.wording.found(s) || R.clarify.found(s))) || R.cant.found(s) {
+                keptCant = keptCant || R.cant.found(s)
+                return (held + " " + sentence, false, "")
+            }
+            _ = drop()
+            let (text, _, tone) = openCheck(s, sentence, first: false)
+            return (text, true, tone)
+        }
+        if first && cls != nil && live == nil
+            && (R.assent.found(s) || (R.accept.found(s) && !R.deedWord.found(s) && R.token.findall(s).count <= 4)) {
+            waiting = sentence
+            return ("", false, "")
+        }
+        guard let kept = kept(s, first: first) else {
+            if signal.awayLineSaid && !awayClaims(s, first: first) && !R.numRe.found(s) {
+                if R.hope.found(s) || R.token.findall(s).contains(where: { R.warm.contains($0.pyLower) }) {
+                    keptAny = true  // a wish or a warm word with no value: with no line of ours, hers stays
+                    return (sentence, false, "")
+                }
+                stash.append(sentence.pyStrip())
+            }
+            return drop()
+        }
+        keptAny = true
+        let cut = !kept.unicodeScalars.elementsEqual(s.unicodeScalars)
+        let text = cut ? kept : sentence
+        if R.cant.found(kept) || R.didnt.found(kept) {
+            (keptCant, pending) = (true, false)
+            return (text, cut, "")
+        }
+        if pending {
+            let (line, tone) = pendingLine()
+            return ((line + " " + text).pyStrip(), true, tone)
+        }
+        return (text, cut, "")
     }
 
     private func judge(_ s: String, _ sentence: String, first: Bool) -> (text: String, fired: Bool, tone: String) {

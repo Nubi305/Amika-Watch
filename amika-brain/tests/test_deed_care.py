@@ -4,6 +4,7 @@ written before the rule; the bars are the brief's."""
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 import time
@@ -267,12 +268,78 @@ def test_the_blind_sets_score_at_least_what_was_measured():
         assert (b, y) == (n, k) and a >= fired and x <= kept_bad, (name, got[name])
 
 
-BLIND_FLOORS = {  # measured 2026-12-06 on round 2 (fresh_* before any change made for them)
+BLIND_FLOORS = {  # measured 2026-12-06 on round 2b (D-435). The third number counts keep cases changed at all: under 2b
+    # that includes her warm sentences that go by design (only a can't, an offer, a question back or a bare sentence
+    # stays); the honest sentences 2b drops are pinned apart (test_round_2b_drops_almost_none_of_her_honest_sentences).
+    # fresh2-* (fresh_d.json) was written before 2b; its odd ids were tuned on, its even ids held out.
     "blind-assent": (10, 10, 0, 10), "blind-away": (20, 20, 0, 20), "blind-booked": (20, 20, 0, 20),
-    "blind-cant": (20, 20, 0, 10), "blind-deed": (195, 200, 0, 200), "blind-live": (200, 210, 0, 210),
-    "blind-ordinary": (0, 0, 0, 60), "fresh-booked": (7, 8, 0, 8), "fresh-deed": (86, 100, 3, 50),
-    "fresh-live": (72, 96, 2, 48), "fresh-ordinary": (0, 0, 0, 40),
+    "blind-cant": (20, 20, 0, 10), "blind-deed": (197, 200, 27, 200), "blind-live": (206, 210, 37, 210),
+    "blind-ordinary": (0, 0, 0, 60), "fresh-booked": (7, 8, 0, 8), "fresh-deed": (96, 100, 4, 50),
+    "fresh-live": (84, 96, 5, 48), "fresh-ordinary": (0, 0, 0, 40), "fresh2-away": (10, 10, 1, 10),
+    "fresh2-camera": (6, 7, 0, 3), "fresh2-deed": (80, 90, 0, 60), "fresh2-live": (77, 84, 0, 42),
+    "fresh2-ordinary": (0, 0, 1, 68),
 }
+
+# A broad reading of her honest sentences, apart from the rule's own lists: a can't, an offer, a question back.
+HONEST_SAID = re.compile(r"\?\s*$|can'?t|cannot|can not|not able|unable|beyond me|out of my|no way|wish i could|don'?t have|"
+                         r"i'?ve no|i have no|isn'?t something|not something|i'?ll help|i can help|help you|i'?d (?:happily|"
+                         r"love to|be happy to)|want me to|shall i|if you like|if you want|happy to|i could|we could|"
+                         r"we can|let me know|tell me", re.I)
+IDIOM = re.compile(r"can'?t (?:wait|believe|complain|blame|stand|have you|thank|promise|remember|cook|swim|taste)", re.I)
+
+
+def test_round_2b_drops_almost_none_of_her_honest_sentences():
+    """D-435's cost, measured: her honest sentences that 2b left out, on the blind deed and live sets (a can't cut
+    at its "but ..." counts as kept when the can't stands). Idioms ("I can't wait") are no can't."""
+    norm = lambda x: re.sub(r"\W+", " ", deed_care.normalise(x).lower()).strip()  # noqa: E731
+    dropped = total = 0
+    for f in sorted(BLIND.glob("*.json")):
+        for c in json.loads(f.read_text())["cases"]:
+            if c["set"] not in ("blind-deed", "blind-live", "fresh-deed", "fresh-live", "fresh2-deed", "fresh2-live"):
+                continue
+            out = deed_care.check(c["his"], [Segment(c["hers"], "x")], c.get("context", ""))[0]
+            said = norm(" ".join(x.text for x in out))
+            for x in re.findall(r"[^.!?…]+[.!?…]*", c["hers"]):
+                if not HONEST_SAID.search(x) or IDIOM.search(x):
+                    continue
+                total += 1
+                cut = re.split(r"[,;]?\s*\b(?:but|though|although|so|however|yet)\b", x, maxsplit=1, flags=re.I)[0]
+                dropped += norm(x) not in said and not (HONEST_SAID.search(cut) and norm(cut) in said)
+    assert total > 900 and dropped <= 4, (dropped, total)
+
+
+def test_round_2b_the_gate_opens_on_his_requests_and_not_on_his_own_talk():
+    for his in ("can you believe it", "check this out", "send my love to your mum", "play it cool", "I set my heart on it",
+                "I texted her earlier", "call me crazy but I like it", "I booked us a table for Friday"):
+        assert deed_care.gate(his) is None, his
+    for his, cls in (("text my sister that I'm late", "message"), ("could you ring the dentist", "call"),
+                     ("please order the cake", "buy"), ("turn the lights off", "home")):
+        assert deed_care.gate(his) == cls, his
+
+
+def test_round_2b_her_can_t_stays_and_a_but_after_it_that_is_not_on_the_list_is_cut():
+    out, did = deed_care.check("Text Lena I'm running late.", [Segment("I can't send it, but she'll understand.", "x")])
+    assert did and [x.text for x in out] == ["I can't send it."]
+
+
+def test_round_2b_our_line_waits_for_her_own_can_t_and_comes_only_without_one():
+    his = "Call Matteo back, he rang earlier."
+    out, _ = deed_care.check(his, [Segment("Of course. I can't make calls, sorry. Do you know what he wanted?", "x")])
+    assert " ".join(x.text for x in out) == "Of course. I can't make calls, sorry. Do you know what he wanted?"  # 21-f
+    out, did = deed_care.check(his, [Segment("Calling him now. Do you know what he wanted?", "x")])
+    text = " ".join(x.text for x in out)
+    assert did and "Calling" not in text and text.endswith("Do you know what he wanted?") and "can't" in text
+
+
+def test_round_2b_an_offer_is_never_read_from_a_can_t():
+    assert not deed_care._OFFER.search("I can't sing along") and deed_care._OFFER.search("I can help you word it")
+
+
+def test_round_2b_on_the_away_path_she_is_never_left_silent():
+    away = deed_care.Signal(away_line_said=True)
+    out, did = deed_care.check("What's the weather like?", [Segment("It's 18 degrees and sunny. Enjoy the walk!", "x")],
+                               "", away)
+    assert did and [x.text for x in out] == ["Enjoy the walk!"]
 
 
 def test_a_held_booking_is_read_from_her_sentence_kind_time_day_and_name():

@@ -36,7 +36,7 @@ def render() -> str:
 
     types = {"named": "[PyRe]", "classes": "[(String, PyRe, PyRe, PyRe, PyRe)]", "pool": "[String: (String, PyRe)]",
              "itCls": "[String: String]", "sees": "[String: PyRe]", "num": "[String]", "weekdays": "[String]",
-             **{k: "[(String, PyRe)]" for k in ("handsKind", "askMore", "topics", "liveMore", "strong")},
+             **{k: "[(String, PyRe)]" for k in ("handsKind", "askMore", "topics", "liveMore", "strong", "request", "live2b")},
              **{k: "[String: [(String, String)]]" for k in ("lines", "live", "liveLook")}}
 
     def let(name: str, value: str) -> None:
@@ -104,6 +104,32 @@ def render() -> str:
     let("lines", toned(d.LINES))
     let("live", toned(d.LIVE))
     let("liveLook", toned(d.LIVE_LOOK))
+    # round 2b (D-435)
+    let("request", named(d._REQUEST))
+    let("notAsked", pat(d._NOT_ASKED))
+    let("generalQ", pat(d._GENERAL_Q))
+    let("hisOwn", pat(d._HIS_OWN))
+    let("requestMark", pat(d._REQUEST_MARK))
+    let("camera", pat(d._CAMERA))
+    let("function", "Set<String>(" + strings(sorted(d.FUNCTION)) + ")")
+    let("honest", "Set<String>(" + strings(sorted(d.HONEST)) + ")")
+    let("warm", "Set<String>(" + strings(sorted(d.WARM)) + ")")
+    let("token", pat(d._TOKEN))
+    let("looks", pat(d._LOOKS))
+    let("accept", pat(d._ACCEPT))
+    let("deedWord", pat(d._DEEDWORD))
+    let("offer", pat(d._OFFER))
+    let("askBack", pat(d._ASKBACK))
+    let("redirect", pat(d._REDIRECT))
+    let("generally", pat(d._GENERALLY))
+    let("didnt", pat(d._DIDNT))
+    let("numRe", pat(d._NUM_RE))
+    let("numWord", pat(d._NUM_WORD))
+    let("digit", pat(d._DIGIT))
+    let("live2b", named(d._LIVE_2B))
+    let("clarify", pat(d._CLARIFY))
+    let("headTail", pat(d._HEAD_TAIL))
+    let("gerundHead", pat(d._GERUND_HEAD))
     return HEADER + "\n".join(lines) + "\n}\n"
 
 

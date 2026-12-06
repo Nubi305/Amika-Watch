@@ -677,6 +677,7 @@ class AmikaBrain(Brain):
                 turn.sent = sent  # type: ignore[attr-defined]  # in memory only: never written to the store
             # her first sentence goes out as soon as it is whole (SegmentStream split_first), unless her reply is held
             early = not proactive and not asked and not crisis and not unheld and not story and not canon
+            deed_counted = False
             async for fresh, more in self._segments(history, text, full_context, turn.stop, sent, images, early):
                 if day and not crisis:
                     fresh, fired = day_care.repair(fresh, day, his_words, greeting, day_asked, said)
@@ -692,7 +693,8 @@ class AmikaBrain(Brain):
                 if deed is not None and deed.gate:
                     fresh, fired = deed_care.repair(fresh, turn.text, turn=deed)  # what hangs on her line goes too
                     if fired:
-                        self.deed_fired += 1
+                        self.deed_fired += not deed_counted  # once a turn, however many of her sentences went
+                        deed_counted = True
                         self._deed_last = deed.said or self._deed_last
                         log.info("deed care: her reply claimed a deed or a live value nothing gave her; it was replaced")
                 said += fresh
@@ -706,7 +708,7 @@ class AmikaBrain(Brain):
                 tail, fired = deed_care.finish(deed)
                 said += tail
                 if fired:
-                    self.deed_fired += 1
+                    self.deed_fired += not deed_counted
                     self._deed_last = deed.said or self._deed_last
                     log.info("deed care: her reply was a bare yes to a deed nothing did; it was replaced")
             if asked:

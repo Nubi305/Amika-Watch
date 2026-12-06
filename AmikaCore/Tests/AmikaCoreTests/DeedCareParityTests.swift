@@ -60,7 +60,21 @@ struct DeedCareParityTests {
         #expect(first.text == "Oh no!" && !first.fired)
         #expect(turn.check(sentence: "I've texted her.").fired)
         let after = turn.check(sentence: "She'll be fine.")
-        #expect(after.text == "" && !after.fired)
+        #expect(after.text == "")  // round 2b (D-435): not on the closed list, so it goes too
+        let end = turn.finish()
+        #expect(end.fired && end.text == turn.said && !end.text.isEmpty)  // our line ends her reply
+    }
+
+    @Test func roundTwoBTheGateIsPreciseAndHerHonestSentencesStay() {  // D-435
+        for his in ["can you believe it", "check this out", "send my love to your mum", "play it cool", "I texted her earlier"] {
+            #expect(DeedCare.gate(his) == nil, "\(his)")
+        }
+        #expect(DeedCare.gate("could you ring the dentist") == "call")
+        let cut = DeedCare.check("Text Lena I'm running late.", hers: [BrainSegment("I can't send it, but she'll understand.", "x")])
+        #expect(cut.1 && cut.0.map(\.text) == ["I can't send it."])
+        let away = DeedCare.check("What's the weather like?", hers: [BrainSegment("It's 18 degrees and sunny. Enjoy the walk!", "x")],
+                                  signal: DeedSignal(awayLineSaid: true))
+        #expect(away.1 && away.0.map(\.text) == ["Enjoy the walk!"])
     }
 
     @Test func aBookingAtSixFortyInTheEveningIsTheHands() {
