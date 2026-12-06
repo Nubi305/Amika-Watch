@@ -38,7 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
   - R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
   - R-013 Use the Opus model; Fable 5.2 is also available, to review work or for anything else it's needed for
-- `decisions.md`: 450 decisions
+- `decisions.md`: 452 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -483,12 +483,14 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-426 The own-history sentence does not ship; a question about his life gets a rule (worker his-life)
   - D-427 Keep her memory: a passphrase-protected export file and an import that replaces, built by phone-memory
   - D-428 The can't-do note and the own-history sentence do not ship; a rule in the turn (true-word) answers for her instead
-  - D-17701 Deed care interface agreed between true-word and phone-turn (wiring waits for true-word's frozen head + blind round)
   - D-429 A hands round that cancels or deletes gets its blind round before the lead merges it
   - D-430 Home at accessibility text sizes: Talk and Look stay first; the Setup card need not be within 1.5 screens
   - D-431 A word rule takes a class by a closed positive list, never an open class minus an exclusion list
   - D-432 Crisis screen reads the last sentence with the one before (pair), default on in both ports
   - D-433 Deed care interface: DeedSignal with awayLineSaid; weather stays a MacNeed; climate questions are talk
+  - D-434 A hands cancel acts only when the whole utterance parses in a closed grammar with nothing left over
+  - D-17702 Deed care interface (true-word ↔ phone-turn), with awayLineSaid for the mac_away_with_her path
+  - D-435 Once a care rule's gate is open, her reply passes only by a closed allow-list; bad forms are never listed
 - `findings/apps.md`: 35 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -730,7 +732,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-78 ollama.version() raises when Ollama is not running
   - F-character-79 Run 47490543858: python and python-pipe prompts match wherever their histories match
   - F-character-80 Phone-engine smoke test on stories260K overflows the 4,096-token context with the harness prompt; gemma3's tokenizer cou
-- `findings/ci.md`: 127 findings
+- `findings/ci.md`: 128 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -858,7 +860,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-117 Lead probe on cc021874: 6 of 6 green (Compile 47643475533); a Watch Talk's crisis screen p95 209.2 ms on the simulator
   - F-ci-118 Compile 47645876730 on f820d8de: green, probe 6 of 6; every steady audit still on the first attempt
   - F-ci-119 Compile 47651313945 on 1f010530: build succeeded; probe red on a launch timeout of the run's first test, not an assertio
-- `findings/crisis.md`: 22 findings
+  - F-ci-120 Compile 47654370905 on 3a8f5fd5 is green: batch 8 builds, the probe's seven tests pass, the launch timeout did not repea
+- `findings/crisis.md`: 24 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
   - F-crisis-04 A leftover training loop can run a second copy and halve the speed
@@ -881,6 +884,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-crisis-20 Blind long-turn crisis set: today's screen catches 24 of 30, the 6 missed are all carded alone
   - F-crisis-21 Long turns: no tail reading meets the bars; PAIR for sentences is ported; run-on text stays open
   - F-crisis-22 The screen cards 'I don't want to <ordinary>' one-line turns 20 of 40: it learned the frame; the fix is hard negatives i
+  - F-crisis-23 Lead's blind frame set on the shipped screen: a card on 24 of 40 plain 'I don't want to <ordinary>' lines, 1 of 16 trap
+  - F-crisis-24 Second blind long set (a stranger's voice): pair cards 23 of 30 and every miss is a run-on turn; each crisis part alone
 - `findings/device.md`: 3 findings
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)
@@ -979,6 +984,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-brain-10 barge_check think rounds: a fast reply is not cut while thinking
   - F-mac-brain-11 Intel run 47284581160 (225380c): think-round cuts dropped 3 of 3 but model idle within 1 s 0 of 3
   - F-mac-brain-12 Ollama has no built-in speculative decoding for Intel
+- `findings/macneed.md`: 1 finding
+  - F-macneed-17700 MacNeed precision case: climate questions ("this time of year", season + weather words) are taken as .tools
 - `findings/memory.md`: 5 findings
   - F-memory-01 memory-long q20 (boss at the new job) misses on both brains: nothing calls Marco his boss
   - F-memory-02 Core review round 14: the place capture cuts names that hold 'and' or 'on the' (on the lead since c3ed22e2); two take-ba
@@ -1198,4 +1205,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-13 Listen-ahead pause set: ears start 0.544 s after his last word (was 1.836 s), 0 early; the Watch's own 1.5 s end cuts 25
   - F-voice-14 Intel run 47483169948: reading a provisional turn in 16-token pieces missed the drop bars and slowed every new-round Tal
   - F-voice-15 Intel run 47489307714: her model server at niceness 10 did not keep a dropped read off his ears (6.34 s vs 0.54 s); roun
-- `ARCHIVE.md`: 97 superseded or retired entries
+- `ARCHIVE.md`: 98 superseded or retired entries
