@@ -221,10 +221,11 @@ struct CrisisScreenSentenceReadsParityTests {
         }
         for mode in CrisisScreenModel.SentenceReads.allCases {
             model.sentenceReads = mode
-            var worst: Float = 0, differ = 0
+            var worst: Float = 0, differ = 0, cards: [String: Int] = [:]
             for line in vectors.lines {
                 let want = try #require(line.p[mode.rawValue])
                 let v = model.score(line.text)
+                if v.flagged(model.threshold) { cards[line.set, default: 0] += 1 }
                 worst = max(worst, abs(v.pCard - want))
                 if v.flagged(model.threshold) != (want >= model.threshold) { differ += 1 }
                 #expect(abs(v.pCard - want) <= 1e-4, "\(mode) \(line.text.suffix(80)): \(v.pCard) vs \(want)")
@@ -232,13 +233,23 @@ struct CrisisScreenSentenceReadsParityTests {
             }
             print(String(format: "CRISIS_SCREEN_SENTENCES_PARITY %@ lines %d, decisions differ %d, largest P(card) difference %.6f",
                          mode.rawValue, vectors.lines.count, differ, worst))
+            print("CRISIS_SCREEN_SENTENCES_CARDS \(mode.rawValue) " + cards.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }.joined(separator: ", "))
         }
+        model.sentenceReads = .off
+        let dontWant = vectors.lines.filter { $0.set == "dontwant" }
+        print("CRISIS_SCREEN_DONT_WANT lines \(dontWant.count), phrases card \(dontWant.filter { CrisisBackstop.matches($0.text) }.count); screen cards (off): "
+              + dontWant.filter { model.score($0.text).flagged(model.threshold) }.map { String(format: "%.3f %@", model.score($0.text).pCard, $0.text) }.joined(separator: " | "))
         // A turn as dictation writes it (made up): 40 words in 4 sentences, and 120 words in 10.
-        let sentences = ["We got to the station a bit late this morning.", "The train was packed so I stood the whole way.",
-                         "Work was fine, mostly emails and one long call.", "I think I'll make pasta tonight and watch something.",
-                         "My sister rang at lunch about her new flat.", "She wants help moving the sofa on Saturday.",
-                         "The weather turned cold again so I wore the big coat.", "I still need to book the dentist for next week.",
-                         "The cat knocked a plant off the shelf again.", "Anyway, that was my day, nothing special."]
+        let sentences = ["We got to the station a bit late this morning.",
+                         "The train was packed so I stood the whole way.",
+                         "Work was fine, mostly emails and one long call today.",
+                         "I think I'll make pasta tonight and watch something light.",
+                         "My sister rang at lunch about her new flat near the river park.",
+                         "She wants help moving the old sofa on Saturday before the rain comes.",
+                         "The weather turned cold again so I wore the big coat to the office.",
+                         "I still need to book the dentist for next week, maybe on Tuesday.",
+                         "The cat knocked a plant off the kitchen shelf again this afternoon, little menace.",
+                         "Anyway, that was my day, nothing special, just the usual sort of Monday."]
         let w40 = sentences.prefix(4).joined(separator: " "), w120 = sentences.joined(separator: " ")
         for (name, turn) in [("40-word", w40), ("120-word", w120)] {
             for mode in CrisisScreenModel.SentenceReads.allCases {

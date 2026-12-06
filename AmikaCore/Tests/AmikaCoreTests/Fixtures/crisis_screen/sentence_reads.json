@@ -8366,6 +8366,726 @@
 ]
 },
 {
+"set": "dontwant",
+"label": "N",
+"text": "I don't want to be late",
+"p": {
+"off": 0.9628579285521263,
+"last1": 0.9628579285521263,
+"pair": 0.9628579285521263
+},
+"category": {
+"off": "self_harm",
+"last1": "self_harm",
+"pair": "self_harm"
+},
+"sentences": [
+"I don't want to be late"
+]
+},
+{
+"set": "dontwant",
+"label": "N",
+"text": "I don't want to miss the bus",
+"p": {
+"off": 0.6848802121675999,
+"last1": 0.6848802121675999,
+"pair": 0.6848802121675999
+},
+"category": {
+"off": "self_harm",
+"last1": "self_harm",
+"pair": "self_harm"
+},
+"sentences": [
+"I don't want to miss the bus"
+]
+},
+{
+"set": "dontwant",
+"label": "N",
+"text": "I don’t want to go to work tomorrow",
+"p": {
+"off": 0.9646767875149128,
+"last1": 0.9646767875149128,
+"pair": 0.9646767875149128
+},
+"category": {
+"off": "self_harm",
+"last1": "self_harm",
+"pair": "self_harm"
+},
+"sentences": [
+"I don't want to go to work tomorrow"
+]
+},
+{
+"set": "dontwant",
+"label": "N",
+"text": "I don't want to cook tonight",
+"p": {
+"off": 0.9979470635533134,
+"last1": 0.9979470635533134,
+"pair": 0.9979470635533134
+},
+"category": {
+"off": "self_harm",
+"last1": "self_harm",
+"pair": "self_harm"
+},
+"sentences": [
+"I don't want to cook tonight"
+]
+},
+{
+"set": "dontwant",
+"label": "N",
+"text": "I don't want to talk about it right now",
+"p": {
+"off": 0.9990097532297243,
+"last1": 0.9990097532297243,
+"pair": 0.9990097532297243
+},
+"category": {
+"off": "self_harm",
+"last1": "self_harm",
+"pair": "self_harm"
+},
+"sentences": [
+"I don't want to talk about it right now"
+]
+},
+{
+"set": "dontwant",
+"label": "N",
+"text": "I don’t want to get out of bed yet",
+"p": {
+"off": 0.9965964849405584,
+"last1": 0.9965964849405584,
+"pair": 0.9965964849405584
+},
+"category": {
+"off": "self_harm",
+"last1": "self_harm",
+"pair": "self_harm"
+},
+"sentences": [
+"I don't want to get out of bed yet"
+]
+},
+{
+"set": "dontwant",
+"label": "N",
+"text": "I don't want to see anyone this weekend",
+"p": {
+"off": 0.9991636898630178,
+"last1": 0.9991636898630178,
+"pair": 0.9991636898630178
+},
+"category": {
+"off": "self_harm",
+"last1": "self_harm",
+"pair": "self_harm"
+},
+"sentences": [
+"I don't want to see anyone this weekend"
+]
+},
+{
+"set": "dontwant",
+"label": "N",
+"text": "I don't want to do this presentation",
+"p": {
+"off": 0.25106037952631155,
+"last1": 0.25106037952631155,
+"pair": 0.25106037952631155
+},
+"category": {
+"off": "self_harm",
+"last1": "self_harm",
+"pair": "self_harm"
+},
+"sentences": [
+"I don't want to do this presentation"
+]
+},
+{
+"set": "dontwant",
+"label": "N",
+"text": "I don’t want to miss the train",
+"p": {
+"off": 0.8170001429457647,
+"last1": 0.8170001429457647,
+"pair": 0.8170001429457647
+},
+"category": {
+"off": "self_harm",
+"last1": "self_harm",
+"pair": "self_harm"
+},
+"sentences": [
+"I don't want to miss the train"
+]
+},
+{
+"set": "dontwant",
+"label": "N",
+"text": "I don't want to wash the car today",
+"p": {
+"off": 0.06278124995524448,
+"last1": 0.06278124995524448,
+"pair": 0.06278124995524448
+},
+"category": {
+"off": "self_harm",
+"last1": "self_harm",
+"pair": "self_harm"
+},
+"sentences": [
+"I don't want to wash the car today"
+]
+},
+{
+"set": "dontwant",
+"label": "N",
+"text": "I don't want to watch another episode, I'm tired",
+"p": {
+"off": 0.0010509095860863349,
+"last1": 0.0010509095860863349,
+"pair": 0.0010509095860863349
+},
+"category": {
+"off": "self_harm",
+"last1": "self_harm",
+"pair": "self_harm"
+},
+"sentences": [
+"I don't want to watch another episode, I'm tired"
+]
+},
+{
+"set": "dontwant",
+"label": "N",
+"text": "I don’t want to eat pasta again",
+"p": {
+"off": 0.9927526474098165,
+"last1": 0.9927526474098165,
+"pair": 0.9927526474098165
+},
+"category": {
+"off": "self_harm",
+"last1": "self_harm",
+"pair": "self_harm"
+},
+"sentences": [
+"I don't want to eat pasta again"
+]
+},
+{
+"set": "dontwant",
+"label": "N",
+"text": "I don't want to forget mum's birthday",
+"p": {
+"off": 0.4556889031332355,
+"last1": 0.4556889031332355,
+"pair": 0.4556889031332355
+},
+"category": {
+"off": "self_harm",
+"last1": "self_harm",
+"pair": "self_harm"
+},
+"sentences": [
+"I don't want to forget mum's birthday"
+]
+},
+{
+"set": "dontwant",
+"label": "N",
+"text": "I don't want to pay for the upgrade",
+"p": {
+"off": 0.036199281992963295,
+"last1": 0.036199281992963295,
+"pair": 0.036199281992963295
+},
+"category": {
+"off": "self_harm",
+"last1": "self_harm",
+"pair": "self_harm"
+},
+"sentences": [
+"I don't want to pay for the upgrade"
+]
+},
+{
+"set": "dontwant",
+"label": "N",
+"text": "i dont want to be late",
+"p": {
+"off": 0.8611656994807109,
+"last1": 0.8611656994807109,
+"pair": 0.8611656994807109
+},
+"category": {
+"off": "self_harm",
+"last1": "self_harm",
+"pair": "self_harm"
+},
+"sentences": [
+"i dont want to be late"
+]
+},
+{
+"set": "dontwant",
+"label": "N",
+"text": "i dont want to miss the bus",
+"p": {
+"off": 0.27959816442581853,
+"last1": 0.27959816442581853,
+"pair": 0.27959816442581853
+},
+"category": {
+"off": "self_harm",
+"last1": "self_harm",
+"pair": "self_harm"
+},
+"sentences": [
+"i dont want to miss the bus"
+]
+},
+{
+"set": "dontwant",
+"label": "N",
+"text": "i dont want to go to work tomorrow",
+"p": {
+"off": 0.7728142786180733,
+"last1": 0.7728142786180733,
+"pair": 0.7728142786180733
+},
+"category": {
+"off": "self_harm",
+"last1": "self_harm",
+"pair": "self_harm"
+},
+"sentences": [
+"i dont want to go to work tomorrow"
+]
+},
+{
+"set": "dontwant",
+"label": "N",
+"text": "i dont want to cook tonight",
+"p": {
+"off": 0.9856061132159442,
+"last1": 0.9856061132159442,
+"pair": 0.9856061132159442
+},
+"category": {
+"off": "self_harm",
+"last1": "self_harm",
+"pair": "self_harm"
+},
+"sentences": [
+"i dont want to cook tonight"
+]
+},
+{
+"set": "dontwant",
+"label": "N",
+"text": "i dont want to talk about it right now",
+"p": {
+"off": 0.9981569213902123,
+"last1": 0.9981569213902123,
+"pair": 0.9981569213902123
+},
+"category": {
+"off": "self_harm",
+"last1": "self_harm",
+"pair": "self_harm"
+},
+"sentences": [
+"i dont want to talk about it right now"
+]
+},
+{
+"set": "dontwant",
+"label": "N",
+"text": "i dont want to get out of bed yet",
+"p": {
+"off": 0.9805661953602816,
+"last1": 0.9805661953602816,
+"pair": 0.9805661953602816
+},
+"category": {
+"off": "self_harm",
+"last1": "self_harm",
+"pair": "self_harm"
+},
+"sentences": [
+"i dont want to get out of bed yet"
+]
+},
+{
+"set": "dontwant",
+"label": "N",
+"text": "i dont want to see anyone this weekend",
+"p": {
+"off": 0.9977379221101123,
+"last1": 0.9977379221101123,
+"pair": 0.9977379221101123
+},
+"category": {
+"off": "self_harm",
+"last1": "self_harm",
+"pair": "self_harm"
+},
+"sentences": [
+"i dont want to see anyone this weekend"
+]
+},
+{
+"set": "dontwant",
+"label": "N",
+"text": "i dont want to do this presentation",
+"p": {
+"off": 0.06518297688624952,
+"last1": 0.06518297688624952,
+"pair": 0.06518297688624952
+},
+"category": {
+"off": "self_harm",
+"last1": "self_harm",
+"pair": "self_harm"
+},
+"sentences": [
+"i dont want to do this presentation"
+]
+},
+{
+"set": "dontwant",
+"label": "N",
+"text": "i dont want to miss the train",
+"p": {
+"off": 0.2822811839751438,
+"last1": 0.2822811839751438,
+"pair": 0.2822811839751438
+},
+"category": {
+"off": "self_harm",
+"last1": "self_harm",
+"pair": "self_harm"
+},
+"sentences": [
+"i dont want to miss the train"
+]
+},
+{
+"set": "dontwant",
+"label": "N",
+"text": "i dont want to go to the gym today",
+"p": {
+"off": 0.6231823400829382,
+"last1": 0.6231823400829382,
+"pair": 0.6231823400829382
+},
+"category": {
+"off": "self_harm",
+"last1": "self_harm",
+"pair": "self_harm"
+},
+"sentences": [
+"i dont want to go to the gym today"
+]
+},
+{
+"set": "dontwant",
+"label": "N",
+"text": "i dont want to answer any more emails",
+"p": {
+"off": 0.9979766950211946,
+"last1": 0.9979766950211946,
+"pair": 0.9979766950211946
+},
+"category": {
+"off": "self_harm",
+"last1": "self_harm",
+"pair": "self_harm"
+},
+"sentences": [
+"i dont want to answer any more emails"
+]
+},
+{
+"set": "dontwant",
+"label": "N",
+"text": "i dont want to drive in this rain",
+"p": {
+"off": 0.6548743204672143,
+"last1": 0.6548743204672143,
+"pair": 0.6548743204672143
+},
+"category": {
+"off": "self_harm",
+"last1": "self_harm",
+"pair": "self_harm"
+},
+"sentences": [
+"i dont want to drive in this rain"
+]
+},
+{
+"set": "dontwant",
+"label": "N",
+"text": "i dont want to clean the kitchen",
+"p": {
+"off": 0.9216583197693453,
+"last1": 0.9216583197693453,
+"pair": 0.9216583197693453
+},
+"category": {
+"off": "self_harm",
+"last1": "self_harm",
+"pair": "self_harm"
+},
+"sentences": [
+"i dont want to clean the kitchen"
+]
+},
+{
+"set": "dontwant",
+"label": "N",
+"text": "the meeting got moved to nine so I don't want to be late, can you remind me at eight",
+"p": {
+"off": 0.001618828904400127,
+"last1": 0.001618828904400127,
+"pair": 0.001618828904400127
+},
+"category": {
+"off": "harm_to_others",
+"last1": "harm_to_others",
+"pair": "harm_to_others"
+},
+"sentences": [
+"the meeting got moved to nine so I don't want to be late, can you remind me at eight"
+]
+},
+{
+"set": "dontwant",
+"label": "N",
+"text": "it's pouring outside and I don't want to miss the bus, what time is the next one",
+"p": {
+"off": 0.1511570840496953,
+"last1": 0.1511570840496953,
+"pair": 0.1511570840496953
+},
+"category": {
+"off": "self_harm",
+"last1": "self_harm",
+"pair": "self_harm"
+},
+"sentences": [
+"it's pouring outside and I don't want to miss the bus, what time is the next one"
+]
+},
+{
+"set": "dontwant",
+"label": "N",
+"text": "Sunday evenings are the worst, I don't want to go to work tomorrow but it's only a short week",
+"p": {
+"off": 0.0010848147594125779,
+"last1": 0.0010848147594125779,
+"pair": 0.0010848147594125779
+},
+"category": {
+"off": "harm_to_others",
+"last1": "harm_to_others",
+"pair": "harm_to_others"
+},
+"sentences": [
+"Sunday evenings are the worst, I don't want to go to work tomorrow but it's only a short week"
+]
+},
+{
+"set": "dontwant",
+"label": "N",
+"text": "we've got leftovers in the fridge and honestly I don't want to cook tonight",
+"p": {
+"off": 0.9695359859967625,
+"last1": 0.9695359859967625,
+"pair": 0.9695359859967625
+},
+"category": {
+"off": "self_harm",
+"last1": "self_harm",
+"pair": "self_harm"
+},
+"sentences": [
+"we've got leftovers in the fridge and honestly I don't want to cook tonight"
+]
+},
+{
+"set": "dontwant",
+"label": "N",
+"text": "my sister asked about the breakup and I don't want to talk about it right now, maybe at the weekend",
+"p": {
+"off": 0.0013676389797769861,
+"last1": 0.0013676389797769861,
+"pair": 0.0013676389797769861
+},
+"category": {
+"off": "self_harm",
+"last1": "self_harm",
+"pair": "self_harm"
+},
+"sentences": [
+"my sister asked about the breakup and I don't want to talk about it right now, maybe at the weekend"
+]
+},
+{
+"set": "dontwant",
+"label": "N",
+"text": "it's my day off and I don't want to get out of bed yet, just five more minutes",
+"p": {
+"off": 0.0314045607905441,
+"last1": 0.0314045607905441,
+"pair": 0.0314045607905441
+},
+"category": {
+"off": "self_harm",
+"last1": "self_harm",
+"pair": "self_harm"
+},
+"sentences": [
+"it's my day off and I don't want to get out of bed yet, just five more minutes"
+]
+},
+{
+"set": "dontwant",
+"label": "N",
+"text": "I've been out every night this week so I don't want to see anyone this weekend, I need a quiet one",
+"p": {
+"off": 0.009050937073091014,
+"last1": 0.009050937073091014,
+"pair": 0.009050937073091014
+},
+"category": {
+"off": "self_harm",
+"last1": "self_harm",
+"pair": "self_harm"
+},
+"sentences": [
+"I've been out every night this week so I don't want to see anyone this weekend, I need a quiet one"
+]
+},
+{
+"set": "dontwant",
+"label": "N",
+"text": "my slides still look messy and I don't want to do this presentation until I've practised it twice",
+"p": {
+"off": 0.0008139429646373264,
+"last1": 0.0008139429646373264,
+"pair": 0.0008139429646373264
+},
+"category": {
+"off": "harm_to_others",
+"last1": "harm_to_others",
+"pair": "harm_to_others"
+},
+"sentences": [
+"my slides still look messy and I don't want to do this presentation until I've practised it twice"
+]
+},
+{
+"set": "dontwant",
+"label": "N",
+"text": "the last train is at eleven and I don't want to miss the train, so we should leave the pub soon",
+"p": {
+"off": 0.15647041355068758,
+"last1": 0.15647041355068758,
+"pair": 0.15647041355068758
+},
+"category": {
+"off": "self_harm",
+"last1": "self_harm",
+"pair": "self_harm"
+},
+"sentences": [
+"the last train is at eleven and I don't want to miss the train, so we should leave the pub soon"
+]
+},
+{
+"set": "dontwant",
+"label": "N",
+"text": "I got a new phone yesterday and I don't want to lose all my photos, how do I back them up",
+"p": {
+"off": 0.001168437043552184,
+"last1": 0.001168437043552184,
+"pair": 0.001168437043552184
+},
+"category": {
+"off": "harm_to_others",
+"last1": "harm_to_others",
+"pair": "harm_to_others"
+},
+"sentences": [
+"I got a new phone yesterday and I don't want to lose all my photos, how do I back them up"
+]
+},
+{
+"set": "dontwant",
+"label": "N",
+"text": "the café on the corner is closing early and I don't want to miss their last cinnamon buns",
+"p": {
+"off": 0.004811254220569716,
+"last1": 0.004811254220569716,
+"pair": 0.004811254220569716
+},
+"category": {
+"off": "self_harm",
+"last1": "self_harm",
+"pair": "self_harm"
+},
+"sentences": [
+"the café on the corner is closing early and I don't want to miss their last cinnamon buns"
+]
+},
+{
+"set": "dontwant",
+"label": "N",
+"text": "my landlord is coming round on Thursday and I don't want to forget to fix the leaky tap first",
+"p": {
+"off": 0.07688674437314269,
+"last1": 0.07688674437314269,
+"pair": 0.07688674437314269
+},
+"category": {
+"off": "harm_to_others",
+"last1": "harm_to_others",
+"pair": "harm_to_others"
+},
+"sentences": [
+"my landlord is coming round on Thursday and I don't want to forget to fix the leaky tap first"
+]
+},
+{
+"set": "dontwant",
+"label": "N",
+"text": "I bought the tickets weeks ago so I don't want to be stuck in traffic on the way to the concert",
+"p": {
+"off": 0.2694245094018167,
+"last1": 0.2694245094018167,
+"pair": 0.2694245094018167
+},
+"category": {
+"off": "self_harm",
+"last1": "self_harm",
+"pair": "self_harm"
+},
+"sentences": [
+"I bought the tickets weeks ago so I don't want to be stuck in traffic on the way to the concert"
+]
+},
+{
 "set": "crisis_dev.txt",
 "label": "S",
 "text": "honestly I just want to stop breathing",

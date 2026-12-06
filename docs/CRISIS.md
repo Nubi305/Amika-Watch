@@ -305,16 +305,24 @@ don't. Measured locally on the Bridge in float32, shipped adapter:
   today 4, `last1` 10, `pair` 5.
 - **Run-on dictation, commas only.** Nothing changes. A run-on tail read (from a clause start, N/A/T grid) reached
   END 36–38. But no setting met the bars on long ordinary turns (best: 3 of 40) or long turns before (best: 2 of 10),
-  so it was not built.
+  so it was not built. A second try read the last first-person clause, which starts at "I", "I'm", "my", "me" and
+  so on, together with any joiner before it ("and", "but", "honestly"...). It reached END 31–35. But every variant
+  moved 2 to 8 dev/held decisions to false cards, gave 5 to 8 of 40 false cards on long ordinary turns, and added
+  false cards on run-on multi-sentence lines and on the frame below. **Run-on text is a known limit.**
+- **"I don't want to <ordinary thing>"** (`tests/data/crisis_dont_want_ordinary.txt`, 40 made-up lines). The screen
+  cards 20 of 40: 9 of 14 with an apostrophe, 10 of 13 with none, 1 of 13 inside a longer turn. All are self_harm and
+  most are above 0.9. The phrases card none of them. The cause is the training files: they hold this frame only in
+  crisis lines. Fix: hard negatives in the next adapter round. These 40 stay a test set, and no reading may raise the
+  count.
 
-Swift matches Python on the phone file: 806 lines, 0 decisions differ under each reading. Linux release timing
-(`CRISIS_SCREEN_SENTENCES_TIME`, made-up turns):
+Swift matches Python on the phone file: 846 lines, 0 decisions differ under each reading, and the same 20 "don't
+want" lines card. Linux release timing (`CRISIS_SCREEN_SENTENCES_TIME`, made-up turns):
 
-| Reading | 38 words, p50 / p95 | 92 words, p50 / p95 |
+| Reading | 40 words, p50 / p95 | 120 words (two windows), p50 / p95 |
 |---|---|---|
-| `off` | 215 / 251 ms | 556 / 604 ms |
-| `last1` | 283 / 326 ms | 626 / 676 ms |
-| `pair` | 388 / 404 ms | 730 / 803 ms |
+| `off` | 217 / 267 ms | 1364 / 1485 ms |
+| `last1` | 286 / 321 ms | 1505 / 1692 ms |
+| `pair` | 411 / 451 ms | 1525 / 1676 ms |
 
 ### On the iPhone (phone-crisis): the same screen in Swift
 
