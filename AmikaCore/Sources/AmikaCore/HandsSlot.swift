@@ -62,7 +62,7 @@ public struct HandsSlot: Sendable, Equatable {
             + #"(?:(?:set|start|make|put on|give me)\s+(?:a|an|me a|my|the)\s+(timer|alarm|reminder)|(remind) me|(wake) me(?: up)?)"#
             + #"(?:\s+(?:please|for me))*\W*$"#,
         // His answer is only a time or a duration: "10 minutes", "for half an hour", "7am", "tomorrow at 6:30".
-        #"^\W*(?:(?:ok|okay|um|uh|so|make it|let's say|for|at|in|on|by|about|please|thanks|a|an|half|and|hours?|hrs?|minutes?|mins?|seconds?|secs?|noon|midnight|midday|tomorrow|tonight|today|this|next|morning|afternoon|evening|monday|tuesday|wednesday|thursday|friday|saturday|sunday|a\.?m\.?|p\.?m\.?|o'?clock|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|forty-five|\d[\w:.]*)\b\W*)+$"#,
+        #"^\W*(?:(?:ok|okay|um|uh|so|make it|let's say|for|at|in|on|by|about|please|thanks|a|an|half|and|hours?|hrs?|minutes?|mins?|seconds?|secs?|noon|midnight|midday|tomorrow|tonight|today|this|next|morning|afternoon|evening|monday|tuesday|wednesday|thursday|friday|saturday|sunday|a\.?m\.?|p\.?m\.?|o'?clock|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|forty-five|fifty|quarter|past|to|of|oh|\d[\w:.]*)\b\W*)+$"#,
     ]
     static let bare = HandsPattern(patterns[0])
     static let onlyTime = HandsPattern(patterns[1])

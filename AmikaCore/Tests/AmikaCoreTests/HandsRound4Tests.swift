@@ -123,4 +123,43 @@ struct HandsRound4Tests {
         let hands = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Services/PhoneHands.swift"), encoding: .utf8)
         #expect(hands.contains("func turnBegins() { slot.began() }"))
     }
+
+    /// Spelled-out numbers wherever a duration is read: one to fifty-nine, "half an hour", "an hour and a half"; the
+    /// duration may come on its own after the thing ("a timer for the rice, eleven minutes").
+    @Test func spelledDurations() throws {
+        let cases: [(String, TimeInterval)] = [
+            ("set a timer for twenty-five minutes", 1500), ("start a timer for forty five seconds", 45),
+            ("a timer for the rice, eleven minutes", 660), ("timer for the laundry, an hour and a half", 5400),
+            ("set a timer for seventeen minutes please", 1020), ("hey, a timer for the tea. three minutes", 180),
+        ]
+        for (said, seconds) in cases {
+            #expect(Hands.intent(said) == .timer, "\(said)")
+            let b = try #require(r4Booked(r4Reply(said)).first, "\(said)")
+            #expect(b.kind == .timer && b.fireAt == r4Now.addingTimeInterval(seconds).timeIntervalSince1970, "\(said)")
+        }
+        let b = try #require(r4Booked(r4Reply("remind me in fifty minutes to move the car")).first)
+        #expect(b.fireAt == r4Now.addingTimeInterval(50 * 60).timeIntervalSince1970)
+        // Talk: the number is not the duration asked for, or no one asks.
+        for talk in ["a timer for the rice, I waited eleven minutes for nothing", "I set a timer for twenty minutes and it didn't help",
+                     "set a timer on my patience, it ran out ten minutes ago", "the timer for the bus said fifteen minutes"] {
+            #expect(Hands.intent(talk) == nil, "\(talk)")
+        }
+    }
+
+    /// Spelled-out clock times in an alarm or reminder order: "six thirty", "a quarter to seven", "half past five".
+    @Test func spelledClockTimes() throws {
+        #expect(HandsReminder.clockWords("at nine oh five, for two twenty-somethings, by half past caring")
+                == "at 9:05, for two twenty-somethings, by half past caring")
+        let cases: [(String, HandsBooking.Kind, TimeInterval)] = [
+            ("wake me at six thirty", .alarm, r4Clock.wall(daysAhead: 0, hour: 18, minute: 30)!.timeIntervalSince1970),
+            ("set an alarm for a quarter to seven", .alarm, r4Clock.wall(daysAhead: 0, hour: 18, minute: 45)!.timeIntervalSince1970),
+            ("remind me at half past five to call the vet", .reminder, r4Clock.wall(daysAhead: 0, hour: 17, minute: 30)!.timeIntervalSince1970),
+            ("remind me at seven forty-five pm to take the bins out", .reminder, r4Clock.wall(daysAhead: 0, hour: 19, minute: 45)!.timeIntervalSince1970),
+        ]
+        for (said, kind, fireAt) in cases {
+            let b = try #require(r4Booked(r4Reply(said)).first, "\(said)")
+            #expect(b.kind == kind && b.fireAt == fireAt, "\(said)")
+        }
+        #expect(Hands.intent("set an alarm for half past caring") == nil)
+    }
 }

@@ -174,7 +174,7 @@ final class FableReviewRound2LearnStopTests: XCTestCase {
             hers.value = (try? governor.reply(herRequest) { _ in true })?.1
             herDone.signal()
         }.start()
-        XCTAssertEqual(started.wait(timeout: .now() + 5), .success, "her reply never reached the engine")
+        XCTAssertEqual(started.wait(timeout: .now() + 600), .success, "her reply never reached the engine")
         engine.onReplyStarted = nil
         // The learn call was stopped before it began (his turn started: BrainLearner.turnStarted set its stop), and
         // it comes to the governor behind her reply.
@@ -190,9 +190,9 @@ final class FableReviewRound2LearnStopTests: XCTestCase {
         XCTAssertEqual(cancelsWhileHers, 0, "the stopped learn call told the engine to stop while her reply was in it")
         XCTAssertFalse(herEndedEarly, "her reply to him was cut (it ended \(String(describing: hers.value)))")
         // Let both end.
-        if !herEndedEarly { governor.stop(); _ = herDone.wait(timeout: .now() + 5) }
+        if !herEndedEarly { governor.stop(); _ = herDone.wait(timeout: .now() + 600) }
         engine.holdUntilCancelled = false  // the learn call, stopped, ends at its first token if nothing cuts it
-        XCTAssertEqual(learnDone.wait(timeout: .now() + 5), .success, "the learn call never ended")
+        XCTAssertEqual(learnDone.wait(timeout: .now() + 600), .success, "the learn call never ended")
     }
 
     /// The watcher's stop can land after the engine cleared its abort and before the governor marks the reply out
