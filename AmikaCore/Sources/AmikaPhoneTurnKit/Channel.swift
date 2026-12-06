@@ -1,3 +1,4 @@
+import AmikaCore
 import Foundation
 
 /// The character eval's channel (testkit/evals/amika_evals/character/brains.py): one JSON request a line on stdin, one
@@ -157,6 +158,14 @@ public final class Channel {
             let got = mirror.route(r["text"]?.string ?? "", now: now)
             router = mirror
             return Self.routeFields(got).merging(["line": got.route.line.map(JSON.string) ?? .null]) { $1 }
+        case "speaks_first":
+            // speaks-first: her first word written ahead as the app writes it (CoreTurn.speaksFirst); her turn only.
+            guard let core = try need(brain, op) as? CoreTurn else { throw Refused(description: "speaks_first needs her turn (CoreTurn)") }
+            guard let kind = r["kind"]?.string.flatMap(SpeaksFirstKind.init(rawValue:)) else {
+                throw Refused(description: "speaks_first: kind is morning or follow_up")
+            }
+            guard let fireAt = r["fire_at"]?.string.flatMap(Self.minute) else { throw Refused(description: "speaks_first: fire_at") }
+            return try core.speaksFirst(kind: kind, fireAt: fireAt, now: now, storeNow: at, seed: seed)
         case "recall":
             return ["block": .string(try need(memory, op).recall(r["text"]?.string ?? "", skipRecent: r["max_turns"]?.int ?? 12,
                                                                  note: r["note"]?.bool ?? false, mark: r["mark"]?.bool ?? true,

@@ -200,6 +200,47 @@ public final class CoreTurn: EvalTurn {
         }
     }
 
+    /// speaks-first (phone-eval's `speaks_first` op): her first word written ahead exactly as the app does it,
+    /// through AmikaCore SpeaksFirstWriter.write on a BrainPhoneTurn over this session: the due thread from her
+    /// memory (a follow-up runs only with one), her proactive turn, the gate, and what would be booked.
+    public func speaksFirst(kind: SpeaksFirstKind, fireAt: Date, now: Date, storeNow: Double, seed: Int) throws -> [String: JSON] {
+        clock = Self.clock(now)
+        memory.at(storeNow)
+        model.seed = seed
+        model.reset()
+        let utc = { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "UTC")!; return c }()
+        let due = SpeaksFirstWriter.dueThread(memory.store)
+        let dueJSON: JSON = due.map { ["key": .string($0.key), "text": .string($0.text)] } ?? .null
+        let context = SpeaksFirstNotes.contextLine(writtenAt: now, for: fireAt, calendar: utc)
+        if kind == .followUp && due == nil {
+            return ["due": .null, "ran": false, "context": .string(context), "raw": "", "segments": .array([]), "joined": "",
+                    "gate": "drop", "reason": "no thread", "booked": "", "booked_by": "none", "prompt": .array([]), "stats": .object([:])]
+        }
+        let slot = SpeaksFirstSlot(kind: kind, fireDate: fireAt, identifier: SpeaksFirstPlan.identifier(kind, on: fireAt, calendar: utc),
+                                   thread: kind == .followUp ? due : nil)
+        let box = WrittenBox(turn: BrainPhoneTurn(session: session, screen: BrainPhraseScreen()))
+        let done = DispatchSemaphore(value: 0)
+        // the channel is one line at a time: the write runs to its end on another thread while this one waits
+        Task.detached { @Sendable in
+            box.value = await SpeaksFirstWriter.write(slot, turn: box.turn, now: now, calendar: utc, clock: .twelve)
+            done.signal()
+        }
+        done.wait()
+        guard let got = box.value else { throw MindError("her first word did not finish") }
+        let joined = got.said.map(\.text).joined(separator: " ")
+        return ["due": dueJSON, "ran": true, "context": .string(context), "raw": .string(model.raw),
+                "segments": .array(got.said.map { ["text": .string($0.text), "tone": .string($0.tone)] }),
+                "joined": .string(joined), "gate": .string(got.dropped.isEmpty ? "pass" : "drop"), "reason": .string(got.dropped),
+                "booked": .string(got.text ?? ""), "booked_by": .string(got.text == nil ? "none" : got.hers ? "her" : "fixed"),
+                "prompt": .array(got.prompt.map { Message(role: $0.role, content: $0.content).json }), "stats": .object(model.stats)]
+    }
+
+    private final class WrittenBox: @unchecked Sendable {
+        let turn: BrainPhoneTurn
+        var value: SpeaksFirstWritten?
+        init(turn: BrainPhoneTurn) { self.turn = turn }
+    }
+
     /// Her own mind's turn (BrainSession), as before the route.
     func herTurn(text: String, context: String, note: Bool) throws -> TurnResult {
         // the channel is one line at a time: her turn runs to its end on another thread while this one waits

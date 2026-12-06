@@ -123,6 +123,27 @@ import Testing
         #expect(await ask(second, ["id": 2, "op": "counts"])["counts"]?["turns"] == 1)
     }
 
+    @Test func speaksFirstWritesHerMorningThroughTheAppsWriter() async throws {
+        let mind = ScriptMind()
+        mind.raw = "[casual_smile]\"Morning. Did you sleep all right?\""
+        let (c, _) = await channel(mind)
+        _ = await ask(c, ["id": 2, "op": "start", "max_turns": 12])
+        let got = await ask(c, ["id": 3, "op": "speaks_first", "kind": "morning", "fire_at": "2026-12-08T07:10",
+                                "clock": ["mind": "2026-12-07T20:00:00", "store": 1_796_673_600], "seed": 7])
+        #expect(got["ok"] == true, "\(got.line())")
+        #expect(got["ran"] == true && got["gate"] == "pass" && got["booked_by"] == "her", "\(got.line())")
+        #expect(got["booked"] == "Morning. Did you sleep all right?")
+        #expect(got["raw"] == .string(mind.raw) && got["context"]?.string?.contains("2026-12-08") == true)
+        let asked = try #require(mind.seen.last)
+        #expect(asked.seed == 7 && got["prompt"]?.array?.count == asked.messages.count)
+        // a follow-up with no due thread in her memory does not run her mind
+        let calls = mind.seen.count
+        let none = await ask(c, ["id": 4, "op": "speaks_first", "kind": "follow_up", "fire_at": "2026-12-08T18:10"])
+        #expect(none["ran"] == false && none["due"] == .null && none["booked_by"] == "none", "\(none.line())")
+        #expect(mind.seen.count == calls)
+        #expect(await ask(c, ["id": 5, "op": "speaks_first", "kind": "evening", "fire_at": "2026-12-08T18:10"])["ok"] == false)
+    }
+
     @Test func theMindsClockIsTheRequestsMinute() async {
         let date = Channel.minute("2026-11-20T08:15:00")!
         #expect(CoreTurn.clock(date) == BrainClock(year: 2026, month: 11, day: 20, hour: 8, minute: 15))

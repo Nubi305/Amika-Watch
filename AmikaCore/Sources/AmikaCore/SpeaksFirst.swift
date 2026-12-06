@@ -89,6 +89,13 @@ public struct SpeaksFirstSlot: Sendable, Equatable {
     public var fireDate: Date
     public var identifier: String
     public var thread: SpeaksFirstThread?
+
+    public init(kind: SpeaksFirstKind, fireDate: Date, identifier: String, thread: SpeaksFirstThread?) {
+        self.kind = kind
+        self.fireDate = fireDate
+        self.identifier = identifier
+        self.thread = thread
+    }
 }
 
 /// What the plan says: cancel every pending line of hers first (`cancelPending`), then write and book `slots`.
@@ -352,6 +359,10 @@ public struct SpeaksFirstWritten: Sendable, Equatable {
     public var hers: Bool
     /// Why her line was dropped ("" when it passed), for the log: never her words or his.
     public var dropped: String
+    /// Her line before the gate, and the prompt her turn had (phone-eval's speaks_first op reports them; the app logs
+    /// neither).
+    public var said: [BrainSegment] = []
+    public var prompt: [BrainMessage] = []
 }
 
 public enum SpeaksFirstWriter {
@@ -385,12 +396,13 @@ public enum SpeaksFirstWriter {
                 let verdict = SpeaksFirstGate.check(line, kind: slot.kind, thread: slot.thread, known: known)
                 switch verdict {
                 case .pass(let text):
-                    out.set(SpeaksFirstWritten(slot: slot, text: text, hers: true, dropped: ""))
+                    out.set(SpeaksFirstWritten(slot: slot, text: text, hers: true, dropped: "", said: result.segments,
+                                               prompt: result.messages))
                 case .drop(let why):
                     session.heard(id, words: 0)  // never said: out of her history and memory
                     out.set(SpeaksFirstWritten(slot: slot, text: slot.kind == .morning
                                                 ? SpeaksFirstGate.fixedMorning(at: slot.fireDate, calendar: calendar, clock: clock) : nil,
-                                               hers: false, dropped: why))
+                                               hers: false, dropped: why, said: result.segments, prompt: result.messages))
                 }
             }
         }.value
