@@ -107,6 +107,20 @@ final class EasySetupUITests: XCTestCase {
         }
     }
 
+    /// Down from the top edge band too (the navigation area's fade), for an element judged on its own.
+    private func clearOfTop(_ app: XCUIApplication, _ target: XCUIElement) {
+        for _ in 0..<4 {
+            guard target.exists, target.frame.minY < app.windows.firstMatch.frame.minY + 2 * AuditRules.bottomEdgeBand else { return }
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.4))
+            from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)))
+        }
+    }
+
+    private func waitGone(_ target: XCUIElement, timeout: TimeInterval = 5) -> Bool {
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: target)
+        return XCTWaiter().wait(for: [gone], timeout: timeout) == .completed
+    }
+
     private func reveal(_ app: XCUIApplication, _ target: XCUIElement) -> Bool {
         _ = target.waitForExistence(timeout: 10)
         for i in 0..<10 where !(target.exists && target.isHittable) { scrollUp(app, i) }
@@ -352,6 +366,19 @@ final class EasySetupUITests: XCTestCase {
         // scroll edge bands, 'Not added.' at y 765 above the bar and 'Talk' at y 74, were sampled against the fade
         // though each measured 7.5:1 or more).
         try check("home")
+        // "Her mind is ready" on its own, clear of the tab bar and below the top edge band (run 9a41a0d: scrolled up
+        // with the card it sat at y 42, its texts sampled against the fade though measured 7.97:1 and more), then OK.
+        let notice = element(app, "mindReadyNoticeHome")
+        if reveal(app, notice) {
+            clearOfTabBar(app, notice)
+            clearOfTop(app, notice)
+            print("EASY-SETUP [\(tag)] notice at \(notice.frame)")
+            shot(app, "\(tag)-home-notice")
+            try audit(app, "\(tag)-home-notice")
+            let ok = notice.buttons["OK"].firstMatch
+            if ok.exists { ok.tap() } else { app.buttons["OK"].firstMatch.tap() }
+            XCTAssertTrue(waitGone(notice), "OK dismisses the notice")
+        }
         // Then the card with its buttons clear of the floating tab bar, so they are judged on the palette, not skipped.
         let hide = app.buttons["setupCardHide"].firstMatch
         XCTAssertTrue(reveal(app, hide), "the Setup card on Home, with Hide")

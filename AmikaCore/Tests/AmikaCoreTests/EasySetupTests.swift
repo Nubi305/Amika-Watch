@@ -491,6 +491,16 @@ struct EasySetupSourceTests {
         DeleteAllTests.appSources().first { $0.path == path }?.text ?? ""
     }
 
+    @Test func onlyTheSelectedTabsSetupCardShowsItsSheet() {
+        // Home's card stays alive in its tab while Settings > Setup shows another; both on `setup.sheet` presented at
+        // once and Settings' Add my Mac opened nothing (probe 47610355484).
+        let views = Self.source("AmikaPhone/Views/SetupViews.swift")
+        #expect(views.contains(".sheet(item: shownSheet)"))
+        #expect(!views.contains(".sheet(item: $setup.sheet)"))
+        #expect(views.contains("let mine: PhoneTab = onHome ? .amika : .settings"))
+        #expect(views.contains("AppNavigator.shared.tab == mine ? setup.sheet : nil"))
+    }
+
     @Test func cameraIsAskedAtFirstUseNotLeftUndetermined() {
         // Look takes its photo through CameraManager: undetermined asks (in context), denied says so, never a dead Look.
         let camera = Self.source("AmikaPhone/Services/PhoneServices.swift")

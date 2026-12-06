@@ -45,6 +45,15 @@ struct SetupCard: View {
     @Bindable private var setup = PhoneSetup.shared
     @Environment(\.amikaPalette) private var palette
 
+    /// Home's card stays alive in its tab while Settings > Setup shows another: both bound to `setup.sheet`, the
+    /// hidden tab's card presented too and Settings' Add my Mac opened nothing (probe 47610355484). Only the card in
+    /// the selected tab shows the sheet.
+    private var shownSheet: Binding<SetupSheet?> {
+        let mine: PhoneTab = onHome ? .amika : .settings
+        return Binding(get: { AppNavigator.shared.tab == mine ? setup.sheet : nil },
+                       set: { setup.sheet = $0 })
+    }
+
     var body: some View {
         let status = setup.status
         AmikaCard {
@@ -58,7 +67,7 @@ struct SetupCard: View {
                     .accessibilityIdentifier("setupCardHide")
             }
         }
-        .sheet(item: $setup.sheet) { sheet in
+        .sheet(item: shownSheet) { sheet in
             NavigationStack {
                 Group {
                     switch sheet {
