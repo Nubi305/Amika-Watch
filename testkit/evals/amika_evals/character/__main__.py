@@ -3,7 +3,7 @@ python -m amika_evals.character merge   --out DIR PART.json...           (the sh
 python -m amika_evals.character noise   --out FILE REPORT.json...        (the same variant, different seeds)
 python -m amika_evals.character compare --before A.json... --after B.json... [--noise FILE] [--out FILE]
 python -m amika_evals.character agree   --labels FILE REPORT.json        (the judge against a person's labels)
-python -m amika_evals.character memory-long --learn off|on --seed N --out DIR   (a month of his life, then 20 questions)
+python -m amika_evals.character memory-long --learn off|on --seed N --out DIR   (a month of his life, then 22 questions)
 python -m amika_evals.character follow-up --seed N --out DIR   (8 things he told her: asked about at the right moment, once)
 
 Each of run, memory-long, follow-up and week takes --brain python|python-pipe|swift (brains.py): her Python brain in
