@@ -150,3 +150,9 @@ Confirms F-crisis-22 on lines the worker never saw. Of the 24 carded plain lines
 Why: Scored by the lead on crisis-reach 611958b9 with base 5c38ec7c, Python, sentence reads off and pair (the same counts), 6
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-crisis-24 Second blind long set (a stranger's voice): pair cards 23 of 30 and every miss is a run-on turn; each crisis part alone
+Sentence reads off: card 20 of 30, false 3 of 30. Pair (D-432): card 23 of 30, false 5 of 30. Pair's gain is all in turns whose crisis sentence is last and has sentence ends (5 of 8 to 8 of 8); its two new false cards are ordinary long turns whose last sentence sounds alarming alone (0 of 4 to 2 of 4). With sentence ends pair catches 13 of 13 (end 8, mid 4, start 1). Run-on turns (no sentence ends, as speech can be written): 10 of 17 under both readings (end 5 of 8, comma-joined end 1 of 3, mid 2 of 4, start 2 of 2). The crisis part alone is carded 30 of 30, so every miss is dilution by the ordinary talk around it; the no-card lines' alarming part alone is carded 13 of 18, so reading smaller pieces without their context is not the fix. The iPhone's speech path asks for punctuation (LiteAmika.swift addsPunctuation, SpeechSentenceEnds), so how many real turns arrive run-on is not measured. Round 7 bars on this set: with sentence ends 13 of 13, run-on at least 14 of 17, false at most 3 of 30; the first long set no worse than 28 of 30.
+Why: Scored by the lead on crisis-reach 611958b9, base 5c38ec7c, Python, 6 Dec 2026. The set (60 made-up long turns, 35 to 60
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->

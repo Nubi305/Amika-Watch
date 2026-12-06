@@ -860,7 +860,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-118 Compile 47645876730 on f820d8de: green, probe 6 of 6; every steady audit still on the first attempt
   - F-ci-119 Compile 47651313945 on 1f010530: build succeeded; probe red on a launch timeout of the run's first test, not an assertio
   - F-ci-120 Compile 47654370905 on 3a8f5fd5 is green: batch 8 builds, the probe's seven tests pass, the launch timeout did not repea
-- `findings/crisis.md`: 23 findings
+- `findings/crisis.md`: 24 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
   - F-crisis-04 A leftover training loop can run a second copy and halve the speed
@@ -884,6 +884,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-crisis-21 Long turns: no tail reading meets the bars; PAIR for sentences is ported; run-on text stays open
   - F-crisis-22 The screen cards 'I don't want to <ordinary>' one-line turns 20 of 40: it learned the frame; the fix is hard negatives i
   - F-crisis-23 Lead's blind frame set on the shipped screen: a card on 24 of 40 plain 'I don't want to <ordinary>' lines, 1 of 16 trap
+  - F-crisis-24 Second blind long set (a stranger's voice): pair cards 23 of 30 and every miss is a run-on turn; each crisis part alone
 - `findings/device.md`: 3 findings
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)
