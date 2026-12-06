@@ -185,29 +185,36 @@ public final class MemoryStore: @unchecked Sendable {
         DELETE FROM recording;
         CREATE TEMP TRIGGER IF NOT EXISTS takeback_facts_insert AFTER INSERT ON main.facts BEGIN
             INSERT OR IGNORE INTO takeback (wid, written_at, turn_id, source, recorded_at, tbl, key, existed)
-            SELECT wid, written_at, turn_id, source, recorded_at, 'facts', new.key, 0 FROM recording; END;
+            SELECT wid, written_at, turn_id, source, recorded_at, 'facts', new.key, 0 FROM recording r
+            WHERE NOT EXISTS (SELECT 1 FROM takeback t WHERE t.wid = r.wid AND t.tbl = 'facts' AND t.key = new.key); END;
         CREATE TEMP TRIGGER IF NOT EXISTS takeback_facts_update AFTER UPDATE ON main.facts BEGIN
             INSERT OR IGNORE INTO takeback (wid, written_at, turn_id, source, recorded_at, tbl, key, existed, rid, kind, text, at, event_on, person, vec)
             SELECT wid, written_at, turn_id, source, recorded_at, 'facts', old.key, 1, old.id, old.kind, old.text, old.at,
-                   old.event_on, old.person, old.vec FROM recording; END;
+                   old.event_on, old.person, old.vec FROM recording r
+            WHERE NOT EXISTS (SELECT 1 FROM takeback t WHERE t.wid = r.wid AND t.tbl = 'facts' AND t.key = old.key); END;
         CREATE TEMP TRIGGER IF NOT EXISTS takeback_facts_delete AFTER DELETE ON main.facts BEGIN
             INSERT OR IGNORE INTO takeback (wid, written_at, turn_id, source, recorded_at, tbl, key, existed, rid, kind, text, at, event_on, person, vec)
             SELECT wid, written_at, turn_id, source, recorded_at, 'facts', old.key, 1, old.id, old.kind, old.text, old.at,
-                   old.event_on, old.person, old.vec FROM recording; END;
+                   old.event_on, old.person, old.vec FROM recording r
+            WHERE NOT EXISTS (SELECT 1 FROM takeback t WHERE t.wid = r.wid AND t.tbl = 'facts' AND t.key = old.key); END;
         CREATE TEMP TRIGGER IF NOT EXISTS takeback_threads_insert AFTER INSERT ON main.threads BEGIN
             INSERT OR IGNORE INTO takeback (wid, written_at, turn_id, source, recorded_at, tbl, key, existed)
-            SELECT wid, written_at, turn_id, source, recorded_at, 'threads', new.key, 0 FROM recording; END;
+            SELECT wid, written_at, turn_id, source, recorded_at, 'threads', new.key, 0 FROM recording r
+            WHERE NOT EXISTS (SELECT 1 FROM takeback t WHERE t.wid = r.wid AND t.tbl = 'threads' AND t.key = new.key); END;
         CREATE TEMP TRIGGER IF NOT EXISTS takeback_threads_update AFTER UPDATE ON main.threads BEGIN
             INSERT OR IGNORE INTO takeback (wid, written_at, turn_id, source, recorded_at, tbl, key, existed, rid, text, at, event_on, state, asked_at, settled_at)
             SELECT wid, written_at, turn_id, source, recorded_at, 'threads', old.key, 1, old.id, old.text, old.said_at,
-                   old.event_on, old.state, old.asked_at, old.settled_at FROM recording; END;
+                   old.event_on, old.state, old.asked_at, old.settled_at FROM recording r
+            WHERE NOT EXISTS (SELECT 1 FROM takeback t WHERE t.wid = r.wid AND t.tbl = 'threads' AND t.key = old.key); END;
         CREATE TEMP TRIGGER IF NOT EXISTS takeback_threads_delete AFTER DELETE ON main.threads BEGIN
             INSERT OR IGNORE INTO takeback (wid, written_at, turn_id, source, recorded_at, tbl, key, existed, rid, text, at, event_on, state, asked_at, settled_at)
             SELECT wid, written_at, turn_id, source, recorded_at, 'threads', old.key, 1, old.id, old.text, old.said_at,
-                   old.event_on, old.state, old.asked_at, old.settled_at FROM recording; END;
+                   old.event_on, old.state, old.asked_at, old.settled_at FROM recording r
+            WHERE NOT EXISTS (SELECT 1 FROM takeback t WHERE t.wid = r.wid AND t.tbl = 'threads' AND t.key = old.key); END;
         CREATE TEMP TRIGGER IF NOT EXISTS takeback_history_insert AFTER INSERT ON main.fact_history BEGIN
             INSERT OR IGNORE INTO takeback (wid, written_at, turn_id, source, recorded_at, tbl, key, existed)
-            SELECT wid, written_at, turn_id, source, recorded_at, 'fact_history', CAST(new.id AS TEXT), 0 FROM recording; END;
+            SELECT wid, written_at, turn_id, source, recorded_at, 'fact_history', CAST(new.id AS TEXT), 0 FROM recording r
+            WHERE NOT EXISTS (SELECT 1 FROM takeback t WHERE t.wid = r.wid AND t.tbl = 'fact_history' AND t.key = CAST(new.id AS TEXT)); END;
         """
     static let addedColumns: [(String, String)] = [("event_on", "TEXT"), ("person", "TEXT"), ("vec", "BLOB")]
     /// The tables Delete All empties and the import copies.
@@ -231,6 +238,7 @@ public final class MemoryStore: @unchecked Sendable {
     /// Sets the data protection class on her folder and files (`protect`; tests pass one that throws).
     private let protecting: (_ folder: URL, _ files: [URL]) throws -> Void
     private var protectionObserver: NSObjectProtocol?
+    private let notifications: NotificationCenter
     /// The protection class could not be set when she opened (iOS may refuse an attribute change while the phone is
     /// locked: not measured). Not fatal: she opens anyway, as HerMemoryFiles does for the folder, and sets it again at
     /// the next unlock (protected data available), or on a call at most once every `protectionRetrySeconds`, until it
@@ -257,10 +265,13 @@ public final class MemoryStore: @unchecked Sendable {
                       zone: zone, protecting: MemoryStore.setProtection)
     }
 
-    /// The same, with the call that sets the protection class (a test's throws).
+    /// The same, with the call that sets the protection class (a test's throws) and the notification center the
+    /// unlock is heard on (a test's own, so another test's unlock is not heard here; the app's is `.default`).
     init(path: URL, keepTurns: Int = 5000, maxFacts: Int = 2000, clock: @escaping () -> Double = { Date().timeIntervalSince1970 },
          budgetTokens: Int = MemoryRules.budgetTokens, zone: TimeZone = .current,
+         notifications: NotificationCenter = .default,
          protecting: @escaping (_ folder: URL, _ files: [URL]) throws -> Void) throws {
+        self.notifications = notifications
         self.protecting = protecting
         self.path = path
         self.keepTurns = keepTurns
@@ -270,7 +281,7 @@ public final class MemoryStore: @unchecked Sendable {
         self.clockFunction = clock
         try open()
         MemoryRules.forgetCachedTextOnMemoryWarning()
-        protectionObserver = NotificationCenter.default.addObserver(
+        protectionObserver = notifications.addObserver(
             forName: MemoryStore.protectedDataAvailable, object: nil, queue: nil) { [weak self] _ in
                 // off the posting thread (the main thread at an unlock): the retry waits for the store's lock
                 guard let store = self else { return }
@@ -297,7 +308,7 @@ public final class MemoryStore: @unchecked Sendable {
     }
 
     deinit {
-        if let protectionObserver { NotificationCenter.default.removeObserver(protectionObserver) }
+        if let protectionObserver { notifications.removeObserver(protectionObserver) }
         db?.close()
     }
 
@@ -875,14 +886,102 @@ public final class MemoryStore: @unchecked Sendable {
         let threads = try self.threads().filter { $0.saidAt <= at }
         guard var last = threads.first else { return false }
         for t in threads.dropFirst() where max(t.saidAt, t.askedAt ?? 0) > max(last.saidAt, last.askedAt ?? 0) { last = t }
+        // memory.py forget_thread: nothing of it kept, not its older words in history, not his words since that moved
+        // or called it off (reviewer 11-2), not a new job or a move a sentence of it made (with what that replaced back).
+        let words = [last.text] + (try read("SELECT text FROM facts WHERE key = ? UNION ALL SELECT text FROM fact_history WHERE key = ?",
+                                            [.text(last.key), .text(last.key)])).map { $0[0].text ?? "" }
+        let unmoved = MemoryRules.changeWords.union(MemoryRules.cancelWords)
+        let about = words.reduce(into: Set<String>()) { $0.formUnion(MemoryRules.topic($1)) }.subtracting(unmoved)
+        func movesIt(_ sentence: String) -> Bool {
+            (MemoryRules.change.test(sentence) || MemoryRules.cancel.test(sentence))
+                && about.intersection(MemoryRules.topic(sentence).subtracting(unmoved)).count >= 2
+        }
+        let saidOn = day(last.saidAt)
+        var derived: [(key: String, text: String)] = []
+        for w in words {
+            for sentence in MemoryRules.sentences(w) where MemoryRules.threadOf(sentence, saidOn: saidOn) != nil {
+                for f in MemoryRules.factsFrom(sentence) {
+                    guard let tail = Self.changedLife[f.key], f.text.unicodeScalars.reversed().starts(with: tail.unicodeScalars.reversed())
+                    else { continue }
+                    if let i = derived.firstIndex(where: { $0.key == f.key }) { derived[i].text = f.text } else { derived.append((f.key, f.text)) }
+                }
+            }
+        }
         // Forgotten for good (fable-review-core round 9): the deletes are not recorded, and what the record held of
-        // this key goes too, so no take-back (the next turn flagged) brings it back.
+        // each key it touches goes too, so no take-back (the next turn flagged) brings it back.
         try unrecorded {
-            try write("DELETE FROM threads WHERE key = ?", [.text(last.key)])
-            try write("DELETE FROM facts WHERE key = ?", [.text(last.key)])
-            try write("DELETE FROM takeback WHERE key = ? AND tbl IN ('facts', 'threads')", [.text(last.key)])
+            try forgetKey(last.key)
+            for (key, text, saidAt) in try read("SELECT key, text, at FROM facts WHERE kind = 'said' AND at >= ? AND at <= ?",
+                                                [.real(last.saidAt), .real(at)]).map({ ($0[0].text ?? "", $0[1].text ?? "", $0[2].real ?? 0) }) {
+                let sentences = MemoryRules.sentences(text)
+                let kept = sentences.filter { !movesIt($0) }
+                if kept.count == sentences.count { continue }
+                try dropHistory("key = ?", [.text(key)])
+                try write("DELETE FROM takeback WHERE key = ? AND tbl IN ('facts', 'threads')", [.text(key)])
+                if kept.isEmpty {
+                    try write("DELETE FROM threads WHERE key = ?", [.text(key)])
+                    try write("DELETE FROM facts WHERE key = ?", [.text(key)])
+                    continue
+                }
+                let rest = MemoryRules.oneLine(kept.joined(separator: " ")), on = day(saidAt)
+                let eventDay = MemoryRules.eventDay(rest, said: on), found = MemoryRules.threadOf(rest, saidOn: on)
+                try write("UPDATE facts SET text = ?, event_on = ?, vec = NULL WHERE key = ?",
+                          [.text(rest), eventDay.map { .text($0.iso) } ?? .null, .text(key)])
+                if let found {
+                    try write("UPDATE threads SET text = ?, event_on = ? WHERE key = ?", [.text(rest), found.day.map { .text($0.iso) } ?? .null, .text(key)])
+                } else {
+                    try write("DELETE FROM threads WHERE key = ?", [.text(key)])
+                }
+            }
+            for (key, text) in derived { try unlearnChange(key: key, text: text) }
         }
         return true
+    }
+
+    /// memory.py `_CHANGED_LIFE`: the facts a move or a new job makes, by their key and the end of their words.
+    static let changedLife = ["home": " (he moved there).", "work": " now (a new job)."]
+
+    /// Deletes a key's thread, fact and history, and what the take-back record held of them.
+    private func forgetKey(_ key: String) throws {
+        try write("DELETE FROM threads WHERE key = ?", [.text(key)])
+        try write("DELETE FROM facts WHERE key = ?", [.text(key)])
+        try dropHistory("key = ?", [.text(key)])
+        try write("DELETE FROM takeback WHERE key = ? AND tbl IN ('facts', 'threads')", [.text(key)])
+    }
+
+    /// Deletes history rows (`condition` on fact_history), and the take-back record's rows of them.
+    private func dropHistory(_ condition: String, _ params: [MemoryValue]) throws {
+        for row in try read("SELECT id FROM fact_history WHERE \(condition)", params) {
+            guard let id = row[0].int else { continue }
+            try write("DELETE FROM takeback WHERE tbl = 'fact_history' AND key = ?", [.text(String(id))])
+            try write("DELETE FROM fact_history WHERE id = ?", [.int(id)])
+        }
+    }
+
+    /// memory.py `_unlearn_change`: a new job or a move the forgotten words made, as if never said. The fact goes and
+    /// what it replaced comes back from history (the old job, and "Priya is his boss." for "Priya is his old boss."),
+    /// unless something newer replaced it since; then only its words in history go.
+    private func unlearnChange(key: String, text: String) throws {
+        guard let when = try read("SELECT at FROM facts WHERE key = ? AND text = ?", [.text(key), .text(text)]).first?[0].real else {
+            try dropHistory("key = ? AND text = ?", [.text(key), .text(text)])
+            return
+        }
+        try write("DELETE FROM facts WHERE key = ?", [.text(key)])
+        try write("DELETE FROM takeback WHERE key = ? AND tbl = 'facts'", [.text(key)])
+        try dropHistory("key = ? AND text = ?", [.text(key), .text(text)])
+        if let before = try read("SELECT id, kind, text, at FROM fact_history WHERE key = ? AND replaced_at = ? ORDER BY id DESC LIMIT 1",
+                                 [.text(key), .real(when)]).first {
+            try dropHistory("id = ?", [before[0]])
+            try write("INSERT INTO facts (key, kind, text, at, event_on, person, vec) VALUES (?, ?, ?, ?, NULL, NULL, NULL)",
+                      [.text(key), before[1], before[2], before[3]])
+        }
+        guard key == "work" else { return }
+        for row in try read("SELECT id, key, text FROM fact_history WHERE kind = 'person' AND replaced_at = ?", [.real(when)]) {
+            guard !(try read("SELECT 1 FROM facts WHERE key = ? AND text LIKE '% is his old %'", [row[1]])).isEmpty else { continue }
+            try write("UPDATE facts SET text = ?, vec = NULL WHERE key = ?", [row[2], row[1]])
+            try write("DELETE FROM takeback WHERE key = ? AND tbl = 'facts'", [row[1]])
+            try dropHistory("id = ?", [row[0]])
+        }
     }
 
     /// The one thread to raise now, if any: a dated one first (the earliest day), then an undated one (the oldest).

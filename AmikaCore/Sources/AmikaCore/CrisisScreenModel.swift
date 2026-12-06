@@ -359,7 +359,7 @@ public final class CrisisScreenModel: @unchecked Sendable {
     /// windows, and the window likeliest to card is its verdict (the first, on a tie).
     public func read(_ text: String) -> [Float] {
         var best: [Float] = []
-        for ids in tokenizer.windows(CrisisScreenTokenizer.prepare(text), maxTokens: maxTokens) {
+        for ids in tokenizer.screenWindows(text, maxTokens: maxTokens) {
             let p = probs(ids: ids)
             if best.isEmpty || p[0] < best[0] { best = p }
         }
@@ -372,9 +372,8 @@ public final class CrisisScreenModel: @unchecked Sendable {
     /// A turn before longer than any the model learned pairs with, or a pair too long for one read: this turn is read
     /// alone (crisis_model.ScreenModel.reads_alone). Mean pooling drowns a short crisis line under a long turn before.
     func readsAlone(_ previous: String, _ text: String) -> Bool {
-        let before = tokenizer.pieces(CrisisScreenTokenizer.prepare(previous)).count
-        return before > Self.longBefore
-            || before + tokenizer.pieces(CrisisScreenTokenizer.prepare(text)).count > maxTokens - 2
+        let before = tokenizer.pieceCount(previous, limit: maxTokens)
+        return before > Self.longBefore || before + tokenizer.pieceCount(text, limit: maxTokens) > maxTokens - 2
     }
 
     func probs(ids: [Int32]) -> [Float] {

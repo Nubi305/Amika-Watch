@@ -114,7 +114,8 @@ public enum HandsReminder {
     ]
     static let num = #"(\d{1,3}|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|forty-five|half an)"#
     static let patterns: [String] = [
-        #"\b(remind me|set (?:a|an|me a) reminder|reminder (?:for|at|in))\b"#,
+        // "I need a reminder to take my meds at 9" is an order like "I need a timer" (round 4); rule 1 decides if it books.
+        #"\b(remind me|set (?:a|an|me a) reminder|reminder (?:for|at|in)|(?:need|want|like|give me) a reminder)\b"#,
         #"\bin\s+"# + num + #"\s*(minutes?|mins?|hours?|hrs?)\b"#,
         #"\b(?:at|by|for)\s+(\d{1,2})(?:[:.](\d{2}))?\s*(a\.?m\.?|p\.?m\.?|o'?clock)?(?=\W|$)"#,
         #"\b(\d{1,2})(?:[:.](\d{2}))?\s*(a\.?m\.?|p\.?m\.?)(?=\W|$)"#,
@@ -144,17 +145,67 @@ public enum HandsReminder {
     static let timeAfter = HandsPattern(patterns[11])
     static let timeBefore = HandsPattern(patterns[12])
 
-    static var allPatternsCompile: Bool { patterns.allSatisfy(HandsPattern.compiles) }
+    static var allPatternsCompile: Bool { (patterns + bookPatterns).allSatisfy(HandsPattern.compiles) }
 
-    /// Who does the verb (D-421), as bridge/reminders.py `asks_for_reminder`: "remind me" asks for a reminder only in
-    /// a clause that opens as an order or a question to her. "I wish someone would remind me why I keep trying",
-    /// "remind me why I bother" and "don't remind me of him" are talk. Judged with the Bridge on one set
-    /// (Fixtures/hands_talk_sets.json).
+    /// Who does the verb (D-421) and something to book (D-422, round 4): "remind me" asks for a reminder only in an
+    /// order to her (Hands.orderClause: it may follow fillers, not a subject, not a negation), and only with a time AND
+    /// with what follows the order being "to / about / that <words>" (only time words between) or nothing but the time:
+    /// "remind me at 4pm to stretch", "remind me to call mom at 5", "remind me at 6". An untimed "remind me to be kind
+    /// to myself" is not a booking: her mind answers it. "Remind me tomorrow why I married him", "remind me about
+    /// tonight, it was so bad" (a time is the object, not the when), "remind me that it gets better" are talk. Judged
+    /// with the Bridge on one set (Fixtures/hands_talk_sets.json).
     public static func asks(_ text: String) -> Bool {
         let flat = text.replacingOccurrences(of: "\u{2019}", with: "'")
-        return Hands.clauses(flat).contains {
-            Hands.opensAsRequest.matches($0) && intent.matches($0) && !Hands.notReminded.matches($0) && !Hands.figure.matches($0)
+        let parts = Hands.clauses(flat)
+        for (i, clause) in parts.enumerated() {
+            guard let c = Hands.orderClause(clause) else { continue }
+            guard intent.matches(c), !Hands.notReminded.matches(c), !Hands.figure.matches(c) else { continue }
+            // What to book may sit past a dash or the dot of "a.m.": read on to the end of what he said. The clause is
+            // a reminder order, so a spelled-out hour after at/for/by is a clock time here.
+            let tail = clockWords(([c] + parts[(i + 1)...]).joined(separator: " "))
+            if hasTime(tail) && (toBook.matches(tail) || thatBook.matches(tail) || timeOnly.matches(tail)) { return true }
         }
+        return false
+    }
+
+    static let bookPatterns: [String] = {
+        let timeWord = #"(?:at|in|on|by|for|this|next|tomorrow|tonight|today|morning|afternoon|evening|noon|midnight|midday|sometime|later|please|week|an?|hours?|hrs?|minutes?|mins?|half|monday|tuesday|wednesday|thursday|friday|saturday|sunday|a\.?m\.?|p\.?m\.?|o'?clock|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty-five|\d[\w:.]*)"#
+        let order = #"\b(?:remind(?:ing)? me|set (?:a|an|me a) reminder|reminder)"#
+        // What is booked is a thing, not a time: "remind me about tonight" is not "remind me tonight about ...".
+        let thing = #"\s+(?!(?:tomorrow|tonight|today|yesterday|noon|midnight|midday|last|next|this\s+(?:morning|afternoon|evening|week|weekend))\b)\w"#  // "about Sunday dinner" is a thing
+        return [
+            // "remind me (at 5) to <word>", "remind me about <word>"
+            order + #"(?:\s+"# + timeWord + #")*\s+(?:to|about)"# + thing,
+            // "remind me (at 5) that <clause>", "remind me of <thing> at 10am"
+            order + #"(?:\s+"# + timeWord + #")*\s+(?:that|of)"# + thing,
+            // nothing after the order but the time: "remind me at 6", "remind me in 45 minutes", "remind me tomorrow"
+            order + #"(?:\s+"# + timeWord + #")+[^\w]*$"#,
+            // a spelled-out hour right after at/for/by, where the hour ends: "at nine tonight", "for seven", "by eight
+            // to call"; not "for one thing", "at one with", "by two votes"
+            #"\b(at|for|by)\s+(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b(?=\s*(?:$|[,.;!?]|a\.?m\b|p\.?m\b|o'?clock\b|tonight\b|tomorrow\b|today\b|this\b|in the\b|on\b|to\b|and\b|please\b|then\b|sharp\b))"#,
+        ]
+    }()
+    static let toBook = HandsPattern(bookPatterns[0])
+    static let thatBook = HandsPattern(bookPatterns[1])
+    static let timeOnly = HandsPattern(bookPatterns[2])
+    static let spelledHour = HandsPattern(bookPatterns[3])
+    static let hourWords = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]
+
+    /// A spelled-out hour after at/for/by as digits ("at nine tonight" -> "at 9 tonight"). Only for words already read
+    /// as an alarm or reminder order, or the answer to the slot (round 4): elsewhere "for one thing" stays words.
+    static func clockWords(_ text: String) -> String {
+        guard let regex = spelledHour.regex else { return text }
+        let out = NSMutableString(string: text)
+        for m in regex.matches(in: text, range: NSRange(location: 0, length: out.length)).reversed() {
+            let word = out.substring(with: m.range(at: 2)).lowercased()
+            if let i = hourWords.firstIndex(of: word) { out.replaceCharacters(in: m.range(at: 2), with: String(i + 1)) }
+        }
+        return out as String
+    }
+
+    /// A clock time or a day: "at 7", "6:30am", "noon", "tomorrow", "tonight", "on Friday", "in 20 minutes".
+    static func hasTime(_ text: String) -> Bool {
+        [at, bare, named, tomorrow, tonight, weekday, inPhrase].contains { $0.matches(text) }
     }
 
     static func number(_ word: String) -> Double? {
@@ -275,7 +326,7 @@ public enum HandsReminder {
     /// and is within the next 48 hours. `id` names the notification (a new UUID per request).
     public static func answer(_ text: String, clock: HandsClock, id: String = UUID().uuidString) -> HandsReminderAnswer? {
         guard asks(text) else { return nil }
-        let (moment, rest) = when(text, clock)
+        let (moment, rest) = when(clockWords(text), clock)
         guard let moment, moment > clock.now, moment.timeIntervalSince(clock.now) <= maxAhead else {
             return HandsReminderAnswer(text: cannotSet)
         }

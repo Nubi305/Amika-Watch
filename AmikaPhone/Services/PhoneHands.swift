@@ -24,6 +24,8 @@ final class PhoneHands {
 
     private let calendar = EventKitCalendarSource()
     private(set) var ledger: HandsLedger
+    /// What the hands asked for on the last turn, for two minutes (HandsSlot, D-422): never his words.
+    private(set) var slot = HandsSlot()
 
     private init() {
         // What she booked carries his words: a file out of backups (PhonePrivateFiles), moved once from UserDefaults.
@@ -38,7 +40,9 @@ final class PhoneHands {
     /// with the card on whatever his switch says): with the Mac away it is the only one, and a crisis it saw holds the
     /// hands even when the Bridge saw none (HandsVet.care). No default: every caller passes the turn's verdict.
     func line(for text: String, choice: BrainChoice, macAway: Bool, bridge: BridgeClient?, screened: CareNotice?) async -> String? {
-        guard let intent = Hands.intent(text), Hands.onPhone(choice, macAway: macAway) else { return nil }
+        // Every turn passes the slot: what is not the answer it waits for empties it.
+        guard let (intent, said) = slot.turn(text, now: Date()) else { return nil }
+        guard Hands.onPhone(choice, macAway: macAway) else { slot.forget(); return nil }
         var bridgeCare: StreamCare?
         if !macAway, let bridge {
             let screen = await Deadline.value(within: Self.screenWait) { try? await bridge.brainScreen(text) }
@@ -47,10 +51,10 @@ final class PhoneHands {
         let care = HandsVet.care(bridge: bridgeCare, screened: screened)
         let id = UUID().uuidString
         func decide() -> HandsReply? {
-            Hands.reply(to: text, intent: intent, clock: HandsClock(now: Date(), timeZone: .current), ledger: ledger,
+            Hands.reply(to: said, intent: intent, clock: HandsClock(now: Date(), timeZone: .current), ledger: ledger,
                         calendar: calendar, bridge: care, id: id)
         }
-        guard var reply = decide() else { return nil }
+        guard var reply = decide() else { slot.forget(); return nil }  // flagged: nothing waits
         if reply.actions.contains(.askCalendar) {
             _ = await calendar.requestAccess()  // in context: he just asked about his calendar
             reply = decide() ?? reply
@@ -112,12 +116,17 @@ final class PhoneHands {
         PhonePrivateFiles.write(PrivateFiles.hands, ledger.items.isEmpty ? nil : try? JSONEncoder().encode(ledger))
     }
 
+    /// Every turn's entry, whichever path answers it (PhoneModel; round 4): the slot waits one turn only, so a turn the
+    /// Mac's path takes (it never reaches `line`) still uses up the slot's one turn.
+    func turnBegins() { slot.began() }
+
     /// Delete All: the AlarmKit alarms she set (notifications and the ledger go with the rest of the wipe).
     func wipe() {
         if let alarms = PhoneHandsAlarms.available {
             for booking in ledger.items where booking.kind != .reminder { alarms.cancel(booking) }
         }
         ledger = HandsLedger()
+        slot.forget()
         UserDefaults.standard.removeObject(forKey: HandsLedger.storageKey)
         PhonePrivateFiles.file(PrivateFiles.hands).remove()
     }

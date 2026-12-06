@@ -515,6 +515,26 @@ def test_embeddings_come_from_this_macs_ollama(monkeypatch):
         ollama.embed("all-minilm", ["only one asked, two given? no: three"] * 3)
 
 
+def test_where_he_lives_and_his_spouse_are_kept_only_from_his_own_words(fake_ollama):
+    # F-phone-48005: memory-long kept these three of the model's own making; about_him.py, AmikaCore the same (learn.json)
+    from amika_brain.about_him import about_him
+    assert about_him("He lives with Nora.", "Nora is flying in on Saturday to stay for the weekend.") is None
+    assert about_him("He lives in Spokane.", "I'm driving up to Spokane on Saturday.") is None
+    assert about_him("He is helping his wife after surgery.", "I'm going to drive up to Spokane after the surgery to help her.") is None
+    assert about_him("He lives in a flat.", "Nora flew home tonight. The flat feels quiet.") == "He lives in a flat."  # that same flat
+    assert about_him("He lives in a house.", "I'm thinking of painting the living room green.") is None
+    assert about_him("He grew up in Bend.", "I grew up in Bend. Moved to Portland for college.") == "He grew up in Bend."
+    assert about_him("He moved to Portland for college.", "I grew up in Bend. Moved to Portland for college.") == \
+        "He moved to Portland for college."
+    assert about_him("His wife is named Ana.", "My wife Ana is a nurse.") == "His wife is named Ana."
+    assert about_him("He lives in Denver.", "We\u2019ve lived in Denver for years.") == "He lives in Denver."
+    assert about_him("He lives in Spokane.", "My mum Linda lives in Spokane.") == "His mum Linda lives in Spokane."  # hers, filed
+    # through her learn call: the one she makes up is gone, his own stays
+    fake_ollama.facts = lambda body: ["He lives in Spokane.", "He likes road trips."]
+    assert mind_for(fake_ollama).facts("I'm driving up to Spokane on Saturday.", "Drive safe!", threading.Event()) == [
+        "He likes road trips."]
+
+
 def test_a_fact_of_someone_else_written_as_his_is_filed_under_them_or_dropped(fake_ollama):
     # memory-long runs 47564293092 and 47579050144 kept 9 to 13 a seed (F-phone-35/37); about_him.py, AmikaCore
     # MemoryLearnAboutHim.swift the same (learn.json)

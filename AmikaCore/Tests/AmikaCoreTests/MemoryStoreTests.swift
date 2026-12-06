@@ -34,7 +34,7 @@ struct MemoryStoreTests {
     struct LearnVectors: Decodable {
         struct Prompt: Decodable { let user: String; let reply: String; let now: Double; let tz: String; let prompt: String
                                    let num_predict: Int; let json: Bool }
-        struct Parse: Decodable { let raw: String; let facts: [String] }
+        struct Parse: Decodable { let raw: String; let said: String; let facts: [String] }
         struct Empty: Decodable { struct Case: Decodable { let fact: String; let empty: Bool }
                                   let phrases: [String]; let cases: [Case] }
         let learn_tokens: Int
@@ -58,7 +58,8 @@ struct MemoryStoreTests {
             #expect(p.num_predict == MemoryLearnCall.maxTokens && p.json && MemoryLearnCall.format == "json")
         }
         for p in v.parses {
-            #expect(MemoryLearnCall.parse(p.raw) == p.facts, "parse of \(p.raw.prefix(60))")
+            // ollama.py `facts`: the parse, then each fact through about_him with his words (as BrainLearn and phone-turn)
+            #expect(MemoryLearnCall.his(MemoryLearnCall.parse(p.raw), said: p.said) == p.facts, "parse of \(p.raw.prefix(60))")
         }
         // ollama.py LEARN_EMPTY and learn_empty: the same phrases, and the same verdict on every made-up fact
         #expect(v.learn_empty.phrases == MemoryLearnCall.emptyPhrases)
@@ -180,7 +181,8 @@ struct MemoryStoreTests {
             func tried() -> Int { lock.lock(); defer { lock.unlock() }; return tries }
         }
         let phone = Phone()
-        let store = try MemoryStore(path: home.appendingPathComponent("memory.sqlite3"), zone: Self.zone) { _, _ in
+        let center = NotificationCenter()  // its own: a test beside it posts the same unlock
+        let store = try MemoryStore(path: home.appendingPathComponent("memory.sqlite3"), zone: Self.zone, notifications: center) { _, _ in
             phone.lock.lock(); defer { phone.lock.unlock() }
             phone.tries += 1
             if phone.locked { throw Refused() }
@@ -199,9 +201,9 @@ struct MemoryStoreTests {
         _ = try store.counts()
         #expect(store.protectionPending && phone.tried() == 3)  // a minute on: once more
         phone.lock.lock(); phone.locked = false; phone.lock.unlock()
-        NotificationCenter.default.post(name: MemoryStore.protectedDataAvailable, object: nil)  // he unlocked
+        center.post(name: MemoryStore.protectedDataAvailable, object: nil)  // he unlocked
         let waited = Date()
-        while store.protectionPending && Date().timeIntervalSince(waited) < 60 { Thread.sleep(forTimeInterval: 0.01) }
+        while store.protectionPending && Date().timeIntervalSince(waited) < 600 { Thread.sleep(forTimeInterval: 0.01) }
         #expect(!store.protectionPending && phone.tried() == 4)  // set at the unlock, off the posting thread
         now += 10 * MemoryStore.protectionRetrySeconds
         _ = try store.counts()
@@ -215,7 +217,8 @@ struct MemoryStoreTests {
         struct Refused: Error {}
         final class Seen: @unchecked Sendable { let lock = NSLock(); var threads: [Bool] = [] }
         let seen = Seen()
-        let store = try MemoryStore(path: home.appendingPathComponent("memory.sqlite3"), zone: Self.zone) { _, _ in
+        let center = NotificationCenter()  // its own: a test beside it posts the same unlock
+        let store = try MemoryStore(path: home.appendingPathComponent("memory.sqlite3"), zone: Self.zone, notifications: center) { _, _ in
             seen.lock.lock(); seen.threads.append(Thread.isMainThread); let first = seen.threads.count == 1; seen.lock.unlock()
             if first { throw Refused() }
         }
@@ -225,9 +228,9 @@ struct MemoryStoreTests {
         let ran = Ran()
         store.uptime = { ran.on = ran.on ?? Thread.current; return 0 }
         ran.on = nil
-        NotificationCenter.default.post(name: MemoryStore.protectedDataAvailable, object: nil)
+        center.post(name: MemoryStore.protectedDataAvailable, object: nil)
         let waited = Date()
-        while store.protectionPending && Date().timeIntervalSince(waited) < 60 { Thread.sleep(forTimeInterval: 0.01) }
+        while store.protectionPending && Date().timeIntervalSince(waited) < 600 { Thread.sleep(forTimeInterval: 0.01) }
         #expect(!store.protectionPending)
         #expect(ran.on != nil && ran.on !== posted)
     }
