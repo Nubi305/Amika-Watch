@@ -658,3 +658,24 @@ Run on Linux at db97d32, my files as written (suites renamed beside the branch's
 **Verdict for D-415:** the lead's bars are met on db97d32 (0 of 18; 2 of 33). On sentences neither side had seen,
 round 9's fix bought 4 requests and cost 6 talk sentences in MacNeed, and the hands take 4 more. Talk read as a request
 is the defect round 8 held the merge for, so on my word db97d32 **does not hold**; afce077 did. The lead decides.
+
+## Round 11: the lead 051e78f7 (D-422, word rules precision-first) and a Delete All candidate
+
+Run on Linux at 051e78f7, my files as written.
+
+- **Round 10's whole set** (`FableAppReviewRound10SetTests.swift`, added now: 30 talk, 20 requests): talk taken
+  **3 of 30**: MacNeed 1 ("Would you send me away too" → mail), the hands 2 ("Wake me up when this year is over" →
+  alarm, "Remind me that it gets better" → reminder). Requests nobody takes **3 of 20** ("Honestly just email my boss
+  that I quit", "If you can, put the dentist on my calendar for Monday", "Mind telling me the forecast"). D-422's
+  bar is talk taken ≤ 1 of 30: not met yet (the hands' structural guards are still to come).
+- **Round 8 set:** talk 0 of 18; requests not read by MacNeed 2 of 33, as before. **Round 9's four requests:** nobody
+  takes them again (the widening was backed out; by D-422 they go to her mind). Rounds 5 to 7: pass.
+
+### Delete All while her reply is still streaming to the Watch (candidate from fable-review-core): confirmed as read
+
+| Where | Defect | Concrete failure | Severity | Reproduced |
+|---|---|---|---|---|
+| `AmikaPhone/Models/PhoneModel.swift:1536` (the `streaming.run` callback), `:910-930`, `:1556-1557`; `AmikaPhone/Services/PhoneServices.swift:77-91`; `AmikaWatch/ViewModels/WatchViewModel.swift:652-684`, `:460-520` | Delete All on the iPhone does not stop a reply that is streaming, and the callback sends each `talkReply` chunk with no `brain.current(id)` check; the Watch's wipe ends Talk but keeps `talkId` and does not mark the reply final, so a chunk that comes after its wipe still matches. | He talks from the Watch, taps Delete All on the iPhone while she answers. Chunks sent after `delete_all` reach the Watch after it wiped: the text is appended and shown, and at the final chunk it is written to `Keys.lastText` and `amika.lastReplyMode` in UserDefaults, put in `transcript` and `replay`, and posted as a notification when the app is in the background. Her words about what he said stay on the Watch after Delete All. Audio chunks are not played (`voiceWanted` is false once Talk is idle); the system-voice branch (`:513-516`) runs when `replyVoice.speaks`: whether it does after the wipe is not checked. | privacy / data kept after Delete All | read only (app code; no Linux test) |
+
+The iPhone itself keeps nothing of that turn (`:1557` returns before Chat and her memory). `sendDeleteAll` cancels
+queued transfers only; `talkReply` goes by `sendMessage`, so nothing there holds it back.
