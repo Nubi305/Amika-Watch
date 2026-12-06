@@ -51,8 +51,10 @@ struct MemoryScreenTests {
             let rows = try F.allRows(store).filter { $0.lowercased().contains(old) && !$0.hasPrefix("meta") }
             let ok = recalled.allSatisfy { !Self.word(old, in: $0) } && recalled.contains { $0.contains(new) } && rows.isEmpty
             if ok { good += 1 } else { bad.append("\(i): \(recalled) rows: \(rows)") }
-            let entry = try #require(try store.entries().first { $0.key == fact.key })
-            #expect(entry.text == fixed && entry.source == "person")
+            // F4: under the key the new words give (a quoted fact keeps her quote around them)
+            let want = MemoryStore.fixedKey(fact.key, old: fact.text, new: fixed)
+            let entry = try #require(try store.entries().first { $0.key == want.key })
+            #expect(entry.text == want.text && entry.text.contains(fixed.dropLast()) && entry.source == "person")
             #expect(try store.history().allSatisfy { !$0.text.lowercased().contains(old) })
         }
         #expect(good == 20, "\(bad)")

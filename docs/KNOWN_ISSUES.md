@@ -76,9 +76,20 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 
 - **Where the person's words rest, and what Forget reaches (memory-see, the lead's inventory, 2026-12-06).** Forget
   is one path for the screen and for "Forget that" in talk: `MemoryStore.onForgot` hands each committed Forget to
-  `PhoneForget.forgot` (AmikaPhone/Services/PhoneForget.swift). A line elsewhere goes when its turn id is a removed
-  turn's, or it says a removed turn's distinctive words within an hour (ordinary words within 10 s), or it holds the
-  fact's distinctive words (`ForgetNeedles`). Reached, with the test that shows it:
+  `PhoneForget.forgot` (AmikaPhone/Services/PhoneForget.swift). What goes (the lead's rule, 21:45): the fact's own
+  turns always; another turn when it says the fact, that is at least two of one of the fact's texts' content words,
+  one of them distinctive ("Ottoline" and "cousin"), or that one word when the text has one content word in all
+  (`ForgetNeedles`); a turn that only names the same person or thing stays. Another fact goes only when it copies a
+  sentence of the fact's own turns (review finding 2); a fact that only names it stays. The confirm
+  (`MemoryStore.forgetPlan`, worked out by the Forget itself in a rolled-back savepoint) lists every line and fact
+  that goes before the tap, each row opening to them, and says what stays ("2 other things she remembers mention
+  Ottoline. They stay."). The She learned card's one-tap Forget asks with the same sheet when it would take more
+  than the fact and its own turns. Freeze bars (`ForgetBarsTests`, 30 made-up cases): turns that say the fact
+  removed 30 of 30, turns that only name it 0 of 30, other facts without a shared source 0, removals not shown first
+  0, byte hits 0. A copy of a line elsewhere goes when its turn id is a removed turn's, or it says a removed turn's
+  distinctive words within an hour (ordinary words within 10 s: not measured on a device), or it says the fact as
+  above. Fix re-keys a fact a rule keyed from its words to the key the new words give (F4), so the fixed sentence said
+  again is one fact (`MemoryForgetReviewTests.fixedFactSaidAgain`). Reached, with the test that shows it:
   - Her memory's db, -wal and -shm: `MemoryStoreForgetTests.forgetIsReal` (bytes absent, -wal 0 bytes),
     `MemoryForgetReviewTests` (her later question, a second fact from the same turn, facts from before sources).
   - The learn queue file and a learn call in flight: `MemoryStoreForgetTests` (learner, queue file); spoken
@@ -99,13 +110,24 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   Not reached (open):
   - The Watch's own copies: `WatchViewModel.transcript` (her lines, RAM), `amika.lastText` (her last reply, in the
     Watch's defaults), `ReplyReplay` (300 s), the Watch's last Look (7 days). There is no message from the iPhone that
-    tells the Watch to drop a line; it needs one (a Watch round). Not measured on a Watch.
+    tells the Watch to drop a line yet, so the confirm does not say the Watch is cleared. Not measured on a Watch.
+    Spec for watch-real (the iPhone → Watch drop message, not built):
+    - Sent by `PhoneForget.forgot` after each committed Forget, by WCSession `transferUserInfo` (queued, delivered
+      when the Watch next connects) with `{"kind": "forget", "turnIds": [...], "before": <stamp>}`: the removed turn
+      ids, and when a Watch line carries no turn id, a stamp meaning "drop all talk older than now". Never the words.
+    - The Watch clears, for each id (or everything older than the stamp): its transcript lines, `amika.lastText`,
+      `ReplyReplay`'s held reply and the last Look. Undo on the iPhone does not bring them back to the Watch.
+    - Only once that is built and tested does the confirm add "Your Watch may still show it until it next talks to
+      your iPhone."
   - Notifications: the Watch's background reply (`amika-reply-<talkId>`, her reply up to 140 characters), hands
     reminders (his words, by booking id), Send to Phone and Moments carry words; nothing maps a forgotten turn or fact
     to them. speaks-first's booked lines: `HOOK(speaks-first)` in PhoneForget.forgot, its test disabled with the
     reason, until speaks-first names its call.
-  - The hands' ledger (`Private/hands-ledger.json`): a booking's words are the reminder he asked for; Forget of a
-    fact does not cancel a reminder (a decision for the lead). `HandsHistory` (RAM, the last 3 lines, read once).
+  - The hands' ledger (`Private/hands-ledger.json`): stays by design, said in the confirm. Forget never cancels a
+    booking (D-434): when a booked reminder, alarm or timer's words hold one of the fact's distinctive words, the
+    confirm says so ("1 reminder mentions it. It stays.") and its row opens them. Hands history lines
+    (`HandsHistory`, RAM, the last 3 lines, read once, filed into the turn by phone-turn): stays by design, said in
+    the confirm, once phone-turn files them; until then a turn whose reply is one goes by the rule above like any turn.
   - RAM copies cleared only all at once: the Apple model's session transcript (Lite, up to 6 turns or 5 min idle),
     the crisis screen's last two turns, MemoryRules' stem caches (the store calls `forgetWords` after each Forget).
   - The Watch's retry queue (`amika.retryQueue`: reply, Send to Phone, quick ideas, 24 h) and the idea outboxes:

@@ -327,7 +327,7 @@ struct MemoryStoreForgetTests {
                               at: Self.noon - 100)
             try store.learn(key: "test:value", kind: "said", text: value, at: Self.noon - 100)
             try store.write("INSERT INTO fact_source (key, turn_id, source) VALUES ('test:value', 'src', 'rules')")
-            #expect(try store.forgetPreview(key: "test:value") == 0, "\(value)")
+            #expect(try store.forgetPreview(key: "test:value") == 1, "\(value): its own line only")
             let gone = try #require(try store.forget(key: "test:value"))
             #expect(gone.turnIds == ["src"], "\(value): \(gone.turnIds)")
             #expect(try store.counts().turns == 20, "\(value)")
@@ -344,7 +344,7 @@ struct MemoryStoreForgetTests {
         #expect(!MemoryStore.holds("Ottolines came by.", ["ottoline"]), "whole words only")
     }
 
-    @Test("The confirm counts the other lines that go, before anything is deleted")
+    @Test("The confirm counts the lines that go, before anything is deleted")
     func previewCounts() throws {
         let clock = Clock(Self.noon - 5000)
         let store = try Self.store(clock)
@@ -354,16 +354,16 @@ struct MemoryStoreForgetTests {
             try store.addTurn(turnId: "x\(i)", userText: "Honestly. \(fact.text). Still.",
                               replyText: "Ha.", replyRaw: "Ha.", at: Self.noon - 4000 + Double(i))
         }
-        try store.addTurn(turnId: "y", userText: "She keeps a cello somewhere, nothing more.", replyText: "Ok.", replyRaw: "Ok.",
+        try store.addTurn(turnId: "y", userText: "She has a cello somewhere, nothing more.", replyText: "Ok.", replyRaw: "Ok.",
                           at: Self.noon - 3000)
         let key = fact.key
         let before = try Self.allRows(store)
         let n = try store.forgetPreview(key: key)
         #expect(try Self.allRows(store) == before, "the preview deletes nothing")
-        #expect(n == 3)
-        #expect(MemoryScreenText.forgetMessage(mentions: n).hasSuffix("This also removes 3 lines of your talk that mention it."))
-        #expect(MemoryScreenText.forgetMessage(mentions: 1).hasSuffix("1 line of your talk that mentions it."))
-        #expect(MemoryScreenText.forgetMessage(mentions: 0) == MemoryScreenText.forgetMessage)
+        #expect(n == 4, "its own line and the 3 that say it; the one that only names the cello stays")
+        #expect(MemoryScreenText.lines(n) == "This also removes 4 lines of your talk.")
+        #expect(MemoryScreenText.lines(1) == "This also removes 1 line of your talk.")
+        #expect(MemoryScreenText.lines(0) == nil)
         let gone = try #require(try store.forget(key: key))
         #expect(gone.turns == 4)
         #expect(try store.counts().turns == 1)

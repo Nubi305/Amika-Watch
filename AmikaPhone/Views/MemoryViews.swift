@@ -27,6 +27,20 @@ enum PhoneMemoryAccess {
         return store
     }
 
+    /// The confirm for a Forget of `entry` (MemoryForgetSheet), worked out before anything is deleted.
+    static func ask(_ entry: MemoryEntry) -> MemoryForgetAsk? {
+        guard let plan = try? store()?.forgetPlan(key: entry.key) else { return nil }
+        return MemoryForgetAsk(entry: entry, plan: plan, booked: booked(mentioning: plan))
+    }
+
+    /// What she booked (PhoneHands' ledger, not rung yet) whose words mention the fact: it stays (D-434), the confirm
+    /// says so. Read only; the UI tests' seeded memory has none.
+    static func booked(mentioning plan: ForgetPlan) -> [HandsBooking] {
+        guard !uiTest else { return [] }
+        return PhoneHands.shared.ledger.pending(now: Date())
+            .filter { plan.mentions([$0.text, $0.name ?? ""].joined(separator: " ")) }
+    }
+
     /// After a Forget: a learn call still waiting on one of its turns goes too (its words are in the queue file).
     static func forgot(_ gone: MemoryForgotten) async {
         guard !uiTest else { return }
@@ -83,11 +97,9 @@ final class MemoryScreenModel {
         }
     }
 
-    /// The confirm's words, counted before anything is deleted (the lines of talk beyond the fact's own turns).
-    func forgetMessage(_ entry: MemoryEntry) -> String {
-        let mentions = (try? PhoneMemoryAccess.store()?.forgetPreview(key: entry.key)) ?? 0
-        return MemoryScreenText.forgetMessage(mentions: mentions)
-    }
+    /// The confirm, worked out before anything is deleted (MemoryStore.forgetPlan): every line and fact the tap
+    /// removes, and what stays that mentions it, booked reminders, alarms and timers among them (D-434: never cancelled).
+    func ask(_ entry: MemoryEntry) -> MemoryForgetAsk? { PhoneMemoryAccess.ask(entry) }
 
     func undoForget() {
         guard let store = PhoneMemoryAccess.store(), let gone = undo.take(now: now) else { return }
@@ -153,7 +165,7 @@ struct MemorySettingsSection: View {
 
 struct MemoryView: View {
     @State private var memory = MemoryScreenModel()
-    @State private var confirming: MemoryEntry?
+    @State private var asking: MemoryForgetAsk?
     @Environment(\.amikaPalette) var palette
 
     var body: some View {
@@ -223,7 +235,7 @@ struct MemoryView: View {
                             .accessibilityIdentifier("memoryFact")
                             .listRowBackground(Color(palette.surface))
                             .swipeActions(edge: .trailing) {
-                                Button(MemoryScreenText.forget, role: .destructive) { confirming = entry }
+                                Button(MemoryScreenText.forget, role: .destructive) { asking = memory.ask(entry) }
                             }
                         }
                     } header: {
@@ -240,13 +252,11 @@ struct MemoryView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task { memory.refresh() }
         .onDisappear { memory.leave() }
-        .confirmationDialog(MemoryScreenText.forgetTitle, isPresented: Binding(get: { confirming != nil },
-                                                                               set: { if !$0 { confirming = nil } }),
-                            titleVisibility: .visible, presenting: confirming) { entry in
-            Button(MemoryScreenText.forget, role: .destructive) { memory.forget(entry) }
-                .accessibilityIdentifier("memoryForgetConfirm")
-        } message: { entry in
-            Text(memory.forgetMessage(entry))
+        .sheet(item: $asking) { ask in
+            MemoryForgetSheet(ask: ask) {
+                asking = nil
+                memory.forget(ask.entry)
+            } keep: { asking = nil }
         }
     }
 }
@@ -293,7 +303,8 @@ struct MemoryFactView: View {
     let entry: MemoryEntry
     let group: MemoryEntry.Group
     @State private var text = ""
-    @State private var confirming = false
+    @State private var asking: MemoryForgetAsk?
+    @State private var forgetting = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.amikaPalette) var palette
 
@@ -329,7 +340,7 @@ struct MemoryFactView: View {
             }
             Section {
                 Button(role: .destructive) {
-                    confirming = true
+                    asking = memory.ask(entry)
                 } label: {
                     Text(MemoryScreenText.forget)
                         .amikaFont(AmikaType.phoneBody)
@@ -344,14 +355,118 @@ struct MemoryFactView: View {
         .navigationTitle(MemoryScreenText.groupTitle(group))
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { text = entry.text }
-        .confirmationDialog(MemoryScreenText.forgetTitle, isPresented: $confirming, titleVisibility: .visible) {
-            Button(MemoryScreenText.forget, role: .destructive) {
-                memory.forget(entry)
-                dismiss()
+        // the fact's screen goes once the sheet has (two dismissals at once can leave one undone)
+        .sheet(item: $asking, onDismiss: {
+            guard forgetting else { return }
+            memory.forget(entry)
+            dismiss()
+        }) { ask in
+            MemoryForgetSheet(ask: ask) {
+                forgetting = true
+                asking = nil
+            } keep: { asking = nil }
+        }
+    }
+}
+
+/// One Forget, asked: the fact, and everything else the tap removes, each list opened from its row before the tap
+/// (the lead, memory-see 21:45: one tap never deletes a line or fact the person could not have read first).
+struct MemoryForgetAsk: Identifiable {
+    let entry: MemoryEntry
+    let plan: ForgetPlan
+    let booked: [HandsBooking]
+    var id: String { entry.key }
+}
+
+struct MemoryForgetSheet: View {
+    let ask: MemoryForgetAsk
+    let forget: () -> Void
+    let keep: () -> Void
+    @Environment(\.amikaPalette) var palette
+
+    private func count(_ kind: HandsBooking.Kind) -> Int { ask.booked.filter { $0.kind == kind }.count }
+
+    var body: some View {
+        let colors = palette.colors
+        let plan = ask.plan
+        NavigationStack {
+            List {
+                Section {
+                    Text(ask.entry.text)
+                        .amikaFont(AmikaType.phoneBody)
+                        .foregroundStyle(colors.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .listRowBackground(Color(palette.surface))
+                } footer: {
+                    Text(MemoryScreenText.forgetMessage)
+                        .amikaFont(AmikaType.phoneCaption)
+                        .foregroundStyle(colors.textSecondary)
+                }
+                if let title = MemoryScreenText.lines(plan.lines.count) {
+                    MemoryForgetList(title: title, rows: plan.lines.map { $0.text ?? MemoryScreenText.flaggedLine },
+                                     id: "memoryForgetLines")
+                }
+                if let title = MemoryScreenText.goingFacts(plan.facts.count) {
+                    MemoryForgetList(title: title, rows: plan.facts, id: "memoryForgetFacts")
+                }
+                if let title = MemoryScreenText.staying(plan.staying.count, name: plan.name) {
+                    MemoryForgetList(title: title, rows: plan.staying, id: "memoryForgetStaying")
+                }
+                if let title = MemoryScreenText.booked(reminders: count(.reminder), alarms: count(.alarm), timers: count(.timer)) {
+                    MemoryForgetList(title: title, rows: ask.booked.map(\.text), id: "memoryForgetBooked")
+                }
+                Section {
+                    Button(role: .destructive, action: forget) {
+                        Text(MemoryScreenText.forgetSheetGo)
+                            .amikaFont(AmikaType.phoneBody)
+                            .foregroundStyle(Color(palette.danger))
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    }
+                    .accessibilityIdentifier("memoryForgetConfirm")
+                    .listRowBackground(Color(palette.surface))
+                }
             }
-            .accessibilityIdentifier("memoryForgetConfirm")
-        } message: {
-            Text(memory.forgetMessage(entry))
+            .amikaScreenBackground()
+            .navigationTitle(MemoryScreenText.forgetSheetTitle)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(MemoryScreenText.forgetSheetKeep, action: keep)
+                        .accessibilityIdentifier("memoryForgetKeep")
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+    }
+}
+
+/// One row of the confirm that opens to what it counts.
+struct MemoryForgetList: View {
+    let title: String
+    let rows: [String]
+    let id: String
+    @Environment(\.amikaPalette) var palette
+
+    var body: some View {
+        let colors = palette.colors
+        Section {
+            DisclosureGroup {
+                ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                    Text(row)
+                        .amikaFont(AmikaType.phoneCallout)
+                        .foregroundStyle(colors.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } label: {
+                Text(title)
+                    .amikaFont(AmikaType.phoneBody)
+                    .foregroundStyle(colors.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(minHeight: 44, alignment: .leading)
+            }
+            .accessibilityIdentifier(id)
+            .listRowBackground(Color(palette.surface))
         }
     }
 }
@@ -412,10 +527,29 @@ final class MemoryLearnedCards {
 
     func keep(_ entry: MemoryEntry, in card: MemoryLearnedCard) { answered(entry, in: card) }
 
+    /// Forget on the card is one tap when it takes only the fact and the words it was just said in; when it would
+    /// take more (another line that says it, a fact from the same words), the confirm sheet shows that first.
+    private(set) var asking: (ask: MemoryForgetAsk, card: MemoryLearnedCard)?
+
     func forget(_ entry: MemoryEntry, in card: MemoryLearnedCard) {
-        if let store = PhoneMemoryAccess.store(), let gone = try? store.forget(key: entry.key) {
-            Task { await PhoneMemoryAccess.forgot(gone) }
+        if let ask = PhoneMemoryAccess.ask(entry), ask.plan.reachesBeyond {
+            asking = (ask, card)
+            return
         }
+        forgetNow(entry, in: card)
+    }
+
+    func confirmAsked() {
+        guard let asked = asking else { return }
+        asking = nil
+        forgetNow(asked.ask.entry, in: asked.card)
+    }
+
+    func keepAsked() { asking = nil }
+
+    private func forgetNow(_ entry: MemoryEntry, in card: MemoryLearnedCard) {
+        // Chat, her history and the learn queue hear of it through the store (PhoneForget.listen).
+        _ = try? PhoneMemoryAccess.store()?.forget(key: entry.key)
         answered(entry, in: card)
     }
 
@@ -426,7 +560,7 @@ final class MemoryLearnedCards {
     }
 
     /// Delete All: no card is left.
-    func clear() { cards = [] }
+    func clear() { cards = []; asking = nil }
 }
 
 /// The cards, under the conversation.
@@ -434,8 +568,16 @@ struct MemoryLearnedCardsView: View {
     @State private var learned = MemoryLearnedCards.shared
 
     var body: some View {
-        ForEach(learned.cards) { card in
-            MemoryLearnedCardView(card: card, learned: learned)
+        // one sheet for all the cards (a modifier on ForEach would give each card its own)
+        VStack(spacing: AmikaSpacing.s) {
+            ForEach(learned.cards) { card in
+                MemoryLearnedCardView(card: card, learned: learned)
+            }
+        }
+        .sheet(isPresented: Binding(get: { learned.asking != nil }, set: { if !$0 { learned.keepAsked() } })) {
+            if let ask = learned.asking?.ask {
+                MemoryForgetSheet(ask: ask) { learned.confirmAsked() } keep: { learned.keepAsked() }
+            }
         }
     }
 }

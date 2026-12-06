@@ -146,6 +146,37 @@ final class MemoryUITests: XCTestCase {
         }
     }
 
+    /// The confirm sheet (memory-see, the lead's 21:45 rule): every list it counts opens before the tap; Keep it
+    /// leaves the fact; the audit passes on it in light and dark.
+    func testForgetSheetShowsBeforeItRemoves() throws {
+        for scheme in ["light", "dark"] {
+            let app = launch(scheme: scheme)
+            openFromSettings(app)
+            let before = labels(app, scrollBack: true).count
+            facts(app).firstMatch.tap()
+            let forget = app.buttons["memoryForget"].firstMatch
+            XCTAssertTrue(forget.waitForExistence(timeout: 10))
+            forget.tap()
+            XCTAssertTrue(app.buttons["memoryForgetConfirm"].firstMatch.waitForExistence(timeout: 10), "no confirm sheet")
+            for id in ["memoryForgetLines", "memoryForgetFacts", "memoryForgetStaying"] {
+                let row = app.descendants(matching: .any).matching(identifier: id).firstMatch
+                if row.exists { row.tap() }
+            }
+            AuditRules.settle(app)
+            screenshot(app, "memory-forget-sheet-\(scheme)")
+            try app.performAccessibilityAudit { issue in
+                AuditRules.handle(issue, prefix: "AUDIT", screen: "MemoryForgetSheet-\(scheme)", tabBar: .zero)
+            }
+            let keep = app.buttons["memoryForgetKeep"].firstMatch
+            XCTAssertTrue(keep.exists, "no Keep it on the confirm")
+            keep.tap()
+            XCTAssertTrue(forget.waitForExistence(timeout: 10), "Keep it left the fact's screen")
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+            XCTAssertEqual(labels(app, scrollBack: false).count, before, "Keep it removed something")
+            app.terminate()
+        }
+    }
+
     func testMemoryAuditAtTheLargestTextSize() throws {
         let app = launch(extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         openFromSettings(app)

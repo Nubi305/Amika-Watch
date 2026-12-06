@@ -42,6 +42,42 @@ public enum MemoryScreenText {
         default: forgetMessage + " This also removes \(mentions) lines of your talk that mention it."
         }
     }
+    // The confirm sheet (MemoryStore.forgetPlan): what goes beyond the fact, each line it opens, and what stays.
+    public static let forgetSheetTitle = "Forget this?"
+    public static let forgetSheetGo = "Forget"
+    public static let forgetSheetKeep = "Keep it"
+    /// The lines of talk that go with it; the row opens them.
+    public static func lines(_ n: Int) -> String? {
+        n == 0 ? nil : n == 1 ? "This also removes 1 line of your talk." : "This also removes \(n) lines of your talk."
+    }
+    /// Other things she remembers that go with it (they copy the words of the same moment); the row opens them.
+    public static func goingFacts(_ n: Int) -> String? {
+        n == 0 ? nil : n == 1 ? "1 other thing she remembers came from the same words. It goes too."
+            : "\(n) other things she remembers came from the same words. They go too."
+    }
+    /// Other things she remembers that mention it and stay; the row opens them.
+    public static func staying(_ n: Int, name: String?) -> String? {
+        guard n > 0 else { return nil }
+        let it = name ?? "it"
+        return n == 1 ? "1 other thing she remembers mentions \(it). It stays."
+            : "\(n) other things she remembers mention \(it). They stay."
+    }
+    /// Booked reminders, alarms and timers whose words mention it: Forget never cancels a booking (D-434).
+    public static func booked(reminders: Int, alarms: Int, timers: Int) -> String? {
+        let parts = [(reminders, "reminder"), (alarms, "alarm"), (timers, "timer")].filter { $0.0 > 0 }
+            .map { $0.0 == 1 ? "1 \($0.1)" : "\($0.0) \($0.1)s" }
+        guard !parts.isEmpty else { return nil }
+        let total = reminders + alarms + timers
+        let list = parts.count == 1 ? parts[0] : parts.dropLast().joined(separator: ", ") + " and " + parts.last!
+        return total == 1 ? "\(list) mentions it. It stays." : "\(list) mention it. They stay."
+    }
+    /// A crisis-flagged line that goes: named, never quoted.
+    public static let flaggedLine = "A line from a hard moment. Its words are not shown."
+    public static let goingLinesTitle = "Lines of your talk that go"
+    public static let goingFactsTitle = "Also forgotten"
+    public static let stayingTitle = "These stay"
+    public static let bookedTitle = "Booked, and staying"
+
     /// Under Undo: the window is in memory only.
     public static let undoNote = "If Amika closes before then, it stays forgotten."
     /// A copy the person took out of the app earlier is theirs: Forget cannot reach it (the lead's inventory).

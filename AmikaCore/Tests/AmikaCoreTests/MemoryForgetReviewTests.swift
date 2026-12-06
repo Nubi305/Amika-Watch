@@ -66,13 +66,13 @@ struct MemoryForgetReviewTests {
         #expect(try store.threads().contains { $0.key == fact.key })
         clock.set(Self.noon + 60)
         #expect(try store.fix(key: fact.key, text: "I have a pottery exam at the old granary on Sunday."))
-        let fixed = try #require(try store.facts().first { $0.key == fact.key })
+        let fixed = try #require(try store.facts().first { $0.text.contains("granary") })
         #expect(fixed.text.contains("Sunday"))
         let sunday = try #require(fixed.eventOn)
         #expect(sunday != friday)
         let said = MemoryDay.from(timestamp: Self.noon, zone: BrainMemoryStoreTests.zone)
         #expect(sunday == MemoryRules.eventDay("on Sunday", said: said)?.iso)
-        let thread = try #require(try store.threads().first { $0.key == fact.key })
+        let thread = try #require(try store.threads().first { $0.key == fixed.key })
         #expect(thread.text.contains("Sunday") && thread.eventOn == sunday)
         #expect(try store.threads().allSatisfy { !$0.text.contains("Friday") })
     }
@@ -91,5 +91,39 @@ struct MemoryForgetReviewTests {
         #expect(store.canTakeBack(turnId: "c1"))
         #expect(!(try store.read("SELECT 1 FROM owed WHERE turn_id = 'c1'")).isEmpty)
         #expect(try store.takeBack(turnId: "c1") > 0)
+    }
+
+    @Test("Finding 4, the key: a fixed fact said again in its new words is the same fact, not a second one")
+    func fixedFactSaidAgain() throws {
+        let clock = T.Clock(Self.noon)
+        let store = try T.store(clock)
+        // a fact a rule keys from the person's words, fixed with the wrapper kept and with it left out
+        for (n, fix) in ["He said: \"I am allergic to cashews.\"", "I am allergic to cashews."].enumerated() {
+            try T.say(store, "w\(n)", "I am allergic to walnuts.", at: Self.noon + Double(n) * 600)
+            let fact = try #require(try store.facts().first { $0.text.contains("walnuts") })
+            clock.set(Self.noon + Double(n) * 600 + 60)
+            #expect(try store.fix(key: fact.key, text: fix))
+            clock.set(Self.noon + Double(n) * 600 + 120)
+            try T.say(store, "x\(n)", "I am allergic to cashews.", at: Self.noon + Double(n) * 600 + 120)
+            let cashews = try store.facts().filter { $0.text.contains("cashews") }
+            #expect(cashews.count == 1, "fix \(n): \(cashews.map(\.text))")
+            #expect(try store.facts().allSatisfy { !$0.text.contains("walnuts") })
+            #expect(try store.read("SELECT 1 FROM fact_source WHERE key = ?", [.text(cashews.first?.key ?? "")]).count > 0)
+            for f in cashews { _ = try store.forget(key: f.key) }
+        }
+        // a fact keyed from its whole sentence, with her open question
+        try T.say(store, "d1", Self.exam, at: Self.noon + 3000)
+        let exam = try #require(try store.facts().first { $0.text.contains("granary") })
+        clock.set(Self.noon + 3060)
+        let sunday = "I have a pottery exam at the old granary on Sunday."
+        #expect(try store.fix(key: exam.key, text: sunday))
+        clock.set(Self.noon + 3120)
+        try T.say(store, "d2", sunday, at: Self.noon + 3120)
+        #expect(try store.facts().filter { $0.text.contains("granary") }.count == 1)
+        #expect(try store.threads().filter { $0.text.contains("granary") }.count == 1)
+        // a fixed key stays: a birthday is one fact under "birthday" whatever its words
+        try T.say(store, "b1", "My birthday is on March 3.", at: Self.noon + 4000)
+        #expect(try store.fix(key: "birthday", text: "His birthday is March 4."))
+        #expect(try store.facts().contains { $0.key == "birthday" && $0.text.contains("March 4") })
     }
 }
