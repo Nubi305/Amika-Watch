@@ -744,6 +744,13 @@ public enum CantDoNote {
     public static func system(_ stable: String, note: String) -> String { note.isEmpty ? stable : stable + "\n\n" + note }
 }
 
+/// Her own past is hers, never his (the lead's words, 36 tokens). Its own switch, apart from CantDoNote: the app
+/// leaves it out until phone-eval's verdict; the eval turns it on with mind.json `own_history`.
+public enum OwnHistoryNote {
+    public static let line = "Your own history is yours. If he asks about his life and you don't know, say you don't "
+        + "remember or ask him; never answer with your own past."
+}
+
 public enum PhonePrompt {
     public static let maxChars = 1_600
     /// Room kept for the persona's shortest form ("You are Amika." and a newline, with a long name).
