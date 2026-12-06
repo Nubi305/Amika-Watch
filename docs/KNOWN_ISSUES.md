@@ -64,7 +64,7 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 ## Known bugs
 
 - **A reminder with no time is not booked** (D-422 round 4, phone and Bridge alike): "remind me to call mom" goes to her mind (what she says to it is phone-turn's line, not measured here); a bare "remind me" still gets the hands' question. Spelled-out clock times ("at nine thirty", "a quarter to seven") are read in an alarm or reminder order since round 4b; numbers of sixty and more as words, and "a quarter of an hour", are not.
-- **What the phone's hands cannot do with alarms and timers** (D-422 round 5): they cancel a timer or an alarm she set (by name, by its time, all of them, or the only one) and say so; they do not stop an alarm that is ringing, snooze, pause or resume a timer, add time to one, set a repeating alarm, or touch alarms in the Clock app (no iOS API for those). Those lines stay talk for her mind; the Mac's rule must not claim them either (MacNeed, phone-turn's).
+- **What the phone's hands cannot do with alarms and timers** (D-422 round 5): they cancel a timer or an alarm she set (by the name he gave it, by its time in digits or words, by its day, by morning or evening, all of them, or the only one), ask which when several fit and take his answer on the next turn (round 6), and say so; they do not stop an alarm that is ringing, snooze, pause or resume a timer, add time to one, set a repeating alarm (she says she can't), or touch alarms in the Clock app (no iOS API for those). A wake-up with no am or pm ("at six thirty wake me up") is the next morning; a plain alarm with no am or pm ("an alarm at 4") is the next time that hour comes; her line always says the day and am or pm. Those lines stay talk for her mind; the Mac's rule must not claim them either (MacNeed, phone-turn's).
 - **Delete All on the iPhone (with the Watch and backups) is new and not run on a device.** It wipes the iPhone,
   tells the Watch twice (message and queued transfer, or at activation), deletes the Bridge's data and backups (D-29),
   and keeps the Bridge address and the Face ID lock. A Quick Idea said before it is dropped, one said during it waits;
@@ -103,6 +103,13 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   `PairingUITests.testSettingsPairBridgeOpensTheScanner` and `PhoneLabUITests.testLabPassesTheAccessibilityAudit`
   (Dynamic Type, contrast and clipped text on Home, Camera, Settings, Pair Bridge and Lab); 22 other UI tests
   passed. Until this is fixed, `main` cannot move (D-19).
+- **Apple's audit says the Presence footer's text does not scale, and it does.** In Settings > Voice & Listening,
+  the footer under "While she thinks" (AmikaPhone/Views/PresenceSettingsSection.swift) is named "Dynamic Type font
+  sizes are unsupported" in every run of the named sweep (probes 47591465151, 47601551918, 47605813639), the only
+  named failure that repeats. Measured in 47605813639, it grows from 77 pt at the default size to 566 pt at
+  accessibilityXXXL, as the other Voice footers do (45 to 316, 171 to 1486, 225 to 1902). Its code has the same form
+  as the footers that pass, with no fixed or capped size. Why the audit names it is not known (a guess, not checked:
+  the audit changes the size while the app runs; the measurement relaunches at each size). Left as it is.
 - **The API key can move to a new phone.** The Keychain item is "after first unlock", not "this device only", so it
   travels in encrypted backups. Rotate the key if a phone is lost (docs/SECURITY.md RT-12).
 - **Plain HTTP at home.** On home Wi-Fi the iPhone may use plain HTTP (with a warning), so anyone on that network can

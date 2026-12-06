@@ -73,6 +73,32 @@ account holder's to give.
 Nothing was missing. Two strings are short ("Amika needs mic to hear you", "Amika needs local network to find your PC
 Bridge"); App Review, not the upload, judges whether a string explains enough.
 
+## Export compliance (ITSAppUsesNonExemptEncryption)
+
+Amika's encryption, today and with "Keep her memory" (D-427): HTTPS through URLSession, and Apple's CryptoKit
+(AES-256-GCM, a key from PBKDF2) sealing the user's own memory file. No other crypto library, nothing proprietary.
+
+- **What Apple says is exempt:** "Typically, the use of encryption that's built into the operating system—for
+  example, when your app makes HTTPS connections using URLSession—is exempt from export documentation upload
+  requirements, whereas the use of proprietary encryption is not." (developer.apple.com/documentation/security/
+  complying-with-encryption-export-regulations). App Store Connect's table: an app whose encryption is "limited to
+  that within the Apple operating system" needs no documentation in App Store Connect (developer.apple.com/help/
+  app-store-connect/reference/app-information/export-compliance-documentation-for-encryption; read as a summary).
+- **CryptoKit:** no Apple page read names CryptoKit, PBKDF2 or data at rest. That CryptoKit counts as "within the
+  Apple operating system" is the plain reading (it is a system framework), **not stated by Apple**.
+- **The key:** "Set the value for this key to NO … to indicate that your app—including any third-party libraries
+  you link against—either uses no encryption, or only uses encryption that's exempt"; without it App Store Connect
+  "walks you through an export compliance questionnaire every time you upload a new version"
+  (…/information-property-list/itsappusesnonexemptencryption). So once the account holder has decided "exempt",
+  `ITSAppUsesNonExemptEncryption = NO` in AmikaPhone/Info.plist ends the question on each upload. **Not set yet**:
+  the determination is theirs.
+- **The yearly report:** "If your app uses exempt forms of encryption, you might alternatively be required to
+  submit a year-end self-classification report to the U.S. government" (the complying page). Whether it applies to
+  OS-only encryption is a US export rule (BIS, the annual self-classification report), not answered on Apple's pages.
+- **Who decides:** "it's your responsibility to review the Export Administration Regulation to determine whether
+  your app's use of encryption requires a formal classification" (…/overview-of-export-compliance; read as a
+  summary). **Only the account holder can confirm** the answer, the key and the report; nothing here is legal advice.
+
 ## Entitlements: what a paid team gets, by Apple's pages
 
 | Entitlement | Target | How a paid team gets it | Free Apple ID |

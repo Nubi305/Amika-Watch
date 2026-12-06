@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from compile_probe import MOST, Refused, probe_names  # noqa: E402
+from compile_probe import MOST, SOURCE, Refused, declared, never_started, probe_names, unknown  # noqa: E402
 
 SCRIPT = Path(__file__).resolve().parent / "compile_probe.py"
 PAIR = "AmikaPhoneUITests/PairingUITests/testSettingsPairBridgeOpensTheScanner"
@@ -64,3 +64,52 @@ def test_the_command_prints_one_argument_per_name_and_fails_a_refused_line(tmp_p
 def test_the_request_file_on_this_branch_parses():
     root = Path(__file__).resolve().parents[2]
     probe_names((root / "docs/compile/REQUEST.md").read_text(encoding="utf-8"))  # raises if its last line is refused
+
+
+def test_a_name_that_matches_no_declared_test_is_named_before_the_run(tmp_path):
+    (tmp_path / "LabUITests.swift").write_text(
+        "final class PhoneLabUITests: XCTestCase {\n    func testLabPassesTheAccessibilityAudit() throws {}\n}\n",
+        encoding="utf-8")
+    (tmp_path / "PairingUITests.swift").write_text(
+        "final class PairingUITests: XCTestCase {\n    func testA() {}\n}\n"
+        "extension PairingUITests {\n    func testB() {}\n}\n", encoding="utf-8")
+    assert declared(tmp_path) == {"PhoneLabUITests": {"testLabPassesTheAccessibilityAudit"},
+                                  "PairingUITests": {"testA", "testB"}}
+    # Probe 47637934285: the file's name, not the class's.
+    wrong = unknown(["AmikaPhoneUITests/LabUITests/testLabPassesTheAccessibilityAudit"], tmp_path)
+    assert len(wrong) == 1 and "no XCTestCase class LabUITests" in wrong[0] and "declares PhoneLabUITests" in wrong[0]
+    assert unknown(["AmikaPhoneUITests/PairingUITests/testC"], tmp_path) == [
+        "AmikaPhoneUITests/PairingUITests/testC: PairingUITests declares no testC"]
+    assert unknown(["AmikaPhoneUITests/PhoneLabUITests/testLabPassesTheAccessibilityAudit",
+                    "AmikaPhoneUITests/PairingUITests", "AmikaPhoneUITests/PairingUITests/testB"], tmp_path) == []
+
+
+def test_the_command_refuses_a_name_that_would_run_nothing(tmp_path):
+    refused = run(tmp_path, "- lead 1111bbbb: probe: AmikaPhoneUITests/NoSuchUITests/testNothing\n")
+    assert refused.returncode == 2 and refused.stdout == "" and "NoSuchUITests" in refused.stderr
+
+
+def test_every_name_the_tests_here_use_is_declared():
+    assert unknown([PAIR, DT], SOURCE) == []
+
+
+def test_a_named_test_that_never_started_fails_with_its_name(tmp_path):
+    lab = "AmikaPhoneUITests/PhoneLabUITests/testLabPassesTheAccessibilityAudit"
+    log = ("Test Case '-[AmikaPhoneUITests.PairingUITests testSettingsPairBridgeOpensTheScanner]' started.\n"
+           "Test Case '-[AmikaPhoneUITests.DynamicTypeUITests testKeyTextsAtAccessibilityXXXL]' started.\n")
+    assert never_started([PAIR, DT, lab], log) == [lab]
+    assert never_started([PAIR, DT], log) == []
+    assert never_started([DT], "") == [DT]
+    request = tmp_path / "REQUEST.md"
+    request.write_text(f"- lead 2222cccc: probe: {PAIR} {lab}\n", encoding="utf-8")
+    probe_log = tmp_path / "probe.log"
+    probe_log.write_text(log, encoding="utf-8")
+    args = [sys.executable, str(SCRIPT), "--started", str(request), str(probe_log)]
+    missing = subprocess.run(args, capture_output=True, text=True)
+    assert missing.returncode == 1 and missing.stdout.strip() == f"probe: named but never started: {lab}"
+    probe_log.write_text(log + f"Test Case '-[AmikaPhoneUITests.PhoneLabUITests testLabPassesTheAccessibilityAudit]' started.\n",
+                         encoding="utf-8")
+    assert subprocess.run(args, capture_output=True, text=True).returncode == 0
+    request.write_text("- lead 3333dddd: compile only\n", encoding="utf-8")
+    plain = subprocess.run(args, capture_output=True, text=True)
+    assert plain.returncode == 0 and plain.stdout.strip() == "no probe asked"

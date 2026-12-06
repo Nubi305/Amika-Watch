@@ -61,7 +61,7 @@ struct HandsRound5Tests {
             ("in 40 minutes, remind me to move the laundry", .reminder, r5Now.timeIntervalSince1970 + 2400, "move the laundry"),
             ("okay at 4pm remind me to call the bank", .reminder, at(16), "call the bank"),
             ("At seven, remind me.", .reminder, at(19), nil),
-            ("At six thirty wake me up", .alarm, at(18, 30), nil),
+            ("At six thirty wake me up", .alarm, at(6, 30, daysAhead: 1), nil),  // a wake-up: the morning (round 6)
             ("tomorrow at 6, wake me up", .alarm, at(6, daysAhead: 1), nil),
             ("In twelve minutes set a timer", .timer, r5Now.timeIntervalSince1970 + 720, nil),
         ]
@@ -114,12 +114,12 @@ struct HandsRound5Tests {
         #expect(r5Cancelled(r5Reply("turn off both alarms", ledger: l)) == ["a630", "a7"])
     }
 
-    /// A repeating alarm gets the hands' plain "I can't set that alarm yet", never a one-off that seems to repeat.
+    /// A repeating alarm gets the hands' plain "I can't set a repeating alarm yet", never a one-off that seems to repeat.
     @Test func aRepeatingAlarmIsNotBookedAsAOneOff() {
         for said in ["set an alarm every weekday at 6", "wake me up at 7 every day", "set a daily alarm for 6:30",
                      "set a repeating alarm for 7am", "wake me at 6 on weekdays"] {
             let r = r5Reply(said)
-            #expect(r?.text == HandsTimer.cannotAlarm && r5Booked(r).isEmpty, "\(said)")
+            #expect(r?.text == HandsTimer.cannotRepeat && r5Booked(r).isEmpty, "\(said)")
         }
     }
 

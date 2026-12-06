@@ -326,7 +326,7 @@ struct HandsBookingTests {
         #expect(reply("set an alarm for next Friday at 7am")?.text == "Okay. Alarm set for Friday at 7am.")
         #expect(booked(reply("set an alarm for next Friday at 7am")).first?.fireAt == hDate("2026-12-04T07:00:00-05:00").timeIntervalSince1970)
         #expect(reply("set an alarm for next week at 7")?.text == HandsTimer.cannotAlarm)
-        #expect(reply("set an alarm every day at 7")?.text == HandsTimer.cannotAlarm)
+        #expect(reply("set an alarm every day at 7")?.text == HandsTimer.cannotRepeat)
     }
 
     private func ledger() -> HandsLedger {
@@ -360,7 +360,7 @@ struct HandsBookingTests {
             return ids
         }
         let all = try #require(reply("Cancel my reminders", ledger: l))
-        #expect(all.text == "Okay. I cancelled all 2 of your reminders." && cancelled(all) == ["r1", "r2"])
+        #expect(all.text == "Okay. I cancelled 2 reminders: at 4pm: stretch; tomorrow at 9am: take your pills." && cancelled(all) == ["r1", "r2"])
         let one = try #require(reply("delete the reminder to take my pills", ledger: l))
         #expect(one.text == "Okay. I cancelled your reminder tomorrow at 9am." && cancelled(one) == ["r2"])
         let which = try #require(reply("cancel the reminder", ledger: l))

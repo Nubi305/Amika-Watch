@@ -99,7 +99,9 @@ public enum Hands {
     /// its own and counts only when it opens as an order or a question to her (`opensAsRequest`), and a question
     /// that lists or reads his things carries at most one word that is not about them (`plainAsk`).
     public static func intent(_ text: String) -> HandsIntent? {
-        let flat = text.replacingOccurrences(of: "\u{2019}", with: "'")
+        // A clock time in words before the noun reads as digits first (round 6): the stop in "my seven a.m. alarm"
+        // does not end a clause.
+        let flat = HandsNames.spelledBeforeNoun(text.replacingOccurrences(of: "\u{2019}", with: "'"))
         if HandsReminder.asks(flat) { return .reminder }
         let parts = clauses(flat)
         for (i, clause) in parts.enumerated() {
@@ -169,7 +171,9 @@ public enum Hands {
         // (i) a cancel takes only a booked thing as its object: "cancel the 6am alarm", "delete the reminder to call
         // mom"; "delete every reminder of her from my life", "turn off the alarm in my chest" are not.
         // A spelled-out time of the booked thing reads as digits: "the alarm at six thirty" (round 5).
-        let cancelsBooked = cancels && (cancelObject.matches(flat) || cancelObject.matches(HandsReminder.clockWords(flat)))
+        // ... and before the noun: "turn off my seven a.m. alarm" (round 6).
+        let cancelsBooked = cancels && (cancelObject.matches(flat) || cancelObject.matches(HandsReminder.clockWords(flat))
+            || cancelObject.matches(HandsNames.spelledBeforeNoun(flat)))
         if reminderWord.matches(flat) {
             if cancels { return cancelsBooked ? .cancelReminders : nil }
             if question.matches(flat) && plain { return .listReminders }
@@ -221,8 +225,8 @@ public enum Hands {
         #"\b(?:i (?:need|want|would like|guess)|i'd like|mind|can you|could you|would you|will you|if you can|if you could)\b"#,
         // 8: (i) a cancel's object is a booked thing, and nothing follows but its time or what it is for.
         // ... or "turn / switch / shut <the gym alarm> off" (round 5).
-        #"\b(?:turn|switch|shut)\s+(?:(?:the|my|all|both|that|this|those|these|of)\s+)*(?:[\w:.'-]+\s+)?(?:timers?|alarms?)\s+off\b(?:\s+(?:please|now|too|thanks|for me))*\W*$|"#
-            + #"\b(?:cancel|delete|remove|clear|stop|turn off|switch off|shut off|get rid of|forget about|forget|kill|dismiss|don't need|do not need)\s+(?:(?:the|my|all|every|both|that|this|those|these|any|of)\s+)*(?:[\w:.'-]+\s+)?(?:timers?|alarms?|reminders?)\b(?:\s+(?:(?:for|at|on|by)\s+\S+|in\s+\d\S*|about\b.*|to\b.*|tomorrow|tonight|today|this\s+\w+|next\s+\w+|\S*\d\S*|am|pm|please|now|too|anymore|then|set|i set|you set|that i set|thanks))*\W*$"#,
+        #"\b(?:turn|switch|shut)\s+(?:(?:the|my|all|both|that|this|those|these|of)\s+)*(?:[\w:.'-]+\s+)?(?:timers?|alarms?)\s+off\b(?:\W+(?:please|now|too|thanks|thank you|for me|i'm (?:awake|up)|i am (?:awake|up)|i'm getting up))*\W*$|"#
+            + #"\b(?:cancel|delete|remove|clear|stop|turn off|switch off|shut off|get rid of|forget about|forget|kill|dismiss|don't need|do not need)\s+(?:(?:the|my|all|every|both|that|this|those|these|any|of)\s+)*(?:[\w:.'-]+\s+)?(?:timers?|alarms?|reminders?)\b(?:\s+(?:(?:for|at|on|by)\s+\S+|in\s+\d\S*|about\b.*|to\b.*|tomorrow|tonight|today|this\s+\w+|next\s+\w+|\S*\d\S*|am|pm|please|now|too|anymore|then|set|i set|you set|that i set|thanks|i'm (?:awake|up)|i am (?:awake|up)))*\W*$"#,
     ]
     static let clauseEnd = HandsPattern(talkPatterns[0])
     static let opensAsRequest = HandsPattern(talkPatterns[1])
@@ -297,12 +301,15 @@ public struct HandsBooking: Codable, Sendable, Equatable {
     public var kind: Kind
     public var fireAt: TimeInterval
     public var text: String
+    /// What he called it (round 6): "pasta", "gym". Shown in her line and her list, and cancelled by.
+    public var name: String?
 
-    public init(id: String, kind: Kind, fireAt: TimeInterval, text: String) {
+    public init(id: String, kind: Kind, fireAt: TimeInterval, text: String, name: String? = nil) {
         self.id = id
         self.kind = kind
         self.fireAt = fireAt
         self.text = String(text.prefix(HandsReminder.maxText))
+        self.name = name.map { String($0.prefix(40)) }
     }
 
     /// The notification's id. Under ReminderPlan's prefix, so ReminderBooking.wipe and Delete All remove it too.
@@ -358,11 +365,19 @@ public struct HandsReply: Sendable, Equatable {
     public var actions: [Action]
     /// Her line instead of `text` when booking failed (notifications or alarms not allowed): never a bare promise.
     public var ifBookingFails: String?
+    /// She asked "Which one should I cancel?" (round 6): his next turn may answer it (HandsSlot.askedWhich).
+    public var asksWhich: HandsBooking.Kind?
+    /// The ids of the bookings she listed in that question, in the order she said them: his answer can reach only
+    /// these (round 18-a).
+    public var listed: [String]
 
-    public init(text: String, actions: [Action] = [], ifBookingFails: String? = nil) {
+    public init(text: String, actions: [Action] = [], ifBookingFails: String? = nil, asksWhich: HandsBooking.Kind? = nil,
+                listed: [String] = []) {
         self.text = text
         self.actions = actions
         self.ifBookingFails = ifBookingFails
+        self.asksWhich = asksWhich
+        self.listed = listed
     }
 }
 
@@ -381,8 +396,15 @@ extension Hands {
     /// the card) or is not a hands turn. `ledger`: what she booked. `calendar`: EventKit behind AmikaCore's source.
     public static func reply(to text: String, intent: HandsIntent, clock: HandsClock, ledger: HandsLedger,
                              calendar: (any CalendarEventSource)? = nil, screen: any HandsCrisisScreen = PhraseBackstopScreen(),
-                             bridge: StreamCare? = nil, id: String = UUID().uuidString) -> HandsReply? {
+                             bridge: StreamCare? = nil, id: String = UUID().uuidString, among: [String]? = nil) -> HandsReply? {
         guard !HandsVet.flagged(text, screen: screen, bridge: bridge) else { return nil }
+        // His answer to "Which one should I cancel?" (`among`: the ids she listed, from HandsSlot.turn) reaches only
+        // those bookings, in the order she listed them; nothing else he has set (round 18-a).
+        func pending(_ kind: HandsBooking.Kind) -> [HandsBooking] {
+            let all = ledger.pending(kind, now: clock.now)
+            guard let among else { return all }
+            return among.compactMap { id in all.first { $0.id == id } }
+        }
         switch intent {
         case .reminder:
             guard let answer = HandsReminder.answer(text, clock: clock, id: id) else {
@@ -395,7 +417,7 @@ extension Hands {
         case .listReminders:
             return HandsReply(text: HandsTimer.list(ledger.pending(.reminder, now: clock.now), clock: clock))
         case .cancelReminders:
-            return HandsTimer.cancel(text, kind: .reminder, pending: ledger.pending(.reminder, now: clock.now), clock: clock)
+            return HandsTimer.cancel(text, kind: .reminder, pending: pending(.reminder), clock: clock, answering: among != nil)
         case .timer:
             return HandsTimer.timer(text, clock: clock, id: id)
         case .listTimers:
@@ -405,11 +427,11 @@ extension Hands {
             let alarms = ledger.pending(.alarm, now: clock.now)
             return HandsReply(text: alarms.isEmpty ? HandsLine.noAlarms : HandsTimer.list(alarms, clock: clock))
         case .cancelTimer:
-            return HandsTimer.cancel(text, kind: .timer, pending: ledger.pending(.timer, now: clock.now), clock: clock)
+            return HandsTimer.cancel(text, kind: .timer, pending: pending(.timer), clock: clock, answering: among != nil)
         case .alarm:
             return HandsTimer.alarm(text, clock: clock, id: id)
         case .cancelAlarm:
-            return HandsTimer.cancel(text, kind: .alarm, pending: ledger.pending(.alarm, now: clock.now), clock: clock)
+            return HandsTimer.cancel(text, kind: .alarm, pending: pending(.alarm), clock: clock, answering: among != nil)
         case .calendar:
             return HandsCalendar.reply(source: calendar, clock: clock)
         }

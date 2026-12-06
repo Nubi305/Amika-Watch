@@ -680,3 +680,13 @@ Why: The first lead probe with every named test green since easy setup landed; t
 Compile 47636348162 on e7f221ee: all three builds succeeded; probe 5 of 6 (both DeviceDayUITests, testLaterWithNoMacIsLiveOnLiteNotDemo, testTheDefaultPathReachesHomeWithNoMacAndNoSettings, OnboardingUITests' fresh install passed). testHomesSetupCardIsShortAtTheLargestSize failed at EasySetupUITests.swift:440 ('Failed to not hittable ... setupAction-mind'): the test tapped Home's copy of the button behind the Show all sheet (same id in both). easy-setup's 58c5b6f taps the hittable copy; its probe 47635913604 then failed further on at :468 ('her mind's card replaces Show all') and on the largest-size dark audit (contrast lines, D-416 class; the audit scrolls Home to the composer). Not fixed yet. IPA 47636350888 on e7f221ee: success, artifact 15982706140 (170.4 MB, kept to 2027-01-05), check_ipa ok, iPhone app 198.6 MB installed, Watch app 29.7 MB, four privacy manifests present, App Store offline rules all passed; an upload itself: not measured.
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-ci-117 Lead probe on cc021874: 6 of 6 green (Compile 47643475533); a Watch Talk's crisis screen p95 209.2 ms on the simulator
+Batch 4 (phone-turn ed429352, hands round 6, the Device day report fields): all three builds succeeded; both DeviceDayUITests, EasySetup default path and Later-on-Lite, Onboarding's fresh install and PhoneHandsUITests' reminder passed. MEASURE DeviceDay pocket.screen.timed=1 p95_ms=209.2 late=0 (CI simulator, one Talk; a real phone not measured). The lead's IPA 47643477307 on cc021874 was cancelled because of hands 18-a (D-429). Batch 5 pushed at e7bc8d97 (full26 exit 0, 2233 Swift tests).
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-ci-118 Compile 47645876730 on f820d8de: green, probe 6 of 6; every steady audit still on the first attempt
+Lead batch 5 at f820d8de. The six named tests passed: EasySetup short Setup card at the largest size (100.9 s) and the default path to Home, Onboarding fresh install with every step audited, Home dark with the camera window, Settings groups in dark, AuditEvidence Home span. 40 AUDIT-STEADY lines: every audit was still after attempt 1 with 0 failures (onboarding 11 steps, home-dark, home-dark-look-window, Settings bridge/hourly/voice/mind/privacy/appearance). AUDIT-HOME-SPAN at accessibilityXXXL: ready notice to Hide 1057 pt, Home 3252 pt, screen 874 pt, notice 249 pt tall. CI simulator only; a real phone: not measured.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->

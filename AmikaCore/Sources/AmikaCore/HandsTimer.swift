@@ -22,6 +22,7 @@ public enum HandsTimer {
         #"\b(how long|how much time|time left|left on|is (?:my|the|an?) (?:timer|alarm)|when (?:is|does|will)|what time)\b"#,
         #"\b(all|every|everything|both)\b"#,
         #"\b(weekend|next (?:week|month|year)|in (?:a|\d+) (?:days?|weeks?|months?)|every (?:day|morning|night|week|weekday|weekend|monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?|each (?:day|morning|night|week)|weekdays|weekends|daily|nightly|repeat(?:ing|s)?|recurring)\b"#,
+        #"\b(?:every (?:day|morning|night|evening|week|weekday|weekend|monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?|each (?:day|morning|night|week)|(?:on )?weekdays|(?:on )?weekends|daily|nightly|repeat(?:ing|s)?|recurring)\b"#,
     ]
     static let setTimer = HandsPattern(patterns[0])
     static let timerFor = HandsPattern(patterns[1])
@@ -32,6 +33,7 @@ public enum HandsTimer {
     static let asksLeft = HandsPattern(patterns[6])
     static let all = HandsPattern(patterns[7])
     static let otherDay = HandsPattern(patterns[8])
+    static let repeats = HandsPattern(patterns[9])
 
     static func asksForTimer(_ text: String) -> Bool {
         setTimer.matches(text) || timerFor.matches(text) || unitTimer.matches(text) || bareTimer.matches(text)
@@ -87,24 +89,50 @@ public enum HandsTimer {
 
     static func timer(_ text: String, clock: HandsClock, id: String) -> HandsReply {
         guard let seconds = seconds(in: text), seconds >= 1, seconds <= maxTimer else { return HandsReply(text: cannotTimer) }
+        // His name for it, kept (round 6): "a pasta timer", "a timer for the eggs".
+        let name = HandsNames.name(in: text)
         let booking = HandsBooking(id: id, kind: .timer, fireAt: clock.now.addingTimeInterval(seconds).timeIntervalSince1970,
-                                   text: "Your \(spokenDuration(seconds)) timer is done.")
-        return HandsReply(text: "Okay. Your timer for \(spokenDuration(seconds)) starts now.", actions: [.book(booking)],
+                                   text: name.map { "Your \($0) timer is done." } ?? "Your \(spokenDuration(seconds)) timer is done.",
+                                   name: name)
+        let which = name.map { "\($0) timer" } ?? "timer"
+        return HandsReply(text: "Okay. Your \(which) for \(spokenDuration(seconds)) starts now.", actions: [.book(booking)],
                           ifBookingFails: HandsLine.notAllowed)
     }
 
+    /// A wake-up with no am or pm (round 6): "At six thirty wake me up" asked at 2pm is 6:30 tomorrow morning, not
+    /// tonight. A plain alarm keeps the next time the hour comes ("an alarm at 4 to take the bread out"); her line
+    /// always says the day and am or pm, so he can correct it.
+    static let wakeWord = HandsPattern(#"\b(?:wake|waking|get me up|wake-?up)\b"#)
+    static let saysHalfDay = HandsPattern(#"\d\s*[ap]\.?m\b|\b(?:[ap]\.m\.?|tonight|evening|afternoon|night|noon|midnight|midday|morning)\b|\b(?:1[3-9]|2[0-3]):\d{2}\b|\bin\s+\S+(?:\s+\S+)?\s+(?:hours?|hrs?|minutes?|mins?)\b"#)
+    public static let cannotRepeat = "I can't set a repeating alarm yet. I can set one for a single time, like tomorrow at 6am."
+
     static func alarm(_ text: String, clock: HandsClock, id: String) -> HandsReply {
-        // A day she cannot book ("next week at 7", "every day at 7"): not tonight's 7pm instead. Weekdays she can.
+        // A repeating alarm she cannot set (round 5): never a one-off that seems to repeat.
+        guard !repeats.matches(text) else { return HandsReply(text: cannotRepeat) }
+        // A day she cannot book ("next week at 7"): not tonight's 7pm instead. Weekdays she can.
         guard !otherDay.matches(text) else { return HandsReply(text: cannotAlarm) }
-        let (moment, rest) = HandsReminder.when(HandsReminder.clockWords(text), clock)
+        let words = HandsReminder.clockWords(text)
+        var (moment, rest) = HandsReminder.when(words, clock)
+        if let m = moment, wakeWord.matches(text), !saysHalfDay.matches(words) {
+            let (h, mi) = clock.hourMinute(m)
+            if h >= 13 {
+                let cal = clock.calendar
+                let day = cal.dateComponents([.day], from: cal.startOfDay(for: clock.now), to: cal.startOfDay(for: m)).day ?? 0
+                if let same = clock.wall(daysAhead: day, hour: h - 12, minute: mi) {
+                    moment = same > clock.now ? same : clock.wall(daysAhead: day + 1, hour: h - 12, minute: mi)
+                }
+            }
+        }
         guard let moment, moment > clock.now, moment.timeIntervalSince(clock.now) <= HandsReminder.maxAhead else {
             return HandsReply(text: cannotAlarm)
         }
         let what = HandsReminder.what(rest).what
-        let label = what == HandsReminder.defaultText || setAlarm.matches(what) ? "Alarm" : String(what.prefix(60))
-        let booking = HandsBooking(id: id, kind: .alarm, fireAt: moment.timeIntervalSince1970, text: label)
-        return HandsReply(text: "Okay. Alarm set for \(spokenWhen(moment, clock: clock).replacingOccurrences(of: #"^(?:at|on) "#, with: "", options: .regularExpression)).",
-                          actions: [.book(booking)], ifBookingFails: HandsLine.alarmNotAllowed)
+        let name = HandsNames.name(in: text)
+        let label = name ?? (what == HandsReminder.defaultText || setAlarm.matches(what) ? "Alarm" : String(what.prefix(60)))
+        let booking = HandsBooking(id: id, kind: .alarm, fireAt: moment.timeIntervalSince1970, text: label, name: name)
+        let when = spokenWhen(moment, clock: clock).replacingOccurrences(of: #"^(?:at|on) "#, with: "", options: .regularExpression)
+        let which = name.map { "Your \($0) alarm is" } ?? "Alarm"
+        return HandsReply(text: "Okay. \(which) set for \(when).", actions: [.book(booking)], ifBookingFails: HandsLine.alarmNotAllowed)
     }
 
     /// One booking as she says it in a list.
@@ -114,8 +142,10 @@ public enum HandsTimer {
         case .reminder:
             let what = b.text == HandsReminder.defaultText ? "" : ": \(HandsReminder.you(b.text))"
             return spokenWhen(at, clock: clock) + what
-        case .timer: return "\(spokenDuration(max(1, (at.timeIntervalSince(clock.now) / 60).rounded(.up) * 60))) left"
-        case .alarm: return spokenWhen(at, clock: clock)
+        case .timer:
+            let left = "\(spokenDuration(max(1, (at.timeIntervalSince(clock.now) / 60).rounded(.up) * 60))) left"
+            return b.name.map { "\($0): \(left)" } ?? left
+        case .alarm: return b.name.map { "\($0) \(spokenWhen(at, clock: clock))" } ?? spokenWhen(at, clock: clock)
         }
     }
 
@@ -135,8 +165,13 @@ public enum HandsTimer {
         if pending.count == 1 {
             switch kind {
             case .reminder: return "You have one reminder, \(items[0])."
-            case .timer: return "Your timer has \(items[0])."
-            case .alarm: return "Your alarm is set for \(items[0].replacingOccurrences(of: #"^(?:at|on) "#, with: "", options: .regularExpression))."
+            case .timer:
+                guard let name = pending[0].name else { return "Your timer has \(items[0])." }
+                return "Your \(name) timer has \(items[0].dropFirst(name.count + 2))."
+            case .alarm:
+                let when = spokenWhen(Date(timeIntervalSince1970: pending[0].fireAt), clock: clock)
+                    .replacingOccurrences(of: #"^(?:at|on) "#, with: "", options: .regularExpression)
+                return "Your \(pending[0].name.map { "\($0) " } ?? "")alarm is set for \(when)."
             }
         }
         return "You have \(pending.count) \(noun(kind, pending.count)): \(joined(items))."
@@ -150,44 +185,97 @@ public enum HandsTimer {
         }
     }
 
-    /// Cancel: all of them when he says so (or names them in the plural, or there is only one); else the one whose
-    /// words he names ("cancel the reminder to call mom"); else she lists them and asks which.
-    static func cancel(_ text: String, kind: HandsBooking.Kind, pending: [HandsBooking], clock: HandsClock) -> HandsReply {
-        guard !pending.isEmpty else { return HandsReply(text: none(kind)) }
+    /// Cancel: all of them when he says so (or names them in the plural); else the ones he names by time, day, name or
+    /// part of the day (round 6) — those or none, never another because it is the only one; else the only one; else the
+    /// one whose words he names ("cancel the reminder to call mom"); else she lists them and asks which.
+    /// `answering`: his answer to "Which one should I cancel?"; `pending` is then only what she listed, in her order
+    /// (Hands.reply's `among`), and nothing outside it is ever cancelled (round 18-a).
+    static func cancel(_ said: String, kind: HandsBooking.Kind, pending: [HandsBooking], clock: HandsClock,
+                       answering: Bool = false) -> HandsReply {
+        guard !pending.isEmpty else {
+            return HandsReply(text: answering ? "Those are gone already, so I cancelled nothing." : none(kind))
+        }
+        let text = HandsNames.spelledBeforeNoun(said.replacingOccurrences(of: "\u{2019}", with: "'"))
         if asksAbout(text) && !Hands.cancel.matches(text) { return HandsReply(text: list(pending, clock: clock)) }
+        if answering {
+            // "both" is two: with another number listed she asks again and cancels nothing.
+            if HandsPattern(#"\bboth\b"#).matches(text) && pending.count != 2 {
+                return askWhich(pending, kind: kind, clock: clock, lead: "I listed \(pending.count), not two")
+            }
+            // "the first one", "the second one", "the last one": in the order she said them.
+            if let m = HandsPattern(#"\b(first|second|third|fourth|fifth|last)\b"#).search(text), let word = m.group(1)?.lowercased() {
+                let index = word == "last" ? pending.count - 1 : ["first", "second", "third", "fourth", "fifth"].firstIndex(of: word) ?? -1
+                guard pending.indices.contains(index) else {
+                    return askWhich(pending, kind: kind, clock: clock, lead: "I listed only \(pending.count)")
+                }
+                return cancelled([pending[index]], kind: kind, clock: clock)
+            }
+        }
         let plural = HandsPattern(#"\b\#(kind.rawValue)s\b"#).matches(text)
-        // An alarm or reminder named by its time (round 5): "turn off my 7am alarm", "cancel the alarm at 6:30". The one
-        // at that time, or none: never another one because it is the only one.
-        // A bare "6:30" or "7am" before the noun is the time too: "turn the 6:30 alarm off".
+        if all.matches(text) || plural { return cancelled(pending, kind: kind, clock: clock) }
+        var chosen = pending
+        var named: [String] = []
+        // By its time: "turn off my 7am alarm", "the alarm at six thirty", "the 6:30 one". With no am or pm, either.
+        // "the alarm for five" names its time too.
         let timed = HandsReminder.clockWords(text).replacingOccurrences(
             of: #"(?<!\bat )\b(\d{1,2}(?::\d{2})\s*(?:[ap]\.?m\b)?|\d{1,2}\s*[ap]\.?m\b)"#, with: "at $1", options: .regularExpression)
-        if kind != .timer, !all.matches(text), !plural, HandsReminder.hasTime(timed),
+            .replacingOccurrences(of: #"\b(alarms?|reminders?)\s+for\s+(\d{1,2}(?::\d{2})?)\b"#, with: "$1 at $2", options: .regularExpression)
+        if kind != .timer, HandsPattern(#"\bat\s+\d|\b(?:noon|midnight)\b"#).matches(timed),
            let moment = HandsReminder.when(timed, clock).0 {
             let wanted = clock.hourMinute(moment)
-            // "the alarm at six thirty" with no am or pm is either 6:30.
             let halfDay = !HandsPattern(#"\d\s*[ap]\.?m\b|\b(?:morning|afternoon|evening|tonight|noon|midnight)\b"#).matches(timed)
-            let atThatTime = pending.filter {
+            chosen = chosen.filter {
                 let booked = clock.hourMinute(Date(timeIntervalSince1970: $0.fireAt))
                 return booked == wanted || (halfDay && booked.minute == wanted.minute && booked.hour % 12 == wanted.hour % 12)
             }
-            if atThatTime.isEmpty {
-                return HandsReply(text: "You have no \(noun(kind, 1)) at \(HandsReminder.spoken(hour: wanted.hour, minute: wanted.minute)). "
-                                  + "You have \(pending.count) \(noun(kind, pending.count)): \(joined(pending.map { item($0, clock: clock) })).")
-            }
-            if atThatTime.count == 1 { return cancelled(atThatTime, kind: kind, clock: clock) }
+            // With no am or pm, said as he said it: "at 5", "at 6:30".
+            let h12 = wanted.hour % 12 == 0 ? 12 : wanted.hour % 12
+            named.append(halfDay ? "at \(h12)" + (wanted.minute == 0 ? "" : String(format: ":%02d", wanted.minute))
+                                 : "at \(HandsReminder.spoken(hour: wanted.hour, minute: wanted.minute))")
         }
-        let chosen: [HandsBooking]
-        if pending.count == 1 || all.matches(text) || plural {
-            chosen = pending
-        } else {
-            let named = HandsReminder.askedFor(text).lowercased()
-            let matches = named == HandsReminder.defaultText ? [] : pending.filter { $0.text.lowercased().contains(named) || named.contains($0.text.lowercased()) }
-            guard matches.count == 1 else {
-                return HandsReply(text: "You have \(pending.count) \(noun(kind, pending.count)): \(joined(pending.map { item($0, clock: clock) })). Which one should I cancel?")
+        // By its day: "the Tuesday one", "tomorrow's alarm".
+        if kind != .timer, let days = HandsNames.daysAhead(in: text, clock: clock) {
+            let cal = clock.calendar
+            chosen = chosen.filter {
+                (cal.dateComponents([.day], from: cal.startOfDay(for: clock.now),
+                                    to: cal.startOfDay(for: Date(timeIntervalSince1970: $0.fireAt))).day ?? -1) == days
             }
-            chosen = matches
+            if named.isEmpty { named.append(days == 0 ? "today" : days == 1 ? "tomorrow" : "on \(HandsNames.dayNamed.search(text)?.group(1)?.capitalized ?? "")") }
         }
-        return cancelled(chosen, kind: kind, clock: clock)
+        // By the part of the day: "my morning alarm".
+        if kind != .timer, let hours = HandsNames.hours(ofPartIn: text) {
+            chosen = chosen.filter { hours.contains(clock.hourMinute(Date(timeIntervalSince1970: $0.fireAt)).hour) }
+            named.append(HandsNames.partOfDay.search(text)?.group(1)?.lowercased() ?? "")
+        }
+        // By his name for it: "the gym alarm", "the pasta timer".
+        if kind != .reminder, let name = HandsNames.name(in: text) {
+            chosen = chosen.filter { ($0.name ?? $0.text).lowercased().contains(name) || name.contains(($0.name ?? "\u{0}").lowercased()) }
+            named.append(name)
+        }
+        let listed = "You have \(pending.count) \(noun(kind, pending.count)): \(joined(pending.map { item($0, clock: clock) }))."
+        if !named.isEmpty {
+            if chosen.isEmpty {
+                let what = named.filter { !$0.hasPrefix("at ") && !$0.hasPrefix("on ") && $0 != "today" && $0 != "tomorrow" }
+                let when = named.filter { $0.hasPrefix("at ") || $0.hasPrefix("on ") || $0 == "today" || $0 == "tomorrow" }
+                let thing = (what + [kind.rawValue]).joined(separator: " ")
+                return HandsReply(text: "You have no \(([thing] + when).joined(separator: " ")). " + listed)
+            }
+            if chosen.count == 1 { return cancelled(chosen, kind: kind, clock: clock) }
+            return askWhich(chosen, kind: kind, clock: clock, lead: "You have \(chosen.count) \(noun(kind, chosen.count)) like that")
+        }
+        if pending.count == 1 { return cancelled(pending, kind: kind, clock: clock) }
+        let asked = HandsReminder.askedFor(text).lowercased()
+        let matches = asked == HandsReminder.defaultText ? [] : pending.filter { $0.text.lowercased().contains(asked) || asked.contains($0.text.lowercased()) }
+        if matches.count == 1 { return cancelled(matches, kind: kind, clock: clock) }
+        return askWhich(pending, kind: kind, clock: clock, lead: "You have \(pending.count) \(noun(kind, pending.count))")
+    }
+
+    /// "<lead>: <the ones she lists>. Which one should I cancel?", with the ids of exactly the ones she said (her list
+    /// names at most `listed`): his answer can reach only those.
+    static func askWhich(_ among: [HandsBooking], kind: HandsBooking.Kind, clock: HandsClock, lead: String) -> HandsReply {
+        let shown = Array(among.prefix(listed))
+        return HandsReply(text: "\(lead): \(joined(among.map { item($0, clock: clock) })). Which one should I cancel?",
+                          asksWhich: kind, listed: shown.map(\.id))
     }
 
     static func cancelled(_ chosen: [HandsBooking], kind: HandsBooking.Kind, clock: HandsClock) -> HandsReply {
@@ -196,11 +284,12 @@ public enum HandsTimer {
             let at = Date(timeIntervalSince1970: chosen[0].fireAt)
             switch kind {
             case .reminder: line = "Okay. I cancelled your reminder \(spokenWhen(at, clock: clock))."
-            case .timer: line = "Okay. I cancelled your timer."
-            case .alarm: line = "Okay. I cancelled your alarm \(spokenWhen(at, clock: clock))."
+            case .timer: line = "Okay. I cancelled your \(chosen[0].name.map { "\($0) " } ?? "")timer."
+            case .alarm: line = "Okay. I cancelled your \(chosen[0].name.map { "\($0) " } ?? "")alarm \(spokenWhen(at, clock: clock))."
             }
         } else {
-            line = "Okay. I cancelled all \(chosen.count) of your \(noun(kind, chosen.count))."
+            // Each named: by its name, day and time (round 18-a).
+            line = "Okay. I cancelled \(chosen.count) \(noun(kind, chosen.count)): \(joined(chosen.map { item($0, clock: clock) }))."
         }
         return HandsReply(text: line, actions: [.cancel(chosen)])
     }
