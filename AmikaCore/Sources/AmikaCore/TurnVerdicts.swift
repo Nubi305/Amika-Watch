@@ -80,7 +80,8 @@ public final class TurnVerdicts {
             askedOrder = Array((askedOrder + [id]).suffix(keep * 4))
         }
         let started = clock()
-        let task = Task { [screen] in await Self.offMain(text, rereading: rereading, screen) }
+        let begunNs = DispatchTime.now().uptimeNanoseconds
+        let task = Task { [screen] in await Self.offMain(text, rereading: rereading, begun: begunNs, screen) }
         screening.append((id, text, task))
         let care = await task.value
         guard epoch == began else { return care }  // Delete All came while it ran: its words and verdict are not kept
@@ -128,9 +129,12 @@ public final class TurnVerdicts {
     public func forget() { made = []; newest = nil; timed = []; screening = []; askedOrder = []; epoch += 1 }
 
     /// Runs `screen` on the global executor, never on the main thread, whoever calls.
-    nonisolated public static func offMain(_ text: String, rereading: Bool = false, _ screen: @escaping Screen) async -> CareNotice? {
+    nonisolated public static func offMain(_ text: String, rereading: Bool = false, begun: UInt64? = nil,
+                                           _ screen: @escaping Screen) async -> CareNotice? {
         await Task.detached(priority: .userInitiated) {
-            await CrisisScreen.$rereading.withValue(rereading) { await screen(text) }
+            await CrisisScreen.$begun.withValue(begun) {
+                await CrisisScreen.$rereading.withValue(rereading) { await screen(text) }
+            }
         }.value
     }
 }
