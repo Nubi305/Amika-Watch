@@ -92,4 +92,21 @@ public struct WipeFence: Sendable, Equatable {
 
     /// False when Delete All came after this turn began.
     public func current(_ id: String) -> Bool { started[id].map { $0 == generation } ?? true }
+
+    /// A piece of turn `id` (a chunk of her streamed reply to the Watch) goes out only while the turn is current
+    /// (fable-review-app round 11): after Delete All nothing more of a turn from before it is sent. Returns whether
+    /// it was sent.
+    @discardableResult
+    public func forward<T>(_ id: String, _ item: T, _ send: (T) -> Void) -> Bool {
+        guard current(id) else { return false }
+        send(item)
+        return true
+    }
+}
+
+/// Which of the iPhone's talk_reply chunks belong to the Watch's Talk turn (fable-review-app round 11): the turn's own
+/// id, never an empty one. Delete All clears the Watch's turn id, so a chunk the iPhone sent before its wipe matches
+/// nothing: it is not shown, saved, spoken or announced after it.
+public enum TalkReplyMatch {
+    public static func matches(_ replyId: String, talkId: String) -> Bool { !talkId.isEmpty && replyId == talkId }
 }

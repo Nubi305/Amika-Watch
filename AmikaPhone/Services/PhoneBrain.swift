@@ -158,6 +158,9 @@ final class PhoneBrain {
     /// False when Delete All (or Delete Lite Data) came after this turn began: nothing of it is kept.
     func current(_ id: String) -> Bool { fence.current(id) }
 
+    /// A chunk of turn `id` goes out only while the turn is current (WipeFence.forward).
+    func forward<T>(_ id: String, _ item: T, _ send: (T) -> Void) { fence.forward(id, item, send) }
+
     func file(_ turn: PhoneTurn) {
         guard fence.current(turn.turnId) else { return }  // a turn in flight at Delete All files nothing after it
         outbox.append(turn)
