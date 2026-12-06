@@ -1158,3 +1158,63 @@ studied law in Leeds". `_own` splits clauses for the same message (:250-259); `_
 - Negative lookaheads on Linux's ICU: no line differs from Python across 189 inputs. Apple's ICU: not measured.
 
 Not checked: the turn in `BrainTurn.swift` end to end, her mind's reply to the missed questions, anything on a device.
+
+## Round 20: the fix for 18-a (phone-hands d12ad4c4): the round-18 set again, and a fresh attack on the slot
+
+Reproduced on Linux with a scratch harness that follows `PhoneHands.line` (slot.began at each turn's entry as the
+lead's PhoneModel does, slot.turn, Hands.reply with `among`, the actions applied to a ledger, askedWhich with
+`reply.listed`); clock Sunday 2026-12-06 14:00 UTC. The fresh attack is
+`tests-on-lead/fable_round20_hands_slot_attack.json` (committed at 4946d2b before the run; 158 tries in 7 ledgers),
+plus 14 follow-up tries (keep-words and the slot's lifetime) not committed as a file. The harness checks, on every
+turn that follows a "Which one should I cancel?", that the ids cancelled are among the ids she listed.
+
+| | Result |
+|---|---|
+| Round-18 set: talk taken (of 30) | **0** |
+| Round-18 set: wrong time or kind booked | **0** |
+| Round-18 set and its attack: cancelled outside what she listed | **0** (18-a's 3 tries now cancel the 2 listed, the third stays) |
+| Round-18 set: requests right / not taken / name not kept | 19 / 7 / 4, as before (18-b to 18-e are not in this push) |
+| Fresh attack, 172 tries: cancelled outside what she listed, by an answer | **0** |
+| Fresh attack: an explicit order for another kind on the answer turn ("cancel all my timers" when she asked about alarms) | cancels that kind, as he said (6 tries); not the slot's doing |
+| Fresh attack: her cancel line carries the count and each one cancelled | every time more than one was cancelled |
+| Fresh attack: the one he said to keep is cancelled | **7 of 7 forms: 20-a** |
+
+**18-a is fixed: the property holds.** Nothing outside the bookings she named was cancelled by any answer: all /
+everything / the lot / cancel them all / "cancel all my alarms" and five more full orders of the same kind / both /
+ordinals / day / name / time; "both" with 3 or 5 listed asks again and cancels nothing; an ordinal past the list asks
+again; a name, day or time of a booking outside the list cancels nothing; a second question inside the first carries
+only its own narrower list; after 118 s or more, after a turn on another path (`began`), after an unrelated turn,
+after "stop", after Delete All (also with new alarms booked after it), after a relaunch, after he books another:
+"both" is not taken. Up to 119 s (116 s wait plus the turn) it is. A timer that fired in between: "both" asks again
+with the one left; both fired: "Those are gone already, so I cancelled nothing."
+The slot holds a kind, a time and booking ids (UUIDs made by the app), no words of his; it is not Codable and
+`PhoneHands` keeps it in memory only; `turn` empties it on every turn, so the id list lives one turn.
+
+**Verdict: BLOCKER, class "keep / not in the answer" (20-a).** Inside the list, not outside it; not made by this fix
+(the catch-all is older), but it is a cancel of the one thing he said to keep.
+
+- **20-a (data-loss, reproduced)** `HandsNames.swift:127-131`: any answer ending in "one" becomes "cancel the <his
+  words> alarm", and the day or time in it picks the booking. With two "run" alarms listed (tomorrow, Thursday):
+  "not the Thursday one", "keep the Thursday one", "leave the Thursday one", "don't cancel the Thursday one",
+  "anything but the Thursday one" each cancel the Thursday one; "everything except the Thursday one" and "all of
+  them but not the 6am one" cancel both. Her line says what she cancelled, after the fact. Without "one" at the end
+  ("not both", "leave both", "keep all of them", "none of them", "neither") nothing is taken: right.
+- **20-b (bug: an untrue line, nothing cancelled)** `HandsTimer.swift:261`, with `pending` narrowed in
+  `Hands.swift:403-407`: on the answer turn "You have no … . You have N alarms: …" speaks of the list as if it were
+  everything. With a 9pm alarm and a Friday yoga alarm outside the list: "the 9pm one", "cancel my 9pm alarm",
+  "the yoga one", "cancel the yoga alarm", "the Friday one", "the one at 8" each get "You have no alarm at 9pm (no
+  yoga alarm, …). You have 2 alarms: …"; he has 4. With 7 alarms, "the sixth one": "You have no sixth alarm. You
+  have 5 alarms". 12 of 12 tries. Safe side (nothing cancelled), but she denies something he has.
+- **20-c (bug, a narrow window)** `HandsTimer.swift:206-212`: the ordinal counts what is still pending, not what
+  she said. She listed "yoga: 1 minute left; yoga: 30 minutes left"; the first fires; "the first one" cancels the
+  30 minute one, and her line is "I cancelled your yoga timer" (which of two same-named timers is not said).
+- **20-d (note)** More than 5 of a kind: she names 5 "and 2 more", the ids are those 5; "all of them" and "cancel all
+  my alarms" on the answer turn cancel the 5 she named and say so; the same order again cancels the other 2.
+- **20-e (note for the merge)** `PhoneHands.turnBegins()` has no caller on d12ad4c4 (nor on d98f02a5); the lead's
+  PhoneModel calls it at 7936f53 (:542 Watch talk, :603 Watch text, :1322 the iPhone's own turn). Without those
+  calls a turn that never reaches the hands does not use up the slot; the merge must keep them. Read only.
+- Nits: "that one" becomes "cancel the one alarm" ("You have no alarm at 1"); "the plumber one" / "the fern one" for
+  reminders ask again (only "the one to ring Odile" is found).
+
+Not checked: the app itself (PhoneHands with AlarmKit and notifications, the four paths end to end, Stop as the app
+does it), anything on a device.
