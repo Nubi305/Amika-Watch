@@ -44,7 +44,7 @@ PROTOCOL = {
     "start": "max_turns, learn, learn_idle_s, preread, splice|null -> {max_turns}",
     "turn": "text, context, note -> {segments [{text, tone}], error, raw, prompt [{role, content}], stats {...}, "
             "path, acted, acted_by, actions [...]}",
-    "route": "text, mac|null, reset -> {path, acted, acted_by, actions [...], line|null} (the app's route, no model)",
+    "route": "text, mac|null, reset -> {path, acted, acted_by, actions [...], line|null} (the app's route, no model; it reads no calendar: a case's calendar reaches the hands only through `turn`'s context)",
     "recall": "text, max_turns, note, mark -> {block}",
     "fired": "-> {honesty, crisis, recall, story, canon, day, name}",
     "archive": "turn_id, user, reply, raw -> {learning}",

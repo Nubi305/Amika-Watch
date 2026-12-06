@@ -338,6 +338,7 @@ async def run_case(case: dict, ollama, variant: Variant, work: Path, *, model: s
                 "tokens": stats.get("eval_count"), "prompt_tokens": stats.get("prompt_eval_count"),
                 "write_ms": round(stats.get("eval_duration", 0) / 1e6) or None,
                 "read_ms": round(stats.get("prompt_eval_duration", 0) / 1e6) or None,
+                "first_token_ms": stats.get("first_token_ms"),  # the phone's engine (Swift, MindLlama) gives it; else None
                 "ms": round((time.perf_counter() - started) * 1000)})
     finally:
         await opened.close()

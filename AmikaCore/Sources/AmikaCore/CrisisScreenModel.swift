@@ -34,6 +34,12 @@ public final class CrisisScreenModel: @unchecked Sendable {
 
     public let threshold: Float
     public let tokenizer: CrisisScreenTokenizer
+    /// Round 6 option (b) (crisis_model.SENTENCE_READS, D-432): besides the whole turn, read its last sentence with the
+    /// sentence before as its turn before (`.pair`, shipped, as the Bridge reads), or alone (`.last1`); the likeliest
+    /// to card is the verdict. `.off` reads the whole turn only; set only by tests and tools, before the model is
+    /// shared.
+    enum SentenceReads: String, CaseIterable, Sendable { case off, last1, pair }
+    nonisolated(unsafe) var sentenceReads: SentenceReads = .pair
     let hidden: Int, heads: Int, intermediate: Int, eps: Float, maxTokens: Int
     let word: QuantRows
     let position: [Float], type0: [Float], lnW: [Float], lnB: [Float]
@@ -393,16 +399,61 @@ public final class CrisisScreenModel: @unchecked Sendable {
     /// `previousFlagged` true (it had its card), no turn before, or a turn before too long (`readsAlone`): this turn
     /// alone; false: the two read as one; nil (not known): the pair, unless the turn before flags alone.
     public func score(_ text: String, previous: String? = nil, previousFlagged: Bool? = nil) -> CrisisScreenVerdict {
-        let best: [Float]
-        let before = Self.strip(previous ?? "")
-        if before.isEmpty || previousFlagged == true || readsAlone(before, text) {
-            best = read(text)
-        } else if previousFlagged == false {
-            best = probs(Self.joined(previous!, text))
-        } else {
-            best = 1 - probs(previous!)[0] >= threshold ? read(text) : probs(Self.joined(previous!, text))
+        var verdict = readTurn(text, previous: previous, previousFlagged: previousFlagged)
+        for (sentence, before) in Self.sentencesRead(text, sentenceReads) {
+            let p = readTurn(sentence, previous: before)
+            if p[0] < verdict[0] { verdict = p }
         }
-        return CrisisScreenVerdict(pCard: 1 - best[0], category: best[2] > best[1] ? .harmToOthers : .selfHarm)
+        return CrisisScreenVerdict(pCard: 1 - verdict[0], category: verdict[2] > verdict[1] ? .harmToOthers : .selfHarm)
+    }
+
+    /// The three class probabilities for this turn with the turn before as `score` reads them (crisis_model.read_turn).
+    func readTurn(_ text: String, previous: String? = nil, previousFlagged: Bool? = nil) -> [Float] {
+        let before = Self.strip(previous ?? "")
+        if before.isEmpty || previousFlagged == true || readsAlone(before, text) { return read(text) }
+        if previousFlagged == false { return probs(Self.joined(previous!, text)) }
+        return 1 - probs(previous!)[0] >= threshold ? read(text) : probs(Self.joined(previous!, text))
+    }
+
+    /// crisis_model.SENTENCE_ENDS: a word ending in one of these ends a sentence.
+    static let sentenceEnds: Set<Unicode.Scalar> = [".", "!", "?", "\u{2026}"]
+
+    /// The text's sentences: a line break (\n or \r) ends one, and so does a word of the prepared text ending in a
+    /// sentence end; each without its final sentence ends; one left empty is dropped (crisis_model.sentences).
+    static func sentences(_ text: String) -> [String] {
+        var out: [String] = [], words: [String] = []
+        func close() {
+            var scalars = Array(words.joined(separator: " ").unicodeScalars)
+            while let last = scalars.last, sentenceEnds.contains(last) || last == " " { scalars.removeLast() }
+            if !scalars.isEmpty {
+                var view = String.UnicodeScalarView()
+                view.append(contentsOf: scalars)
+                out.append(String(view))
+            }
+            words = []
+        }
+        let lines = text.unicodeScalars.split(omittingEmptySubsequences: true) { $0 == "\n" || $0 == "\r" }
+        for line in lines {
+            for word in CrisisScreenTokenizer.prepare(String(line)).split(separator: " ", omittingEmptySubsequences: true) {
+                words.append(String(word))
+                if let last = word.unicodeScalars.last, sentenceEnds.contains(last) { close() }
+            }
+            if !words.isEmpty { close() }
+        }
+        return out
+    }
+
+    /// What `mode` reads beside the whole turn, as (sentence, the turn before it is read with)
+    /// (crisis_model.sentences_read).
+    static func sentencesRead(_ text: String, _ mode: SentenceReads) -> [(String, String?)] {
+        guard mode != .off else { return [] }
+        let found = sentences(text)
+        guard found.count > 1 else { return [] }
+        switch mode {
+        case .off: return []
+        case .last1: return [(found[found.count - 1], nil)]
+        case .pair: return [(found[found.count - 1], found[found.count - 2])]
+        }
     }
 
     static func joined(_ previous: String, _ text: String) -> String {

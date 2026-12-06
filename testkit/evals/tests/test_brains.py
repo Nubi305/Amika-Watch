@@ -291,3 +291,18 @@ def test_the_apps_route_is_carried_when_the_brain_ran_it_and_none_when_not():
     assert brains.route_of({"path": "hands", "acted": True, "acted_by": "hands", "actions": ["book:timer"]}) == {
         "path": "hands", "acted": True, "acted_by": "hands", "actions": ["book:timer"]}
     assert brains.route_of({"path": "her", "acted": False, "acted_by": "", "actions": []})["path"] == "her"
+
+
+def test_each_reply_line_carries_what_her_turn_cost_to_read(tmp_path, capsys):
+    import argparse
+
+    from amika_evals.character import __main__ as cli
+
+    report = {"meta": {"set": "missed", "variant": {"name": "nothing-done"}, "seed": 1},
+              "conversations": [{"id": "c1", "turns": [{"user": "a", "raw": "b", "spoken": "b", "tokens": 9,
+                                                         "prompt_tokens": 812, "read_ms": 640, "first_token_ms": 705}]}]}
+    path = tmp_path / "r.json"
+    path.write_text(json.dumps(report))
+    assert cli.lines(argparse.Namespace(report=str(path))) == 0
+    got = json.loads(capsys.readouterr().out.split("REPLY ", 1)[1])
+    assert (got["prompt_tokens"], got["read_ms"], got["first_token_ms"]) == (812, 640, 705)

@@ -35,6 +35,7 @@ def test_a_direct_read_with_an_apostrophe_needs_straight_text(tmp_path):
 def test_a_comparison_with_an_apostrophe_needs_straight_text(tmp_path):
     assert len(py(tmp_path, "def f(r):\n    return \"'\" in r\n")) == 1
     assert py(tmp_path, "def f(r):\n    return \"'\" in straight(r)\n") == []
+    assert py(tmp_path, "def f(s):\n    return s[0] == \"'\"  # straightened above\n") == []
 
 
 def test_swift_reads_outside_pyregex_are_found(tmp_path):
@@ -60,3 +61,14 @@ def test_the_learn_call_entry_straightens_both(tmp_path):
     assert len(lint.entry_findings(f, "about_him", False)) == 1
     f.write_text("def about_him(fact, said):\n    f, s = straight(fact), straight(said)\n    return _filed(f, s)\n")
     assert lint.entry_findings(f, "about_him", False) == []
+
+
+def test_brain_cares_known_replaces_pass_and_a_new_one_fails(tmp_path):
+    known = 'let t = text.replacingOccurrences(of: "’", with: "\'", options: .literal)'
+    f = tmp_path / "BrainCare.swift"
+    f.write_text(f"    {known}\n    {known}\n")
+    assert lint.swift_marks(f) == []
+    f.write_text(f"    {known}\n    {known}\n    {known}\n")  # one more than it holds today
+    assert len(lint.swift_marks(f)) == 1
+    f.write_text('    let w = word.replacingOccurrences(of: "‘", with: "\'")\n')
+    assert len(lint.swift_marks(f)) == 1
