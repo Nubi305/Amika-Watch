@@ -8,6 +8,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-ci-112 The eval harness ran her memory on the real clock: brain_turns.json fell behind at midnight UTC and held-out memory case (finding, ci, 2026-12-06)
+- F-ci-111 Element-less audit issues: probe 47582191431 shows a crossing text is not sufficient, and necessary is unshown (finding, ci, 2026-12-06)
+- D-419 F-parity-03's 545 memory differences: fix final sigma, OverflowError dates and NFC/NFD cache keys; accept the Unicode 16 (decision, 2026-12-06)
 - F-voice-15 Intel run 47489307714: her model server at niceness 10 did not keep a dropped read off his ears (6.34 s vs 0.54 s); roun (finding, voice, 2026-12-05)
 - F-voice-14 Intel run 47483169948: reading a provisional turn in 16-token pieces missed the drop bars and slowed every new-round Tal (finding, voice, 2026-12-05)
 - F-voice-13 Listen-ahead pause set: ears start 0.544 s after his last word (was 1.836 s), 0 early; the Watch's own 1.5 s end cuts 25 (finding, voice, 2026-12-05)
@@ -20,9 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-56 Foreground until-loop with a 600000 ms timeout is moved to the background again (finding, tools, 2026-12-05)
 - F-tools-55 A swift test --filter "Pocket" in AmikaCore/ returned /bin/bash: line 1: swift: command not found (finding, tools, 2026-12-05)
 - F-tools-54 Decoding the token file from a job log: shell pipeline fails; Python with the BEGIN sha works (finding, tools, 2026-12-05)
-- F-tools-53 Hugging Face rate-limits some repos from this container; GitHub API reaches only the Amika repo (finding, tools, 2026-12-05)
-- F-tools-52 GitHub is unreachable from this session (finding, tools, 2026-12-05)
-- F-tools-51 GitHub API for ggml-org/llama.cpp is refused; git and public downloads work (finding, tools, 2026-12-05)
 
 ## Every entry
 
@@ -38,7 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
   - R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
   - R-013 Use the Opus model; Fable 5.2 is also available, to review work or for anything else it's needed for
-- `decisions.md`: 428 decisions
+- `decisions.md`: 429 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -467,6 +467,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-40313 llama-server is out of the Swift brain's CI path; GGUF runs on the phone's engine
   - D-75911 Cross-turn KV reuse by LCP, off by default, falling back to the prefix restore
   - D-418 Easy install: a phone-first guided Setup in the app (easy-setup) and one pasted line on the Mac (easy-install, phone-shi
+  - D-419 F-parity-03's 545 memory differences: fix final sigma, OverflowError dates and NFC/NFD cache keys; accept the Unicode 16
 - `findings/apps.md`: 35 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -705,7 +706,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-78 ollama.version() raises when Ollama is not running
   - F-character-79 Run 47490543858: python and python-pipe prompts match wherever their histories match
   - F-character-80 Phone-engine smoke test on stories260K overflows the 4,096-token context with the harness prompt; gemma3's tokenizer cou
-- `findings/ci.md`: 114 findings
+- `findings/ci.md`: 116 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -820,6 +821,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-108 test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain still flakes under check_all load
   - F-ci-109 Intel Mac nightly: test_context_vectors_are_current needs fastapi, and the job hit its 120-minute limit three nights run
   - F-ci-110 Swift coverage needs python3 before swift test; parity vectors must agree on Python 3.12 and 3.13
+  - F-ci-111 Element-less audit issues: probe 47582191431 shows a crossing text is not sufficient, and necessary is unshown
+  - F-ci-112 The eval harness ran her memory on the real clock: brain_turns.json fell behind at midnight UTC and held-out memory case
 - `findings/crisis.md`: 18 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)

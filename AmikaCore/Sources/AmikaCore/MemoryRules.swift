@@ -450,6 +450,11 @@ public enum MemoryRules {
     /// The epoch her turn was asked in (review fable-core rounds 5 and 7), set for the turn's work by
     /// `forgettingAgainIfEmptied`. While it is not the current epoch, the stem caches here and BrainWords' keep
     /// nothing of what the turn stems: a turn that hangs after Delete All holds none of his words. Nil outside a turn.
+    /// Its limit (review fable-core round 8): a TaskLocal reaches the turn's own task and the tasks it starts with
+    /// `Task {}` or `async let`, not a `Task.detached`, a `Thread` or a dispatch queue. A stem of his words made there
+    /// is kept until the end-of-turn emptying. Nothing on her turn's path does that today;
+    /// DeleteAllDuringLearnTests.noStemOffTheTurnsTask lists the places in AmikaCore that leave the task and fails on a
+    /// new one, so it is read before it ships.
     @TaskLocal public static var turnEpoch: Int?
 
     /// Whether a stem made now may be kept: outside a turn, or in a turn asked in the current epoch. With `cache.lock` held.
