@@ -232,6 +232,11 @@ struct SetupStatusTests {
         // Her mind ready and the Watch answered: nothing unfinished (the card has left Home).
         #expect(first(.ready, Self.connected, .answered(at: now)) == nil)
         #expect(SetupStatus(SetupInputs(mind: .ready, watch: Self.connected, hello: .answered(at: now)), now: now).requiredDone)
+        // Review F1: her mind downloading (nothing to tap) and an install near expiry (How to renew): her mind leads.
+        let expiring = SetupStatus(SetupInputs(mind: .downloading(done: 10, total: 100), watch: unsupported,
+                                               expiry: .expiringSoon(warning: "Renew in 2 days.")), now: now)
+        #expect(expiring.row(.expiry)?.action != nil, "the expiry row offers its action")
+        #expect(expiring.firstUnfinished?.id == .mind)
         // The Mac is optional: never the short card's row.
         for mind: SetupMind in [.notAsked(bytes: 100), .ready, .downloading(done: 1, total: 2)] {
             for link in [noWatch, unsupported, Self.connected] {
