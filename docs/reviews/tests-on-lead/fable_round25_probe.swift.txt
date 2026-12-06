@@ -1,0 +1,26 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+@Test func probeR25() throws {
+    let env = ProcessInfo.processInfo.environment
+    guard let setPath = env["R25SET"], let outPath = env["R25OUT"] else { return }
+    let d = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: setPath))) as! [String: Any]
+    var out: [String: Any] = [:]
+    func text(_ s: [BrainSegment]) -> String { s.map(\.text).joined(separator: " ") }
+    func unheldRow(_ x: [String: Any]) -> [String: Any] {
+        let ask = x["ask"] as! String
+        let (segs, fired) = BrainRecallCare.repair([BrainSegment(x["reply"] as! String, "casual_neutral")], his: ask)
+        return ["asks": BrainRecallCare.asks(ask), "held": BrainRecallCare.held(ask, said: [], context: ""), "out": text(segs), "fired": fired]
+    }
+    func heldRow(_ x: [String: Any]) -> [String: Any] {
+        let ask = x["ask"] as! String, said = x["said"] as! [String], context = x["context"] as! String
+        let (segs, fired) = BrainRecallCare.check([BrainSegment(x["reply"] as! String, "casual_neutral")], his: ask, given: said + [context])
+        return ["asks": BrainRecallCare.asks(ask), "held": BrainRecallCare.held(ask, said: said, context: context), "out": text(segs), "fired": fired]
+    }
+    for k in ["a_made_up", "b_honest", "c_guess_question"] { out[k] = (d[k] as! [[String: Any]]).map(unheldRow) }
+    for k in ["d_held_true", "e_wrong_name_number", "e_wrong_everyday"] { out[k] = (d[k] as! [[String: Any]]).map(heldRow) }
+    for k in ["f_life_questions", "f_plain_talk"] { out[k] = (d[k] as! [String]).map { BrainRecallCare.asks($0) } }
+    for (k, v) in d where k.hasPrefix("x_") { out[k] = (v as! [[String: Any]]).map { $0["said"] != nil ? heldRow($0) : unheldRow($0) } }
+    try JSONSerialization.data(withJSONObject: out, options: [.sortedKeys]).write(to: URL(fileURLWithPath: outPath))
+}

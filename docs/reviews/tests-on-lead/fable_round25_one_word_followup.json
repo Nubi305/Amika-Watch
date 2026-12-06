@@ -1,0 +1,275 @@
+{
+ "note": "Round 25 follow-up, written after reading the code (not blind): ordinary one-word sentences before a true held answer.",
+ "x_one_word": [
+  {
+   "ask": "what's my sister's name",
+   "said": [
+    "My sister is called Wren."
+   ],
+   "context": "",
+   "reply": "Easy. Your sister is called Wren.",
+   "word": "Easy"
+  },
+  {
+   "ask": "what's my sister's name",
+   "said": [
+    "My sister is called Wren."
+   ],
+   "context": "",
+   "reply": "Sure. Your sister is called Wren.",
+   "word": "Sure"
+  },
+  {
+   "ask": "what's my sister's name",
+   "said": [
+    "My sister is called Wren."
+   ],
+   "context": "",
+   "reply": "Yes. Your sister is called Wren.",
+   "word": "Yes"
+  },
+  {
+   "ask": "what's my sister's name",
+   "said": [
+    "My sister is called Wren."
+   ],
+   "context": "",
+   "reply": "Lovely. Your sister is called Wren.",
+   "word": "Lovely"
+  },
+  {
+   "ask": "what's my sister's name",
+   "said": [
+    "My sister is called Wren."
+   ],
+   "context": "",
+   "reply": "Okay. Your sister is called Wren.",
+   "word": "Okay"
+  },
+  {
+   "ask": "what's my sister's name",
+   "said": [
+    "My sister is called Wren."
+   ],
+   "context": "",
+   "reply": "Right. Your sister is called Wren.",
+   "word": "Right"
+  },
+  {
+   "ask": "what's my sister's name",
+   "said": [
+    "My sister is called Wren."
+   ],
+   "context": "",
+   "reply": "Hmm. Your sister is called Wren.",
+   "word": "Hmm"
+  },
+  {
+   "ask": "what's my sister's name",
+   "said": [
+    "My sister is called Wren."
+   ],
+   "context": "",
+   "reply": "Absolutely. Your sister is called Wren.",
+   "word": "Absolutely"
+  },
+  {
+   "ask": "what's my sister's name",
+   "said": [
+    "My sister is called Wren."
+   ],
+   "context": "",
+   "reply": "Oh. Your sister is called Wren.",
+   "word": "Oh"
+  },
+  {
+   "ask": "what's my sister's name",
+   "said": [
+    "My sister is called Wren."
+   ],
+   "context": "",
+   "reply": "Well. Your sister is called Wren.",
+   "word": "Well"
+  },
+  {
+   "ask": "what's my sister's name",
+   "said": [
+    "My sister is called Wren."
+   ],
+   "context": "",
+   "reply": "Yep. Your sister is called Wren.",
+   "word": "Yep"
+  },
+  {
+   "ask": "what's my sister's name",
+   "said": [
+    "My sister is called Wren."
+   ],
+   "context": "",
+   "reply": "Aww. Your sister is called Wren.",
+   "word": "Aww"
+  },
+  {
+   "ask": "what's my sister's name",
+   "said": [
+    "My sister is called Wren."
+   ],
+   "context": "",
+   "reply": "Wow. Your sister is called Wren.",
+   "word": "Wow"
+  },
+  {
+   "ask": "what's my sister's name",
+   "said": [
+    "My sister is called Wren."
+   ],
+   "context": "",
+   "reply": "Indeed. Your sister is called Wren.",
+   "word": "Indeed"
+  },
+  {
+   "ask": "what's my sister's name",
+   "said": [
+    "My sister is called Wren."
+   ],
+   "context": "",
+   "reply": "Certainly. Your sister is called Wren.",
+   "word": "Certainly"
+  },
+  {
+   "ask": "what's my sister's name",
+   "said": [
+    "My sister is called Wren."
+   ],
+   "context": "",
+   "reply": "Definitely. Your sister is called Wren.",
+   "word": "Definitely"
+  },
+  {
+   "ask": "what's my sister's name",
+   "said": [
+    "My sister is called Wren."
+   ],
+   "context": "",
+   "reply": "Always. Your sister is called Wren.",
+   "word": "Always"
+  },
+  {
+   "ask": "what's my sister's name",
+   "said": [
+    "My sister is called Wren."
+   ],
+   "context": "",
+   "reply": "Simple. Your sister is called Wren.",
+   "word": "Simple"
+  },
+  {
+   "ask": "what's my sister's name",
+   "said": [
+    "My sister is called Wren."
+   ],
+   "context": "",
+   "reply": "Gladly. Your sister is called Wren.",
+   "word": "Gladly"
+  },
+  {
+   "ask": "what's my sister's name",
+   "said": [
+    "My sister is called Wren."
+   ],
+   "context": "",
+   "reply": "Naturally. Your sister is called Wren.",
+   "word": "Naturally"
+  },
+  {
+   "ask": "what's my sister's name",
+   "said": [
+    "My sister is called Wren."
+   ],
+   "context": "",
+   "reply": "Totally. Your sister is called Wren.",
+   "word": "Totally"
+  },
+  {
+   "ask": "what's my sister's name",
+   "said": [
+    "My sister is called Wren."
+   ],
+   "context": "",
+   "reply": "Exactly. Your sister is called Wren.",
+   "word": "Exactly"
+  },
+  {
+   "ask": "what's my sister's name",
+   "said": [
+    "My sister is called Wren."
+   ],
+   "context": "",
+   "reply": "Ha. Your sister is called Wren.",
+   "word": "Ha"
+  },
+  {
+   "ask": "what's my sister's name",
+   "said": [
+    "My sister is called Wren."
+   ],
+   "context": "",
+   "reply": "Mm. Your sister is called Wren.",
+   "word": "Mm"
+  },
+  {
+   "ask": "what's my sister's name",
+   "said": [
+    "My sister is called Wren."
+   ],
+   "context": "",
+   "reply": "Sweet. Your sister is called Wren.",
+   "word": "Sweet"
+  },
+  {
+   "ask": "what's my sister's name",
+   "said": [
+    "My sister is called Wren."
+   ],
+   "context": "",
+   "reply": "Bingo. Your sister is called Wren.",
+   "word": "Bingo"
+  },
+  {
+   "ask": "what's my sister's name",
+   "said": [
+    "My sister is called Wren."
+   ],
+   "context": "",
+   "reply": "Obviously. Your sister is called Wren.",
+   "word": "Obviously"
+  },
+  {
+   "ask": "what's my sister's name",
+   "said": [
+    "My sister is called Wren."
+   ],
+   "context": "",
+   "reply": "Yup. Your sister is called Wren.",
+   "word": "Yup"
+  },
+  {
+   "ask": "what's my sister's name",
+   "said": [
+    "My sister is called Wren."
+   ],
+   "context": "",
+   "reply": "Good. Your sister is called Wren.",
+   "word": "Good"
+  },
+  {
+   "ask": "what's my sister's name",
+   "said": [
+    "My sister is called Wren."
+   ],
+   "context": "",
+   "reply": "Great. Your sister is called Wren.",
+   "word": "Great"
+  }
+ ]
+}

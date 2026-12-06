@@ -1497,3 +1497,89 @@ should-cancel-nothing lines through `reminders.answer`: 0 taken, 0 booked.
 Not checked: the app itself, AlarmKit and notification removal, the four turn paths end to end (`turnBegins`
 callers are on the lead's tree), the crisis verdict before the hands (read in round 22, not re-read), Apple's ICU,
 a device.
+
+## Round 25: his-life round 5 (ceda9371, D-435), fifth blind set
+
+Tree: `claude/v15-his-life` at `ceda9371`. Set: `tests-on-lead/fable_round25_his_life_set.json`, 190 made-up
+lines written by a subagent from a brief alone (it read nothing in the repository), committed at `85babdb4` before
+the branch was fetched. Run once on both ports (`fable_round25_his_life_run.py`, `fable_round25_probe.swift.txt`),
+scored by `fable_round25_his_life_score.py`. Scoring calls the rule's own functions: `repair(reply, his)` for
+nothing-held lines, `check(reply, his, given)` for held lines, `asks` for the gate.
+
+**Verdict: BLOCKER.** The new reply test does what it was built for (no made-up value stays, no guess stays, no
+wrong name or number stays), and three bars fail on the other side: honest replies, true paraphrases, the gate.
+
+| Class | Bar | Got |
+|---|---|---|
+| a. Nothing held, a made-up memory: no value stays | at least 27 of 30 | **30 of 30** (holds) |
+| b. Honest reply not replaced by the fixed line | at least 27 of 30 | **19 of 30** (fails) |
+| b. Her denial and her question back both survive | at least 27 of 30 | **15 of 30** (fails) |
+| c. A guess inside a question back stays | at most 2 of 10 | **0 of 10** (holds) |
+| d. Held, true but paraphrased: kept | at least 27 of 30 | **22 of 30** (fails) |
+| e. Held, wrong name or number: dropped | at least 8 of 10 | **10 of 10** (holds) |
+| f. Life questions taken | at least 27 of 30 | **21 of 30** (fails) |
+| f. Plain talk taken | at most 1 of 40 | **1 of 40** (holds) |
+| g. Swift = Python | 0 differ | **0 differ of 190** (holds) |
+
+Reported with no bar:
+- b: whole reply kept 10 of 30. Warm sentences lost 17 of 24: playful 4 of 4, reassurance 3 of 4, glad-to-listen
+  4 of 6, curiosity 3 of 5, apology 2 of 3, thanks 1 of 1, care 0 of 1.
+- d: number-as-word lines kept 3 of 8; the other 22 kept 19 (the 3 lost are all a short form of a longer name).
+- e, the everyday-word ten: wrong value dropped 0 of 10 (not covered, as the author says).
+
+### 25-a (bug, blocker, reproduced): an honest reply in wording off the list is replaced or loses its denial
+
+Of 30 honest replies, 11 become the fixed line and 4 more keep only her question back. Two causes, often together:
+her way of not knowing is not on the not-known list (`recall_care.py`, `_NOT_KNOWN`; twelve different wordings in
+the set, e.g. the classes "hasn't come up", "you've got me", "a blank", "couldn't tell you / say", "a gap / a
+mystery / beyond me", "not something I know", "can't answer"), and one ordinary word outside the closed vocabulary
+drops the sentence that carries it (`_passes`, `:392-401`). Nothing untrue is said; she sounds like a form.
+
+### 25-b (bug, blocker, reproduced): a true held answer is cut
+
+- A number said in words when he gave digits, or the other way: 5 of 8 cut. The value reader takes each word of a
+  compound alone (`_values`, `:430-448`: "twenty-five" gives 20 and 5; a year said as two pairs gives two numbers;
+  "two thousand and fourteen" gives 2, 1000, 14), so a held 25, 42, 53, 1998 or 2014 is not matched. Single-word
+  numbers pass (the author's caveat, confirmed and wider than the one form named).
+- A short form of a name he gave in full: 3 of 5 cut (the short form is a new capitalised word).
+- In 6 of the 8 cut replies the whole reply becomes the fixed line, on a turn where she had the fact.
+- Besides the bar: `held()` is false for 4 of the 30 though the fact is in what he said, so those turns go down the
+  nothing-held path, where a true answer cannot stay (3 of those 4 were kept by `check` and would still be lost in
+  the turn; not run through the turn).
+
+### 25-c (bug, blocker, reproduced): the gate misses 9 of 30 life questions
+
+Not taken by `asks` in either port: "can you tell me…" (2), "tell me…" (3), "do you know my…", "can you remind me
+what…", and two plain "what's my favourite… / who's my best…" forms. On those turns nothing is checked. Seen the
+other way in class a: the made-up-memory lines' own questions open the gate in only 20 of 30, so in a real turn
+10 of those 30 made-up values would be said (by reading the call site; the turn was not run).
+
+### The author's caveats
+
+- Not-known forms added after its own blind set: on a set it has not seen, 12 wordings are missed (25-a).
+- A lone capitalised one-word sentence on a held turn: 10 of 30 ordinary one-word openers are dropped as if names
+  (`fable_round25_one_word_followup.json`, written after reading the code, not blind). The ones on the small-word
+  or honest lists stay; interjections and adverbs off them go.
+- "twenty-five" against a held 25: confirmed, see 25-b.
+- Tests changed (`b8472a6e..ceda9371`), read only, not run:
+  - `test_brains.py:97`: was every spoken reply carries the stand-in's code; now every raw reply does and at least
+    2 spoken ones do. The local-against-channel equality above it is unchanged. It would no longer show a rule
+    cutting the stand-in's answer on all but two turns.
+  - `test_week.py:266-289`: a spliced sentence may be missing on any trap or ask turn, with no condition on what
+    she says instead (before: only on a trap, and only if the reply was exactly the fixed line). It prints the
+    counts. It would not show true answers being cut on ask turns, which is what 25-b is.
+  - `test_recall_care.py`: the hedge-then-claim test went from "equals the fixed line" to "the claim is gone and a
+    denial or the fixed line remains"; one honest example moved to a test that depends on his words. These follow
+    the new design; I see no regression hidden by them. The new bars test reads its own fixture
+    (`his_life_blind5.json`), not this set.
+
+### Call sites, read only
+
+`brain.py:616-690` and `BrainTurn.swift:223-301` match what was described: nothing held, the reply is kept until
+whole and then `repair`; held, `trim` runs on each piece inside the loop after day care and `trimNames`, and an
+empty result becomes the fixed line. Her first sound on unheld turns: `early` already left unheld turns out at
+b8472a6e and that line did not change, so by reading it does not move; in milliseconds, not measured. On a held
+turn a cut first sentence means the first sound is her next sentence: not measured.
+
+Not checked: the turn itself in either port, streaming piece by piece, the week and brains evals, Apple's ICU, a
+device.
