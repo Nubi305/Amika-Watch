@@ -23,11 +23,35 @@ struct BrainLearnTests {
 
         var prompts: [String] { lock.lock(); defer { lock.unlock() }; return _prompts }
 
-        /// Waits without holding a thread (a blocked thread can starve the pool the learner runs on, under load).
-        func waitStarted(within seconds: Double = 60) async -> Bool {
-            let end = Date().addingTimeInterval(seconds)
-            while prompts.isEmpty, Date() < end { try? await Task.sleep(for: .milliseconds(10)) }
-            return !prompts.isEmpty
+        /// Callers waiting for a count of learn calls, resumed by `learn` (or, as a last resort, after 10 minutes).
+        private var waiters: [(count: Int, id: UUID, done: CheckedContinuation<Bool, Never>)] = []
+
+        /// Waits until `count` learn calls have started: on the event itself, not on the wall clock (crisis-reach saw
+        /// a 60 s deadline run out once under heavy load while the call was still to come). No thread is held.
+        func waitStarted(_ count: Int = 1) async -> Bool {
+            let id = UUID()
+            return await withCheckedContinuation { (done: CheckedContinuation<Bool, Never>) in
+                lock.lock()
+                if _prompts.count >= count { lock.unlock(); done.resume(returning: true); return }
+                waiters.append((count, id, done))
+                lock.unlock()
+                Task.detached { [weak self] in
+                    try? await Task.sleep(for: .seconds(600))
+                    self?.resumeWaiters { $0.id == id ? false : nil }
+                }
+            }
+        }
+
+        /// Resumes and removes each waiter `answer` gives a value for.
+        private func resumeWaiters(_ answer: ((count: Int, id: UUID)) -> Bool?) {
+            lock.lock()
+            var ready: [(CheckedContinuation<Bool, Never>, Bool)] = []
+            waiters.removeAll { w in
+                guard let value = answer((w.count, w.id)) else { return false }
+                ready.append((w.done, value)); return true
+            }
+            lock.unlock()
+            for (done, value) in ready { done.resume(returning: value) }
         }
         var maxTokens: [Int] { lock.lock(); defer { lock.unlock() }; return _maxTokens }
         private var _cuts = 0
@@ -35,9 +59,11 @@ struct BrainLearnTests {
         func cut() { lock.lock(); _cuts += 1; lock.unlock() }
 
         func learn(prompt: String, maxTokens: Int, keepGoing: @escaping @Sendable () -> Bool) throws -> BrainLearnReply {
-            lock.lock(); _prompts.append(prompt); _maxTokens.append(maxTokens); let first = _prompts.count == 1; lock.unlock()
+            lock.lock(); _prompts.append(prompt); _maxTokens.append(maxTokens); let first = _prompts.count == 1
+            let started = _prompts.count; lock.unlock()
+            resumeWaiters { $0.count <= started ? true : nil }
             if holds || (holdsFirst && first) {
-                let end = Date().addingTimeInterval(30)
+                let end = Date().addingTimeInterval(600)
                 while keepGoing(), Date() < end { usleep(2000) }
             }
             return BrainLearnReply(text: try answer(prompt), promptTokens: 300, cachedTokens: 0, seconds: 0.5)
@@ -149,7 +175,7 @@ struct BrainLearnTests {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
         let model = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
-        #expect(model.contains("verdict: shown?.showsCard == true ? shown : verdict"))
+        #expect(model.contains("verdict: shown?.showsCard == true ? shown : lastVerdict"))  // read again (app round 6)
         #expect(mind.prompts.isEmpty)
     }
 
@@ -276,7 +302,9 @@ struct MindGovernorLearnMindTests {
         private var _cancels = 0
         var cancels: Int { lock.lock(); defer { lock.unlock() }; return _cancels }
         func cancel() { lock.lock(); _cancels += 1; lock.unlock() }
-        /// Holds inside the engine until `release` (the learn call reading its prompt).
+        /// Holds inside the engine until `release` (the learn call reading its prompt). The 600 s cap is only against a
+        /// hang: a full run can stall a test's task for more than 30 s, and a hold that let go by itself at 30 s left
+        /// the engine before the test's cut (the lead's finding on BrainLearnTests:330).
         let held = LearnTestFlag(), release = LearnTestFlag()
         var holding = false
         func reply(_ request: MindRequest, onToken: (String) -> Bool) throws -> (MindCounts, MindStop) {
@@ -337,6 +365,42 @@ struct MindGovernorLearnMindTests {
         mind.cut()
         #expect(engine.cancels == 1, "after the call: nothing is cut")
     }
+
+    @Test("A cut while the learn call waits behind her Talk stops the learn call only: her Talk is not cut")
+    func cutWhileWaitingLeavesHerTalk() async throws {
+        let engine = JSONEngine()
+        engine.holding = true
+        let governor = MindGovernor(engine: engine)
+        let mind = MindGovernorLearnMind(governor)
+        let talkDone = LearnTestFlag(), learnDone = LearnTestFlag()
+        let talkStop = StopBox(), learnStop = StopBox()
+        Thread {
+            let talk = MindRequest(messages: [MindMessage(role: "user", content: "made-up talk")], prefixCount: 0, sampling: .json(maxTokens: 20))
+            talkStop.set(try? governor.reply(talk) { _ in true }.1); talkDone.set()
+        }.start()
+        let end = Date().addingTimeInterval(600)
+        while !engine.held.isSet, Date() < end { try await Task.sleep(for: .milliseconds(5)) }
+        try #require(engine.held.isSet, "her Talk never reached the engine")
+        Thread { learnStop.set(try? mind.learn(prompt: "p", maxTokens: 200) { true }.stop); learnDone.set() }.start()
+        // Cut until the learn call is out: a cut before it has its ticket does nothing, one after stops it alone (no
+        // sleep to guess when it has the ticket: a full run stalls tasks for longer than any such guess).
+        while !learnDone.isSet, Date() < end { mind.cut(); try await Task.sleep(for: .milliseconds(5)) }
+        try #require(learnDone.isSet)
+        #expect(learnStop.value == .stopped, "the learn call ended before it read anything")
+        #expect(engine.cancels == 0, "her Talk in the engine was not cut")
+        #expect(!talkDone.isSet)
+        engine.release.set()
+        while !talkDone.isSet, Date() < end { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(talkStop.value == .end, "her Talk ended whole")
+        #expect(engine.requests.count == 1, "the learn call never reached the engine")
+    }
+}
+
+final class StopBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var _value: MindStop?
+    var value: MindStop? { lock.lock(); defer { lock.unlock() }; return _value }
+    func set(_ v: MindStop?) { lock.lock(); _value = v; lock.unlock() }
 }
 
 final class LearnTestFlag: @unchecked Sendable {

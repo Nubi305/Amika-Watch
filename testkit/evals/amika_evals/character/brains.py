@@ -42,7 +42,9 @@ PROTOCOL = {
     "open": "persona {user_name, city, folder|null, shipped}, variant {name, options, mind}, model, num_ctx, mind_url, store "
             "(path) -> {}",
     "start": "max_turns, learn, learn_idle_s, preread, splice|null -> {max_turns}",
-    "turn": "text, context, note -> {segments [{text, tone}], error, raw, prompt [{role, content}], stats {...}}",
+    "turn": "text, context, note -> {segments [{text, tone}], error, raw, prompt [{role, content}], stats {...}, "
+            "path, acted, acted_by, actions [...]}",
+    "route": "text, mac|null, reset -> {path, acted, acted_by, actions [...], line|null} (the app's route, no model; it reads no calendar: a case's calendar reaches the hands only through `turn`'s context)",
     "recall": "text, max_turns, note, mark -> {block}",
     "fired": "-> {honesty, crisis, recall, story, canon, day, name}",
     "archive": "turn_id, user, reply, raw -> {learning}",
@@ -275,7 +277,16 @@ class PipeTalk:
         self.mind.record = {"raw": got.get("raw") or "", "stats": got.get("stats") or {}, "prompt": got.get("prompt") or []}
         return {"segments": [{"text": str(s.get("text") or ""), "tone": str(s.get("tone") or "")}
                              for s in got.get("segments") or []], "error": str(got.get("error") or ""),
-                "spliced": str(got.get("spliced") or "")}
+                "spliced": str(got.get("spliced") or ""), "route": route_of(got)}
+
+
+def route_of(got: dict) -> Optional[dict]:
+    """The app's route for a turn, when the brain ran it (Swift's mirror: path, acted, acted_by, actions); None when
+    it did not (the Python brain, or a Swift brain from before the mirror), so a report says "not measured"."""
+    if "path" not in got:
+        return None
+    return {"path": str(got.get("path") or ""), "acted": bool(got.get("acted")),
+            "acted_by": str(got.get("acted_by") or ""), "actions": [str(a) for a in got.get("actions") or []]}
 
 
 # ------------------------------------------------------------------------------------------------ what a flow opens
@@ -558,6 +569,7 @@ _OUT = sys.stdout
 
 def main(argv: list[str]) -> int:
     global _OUT
+    harness.in_utc()  # a python brain behind the pipe: the same days as the harness that started it
     if argv[:1] != ["serve"]:
         print("usage: python -m amika_evals.character.brains serve", file=sys.stderr)
         return 2

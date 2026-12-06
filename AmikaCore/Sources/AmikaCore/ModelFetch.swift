@@ -528,7 +528,18 @@ public enum MindDownloadText {
 
     /// Before the download: size and licence, Wi-Fi unless he allows cellular (App Review 4.2.3(ii)).
     public static func ask(bytes: Int, licence: String) -> String {
-        "Amika's mind is a \(megabytes(bytes)) download (licence: \(licence)). It downloads once, over Wi-Fi unless you allow cellular, and stays on this iPhone. Until then she answers as \"lite\"."
+        askParagraphs(bytes: bytes, licence: licence).joined(separator: " ")
+    }
+
+    /// The ask, one short text each: as one text it was 602 pt tall at the largest size, taller than the space
+    /// between the bars, and Apple's audit called it clipped (probe run 47550242118). Each stays under
+    /// `BridgeDiscovery.maxParagraph`.
+    public static func askParagraphs(bytes: Int, licence: String) -> [String] {
+        ["Amika's mind is a \(megabytes(bytes)) download.",
+         "Its licence: \(licence).",
+         "It downloads once, over Wi-Fi unless you allow cellular.",
+         "It stays on this iPhone.",
+         "Until then she answers as \"lite\"."]
     }
 
     public static let notChosen = "Her mind for this iPhone is not chosen yet. Until it is, she answers as \"lite\"."

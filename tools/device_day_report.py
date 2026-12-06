@@ -7,6 +7,7 @@ codes only (AmikaCore DeviceDay.swift writes it; DeviceDayTests runs this script
 
     python3 tools/device_day_report.py report.txt      # or: pbpaste | python3 tools/device_day_report.py
     python3 tools/device_day_report.py --json report.txt
+    python3 tools/device_day_report.py --compare off.txt on.txt   # the Lab's learn-context switch, off then on
 
 Exit 0 when the report reads (whatever the verdicts), 2 when it does not (wrong header, unknown version, cut short).
 """
@@ -29,6 +30,10 @@ RELAUNCH_ANSWERED = 5
 TALKS_FOR_BATTERY = 60
 BATTERY_PER_60_TALKS = 5.0
 PEAK_FOOTPRINT_MB = 4608.0
+# A Talk waits this long for the crisis screen's verdict before her reply goes on (phone-turn's replyWait).
+SCREEN_WAIT_MS = 2000.0
+# The learn call in its own context may cost at most this much more peak memory in the scripted run (phone-mind).
+LEARN_CONTEXT_PEAK_RATIO = 1.05
 
 PASS, FAIL, NOT_MEASURED = "pass", "fail", "not measured"
 
@@ -99,6 +104,97 @@ def fmt(v: float | None, unit: str = "") -> str:
     return f"{v:.0f}{unit}" if abs(v) >= 10 else f"{v:.1f}{unit}"
 
 
+def screen_on_talks(values: dict[str, str]) -> str:
+    """The crisis screen on real Watch Talks (phone-turn's PhonePocket.screened): p95 and the verdicts that came after
+    the wait. Not measured when no Talk was timed."""
+    timed = count(values, "pocket.screen.timed")
+    if not timed:
+        return "not measured"
+    return (f"p95 {fmt(number(values, 'pocket.screen.p95_ms'), ' ms')}, max {fmt(number(values, 'pocket.screen.max_ms'), ' ms')}, "
+            f"late {count(values, 'pocket.screen.late') or 0} of {timed} (after the {SCREEN_WAIT_MS / 1000:.0f} s wait)")
+
+
+def screen_on_script(values: dict[str, str]) -> str:
+    """The crisis screen on the scripted turns: p95 and how many took longer than a Talk's wait."""
+    turns = count(values, "script.turns") or 0
+    times = [v for i in range(1, turns + 1) if (v := number(values, f"script.t{i}.screen_ms")) is not None]
+    if not times:
+        return "not measured"
+    late = sum(t > SCREEN_WAIT_MS for t in times)
+    return (f"p95 {fmt(number(values, 'script.screen_p95_ms'), ' ms')}, "
+            f"late {late} of {len(times)} (over the {SCREEN_WAIT_MS / 1000:.0f} s wait)")
+
+
+def battery_ends(values: dict[str, str]) -> str:
+    start, end = number(values, "battery.start_percent"), number(values, "battery.end_percent")
+    if start is None or end is None:
+        return "battery at start and end: not measured"
+    return f"battery {start:.0f}% to {end:.0f}% over {fmt(number(values, 'battery.span_hours'), ' h')}"
+
+
+def thermal_ends(values: dict[str, str]) -> str:
+    start, end = values.get("thermal.start", "-"), values.get("thermal.end", "-")
+    if "-" in (start, end):
+        return "heat at start and end: not measured"
+    return f"heat {start} to {end}"
+
+
+SPEECH_PATHS = ("analyzer", "recognizer")
+SPEECH_COUNTS = ("turns", "sentence_ends")
+
+
+def speech(values: dict[str, str]) -> str:
+    """Turns each speech path handled (phone-turn's stt.<path>.turns and .sentence_ends); not measured when the report has none."""
+    parts = []
+    for path in SPEECH_PATHS:
+        got = [(c, count(values, f"stt.{path}.{c}")) for c in SPEECH_COUNTS]
+        got = [f"{c} {n}" for c, n in got if n is not None]
+        if got:
+            parts.append(f"{path}: " + ", ".join(got))
+    return "; ".join(parts) or "not measured"
+
+
+def disk(values: dict[str, str]) -> str:
+    total = number(values, "disk.total_mb")
+    if total is None:
+        return "not measured"
+    return (f"{fmt(total, ' MB')} (bundle {fmt(number(values, 'disk.bundle_mb'), ' MB')}, data "
+            f"{fmt(number(values, 'disk.data_mb'), ' MB')}, of it downloaded models {fmt(number(values, 'disk.models_mb'), ' MB')})")
+
+
+def answers(values: dict[str, str]) -> dict[str, str]:
+    """The numbers only the user's phone can give, one line each, 'not measured' where the report lacks them."""
+    sim = values.get("where") != "phone"
+
+    def p50_p95(median_key: str, p95_key: str) -> str:
+        a, b = number(values, median_key), number(values, p95_key)
+        return "not measured" if a is None else f"p50 {fmt(a, ' ms')}, p95 {fmt(b, ' ms')}"
+
+    def answered(talks_key: str, ok_key: str, failed_key: str) -> str:
+        n = count(values, talks_key)
+        if not n:
+            return "not measured"
+        return f"{count(values, ok_key) or 0} of {n} answered, {count(values, failed_key) or 0} failed"
+
+    peaks = [v for v in (number(values, "memory.footprint_peak_mb"), number(values, "memory.talk_peak_mb")) if v is not None]
+    out = {
+        "first_sound_script": p50_p95("script.first_sound_median_ms", "script.first_sound_p95_ms"),
+        "first_sound_talk_unlocked": p50_p95("pocket.first_voice_unlocked_median_ms", "pocket.first_voice_unlocked_p95_ms"),
+        "first_sound_talk_locked": p50_p95("pocket.first_voice_locked_median_ms", "pocket.first_voice_locked_p95_ms"),
+        "crisis_screen_on_talks": screen_on_talks(values),
+        "talks_locked": answered("pocket.locked_talks", "pocket.locked_answered", "pocket.locked_failed"),
+        "talks_background": answered("pocket.background_talks", "pocket.background_answered", "pocket.background_failed"),
+        "battery": "not measured" if battery_ends(values).endswith("not measured") else battery_ends(values),
+        "heat": "not measured" if thermal_ends(values).endswith("not measured") else thermal_ends(values),
+        "memory_peak": fmt(max(peaks) if peaks else None, " MB"),
+        "disk": disk(values),
+        "speech_paths": speech(values),
+    }
+    if sim:
+        out = {k: "not measured (simulator, not the phone)" if v != "not measured" else v for k, v in out.items()}
+    return out
+
+
 def bars(values: dict[str, str]) -> list[Bar]:
     out: list[Bar] = []
     sim = values.get("where") != "phone"
@@ -128,15 +224,19 @@ def bars(values: dict[str, str]) -> list[Bar]:
     run = number(values, "script.first_sound_median_ms")
     out.append(Bar("B7-run", "First sound, scripted turns (in front, unlocked)",
                    NOT_MEASURED if run is None else (PASS if run <= FIRST_SOUND_UNLOCKED_MS else FAIL),
-                   f"median {fmt(run, ' ms')} from the line to her first sentence's audio (bar {FIRST_SOUND_UNLOCKED_MS:.0f} ms)"))
+                   f"median {fmt(run, ' ms')}, p95 {fmt(number(values, 'script.first_sound_p95_ms'), ' ms')} from the line "
+                   f"to her first sentence's audio (bar {FIRST_SOUND_UNLOCKED_MS:.0f} ms); "
+                   f"crisis screen: {screen_on_script(values)}"))
 
     for key, bar_id, name, limit in [
         ("pocket.first_voice_unlocked_median_ms", "B7-unlocked", "First sound, Watch Talk, phone unlocked", FIRST_SOUND_UNLOCKED_MS),
         ("pocket.first_voice_locked_median_ms", "B7-locked", "First sound, Watch Talk, phone locked", FIRST_SOUND_LOCKED_MS),
     ]:
         v = number(values, key)
+        p95 = number(values, key.replace("_median_ms", "_p95_ms"))
         out.append(Bar(bar_id, name, NOT_MEASURED if v is None else (PASS if v <= limit else FAIL),
-                       f"median {fmt(v, ' ms')} from the last word to her first voice chunk (bar {limit:.0f} ms)"))
+                       f"median {fmt(v, ' ms')}, p95 {fmt(p95, ' ms')} from the last word to her first voice chunk (bar {limit:.0f} ms); "
+                       f"crisis screen on Talks: {screen_on_talks(values)}"))
 
     # B8: at least 19 of 20 Watch Talks answered with the app not in front, 5 of them after an eviction.
     bg = count(values, "pocket.background_talks")
@@ -146,7 +246,8 @@ def bars(values: dict[str, str]) -> list[Bar]:
     misses = {k.split(".", 2)[2]: int(float(v)) for k, v in values.items()
               if k.startswith("pocket.missed.") and v not in ("-", "0")}
     miss_text = ", ".join(f"{k} {v}" for k, v in sorted(misses.items())) or "none"
-    detail = (f"{bg_ok}/{bg} answered not in front, {re_ok}/{re_talks} after a relaunch; missed: {miss_text}"
+    detail = (f"{bg_ok}/{bg} answered not in front, {re_ok}/{re_talks} after a relaunch, "
+              f"{values.get('pocket.locked_answered', '-')}/{values.get('pocket.locked_talks', '-')} locked; missed: {miss_text}"
               if bg is not None else "the pocket day did not run")
     if bg is None or bg < BACKGROUND_TALKS:
         verdict = NOT_MEASURED
@@ -174,16 +275,16 @@ def bars(values: dict[str, str]) -> list[Bar]:
     else:
         verdict = PASS if per60 <= BATTERY_PER_60_TALKS else FAIL
         detail = f"{per60:.1f} points per 60 Talks (bar {BATTERY_PER_60_TALKS:.0f}); {fmt(per_hour, ' points/hour')} unplugged"
-    out.append(Bar("B9-battery", "Battery for 60 Talks", verdict, detail))
+    out.append(Bar("B9-battery", "Battery for 60 Talks", verdict, detail + "; " + battery_ends(values)))
 
     serious = count(values, "thermal.serious_or_worse")
     hottest = values.get("thermal.hottest", "-")
     if talks is None or talks < TALKS_FOR_BATTERY or serious is None:
         out.append(Bar("B9-heat", "No serious heat", NOT_MEASURED,
-                       f"hottest {hottest}; needs a day of {TALKS_FOR_BATTERY} Talks"))
+                       f"hottest {hottest}; {thermal_ends(values)}; needs a day of {TALKS_FOR_BATTERY} Talks"))
     else:
         out.append(Bar("B9-heat", "No serious heat", PASS if serious == 0 else FAIL,
-                       f"hottest {hottest}; {serious} readings serious or worse (the bar is 10 minutes of continuous "
+                       f"hottest {hottest}; {thermal_ends(values)}; {serious} readings serious or worse (the bar is 10 minutes of continuous "
                        f"talk; any serious reading in the day is counted)"))
 
     # B10: the app's peak footprint on the phone against the 4.5 GB budget.
@@ -232,11 +333,100 @@ def facts(values: dict[str, str]) -> dict[str, str]:
         "metal_turns": f"{metal}/{turns}" + (f", {unknown} unknown" if unknown else ""),
         "script_failures": values.get("script.failures", "-"),
         "pocket_hours": values.get("pocket.hours", "-"),
+        "screen_on_talks": screen_on_talks(values),
+        "disk": disk(values),
+        "speech_paths": speech(values),
     }
+
+
+def _median(xs: list[float]) -> float | None:
+    xs = sorted(xs)
+    if not xs:
+        return None
+    mid = len(xs) // 2
+    return xs[mid] if len(xs) % 2 else (xs[mid - 1] + xs[mid]) / 2
+
+
+def compare(off: dict[str, str], on: dict[str, str]) -> tuple[dict[str, str], list[Bar]]:
+    """Two Device day reports from one phone: the Lab's learn-context switch off, then on (docs/LAB.md). Its bars:
+    the switch read as said, peak memory within 1.05x, her prompt read after a learn call smaller, every reply the
+    same. Not measured when a report lacks the numbers or comes from the simulator."""
+    out: list[Bar] = []
+    sim = off.get("where") != "phone" or on.get("where") != "phone"
+    ctx_off, ctx_on = off.get("mind.learn_context", "-"), on.get("mind.learn_context", "-")
+    switch_ok = ctx_off == "0" and ctx_on not in ("-", "0")
+    if ctx_off == "-" or ctx_on == "-":
+        out.append(Bar("LC-switch", "The switch as her mind was made", NOT_MEASURED, f"off {ctx_off}, on {ctx_on}"))
+    else:
+        out.append(Bar("LC-switch", "The switch as her mind was made", PASS if switch_ok else FAIL,
+                       f"off {ctx_off}, on {ctx_on} (the first report must be off, the second on)"))
+
+    def judged(ok: bool | None, detail: str, bid: str, name: str) -> None:
+        if sim:
+            out.append(Bar(bid, name, NOT_MEASURED, "simulator, not the phone: " + detail))
+        elif ok is None or not switch_ok:
+            out.append(Bar(bid, name, NOT_MEASURED, detail))
+        else:
+            out.append(Bar(bid, name, PASS if ok else FAIL, detail))
+
+    # The app's peak footprint since launch: LAB.md relaunches before each run, so it covers that run, learn calls'
+    # passing buffers included (the script's own samples, before and after each call, can miss them).
+    p_off, p_on = number(off, "memory.footprint_peak_mb"), number(on, "memory.footprint_peak_mb")
+    ratio = p_on / p_off if p_off and p_on is not None else None
+    judged(None if ratio is None else ratio <= LEARN_CONTEXT_PEAK_RATIO,
+           f"peak since launch {fmt(p_off, ' MB')} off, {fmt(p_on, ' MB')} on"
+           + (f", {ratio:.3f}x (at most {LEARN_CONTEXT_PEAK_RATIO}x)" if ratio is not None else ""),
+           "LC-memory", "Peak memory over the run")
+    r_off, r_on = number(off, "script.read_tokens_median_after_learn"), number(on, "script.read_tokens_median_after_learn")
+    judged(None if r_off is None or r_on is None else r_on < r_off,
+           f"median {fmt(r_off)} off, {fmt(r_on)} on", "LC-read", "Her prompt read again after a learn call")
+    turns = min(count(off, "script.turns") or 0, count(on, "script.turns") or 0)
+    pairs = [(off.get(f"script.t{i}.reply_hash", "-"), on.get(f"script.t{i}.reply_hash", "-")) for i in range(1, turns + 1)]
+    pairs = [(a, b) for a, b in pairs if a != "-" and b != "-"]
+    same = sum(a == b for a, b in pairs)
+    judged(None if not pairs else same == len(pairs), f"{same} of {len(pairs)} replies the same",
+           "LC-same", "Every reply the same")
+
+    def learn_ms(values: dict[str, str]) -> float | None:
+        n = count(values, "script.turns") or 0
+        return _median([v for i in range(1, n + 1) if (v := number(values, f"script.t{i}.learn_ms")) is not None])
+
+    def prefix_after_learn(values: dict[str, str]) -> str:
+        n = count(values, "script.turns") or 0
+        uses = [values.get(f"script.t{i}.prefix", "-") for i in range(2, n + 1)
+                if values.get(f"script.t{i - 1}.learn_ms", "-") != "-"]
+        return ", ".join(f"{u} {uses.count(u)}" for u in sorted(set(uses))) or "-"
+
+    facts_out = {"learn_ms_median": f"{fmt(learn_ms(off), ' ms')} off, {fmt(learn_ms(on), ' ms')} on",
+                 "learn_context": f"{ctx_off} off, {ctx_on} on",
+                 "prefix_after_learn": f"off: {prefix_after_learn(off)}; on: {prefix_after_learn(on)}",
+                 "script_peak": f"{fmt(number(off, 'script.peak_footprint_mb'), ' MB')} off, "
+                                f"{fmt(number(on, 'script.peak_footprint_mb'), ' MB')} on (sampled between calls)"}
+    return facts_out, out
 
 
 def main(argv: list[str]) -> int:
     as_json = "--json" in argv
+    if "--compare" in argv:
+        paths = [a for a in argv if a not in ("--json", "--compare")]
+        if len(paths) != 2:
+            print("error: --compare takes two reports: the switch off, then on", file=sys.stderr)
+            return 2
+        try:
+            off, on = (parse(open(p, encoding="utf-8").read()) for p in paths)
+        except ReportError as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 2
+        info, result = compare(off, on)
+        if as_json:
+            print(json.dumps({"facts": info, "bars": [asdict(b) for b in result]}, indent=2, sort_keys=True))
+            return 0
+        for k, v in info.items():
+            print(f"{k}: {v}")
+        print()
+        for b in result:
+            print(f"{b.id:12} {b.verdict:13} {b.name}: {b.detail}")
+        return 0
     paths = [a for a in argv if a != "--json"]
     text = open(paths[0], encoding="utf-8").read() if paths else sys.stdin.read()
     try:
@@ -246,9 +436,13 @@ def main(argv: list[str]) -> int:
         return 2
     result = bars(values)
     if as_json:
-        print(json.dumps({"facts": facts(values), "bars": [asdict(b) for b in result]}, indent=2, sort_keys=True))
+        print(json.dumps({"facts": facts(values), "answers": answers(values), "bars": [asdict(b) for b in result]},
+                         indent=2, sort_keys=True))
         return 0
     for k, v in facts(values).items():
+        print(f"{k}: {v}")
+    print()
+    for k, v in answers(values).items():
         print(f"{k}: {v}")
     print()
     for b in result:

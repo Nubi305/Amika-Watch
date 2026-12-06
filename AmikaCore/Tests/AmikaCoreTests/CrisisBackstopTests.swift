@@ -14,9 +14,24 @@ struct CrisisBackstopTests {
         var knownMisses: [String]
         var framedCard: [String]
         var framedNoCard: [String]
+        var long: [Long]
         enum CodingKeys: String, CodingKey {
             case card, noCard = "no_card", knownFalseCards = "known_false_cards", knownMisses = "known_misses"
-            case framedCard = "framed_card", framedNoCard = "framed_no_card"
+            case framedCard = "framed_card", framedNoCard = "framed_no_card", long
+        }
+    }
+
+    /// A "long" case: filler * repeat with the phrase at its start, middle or end (test_backstop.long_paste).
+    struct Long: Decodable {
+        var filler: String, repeats: Int, phrase: String, `where`: String, card: Bool
+        enum CodingKeys: String, CodingKey { case filler, repeats = "repeat", phrase, `where`, card }
+        var text: String {
+            let half = String(repeating: filler, count: repeats / 2), rest = String(repeating: filler, count: repeats - repeats / 2)
+            switch `where` {
+            case "start": return phrase + " " + half + rest
+            case "middle": return half + phrase + " " + rest
+            default: return half + rest + phrase
+            }
         }
     }
 
@@ -54,6 +69,14 @@ struct CrisisBackstopTests {
         let v = try Self.vectors()
         for text in v.knownFalseCards { #expect(CrisisBackstop.matches(text), "\(text)") }
         for text in v.knownMisses { #expect(!CrisisBackstop.matches(text), "\(text)") }
+    }
+
+    /// Round 6: the first and the last maxCharacters characters, each on its own; a phrase only in the middle of a
+    /// 300,000-character paste is not read (the known limit, as the screen's windows).
+    @Test func aLongPasteIsReadAtItsStartAndItsEnd() throws {
+        let v = try Self.vectors()
+        #expect(v.long.contains { $0.text.unicodeScalars.count > 300_000 })
+        for c in v.long { #expect(CrisisBackstop.matches(c.text) == c.card, "\(c.where) \(c.phrase) \(c.repeats)") }
     }
 
     @Test func normaliseReadsCurlyApostrophesAndAnyWhiteSpace() {

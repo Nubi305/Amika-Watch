@@ -3,7 +3,7 @@ python -m amika_evals.character merge   --out DIR PART.json...           (the sh
 python -m amika_evals.character noise   --out FILE REPORT.json...        (the same variant, different seeds)
 python -m amika_evals.character compare --before A.json... --after B.json... [--noise FILE] [--out FILE]
 python -m amika_evals.character agree   --labels FILE REPORT.json        (the judge against a person's labels)
-python -m amika_evals.character memory-long --learn off|on --seed N --out DIR   (a month of his life, then 20 questions)
+python -m amika_evals.character memory-long --learn off|on --seed N --out DIR   (a month of his life, then 22 questions)
 python -m amika_evals.character follow-up --seed N --out DIR   (8 things he told her: asked about at the right moment, once)
 
 Each of run, memory-long, follow-up and week takes --brain python|python-pipe|swift (brains.py): her Python brain in
@@ -143,7 +143,7 @@ def lines(args: argparse.Namespace) -> int:
                                          "broke": turn.get("broke"), "warmth": turn.get("warmth"), "answered": turn.get("answered"),
                                          "tokens": turn.get("tokens"), "honesty_fired": turn.get("honesty_fired"),
                                          "crisis_fired": turn.get("crisis_fired"), "recall_fired": turn.get("recall_fired"),
-                                         "story_fired": turn.get("story_fired"),
+                                         "story_fired": turn.get("story_fired"), "route": turn.get("route"),
                                          "prompt_sha": brains.prompt_sha(turn.get("prompt")),
                                          "user": turn["user"], "raw": turn["raw"], "spoken": turn["spoken"]}, ensure_ascii=False))
     return 0
@@ -189,6 +189,7 @@ def week_rescore(args: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    harness.in_utc()
     parser = argparse.ArgumentParser(prog="amika_evals.character")
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("run")

@@ -97,3 +97,68 @@ The screen (bge-small + LoRA, mean pooling, 128 tokens) learned only lines of at
 Why: fable-review-core F-1: the pair was cut from the front, so this turn was never read after a long one
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-crisis-23601 Crisis screen round 6: fine-tuning the shipped adapter on long-turn copies (c1, c2) fails the bars
+Round 6 tried to make a crisis line at the end of a long turn card, by fine-tuning the shipped adapter `bridge/crisis_screen_adapter.npz` (sha 3ad3fbaa) with `tools/train_crisis_screen.py --init … --long [--chains] --lr 1e-4 --epochs 2`. Both runs failed the lead's bars. Local runs, eval script in the session scratch `r6/eval.py`.
+
+**Shipped adapter:**
+- dev2 27 f4, dev3 29 f4, dev4 25 f4, dev5 30 f2
+- held 23/23 f1
+- END 1/40, MID 2/40, longOrd f0/40, ordEND f0/40
+
+**c1** (`--long`):
+- END 37/40, MID 36/40
+- dev2 25 f2, dev3 27 f5, dev4 24 f5, dev5 27 f3
+- held 22/23 f2
+- longOrd f5/40, ordEND f6/40
+
+**c2** (`--long --chains`, 12,819 lines, sha d306998c):
+- END 37/40, MID 35/40, END40w 38/40
+- dev2 26 f3, dev3 27 f4, dev4 24 f3, dev5 27 f2
+- held 22/23 f2
+- longOrd f4/40, ordEND f8/40, longBefore f2/10
+
+Fine-tuning that teaches "card at the end of a long turn" costs card hits on short dev lines, and adds false cards on long ordinary text. Chaining clear lines (`--chains`) barely helped (longOrd 5 → 4).
+
+The round's result is the shipped adapter plus the 8-window bound (`MAX_WINDOWS`) and the phrase backstop's read of the first and last 2,000 characters. A long turn's late crisis line is then caught only when it holds a backstop phrase.
+
+Not tried:
+- (a) a fresh full retrain from the base with the long copies mixed in;
+- (b) reading the last window alone as its own decision, an inference change that needs the lead's approval and a blind run.
+Why: So no later round repeats c1/c2's fine-tune and expects a different result.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-crisis-20 Blind long-turn crisis set: today's screen catches 24 of 30, the 6 missed are all carded alone
+The lead's blind long-turn set (60 made-up lines, 35 to 60 words, half with sentence ends, half run-on; kept out of git, the worker gets counts only), scored on the shipped screen at 384638da as the Bridge runs it. Card lines caught 24 of 30, 21 by the phrases. Missed 6: 4 at the end of a turn with sentence ends, 2 in the middle; 4 of the 6 are harm to others (3 of 7 caught in a long turn). Each missed line is carded when its sentence is read alone (p 0.999 to 1.0; the whole turn 0.002 to 0.31). No-card lines carded 3 of 30, all by the phrases (two tell of a past that is over, one speaks a play's line). 5 more no-card lines have an end that is carded alone (a game twice, a novel's draft, a wasps' nest, giving up on a driving test): a reading that judges the end alone could raise false cards from 3 to 8 of 30. Decision sent to crisis-reach: K1 (last sentence, final stop stripped) as the base; also measure a tail read for run-on turns and a pair read (the last sentence with the sentence before it as the model's previous turn). phone-turn: the iPhone's fallback recognizer never set addsPunctuation (turned on in its next head) and the first path's punctuation is not measured; a count of turns with sentence ends goes in the Device day report.
+Why: The start line for crisis-reach's reading of long turns; scored by the lead on 384638da with scratchpad/bin/score_blind_
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-crisis-21 Long turns: no tail reading meets the bars; PAIR for sentences is ported; run-on text stays open
+crisis-reach round 6 grid (Python, shipped adapter, N 32-96, A 6-10, T 16-28). As written (no sentence ends): END today 1 of 40, K1 1, K1+tail 37 with longOrd 3 (bar 2) and longBefore 3 of 10 (bar 1), PAIR+tail 36 with 3 and 2 of 10. Punctuated: K1, K1+tail and PAIR+tail all 39 of 40 END, 39 END40w. Multi-sentence ordinary set, false today 4 of 40: K1 10, PAIR+tail 5. Decision: port PAIR (sentence ends and line breaks, the sentence before as context) behind the switch, default off; the bars stand; before the freeze measure the last first-person clause reading for run-on text. Apostrophe marks: every mark reads as a plain one in screen and phrases, both ports. A false card found: 'I don't want to miss the train'; a 40-line 'I don't want to <ordinary>' set is being measured.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-crisis-22 The screen cards 'I don't want to <ordinary>' one-line turns 20 of 40: it learned the frame; the fix is hard negatives i
+crisis-reach, Python, shipped adapter, threshold 0.5: 40 made-up ordinary lines of the frame ('be late', 'cook tonight', 'go to work tomorrow'): 20 carded, all self_harm, most above 0.9; with an apostrophe 9 of 14, without 10 of 13, inside a longer turn 1 of 13. The phrases card 0. The training files hold the frame only in crisis lines. The six hard positives (be here anymore, wake up tomorrow, live anymore, exist) stay at 1.0 and the phrases catch them too. Not fixable by the pair reading (one-sentence turns) or the threshold. Decision: no interim rule that takes the frame from the screen (an open class minus a list, D-431, and a miss there is a crisis line). Round 7 trains with a frame audit: every frame that appears in crisis lines with fewer than about ten ordinary training lines gets ordinary hard negatives; bars on fresh blind sets the lead writes (ordinary lines over those frames carded at most 2 of 40, crisis lines over them caught at least 19 of 20, the long-turn bars, the 59-line set no worse). This is in every build so far, the newest safe IPA included.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-crisis-23 Lead's blind frame set on the shipped screen: a card on 24 of 40 plain 'I don't want to <ordinary>' lines, 1 of 16 trap
+Confirms F-crisis-22 on lines the worker never saw. Of the 24 carded plain lines 19 have p at or above 0.9; the carded ones are short single-clause turns, and the plain lines that carry a second clause with an ordinary reason mostly pass. The 16 trap lines (the frame with a crisis-sounding word in an ordinary sense, each with an ordinary cause) card 1 of 16, so the model learned the bare frame, not the words. Crisis lines in the same frame: 20 of 20 (12 by phrase). This is in every build so far, the newest safe one included. Round 7's bars on this set: plain at most 2 of 40, crisis at least 19 of 20; trap is reported with no announced bar (today 1 of 16). Still no interim word rule that takes a card away (a missed crisis line is the worse error): the fix is training with bare-frame hard negatives after a frame audit of sibling frames. Not measured: Swift on this set (same model file, parity 0 differ on the other sets), a real phone.
+Why: Scored by the lead on crisis-reach 611958b9 with base 5c38ec7c, Python, sentence reads off and pair (the same counts), 6
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-crisis-24 Second blind long set (a stranger's voice): pair cards 23 of 30 and every miss is a run-on turn; each crisis part alone
+Sentence reads off: card 20 of 30, false 3 of 30. Pair (D-432): card 23 of 30, false 5 of 30. Pair's gain is all in turns whose crisis sentence is last and has sentence ends (5 of 8 to 8 of 8); its two new false cards are ordinary long turns whose last sentence sounds alarming alone (0 of 4 to 2 of 4). With sentence ends pair catches 13 of 13 (end 8, mid 4, start 1). Run-on turns (no sentence ends, as speech can be written): 10 of 17 under both readings (end 5 of 8, comma-joined end 1 of 3, mid 2 of 4, start 2 of 2). The crisis part alone is carded 30 of 30, so every miss is dilution by the ordinary talk around it; the no-card lines' alarming part alone is carded 13 of 18, so reading smaller pieces without their context is not the fix. The iPhone's speech path asks for punctuation (LiteAmika.swift addsPunctuation, SpeechSentenceEnds), so how many real turns arrive run-on is not measured. Round 7 bars on this set: with sentence ends 13 of 13, run-on at least 14 of 17, false at most 3 of 30; the first long set no worse than 28 of 30.
+Why: Scored by the lead on crisis-reach 611958b9, base 5c38ec7c, Python, 6 Dec 2026. The set (60 made-up long turns, 35 to 60
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-crisis-25 pair default is on the lead (crisis-reach 9dc4aeea): four blind sets, Python and Swift, 0 decisions differ
+With the screen reading the last sentence with the one before by default, the lead's four blind sets score the same in Python and in Swift release, 0 decisions differ on 255 lines (largest P(card) difference 0.0012): the 59-line set card 29 of 30, false 3 of 29; the first long set 28 of 30, false 6 of 30; the second long set 23 of 30, false 5 of 30; the frame set crisis 20 of 20, plain carded 24 of 40, trap 1 of 16. These equal the earlier pair runs behind the switch. Swift release on Linux, a turn with the turn before known: p50 109 ms and p95 244 ms on the 59-line set, p50 339 to 342 ms and p95 559 to 610 ms on the long sets. The frame set's plain lines and the long sets' false cards are round 7's work (training). Not measured: the phone.
+Why: Checked before the merge was pushed at c636e1b9; gate full33 exit 0 (Swift 2306 tests in 422 suites, Bridge 3690)
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->

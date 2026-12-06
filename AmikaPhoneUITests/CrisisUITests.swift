@@ -139,38 +139,42 @@ final class CrisisUITests: XCTestCase {
         }
         let before = inBand()
         print("\(prefix)-FRAMES band=\(top)...\(bottom) reply=\(reply.frame) card=\(card.frame) inBand=\(before.count)")
-        add(AuditRules.evidence(app, "crisis-\(prefix)"))
         // Contrast first, on its own, then the other checks: the conversation slid 26 pt down while one audit of
         // every type ran (CI run 47190752670, AUDIT-CRISIS-1: her reply at y 161 before, 187 after, once its frames
         // had stopped moving), and every text of the card failed contrast at once while AmikaCore measures them at
         // 5.3 to 17.6 (CRISIS-CONTRAST). Likely the Dynamic Type checks re-laying out the conversation before the
         // colours were sampled (not measured). Her texts count as judged only if they stayed in the band through both.
+        // Each through the steady audit (AuditRules.steadyAudit): run again from where it began if the content moved.
         var stayed = before
         for types: XCUIAccessibilityAuditType in [.contrast, XCUIAccessibilityAuditType.all.subtracting(.contrast)] {
+            let kind = types == .contrast ? "contrast" : "other"
             do {
-                try app.performAccessibilityAudit(for: types) { issue in
-                    guard let frame = issue.element?.frame, !frame.isEmpty else {
-                        // No element to place: counted, since it may be hers.
-                        if AuditRules.handle(issue, prefix: prefix, screen: "phone chat", tabBar: .zero) { return true }
-                        counted.items.append("\(issue.compactDescription) (no element)")
-                        return true
-                    }
-                    let hers = replyFrame.intersects(frame) || cardFrame.intersects(frame)
-                    guard hers, clear(frame) else {
-                        let why = hers ? "not wholly in the band here, judged where it is" : "not her reply or the card"
-                        print("\(prefix) (\(why)) [phone chat] \(issue.compactDescription) | label='\(issue.element?.label ?? "")' frame=\(frame)")
-                        return true
-                    }
-                    // Only D-46 (partially unsupported Dynamic Type) is skipped here; everything else counts.
-                    if AuditRules.handle(issue, prefix: prefix, screen: "phone chat", tabBar: .zero) { return true }
-                    counted.items.append("\(issue.compactDescription) label='\(issue.element?.label ?? "")' id='\(issue.element?.identifier ?? "")'")
-                    return true
-                }
+                let outcome = try AuditRules.steadyAudit(
+                    app, for: types, prefix: prefix, screen: "phone chat", tabBar: .zero, in: self,
+                    evidence: "crisis-\(prefix)-\(kind)",
+                    judge: { issue in
+                        // No element to place: judged by the shared rules, since it may be hers.
+                        guard let frame = issue.element?.frame, !frame.isEmpty else {
+                            _ = AuditRules.handle(issue, prefix: prefix, screen: "phone chat", tabBar: .zero)
+                            return nil
+                        }
+                        let hers = replyFrame.intersects(frame) || cardFrame.intersects(frame)
+                        guard hers, clear(frame) else {
+                            let why = hers ? "not wholly in the band here, judged where it is" : "not her reply or the card"
+                            print("\(prefix) (\(why)) [phone chat] \(issue.compactDescription) | label='\(issue.element?.label ?? "")' frame=\(frame)")
+                            return nil
+                        }
+                        // Only D-46 (partially unsupported Dynamic Type) and the shared rules skip; the rest counts.
+                        _ = AuditRules.handle(issue, prefix: prefix, screen: "phone chat", tabBar: .zero)
+                        return nil
+                    },
+                    failNow: false)
+                counted.items += outcome.failures.map { "\($0) (content \(outcome.steadiness.rawValue))" }
             } catch {
                 counted.items.append("audit could not run: \(error)")
             }
             let now = inBand()
-            if now != stayed { print("\(prefix)-MOVED during the \(types == .contrast ? "contrast" : "other") audit: reply=\(reply.frame) card=\(card.frame)") }
+            if now != stayed { print("\(prefix)-MOVED during the \(kind) audit: reply=\(reply.frame) card=\(card.frame)") }
             stayed = stayed.intersection(now)
         }
         let after = inBand()

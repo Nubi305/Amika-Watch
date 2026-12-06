@@ -28,6 +28,9 @@ struct PhoneFirstRunGate<Content: View>: View {
                 content
             }
         }
+        #if DEBUG
+        .overlay(alignment: .topLeading) { FakeModelHostLog() }  // easy-setup's UI test only
+        #endif
         // After Delete All, first-run starts again once the user leaves the result (spec 20.2).
         .onChange(of: navigator.tab) { onboarding.userMovedOn(tabChanged: true, cameBackFromBackground: false) }
         .onChange(of: scenePhase) { _, phase in
@@ -81,17 +84,158 @@ private struct OnboardingStepView: View {
             WelcomeStep(onboarding: onboarding)
         case .disclaimer:
             DisclaimerStep(onboarding: onboarding)
+        case .mind:
+            MindStep(onboarding: onboarding, flow: flow)
         case .permission(let permission):
             PermissionStep(onboarding: onboarding, flow: flow, permission: permission)
+            MindProgressLine()
+        case .watch:
+            WatchStep(onboarding: onboarding, flow: flow)
+        case .mac:
+            MacStep(onboarding: onboarding, flow: flow)
         case .bridgeSetup:
             BridgeStep(model: model, onboarding: onboarding, flow: flow)
         case .demo:
             TryStep(onboarding: onboarding, flow: flow)
+            MindProgressLine()
         case .defaults:
             DefaultsStep(onboarding: onboarding)
+            MindProgressLine()
         case .done:
             EmptyView()
         }
+    }
+}
+
+// MARK: - Her mind (docs/briefs/easy-setup.md; D-290: size and licence first, nothing requested before the tap)
+
+private struct MindStep: View {
+    let onboarding: PhoneOnboarding
+    let flow: OnboardingFlow
+    @State private var allowCellular = false
+    private var download: MindDownload { .shared }
+    private var setup: PhoneSetup { .shared }
+
+    var body: some View {
+        EmptyStateSymbol(name: "brain.head.profile")
+        StepTitle(text: OnboardingText.mindTitle)
+        switch download.gate {
+        case .ask(let bytes, let licence):
+            StepText(OnboardingText.mindAsk(bytes: bytes))
+                .accessibilityIdentifier("onboardingMindAsk")
+            StepText(OnboardingText.mindLicence(licence), token: AmikaType.phoneCallout)
+            if let link = download.mind.flatMap({ URL(string: $0.licenceURL) }) {
+                Link("Read the licence", destination: link)
+                    .amikaFont(AmikaType.phoneHeadline)
+                    .frame(minHeight: AmikaSpacing.minTap)
+            }
+            let short = MindSpace.shortBy(fileBytes: Int64(bytes), freeBytes: setup.freeBytes)
+            if let short {
+                Banner(.warning, title: MindSpace.shortLine(fileBytes: Int64(bytes), shortBy: short))
+                    .accessibilityIdentifier("onboardingMindSpace")
+                SecondaryButton(SetupAction.checkSpace.title) { setup.refreshFreeSpace() }
+                    .accessibilityIdentifier("onboardingMindCheckSpace")
+            }
+            AmikaCard {
+                Toggle(MindDownloadText.allowCellular, isOn: $allowCellular)
+                    .amikaFont(AmikaType.phoneBody)
+                    .frame(minHeight: AmikaSpacing.minTap)
+                    .accessibilityIdentifier("onboardingMindCellular")
+            }
+            AmikaButton(OnboardingText.mindDownload(bytes: bytes)) {
+                onboarding.chooseMind(download: true, allowCellular: allowCellular)
+            }
+            .disabled(short != nil)
+            .accessibilityIdentifier("onboardingMindDownload")
+            SecondaryButton(OnboardingText.mindLater) { onboarding.chooseMind(download: false, allowCellular: false) }
+                .accessibilityIdentifier("onboardingMindLater")
+            StepText(OnboardingText.mindLaterNote, token: AmikaType.phoneCallout)
+        case .notChosen:
+            StepText(OnboardingText.mindNone).accessibilityIdentifier("onboardingMindAsk")
+            AmikaButton(OnboardingText.next) { onboarding.send(.chooseMind(.none)) }
+                .accessibilityIdentifier("onboardingNext")
+        default:
+            // Chosen before (a second run of setup, or files kept through Delete All): where it stands, then on.
+            StepText(OnboardingText.mindChosen).accessibilityIdentifier("onboardingMindAsk")
+            MindProgressLine()
+            AmikaButton(OnboardingText.next) { onboarding.send(.chooseMind(.download)) }
+                .accessibilityIdentifier("onboardingNext")
+        }
+        // No Demo Mode button here: Later is the way on (canUseDemoMode is false on this step).
+    }
+}
+
+/// Her mind's download on every step after she was chosen, and on Home until it is ready: MindDownloadHomeLine's words
+/// (AmikaCore MindDownloadText), plus "ready" and a failure's Try again. Nothing while she was not chosen.
+struct MindProgressLine: View {
+    private var download: MindDownload { .shared }
+    @Environment(\.amikaPalette) private var palette
+
+    var body: some View {
+        if download.ready, PhoneSetup.shared.mindReadyNotice {
+            StatusChip(OnboardingText.mindReadyNotice, symbol: AmikaSymbol.done, tone: .success)
+                .accessibilityIdentifier("mindReadyNotice")
+        } else if let failure = download.failure, download.mind != nil {
+            VStack(alignment: .leading, spacing: AmikaSpacing.s) {
+                Text(SetupMind.failedLine(failure, shortBy: nil))  // why it stopped, not always the checksum (E2)
+                    .amikaFont(AmikaType.phoneCaption)
+                    .foregroundStyle(palette.colors.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("mindProgressLine")
+                AmikaButton(SetupAction.retryMind.title, fullWidth: false) { download.retry() }
+                    .accessibilityIdentifier("mindRetry")
+            }
+        } else if PhoneSetup.shared.mind.chosen, !download.ready {
+            MindDownloadHomeLine()
+                .foregroundStyle(palette.colors.text)
+                .accessibilityIdentifier("mindProgressLine")
+        }
+    }
+}
+
+// MARK: - Your Apple Watch: one line and one action for each state (AmikaCore SetupStatus); never blocks
+
+private struct WatchStep: View {
+    let onboarding: PhoneOnboarding
+    let flow: OnboardingFlow
+    private var setup: PhoneSetup { .shared }
+
+    var body: some View {
+        let row = setup.status.row(.watch)
+        EmptyStateSymbol(name: AmikaSymbol.watch)
+        StepTitle(text: OnboardingText.watchTitle)
+        if let row {
+            StepText(row.line, token: AmikaType.phoneHeadline)
+                .accessibilityIdentifier("onboardingWatchState")
+            if let action = row.action {
+                SecondaryButton(action.title) { setup.perform(action) }
+                    .accessibilityIdentifier("onboardingWatchAction")
+            }
+        }
+        StepText(OnboardingText.watchNote, token: AmikaType.phoneCallout)
+        AmikaButton(OnboardingText.next) { onboarding.send(.next) }
+            .accessibilityIdentifier("onboardingNext")
+        MindProgressLine()
+        DemoModeButton(onboarding: onboarding, flow: flow)
+    }
+}
+
+// MARK: - Your Mac (optional): "Just my iPhone and Watch" goes on; "Add my Mac" opens the Mac's screen
+
+private struct MacStep: View {
+    let onboarding: PhoneOnboarding
+    let flow: OnboardingFlow
+
+    var body: some View {
+        EmptyStateSymbol(name: "laptopcomputer")
+        StepTitle(text: OnboardingText.macTitle)
+        StepText(OnboardingText.macWhy)
+        AmikaButton(OnboardingText.justPhone) { onboarding.send(.next) }
+            .accessibilityIdentifier("onboardingJustPhone")
+        SecondaryButton(OnboardingText.addMac, systemImage: "laptopcomputer") { onboarding.send(.addMac) }
+            .accessibilityIdentifier("onboardingAddMac")
+        MindProgressLine()
+        DemoModeButton(onboarding: onboarding, flow: flow)
     }
 }
 
@@ -268,10 +412,14 @@ private struct BridgeStep: View {
     let onboarding: PhoneOnboarding
     let flow: OnboardingFlow
     @Environment(\.amikaPalette) private var palette
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let colors = palette.colors
         StepTitle(text: OnboardingText.bridgeTitle)
+        if flow.reason == .firstRun {
+            MacCommandCard()  // the one line for the Mac's Terminal, with Copy (Universal Clipboard)
+        }
         StepText(OnboardingText.bridgeWhy)
         // Local network, asked in context: iOS shows its prompt when the search on the next screen starts.
         StepText(OnboardingText.localNetworkWhy).accessibilityIdentifier("onboardingLocalNetwork")
@@ -287,6 +435,10 @@ private struct BridgeStep: View {
                 .lineLimit(1...3).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                 .foregroundStyle(colors.text)
                 .frame(minHeight: AmikaSpacing.minTap)
+                // A new field at each text size, as the thread's Reply field (D-266): during the audit's own text-size
+                // change the empty field grew 20 pt and moved every row below it, and 'Test Connection' and 'Skip
+                // Setup' failed contrast though they measured 17.00:1 at rest (lead run 47537418155, dy=20).
+                .id(typeSize)
                 .onChange(of: model.bridgeURL) { _, url in
                     let oneLine = url.filter { !$0.isNewline }
                     if oneLine != url { model.bridgeURL = oneLine }
@@ -313,6 +465,11 @@ private struct BridgeStep: View {
         if flow.canGoNext {
             AmikaButton(OnboardingText.next) { onboarding.send(.next) }
                 .accessibilityIdentifier("onboardingNext")
+        }
+        if flow.reason == .firstRun {
+            // Back to the default: no dead end without a Mac.
+            SecondaryButton(OnboardingText.macNotNow) { onboarding.send(.skip) }
+                .accessibilityIdentifier("onboardingMacNotNow")
         }
         DemoModeButton(onboarding: onboarding, flow: flow)
     }
@@ -366,6 +523,9 @@ private struct TryStep: View {
 
     var body: some View {
         StepTitle(text: OnboardingText.demoTitle)
+        if !onboarding.bridgeLive {
+            StepText(OnboardingText.tryLiteNote, token: AmikaType.phoneCallout)
+        }
         ForEach(DemoTry.allCases, id: \.self) { what in
             AmikaCard {
                 SecondaryButton(OnboardingText.tryTitle(what), systemImage: symbol(what)) {

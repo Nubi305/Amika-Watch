@@ -46,11 +46,16 @@ final class SettingsGroupsUITests: XCTestCase {
             let screen = "Settings-\(group.rawValue)"
             AuditRules.settle(app)
             let tabBar = AuditRules.tabBarFrame(app)
-            add(AuditRules.evidence(app, "\(scheme)-settings-\(group.rawValue)"))
-            try app.performAccessibilityAudit { issue in
-                AuditRules.handle(issue, prefix: prefix, screen: screen, tabBar: tabBar)
-            }
-            if let shot = AuditRules.describeElementless(app, prefix: prefix, screen: screen) { add(shot) }
+            let bar = app.navigationBars.firstMatch
+            let barBefore = bar.frame
+            let audited = Result { try AuditRules.steadyAudit(app, prefix: prefix, screen: screen, tabBar: tabBar, in: self,
+                                                              evidence: "\(scheme)-settings-\(group.rawValue)") }
+            // An inline title on every group: the audit's own scrolling collapsed the large one, and the whole page
+            // moved 52 pt mid-audit (Her Mind dark, lead run 47537418155). The bar keeps its frame through the audit.
+            print("\(prefix) [\(screen)] navigation bar before=\(barBefore) after=\(bar.frame)")
+            XCTAssertEqual(bar.frame.height, barBefore.height, accuracy: 1,
+                           "\(screen): the title bar changed height during the audit")
+            _ = try audited.get()
         }
     }
 }

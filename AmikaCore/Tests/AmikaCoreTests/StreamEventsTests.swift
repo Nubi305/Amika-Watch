@@ -183,10 +183,10 @@ struct StreamEventsTests {
         let reader = Task {
             for try await _ in client.talkStream(request) {}
         }
-        for _ in 0..<200 where transport.sent.isEmpty { try await Task.sleep(nanoseconds: 5_000_000) }
+        for _ in 0..<120_000 where transport.sent.isEmpty { try await Task.sleep(nanoseconds: 5_000_000) }
         reader.cancel()
         _ = await reader.result
-        for _ in 0..<200 where !transport.wasCancelled { try await Task.sleep(nanoseconds: 5_000_000) }
+        for _ in 0..<120_000 where !transport.wasCancelled { try await Task.sleep(nanoseconds: 5_000_000) }
         #expect(transport.wasCancelled)  // the Bridge sees the stream close: that is its Stop
     }
 

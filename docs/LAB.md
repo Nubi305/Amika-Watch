@@ -333,6 +333,12 @@ under `pocket.drops.` with its reason (`not_activated`, `not_reachable`, `send_f
 the Talk was recorded turns that Talk into `not_delivered`. A Talk is kept running while her answer makes progress
 (her model loading, her reply growing, a sentence's voice); one that stops moving for 30 s, or that iOS's time runs
 out on, is ended and the Watch is told at once (talk_timeout), not left to wait out its own 40 s.
+Two sets of numbers only the phone can give, per real Talk:
+- **The crisis screen** (phone-turn records it with `PhonePocket.screened(id, ms:, late:)`): `pocket.screen.timed`, `.p95_ms`, `.max_ms`, and `.late`, the Talks whose verdict came after the 2 s the turn waits. The parser prints the screen's p95 and late count beside each first-sound number: Talks' beside B7-unlocked and B7-locked, the scripted turns' (`script.tN.screen_ms` over 2 s) beside B7-run; "not measured" when none was timed.
+- **The learn call in its own context (A/B)**: the scripted run is one conversation, each turn carrying the earlier lines and her replies as a Talk does, and it makes a learn call after every turn but the last, as her memory does after a Talk. With the switch off, the learn call clears her KV and the next turn reads the whole conversation again; with it on, only what is new. Per turn: `script.tN.learn_ms`, `.learn_side` (1 if it ran in the side context), `.learn_read_tokens`, and `.reply_hash` (her reply's hash, so two runs can be compared without the words). For the script: `script.peak_footprint_mb` (the app's memory sampled before and after each turn and learn call, so it can miss a call's passing peak), `script.read_tokens_median_after_learn` (her prompt tokens read again on the turn after a learn call), and `mind.learn_context` (512 with the switch on, 0 off).
+  To run it: in Lab, leave **Learn call in its own context (512)** off; quit and reopen the app; run the Device day script and copy the report. Turn the switch on; quit and reopen the app (it takes effect at the next launch); run the script again and copy that report. Share both. `python3 tools/device_day_report.py --compare off.txt on.txt` judges them: the switch is set right in each (LC-switch), the app's peak memory since launch (`memory.footprint_peak_mb`; the relaunch makes it this run's) on is at most 1.05x off (LC-memory), read tokens after a learn call drop with it on (LC-read), and her replies are the same (LC-same). Facts: the learn call's median time, the script's sampled peak, and her prefix on the turn after a learn call (off: restored; on: reused). A simulator report is not measured.
+
+A Talk nobody timed reads `-`, never 0.
 
 **The report.** The first line is `AMIKA DEVICE DAY v1`; then `key=value` lines; the last line is
 `end lines=N`, so a paste that lost lines is refused. It holds the app's version and build, her model file's
@@ -354,6 +360,13 @@ a relaunch; B9 at most 5 points per 60 Talks and no `serious` heat; B10 peak foo
 AG the App Group: its container exists and the widget shares it.
 Each says **pass**, **fail** or **not measured** (too few Talks, no pocket day, or a simulator report: a simulator
 report judges nothing).
+Under the facts it prints **the phone's numbers**, one line each (`answers` in `--json`): first sound p50 and p95
+(scripted, Talk unlocked, Talk locked); the crisis screen's time on Watch Talks; Talks answered and failed with the
+phone locked and with the app not in front; battery percent at the day's first and last reading and the hours
+between; heat state at both ends; peak memory; the app on disk (`disk.*`: bundle, data container, and of it the
+downloaded models, read when the report is copied); and the turns each speech path heard (`stt.analyzer.*`,
+`stt.recognizer.*`: turns and sentence ends, phone-turn's counts). Each is "not measured" when the report lacks it. All are
+numbers or fixed state codes, and Delete All clears them with the pocket day and the scripted run.
 
 **Not measured by it:** jetsam itself (iOS does not tell an app it was killed for memory: relaunches stand in
 for evictions, and memory warnings are counted); the Watch's own battery (check 8); first sound as heard on the

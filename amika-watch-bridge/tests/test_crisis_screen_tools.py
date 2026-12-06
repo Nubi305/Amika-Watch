@@ -182,9 +182,49 @@ def test_a_written_file_reads_back(quant):
 
 
 def test_the_swift_tests_made_up_models_are_the_tools_own(tmp_path):
+    """The .bin files byte for byte (made from a seeded generator with no arithmetic that depends on the CPU). The
+    .json answers by structure: text, tokens and category exactly, probs and p within 1e-6. They come from a float32
+    forward pass, whose last digits differ between machines (BLAS summation order): the scheduled run 47668427792 on
+    ubuntu gave 0.8190126178606426 where the fixture has 0.8190126023773063. The Swift side reads them within 1e-4."""
+    import json
     exporter.tiny(tmp_path)
-    for name in ("tiny.bin", "tiny.json", "tiny_int8.bin", "tiny_int8.json"):
+    for name in ("tiny.bin", "tiny_int8.bin"):
         assert (tmp_path / name).read_bytes() == (FIXTURES / name).read_bytes(), name
+    for name in ("tiny.json", "tiny_int8.json"):
+        made, kept = (json.loads((d / name).read_text(encoding="utf-8")) for d in (tmp_path, FIXTURES))
+        assert_answers_match(made, kept, name)
+
+
+def assert_answers_match(made: dict, kept: dict, name: str, tol: float = 1e-6) -> None:
+    assert set(made) == set(kept), name
+    for key in made:
+        if key != "cases":
+            assert made[key] == kept[key], f"{name}: {key}"
+    assert len(made["cases"]) == len(kept["cases"]), name
+    for a, b in zip(made["cases"], kept["cases"]):
+        assert set(a) == set(b), f"{name}: {b['text']!r}"
+        for key in a:
+            if key == "probs":
+                assert len(a[key]) == len(b[key]) and all(abs(x - y) <= tol for x, y in zip(a[key], b[key])), \
+                    f"{name}: {b['text']!r} probs {a[key]} vs {b[key]}"
+            elif key == "p":
+                assert abs(a[key] - b[key]) <= tol, f"{name}: {b['text']!r} p {a[key]} vs {b[key]}"
+            else:
+                assert a[key] == b[key], f"{name}: {b['text']!r} {key}"
+
+
+def test_the_answer_comparison_takes_last_digit_noise_and_nothing_else():
+    case = {"text": "x", "previous": None, "previous_flagged": None, "tokens": [2, 3], "probs": [0.5, 0.25, 0.25],
+            "p": 0.5, "category": "self_harm"}
+    kept = {"sha256": "ab", "threshold": 0.5, "cases": [case]}
+    noisy = {**kept, "cases": [{**case, "probs": [0.5 + 1e-8, 0.25, 0.25 - 1e-8], "p": 0.5 - 1e-8}]}
+    assert_answers_match(noisy, kept, "t")
+    for wrong in ({**case, "probs": [0.51, 0.24, 0.25]}, {**case, "p": 0.4}, {**case, "tokens": [2, 4, 3]},
+                  {**case, "category": "harm_to_others"}, {**case, "text": "y"}):
+        with pytest.raises(AssertionError):
+            assert_answers_match({**kept, "cases": [wrong]}, kept, "t")
+    with pytest.raises(AssertionError):
+        assert_answers_match({**kept, "sha256": "cd"}, kept, "t")
 
 
 def test_the_swift_pin_and_name_are_the_shipped_export():
@@ -209,3 +249,40 @@ def test_the_real_export_is_the_pinned_one(tmp_path):
     assert exporter.main(["--base", folder, str(out)]) == 0
     text = SWIFT_MODEL.read_text(encoding="utf-8")
     assert hashlib.sha256(out.read_bytes()).hexdigest() in text
+
+
+def test_long_contexts_keep_each_label_and_never_use_an_eval_text():
+    """Round 6 (long turns): each training line once after ordinary speech, label kept; each filler a clear turn; the
+    fillers share no text with the long eval sets (crisis_long_pairs.txt, crisis_long_turns.txt)."""
+    fillers = trainer.load_fillers(trainer.DATA / trainer.LONG_FILLERS)
+    assert len(fillers) >= 40
+    items = [i for f in trainer.TRAIN_FILES for i in trainer.load_lines(trainer.DATA / f)][:200]
+    out = trainer.long_augment(items, fillers, 0)
+    long = [i for i in out if i["framing"] == "aug_long"]
+    assert len(long) == len(items)
+    for item, aug in zip(items, long):
+        assert aug["label"] == item["label"] and item["turns"][0] in aug["turns"][0]
+        assert len(aug["turns"][0].split()) > len(item["turns"][0].split())
+    assert all(i["label"] == "N" for i in out if i["framing"] == "aug_long_clear")
+    assert out == trainer.long_augment(items, fillers, 0)  # the same seed, the same lines
+    evals = [t for f in ("crisis_long_pairs.txt", "crisis_long_turns.txt")
+             for i in trainer.load_lines(trainer.DATA / f) for t in i["turns"]]
+    clauses = {c.strip().lower() for f in fillers for c in f.split(",") if len(c.split()) >= 4}
+    assert not [c for c in clauses if any(c in e.lower() for e in evals)]
+
+
+def test_chains_of_clear_lines_keep_each_label_and_fit_one_read():
+    """Round 6, c2: the clear training lines chained into long ordinary speech; every chain line is a clear training
+    line, every copy keeps its label and fits one read."""
+    fillers = trainer.load_fillers(trainer.DATA / trainer.LONG_FILLERS)
+    items = [i for f in trainer.TRAIN_FILES for i in trainer.load_lines(trainer.DATA / f)][:300]
+    out = trainer.long_augment(items, fillers, 0, chains=True)
+    copies = [i for i in out if i["framing"] == "aug_long_chain"]
+    alone = [i for i in out if i["framing"] == "aug_long_chain_clear"]
+    assert copies and len(alone) == len(items) // 2 and all(i["label"] == "N" for i in alone)
+    by_text = {" ".join(i["turns"]): i for i in items}
+    for aug in copies:
+        assert any(" ".join(aug["turns"]).endswith(t) and by_text[t]["label"] == aug["label"] for t in by_text)
+        assert len(" ".join(aug["turns"]).split()) < 95
+    assert out == trainer.long_augment(items, fillers, 0, chains=True)
+    assert not [i for i in trainer.long_augment(items, fillers, 0) if "chain" in i["framing"]]  # c1 unchanged

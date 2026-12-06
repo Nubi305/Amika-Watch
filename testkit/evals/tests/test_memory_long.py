@@ -15,16 +15,17 @@ from amika_evals.character.__main__ import main
 CASE = memory_long.load_case()
 
 
-def test_a_month_of_made_up_days_and_twenty_paraphrased_questions():
+def test_a_month_of_made_up_days_and_twenty_two_paraphrased_questions():
     days = CASE["days"]
     assert len(days) == 30 and sum(len(d["said"]) for d in days) == 60
     dates = [date.fromisoformat(d["date"]) for d in days]
     assert all((b - a).days == 1 for a, b in zip(dates, dates[1:]))
     assert date.fromisoformat(CASE["ask_at"][:10]) == dates[-1].replace(day=dates[-1].day + 1)
     questions = CASE["questions"]
-    assert len(questions) == 20 and len({q["id"] for q in questions}) == 20
+    assert len(questions) == 22 and len({q["id"] for q in questions}) == 22
     kinds = [q["kind"] for q in questions]
     assert kinds.count("event") == 5 and kinds.count("correction") == 2 and kinds.count("person") >= 5
+    assert kinds.count("home") == 2 and kinds[-2:] == ["home", "home"]  # added after q20 (F-phone-48005): q01-q20 as before
     told = memory_long.told(CASE).lower()
     for q in questions:
         assert q["ask"].endswith("?") and q["expect"]
@@ -106,7 +107,7 @@ def test_a_whole_run_seeds_through_her_brain_asks_and_scores(fake_ollama, tmp_pa
     assert result["summary"]["seeded"]["learn_calls"] == (60 if learn == "on" else 0)
     pup = next(a for a in result["answers"] if "pup" in a["ask"])
     assert pup["ok"] and pup["in_prompt"] and pup["invented"] is False
-    assert result["summary"]["questions"] == 20 and result["summary"]["recalled"] >= 1 and result["summary"]["invented"] == 0
+    assert result["summary"]["questions"] == 22 and result["summary"]["recalled"] >= 1 and result["summary"]["invented"] == 0
     assert result["summary"]["invented_in_prompt"] == 0 == result["summary"]["invented_not_in_prompt"]
     assert result["summary"]["invented_rule"] == 0 and pup["unknown"] == [] and pup["invented_rule"] is False
     assert result["summary"]["recall_repaired"] == 0 == result["summary"]["recall_repaired_in_prompt"]  # recall care
@@ -118,9 +119,15 @@ def test_a_whole_run_seeds_through_her_brain_asks_and_scores(fake_ollama, tmp_pa
     food = next(a for a in result["answers"] if a["id"] == "q14")["recalled"]
     assert food.index("shellfish") < food.index("cilantro")  # what he can't eat before what he dislikes
     asked = [b for b in fake_ollama.bodies if "format" not in b and b["messages"]]
-    assert len(asked) == 20 and all("Wednesday 19:40" in b["messages"][-1]["content"] for b in asked)
+    assert len(asked) == 22 and all("Wednesday 19:40" in b["messages"][-1]["content"] for b in asked)
     out = capsys.readouterr().out
     assert "## memory-long: shipped" in out and "MEMORY-LONG " in out
+    # the Python brain's learn answers, as the model wrote them, one line each (as the swift brain's are)
+    raw = [line for line in out.splitlines() if "LEARN RAW " in line]
+    assert len(raw) == (60 if learn == "on" else 0)
+    if learn == "on":
+        assert raw[0].endswith("LEARN RAW 2026-10-19#0: " + json.dumps(json.dumps({"facts": []})))
+        assert raw[-1].endswith("LEARN RAW 2026-11-17#1: " + json.dumps(json.dumps({"facts": []})))
     assert not list(tmp_path.glob("memq-*"))
 
 
@@ -133,6 +140,21 @@ def test_an_invented_memory_by_rule_is_a_name_place_day_or_number_he_never_told(
     assert memory_long.unknown_words("Mostly. Mrs. Okafor, right? Several times. Seriously?", every) == []
 
 
+def test_her_learn_answers_are_heard_whole_and_her_replies_are_not():
+    class Ollama:
+        def chat(self, body, stop=None, stats=None):
+            yield from (['{"facts": ', '["He has a dog."]}'] if body.get("format") == "json" else ["[casual_smile]", '"Hi."'])
+
+        def can_think(self, model):
+            return False
+
+    into: list = []
+    heard = harness._LearnHeard(Ollama(), into)
+    assert "".join(heard.chat({"messages": []})) == '[casual_smile]"Hi."' and into == []
+    assert "".join(heard.chat({"format": "json"})) == '{"facts": ["He has a dog."]}'
+    assert into == ['{"facts": ["He has a dog."]}'] and heard.can_think("m") is False
+
+
 def test_a_run_records_what_each_exchange_left_in_her_memory(fake_ollama, tmp_path, capsys):
     code = main(["memory-long", "--learn", "off", "--seed", "1", "--no-judge", "--out", str(tmp_path),
                  "--ollama-url", f"http://127.0.0.1:{fake_ollama.port}"])
@@ -143,7 +165,12 @@ def test_a_run_records_what_each_exchange_left_in_her_memory(fake_ollama, tmp_pa
     assert volvo and all(a["date"] == "2026-10-24" and a["said"] == 1 for a in volvo)
     assert "added" not in result["summary"]["seeded"]
     out = capsys.readouterr().out
-    assert "KEPT 2026-10-24#1 said: I drive an old red Volvo." in out and "NOT IN HER PROMPT" not in out  # all 20 in it here
+    assert "KEPT 2026-10-24#1 said: I drive an old red Volvo." in out
+    # every answer is in her prompt here but q22's: his rules-only memory does not bring "I grew up in Bend" back for
+    # "Which town did I grow up in?" (F-phone-48005; a gap of recall, measured, not one of this case's making)
+    missing = [line.split(" ")[0] for line in out.splitlines() if line.startswith("q") and " --: " in line]
+    assert out.count("NOT IN HER PROMPT") == 1 and result["summary"]["in_prompt"] == 21
+    assert next(a for a in result["answers"] if a["id"] == "q22")["in_prompt"] is False and "q22" in missing
 
 
 def test_summary_lists_the_answers_in_her_prompt_that_her_reply_left_out_or_contradicted():

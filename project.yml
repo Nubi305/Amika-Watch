@@ -34,6 +34,9 @@ targets:
     sources:
       - AmikaPhone
       - Shared
+      # Its privacy manifest (required-reason APIs; docs/TESTFLIGHT_RULES.md), copied to the bundle's root.
+      - path: Config/Privacy/AmikaPhone/PrivacyInfo.xcprivacy
+        buildPhase: resources
       # Her persona as amika-brain reads it (docs/briefs/phone-turn.md): the same files, copied whole into the app's
       # resources at build time as the folder "persona" (AmikaCore BrainPersona.bundled), never retyped.
       - path: amika-brain/amika_brain/persona
@@ -58,12 +61,19 @@ targets:
         PRODUCT_NAME: Amika
         PRODUCT_BUNDLE_IDENTIFIER: $(AMIKA_BUNDLE_PREFIX).amikawatch
         INFOPLIST_FILE: AmikaPhone/Info.plist
+        # The app icon: AmikaPhone/Assets.xcassets, one 1024 px source (.github/scripts/app_icon_placeholder.py).
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGN_ENTITLEMENTS: Config/Entitlements/AmikaPhone.entitlements
   AmikaWatch:
     type: application
     platform: watchOS
-    sources: [AmikaWatch, Shared]
+    sources:
+      - AmikaWatch
+      - Shared
+      # Its privacy manifest (required-reason APIs; docs/TESTFLIGHT_RULES.md), copied to the bundle's root.
+      - path: Config/Privacy/AmikaWatch/PrivacyInfo.xcprivacy
+        buildPhase: resources
     dependencies:
       - package: AmikaCore
       - target: AmikaComplication
@@ -73,6 +83,8 @@ targets:
         PRODUCT_NAME: Amika
         PRODUCT_BUNDLE_IDENTIFIER: $(AMIKA_BUNDLE_PREFIX).amikawatch.watchkitapp
         INFOPLIST_FILE: AmikaWatch/Info.plist
+        # The Watch app's icon: AmikaWatch/Assets.xcassets, one 1024 px source.
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SKIP_INSTALL: YES
         CODE_SIGN_ENTITLEMENTS: Config/Entitlements/AmikaWatch.entitlements
   AmikaPhoneUITests:
@@ -107,6 +119,9 @@ targets:
       - AmikaComplication
       - Shared
       - AmikaWatch/Interaction/TalkIntent.swift  # the Talk control's intent (TalkControl.swift)
+      # Its privacy manifest (required-reason APIs; docs/TESTFLIGHT_RULES.md), copied to the bundle's root.
+      - path: Config/Privacy/AmikaComplication/PrivacyInfo.xcprivacy
+        buildPhase: resources
     dependencies:
       - package: AmikaCore
       - sdk: WidgetKit.framework
@@ -121,7 +136,12 @@ targets:
   AmikaWidgets:
     type: app-extension
     platform: iOS
-    sources: [AmikaWidgets, Shared]
+    sources:
+      - AmikaWidgets
+      - Shared
+      # Its privacy manifest (required-reason APIs; docs/TESTFLIGHT_RULES.md), copied to the bundle's root.
+      - path: Config/Privacy/AmikaWidgets/PrivacyInfo.xcprivacy
+        buildPhase: resources
     dependencies:
       - package: AmikaCore
       - sdk: WidgetKit.framework

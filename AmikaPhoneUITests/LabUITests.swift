@@ -73,16 +73,19 @@ final class PhoneLabUITests: XCTestCase {
 
     func testLabPassesTheAccessibilityAudit() throws {
         let app = openLab()
-        AuditRules.settle(app)
         // Lab hides the tab bar (LabView), so this is .zero and the under-the-bar rule never applies.
         let tabBar = AuditRules.tabBarFrame(app)
-        add(AuditRules.evidence(app, "lab"))
-        // Through the audit's own failures, so an element-less issue (three in CI run 47172303568) still gets the
-        // on-screen list and a full-resolution shot.
-        let audited = Result { try app.performAccessibilityAudit { issue in
-            AuditRules.handle(issue, prefix: "AUDIT", screen: "Lab", tabBar: tabBar)
-        } }
-        if let shot = AuditRules.describeElementless(app, prefix: "AUDIT", screen: "Lab") { add(shot) }
-        try audited.get()
+        let bar = app.navigationBars["Lab"].firstMatch
+        XCTAssertTrue(bar.exists, "the Lab has its navigation bar")
+        let barBefore = bar.frame
+        // The steady audit (AuditRules.steadyAudit): through its own failures, so an element-less issue (three in CI
+        // run 47172303568) still gets the on-screen list and a full-resolution shot; run again if the content moved.
+        let audited = Result { try AuditRules.steadyAudit(app, prefix: "AUDIT", screen: "Lab", tabBar: tabBar, in: self,
+                                                          evidence: "lab") }
+        // An inline title: the audit's own scrolling collapsed the large one in lead run 47537418155, every row moved
+        // 52 pt mid-audit and three failed contrast. The bar keeps its frame through the audit.
+        print("AUDIT Lab navigation bar before=\(barBefore) after=\(bar.frame)")
+        XCTAssertEqual(bar.frame.height, barBefore.height, accuracy: 1, "the Lab's title bar changed height during the audit")
+        _ = try audited.get()
     }
 }

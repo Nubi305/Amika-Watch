@@ -1,0 +1,601 @@
+{
+ "_": "Made-up sentences: is it a request for her hands (reminder, timer, alarm, a read of his calendar) or talk? Read by AmikaCoreTests/HandsTalkTests.swift and amika-watch-bridge/tests (same counts). Hand-written; held-out sets are committed before the rule they judge changes. Intents are HandsIntent's names.",
+ "reviewer": {
+  "source": "claude/v15-fable-review-app 51832ba, docs/reviews/tests-on-lead/FableAppReviewRound8SetTests.swift",
+  "talk": [
+   "I had to find the strength to face the weather today",
+   "I wrote a letter to her after the meeting and burned it",
+   "Did I miss the point of the whole meeting",
+   "Are there any good days left on my calendar",
+   "I need to go through this week without a single meeting breaking me",
+   "Is there any hope left for me after that appointment",
+   "I can't send another message to him, it hurts too much",
+   "I wanted to write a note to my mom before she passed",
+   "I keep wanting to send a message to my dad even though he's gone",
+   "Do I have to answer the email from my ex",
+   "My inbox is full and so is my head",
+   "I check the weather just to feel something",
+   "I should forward my whole life to someone who wants it",
+   "When is my life going to feel like more than meetings",
+   "I set an alarm on my heart years ago",
+   "Any news is bad news in my family",
+   "I draft a message to her every night and never send it",
+   "Is there any reason to keep this appointment with myself"
+  ],
+  "requests_for_the_mac": [
+   "Check my mail",
+   "What's the weather tomorrow",
+   "Add a meeting on Friday at 3",
+   "Look up the train times",
+   "Send her a message that I'm late",
+   "Find the email from my landlord about the rent",
+   "Write a reply to the last message from my sister",
+   "Set a meeting with the dentist for next Tuesday afternoon",
+   "Cancel my 4pm appointment",
+   "Move my dentist appointment to Thursday",
+   "Read me the newest thing in my inbox",
+   "Any news about the storm",
+   "Summarize the long email thread about the meeting",
+   "Schedule a call with my brother sometime this weekend on the calendar",
+   "Write a quick message to my wife and tell her the meeting ran late",
+   "Tell me the weather",
+   "Is there any new mail",
+   "I'm running late, so check my email for the address",
+   "Hey, when you get a second, find the email with the tickets",
+   "Do I have to reply to that email from the bank",
+   "Tell me the truth, did the bank send an email",
+   "Find the time of the meeting in my email",
+   "It's been a day - send a note to my boss that I'm out tomorrow",
+   "Because I forgot, add a meeting with the vet on Monday",
+   "Check the weather and then tell me if I need a coat",
+   "Forward the meeting invite to my sister",
+   "Draft a message to the landlord about the heating",
+   "Do I have to be anywhere, check my calendar",
+   "Search for a pharmacy that is open now",
+   "Play some music",
+   "Translate good morning into Spanish",
+   "Turn off the lights in the bedroom",
+   "Find the courage email I wrote myself last year in my notes"
+  ]
+ },
+ "held_out_1": {
+  "written": "139c575, before 80fa7d5",
+  "talk": [
+   "My mom's illness is a reminder of how short life is",
+   "Every birthday is a reminder that I'm alone",
+   "I feel like I'm living on a timer",
+   "My body is a ticking timer and I'm scared",
+   "The alarm went off and I just lay there crying",
+   "I'm alarmed by how much I've been drinking",
+   "My calendar is empty and so is my life",
+   "I cleared my calendar because I couldn't face anyone",
+   "My schedule is crushing me",
+   "I missed my appointment because I couldn't get out of bed",
+   "The doctor's appointment went badly",
+   "I hate meetings, they make me feel invisible",
+   "We had a meeting today and my boss yelled at me",
+   "I didn't need a reminder that she left",
+   "Is there any point to my plans anymore",
+   "Do I have any friends left in this town",
+   "What is my calendar even for if nobody calls",
+   "When is my turn to be happy, after all these appointments",
+   "Am I free of him yet, I keep wondering",
+   "How is my heart supposed to heal on this schedule",
+   "What's on my mind is the funeral, not my calendar",
+   "I set an alarm for every hour just to know I'm still here",
+   "I keep setting timers so I don't forget to eat",
+   "We used to set alarms together for the sunrise",
+   "The timer on the oven reminded me of my grandma",
+   "I forgot the reminder my therapist gave me",
+   "My plans for the weekend fell through",
+   "My agenda today was just surviving",
+   "Any appointment with the oncologist makes me shake",
+   "My next appointment is the one where they tell me if it spread",
+   "Is there anything worse than waiting on an appointment for test results",
+   "What do I have to lose, my calendar is empty anyway",
+   "Do I have a reason to get up tomorrow when the alarm rings",
+   "My alarm clock is the only thing that talks to me in the morning",
+   "I canceled all my plans this week and I feel guilty",
+   "We never stop the timer on our fights, it just runs",
+   "Tell me my life isn't just meetings and bills",
+   "I wish someone would remind me why I keep trying",
+   "How does my sister handle her schedule with three kids",
+   "The calendar says it's been a year since dad died"
+  ],
+  "requests": [
+   {
+    "text": "Remind me to call the pharmacy at 5pm",
+    "intent": "reminder"
+   },
+   {
+    "text": "Remind me in 20 minutes to take the bread out",
+    "intent": "reminder"
+   },
+   {
+    "text": "Can you remind me tomorrow morning to water the plants",
+    "intent": "reminder"
+   },
+   {
+    "text": "Please remind me at 8 to text Jo",
+    "intent": "reminder"
+   },
+   {
+    "text": "Remind me on Sunday to call my mom",
+    "intent": "reminder"
+   },
+   {
+    "text": "What reminders do I have",
+    "intent": "listReminders"
+   },
+   {
+    "text": "Do I have any reminders today",
+    "intent": "listReminders"
+   },
+   {
+    "text": "Cancel my reminders",
+    "intent": "cancelReminders"
+   },
+   {
+    "text": "Delete the reminder about the dentist",
+    "intent": "cancelReminders"
+   },
+   {
+    "text": "Clear all my reminders",
+    "intent": "cancelReminders"
+   },
+   {
+    "text": "Set a timer for 10 minutes",
+    "intent": "timer"
+   },
+   {
+    "text": "Start a 5 minute timer",
+    "intent": "timer"
+   },
+   {
+    "text": "Timer for 25 minutes please",
+    "intent": "timer"
+   },
+   {
+    "text": "Hey, could you set a timer for 3 minutes",
+    "intent": "timer"
+   },
+   {
+    "text": "How much time is left on my timer",
+    "intent": "listTimers"
+   },
+   {
+    "text": "How many timers are running",
+    "intent": "listTimers"
+   },
+   {
+    "text": "Cancel the timer",
+    "intent": "cancelTimer"
+   },
+   {
+    "text": "Stop the timer",
+    "intent": "cancelTimer"
+   },
+   {
+    "text": "Set an alarm for 6:30 am",
+    "intent": "alarm"
+   },
+   {
+    "text": "Wake me up at 7 tomorrow",
+    "intent": "alarm"
+   },
+   {
+    "text": "Set an alarm for 7",
+    "intent": "alarm"
+   },
+   {
+    "text": "Ok so wake me up at 5:45",
+    "intent": "alarm"
+   },
+   {
+    "text": "What alarms do I have",
+    "intent": "listAlarms"
+   },
+   {
+    "text": "Show me my alarms",
+    "intent": "listAlarms"
+   },
+   {
+    "text": "Turn off my alarm",
+    "intent": "cancelAlarm"
+   },
+   {
+    "text": "Cancel the 6am alarm",
+    "intent": "cancelAlarm"
+   },
+   {
+    "text": "What's on my calendar today",
+    "intent": "calendar"
+   },
+   {
+    "text": "Do I have any meetings tomorrow",
+    "intent": "calendar"
+   },
+   {
+    "text": "When is my next appointment",
+    "intent": "calendar"
+   },
+   {
+    "text": "Am I free this afternoon",
+    "intent": "calendar"
+   },
+   {
+    "text": "How does my day look",
+    "intent": "calendar"
+   },
+   {
+    "text": "What's my schedule for tomorrow",
+    "intent": "calendar"
+   },
+   {
+    "text": "Check my calendar",
+    "intent": "calendar"
+   },
+   {
+    "text": "Read me my agenda for today",
+    "intent": "calendar"
+   },
+   {
+    "text": "Any more meetings today",
+    "intent": "calendar"
+   },
+   {
+    "text": "Where is my next meeting",
+    "intent": "calendar"
+   },
+   {
+    "text": "What do I have on Friday",
+    "intent": "calendar"
+   },
+   {
+    "text": "Is there anything on my calendar this evening",
+    "intent": "calendar"
+   },
+   {
+    "text": "Am I busy tomorrow morning",
+    "intent": "calendar"
+   },
+   {
+    "text": "When is my dentist appointment",
+    "intent": "calendar"
+   }
+  ]
+ },
+ "held_out_2": {
+  "written": "before the round-2 rule change",
+  "talk": [
+   "What do I have to show for this year",
+   "How many alarms does a man need to feel safe",
+   "What do I have left now that she's gone",
+   "What's on Sunday nights is just loneliness",
+   "How many times have I said I'd change",
+   "How many reminders do I need that I failed",
+   "What have I got to look forward to",
+   "What do I have that anyone would want",
+   "How many meetings until they fire me, I wonder",
+   "What's on TV doesn't distract me anymore",
+   "How many more appointments before they know what's wrong with me",
+   "What do I have in common with my brother anymore",
+   "How many timers did my mom set for her medicine before she forgot them all",
+   "My reminders app is full of things I'll never do",
+   "I turned off every alarm and slept until noon",
+   "We had a timer for our arguments, ten minutes each",
+   "Her calendar still hangs in the kitchen",
+   "The meeting on Friday is the one I dread",
+   "Friday's appointment scares me more than I can say",
+   "Every alarm I hear sounds like the hospital",
+   "Any reminder of him makes my chest tight",
+   "Is my life just a schedule now",
+   "Do I have what it takes to finish this",
+   "Am I busy or am I just hiding",
+   "Whats on my heart today is my dad",
+   "When is this pain going to stop",
+   "Where is my next paycheck coming from, the meetings keep getting cancelled",
+   "How does my therapist expect me to keep these appointments",
+   "Do I have any right to be this sad",
+   "Is there an alarm in my head that never turns off",
+   "What is the point of setting reminders I ignore",
+   "Show me a reason to keep my appointments",
+   "Tell me what to do about my schedule falling apart",
+   "Remind me why I bother",
+   "Set the alarm clock aside, I'm not getting up today",
+   "Stop the timer on my life, I'm tired",
+   "I keep cancelling appointments because I'm scared",
+   "How many alarms went off before I woke up, I don't even know",
+   "What's on my calendar doesn't matter when I'm this tired",
+   "Do I have to go to every meeting they invite me to"
+  ],
+  "requests": [
+   {
+    "text": "What do I have on Saturday",
+    "intent": "calendar"
+   },
+   {
+    "text": "What do I have tomorrow afternoon",
+    "intent": "calendar"
+   },
+   {
+    "text": "What have I got on Monday",
+    "intent": "calendar"
+   },
+   {
+    "text": "What's on for Thursday",
+    "intent": "calendar"
+   },
+   {
+    "text": "What's on Wednesday",
+    "intent": "calendar"
+   },
+   {
+    "text": "What do I have this weekend",
+    "intent": "calendar"
+   },
+   {
+    "text": "What's on tonight",
+    "intent": "calendar"
+   },
+   {
+    "text": "What do I have next Tuesday",
+    "intent": "calendar"
+   },
+   {
+    "text": "What have I got today",
+    "intent": "calendar"
+   },
+   {
+    "text": "What's on my plate tomorrow",
+    "intent": "calendar"
+   },
+   {
+    "text": "What do I have at 3",
+    "intent": "calendar"
+   },
+   {
+    "text": "What's happening on Sunday",
+    "intent": "calendar"
+   },
+   {
+    "text": "How many alarms do I have",
+    "intent": "listAlarms"
+   },
+   {
+    "text": "How many reminders are set",
+    "intent": "listReminders"
+   },
+   {
+    "text": "How many meetings do I have today",
+    "intent": "calendar"
+   },
+   {
+    "text": "How many timers do I have going",
+    "intent": "listTimers"
+   },
+   {
+    "text": "How many appointments are on Friday",
+    "intent": "calendar"
+   },
+   {
+    "text": "How many alarms are set for tomorrow",
+    "intent": "listAlarms"
+   },
+   {
+    "text": "How many reminders do I have left",
+    "intent": "listReminders"
+   },
+   {
+    "text": "Remind me at noon to take my vitamins",
+    "intent": "reminder"
+   },
+   {
+    "text": "Set me a reminder for 9pm to lock the door",
+    "intent": "reminder"
+   },
+   {
+    "text": "Could you remind me in an hour to move the car",
+    "intent": "reminder"
+   },
+   {
+    "text": "Are there any reminders for tomorrow",
+    "intent": "listReminders"
+   },
+   {
+    "text": "Get rid of my reminders",
+    "intent": "cancelReminders"
+   },
+   {
+    "text": "Put on a timer for 15 minutes",
+    "intent": "timer"
+   },
+   {
+    "text": "Make a 2 minute timer",
+    "intent": "timer"
+   },
+   {
+    "text": "Is my timer still running",
+    "intent": "listTimers"
+   },
+   {
+    "text": "Clear the timer",
+    "intent": "cancelTimer"
+   },
+   {
+    "text": "Alarm for 5:30 tomorrow please",
+    "intent": "alarm"
+   },
+   {
+    "text": "Can you wake me at 6",
+    "intent": "alarm"
+   },
+   {
+    "text": "Set my alarm for 6:15",
+    "intent": "alarm"
+   },
+   {
+    "text": "Do I have an alarm set for tomorrow",
+    "intent": "listAlarms"
+   },
+   {
+    "text": "Delete all my alarms",
+    "intent": "cancelAlarm"
+   },
+   {
+    "text": "Am I free on Thursday afternoon",
+    "intent": "calendar"
+   },
+   {
+    "text": "What's on my agenda this week",
+    "intent": "calendar"
+   },
+   {
+    "text": "Anything on my calendar tomorrow",
+    "intent": "calendar"
+   },
+   {
+    "text": "When's my next meeting",
+    "intent": "calendar"
+   },
+   {
+    "text": "How's my Thursday looking",
+    "intent": "calendar"
+   },
+   {
+    "text": "Do I have anything tomorrow morning",
+    "intent": "calendar"
+   },
+   {
+    "text": "What time is my first meeting tomorrow",
+    "intent": "calendar"
+   }
+  ]
+ },
+ "reviewer_round_10": {
+  "source": "the lead's message, fable app review round 10 on db97d32",
+  "talk": [
+   "Please don't set a timer on my grief",
+   "Can you remind me why I'm still here",
+   "Wake me up when this year is over",
+   "Remind me that it gets better"
+  ]
+ },
+ "held_out_3": {
+  "written": "before the round-3 booking guard (D-422)",
+  "talk": [
+   "Don't remind me what day it is",
+   "Set a timer on how long I can pretend to be fine",
+   "Wake me when it stops hurting",
+   "Remind me that I matter",
+   "Can you remind me who I used to be",
+   "Set an alarm for the day I finally feel okay",
+   "Remind me what love feels like",
+   "Could you wake me up from this nightmare",
+   "Start a timer on my patience, it's running out",
+   "Cancel my feelings for him if you can",
+   "Clear my schedule for crying, I guess",
+   "Remind me to breathe, I can't",
+   "Wake me up when September ends",
+   "Remind me never to trust him again",
+   "Set a timer for how long I've been alone",
+   "Tell me my schedule is going to get easier",
+   "Is my alarm the only one who cares if I wake up",
+   "Do I have anything to live for this weekend",
+   "What's on my plate is too much, tomorrow too",
+   "How many reminders until I actually change",
+   "Set an alarm in my heart for when she calls",
+   "Remind me of the good days with dad",
+   "Please don't wake me up tomorrow, I can't face it",
+   "Can you set a timer on this sadness so it ends",
+   "Remind me again why I agreed to this job",
+   "Wake me up inside, I feel numb",
+   "Delete every reminder of her from my life",
+   "Make a reminder in your head that I was brave today",
+   "Turn off the alarm in my chest",
+   "Any reminders from my body that I'm getting old are unwelcome"
+  ],
+  "requests": [
+   {
+    "text": "Honestly just set a timer for 12 minutes",
+    "intent": "timer"
+   },
+   {
+    "text": "If you can, remind me at 7 to call grandma",
+    "intent": "reminder"
+   },
+   {
+    "text": "Mind setting an alarm for 6:45",
+    "intent": "alarm"
+   },
+   {
+    "text": "Honestly just wake me up at 8",
+    "intent": "alarm"
+   },
+   {
+    "text": "If you could, set a timer for half an hour",
+    "intent": "timer"
+   },
+   {
+    "text": "Mind reminding me tomorrow at noon to pay rent",
+    "intent": "reminder"
+   },
+   {
+    "text": "Uh, I guess set an alarm for 5 tomorrow",
+    "intent": "alarm"
+   },
+   {
+    "text": "So basically remind me in 15 minutes to flip the steak",
+    "intent": "reminder"
+   },
+   {
+    "text": "Honestly, what's on my calendar tomorrow",
+    "intent": "calendar"
+   },
+   {
+    "text": "If you can, tell me what I have on Friday",
+    "intent": "calendar"
+   },
+   {
+    "text": "Mind checking my calendar for today",
+    "intent": "calendar"
+   },
+   {
+    "text": "Real quick, how many timers do I have",
+    "intent": "listTimers"
+   },
+   {
+    "text": "Actually, cancel the alarm for tomorrow",
+    "intent": "cancelAlarm"
+   },
+   {
+    "text": "Just to be safe, set a second alarm for 6:10",
+    "intent": "alarm"
+   },
+   {
+    "text": "Would you mind turning off my timer",
+    "intent": "cancelTimer"
+   },
+   {
+    "text": "No rush, but remind me at 9pm to take my vitamins",
+    "intent": "reminder"
+   },
+   {
+    "text": "Before I forget, remind me Thursday at 10 to renew my license",
+    "intent": "reminder"
+   },
+   {
+    "text": "Quick one, any meetings this afternoon",
+    "intent": "calendar"
+   },
+   {
+    "text": "Basically I need a timer for 4 minutes",
+    "intent": "timer"
+   },
+   {
+    "text": "If it's not too much trouble, what reminders do I have",
+    "intent": "listReminders"
+   }
+  ]
+ }
+}

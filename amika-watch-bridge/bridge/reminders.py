@@ -37,11 +37,18 @@ DEFAULT_TEXT = "your reminder"
 MAX_AHEAD = timedelta(days=8)
 MAX_TEXT = 120
 
-_INTENT = re.compile(r"\b(remind me|set (?:a|an|me a) reminder|reminder (?:for|at|in))\b", re.I)
+# "I need a reminder to take my meds at 9" is an order like "I need a timer" (round 4); the book rule decides.
+_INTENT = re.compile(r"\b(remind me|set (?:a|an|me a) reminder|reminder (?:for|at|in)|(?:need|want|like|give me) a reminder)\b",
+                     re.I)
 _WORDS = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
           "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "fifteen": 15, "twenty": 20, "thirty": 30,
-          "forty": 40, "forty-five": 45, "half an": 0.5, "half": 0.5}
-_NUM = r"(\d{1,3}|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|forty-five|half an)"
+          "forty": 40, "forty-five": 45, "half an": 0.5, "half": 0.5, "thirteen": 13, "fourteen": 14, "sixteen": 16,
+          "seventeen": 17, "eighteen": 18, "nineteen": 19, "fifty": 50}
+# One to fifty-nine as words (round 4: speech to text may write numbers as words): "eleven", "twenty-five", "forty five".
+_UNITS = "one|two|three|four|five|six|seven|eight|nine"
+_NUMBER_WORD = ("(?:(?:twenty|thirty|forty|fifty)(?:[- ](?:" + _UNITS
+                + "))?|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|" + _UNITS + ")")
+_NUM = r"(\d{1,3}|" + _NUMBER_WORD + "|a|an|half an)"
 _IN = re.compile(_NUM + r"\s*(minutes?|mins?|hours?|hrs?)\b", re.I)
 _IN_PHRASE = re.compile(r"\bin\s+" + _NUM + r"\s*(minutes?|mins?|hours?|hrs?)\b", re.I)
 _AT = re.compile(r"\b(?:at|by|for)\s+(\d{1,2})(?:[:.](\d{2}))?\s*(a\.?m\.?|p\.?m\.?|o'?clock)?(?=\W|$)", re.I)
@@ -72,8 +79,172 @@ class ReminderAnswer(BaseModel):
     reminder: Optional[Reminder] = None
 
 
+# Who does the verb (D-421; the same rule as AmikaCore's Hands.intent and HandsReminder.asks, judged on one set:
+# AmikaCore/Tests/AmikaCoreTests/Fixtures/hands_talk_sets.json). "Remind me" asks for a reminder only in a clause that
+# opens as an order or a question to her: "I wish someone would remind me why I keep trying", "remind me why I bother"
+# and "don't remind me of him" are talk, and her brain answers them.
+_CLAUSE_END = re.compile(r"[,;!?]+|\.(?=\s|$)|\s[-\u2013\u2014]+\s|\s+(?:and then|and|then|so|but)\s+", re.I)
+_OPENS_AS_REQUEST = re.compile(
+    r"^\W*(?:(?:hey|hi|ok|okay|so|and|then|also|just|amika|um|uh|oh|well|now|alright|right)\b\W*)*"
+    r"(?:remind|set|start|make|put|create|cancel|delete|remove|clear|stop|turn|switch|shut|wake|check|read|show|tell|list|give|run|begin|get rid|forget|never ?mind|snooze"
+    r"|timers?|alarms?|reminders?|an?|\d|one|two|three|four|five|ten|fifteen|twenty|thirty|half"
+    r"|what|what's|which|when|when's|where|where's|how|how's|do|does|did|have|has|is|are|am|any|anything|can|could|would|will|please|let|time"
+    r"|i (?:need|want|would like) (?:you|a|an|to set|to be reminded)|i'd like (?:you|a|an|to set|to be reminded)"
+    r"|i (?:don't|do not) need (?:the|my|that|this|those|these|any))\b", re.I)
+_NOT_REMINDED = re.compile(r"\b(?:don't|do not|never|stop) remind(?:ing)? me\b|\bremind me (?:why|how|who)\b", re.I)
+_FIGURE = re.compile(
+    r"\b(?:timers?|alarms?|alarm clocks?|clocks?|calendars?|schedules?)\s+(?:on|in|of|for)\s+(?:my|our|his|her|their|the)\s+"
+    r"(?:life|lives|heart|head|soul|mind|body|marriage|fights?|arguments?|relationship|feelings|grief|pain)\b"
+    r"|\b(?:alarm(?: clock)?|timer)s?\s+(?:aside|down|away)\b", re.I)
+
+
+# D-422 (precision first): an order may follow fillers ("honestly just remind me…", "would you mind reminding me…"),
+# not a subject ("I set…", "she would remind me…"), never a negation; and "remind me" books only with something to book:
+# "to/about <word>" after the order, "that/of <…>" with a time, or a time right after the order. The same rule as
+# AmikaCore's Hands.orderClause and HandsReminder.asks.
+_NEGATED_ORDER = re.compile(r"\b(?:don't|do not|never|no need to)\s+(?:\w+\s+)?(?:set|start|make|put|wake|remind|book|add|create)\b", re.I)
+_MIND_DOING = re.compile(r"\bmind (\w+ing)\b", re.I)
+_ORDER_ANCHOR = re.compile(
+    r"\b(?:(?:would you |do you )?mind (\w+ing)|i (?:need|want|would like) (?:a|an|you to)|i'd like (?:a|an|you to)"
+    r"|remind|set|start|put|make|create|wake|cancel|delete|remove|clear|stop|turn|check|read|show|tell|list|give)\b", re.I)
+_SUBJECT_BEFORE = re.compile(r"\b(?:i|we|he|she|they|you|someone|somebody|everyone|nobody|it|who)\s+(?:\w+\s+){0,2}$", re.I)
+_ASKING_BEFORE = re.compile(r"\b(?:i (?:need|want|would like|guess)|i'd like|mind|can you|could you|would you|will you|if you can|if you could)\b", re.I)
+_BASE_VERB = {
+    "setting": "set", "starting": "start", "putting": "put", "making": "make", "waking": "wake", "reminding": "remind",
+    "cancelling": "cancel", "canceling": "cancel", "deleting": "delete", "removing": "remove", "clearing": "clear",
+    "stopping": "stop", "turning": "turn", "checking": "check", "reading": "read", "showing": "show", "telling": "tell",
+    "listing": "list", "giving": "give", "creating": "create",
+}
+_TIME_WORD = (r"(?:at|in|on|by|for|this|next|tomorrow|tonight|today|morning|afternoon|evening|noon|midnight|midday|sometime|later"
+              r"|please|week|an?|hours?|hrs?|minutes?|mins?|half|monday|tuesday|wednesday|thursday|friday|saturday|sunday"
+              r"|a\.?m\.?|p\.?m\.?|o'?clock|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty"
+              r"|thirty|forty|fifty|thirteen|fourteen|sixteen|seventeen|eighteen|nineteen"
+              r"|(?:twenty|thirty|forty|fifty)-(?:one|two|three|four|five|six|seven|eight|nine)|quarter|past|oh|\d[\w:.]*)")
+_ORDER = r"\b(?:remind(?:ing)? me|set (?:a|an|me a) reminder|reminder)"
+# What is booked is a thing, not a time: "remind me about tonight" is not "remind me tonight about ...".
+_THING = (r"\s+(?!(?:tomorrow|tonight|today|yesterday|noon|midnight|midday|last|next|this\s+(?:morning|afternoon|evening|week"
+          r"|weekend))\b)\w")  # "about Sunday dinner" is a thing
+_TO_BOOK = re.compile(_ORDER + r"(?:\s+" + _TIME_WORD + r")*\s+(?:to|about)" + _THING, re.I)
+_THAT_BOOK = re.compile(_ORDER + r"(?:\s+" + _TIME_WORD + r")*\s+(?:that|of)" + _THING, re.I)
+# Nothing after the order but the time: "remind me at 6", "remind me in 45 minutes", "remind me tomorrow".
+_TIME_ONLY = re.compile(_ORDER + r"(?:\s+" + _TIME_WORD + r")+[^\w]*$", re.I)
+# The order with nothing after it, when its time came first: "At six, remind me." (round 5)
+_ORDER_ENDS = re.compile(_ORDER + r"[^\w]*$", re.I)
+# A slot's answer, or the words before an order, that are only a time or a duration (HandsSlot.onlyTime).
+_ONLY_TIME = re.compile(
+    r"^\W*(?:(?:ok|okay|um|uh|so|make it|let's say|for|at|in|on|by|about|please|thanks|a|an|half|and|hours?|hrs?|minutes?"
+    r"|mins?|seconds?|secs?|noon|midnight|midday|tomorrow|tonight|today|this|next|morning|afternoon|evening|monday|tuesday"
+    r"|wednesday|thursday|friday|saturday|sunday|a\.?m\.?|p\.?m\.?|o'?clock|one|two|three|four|five|six|seven|eight|nine"
+    r"|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|forty-five"
+    r"|fifty|quarter|past|to|of|oh|\d[\w:.]*)\b\W*)+$", re.I)
+# Where a spelled-out time ends: "at nine tonight", "for seven.", "by eight to call"; not "for one thing", "at one with",
+# "by two votes". Read only in a reminder order (HandsReminder.clockWords).
+_TIME_ENDS = (r"(?=\s*(?:$|[,.;!?]|a\.?m\b|p\.?m\b|o'?clock\b|tonight\b|tomorrow\b|today\b|this\b|in the\b|on\b|to\b"
+              r"|and\b|please\b|then\b|sharp\b|remind\b|wake\b|every\b|each\b|daily\b|for\b))")
+_HOUR_WORD = "(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve"
+_SPELLED_HOUR = re.compile(r"\b(at|for|by)\s+" + _HOUR_WORD + r")\b" + _TIME_ENDS, re.I)
+_QUARTER_HOUR = re.compile(r"\b(at|for|by)\s+(?:a\s+)?(quarter|half)\s+(past|after|to)\s+" + _HOUR_WORD + r"|\d{1,2})\b"
+                           + _TIME_ENDS, re.I)
+_HOUR_MINUTES = re.compile(r"\b(at|for|by)\s+" + _HOUR_WORD + r"|\d{1,2})\s+(oh\s+(?:" + _UNITS + ")|" + _NUMBER_WORD
+                           + r")\b" + _TIME_ENDS, re.I)
+_HOUR_WORDS = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]
+
+
+def _hour(word: Optional[str]) -> Optional[int]:
+    word = (word or "").lower()
+    if word in _HOUR_WORDS:
+        return _HOUR_WORDS.index(word) + 1
+    return int(word) if word.isdigit() and 1 <= int(word) <= 12 else None
+
+
+def _quarter(m) -> str:
+    hour = _hour(m.group(4))
+    if hour is None:
+        return m.group(0)
+    to = m.group(3).lower() == "to"
+    minutes = 30 if m.group(2).lower() == "half" else 15
+    h = (12 if hour == 1 else hour - 1) if to else hour
+    return f"{m.group(1)} {h}:{(60 - minutes if to else minutes):02d}"
+
+
+def _hour_minutes(m) -> str:
+    hour, raw = _hour(m.group(2)), m.group(3).lower()
+    oh = raw.startswith("oh")
+    minute = _number(raw[2:].strip() if oh else raw)
+    if hour is None or minute is None or not 1 <= minute <= 59 or oh != (minute < 10):
+        return m.group(0)
+    return f"{m.group(1)} {hour}:{int(minute):02d}"
+
+
+def clock_words(text: str) -> str:
+    """A spelled-out clock time after at/for/by as digits, where the time ends ("at nine tonight" -> "at 9 tonight",
+    "at six thirty" -> "at 6:30", "a quarter to seven" -> "6:45"), for a reminder order only (HandsReminder.clockWords)."""
+    text = _QUARTER_HOUR.sub(_quarter, text)
+    text = _HOUR_MINUTES.sub(_hour_minutes, text)
+    return _SPELLED_HOUR.sub(lambda m: f"{m.group(1)} {_hour(m.group(2))}", text)
+
+
+def clauses(text: str) -> list[str]:
+    return [c.strip() for c in _CLAUSE_END.split(text) if c.strip()]
+
+
+def order_clause(clause: str) -> Optional[str]:
+    """The order or question to her in a clause, read from where it starts, or None (Hands.orderClause)."""
+    if _NEGATED_ORDER.search(clause):
+        return None
+    m = _MIND_DOING.search(clause)
+    if m and m.group(1).lower() in _BASE_VERB:
+        return _BASE_VERB[m.group(1).lower()] + clause[m.end():]
+    if _OPENS_AS_REQUEST.search(clause):
+        return clause
+    m = _ORDER_ANCHOR.search(clause)
+    if not m:
+        return None
+    before = clause[:m.start()]
+    if _SUBJECT_BEFORE.search(before) and not _ASKING_BEFORE.search(before + m.group(0)):
+        return None
+    order = clause[m.start():]
+    if m.group(1):
+        order = _BASE_VERB.get(m.group(1).lower(), m.group(1)) + clause[m.end():]
+    return order
+
+
+def _has_time(text: str) -> bool:
+    return any(p.search(text) for p in (_AT, _BARE, _NAMED, _TOMORROW, _TONIGHT, _WEEKDAY, _IN_PHRASE))
+
+
 def asks_for_reminder(text: str) -> bool:
-    return bool(_INTENT.search(text or ""))
+    flat = (text or "").replace("’", "'")
+    parts = clauses(flat)
+    for i, clause in enumerate(parts):
+        c = order_clause(clause)
+        if c is None or not _INTENT.search(c) or _NOT_REMINDED.search(c) or _FIGURE.search(c):
+            continue
+        # What to book may sit past a dash or the dot of "a.m."; in a reminder order a spelled-out hour is a time.
+        tail = clock_words(" ".join([c] + parts[i + 1:]))
+        # The time may come first (round 5): "In twenty minutes remind me to ...", "Tomorrow at nine, remind me about".
+        before = time_before(parts, i, c)
+        if not _has_time(tail) and before is None:
+            continue
+        if _TO_BOOK.search(tail) or _THAT_BOOK.search(tail) or _TIME_ONLY.search(tail):
+            return True
+        if before is not None and _ORDER_ENDS.search(tail):
+            return True
+    return False
+
+
+def time_before(parts: list[str], i: int, order: str) -> Optional[str]:
+    """The time said before an order: the words before it in its clause, or the clause before when the order opens its
+    own, when they are only time words and carry a time; spelled-out hours as digits (Hands.timeBefore)."""
+    clause, before = parts[i], ""
+    if clause.lower().endswith(order.lower()):
+        before = clause[:len(clause) - len(order)].strip()
+    if not before and i > 0:
+        before = parts[i - 1]
+    if not before or not _ONLY_TIME.search(before):
+        return None
+    digits = clock_words(before)
+    return digits if _has_time(digits) else None
 
 
 def _now(context_time: Optional[str], zone: Optional[str], fallback: datetime) -> datetime:
@@ -101,7 +272,12 @@ def _number(word: str) -> Optional[float]:
     word = word.lower()
     if word.isdigit():
         return float(word)
-    return _WORDS.get(word)
+    if word in _WORDS:
+        return _WORDS[word]
+    parts = word.replace(" ", "-").split("-")  # "twenty-five", "forty five"
+    if len(parts) == 2 and _WORDS.get(parts[0]) in (20, 30, 40, 50) and 1 <= (_WORDS.get(parts[1]) or 0) <= 9:
+        return _WORDS[parts[0]] + _WORDS[parts[1]]
+    return None
 
 
 def _clock(hour: int, minute: int, suffix: str, now: datetime, day_offset: Optional[int], evening: bool) -> Optional[datetime]:
@@ -220,7 +396,7 @@ def answer(text: str, context_time: Optional[str] = None, zone: Optional[str] = 
     if not asks_for_reminder(text):
         return None
     local_now = _now(context_time, zone, now or datetime.now(dt_timezone.utc))
-    moment, rest = _when(text, local_now)
+    moment, rest = _when(clock_words(text), local_now)
     if moment is None or _utc(moment) <= _utc(local_now) or _utc(moment) - _utc(local_now) > MAX_AHEAD:
         return ReminderAnswer(text=CANNOT_SET)
     joiner, what = _what(rest)

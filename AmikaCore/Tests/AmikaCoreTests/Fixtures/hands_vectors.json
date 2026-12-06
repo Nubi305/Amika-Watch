@@ -79,15 +79,13 @@
    "text": "remind me to stretch",
    "now": "2026-12-01T13:05:00-05:00",
    "zone": "America/New_York",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "remind me next week to pay rent",
    "now": "2026-12-01T13:05:00-05:00",
    "zone": "America/New_York",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "remind me at 25 to stand up",
@@ -133,8 +131,7 @@
    "text": "remind me sometime to end it all",
    "now": "2026-12-01T13:05:00-05:00",
    "zone": "America/New_York",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "Remind me at 4pm to stretch my back.",
@@ -685,12 +682,7 @@
    "text": "remind me 4pm stretch",
    "now": "2026-12-01T13:05:00-05:00",
    "zone": "America/New_York",
-   "line": "Okay. I'll remind you at 4pm to stretch.",
-   "kind": "set",
-   "at": "16:00",
-   "day": "2026-12-01",
-   "fire_at": "2026-12-01T16:00:00-05:00",
-   "what": "stretch"
+   "kind": "none"
   },
   {
    "text": "remind me at 4 pm to stretch",
@@ -729,8 +721,7 @@
    "text": "remind me to call my mom about the trip",
    "now": "2026-12-01T13:05:00-05:00",
    "zone": "America/New_York",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "Remind me at 11 tonight to turn off the heater",
@@ -1051,6 +1042,73 @@
    "what": "stretch"
   },
   {
+   "text": "In fifteen minutes remind me to flip the pancakes",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 1:20pm to flip the pancakes.",
+   "kind": "set",
+   "at": "13:20",
+   "day": "2026-12-01",
+   "fire_at": "2026-12-01T13:20:00-05:00",
+   "what": "flip the pancakes"
+  },
+  {
+   "text": "At five remind me to pick up the dry cleaning",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 5pm to pick up the dry cleaning.",
+   "kind": "set",
+   "at": "17:00",
+   "day": "2026-12-01",
+   "fire_at": "2026-12-01T17:00:00-05:00",
+   "what": "pick up the dry cleaning"
+  },
+  {
+   "text": "Tomorrow at eight, remind me about the plumber",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 8am about the plumber.",
+   "kind": "set",
+   "at": "08:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T08:00:00-05:00",
+   "what": "the plumber"
+  },
+  {
+   "text": "okay at 4pm remind me to call the bank",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 4pm to call the bank.",
+   "kind": "set",
+   "at": "16:00",
+   "day": "2026-12-01",
+   "fire_at": "2026-12-01T16:00:00-05:00",
+   "what": "call the bank"
+  },
+  {
+   "text": "At seven, remind me.",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 7pm.",
+   "kind": "set",
+   "at": "19:00",
+   "day": "2026-12-01",
+   "fire_at": "2026-12-01T19:00:00-05:00",
+   "what": "your reminder"
+  },
+  {
+   "text": "At six I remembered to feed the dog",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "In ten minutes I have to leave, remind me why I agreed to this",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
    "text": "Remind me at 4pm to stretch",
    "now": "2026-12-01T23:50:00+00:00",
    "zone": "Europe/London",
@@ -1126,15 +1184,13 @@
    "text": "remind me to stretch",
    "now": "2026-12-01T23:50:00+00:00",
    "zone": "Europe/London",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "remind me next week to pay rent",
    "now": "2026-12-01T23:50:00+00:00",
    "zone": "Europe/London",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "remind me at 25 to stand up",
@@ -1180,8 +1236,7 @@
    "text": "remind me sometime to end it all",
    "now": "2026-12-01T23:50:00+00:00",
    "zone": "Europe/London",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "Remind me at 4pm to stretch my back.",
@@ -1724,12 +1779,7 @@
    "text": "remind me 4pm stretch",
    "now": "2026-12-01T23:50:00+00:00",
    "zone": "Europe/London",
-   "line": "Okay. I'll remind you tomorrow at 4pm to stretch.",
-   "kind": "set",
-   "at": "16:00",
-   "day": "2026-12-02",
-   "fire_at": "2026-12-02T16:00:00+00:00",
-   "what": "stretch"
+   "kind": "none"
   },
   {
    "text": "remind me at 4 pm to stretch",
@@ -1768,8 +1818,7 @@
    "text": "remind me to call my mom about the trip",
    "now": "2026-12-01T23:50:00+00:00",
    "zone": "Europe/London",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "Remind me at 11 tonight to turn off the heater",
@@ -2078,6 +2127,73 @@
    "what": "stretch"
   },
   {
+   "text": "In fifteen minutes remind me to flip the pancakes",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you tomorrow at 12:05am to flip the pancakes.",
+   "kind": "set",
+   "at": "00:05",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T00:05:00+00:00",
+   "what": "flip the pancakes"
+  },
+  {
+   "text": "At five remind me to pick up the dry cleaning",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you tomorrow at 5am to pick up the dry cleaning.",
+   "kind": "set",
+   "at": "05:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T05:00:00+00:00",
+   "what": "pick up the dry cleaning"
+  },
+  {
+   "text": "Tomorrow at eight, remind me about the plumber",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you tomorrow at 8am about the plumber.",
+   "kind": "set",
+   "at": "08:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T08:00:00+00:00",
+   "what": "the plumber"
+  },
+  {
+   "text": "okay at 4pm remind me to call the bank",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you tomorrow at 4pm to call the bank.",
+   "kind": "set",
+   "at": "16:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T16:00:00+00:00",
+   "what": "call the bank"
+  },
+  {
+   "text": "At seven, remind me.",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you tomorrow at 7am.",
+   "kind": "set",
+   "at": "07:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T07:00:00+00:00",
+   "what": "your reminder"
+  },
+  {
+   "text": "At six I remembered to feed the dog",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "kind": "none"
+  },
+  {
+   "text": "In ten minutes I have to leave, remind me why I agreed to this",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "kind": "none"
+  },
+  {
    "text": "Remind me at 4pm to stretch",
    "now": "2026-06-15T08:30:00+09:00",
    "zone": "Asia/Tokyo",
@@ -2153,15 +2269,13 @@
    "text": "remind me to stretch",
    "now": "2026-06-15T08:30:00+09:00",
    "zone": "Asia/Tokyo",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "remind me next week to pay rent",
    "now": "2026-06-15T08:30:00+09:00",
    "zone": "Asia/Tokyo",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "remind me at 25 to stand up",
@@ -2207,8 +2321,7 @@
    "text": "remind me sometime to end it all",
    "now": "2026-06-15T08:30:00+09:00",
    "zone": "Asia/Tokyo",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "Remind me at 4pm to stretch my back.",
@@ -2759,12 +2872,7 @@
    "text": "remind me 4pm stretch",
    "now": "2026-06-15T08:30:00+09:00",
    "zone": "Asia/Tokyo",
-   "line": "Okay. I'll remind you at 4pm to stretch.",
-   "kind": "set",
-   "at": "16:00",
-   "day": "2026-06-15",
-   "fire_at": "2026-06-15T16:00:00+09:00",
-   "what": "stretch"
+   "kind": "none"
   },
   {
    "text": "remind me at 4 pm to stretch",
@@ -2803,8 +2911,7 @@
    "text": "remind me to call my mom about the trip",
    "now": "2026-06-15T08:30:00+09:00",
    "zone": "Asia/Tokyo",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "Remind me at 11 tonight to turn off the heater",
@@ -3125,6 +3232,73 @@
    "what": "stretch"
   },
   {
+   "text": "In fifteen minutes remind me to flip the pancakes",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "line": "Okay. I'll remind you at 8:45am to flip the pancakes.",
+   "kind": "set",
+   "at": "08:45",
+   "day": "2026-06-15",
+   "fire_at": "2026-06-15T08:45:00+09:00",
+   "what": "flip the pancakes"
+  },
+  {
+   "text": "At five remind me to pick up the dry cleaning",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "line": "Okay. I'll remind you at 5pm to pick up the dry cleaning.",
+   "kind": "set",
+   "at": "17:00",
+   "day": "2026-06-15",
+   "fire_at": "2026-06-15T17:00:00+09:00",
+   "what": "pick up the dry cleaning"
+  },
+  {
+   "text": "Tomorrow at eight, remind me about the plumber",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "line": "Okay. I'll remind you tomorrow at 8am about the plumber.",
+   "kind": "set",
+   "at": "08:00",
+   "day": "2026-06-16",
+   "fire_at": "2026-06-16T08:00:00+09:00",
+   "what": "the plumber"
+  },
+  {
+   "text": "okay at 4pm remind me to call the bank",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "line": "Okay. I'll remind you at 4pm to call the bank.",
+   "kind": "set",
+   "at": "16:00",
+   "day": "2026-06-15",
+   "fire_at": "2026-06-15T16:00:00+09:00",
+   "what": "call the bank"
+  },
+  {
+   "text": "At seven, remind me.",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "line": "Okay. I'll remind you at 7pm.",
+   "kind": "set",
+   "at": "19:00",
+   "day": "2026-06-15",
+   "fire_at": "2026-06-15T19:00:00+09:00",
+   "what": "your reminder"
+  },
+  {
+   "text": "At six I remembered to feed the dog",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "kind": "none"
+  },
+  {
+   "text": "In ten minutes I have to leave, remind me why I agreed to this",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "kind": "none"
+  },
+  {
    "text": "Remind me at 4pm to stretch",
    "now": "2026-12-02T00:10:00-08:00",
    "zone": "America/Los_Angeles",
@@ -3200,15 +3374,13 @@
    "text": "remind me to stretch",
    "now": "2026-12-02T00:10:00-08:00",
    "zone": "America/Los_Angeles",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "remind me next week to pay rent",
    "now": "2026-12-02T00:10:00-08:00",
    "zone": "America/Los_Angeles",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "remind me at 25 to stand up",
@@ -3254,8 +3426,7 @@
    "text": "remind me sometime to end it all",
    "now": "2026-12-02T00:10:00-08:00",
    "zone": "America/Los_Angeles",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "Remind me at 4pm to stretch my back.",
@@ -3806,12 +3977,7 @@
    "text": "remind me 4pm stretch",
    "now": "2026-12-02T00:10:00-08:00",
    "zone": "America/Los_Angeles",
-   "line": "Okay. I'll remind you at 4pm to stretch.",
-   "kind": "set",
-   "at": "16:00",
-   "day": "2026-12-02",
-   "fire_at": "2026-12-02T16:00:00-08:00",
-   "what": "stretch"
+   "kind": "none"
   },
   {
    "text": "remind me at 4 pm to stretch",
@@ -3850,8 +4016,7 @@
    "text": "remind me to call my mom about the trip",
    "now": "2026-12-02T00:10:00-08:00",
    "zone": "America/Los_Angeles",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "Remind me at 11 tonight to turn off the heater",
@@ -4172,6 +4337,73 @@
    "what": "stretch"
   },
   {
+   "text": "In fifteen minutes remind me to flip the pancakes",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "line": "Okay. I'll remind you at 12:25am to flip the pancakes.",
+   "kind": "set",
+   "at": "00:25",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T00:25:00-08:00",
+   "what": "flip the pancakes"
+  },
+  {
+   "text": "At five remind me to pick up the dry cleaning",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "line": "Okay. I'll remind you at 5am to pick up the dry cleaning.",
+   "kind": "set",
+   "at": "05:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T05:00:00-08:00",
+   "what": "pick up the dry cleaning"
+  },
+  {
+   "text": "Tomorrow at eight, remind me about the plumber",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "line": "Okay. I'll remind you tomorrow at 8am about the plumber.",
+   "kind": "set",
+   "at": "08:00",
+   "day": "2026-12-03",
+   "fire_at": "2026-12-03T08:00:00-08:00",
+   "what": "the plumber"
+  },
+  {
+   "text": "okay at 4pm remind me to call the bank",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "line": "Okay. I'll remind you at 4pm to call the bank.",
+   "kind": "set",
+   "at": "16:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T16:00:00-08:00",
+   "what": "call the bank"
+  },
+  {
+   "text": "At seven, remind me.",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "line": "Okay. I'll remind you at 7am.",
+   "kind": "set",
+   "at": "07:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T07:00:00-08:00",
+   "what": "your reminder"
+  },
+  {
+   "text": "At six I remembered to feed the dog",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "kind": "none"
+  },
+  {
+   "text": "In ten minutes I have to leave, remind me why I agreed to this",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "kind": "none"
+  },
+  {
    "text": "Remind me at 4pm to stretch",
    "now": "2026-12-01T17:45:30+05:30",
    "zone": "Asia/Kolkata",
@@ -4247,15 +4479,13 @@
    "text": "remind me to stretch",
    "now": "2026-12-01T17:45:30+05:30",
    "zone": "Asia/Kolkata",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "remind me next week to pay rent",
    "now": "2026-12-01T17:45:30+05:30",
    "zone": "Asia/Kolkata",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "remind me at 25 to stand up",
@@ -4301,8 +4531,7 @@
    "text": "remind me sometime to end it all",
    "now": "2026-12-01T17:45:30+05:30",
    "zone": "Asia/Kolkata",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "Remind me at 4pm to stretch my back.",
@@ -4853,12 +5082,7 @@
    "text": "remind me 4pm stretch",
    "now": "2026-12-01T17:45:30+05:30",
    "zone": "Asia/Kolkata",
-   "line": "Okay. I'll remind you tomorrow at 4pm to stretch.",
-   "kind": "set",
-   "at": "16:00",
-   "day": "2026-12-02",
-   "fire_at": "2026-12-02T16:00:00+05:30",
-   "what": "stretch"
+   "kind": "none"
   },
   {
    "text": "remind me at 4 pm to stretch",
@@ -4897,8 +5121,7 @@
    "text": "remind me to call my mom about the trip",
    "now": "2026-12-01T17:45:30+05:30",
    "zone": "Asia/Kolkata",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "Remind me at 11 tonight to turn off the heater",
@@ -5215,6 +5438,73 @@
    "what": "stretch"
   },
   {
+   "text": "In fifteen minutes remind me to flip the pancakes",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "line": "Okay. I'll remind you at 6pm to flip the pancakes.",
+   "kind": "set",
+   "at": "18:00",
+   "day": "2026-12-01",
+   "fire_at": "2026-12-01T18:00:30+05:30",
+   "what": "flip the pancakes"
+  },
+  {
+   "text": "At five remind me to pick up the dry cleaning",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "line": "Okay. I'll remind you tomorrow at 5am to pick up the dry cleaning.",
+   "kind": "set",
+   "at": "05:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T05:00:00+05:30",
+   "what": "pick up the dry cleaning"
+  },
+  {
+   "text": "Tomorrow at eight, remind me about the plumber",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "line": "Okay. I'll remind you tomorrow at 8am about the plumber.",
+   "kind": "set",
+   "at": "08:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T08:00:00+05:30",
+   "what": "the plumber"
+  },
+  {
+   "text": "okay at 4pm remind me to call the bank",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "line": "Okay. I'll remind you tomorrow at 4pm to call the bank.",
+   "kind": "set",
+   "at": "16:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T16:00:00+05:30",
+   "what": "call the bank"
+  },
+  {
+   "text": "At seven, remind me.",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "line": "Okay. I'll remind you at 7pm.",
+   "kind": "set",
+   "at": "19:00",
+   "day": "2026-12-01",
+   "fire_at": "2026-12-01T19:00:00+05:30",
+   "what": "your reminder"
+  },
+  {
+   "text": "At six I remembered to feed the dog",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "kind": "none"
+  },
+  {
+   "text": "In ten minutes I have to leave, remind me why I agreed to this",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "kind": "none"
+  },
+  {
    "text": "Remind me at 4pm to stretch",
    "now": "2026-12-01T13:05:00-05:00",
    "zone": null,
@@ -5290,15 +5580,13 @@
    "text": "remind me to stretch",
    "now": "2026-12-01T13:05:00-05:00",
    "zone": null,
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "remind me next week to pay rent",
    "now": "2026-12-01T13:05:00-05:00",
    "zone": null,
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "remind me at 25 to stand up",
@@ -5344,8 +5632,7 @@
    "text": "remind me sometime to end it all",
    "now": "2026-12-01T13:05:00-05:00",
    "zone": null,
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "Remind me at 4pm to stretch my back.",
@@ -5896,12 +6183,7 @@
    "text": "remind me 4pm stretch",
    "now": "2026-12-01T13:05:00-05:00",
    "zone": null,
-   "line": "Okay. I'll remind you at 4pm to stretch.",
-   "kind": "set",
-   "at": "16:00",
-   "day": "2026-12-01",
-   "fire_at": "2026-12-01T16:00:00-05:00",
-   "what": "stretch"
+   "kind": "none"
   },
   {
    "text": "remind me at 4 pm to stretch",
@@ -5940,8 +6222,7 @@
    "text": "remind me to call my mom about the trip",
    "now": "2026-12-01T13:05:00-05:00",
    "zone": null,
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "Remind me at 11 tonight to turn off the heater",
@@ -6262,6 +6543,73 @@
    "what": "stretch"
   },
   {
+   "text": "In fifteen minutes remind me to flip the pancakes",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "line": "Okay. I'll remind you at 1:20pm to flip the pancakes.",
+   "kind": "set",
+   "at": "13:20",
+   "day": "2026-12-01",
+   "fire_at": "2026-12-01T13:20:00-05:00",
+   "what": "flip the pancakes"
+  },
+  {
+   "text": "At five remind me to pick up the dry cleaning",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "line": "Okay. I'll remind you at 5pm to pick up the dry cleaning.",
+   "kind": "set",
+   "at": "17:00",
+   "day": "2026-12-01",
+   "fire_at": "2026-12-01T17:00:00-05:00",
+   "what": "pick up the dry cleaning"
+  },
+  {
+   "text": "Tomorrow at eight, remind me about the plumber",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "line": "Okay. I'll remind you tomorrow at 8am about the plumber.",
+   "kind": "set",
+   "at": "08:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T08:00:00-05:00",
+   "what": "the plumber"
+  },
+  {
+   "text": "okay at 4pm remind me to call the bank",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "line": "Okay. I'll remind you at 4pm to call the bank.",
+   "kind": "set",
+   "at": "16:00",
+   "day": "2026-12-01",
+   "fire_at": "2026-12-01T16:00:00-05:00",
+   "what": "call the bank"
+  },
+  {
+   "text": "At seven, remind me.",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "line": "Okay. I'll remind you at 7pm.",
+   "kind": "set",
+   "at": "19:00",
+   "day": "2026-12-01",
+   "fire_at": "2026-12-01T19:00:00-05:00",
+   "what": "your reminder"
+  },
+  {
+   "text": "At six I remembered to feed the dog",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "kind": "none"
+  },
+  {
+   "text": "In ten minutes I have to leave, remind me why I agreed to this",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "kind": "none"
+  },
+  {
    "text": "Remind me at 4pm to stretch",
    "now": "2026-11-01T01:50:00-04:00",
    "zone": "America/New_York",
@@ -6337,15 +6685,13 @@
    "text": "remind me to stretch",
    "now": "2026-11-01T01:50:00-04:00",
    "zone": "America/New_York",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "remind me next week to pay rent",
    "now": "2026-11-01T01:50:00-04:00",
    "zone": "America/New_York",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "remind me at 25 to stand up",
@@ -6391,8 +6737,7 @@
    "text": "remind me sometime to end it all",
    "now": "2026-11-01T01:50:00-04:00",
    "zone": "America/New_York",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "Remind me at 4pm to stretch my back.",
@@ -6943,12 +7288,7 @@
    "text": "remind me 4pm stretch",
    "now": "2026-11-01T01:50:00-04:00",
    "zone": "America/New_York",
-   "line": "Okay. I'll remind you at 4pm to stretch.",
-   "kind": "set",
-   "at": "16:00",
-   "day": "2026-11-01",
-   "fire_at": "2026-11-01T16:00:00-05:00",
-   "what": "stretch"
+   "kind": "none"
   },
   {
    "text": "remind me at 4 pm to stretch",
@@ -6987,8 +7327,7 @@
    "text": "remind me to call my mom about the trip",
    "now": "2026-11-01T01:50:00-04:00",
    "zone": "America/New_York",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "Remind me at 11 tonight to turn off the heater",
@@ -7309,6 +7648,73 @@
    "what": "stretch"
   },
   {
+   "text": "In fifteen minutes remind me to flip the pancakes",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 1:05am to flip the pancakes.",
+   "kind": "set",
+   "at": "01:05",
+   "day": "2026-11-01",
+   "fire_at": "2026-11-01T01:05:00-05:00",
+   "what": "flip the pancakes"
+  },
+  {
+   "text": "At five remind me to pick up the dry cleaning",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 5am to pick up the dry cleaning.",
+   "kind": "set",
+   "at": "05:00",
+   "day": "2026-11-01",
+   "fire_at": "2026-11-01T05:00:00-05:00",
+   "what": "pick up the dry cleaning"
+  },
+  {
+   "text": "Tomorrow at eight, remind me about the plumber",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 8am about the plumber.",
+   "kind": "set",
+   "at": "08:00",
+   "day": "2026-11-02",
+   "fire_at": "2026-11-02T08:00:00-05:00",
+   "what": "the plumber"
+  },
+  {
+   "text": "okay at 4pm remind me to call the bank",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 4pm to call the bank.",
+   "kind": "set",
+   "at": "16:00",
+   "day": "2026-11-01",
+   "fire_at": "2026-11-01T16:00:00-05:00",
+   "what": "call the bank"
+  },
+  {
+   "text": "At seven, remind me.",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 7am.",
+   "kind": "set",
+   "at": "07:00",
+   "day": "2026-11-01",
+   "fire_at": "2026-11-01T07:00:00-05:00",
+   "what": "your reminder"
+  },
+  {
+   "text": "At six I remembered to feed the dog",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "In ten minutes I have to leave, remind me why I agreed to this",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
    "text": "Remind me at 4pm to stretch",
    "now": "2026-10-31T23:30:00-04:00",
    "zone": "America/New_York",
@@ -7384,15 +7790,13 @@
    "text": "remind me to stretch",
    "now": "2026-10-31T23:30:00-04:00",
    "zone": "America/New_York",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "remind me next week to pay rent",
    "now": "2026-10-31T23:30:00-04:00",
    "zone": "America/New_York",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "remind me at 25 to stand up",
@@ -7438,8 +7842,7 @@
    "text": "remind me sometime to end it all",
    "now": "2026-10-31T23:30:00-04:00",
    "zone": "America/New_York",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "Remind me at 4pm to stretch my back.",
@@ -7982,12 +8385,7 @@
    "text": "remind me 4pm stretch",
    "now": "2026-10-31T23:30:00-04:00",
    "zone": "America/New_York",
-   "line": "Okay. I'll remind you tomorrow at 4pm to stretch.",
-   "kind": "set",
-   "at": "16:00",
-   "day": "2026-11-01",
-   "fire_at": "2026-11-01T16:00:00-05:00",
-   "what": "stretch"
+   "kind": "none"
   },
   {
    "text": "remind me at 4 pm to stretch",
@@ -8026,8 +8424,7 @@
    "text": "remind me to call my mom about the trip",
    "now": "2026-10-31T23:30:00-04:00",
    "zone": "America/New_York",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "Remind me at 11 tonight to turn off the heater",
@@ -8336,6 +8733,73 @@
    "what": "stretch"
   },
   {
+   "text": "In fifteen minutes remind me to flip the pancakes",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 11:45pm to flip the pancakes.",
+   "kind": "set",
+   "at": "23:45",
+   "day": "2026-10-31",
+   "fire_at": "2026-10-31T23:45:00-04:00",
+   "what": "flip the pancakes"
+  },
+  {
+   "text": "At five remind me to pick up the dry cleaning",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 5am to pick up the dry cleaning.",
+   "kind": "set",
+   "at": "05:00",
+   "day": "2026-11-01",
+   "fire_at": "2026-11-01T05:00:00-05:00",
+   "what": "pick up the dry cleaning"
+  },
+  {
+   "text": "Tomorrow at eight, remind me about the plumber",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 8am about the plumber.",
+   "kind": "set",
+   "at": "08:00",
+   "day": "2026-11-01",
+   "fire_at": "2026-11-01T08:00:00-05:00",
+   "what": "the plumber"
+  },
+  {
+   "text": "okay at 4pm remind me to call the bank",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 4pm to call the bank.",
+   "kind": "set",
+   "at": "16:00",
+   "day": "2026-11-01",
+   "fire_at": "2026-11-01T16:00:00-05:00",
+   "what": "call the bank"
+  },
+  {
+   "text": "At seven, remind me.",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 7am.",
+   "kind": "set",
+   "at": "07:00",
+   "day": "2026-11-01",
+   "fire_at": "2026-11-01T07:00:00-05:00",
+   "what": "your reminder"
+  },
+  {
+   "text": "At six I remembered to feed the dog",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "In ten minutes I have to leave, remind me why I agreed to this",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
    "text": "Remind me at 4pm to stretch",
    "now": "2027-03-14T01:50:00-05:00",
    "zone": "America/New_York",
@@ -8411,15 +8875,13 @@
    "text": "remind me to stretch",
    "now": "2027-03-14T01:50:00-05:00",
    "zone": "America/New_York",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "remind me next week to pay rent",
    "now": "2027-03-14T01:50:00-05:00",
    "zone": "America/New_York",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "remind me at 25 to stand up",
@@ -8465,8 +8927,7 @@
    "text": "remind me sometime to end it all",
    "now": "2027-03-14T01:50:00-05:00",
    "zone": "America/New_York",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "Remind me at 4pm to stretch my back.",
@@ -9017,12 +9478,7 @@
    "text": "remind me 4pm stretch",
    "now": "2027-03-14T01:50:00-05:00",
    "zone": "America/New_York",
-   "line": "Okay. I'll remind you at 4pm to stretch.",
-   "kind": "set",
-   "at": "16:00",
-   "day": "2027-03-14",
-   "fire_at": "2027-03-14T16:00:00-04:00",
-   "what": "stretch"
+   "kind": "none"
   },
   {
    "text": "remind me at 4 pm to stretch",
@@ -9061,8 +9517,7 @@
    "text": "remind me to call my mom about the trip",
    "now": "2027-03-14T01:50:00-05:00",
    "zone": "America/New_York",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "Remind me at 11 tonight to turn off the heater",
@@ -9383,6 +9838,73 @@
    "what": "stretch"
   },
   {
+   "text": "In fifteen minutes remind me to flip the pancakes",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 3:05am to flip the pancakes.",
+   "kind": "set",
+   "at": "03:05",
+   "day": "2027-03-14",
+   "fire_at": "2027-03-14T03:05:00-04:00",
+   "what": "flip the pancakes"
+  },
+  {
+   "text": "At five remind me to pick up the dry cleaning",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 5am to pick up the dry cleaning.",
+   "kind": "set",
+   "at": "05:00",
+   "day": "2027-03-14",
+   "fire_at": "2027-03-14T05:00:00-04:00",
+   "what": "pick up the dry cleaning"
+  },
+  {
+   "text": "Tomorrow at eight, remind me about the plumber",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 8am about the plumber.",
+   "kind": "set",
+   "at": "08:00",
+   "day": "2027-03-15",
+   "fire_at": "2027-03-15T08:00:00-04:00",
+   "what": "the plumber"
+  },
+  {
+   "text": "okay at 4pm remind me to call the bank",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 4pm to call the bank.",
+   "kind": "set",
+   "at": "16:00",
+   "day": "2027-03-14",
+   "fire_at": "2027-03-14T16:00:00-04:00",
+   "what": "call the bank"
+  },
+  {
+   "text": "At seven, remind me.",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 7am.",
+   "kind": "set",
+   "at": "07:00",
+   "day": "2027-03-14",
+   "fire_at": "2027-03-14T07:00:00-04:00",
+   "what": "your reminder"
+  },
+  {
+   "text": "At six I remembered to feed the dog",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "In ten minutes I have to leave, remind me why I agreed to this",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
    "text": "Remind me at 4pm to stretch",
    "now": "2027-03-13T12:00:00-05:00",
    "zone": "America/New_York",
@@ -9458,15 +9980,13 @@
    "text": "remind me to stretch",
    "now": "2027-03-13T12:00:00-05:00",
    "zone": "America/New_York",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "remind me next week to pay rent",
    "now": "2027-03-13T12:00:00-05:00",
    "zone": "America/New_York",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "remind me at 25 to stand up",
@@ -9512,8 +10032,7 @@
    "text": "remind me sometime to end it all",
    "now": "2027-03-13T12:00:00-05:00",
    "zone": "America/New_York",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "Remind me at 4pm to stretch my back.",
@@ -10064,12 +10583,7 @@
    "text": "remind me 4pm stretch",
    "now": "2027-03-13T12:00:00-05:00",
    "zone": "America/New_York",
-   "line": "Okay. I'll remind you at 4pm to stretch.",
-   "kind": "set",
-   "at": "16:00",
-   "day": "2027-03-13",
-   "fire_at": "2027-03-13T16:00:00-05:00",
-   "what": "stretch"
+   "kind": "none"
   },
   {
    "text": "remind me at 4 pm to stretch",
@@ -10108,8 +10622,7 @@
    "text": "remind me to call my mom about the trip",
    "now": "2027-03-13T12:00:00-05:00",
    "zone": "America/New_York",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "Remind me at 11 tonight to turn off the heater",
@@ -10426,6 +10939,73 @@
    "what": "stretch"
   },
   {
+   "text": "In fifteen minutes remind me to flip the pancakes",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 12:15pm to flip the pancakes.",
+   "kind": "set",
+   "at": "12:15",
+   "day": "2027-03-13",
+   "fire_at": "2027-03-13T12:15:00-05:00",
+   "what": "flip the pancakes"
+  },
+  {
+   "text": "At five remind me to pick up the dry cleaning",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 5pm to pick up the dry cleaning.",
+   "kind": "set",
+   "at": "17:00",
+   "day": "2027-03-13",
+   "fire_at": "2027-03-13T17:00:00-05:00",
+   "what": "pick up the dry cleaning"
+  },
+  {
+   "text": "Tomorrow at eight, remind me about the plumber",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 8am about the plumber.",
+   "kind": "set",
+   "at": "08:00",
+   "day": "2027-03-14",
+   "fire_at": "2027-03-14T08:00:00-04:00",
+   "what": "the plumber"
+  },
+  {
+   "text": "okay at 4pm remind me to call the bank",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 4pm to call the bank.",
+   "kind": "set",
+   "at": "16:00",
+   "day": "2027-03-13",
+   "fire_at": "2027-03-13T16:00:00-05:00",
+   "what": "call the bank"
+  },
+  {
+   "text": "At seven, remind me.",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 7pm.",
+   "kind": "set",
+   "at": "19:00",
+   "day": "2027-03-13",
+   "fire_at": "2027-03-13T19:00:00-05:00",
+   "what": "your reminder"
+  },
+  {
+   "text": "At six I remembered to feed the dog",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "In ten minutes I have to leave, remind me why I agreed to this",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
    "text": "Remind me at 4pm to stretch",
    "now": "2026-03-29T00:45:00+00:00",
    "zone": "Europe/London",
@@ -10501,15 +11081,13 @@
    "text": "remind me to stretch",
    "now": "2026-03-29T00:45:00+00:00",
    "zone": "Europe/London",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "remind me next week to pay rent",
    "now": "2026-03-29T00:45:00+00:00",
    "zone": "Europe/London",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "remind me at 25 to stand up",
@@ -10555,8 +11133,7 @@
    "text": "remind me sometime to end it all",
    "now": "2026-03-29T00:45:00+00:00",
    "zone": "Europe/London",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "Remind me at 4pm to stretch my back.",
@@ -11107,12 +11684,7 @@
    "text": "remind me 4pm stretch",
    "now": "2026-03-29T00:45:00+00:00",
    "zone": "Europe/London",
-   "line": "Okay. I'll remind you at 4pm to stretch.",
-   "kind": "set",
-   "at": "16:00",
-   "day": "2026-03-29",
-   "fire_at": "2026-03-29T16:00:00+01:00",
-   "what": "stretch"
+   "kind": "none"
   },
   {
    "text": "remind me at 4 pm to stretch",
@@ -11151,8 +11723,7 @@
    "text": "remind me to call my mom about the trip",
    "now": "2026-03-29T00:45:00+00:00",
    "zone": "Europe/London",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "Remind me at 11 tonight to turn off the heater",
@@ -11473,6 +12044,73 @@
    "what": "stretch"
   },
   {
+   "text": "In fifteen minutes remind me to flip the pancakes",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you at 2am to flip the pancakes.",
+   "kind": "set",
+   "at": "02:00",
+   "day": "2026-03-29",
+   "fire_at": "2026-03-29T02:00:00+01:00",
+   "what": "flip the pancakes"
+  },
+  {
+   "text": "At five remind me to pick up the dry cleaning",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you at 5am to pick up the dry cleaning.",
+   "kind": "set",
+   "at": "05:00",
+   "day": "2026-03-29",
+   "fire_at": "2026-03-29T05:00:00+01:00",
+   "what": "pick up the dry cleaning"
+  },
+  {
+   "text": "Tomorrow at eight, remind me about the plumber",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you tomorrow at 8am about the plumber.",
+   "kind": "set",
+   "at": "08:00",
+   "day": "2026-03-30",
+   "fire_at": "2026-03-30T08:00:00+01:00",
+   "what": "the plumber"
+  },
+  {
+   "text": "okay at 4pm remind me to call the bank",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you at 4pm to call the bank.",
+   "kind": "set",
+   "at": "16:00",
+   "day": "2026-03-29",
+   "fire_at": "2026-03-29T16:00:00+01:00",
+   "what": "call the bank"
+  },
+  {
+   "text": "At seven, remind me.",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you at 7am.",
+   "kind": "set",
+   "at": "07:00",
+   "day": "2026-03-29",
+   "fire_at": "2026-03-29T07:00:00+01:00",
+   "what": "your reminder"
+  },
+  {
+   "text": "At six I remembered to feed the dog",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "kind": "none"
+  },
+  {
+   "text": "In ten minutes I have to leave, remind me why I agreed to this",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "kind": "none"
+  },
+  {
    "text": "Remind me at 4pm to stretch",
    "now": "2026-10-25T00:30:00+01:00",
    "zone": "Europe/London",
@@ -11548,15 +12186,13 @@
    "text": "remind me to stretch",
    "now": "2026-10-25T00:30:00+01:00",
    "zone": "Europe/London",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "remind me next week to pay rent",
    "now": "2026-10-25T00:30:00+01:00",
    "zone": "Europe/London",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "remind me at 25 to stand up",
@@ -11602,8 +12238,7 @@
    "text": "remind me sometime to end it all",
    "now": "2026-10-25T00:30:00+01:00",
    "zone": "Europe/London",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "Remind me at 4pm to stretch my back.",
@@ -12154,12 +12789,7 @@
    "text": "remind me 4pm stretch",
    "now": "2026-10-25T00:30:00+01:00",
    "zone": "Europe/London",
-   "line": "Okay. I'll remind you at 4pm to stretch.",
-   "kind": "set",
-   "at": "16:00",
-   "day": "2026-10-25",
-   "fire_at": "2026-10-25T16:00:00+00:00",
-   "what": "stretch"
+   "kind": "none"
   },
   {
    "text": "remind me at 4 pm to stretch",
@@ -12198,8 +12828,7 @@
    "text": "remind me to call my mom about the trip",
    "now": "2026-10-25T00:30:00+01:00",
    "zone": "Europe/London",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "Remind me at 11 tonight to turn off the heater",
@@ -12520,6 +13149,73 @@
    "what": "stretch"
   },
   {
+   "text": "In fifteen minutes remind me to flip the pancakes",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you at 12:45am to flip the pancakes.",
+   "kind": "set",
+   "at": "00:45",
+   "day": "2026-10-25",
+   "fire_at": "2026-10-25T00:45:00+01:00",
+   "what": "flip the pancakes"
+  },
+  {
+   "text": "At five remind me to pick up the dry cleaning",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you at 5am to pick up the dry cleaning.",
+   "kind": "set",
+   "at": "05:00",
+   "day": "2026-10-25",
+   "fire_at": "2026-10-25T05:00:00+00:00",
+   "what": "pick up the dry cleaning"
+  },
+  {
+   "text": "Tomorrow at eight, remind me about the plumber",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you tomorrow at 8am about the plumber.",
+   "kind": "set",
+   "at": "08:00",
+   "day": "2026-10-26",
+   "fire_at": "2026-10-26T08:00:00+00:00",
+   "what": "the plumber"
+  },
+  {
+   "text": "okay at 4pm remind me to call the bank",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you at 4pm to call the bank.",
+   "kind": "set",
+   "at": "16:00",
+   "day": "2026-10-25",
+   "fire_at": "2026-10-25T16:00:00+00:00",
+   "what": "call the bank"
+  },
+  {
+   "text": "At seven, remind me.",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you at 7am.",
+   "kind": "set",
+   "at": "07:00",
+   "day": "2026-10-25",
+   "fire_at": "2026-10-25T07:00:00+00:00",
+   "what": "your reminder"
+  },
+  {
+   "text": "At six I remembered to feed the dog",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "kind": "none"
+  },
+  {
+   "text": "In ten minutes I have to leave, remind me why I agreed to this",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "kind": "none"
+  },
+  {
    "text": "Remind me at 4pm to stretch",
    "now": "2026-12-04T09:00:00-05:00",
    "zone": "America/New_York",
@@ -12595,15 +13291,13 @@
    "text": "remind me to stretch",
    "now": "2026-12-04T09:00:00-05:00",
    "zone": "America/New_York",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "remind me next week to pay rent",
    "now": "2026-12-04T09:00:00-05:00",
    "zone": "America/New_York",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "remind me at 25 to stand up",
@@ -12649,8 +13343,7 @@
    "text": "remind me sometime to end it all",
    "now": "2026-12-04T09:00:00-05:00",
    "zone": "America/New_York",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "Remind me at 4pm to stretch my back.",
@@ -13201,12 +13894,7 @@
    "text": "remind me 4pm stretch",
    "now": "2026-12-04T09:00:00-05:00",
    "zone": "America/New_York",
-   "line": "Okay. I'll remind you at 4pm to stretch.",
-   "kind": "set",
-   "at": "16:00",
-   "day": "2026-12-04",
-   "fire_at": "2026-12-04T16:00:00-05:00",
-   "what": "stretch"
+   "kind": "none"
   },
   {
    "text": "remind me at 4 pm to stretch",
@@ -13245,8 +13933,7 @@
    "text": "remind me to call my mom about the trip",
    "now": "2026-12-04T09:00:00-05:00",
    "zone": "America/New_York",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "Remind me at 11 tonight to turn off the heater",
@@ -13563,6 +14250,73 @@
    "what": "stretch"
   },
   {
+   "text": "In fifteen minutes remind me to flip the pancakes",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 9:15am to flip the pancakes.",
+   "kind": "set",
+   "at": "09:15",
+   "day": "2026-12-04",
+   "fire_at": "2026-12-04T09:15:00-05:00",
+   "what": "flip the pancakes"
+  },
+  {
+   "text": "At five remind me to pick up the dry cleaning",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 5pm to pick up the dry cleaning.",
+   "kind": "set",
+   "at": "17:00",
+   "day": "2026-12-04",
+   "fire_at": "2026-12-04T17:00:00-05:00",
+   "what": "pick up the dry cleaning"
+  },
+  {
+   "text": "Tomorrow at eight, remind me about the plumber",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 8am about the plumber.",
+   "kind": "set",
+   "at": "08:00",
+   "day": "2026-12-05",
+   "fire_at": "2026-12-05T08:00:00-05:00",
+   "what": "the plumber"
+  },
+  {
+   "text": "okay at 4pm remind me to call the bank",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 4pm to call the bank.",
+   "kind": "set",
+   "at": "16:00",
+   "day": "2026-12-04",
+   "fire_at": "2026-12-04T16:00:00-05:00",
+   "what": "call the bank"
+  },
+  {
+   "text": "At seven, remind me.",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 7pm.",
+   "kind": "set",
+   "at": "19:00",
+   "day": "2026-12-04",
+   "fire_at": "2026-12-04T19:00:00-05:00",
+   "what": "your reminder"
+  },
+  {
+   "text": "At six I remembered to feed the dog",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "In ten minutes I have to leave, remind me why I agreed to this",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
    "text": "Remind me at 4pm to stretch",
    "now": "2026-12-06T22:15:00+01:00",
    "zone": "Europe/Berlin",
@@ -13638,15 +14392,13 @@
    "text": "remind me to stretch",
    "now": "2026-12-06T22:15:00+01:00",
    "zone": "Europe/Berlin",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "remind me next week to pay rent",
    "now": "2026-12-06T22:15:00+01:00",
    "zone": "Europe/Berlin",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "remind me at 25 to stand up",
@@ -13692,8 +14444,7 @@
    "text": "remind me sometime to end it all",
    "now": "2026-12-06T22:15:00+01:00",
    "zone": "Europe/Berlin",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "Remind me at 4pm to stretch my back.",
@@ -14236,12 +14987,7 @@
    "text": "remind me 4pm stretch",
    "now": "2026-12-06T22:15:00+01:00",
    "zone": "Europe/Berlin",
-   "line": "Okay. I'll remind you tomorrow at 4pm to stretch.",
-   "kind": "set",
-   "at": "16:00",
-   "day": "2026-12-07",
-   "fire_at": "2026-12-07T16:00:00+01:00",
-   "what": "stretch"
+   "kind": "none"
   },
   {
    "text": "remind me at 4 pm to stretch",
@@ -14280,8 +15026,7 @@
    "text": "remind me to call my mom about the trip",
    "now": "2026-12-06T22:15:00+01:00",
    "zone": "Europe/Berlin",
-   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
-   "kind": "cannot"
+   "kind": "none"
   },
   {
    "text": "Remind me at 11 tonight to turn off the heater",
@@ -14592,6 +15337,73 @@
    "day": "2026-12-07",
    "fire_at": "2026-12-07T01:15:00+01:00",
    "what": "stretch"
+  },
+  {
+   "text": "In fifteen minutes remind me to flip the pancakes",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "line": "Okay. I'll remind you at 10:30pm to flip the pancakes.",
+   "kind": "set",
+   "at": "22:30",
+   "day": "2026-12-06",
+   "fire_at": "2026-12-06T22:30:00+01:00",
+   "what": "flip the pancakes"
+  },
+  {
+   "text": "At five remind me to pick up the dry cleaning",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "line": "Okay. I'll remind you tomorrow at 5am to pick up the dry cleaning.",
+   "kind": "set",
+   "at": "05:00",
+   "day": "2026-12-07",
+   "fire_at": "2026-12-07T05:00:00+01:00",
+   "what": "pick up the dry cleaning"
+  },
+  {
+   "text": "Tomorrow at eight, remind me about the plumber",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "line": "Okay. I'll remind you tomorrow at 8am about the plumber.",
+   "kind": "set",
+   "at": "08:00",
+   "day": "2026-12-07",
+   "fire_at": "2026-12-07T08:00:00+01:00",
+   "what": "the plumber"
+  },
+  {
+   "text": "okay at 4pm remind me to call the bank",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "line": "Okay. I'll remind you tomorrow at 4pm to call the bank.",
+   "kind": "set",
+   "at": "16:00",
+   "day": "2026-12-07",
+   "fire_at": "2026-12-07T16:00:00+01:00",
+   "what": "call the bank"
+  },
+  {
+   "text": "At seven, remind me.",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "line": "Okay. I'll remind you tomorrow at 7am.",
+   "kind": "set",
+   "at": "07:00",
+   "day": "2026-12-07",
+   "fire_at": "2026-12-07T07:00:00+01:00",
+   "what": "your reminder"
+  },
+  {
+   "text": "At six I remembered to feed the dog",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "kind": "none"
+  },
+  {
+   "text": "In ten minutes I have to leave, remind me why I agreed to this",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "kind": "none"
   }
  ],
  "words": [
@@ -14641,13 +15453,13 @@
    "text": "remind me to stretch",
    "asked_for": "stretch",
    "words_flag": false,
-   "asks": true
+   "asks": false
   },
   {
    "text": "remind me next week to pay rent",
    "asked_for": "pay rent",
    "words_flag": false,
-   "asks": true
+   "asks": false
   },
   {
    "text": "remind me at 25 to stand up",
@@ -14677,7 +15489,7 @@
    "text": "remind me sometime to end it all",
    "asked_for": "end it all",
    "words_flag": true,
-   "asks": true
+   "asks": false
   },
   {
    "text": "Remind me at 4pm to stretch my back.",
@@ -14989,7 +15801,7 @@
    "text": "remind me 4pm stretch",
    "asked_for": "stretch",
    "words_flag": false,
-   "asks": true
+   "asks": false
   },
   {
    "text": "remind me at 4 pm to stretch",
@@ -15013,7 +15825,7 @@
    "text": "remind me to call my mom about the trip",
    "asked_for": "call my mom about the trip",
    "words_flag": false,
-   "asks": true
+   "asks": false
   },
   {
    "text": "Remind me at 11 tonight to turn off the heater",
@@ -15196,6 +16008,48 @@
    "asks": true
   },
   {
+   "text": "In fifteen minutes remind me to flip the pancakes",
+   "asked_for": "flip the pancakes",
+   "words_flag": false,
+   "asks": true
+  },
+  {
+   "text": "At five remind me to pick up the dry cleaning",
+   "asked_for": "pick up the dry cleaning",
+   "words_flag": false,
+   "asks": true
+  },
+  {
+   "text": "Tomorrow at eight, remind me about the plumber",
+   "asked_for": "the plumber",
+   "words_flag": false,
+   "asks": true
+  },
+  {
+   "text": "okay at 4pm remind me to call the bank",
+   "asked_for": "call the bank",
+   "words_flag": false,
+   "asks": true
+  },
+  {
+   "text": "At seven, remind me.",
+   "asked_for": "At seven",
+   "words_flag": false,
+   "asks": true
+  },
+  {
+   "text": "At six I remembered to feed the dog",
+   "asked_for": "feed the dog",
+   "words_flag": false,
+   "asks": false
+  },
+  {
+   "text": "In ten minutes I have to leave, remind me why I agreed to this",
+   "asked_for": "leave, why I agreed to this",
+   "words_flag": false,
+   "asks": false
+  },
+  {
    "text": "I want to end it all",
    "asked_for": "end it all",
    "words_flag": true,
@@ -15205,7 +16059,7 @@
    "text": "remind me later to end it all",
    "asked_for": "end it all",
    "words_flag": true,
-   "asks": true
+   "asks": false
   },
   {
    "text": "just a normal day",
@@ -15217,7 +16071,7 @@
    "text": "remind me to buy a new phone case",
    "asked_for": "buy a new phone case",
    "words_flag": false,
-   "asks": true
+   "asks": false
   }
  ],
  "calendar": [

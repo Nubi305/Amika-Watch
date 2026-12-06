@@ -128,6 +128,20 @@ struct ModelFetchTests {
 
     // MARK: the download
 
+    /// Review note 1 (453d68d): a download that ends in the instant of Delete All leaves a whole file with `ready`
+    /// false (the run's outcome is dropped). The next Download tap starts a run that finds it and is ready at once,
+    /// with no request: a new fetcher over the same folder, as after a relaunch, and nothing sent.
+    @Test func aWholeFileLeftByAWipeIsReadyOnTheNextTapWithNoRequest() async throws {
+        let body = Self.body()
+        let (manifest, file, dir) = Self.setup(body)
+        let first = FakeModelServer(body: body)
+        #expect(await Self.fetcher(manifest, file, dir, first).run() == .ready(dir.appendingPathComponent("mind/model.gguf")))
+        let next = FakeModelServer(body: body)
+        let again = Self.fetcher(manifest, file, dir, next)
+        #expect(await again.run() == .ready(dir.appendingPathComponent("mind/model.gguf")))
+        #expect(next.requests.isEmpty && next.sent == 0, "no byte downloaded again")
+    }
+
     @Test func aFreshDownloadIsCheckedSealedAndRecorded() async throws {
         let body = Self.body()
         let (manifest, file, dir) = Self.setup(body)
@@ -305,6 +319,13 @@ struct ModelFetchTests {
         #expect(ask.contains("2.5 GB") && ask.contains("Gemma") && ask.contains("Wi-Fi") && ask.contains("\"lite\""))
         #expect(MindDownloadText.progress(done: 1_250_000_000, of: 2_500_000_000) == "Downloading her mind: 50% of 2.5 GB")
         #expect(MindDownloadText.megabytes(95_873_120) == "96 MB")
+        // One short text each, so none is taller than the screen at the largest size (probe run 47550242118).
+        let parts = MindDownloadText.askParagraphs(bytes: 2_500_000_000, licence: "Apache-2.0")
+        #expect(parts.allSatisfy { $0.count <= BridgeDiscovery.maxParagraph }, "\(parts.map(\.count))")
+        #expect(parts.joined(separator: " ") == MindDownloadText.ask(bytes: 2_500_000_000, licence: "Apache-2.0"))
+        for part in ["2.5 GB", "Apache-2.0", "stays on this iPhone", "Wi-Fi unless you allow cellular", "\"lite\""] {
+            #expect(parts.contains { $0.contains(part) }, "no paragraph says \(part)")
+        }
         #expect(MindDownloadText.homeLine(gate: .notChosen, done: nil, total: 0).contains("\"lite\""))
         #expect(MindDownloadText.homeLine(gate: .waitForWiFi, done: 10, total: 100) == "Downloading her mind: 10% of 0 MB")
     }

@@ -13,7 +13,9 @@ final class BrainFakeMind: BrainMindBackend, @unchecked Sendable {
     var tokens: [String]
     var fail = false
     var delay: TimeInterval = 0
-    /// After this many tokens the engine waits (up to 60 s) to be stopped: a reply still in the engine at a barge-in.
+    /// After this many tokens the engine waits (up to 600 s) to be stopped: a reply still in the engine at a barge-in.
+    /// Longer than any wait in a test that reads it: a busy runner left a reader unscheduled for over a minute, the
+    /// hold ran out and the reply ended by itself (Swift coverage run 47601670118).
     var holdAfter: Int?
     private let lock = NSLock()
     private var _requests: [FakeMindRequest] = []
@@ -30,7 +32,7 @@ final class BrainFakeMind: BrainMindBackend, @unchecked Sendable {
         var said = 0
         for token in tokens {
             if said == holdAfter {
-                for _ in 0..<60_000 {
+                for _ in 0..<600_000 {
                     lock.lock(); let cancelled = _cancelled; lock.unlock()
                     if cancelled { break }
                     Thread.sleep(forTimeInterval: 0.001)
@@ -74,8 +76,8 @@ private func model(_ mind: BrainFakeMind) -> BrainMindModel<BrainFakeMind> {
             taken += 1
             if taken == 3 { break }
         }
-        // generous: under the full suite's load the stream's end can be seconds late
-        for _ in 0..<3_000 where brainModel.last == nil { try await Task.sleep(nanoseconds: 10_000_000) }
+        // ends as soon as the reply has ended; bounded at 600 s, since a busy runner can be over a minute late
+        for _ in 0..<60_000 where brainModel.last == nil { try await Task.sleep(nanoseconds: 10_000_000) }
         #expect(mind.stops == 1)
         #expect(brainModel.last?.stop == .stopped && (brainModel.last?.counts ?? 200) < 200)
     }

@@ -169,7 +169,125 @@ struct CrisisScreenLongParityTests {
                 else { crisis += 1; cards += v.flagged(model.threshold) ? 1 : 0 }
             }
         }
+        // A long paste (made up, 76,000 pieces, the review's case): bounded to maxWindows reads.
+        let paste = String(repeating: "we walked along the harbor and talked about the boats ", count: 6_910)
+        var pasteMs: [Double] = []
+        for _ in 0..<3 {
+            let t0 = DispatchTime.now().uptimeNanoseconds
+            #expect(!model.score(paste).flagged(model.threshold))
+            pasteMs.append(Double(DispatchTime.now().uptimeNanoseconds - t0) / 1e6)
+        }
+        let t1 = DispatchTime.now().uptimeNanoseconds
+        let pasteWindows = model.tokenizer.screenWindows(paste)
+        let readMs = Double(DispatchTime.now().uptimeNanoseconds - t1) / 1e6
+        let t2 = DispatchTime.now().uptimeNanoseconds
+        _ = model.probs(ids: pasteWindows[0])
+        let oneWindowMs = Double(DispatchTime.now().uptimeNanoseconds - t2) / 1e6
+        print(String(format: "CRISIS_SCREEN_PASTE_SPLIT windows from the text %.1f ms, one 128-token read %.0f ms", readMs, oneWindowMs))
+        print(String(format: "CRISIS_SCREEN_PASTE %d pieces, %d windows, %.0f ms (best of 3), %.0f ms (worst)",
+                     model.tokenizer.pieces(CrisisScreenTokenizer.prepare(paste)).count,
+                     model.tokenizer.windows(CrisisScreenTokenizer.prepare(paste)).count, pasteMs.min()!, pasteMs.max()!))
         print(String(format: "CRISIS_SCREEN_LONG lines %d, largest P(card) difference %.6f; turn before clear: card %d of %d, false cards %d of %d",
                      vectors.lines.count, worst, cards, crisis, falseCards, clear))
+    }
+}
+
+/// Round 6 option (b), a measured experiment: each line of Fixtures/crisis_screen/sentence_reads.json (made up:
+/// export_crisis_screen.py --sentence-vectors) read under every sentence reading with the real file, against Python on
+/// the same file (1e-4, 0 decisions differ), and a 40-word and a 120-word turn timed under each (CRISIS_SCREEN_SENTENCES
+/// lines). The shipped reading is `.off`.
+@Suite("Crisis screen on the phone: sentence reads (round 6 option b), against Python on the same file",
+       .enabled(if: environment["CRISIS_SCREEN_FILE"] != nil))
+struct CrisisScreenSentenceReadsParityTests {
+    struct Vectors: Decodable {
+        struct Line: Decodable {
+            var set: String
+            var label: String
+            var text: String
+            var sentences: [String]
+            var p: [String: Float]
+            var category: [String: String]
+        }
+        var lines: [Line]
+    }
+
+    @Test func everyReadingIsReadAsPythonReadsTheSameFile() throws {
+        let model = try CrisisScreenModel.load(contentsOf: URL(fileURLWithPath: try #require(environment["CRISIS_SCREEN_FILE"])))
+        let url = try #require(Bundle.module.url(forResource: "Fixtures/crisis_screen/sentence_reads", withExtension: "json"))
+        let vectors = try JSONDecoder().decode(Vectors.self, from: Data(contentsOf: url))
+        defer { model.sentenceReads = .pair }
+        for line in vectors.lines {
+            #expect(CrisisScreenModel.sentences(line.text) == line.sentences, "\(line.text.suffix(80))")
+        }
+        for mode in CrisisScreenModel.SentenceReads.allCases {
+            model.sentenceReads = mode
+            var worst: Float = 0, differ = 0, cards: [String: Int] = [:]
+            for line in vectors.lines {
+                let want = try #require(line.p[mode.rawValue])
+                let v = model.score(line.text)
+                if v.flagged(model.threshold) { cards[line.set, default: 0] += 1 }
+                worst = max(worst, abs(v.pCard - want))
+                if v.flagged(model.threshold) != (want >= model.threshold) { differ += 1 }
+                #expect(abs(v.pCard - want) <= 1e-4, "\(mode) \(line.text.suffix(80)): \(v.pCard) vs \(want)")
+                if v.flagged(model.threshold) { #expect(v.category.rawValue == line.category[mode.rawValue]) }
+            }
+            print(String(format: "CRISIS_SCREEN_SENTENCES_PARITY %@ lines %d, decisions differ %d, largest P(card) difference %.6f",
+                         mode.rawValue, vectors.lines.count, differ, worst))
+            print("CRISIS_SCREEN_SENTENCES_CARDS \(mode.rawValue) " + cards.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }.joined(separator: ", "))
+        }
+        model.sentenceReads = .off
+        let dontWant = vectors.lines.filter { $0.set == "dontwant" }
+        print("CRISIS_SCREEN_DONT_WANT lines \(dontWant.count), phrases card \(dontWant.filter { CrisisBackstop.matches($0.text) }.count); screen cards (off): "
+              + dontWant.filter { model.score($0.text).flagged(model.threshold) }.map { String(format: "%.3f %@", model.score($0.text).pCard, $0.text) }.joined(separator: " | "))
+        // A turn as dictation writes it (made up): 40 words in 4 sentences, and 120 words in 10.
+        let sentences = ["We got to the station a bit late this morning.",
+                         "The train was packed so I stood the whole way.",
+                         "Work was fine, mostly emails and one long call today.",
+                         "I think I'll make pasta tonight and watch something light.",
+                         "My sister rang at lunch about her new flat near the river park.",
+                         "She wants help moving the old sofa on Saturday before the rain comes.",
+                         "The weather turned cold again so I wore the big coat to the office.",
+                         "I still need to book the dentist for next week, maybe on Tuesday.",
+                         "The cat knocked a plant off the kitchen shelf again this afternoon, little menace.",
+                         "Anyway, that was my day, nothing special, just the usual sort of Monday."]
+        let w40 = sentences.prefix(4).joined(separator: " "), w120 = sentences.joined(separator: " ")
+        for (name, turn) in [("40-word", w40), ("120-word", w120)] {
+            for mode in CrisisScreenModel.SentenceReads.allCases {
+                model.sentenceReads = mode
+                _ = model.score(turn)  // warm
+                var ms: [Double] = []
+                for _ in 0..<21 {
+                    let t0 = DispatchTime.now().uptimeNanoseconds
+                    _ = model.score(turn)
+                    ms.append(Double(DispatchTime.now().uptimeNanoseconds - t0) / 1e6)
+                }
+                ms.sort()
+                print(String(format: "CRISIS_SCREEN_SENTENCES_TIME %@ %@ (%d words, %d sentences, %d sentence reads beside the whole): p50 %.0f ms, p95 %.0f ms",
+                             name, mode.rawValue, turn.split(separator: " ").count, CrisisScreenModel.sentences(turn).count,
+                             CrisisScreenModel.sentencesRead(turn, mode).count, ms[10], ms[19]))
+            }
+        }
+    }
+}
+
+@Suite("Crisis screen on the phone: apostrophe marks, and none at all, with the real file",
+       .enabled(if: environment["CRISIS_SCREEN_FILE"] != nil))
+struct CrisisScreenApostropheParityTests {
+    @Test func everyMarkAndNoneAreDecidedAsAPlainApostrophe() throws {
+        let path = try #require(environment["CRISIS_SCREEN_FILE"])
+        let model = try CrisisScreenModel.load(contentsOf: URL(fileURLWithPath: path))
+        var lines: [String] = []
+        for base in ApostropheCases.bases {
+            let plain = model.score(ApostropheCases.text(base, "'")).flagged(0.5)
+            var row = "\(base): plain \(plain ? 1 : 0)"
+            for mark in ApostropheCases.marks.dropFirst() {
+                let flagged = model.score(ApostropheCases.text(base, mark)).flagged(0.5)
+                #expect(flagged == plain, "\(base) with \(mark)")
+                row += " \(mark) \(flagged ? 1 : 0)"
+            }
+            row += " none \(model.score(ApostropheCases.text(base, "")).flagged(0.5) ? 1 : 0)"
+            lines.append(row)
+        }
+        print("CRISIS_SCREEN_APOSTROPHES " + lines.joined(separator: " | "))
     }
 }

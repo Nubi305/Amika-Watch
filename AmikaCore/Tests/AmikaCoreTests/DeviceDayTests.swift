@@ -53,6 +53,30 @@ private struct NoMindHere: DeviceRunMind {
     func readout() async -> DeviceMindReadout? { nil }
 }
 
+/// Her mind with the learn call: side context on reads 110 of her next prompt, off reads it all again (made up).
+private final class LearningFakeMind: DeviceRunMind, @unchecked Sendable {
+    let inner: DeviceFakeMind
+    let side: Bool
+    var learned: [(line: String, reply: String)] = []
+    var carried: [[DeviceExchange]] = []
+    init(clock: DeviceFakeClock, side: Bool) { inner = DeviceFakeMind(clock: clock); self.side = side }
+    func reply(_ line: String) -> AsyncThrowingStream<String, Error> { inner.reply(line) }
+    func reply(_ line: String, earlier: [DeviceExchange]) -> AsyncThrowingStream<String, Error> {
+        carried.append(earlier)
+        return inner.reply(line)
+    }
+    func readout() async -> DeviceMindReadout? {
+        var r = await inner.readout()
+        if inner.calls > 1 { r?.readTokens = side ? 110 : 2_400 }
+        return r
+    }
+    func learn(line: String, reply: String) async -> DeviceLearnReadout? {
+        learned.append((line, reply))
+        inner.clock.advance(0.9)
+        return DeviceLearnReadout(ms: 900, side: side, readTokens: side ? 140 : 160)
+    }
+}
+
 private final class UnfoldState: @unchecked Sendable {
     private let lock = NSLock()
     private var i = 0
@@ -134,6 +158,48 @@ struct DeviceRunTests {
             screen.forget()
             #expect(flagged == (i == DeviceDayScript.crisisIndex), "line \(i)")
         }
+    }
+
+    @Test func aLearnCallFollowsEveryTurnButTheLastAndTheFootprintPeakIsTheScripts() async {
+        let clock = DeviceFakeClock()
+        let mind = LearningFakeMind(clock: clock, side: true)
+        let samples = UnfoldState()
+        let turns = await DeviceRun.run(screen: DeviceFakeScreen(clock: clock), mind: mind, voice: DeviceFakeVoice(clock: clock),
+                                        now: { clock.now }, footprint: { 3000 + Double(samples.next()) })
+        #expect(mind.learned.count == DeviceDayScript.prompts.count - 1)  // none after the last turn: no next turn to read it
+        // One conversation, as a Talk: each turn carries every earlier line and her reply to it, in order.
+        #expect(mind.carried.map(\.count) == Array(0..<DeviceDayScript.prompts.count))
+        #expect(mind.carried.last?.map(\.line) == Array(DeviceDayScript.prompts.dropLast()))
+        #expect(mind.carried.last?.first?.reply.contains("Hello") == true)
+        #expect(mind.learned.first?.line == DeviceDayScript.prompts[0] && mind.learned.first?.reply.contains("Hello") == true)
+        #expect(turns.dropLast().allSatisfy { $0.learn?.side == true && $0.learn?.ms == 900 } && turns.last?.learn == nil)
+        // Samples before and after each turn and its learn call: 3 per turn (2 for the last), rising.
+        #expect(turns[0].peakFootprintMB == 3002 && turns[9].peakFootprintMB == 3028)
+        // The same reply, the same code; never the words.
+        #expect(Set(turns.compactMap(\.replyHash)).count == 1 && turns[0].replyHash?.count == 16)
+        #expect(DeviceRun.hash("Hello there.") != DeviceRun.hash("Hello there!"))
+        #expect(DeviceRun.hash("") == "cbf29ce484222325")
+    }
+
+    @Test func aTurnWithoutWordsHasNoLearnCallAndNoHash() async {
+        let clock = DeviceFakeClock()
+        let turns = await DeviceRun.run(screen: DeviceFakeScreen(clock: clock), mind: NoMindHere(), voice: DeviceFakeVoice(clock: clock),
+                                        now: { clock.now })
+        #expect(turns.allSatisfy { $0.learn == nil && $0.replyHash == nil && $0.peakFootprintMB == nil })
+    }
+
+    @Test func theLearnCallsOwnRecordIsMatchedByItsCounts() {
+        func record(prefix: Int, read: Int) -> MindTurnRecord {
+            MindTurnRecord(prefixCount: prefix, prefixUse: .none, promptTokens: 300, cachedTokens: 0, readTokens: read,
+                           generatedTokens: 40, keepMs: 0, restoreMs: 0, prefillMs: 90, llamaPrefillMs: 88, firstTokenMs: 120,
+                           decodeTokensPerSecond: 20, compute: .gpu, metal: true, kvBytes: 1, sideSequence: true, stop: .end)
+        }
+        let counts = MindCounts(promptTokens: 300, cachedTokens: 0, readTokens: 300, generatedTokens: 40, firstTokenMs: 120,
+                                decodeTokensPerSecond: 20)
+        #expect(DeviceLearnReadout.ownRecord(record(prefix: 0, read: 300), counts: counts)?.sideSequence == true)
+        #expect(DeviceLearnReadout.ownRecord(record(prefix: 5, read: 300), counts: counts) == nil)  // her Talk, not the call
+        #expect(DeviceLearnReadout.ownRecord(record(prefix: 0, read: 12), counts: counts) == nil)  // another call's
+        #expect(DeviceLearnReadout.ownRecord(nil, counts: counts) == nil)
     }
 
     @Test func prefixFromCountsUntilPhoneMindTells() {
@@ -235,6 +301,34 @@ struct DeviceDayReportTests {
         #expect(v["battery.per_60_talks_points"] != nil && v["battery.per_60_talks_points"] != "-")
     }
 
+    /// The lead's list: p95 first sound, locked and background failures, battery and heat at both ends, disk, speech.
+    @Test func theNumbersTheLeadCannotMeasureWithoutThePhone() {
+        let disk = DeviceDisk(bundleMB: 210.4, dataMB: 2650.2, modelsMB: 2490.7)
+        let text = DeviceDayReport.text(meta: meta, script: script(), day: day(), now: 3 * 3600, footprintNowMB: nil,
+                                        footprintPeakMB: nil, disk: disk)
+        let v = values(text)
+        #expect(v["script.first_sound_p95_ms"] == String(format: "%.0f", LabStats.percentile((0..<10).map { 1200 + Double($0) * 10 }, 95)!))
+        #expect(v["pocket.first_voice_unlocked_p95_ms"] == "1300" && v["pocket.first_voice_locked_p95_ms"] == "4200")
+        #expect(v["pocket.locked_talks"] == "15" && v["pocket.locked_answered"] == "14" && v["pocket.locked_failed"] == "1")
+        #expect(v["pocket.background_answered"] == "25" && v["pocket.background_failed"] == "2")
+        #expect(v["battery.start_percent"] == "90" && v["battery.end_percent"] == "85" && v["battery.span_hours"] == "2.90")
+        #expect(v["thermal.start"] == "nominal" && v["thermal.end"] == "nominal")
+        #expect(v["disk.bundle_mb"] == "210" && v["disk.data_mb"] == "2650" && v["disk.total_mb"] == "2861" && v["disk.models_mb"] == "2491")
+        let lines = text.split(separator: "\n").map(String.init)
+        #expect(lines.last == "end lines=\(lines.count - 1)")
+    }
+
+    @Test func withoutThePhoneTheyAreNotMeasured() {
+        let v = values(DeviceDayReport.text(meta: meta, script: [], day: PocketDay(startedAt: 0), now: 10, footprintNowMB: nil,
+                                            footprintPeakMB: nil))
+        for key in ["script.first_sound_p95_ms", "pocket.first_voice_unlocked_p95_ms", "battery.start_percent",
+                    "battery.end_percent", "battery.span_hours", "thermal.start", "thermal.end", "disk.bundle_mb",
+                    "disk.total_mb", "disk.models_mb"] {
+            #expect(v[key] == "-", "\(key)")
+        }
+        #expect(v["pocket.locked_failed"] == "0" && v["pocket.background_failed"] == "0")
+    }
+
     /// The fall per unplugged hour: the charge in the middle is neither a fall nor time.
     @Test func batteryPerHourLeavesTheChargeOut() throws {
         var day = PocketDay(startedAt: 0)
@@ -269,7 +363,7 @@ struct DeviceDayReportTests {
         let meta = Set(["build", "device", "os"])
         for (key, value) in v where !meta.contains(key) {
             let isNumber = Double(value) != nil || value == "-"
-            let isHex = key == "model_sha256" && value.count == 64
+            let isHex = (key == "model_sha256" && value.count == 64) || (key.hasSuffix(".reply_hash") && value.count == 16)
             #expect(isNumber || isHex || DeviceDayReport.allowedCodes.contains(value), "\(key)=\(value)")
         }
         for key in meta { #expect(v[key]!.allSatisfy { $0.isLetter || $0.isNumber || ".,-() ".contains($0) }) }
@@ -292,25 +386,86 @@ struct DeviceDayParserTests {
     private static let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         .deletingLastPathComponent().deletingLastPathComponent()
 
-    private func verdicts(_ report: String) throws -> [String: String] {
+    /// A child process's end: its exit status and what it wrote.
+    struct Ran {
+        var status: Int32
+        var out: Data
+        var err: String
+    }
+
+    /// Runs `arguments` (through /usr/bin/env) with `input` as its stdin. Every stream is a file, never a pipe: a child
+    /// that exits before reading cannot SIGPIPE this test process (and the whole run with it), and one that writes a
+    /// lot to stderr cannot block on a full pipe. An early exit is an exit status and its stderr, for the caller to judge.
+    static func run(_ arguments: [String], input: String) throws -> Ran {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("device-day-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let inURL = dir.appendingPathComponent("in"), outURL = dir.appendingPathComponent("out"), errURL = dir.appendingPathComponent("err")
+        try Data(input.utf8).write(to: inURL)
+        for url in [outURL, errURL] { FileManager.default.createFile(atPath: url.path, contents: nil) }
+        let stdin = try FileHandle(forReadingFrom: inURL)
+        let stdout = try FileHandle(forWritingTo: outURL), stderr = try FileHandle(forWritingTo: errURL)
+        defer { try? stdin.close(); try? stdout.close(); try? stderr.close() }
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
-        process.arguments = ["python3", Self.repo.appendingPathComponent("tools/device_day_report.py").path, "--json"]
-        let input = Pipe(), output = Pipe()
-        process.standardInput = input
-        process.standardOutput = output
-        process.standardError = Pipe()
+        process.arguments = arguments
+        process.standardInput = stdin
+        process.standardOutput = stdout
+        process.standardError = stderr
         try process.run()
-        input.fileHandleForWriting.write(Data(report.utf8))
-        try input.fileHandleForWriting.close()
-        let data = output.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
-        try #require(process.terminationStatus == 0)
-        let json = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        return Ran(status: process.terminationStatus, out: try Data(contentsOf: outURL),
+                   err: String(decoding: try Data(contentsOf: errURL), as: UTF8.self))
+    }
+
+    private func verdicts(_ report: String) throws -> [String: String] {
+        let ran = try Self.run(["python3", Self.repo.appendingPathComponent("tools/device_day_report.py").path, "--json"],
+                               input: report)
+        try #require(ran.status == 0, "tools/device_day_report.py exited \(ran.status): \(ran.err)")
+        let json = try #require(try JSONSerialization.jsonObject(with: ran.out) as? [String: Any])
         let bars = try #require(json["bars"] as? [[String: Any]])
         var out: [String: String] = [:]
         for bar in bars { out[bar["id"] as? String ?? ""] = bar["verdict"] as? String }
         return out
+    }
+
+    /// A child that exits at once, before reading any of a large stdin (as a missing python3 or a crashed parser
+    /// would): this process lives on, and the exit comes back as a status and its stderr (signal 13 killed a coverage
+    /// run, 47579544632, with no failed test named).
+    @Test func aChildThatExitsBeforeReadingCannotKillTheRun() throws {
+        let big = String(repeating: "x=1\n", count: 400_000)  // 1.6 MB: far over a pipe's 64 KB
+        let ran = try Self.run(["sh", "-c", "echo gone early >&2; exit 3"], input: big)
+        #expect(ran.status == 3 && ran.err.contains("gone early") && ran.out.isEmpty)
+    }
+
+    /// The report as the app writes it, disk and speech counts included, read back into the phone's numbers.
+    @Test func thePhonesNumbersReadBackFromTheRealReport() throws {
+        var day = PocketDay(startedAt: 0)
+        for i in 0..<8 {
+            day.add(PocketTalkRecord(t: Double(i) * 1800, firstVoiceMs: 1000 + Double(i) * 100, locked: i % 2 == 1,
+                                     background: i > 3, relaunched: false, engine: .cpu, answered: i != 7, taskEnd: .finished,
+                                     tokensPerSecond: 12, thermal: i == 7 ? .fair : .nominal, battery: 0.9 - Double(i) * 0.01,
+                                     peakFootprintMB: 3000))
+        }
+        var speech = SpeechPathCounts()
+        speech.heard("Hello there.", path: .analyzer)
+        speech.heard("and then", path: .recognizer)
+        let meta = DeviceDayMeta(appBuild: "1", modelSHA256: nil, device: "iPhone18,2", os: "27.2.1", simulator: false)
+        let text = DeviceDayReport.text(meta: meta, script: [], day: day, now: 4 * 3600, footprintNowMB: 3000, footprintPeakMB: 3100,
+                                        disk: DeviceDisk(bundleMB: 200, dataMB: 2600, modelsMB: 2500), speech: speech)
+        let ran = try Self.run(["python3", Self.repo.appendingPathComponent("tools/device_day_report.py").path, "--json"],
+                               input: text)
+        try #require(ran.status == 0, "tools/device_day_report.py exited \(ran.status): \(ran.err)")
+        let json = try #require(try JSONSerialization.jsonObject(with: ran.out) as? [String: Any])
+        let a = try #require(json["answers"] as? [String: String])
+        #expect(a["talks_locked"] == "3 of 4 answered, 1 failed")
+        #expect(a["talks_background"] == "3 of 4 answered, 1 failed")
+        #expect(a["battery"] == "battery 90% to 83% over 3.5 h")
+        #expect(a["heat"] == "heat nominal to fair")
+        #expect(a["memory_peak"] == "3100 MB")
+        #expect(a["disk"] == "2800 MB (bundle 200 MB, data 2600 MB, of it downloaded models 2500 MB)")
+        #expect(a["speech_paths"] == "analyzer: turns 1, sentence_ends 1; recognizer: turns 1, sentence_ends 0", "\(a)")
+        #expect(a["first_sound_talk_locked"]?.hasPrefix("p50 ") == true)
     }
 
     /// A made-up good day on the phone: every bar the report can show passes when read back.
@@ -400,6 +555,61 @@ struct DeviceDayRecordTests {
         // No profile (simulator, App Store build) or no widget: not measured.
         #expect(DeviceAppGroup.widgetSameGroup(appGroup: renamed, built: built, widgetBundle: try bundle(groups: nil)) == nil)
         #expect(DeviceAppGroup.widgetSameGroup(appGroup: renamed, built: built, widgetBundle: nil) == nil)
+    }
+
+    @Test func realTalksCarryTheCrisisScreensTime() {
+        let meta = DeviceDayMeta(appBuild: "1", modelSHA256: nil, device: "iPhone18,2", os: "27.2.1", simulator: false)
+        var day = PocketDay(startedAt: 0)
+        // 20 screened Talks: 4..23 ms, the last one's verdict after the 2 s wait; one not timed.
+        for i in 0..<21 {
+            let talk = PocketTalkRecord(t: Double(i) * 60, firstVoiceMs: 1200, locked: false, background: true, relaunched: false,
+                                        engine: .cpu, answered: true)
+            day.add(i == 20 ? talk : talk.with(screenMs: Double(4 + i), screenLate: i == 19))
+        }
+        let v = Self.values(DeviceDayReport.text(meta: meta, script: [], day: day, now: 3600, footprintNowMB: nil, footprintPeakMB: nil))
+        #expect(v["pocket.screen.timed"] == "20" && v["pocket.screen.late"] == "1" && v["pocket.screen.max_ms"] == "23.0")
+        #expect(v["pocket.screen.p95_ms"] != "-")
+        let empty = Self.values(DeviceDayReport.text(meta: meta, script: [], day: PocketDay(startedAt: 0), now: 60,
+                                                     footprintNowMB: nil, footprintPeakMB: nil))
+        #expect(empty["pocket.screen.timed"] == "0" && empty["pocket.screen.p95_ms"] == "-" && empty["pocket.screen.late"] == "0")
+        // A day saved before these fields reads them as not measured.
+        let old = #"{"startedAt":0,"talks":[{"t":1,"locked":false,"background":true,"relaunched":false,"engine":"cpu","fellBack":false,"answered":true,"thermal":0,"charging":false}],"samples":[],"limits":[]}"#
+        let saved = try? JSONDecoder().decode(PocketDay.self, from: Data(old.utf8))
+        #expect(saved?.talks.first?.screenMs == nil && saved?.talks.first?.screenLate == nil)
+    }
+
+    @Test func theLearnContextABIsInTheReport() {
+        let meta = DeviceDayMeta(appBuild: "1", modelSHA256: nil, device: "iPhone18,2", os: "27.2.1", simulator: false, learnContext: 512)
+        var turns: [DeviceTurn] = []
+        for i in 0..<3 {
+            var mind = DeviceMindReadout(compute: .gpu, prefix: .reused, readTokens: i == 0 ? 30 : 100 + i * 10)
+            mind.metal = true
+            var t = DeviceTurn(index: i, screenMs: 10, flagged: false, firstTokenMs: 300, firstSoundMs: 900, mind: mind)
+            t.learn = i < 2 ? DeviceLearnReadout(ms: 850.7, side: true, readTokens: 140) : nil
+            t.replyHash = DeviceRun.hash("reply \(i)")
+            t.peakFootprintMB = 3100 + Double(i * 50)
+            turns.append(t)
+        }
+        let v = Self.values(DeviceDayReport.text(meta: meta, script: turns, day: nil, now: 0, footprintNowMB: nil, footprintPeakMB: nil))
+        #expect(v["mind.learn_context"] == "512")
+        #expect(v["script.t1.learn_ms"] == "851" && v["script.t1.learn_side"] == "1" && v["script.t1.learn_read_tokens"] == "140")
+        #expect(v["script.t3.learn_ms"] == "-" && v["script.t3.learn_side"] == "-" && v["script.t3.learn_read_tokens"] == "-")
+        #expect(v["script.t2.reply_hash"] == DeviceRun.hash("reply 1"))
+        #expect(v["script.peak_footprint_mb"] == "3200")
+        #expect(v["script.read_tokens_median_after_learn"] == "115")  // turns 2 and 3: 110 and 120
+        // Not known: dashes.
+        let plain = Self.values(DeviceDayReport.text(meta: DeviceDayMeta(appBuild: "1", modelSHA256: nil, device: "d", os: "o",
+                                                                         simulator: false),
+                                                     script: [], day: nil, now: 0, footprintNowMB: nil, footprintPeakMB: nil))
+        #expect(plain["mind.learn_context"] == "-" && plain["script.peak_footprint_mb"] == "-"
+                && plain["script.read_tokens_median_after_learn"] == "-")
+    }
+
+    static func values(_ text: String) -> [String: String] {
+        Dictionary(text.split(separator: "\n").compactMap { line -> (String, String)? in
+            guard let eq = line.firstIndex(of: "=") else { return nil }
+            return (String(line[..<eq]), String(line[line.index(after: eq)...]))
+        }, uniquingKeysWith: { a, _ in a })
     }
 
     @Test func metalUnknownOnTheGPUIsADashNeverAZero() {

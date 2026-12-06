@@ -433,7 +433,9 @@ the iPhone installs it from the TestFlight app, then the Watch app from the app'
 seen as a search summary only). It does nothing until four secrets and one variable are set (the file's header lists
 them; a test checks it stays inert without them). GitHub's macos-26 image of 2026-11-23 has Xcode 26.0.1 to 26.6 and
 no iOS 27 SDK (actions/runner-images, read 2026-12-03); an app built with the iOS 26 SDK installs on iOS 27 from
-TestFlight as from the App Store: **not measured** here. Not set up, never run past its first job.
+TestFlight as from the App Store: **not measured** here. Not set up, never uploaded. Without its secrets it runs a
+rehearsal instead: the archive with signing off, then every upload rule that can be checked offline
+([TESTFLIGHT_RULES.md](TESTFLIGHT_RULES.md)).
 
 Sideloadly strips Watch apps (its log says `Watch apps will be stripped from the IPA`; HermesEnabler's README, read
 2026-12-03), and AltStore and SideStore cannot install them (altstoreio/AltStore#229): neither is a way for Amika.
@@ -733,6 +735,10 @@ Checked here only with a stand-in for pymobiledevice3 (its 11.69.1 command line 
 not yet run against a real iPhone or Watch.
 
 ## Free Apple ID with your Mac: WatchBridge
+
+**The quick way: [QUICKSTART.md](QUICKSTART.md).** One line pasted into Terminal (`install-amika.sh`) does steps 2
+and 5 below and opens WatchBridge with the app ready to choose; what is left is what Apple and WatchBridge require
+(sign in, Developer Mode, Trust). The steps below are the same path by hand, with the reasons.
 
 The path for the setup Amika is built for now (D-402: a free Apple ID first, a paid Apple Developer account later):
 an Intel Mac (2019 MacBook Pro, macOS Sequoia 15.4, Xcode 26.3 at most: F-mac-01), an iPhone 17 Pro Max on iOS 27.2.1

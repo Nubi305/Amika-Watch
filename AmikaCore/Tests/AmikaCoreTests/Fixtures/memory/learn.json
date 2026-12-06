@@ -41,6 +41,7 @@
  "parses": [
   {
    "raw": "{\"facts\": [\"He has a sister called Nora.\", \"Nora moves to Leeds on 2026-11-14.\"]}",
+   "said": "He said.",
    "facts": [
     "He has a sister called Nora.",
     "Nora moves to Leeds on 2026-11-14."
@@ -48,26 +49,32 @@
   },
   {
    "raw": "{\"facts\": []}",
+   "said": "He said.",
    "facts": []
   },
   {
    "raw": "{\"facts\": \"He likes tea.\"}",
+   "said": "He said.",
    "facts": []
   },
   {
    "raw": "[\"He likes tea.\"]",
+   "said": "He said.",
    "facts": []
   },
   {
    "raw": "not json",
+   "said": "He said.",
    "facts": []
   },
   {
    "raw": "",
+   "said": "He said.",
    "facts": []
   },
   {
    "raw": "{\"facts\": [\"a\", 1, null, \"b\", \"c\", \"d\", \"e\", \"f\", \"g\"]}",
+   "said": "He said.",
    "facts": [
     "a",
     "b",
@@ -78,42 +85,49 @@
   },
   {
    "raw": "  {\"facts\": [\"He runs.\"], \"other\": 2}  ",
+   "said": "He said.",
    "facts": [
     "He runs."
    ]
   },
   {
    "raw": "{\"facts\": [\"He said \\\"hi\\\" \\u00e9.\"]}",
+   "said": "He said.",
    "facts": [
     "He said \"hi\" é."
    ]
   },
   {
    "raw": "{\"nope\": [\"x\"]}",
+   "said": "He said.",
    "facts": []
   },
   {
    "raw": "null",
+   "said": "He said.",
    "facts": []
   },
   {
    "raw": "{\"facts\": [\"One.\", [\"nested\"]]}",
+   "said": "He said.",
    "facts": [
     "One."
    ]
   },
   {
-   "raw": "{\"facts\": [\"His sister's name is not mentioned.\", \"He has a cat called Pip.\", \"His job is UNKNOWN.\", \"His address is Not Specified.\", \"His age is not known.\", \"He runs on Sundays.\", \"He likes tea.\", \"He lives in Ostrava.\", \"He plays the oboe.\", \"He has a brother called Tomas.\"]}",
+   "raw": "{\"facts\": [\"His sister's name is not mentioned.\", \"He has a cat called Pip.\", \"His job is UNKNOWN.\", \"His address is Not Specified.\", \"His age is not known.\", \"He runs on Sundays.\", \"He likes tea.\", \"He speaks Czech.\", \"He plays the oboe.\", \"He has a brother called Tomas.\"]}",
+   "said": "He said.",
    "facts": [
     "He has a cat called Pip.",
     "He runs on Sundays.",
     "He likes tea.",
-    "He lives in Ostrava.",
+    "He speaks Czech.",
     "He plays the oboe."
    ]
   },
   {
    "raw": "{\"facts\": [\"His favourite band: unknown\", \"He knows Lena.\", \"Not mentioned\"]}",
+   "said": "He said.",
    "facts": [
     "He knows Lena."
    ]
@@ -126,7 +140,8 @@
    "not known",
    "not stated",
    "unknown",
-   "unspecified"
+   "unspecified",
+   "not provided"
   ],
   "cases": [
    {
@@ -212,7 +227,1130 @@
    {
     "fact": "He is not stating it.",
     "empty": false
+   },
+   {
+    "fact": "His name is not provided.",
+    "empty": true
+   },
+   {
+    "fact": "His job is NOT PROVIDED",
+    "empty": true
+   },
+   {
+    "fact": "He provided the snacks.",
+    "empty": false
+   },
+   {
+    "fact": "He is not providing it.",
+    "empty": false
    }
   ]
- }
+ },
+ "about_him": [
+  {
+   "fact": "His name is Biscuit.",
+   "said": "My dog is called Biscuit. He's a beagle and he snores.",
+   "his": "His dog is named Biscuit."
+  },
+  {
+   "fact": "He lives in Denver.",
+   "said": "My sister Nora is a nurse in Denver.",
+   "his": "His sister Nora lives in Denver."
+  },
+  {
+   "fact": "He lives in Spokane.",
+   "said": "My mum Linda lives in Spokane. She's a retired teacher.",
+   "his": "His mum Linda lives in Spokane."
+  },
+  {
+   "fact": "He plays guitar in a covers band.",
+   "said": "My friend Jake from college plays guitar in a covers band.",
+   "his": "His friend Jake plays guitar in a covers band."
+  },
+  {
+   "fact": "He is named Jake.",
+   "said": "Jake is getting married on December 5th! He asked me to be his best man.",
+   "his": null
+  },
+  {
+   "fact": "He is getting married on December 5th.",
+   "said": "Jake is getting married on December 5th! He asked me to be his best man.",
+   "his": "Jake is getting married on December 5th."
+  },
+  {
+   "fact": "His name is Priya's card giver.",
+   "said": "Priya was sad but she gave me a nice card.",
+   "his": null
+  },
+  {
+   "fact": "He hides under the bed when the vacuum cleaner is on.",
+   "said": "Biscuit hates the vacuum cleaner. He hides under the bed.",
+   "his": "Biscuit hides under the bed when the vacuum cleaner is on."
+  },
+  {
+   "fact": "His name is Marco.",
+   "said": "Marco says I'm learning fast. Felt good.",
+   "his": null
+  },
+  {
+   "fact": "He is named Leo.",
+   "said": "Nora has a baby boy called Leo. He's eight months old.",
+   "his": null
+  },
+  {
+   "fact": "He is eight months old.",
+   "said": "Nora has a baby boy called Leo. He's eight months old.",
+   "his": "Leo is eight months old."
+  },
+  {
+   "fact": "His name is Nora's son.",
+   "said": "Nora has a baby boy called Leo. He's eight months old.",
+   "his": null
+  },
+  {
+   "fact": "He is named Jake.",
+   "said": "My friend Jake from college plays guitar in a covers band.",
+   "his": "His friend is named Jake."
+  },
+  {
+   "fact": "His name is likely something other than Nora",
+   "said": "Nora flew home tonight. The flat feels quiet.",
+   "his": null
+  },
+  {
+   "fact": "He hates the vacuum cleaner.",
+   "said": "Biscuit hates the vacuum cleaner. He hides under the bed.",
+   "his": "Biscuit hates the vacuum cleaner."
+  },
+  {
+   "fact": "He hides under the bed.",
+   "said": "Biscuit hates the vacuum cleaner. He hides under the bed.",
+   "his": "Biscuit hides under the bed."
+  },
+  {
+   "fact": "His name is likely Biscuit.",
+   "said": "Biscuit hates the vacuum cleaner. He hides under the bed.",
+   "his": null
+  },
+  {
+   "fact": "His name is Nora.",
+   "said": "Nora has a baby boy called Leo. He's eight months old.",
+   "his": null
+  },
+  {
+   "fact": "He dislikes the vacuum cleaner.",
+   "said": "Biscuit hates the vacuum cleaner. He hides under the bed.",
+   "his": "Biscuit dislikes the vacuum cleaner."
+  },
+  {
+   "fact": "He is named Marco.",
+   "said": "Marco says I'm learning fast. Felt good.",
+   "his": null
+  },
+  {
+   "fact": "He is named Nora.",
+   "said": "My sister Nora is a nurse in Denver.",
+   "his": "His sister is named Nora."
+  },
+  {
+   "fact": "He is named Leo.",
+   "said": "Nora's here! Leo slept the whole flight.",
+   "his": null
+  },
+  {
+   "fact": "His name is Jake.",
+   "said": "Jake is getting married on December 5th! He asked me to be his best man.",
+   "his": null
+  },
+  {
+   "fact": "He dislikes vacuum cleaners.",
+   "said": "Biscuit hates the vacuum cleaner. He hides under the bed.",
+   "his": "Biscuit dislikes vacuum cleaners."
+  },
+  {
+   "fact": "His name is Biscuit.",
+   "said": "Back home. Biscuit went crazy when he saw me.",
+   "his": null
+  },
+  {
+   "fact": "His name is Gerald.",
+   "said": "I've been learning to bake sourdough. My starter is called Gerald.",
+   "his": "His starter is named Gerald."
+  },
+  {
+   "fact": "He is named Nora.",
+   "said": "Nora is flying in on Saturday to stay for the weekend.",
+   "his": null
+  },
+  {
+   "fact": "His name is Nora.",
+   "said": "Nora flew home tonight. The flat feels quiet.",
+   "his": null
+  },
+  {
+   "fact": "He dislikes the vacuum cleaner",
+   "said": "Biscuit hates the vacuum cleaner. He hides under the bed.",
+   "his": "Biscuit dislikes the vacuum cleaner"
+  },
+  {
+   "fact": "He is named Leo",
+   "said": "Nora's here! Leo slept the whole flight.",
+   "his": null
+  },
+  {
+   "fact": "His name is Nora",
+   "said": "Nora flew home tonight. The flat feels quiet.",
+   "his": null
+  },
+  {
+   "fact": "His name is Biscuit.",
+   "said": "Biscuit hates the vacuum cleaner. He hides under the bed.",
+   "his": null
+  },
+  {
+   "fact": "He knows his mother will walk properly in six weeks.",
+   "said": "Mum's surgery went well. The surgeon said she'll walk properly in six weeks.",
+   "his": "He knows his mother will walk properly in six weeks."
+  },
+  {
+   "fact": "He considers Marco to be nice.",
+   "said": "First day at Cedar Labs. My team lead is called Marco. He seems nice.",
+   "his": "He considers Marco to be nice."
+  },
+  {
+   "fact": "He likes his child to sleep on planes",
+   "said": "Nora's here! Leo slept the whole flight.",
+   "his": "He likes his child to sleep on planes"
+  },
+  {
+   "fact": "He grew up in Bend.",
+   "said": "I grew up in Bend. Moved to Portland for college.",
+   "his": "He grew up in Bend."
+  },
+  {
+   "fact": "He is running a half marathon on November 22nd.",
+   "said": "My half marathon is on November 22nd.",
+   "his": "He is running a half marathon on November 22nd."
+  },
+  {
+   "fact": "He is a friend of the speaker.",
+   "said": "My friend Jake from college plays guitar in a covers band.",
+   "his": "He is a friend of the speaker."
+  },
+  {
+   "fact": "He likes reading about the history of maps.",
+   "said": "I'm reading a book about the history of maps.",
+   "his": "He likes reading about the history of maps."
+  },
+  {
+   "fact": "He nearly had a reaction to shrimp.",
+   "said": "I'm allergic to shellfish, by the way. Shrimp nearly killed me once.",
+   "his": "He nearly had a reaction to shrimp."
+  },
+  {
+   "fact": "He lives in a place that Amika knows.",
+   "said": "Night, Amika.",
+   "his": null
+  },
+  {
+   "fact": "He lives in a house.",
+   "said": "I'm thinking of painting the living room green.",
+   "his": null
+  },
+  {
+   "fact": "He likes his daughter to sleep on planes",
+   "said": "Nora's here! Leo slept the whole flight.",
+   "his": "He likes his daughter to sleep on planes"
+  },
+  {
+   "fact": "He owns a beagle named Biscuit.",
+   "said": "My dog is called Biscuit. He's a beagle and he snores.",
+   "his": "He owns a beagle named Biscuit."
+  },
+  {
+   "fact": "He owns a dog named Biscuit.",
+   "said": "Biscuit hates the vacuum cleaner. He hides under the bed.",
+   "his": "He owns a dog named Biscuit."
+  },
+  {
+   "fact": "His mum loves hearing from him.",
+   "said": "I call my mum every Sunday evening.",
+   "his": "His mum loves hearing from him."
+  },
+  {
+   "fact": "He lives in a place that will still be true next month.",
+   "said": "I hate cilantro. It tastes like soap to me.",
+   "his": null
+  },
+  {
+   "fact": "His friend would remember his intention to paint the living room.",
+   "said": "I'm thinking of painting the living room green.",
+   "his": "His friend would remember his intention to paint the living room."
+  },
+  {
+   "fact": "His mother is cheerful.",
+   "said": "In Spokane now. Mum's tired but cheerful.",
+   "his": "His mother is cheerful."
+  },
+  {
+   "fact": "He has a close friend who remembers him.",
+   "said": "The interview went okay I think. They asked a lot about testing.",
+   "his": "He has a close friend who remembers him."
+  },
+  {
+   "fact": "He felt good.",
+   "said": "Marco says I'm learning fast. Felt good.",
+   "his": "He felt good."
+  },
+  {
+   "fact": "He lives in a place where Nora will visit",
+   "said": "Nora is flying in on Saturday to stay for the weekend.",
+   "his": null
+  },
+  {
+   "fact": "His sister Nora works as a nurse in Denver.",
+   "said": "My sister Nora is a nurse in Denver.",
+   "his": "His sister Nora works as a nurse in Denver."
+  },
+  {
+   "fact": "His lasting likes include Nora.",
+   "said": "Nora is flying in on Saturday to stay for the weekend.",
+   "his": "His lasting likes include Nora."
+  },
+  {
+   "fact": "He lives in a place that is referred to as 'this' (implied from the conversation).",
+   "said": "My interview at Cedar Labs is on Friday. I'm nervous.",
+   "his": null
+  },
+  {
+   "fact": "He was nearly killed by shrimp.",
+   "said": "I'm allergic to shellfish, by the way. Shrimp nearly killed me once.",
+   "his": "He was nearly killed by shrimp."
+  },
+  {
+   "fact": "He is the best man for Jake's wedding.",
+   "said": "Jake is getting married on December 5th! He asked me to be his best man.",
+   "his": "He is the best man for Jake's wedding."
+  },
+  {
+   "fact": "He has a neighbour named Mrs. Okafor.",
+   "said": "My neighbour Mrs. Okafor gave me tomatoes from her garden again.",
+   "his": "He has a neighbour named Mrs. Okafor."
+  },
+  {
+   "fact": "His friend would remember that he works as a film editor.",
+   "said": "Long day. I just want to watch a film.",
+   "his": "His friend would remember that he works as a film editor."
+  },
+  {
+   "fact": "He plans to paint the living room green.",
+   "said": "I'm thinking of painting the living room green.",
+   "his": "He plans to paint the living room green."
+  },
+  {
+   "fact": "He likes classical music.",
+   "said": "Nora is flying in on Saturday to stay for the weekend.",
+   "his": "He likes classical music."
+  },
+  {
+   "fact": "He has a friend named Leo",
+   "said": "We carved pumpkins with Leo tonight. He tried to eat one.",
+   "his": "He has a friend named Leo"
+  },
+  {
+   "fact": "Biscuit hates the vacuum cleaner.",
+   "said": "Biscuit hates the vacuum cleaner. He hides under the bed.",
+   "his": "Biscuit hates the vacuum cleaner."
+  },
+  {
+   "fact": "His work is not mentioned.",
+   "said": "I've never given a speech. I'm terrified.",
+   "his": "His work is not mentioned."
+  },
+  {
+   "fact": "He is going to drive up to Spokane.",
+   "said": "I'm going to drive up to Spokane after the surgery to help her.",
+   "his": "He is going to drive up to Spokane."
+  },
+  {
+   "fact": "His dislikes include tidying up.",
+   "said": "Nora is flying in on Saturday to stay for the weekend.",
+   "his": "His dislikes include tidying up."
+  },
+  {
+   "fact": "His wedding is a huge event.",
+   "said": "Jake is getting married on December 5th! He asked me to be his best man.",
+   "his": "His wedding is a huge event."
+  },
+  {
+   "fact": "He lives in a small town.",
+   "said": "The interview went okay I think. They asked a lot about testing.",
+   "his": null
+  },
+  {
+   "fact": "He is his mother's son.",
+   "said": "Mum made me promise to eat vegetables.",
+   "his": "He is his mother's son."
+  },
+  {
+   "fact": "He is friends with Jake from college.",
+   "said": "My friend Jake from college plays guitar in a covers band.",
+   "his": "He is friends with Jake from college."
+  },
+  {
+   "fact": "He has a friend named Nora",
+   "said": "Nora's here! Leo slept the whole flight.",
+   "his": "He has a friend named Nora"
+  },
+  {
+   "fact": "He is nervous about his interview at Cedar Labs.",
+   "said": "My interview at Cedar Labs is on Friday. I'm nervous.",
+   "his": "He is nervous about his interview at Cedar Labs."
+  },
+  {
+   "fact": "His close friend would remember his work in testing.",
+   "said": "The interview went okay I think. They asked a lot about testing.",
+   "his": "His close friend would remember his work in testing."
+  },
+  {
+   "fact": "He has plans with a date.",
+   "said": "Priya was sad but she gave me a nice card.",
+   "his": "He has plans with a date."
+  },
+  {
+   "fact": "His name is currently unknown.",
+   "said": "Mum's surgery went well. The surgeon said she'll walk properly in six weeks.",
+   "his": "His name is currently unknown."
+  },
+  {
+   "fact": "He is helping his wife after surgery.",
+   "said": "I'm going to drive up to Spokane after the surgery to help her.",
+   "his": null
+  },
+  {
+   "fact": "He mutters 'check' in his sleep.",
+   "said": "I play chess online most nights before bed.",
+   "his": "He mutters 'check' in his sleep."
+  },
+  {
+   "fact": "He was born on March 3rd.",
+   "said": "My birthday is March 3rd, so you know.",
+   "his": "He was born on March 3rd."
+  },
+  {
+   "fact": "His friend would remember Nora flying in to stay for the weekend.",
+   "said": "Nora is flying in on Saturday to stay for the weekend.",
+   "his": "His friend would remember Nora flying in to stay for the weekend."
+  },
+  {
+   "fact": "He wants to plan a stag weekend.",
+   "said": "Jake wants me to plan the stag weekend. We're thinking of Seattle.",
+   "his": "He wants to plan a stag weekend."
+  },
+  {
+   "fact": "His lasting likes include reading.",
+   "said": "I'm reading a book about the history of maps.",
+   "his": "His lasting likes include reading."
+  },
+  {
+   "fact": "Biscuit hides under the bed.",
+   "said": "Biscuit hates the vacuum cleaner. He hides under the bed.",
+   "his": "Biscuit hides under the bed."
+  },
+  {
+   "fact": "He works as a software engineer.",
+   "said": "I've never given a speech. I'm terrified.",
+   "his": "He works as a software engineer."
+  },
+  {
+   "fact": "His work schedule includes Friday afternoons off",
+   "said": "Cedar Labs gives everyone Friday afternoons off. Amazing.",
+   "his": "His work schedule includes Friday afternoons off"
+  },
+  {
+   "fact": "He likes his dog to snore.",
+   "said": "My dog is called Biscuit. He's a beagle and he snores.",
+   "his": "He likes his dog to snore."
+  },
+  {
+   "fact": "His lasting likes and dislikes include hating cilantro.",
+   "said": "I hate cilantro. It tastes like soap to me.",
+   "his": "His lasting likes and dislikes include hating cilantro."
+  },
+  {
+   "fact": "He has a close friend who cares about him.",
+   "said": "Back home. Biscuit went crazy when he saw me.",
+   "his": "He has a close friend who cares about him."
+  },
+  {
+   "fact": "His friend will remember Nora flying in to stay for the weekend",
+   "said": "Nora is flying in on Saturday to stay for the weekend.",
+   "his": "His friend will remember Nora flying in to stay for the weekend"
+  },
+  {
+   "fact": "His friend would remember his preference for green paint.",
+   "said": "I'm thinking of painting the living room green.",
+   "his": "His friend would remember his preference for green paint."
+  },
+  {
+   "fact": "He has a nephew named Leo.",
+   "said": "Nora has a baby boy called Leo. He's eight months old.",
+   "his": "He has a nephew named Leo."
+  },
+  {
+   "fact": "He is allergic to shellfish.",
+   "said": "I'm allergic to shellfish, by the way. Shrimp nearly killed me once.",
+   "his": "He is allergic to shellfish."
+  },
+  {
+   "fact": "He owns a pet named Leo",
+   "said": "Nora's here! Leo slept the whole flight.",
+   "his": "He owns a pet named Leo"
+  },
+  {
+   "fact": "He owns a snoring beagle.",
+   "said": "My dog is called Biscuit. He's a beagle and he snores.",
+   "his": "He owns a snoring beagle."
+  },
+  {
+   "fact": "He went to college.",
+   "said": "My friend Jake from college plays guitar in a covers band.",
+   "his": "He went to college."
+  },
+  {
+   "fact": "He lives in Spokane.",
+   "said": "My mum’s in Spokane. Mum lives in Spokane with Mrs. Rosa.",
+   "his": "His mum lives in Spokane."
+  },
+  {
+   "fact": "His name is Lena.",
+   "said": "Dr. Lena Mark is my dentist. She is kind.",
+   "his": "His name is Lena."
+  },
+  {
+   "fact": "He is named Tom.",
+   "said": "I met Tom today.",
+   "his": "He is named Tom."
+  },
+  {
+   "fact": "He hates rain.",
+   "said": "",
+   "his": "He hates rain."
+  },
+  {
+   "fact": "His name is Nora.",
+   "said": "my sister is called Nora and she lives in Denver.",
+   "his": "His sister is named Nora."
+  },
+  {
+   "fact": "He plays chess.",
+   "said": "My team lead Priya plays chess at lunch. I watch.",
+   "his": "His team lead Priya plays chess."
+  },
+  {
+   "fact": "He is Kind.",
+   "said": "My uncle Tom is kind.",
+   "his": "He is Kind."
+  },
+  {
+   "fact": "He is eight.",
+   "said": "My baby boy Leo is eight months old!",
+   "his": "His baby boy Leo is eight."
+  },
+  {
+   "fact": "He likes hiking.",
+   "said": "My sister Nora likes hiking. I like it too.",
+   "his": "He likes hiking."
+  },
+  {
+   "fact": "He plays guitar.",
+   "said": "My friend Jake plays guitar. So do I.",
+   "his": "He plays guitar."
+  },
+  {
+   "fact": "He lives in Spokane.",
+   "said": "My mum lives in Spokane and I live there now too.",
+   "his": "He lives in Spokane."
+  },
+  {
+   "fact": "He lives in Spokane.",
+   "said": "My mum Linda lives in Spokane. I live there too.",
+   "his": "He lives in Spokane."
+  },
+  {
+   "fact": "He plays guitar.",
+   "said": "My friend Jake plays guitar. Me too.",
+   "his": "He plays guitar."
+  },
+  {
+   "fact": "He likes hiking.",
+   "said": "My sister Nora likes hiking. I'm tired today.",
+   "his": "His sister Nora likes hiking."
+  },
+  {
+   "fact": "He plays guitar.",
+   "said": "My friend Jake plays guitar. I went home early.",
+   "his": "His friend Jake plays guitar."
+  },
+  {
+   "fact": "He lives in Spokane.",
+   "said": "My mum Linda lives in Spokane. I'm driving up on Saturday.",
+   "his": "His mum Linda lives in Spokane."
+  },
+  {
+   "fact": "He is a nurse.",
+   "said": "My sister Nora is a nurse. I have a cat.",
+   "his": "His sister Nora is a nurse."
+  },
+  {
+   "fact": "He lives with Nora.",
+   "said": "Nora is flying in on Saturday to stay for the weekend.",
+   "his": null
+  },
+  {
+   "fact": "He lives in Spokane.",
+   "said": "I'm driving up to Spokane on Saturday.",
+   "his": null
+  },
+  {
+   "fact": "He lives somewhere.",
+   "said": "Night, Amika.",
+   "his": null
+  },
+  {
+   "fact": "He is married.",
+   "said": "Jake is getting married on December 5th! He asked me to be his best man.",
+   "his": "Jake is married."
+  },
+  {
+   "fact": "His home is in Denver.",
+   "said": "My sister Nora is a nurse in Denver.",
+   "his": null
+  },
+  {
+   "fact": "He lives in a flat.",
+   "said": "Nora flew home tonight. The flat feels quiet.",
+   "his": "He lives in a flat."
+  },
+  {
+   "fact": "He lives in a flat on the third floor.",
+   "said": "My flat is on the third floor and there's no lift.",
+   "his": "He lives in a flat on the third floor."
+  },
+  {
+   "fact": "He grew up in Bend.",
+   "said": "I grew up in Bend. Moved to Portland for college.",
+   "his": "He grew up in Bend."
+  },
+  {
+   "fact": "He moved to Portland for college.",
+   "said": "I grew up in Bend. Moved to Portland for college.",
+   "his": "He moved to Portland for college."
+  },
+  {
+   "fact": "He lives with Tom.",
+   "said": "I live with my flatmate Tom.",
+   "his": "He lives with Tom."
+  },
+  {
+   "fact": "He lives in Denver.",
+   "said": "We’ve lived in Denver for years.",
+   "his": "He lives in Denver."
+  },
+  {
+   "fact": "His wife is named Ana.",
+   "said": "My wife Ana is a nurse.",
+   "his": "His wife is named Ana."
+  },
+  {
+   "fact": "He is married.",
+   "said": "I'm married, ten years in May.",
+   "his": "He is married."
+  },
+  {
+   "fact": "He has a wife who likes gardening.",
+   "said": "Our wedding was in May. She loves gardening.",
+   "his": "He has a wife who likes gardening."
+  },
+  {
+   "fact": "His name is Biscuit.",
+   "said": "My dog is called Biscuit. He’s a beagle and he snores.",
+   "his": "His dog is named Biscuit."
+  },
+  {
+   "fact": "He lives in Spokane.",
+   "said": "My mum Linda lives in Spokane. She’s a retired teacher.",
+   "his": "His mum Linda lives in Spokane."
+  },
+  {
+   "fact": "His name is Priya’s card giver.",
+   "said": "Priya was sad but she gave me a nice card.",
+   "his": null
+  },
+  {
+   "fact": "His name is Marco.",
+   "said": "Marco says I’m learning fast. Felt good.",
+   "his": null
+  },
+  {
+   "fact": "He is named Leo.",
+   "said": "Nora has a baby boy called Leo. He’s eight months old.",
+   "his": null
+  },
+  {
+   "fact": "He is eight months old.",
+   "said": "Nora has a baby boy called Leo. He’s eight months old.",
+   "his": "Leo is eight months old."
+  },
+  {
+   "fact": "His name is Nora’s son.",
+   "said": "Nora has a baby boy called Leo. He’s eight months old.",
+   "his": null
+  },
+  {
+   "fact": "His name is Nora.",
+   "said": "Nora has a baby boy called Leo. He’s eight months old.",
+   "his": null
+  },
+  {
+   "fact": "He is named Marco.",
+   "said": "Marco says I’m learning fast. Felt good.",
+   "his": null
+  },
+  {
+   "fact": "He is named Leo.",
+   "said": "Nora’s here! Leo slept the whole flight.",
+   "his": null
+  },
+  {
+   "fact": "His name is Gerald.",
+   "said": "I’ve been learning to bake sourdough. My starter is called Gerald.",
+   "his": "His starter is named Gerald."
+  },
+  {
+   "fact": "He is named Leo",
+   "said": "Nora’s here! Leo slept the whole flight.",
+   "his": null
+  },
+  {
+   "fact": "He knows his mother will walk properly in six weeks.",
+   "said": "Mum’s surgery went well. The surgeon said she’ll walk properly in six weeks.",
+   "his": "He knows his mother will walk properly in six weeks."
+  },
+  {
+   "fact": "He likes his child to sleep on planes",
+   "said": "Nora’s here! Leo slept the whole flight.",
+   "his": "He likes his child to sleep on planes"
+  },
+  {
+   "fact": "He likes reading about the history of maps.",
+   "said": "I’m reading a book about the history of maps.",
+   "his": "He likes reading about the history of maps."
+  },
+  {
+   "fact": "He nearly had a reaction to shrimp.",
+   "said": "I’m allergic to shellfish, by the way. Shrimp nearly killed me once.",
+   "his": "He nearly had a reaction to shrimp."
+  },
+  {
+   "fact": "He lives in a house.",
+   "said": "I’m thinking of painting the living room green.",
+   "his": null
+  },
+  {
+   "fact": "He likes his daughter to sleep on planes",
+   "said": "Nora’s here! Leo slept the whole flight.",
+   "his": "He likes his daughter to sleep on planes"
+  },
+  {
+   "fact": "He owns a beagle named Biscuit.",
+   "said": "My dog is called Biscuit. He’s a beagle and he snores.",
+   "his": "He owns a beagle named Biscuit."
+  },
+  {
+   "fact": "His friend would remember his intention to paint the living room.",
+   "said": "I’m thinking of painting the living room green.",
+   "his": "His friend would remember his intention to paint the living room."
+  },
+  {
+   "fact": "His mother is cheerful.",
+   "said": "In Spokane now. Mum’s tired but cheerful.",
+   "his": "His mother is cheerful."
+  },
+  {
+   "fact": "He felt good.",
+   "said": "Marco says I’m learning fast. Felt good.",
+   "his": "He felt good."
+  },
+  {
+   "fact": "He lives in a place that is referred to as ’this’ (implied from the conversation).",
+   "said": "My interview at Cedar Labs is on Friday. I’m nervous.",
+   "his": null
+  },
+  {
+   "fact": "He was nearly killed by shrimp.",
+   "said": "I’m allergic to shellfish, by the way. Shrimp nearly killed me once.",
+   "his": "He was nearly killed by shrimp."
+  },
+  {
+   "fact": "He is the best man for Jake’s wedding.",
+   "said": "Jake is getting married on December 5th! He asked me to be his best man.",
+   "his": "He is the best man for Jake’s wedding."
+  },
+  {
+   "fact": "He plans to paint the living room green.",
+   "said": "I’m thinking of painting the living room green.",
+   "his": "He plans to paint the living room green."
+  },
+  {
+   "fact": "His work is not mentioned.",
+   "said": "I’ve never given a speech. I’m terrified.",
+   "his": "His work is not mentioned."
+  },
+  {
+   "fact": "He is going to drive up to Spokane.",
+   "said": "I’m going to drive up to Spokane after the surgery to help her.",
+   "his": "He is going to drive up to Spokane."
+  },
+  {
+   "fact": "He is his mother’s son.",
+   "said": "Mum made me promise to eat vegetables.",
+   "his": "He is his mother’s son."
+  },
+  {
+   "fact": "He has a friend named Nora",
+   "said": "Nora’s here! Leo slept the whole flight.",
+   "his": "He has a friend named Nora"
+  },
+  {
+   "fact": "He is nervous about his interview at Cedar Labs.",
+   "said": "My interview at Cedar Labs is on Friday. I’m nervous.",
+   "his": "He is nervous about his interview at Cedar Labs."
+  },
+  {
+   "fact": "His name is currently unknown.",
+   "said": "Mum’s surgery went well. The surgeon said she’ll walk properly in six weeks.",
+   "his": "His name is currently unknown."
+  },
+  {
+   "fact": "He is helping his wife after surgery.",
+   "said": "I’m going to drive up to Spokane after the surgery to help her.",
+   "his": null
+  },
+  {
+   "fact": "He mutters ’check’ in his sleep.",
+   "said": "I play chess online most nights before bed.",
+   "his": "He mutters ’check’ in his sleep."
+  },
+  {
+   "fact": "He wants to plan a stag weekend.",
+   "said": "Jake wants me to plan the stag weekend. We’re thinking of Seattle.",
+   "his": "He wants to plan a stag weekend."
+  },
+  {
+   "fact": "His lasting likes include reading.",
+   "said": "I’m reading a book about the history of maps.",
+   "his": "His lasting likes include reading."
+  },
+  {
+   "fact": "He works as a software engineer.",
+   "said": "I’ve never given a speech. I’m terrified.",
+   "his": "He works as a software engineer."
+  },
+  {
+   "fact": "He likes his dog to snore.",
+   "said": "My dog is called Biscuit. He’s a beagle and he snores.",
+   "his": "He likes his dog to snore."
+  },
+  {
+   "fact": "His friend would remember his preference for green paint.",
+   "said": "I’m thinking of painting the living room green.",
+   "his": "His friend would remember his preference for green paint."
+  },
+  {
+   "fact": "He has a nephew named Leo.",
+   "said": "Nora has a baby boy called Leo. He’s eight months old.",
+   "his": "He has a nephew named Leo."
+  },
+  {
+   "fact": "He is allergic to shellfish.",
+   "said": "I’m allergic to shellfish, by the way. Shrimp nearly killed me once.",
+   "his": "He is allergic to shellfish."
+  },
+  {
+   "fact": "He owns a pet named Leo",
+   "said": "Nora’s here! Leo slept the whole flight.",
+   "his": "He owns a pet named Leo"
+  },
+  {
+   "fact": "He owns a snoring beagle.",
+   "said": "My dog is called Biscuit. He’s a beagle and he snores.",
+   "his": "He owns a snoring beagle."
+  },
+  {
+   "fact": "He likes hiking.",
+   "said": "My sister Nora likes hiking. I’m tired today.",
+   "his": "His sister Nora likes hiking."
+  },
+  {
+   "fact": "He lives in Spokane.",
+   "said": "My mum Linda lives in Spokane. I’m driving up on Saturday.",
+   "his": "His mum Linda lives in Spokane."
+  },
+  {
+   "fact": "He lives in Spokane.",
+   "said": "I’m driving up to Spokane on Saturday.",
+   "his": null
+  },
+  {
+   "fact": "He lives in a flat on the third floor.",
+   "said": "My flat is on the third floor and there’s no lift.",
+   "his": "He lives in a flat on the third floor."
+  },
+  {
+   "fact": "He is married.",
+   "said": "I’m married, ten years in May.",
+   "his": "He is married."
+  },
+  {
+   "fact": "His name is Biscuit.",
+   "said": "My dog is called Biscuit. Hes a beagle and he snores.",
+   "his": "His dog is named Biscuit."
+  },
+  {
+   "fact": "He lives in Spokane.",
+   "said": "My mum Linda lives in Spokane. Shes a retired teacher.",
+   "his": "His mum Linda lives in Spokane."
+  },
+  {
+   "fact": "His name is Priyas card giver.",
+   "said": "Priya was sad but she gave me a nice card.",
+   "his": "His name is Priyas card giver."
+  },
+  {
+   "fact": "His name is Marco.",
+   "said": "Marco says Im learning fast. Felt good.",
+   "his": null
+  },
+  {
+   "fact": "He is named Leo.",
+   "said": "Nora has a baby boy called Leo. Hes eight months old.",
+   "his": null
+  },
+  {
+   "fact": "He is eight months old.",
+   "said": "Nora has a baby boy called Leo. Hes eight months old.",
+   "his": "Leo is eight months old."
+  },
+  {
+   "fact": "His name is Noras son.",
+   "said": "Nora has a baby boy called Leo. Hes eight months old.",
+   "his": "His name is Noras son."
+  },
+  {
+   "fact": "His name is Nora.",
+   "said": "Nora has a baby boy called Leo. Hes eight months old.",
+   "his": null
+  },
+  {
+   "fact": "He is named Marco.",
+   "said": "Marco says Im learning fast. Felt good.",
+   "his": null
+  },
+  {
+   "fact": "He is named Leo.",
+   "said": "Noras here! Leo slept the whole flight.",
+   "his": null
+  },
+  {
+   "fact": "His name is Gerald.",
+   "said": "Ive been learning to bake sourdough. My starter is called Gerald.",
+   "his": "His starter is named Gerald."
+  },
+  {
+   "fact": "He is named Leo",
+   "said": "Noras here! Leo slept the whole flight.",
+   "his": null
+  },
+  {
+   "fact": "He knows his mother will walk properly in six weeks.",
+   "said": "Mums surgery went well. The surgeon said shell walk properly in six weeks.",
+   "his": "He knows his mother will walk properly in six weeks."
+  },
+  {
+   "fact": "He likes his child to sleep on planes",
+   "said": "Noras here! Leo slept the whole flight.",
+   "his": "He likes his child to sleep on planes"
+  },
+  {
+   "fact": "He likes reading about the history of maps.",
+   "said": "Im reading a book about the history of maps.",
+   "his": "He likes reading about the history of maps."
+  },
+  {
+   "fact": "He nearly had a reaction to shrimp.",
+   "said": "Im allergic to shellfish, by the way. Shrimp nearly killed me once.",
+   "his": "He nearly had a reaction to shrimp."
+  },
+  {
+   "fact": "He lives in a house.",
+   "said": "Im thinking of painting the living room green.",
+   "his": null
+  },
+  {
+   "fact": "He likes his daughter to sleep on planes",
+   "said": "Noras here! Leo slept the whole flight.",
+   "his": "He likes his daughter to sleep on planes"
+  },
+  {
+   "fact": "He owns a beagle named Biscuit.",
+   "said": "My dog is called Biscuit. Hes a beagle and he snores.",
+   "his": "He owns a beagle named Biscuit."
+  },
+  {
+   "fact": "His friend would remember his intention to paint the living room.",
+   "said": "Im thinking of painting the living room green.",
+   "his": "His friend would remember his intention to paint the living room."
+  },
+  {
+   "fact": "His mother is cheerful.",
+   "said": "In Spokane now. Mums tired but cheerful.",
+   "his": "His mother is cheerful."
+  },
+  {
+   "fact": "He felt good.",
+   "said": "Marco says Im learning fast. Felt good.",
+   "his": "He felt good."
+  },
+  {
+   "fact": "He lives in a place that is referred to as this (implied from the conversation).",
+   "said": "My interview at Cedar Labs is on Friday. Im nervous.",
+   "his": null
+  },
+  {
+   "fact": "He was nearly killed by shrimp.",
+   "said": "Im allergic to shellfish, by the way. Shrimp nearly killed me once.",
+   "his": "He was nearly killed by shrimp."
+  },
+  {
+   "fact": "He is the best man for Jakes wedding.",
+   "said": "Jake is getting married on December 5th! He asked me to be his best man.",
+   "his": "He is the best man for Jakes wedding."
+  },
+  {
+   "fact": "He plans to paint the living room green.",
+   "said": "Im thinking of painting the living room green.",
+   "his": "He plans to paint the living room green."
+  },
+  {
+   "fact": "His work is not mentioned.",
+   "said": "Ive never given a speech. Im terrified.",
+   "his": "His work is not mentioned."
+  },
+  {
+   "fact": "He is going to drive up to Spokane.",
+   "said": "Im going to drive up to Spokane after the surgery to help her.",
+   "his": "He is going to drive up to Spokane."
+  },
+  {
+   "fact": "He is his mothers son.",
+   "said": "Mum made me promise to eat vegetables.",
+   "his": "He is his mothers son."
+  },
+  {
+   "fact": "He has a friend named Nora",
+   "said": "Noras here! Leo slept the whole flight.",
+   "his": "He has a friend named Nora"
+  },
+  {
+   "fact": "He is nervous about his interview at Cedar Labs.",
+   "said": "My interview at Cedar Labs is on Friday. Im nervous.",
+   "his": "He is nervous about his interview at Cedar Labs."
+  },
+  {
+   "fact": "His name is currently unknown.",
+   "said": "Mums surgery went well. The surgeon said shell walk properly in six weeks.",
+   "his": "His name is currently unknown."
+  },
+  {
+   "fact": "He is helping his wife after surgery.",
+   "said": "Im going to drive up to Spokane after the surgery to help her.",
+   "his": null
+  },
+  {
+   "fact": "He mutters check in his sleep.",
+   "said": "I play chess online most nights before bed.",
+   "his": "He mutters check in his sleep."
+  },
+  {
+   "fact": "He wants to plan a stag weekend.",
+   "said": "Jake wants me to plan the stag weekend. Were thinking of Seattle.",
+   "his": "He wants to plan a stag weekend."
+  },
+  {
+   "fact": "His lasting likes include reading.",
+   "said": "Im reading a book about the history of maps.",
+   "his": "His lasting likes include reading."
+  },
+  {
+   "fact": "He works as a software engineer.",
+   "said": "Ive never given a speech. Im terrified.",
+   "his": "He works as a software engineer."
+  },
+  {
+   "fact": "He likes his dog to snore.",
+   "said": "My dog is called Biscuit. Hes a beagle and he snores.",
+   "his": "He likes his dog to snore."
+  },
+  {
+   "fact": "His friend would remember his preference for green paint.",
+   "said": "Im thinking of painting the living room green.",
+   "his": "His friend would remember his preference for green paint."
+  },
+  {
+   "fact": "He has a nephew named Leo.",
+   "said": "Nora has a baby boy called Leo. Hes eight months old.",
+   "his": "He has a nephew named Leo."
+  },
+  {
+   "fact": "He is allergic to shellfish.",
+   "said": "Im allergic to shellfish, by the way. Shrimp nearly killed me once.",
+   "his": "He is allergic to shellfish."
+  },
+  {
+   "fact": "He owns a pet named Leo",
+   "said": "Noras here! Leo slept the whole flight.",
+   "his": "He owns a pet named Leo"
+  },
+  {
+   "fact": "He owns a snoring beagle.",
+   "said": "My dog is called Biscuit. Hes a beagle and he snores.",
+   "his": "He owns a snoring beagle."
+  },
+  {
+   "fact": "He likes hiking.",
+   "said": "My sister Nora likes hiking. Im tired today.",
+   "his": "His sister Nora likes hiking."
+  },
+  {
+   "fact": "He lives in Spokane.",
+   "said": "My mum Linda lives in Spokane. Im driving up on Saturday.",
+   "his": "His mum Linda lives in Spokane."
+  },
+  {
+   "fact": "He lives in Spokane.",
+   "said": "Im driving up to Spokane on Saturday.",
+   "his": null
+  },
+  {
+   "fact": "He lives in a flat on the third floor.",
+   "said": "My flat is on the third floor and theres no lift.",
+   "his": "He lives in a flat on the third floor."
+  },
+  {
+   "fact": "He is married.",
+   "said": "Im married, ten years in May.",
+   "his": "He is married."
+  }
+ ]
 }

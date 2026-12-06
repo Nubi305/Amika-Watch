@@ -46,7 +46,7 @@ jobs:
           fi
           match() { [ "$full" = true ] || printf '%s\n' "$files" | grep -Eq "$1"; }
           app='^(AmikaCore/|AmikaVoiceKit/|AmikaWatch/|AmikaPhone/|Amika[A-Za-z]*UITests/|Shared/|Config/|project\.yml|\.github/workflows/ci\.yml|\.github/scripts/(pick_|name_screens|screens_from_log|wc_pair))'
-          inst='^(amika-watch-bridge/(install|uninstall|install_helper|requirements|start-bridge|com\.amika|pyproject\.toml|uv\.lock|\.python-version)|resideload\.sh|\.github/workflows/ci\.yml)'
+          inst='^(amika-watch-bridge/(install|uninstall|install_helper|requirements|start-bridge|com\.amika|pyproject\.toml|uv\.lock|\.python-version)|resideload\.sh|install-amika\.sh|\.github/scripts/install_amika_macos_check\.sh|\.github/workflows/ci\.yml)'
           if match "$app"; then echo apple=true >> "$GITHUB_OUTPUT"; else echo apple=false >> "$GITHUB_OUTPUT"; fi
           if match "$inst"; then echo installer=true >> "$GITHUB_OUTPUT"; else echo installer=false >> "$GITHUB_OUTPUT"; fi
           case "${GITHUB_EVENT_NAME}" in schedule|workflow_dispatch) echo experiments=true >> "$GITHUB_OUTPUT" ;; *) echo experiments=false >> "$GITHUB_OUTPUT" ;; esac
@@ -77,6 +77,8 @@ jobs:
       - run: python3 .github/scripts/lint_isolation.py  # framework callbacks from @MainActor code are @Sendable (docs/ISOLATION.md)
       - run: python3 .github/scripts/lint_unwrapped_self.py  # `self?.` after `guard let self`: a compile error app code only meets on macOS
       - run: python3 .github/scripts/lint_core_access.py  # app code uses only public AmikaCore names (else Xcode: 'inaccessible due to internal')
+      - run: python3 .github/scripts/lint_test_waits.py  # a test's wait polls and gives up at 600 s, not sooner (F-ci-113)
+      - run: python3 .github/scripts/lint_apostrophes.py  # her memory's rules read his words with apostrophe marks straightened
       - name: "Security scans (docs/SECURITY.md): bandit against the triaged baseline, pip-audit"
         run: |
           cd amika-watch-bridge && bandit -q -r bridge main.py -b bandit-baseline.json
@@ -117,10 +119,12 @@ jobs:
           xcodebuild -version
           xcodebuild -showsdks | grep -E "iphonesimulator|watchsimulator"
           .github/scripts/install_xcodegen.sh
+      # Watched (.github/scripts/swift_test_watch.sh): scheduled run 47668427792 went silent 78 s into the tests and
+      # ran into this step's limit with nothing to read. A stall now prints a stack sample of the test process.
       - name: AmikaCore swift test
         if: matrix.shard == 'rest'
         timeout-minutes: 15
-        run: cd AmikaCore && swift test
+        run: .github/scripts/swift_test_watch.sh
       # llama.cpp's XCFramework for her mind (AmikaCore/MindLlama, D-271): the release's ios-arm64 and macOS slices,
       # pinned by SHA-256, and a simulator slice built from the same pinned commit (tools/mind/fetch_llama_xcframework.sh).
       # Cached by the script's hash (the pin is in it); the lead branch's cache reaches every branch.
@@ -646,6 +650,8 @@ jobs:
           ./resideload.sh --remove-agent
           test ! -e "$AGENT"
           if launchctl list | grep -q com.amika.resideload; then echo "resideload agent still loaded"; exit 1; fi
+      - name: install-amika.sh with the Mac's /bin/bash 3.2 (--check, then a dry install against a fake server; nothing launched)
+        run: .github/scripts/install_amika_macos_check.sh
 
   latency:
     # Latency lab (docs/PERF.md): the real Bridge with a slow fake OpenAmika, driven by AmikaSim over a simulated

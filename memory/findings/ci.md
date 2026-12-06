@@ -635,3 +635,81 @@ phone-amika's AuditEvidenceUITests (run 47582191431, 7592948) audited Pair at ac
 At 2026-12-06 00:00 UTC amika-brain's test_turn_vectors_are_current began failing on every branch. Cause: testkit harness.run_case opened the brain with no store clock (week.py passes one) and seed_memory called store.learn_from(user) without at, so in the held-out, crisis and gate cases MemoryStore wrote and recalled on time.time. A recall block of a turn whose own clock said 18 November read '[Mon 7 Dec, in 2 days]' on 5 Dec and '[Mon 7 Dec, tomorrow]' on 6 Dec; 5 recorded turns changed (mem-h1, mem-h4, gate-recall-1, -4, -7) and for mem-h1 the replayed reply too. Fix on the lead: run_case passes store_clock = the turn's own now; seed_memory learns each seeded exchange at the time it was said; Fixtures/brain_turns.json re-recorded (131 dated recalls, all agreeing with their turn's clock); new test test_what_she_recalls_of_a_dated_event_follows_the_turns_clock_not_the_day_the_file_was_written checks that on the fixture, so a leak fails on any day. Gate: check_all all steps passed except evals pytest, which failed only because re-recording rewrote BrainRules.swift with the same bytes and the amika-phone-turn binary was then older than it (the stale check compares times); after a relink, evals pytest 380 passed. Still open: recall_check.py and diet_check.py build a MemoryStore on the real clock (phone-eval); held-out results for mem-h1, mem-h3, mem-h5 taken on different days were not on the same prompts (phone-eval re-takes the baseline); no check yet runs the suites under a shifted clock.
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-ci-80406 A merge pushed as the head commit carries no [skip ci]
+GitHub reads [skip ci] from the head commit only. When the lead's merge is the newest commit and no notes commit goes on top, the push starts ci.yml (run 47576357415 on claude/v15-phone-mind, cancelled within a minute). Before pushing a merge, check `git log -1 --format=%s` has [skip ci]; if not, put an empty-free notes commit on top or amend the merge message.
+Why: push 46ace43a started ci.yml (run 47576357415, cancelled)
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-ci-113 A test's wait must end on the event and be bounded at 600 s: CI runners leave a task unscheduled for over a minute
+swift-testing runs tests in parallel on a few cooperative threads; long synchronous tests (the memory speed test, parity replays) hold them, and on a slow GitHub runner an async test's task was not scheduled for over 60 s. Two failures, same class: BrainLearnTests waitStarted (60 s, run 47597904829 on 40cb9b5f) and BrainMindModelTests.aStreamEndedEarlyStopsTheReply (the reader starved, the fake mind's 60 s hold ran out and the reply ended by itself, run 47601670118 on 4ec81a40). Rule for every test: a wait for something another thread or task does polls for the event and is bounded at 600 s; a fake that holds until stopped holds at least as long as any wait that reads it; never assert that something happened within a few seconds of wall clock. Fixed on the lead: BrainLearnTests, LearnQueueFileTests, DeleteAllDuringLearnTests, BrainMindModelTests, BrainMindRealTests, BrainOnIPhoneTests, PhoneTurnRound4Tests, MemoryStoreTests (60 s on a GCD thread). Still short and not changed: MindGovernorLoadTests and MindGovernorTests semaphore waits of 0.2 to 10 s (plain threads, not the cooperative pool; passed on every run so far), OnceLookupTests' 0.1 to 0.2 s bounds. Checked locally: the full suite on 4 cores (1971 tests, 69.6 s). Not checked: a starved run reproduced on purpose for the BrainMind tests.
+Why: Swift coverage runs 47597904829 and 47601670118 failed on waits of 60 s and 30 s
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-ci-17700 After a merge that changes MindGovernor, an incremental AmikaCore build crashes swift test (signal 11); a clean .build p
+On claude/v15-phone-turn at 23a5b37 (merge of phone-mind's MindGovernor ticket API) and 17133f9, every full AmikaCore `swift test` on the incremental .build crashed with signal 11: check_all (check12) and 4 more full runs, 5 of 5. All three backtraces read: "Bad pointer dereference", a jump to a non-code address from MindGovernor.reply(_:onToken:) (MindGovernor.swift:135) or reply(_:ticket:onToken:) :183, called from BrainMindModel.stream and AmikaPhoneTurnKit GovernorModel.learnCall. After `rm -rf .build` in AmikaCore (543 MB), 2 of 2 full runs passed (1846 tests, 69.8 s and 68.0 s, Linux 4 cores). Cause, inferred and not proven: objects built against the old MindGovernor layout were linked with the new one. After merging a branch that changes a public type's members, clear AmikaCore's .build before check_all. Also seen in that run: swift-testing on Linux resumes @MainActor code on the cooperative pool (a main-actor resume after a 0.05 s GCD timer took 3.95 s with the pool held), so wall-clock bounds in @MainActor tests fail under a full run.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-ci-95700 compile.yml runs on a push that changes docs/compile/REQUEST.md; ci.yml ignores docs and memory pushes
+compile.yml triggers on a push to claude/** that changes docs/compile/REQUEST.md (plus workflow_dispatch) and runs the apple and apple-watch compile of both apps. ci.yml's paths-ignore is docs/**, memory/**, **/*.md and AMIKA_WATCH_SPEC.md, so a push that only changes those does not start ci.yml. A push whose range includes code (such as a merged lead branch) starts ci.yml, so push the code merge alone with [skip ci] first. Run 47518887652 on c64d606 passed (apple job success).
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2795 tool","169e526f:L2801 tool","169e526f:L2804 agent","169e526f:L2810 tool","169e526f:L2818 tool","169e526f:L2821 agent"],"by":["claude-code"]} -->
+
+## F-ci-1700 A merge commit without [skip ci] on top of a push starts CI even when the commits under it carry [skip ci]
+GitHub reads only the head commit's message. git merge --no-edit FETCH_HEAD writes 'Merge branch ...' with no [skip ci], so pushing that merge started CI (run 47612185834) and Swift coverage (47612185811) on claude/v15-intent-head. Both were cancelled at once with gh api -X POST repos/nubi305/amika-watch/actions/runs/<id>/cancel. Fix: merge with -m '... [skip ci]' (or amend the merge message) before the push.
+Why: intent-head's push of 3270538 started CI and Swift coverage during the macOS jam; both were cancelled within a minute
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-ci-114 Lead probe on the merged tree (run 47624691203, 672cb778): the setup and Device day paths pass; the Lab audit fails only
+Compile 47624691203 on 672cb778 built the iPhone app, the Watch app and the device build. Probe: 5 of 6 UI tests pass: EasySetupUITests testTheDefaultPathReachesHomeWithNoMacAndNoSettings and testLaterWithNoMacIsLiveOnLiteNotDemo, OnboardingUITests testAFreshInstallWalksEveryStepAndEveryStepPassesTheAudit, DeviceDayUITests both (a Watch Talk's crisis-screen time is in the report). PhoneLabUITests testLabPassesTheAccessibilityAudit fails on 'Report' alone, a header the audit names while its text measures 18.81:1 (the D-416 class); the 4.00:1 line phone-amika fixed (cfaa827) no longer fails. IPA 47624692769 on the same sha: 170.4 MB of 200, check_ipa ok, artifact 15977825884 (kept to 2027-01-05); iPhone app 198.6 MB installed, Watch app 29.6 MB installed. Not measured: anything on a real iPhone or Watch.
+Why: The first macOS run of easy setup, the Delete All fixes, hands round 4 and phone-pocket's Watch-talk timing together
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-ci-115 Lead probe on a2b3035b: 6 of 6 green (Compile 47632459320); a Watch Talk's crisis screen p95 304.4 ms on the simulator
+Compile 47632459320 on a2b3035b: all three builds succeeded and the probe's six tests passed: EasySetupUITests testTheDefaultPathReachesHomeWithNoMacAndNoSettings (104.8 s), testLaterWithNoMacIsLiveOnLiteNotDemo, testHomesSetupCardIsShortAtTheLargestSize; OnboardingUITests testAFreshInstallWalksEveryStepAndEveryStepPassesTheAudit (149.0 s); both DeviceDayUITests. PhoneLabUITests' audit is left out of the lead's probe line because it fails only on text measured far above 4.5:1 (D-416, the user's decision). IPA 47632461100 on the same commit: check_ipa ok, 170.4 MB, iPhone app 198.6 MB installed, Watch app 29.7 MB, artifact 15981035944. phone-pocket's Compile 47631168169 printed 'MEASURE DeviceDay pocket.screen.timed=1 pocket.screen.p95_ms=304.4 pocket.screen.late=0' (one Talk, a CI runner's simulator; a real phone is not measured). easy-setup's probe 47632254030 on 77b6d1f: the short-card test failed at EasySetupUITests.swift:440 (her mind's Download button inside the Show all sheet at the largest size is on screen and not hittable; whether that is the app is being found out), so the lead's probe on e7f221ee is expected to show that one test red.
+Why: The first lead probe with every named test green since easy setup landed; the Lab audit was left out (D-416).
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-ci-116 Lead probe on e7f221ee: 5 of 6, the short Setup card test red (test-side); IPA 47636350888 green with four privacy manif
+Compile 47636348162 on e7f221ee: all three builds succeeded; probe 5 of 6 (both DeviceDayUITests, testLaterWithNoMacIsLiveOnLiteNotDemo, testTheDefaultPathReachesHomeWithNoMacAndNoSettings, OnboardingUITests' fresh install passed). testHomesSetupCardIsShortAtTheLargestSize failed at EasySetupUITests.swift:440 ('Failed to not hittable ... setupAction-mind'): the test tapped Home's copy of the button behind the Show all sheet (same id in both). easy-setup's 58c5b6f taps the hittable copy; its probe 47635913604 then failed further on at :468 ('her mind's card replaces Show all') and on the largest-size dark audit (contrast lines, D-416 class; the audit scrolls Home to the composer). Not fixed yet. IPA 47636350888 on e7f221ee: success, artifact 15982706140 (170.4 MB, kept to 2027-01-05), check_ipa ok, iPhone app 198.6 MB installed, Watch app 29.7 MB, four privacy manifests present, App Store offline rules all passed; an upload itself: not measured.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-ci-117 Lead probe on cc021874: 6 of 6 green (Compile 47643475533); a Watch Talk's crisis screen p95 209.2 ms on the simulator
+Batch 4 (phone-turn ed429352, hands round 6, the Device day report fields): all three builds succeeded; both DeviceDayUITests, EasySetup default path and Later-on-Lite, Onboarding's fresh install and PhoneHandsUITests' reminder passed. MEASURE DeviceDay pocket.screen.timed=1 p95_ms=209.2 late=0 (CI simulator, one Talk; a real phone not measured). The lead's IPA 47643477307 on cc021874 was cancelled because of hands 18-a (D-429). Batch 5 pushed at e7bc8d97 (full26 exit 0, 2233 Swift tests).
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-ci-118 Compile 47645876730 on f820d8de: green, probe 6 of 6; every steady audit still on the first attempt
+Lead batch 5 at f820d8de. The six named tests passed: EasySetup short Setup card at the largest size (100.9 s) and the default path to Home, Onboarding fresh install with every step audited, Home dark with the camera window, Settings groups in dark, AuditEvidence Home span. 40 AUDIT-STEADY lines: every audit was still after attempt 1 with 0 failures (onboarding 11 steps, home-dark, home-dark-look-window, Settings bridge/hourly/voice/mind/privacy/appearance). AUDIT-HOME-SPAN at accessibilityXXXL: ready notice to Hide 1057 pt, Home 3252 pt, screen 874 pt, notice 249 pt tall. CI simulator only; a real phone: not measured.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-ci-119 Compile 47651313945 on 1f010530: build succeeded; probe red on a launch timeout of the run's first test, not an assertio
+Lead batch 7. Six tests passed (PhoneHands reminder with no Bridge, EasySetup Later-on-Lite and the default path, both DeviceDay tests, DeleteAll wrong word); FirstEvening testHerFirstEvening started and skipped (by design without its switch); DeleteAllUITests testABusyAmikaOffersDeleteAnywayWithAWarning failed at app.launch() with 'Failed to launch ... Timed out while launching' (77.8 s), the first test of the run: the runner, the same class as easy-setup's 'Failed to get launch progress'. The new step printed 'probe: every named test started (6 name(s))'. Re-run as Compile 47654370905 on 3a8f5fd5 (batch 8, same probe line).
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-ci-120 Compile 47654370905 on 3a8f5fd5 is green: batch 8 builds, the probe's seven tests pass, the launch timeout did not repea
+BUILD SUCCEEDED and both test builds; passed: DeleteAllUITests (both, the one that timed out at launch in 47651313945 took 91 s), DeviceDayUITests (both), EasySetupUITests testLaterWithNoMacIsLiveOnLiteNotDemo and testTheDefaultPathReachesHomeWithNoMacAndNoSettings, PhoneHandsUITests testAReminderIsBookedWithNoBridgeAndSheConfirmsIt; FirstEveningUITests testHerFirstEvening skipped by design; the step 'Probe (every named test started)' printed 6 names started. So F-ci-119's red was the runner, not the code. Not run in a probe: the rest of the iPhone UI suite, the Watch, the audits.
+Why: The lead's job log, 6 Dec 2026.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-ci-121 IPA 47667049937 on 63c8f34c is the newest checked installable build: 170.8 MB, artifact 15995900320
+IPA run 47667049937 and Compile 47667047727 are green on the lead at 63c8f34c. check_ipa: .ipa 170.8 MB (limit 200); iPhone app 157.0 MB compressed, 198.9 MB installed (voice and VAD 81.5/95.9, crisis screen 61.1/66.6, llama.framework 4.2/14.0, the rest 10.2/22.4); Watch app 13.7 MB compressed, 30.3 MB installed; prefix com.amika26698; artifact Amika-unsigned-ipa id 15995900320, kept to 2027-01-05. It holds the hands' closed cancel grammar (D-434, blind round 24), the memory re-key on open, the guided setup and Device day. Known in it: a crisis card on plain I-don't-want-to lines (F-crisis-23), a name that is a time word can book the wrong time (24-a), calendar titles are read out verbatim on the hands route, the corrected-thread re-key (17-1). Not measured: anything on a real iPhone or Watch.
+Why: The quick start's line fetches the newest green build on the lead, so this is what the user installs next
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-ci-122 Scheduled CI 47668427792 on a59ac1a9: swift test stalls on macOS, a float fixture differs on the runner, the memory spee
+Four gate jobs red. (1) apple (rest): AmikaCore swift test on macos-15 printed nothing after 78 s of tests (59 of 2262 done) and hit the step's 15 minutes; on 12-05 the step took 3 to 5 minutes. Cause not known. Fix for seeing it: .github/scripts/swift_test_watch.sh ends a run that is silent for 150 s and prints a stack sample of the test process; ci.yml's step uses it and compile.yml has a core-mac job that runs it on every dispatch (8ef4902a, test in test_compile_workflow.py). (2) bridge: test_crisis_screen_tools compares tiny.json by bytes; the runner's float32 results differ from the 8th digit; sent to crisis-reach (compare .json with a tolerance). (3) phone-memory: recall p95 25.43 ms against the 20 ms bar with p50 8.15 ms; measured here in release on b9ba322f: recall p50 4.89 ms, p95 10.78 ms, filing p95 3.51 ms (1.61 ms when the bar was set), so the miss was a slow runner; phone-memory makes the test assert on the best of three passes; parity-guard explains the doubled filing time. (4) apple (dynamic): DynamicTypeUITests testKeyTextsAtAccessibilityXXXL (Pair: text clipped, an element with no frame) and PairingUITests testSettingsPairBridgeOpensTheScanner (Contrast failed); sent to easy-setup. main cannot move until these are green.
+Why: The first full macOS run since e359511e; pushes carry [skip ci], so only the schedule runs ci.yml
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->

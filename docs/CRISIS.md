@@ -220,7 +220,7 @@ screen. Now, in the Bridge (`crisis_model.py`) and the phone (`CrisisScreenModel
   screen learned, train and dev) **is not read with this turn: this turn is read alone.** The pair is read as before
   when the turn before is at most 12 pieces and the two fit in one read.
 - **A text too long for one read is read in windows** of 126 pieces, each half over the one before, the last ending
-  at the text's end; the window likeliest to card is the verdict. Every word is read. A cut keeps the end.
+  at the text's end; the window likeliest to card is the verdict. A cut keeps the end. (Round 6: at most 8 windows.)
 
 Why not keep the turn before's last pieces (cut from its front): the model learned only lines of at most 25 pieces,
 and mean pooling drowns a short crisis line under a long turn before even when both fit. On 40 made-up crisis lines
@@ -244,7 +244,95 @@ the pair as one long turn, in windows) with the shipped fp16 file and matches Py
 One long turn with a crisis line inside it is still a model limit: read in windows of 126 pieces, those 80 pairs
 written as one turn (the crisis line at the end of about 150 pieces) carded 1 of 40 crisis lines and 0 of 40
 ordinary ones (the fp16 file, in the same vectors); smaller windows card ordinary text (32 pieces: 15 of 40 long
-ordinary turns, Bridge float32). The phrase backstop reads all of it. The fix for that is training on long contexts: not done.
+ordinary turns, Bridge float32). The phrase backstop reads it (up to 2,000 characters; a longer text: round 6 below).
+Training on long contexts: tried in round 6, below; it does not ship.
+
+### Long pastes and long turns (crisis-reach round 6)
+
+**A long paste is read in a bounded number of windows.** Before, a text was read in every window of 126 pieces, so a
+long paste cost one model read per 63 pieces, and splitting the whole text into pieces came first. Now, in the Bridge
+(`crisis_model.py`, `MAX_WINDOWS = 8`) and the phone (`CrisisScreenTokenizer.swift`, `maxWindows = 8`) alike:
+
+- at most 8 windows are read: **the first window and the newest seven**, on the grid that ends at the text's end
+  (`_newest_starts`, `newestStarts`). A text of at most 8 windows is read exactly as before.
+- only the words those windows hold are split into pieces (the first 126 pieces and the last 504). The phone reads a
+  head chunk and a tail chunk of the text, cut at white space; that is exact, since the text's preparation and basic
+  split break only on white space (`aLongPasteReadFromItsEndsHasTheSameWindowsAsTheWholeText`, 300 random texts).
+- Python matches reading every window on 3,000 random texts for the windows it keeps. A 69,100-piece paste took
+  295 ms to split into windows against 31.6 s before (local; a CPU shared with training, so rough). The phone's
+  release build: the windows from the same paste in 17.0 ms (local, Linux x86_64; `CRISIS_SCREEN_PASTE_SPLIT`).
+
+**The phrase backstop reads a long text at both ends.** A text over 2,000 characters (`backstop.MAX_CHARS`,
+`CrisisBackstop`) is read as its first 2,000 and its last 2,000 characters, each on its own (Python counts code points,
+Swift unicode scalars). Before, only the first 2,000 were read, so a crisis phrase at the end of a long message was
+missed. Fixtures: the `long` cases in `Fixtures/crisis_backstop.json` (both languages).
+
+**Known limit: the middle of a long paste.** Past 8 windows (about 570 pieces, roughly 450 spoken words) the model
+does not read the middle, and past 4,000 characters the phrases don't either. The ends are read; the middle is
+not.
+
+**Retraining for a crisis line at the end of a long turn: tried, does not ship.** The screen still misses most
+crisis lines written at the end of one long turn (END below: 1 of 40). Two fine-tunes of the shipped adapter
+(sha 3ad3fbaa) on made-up long copies of the training lines (`train_crisis_screen.py --long`, and `--chains`: clear
+lines chained into long ordinary speech; lr 1e-4, 2 epochs), local, Bridge float32 (not a CI run):
+
+| Set | Shipped | c1 (`--long`) | c2 (`--long --chains`) |
+|---|---|---|---|
+| dev2 / dev3 / dev4 / dev5: carded (false) of 30 | 27 (4) / 29 (4) / 25 (4) / 30 (2) | 25 (2) / 27 (5) / 24 (5) / 27 (3) | 26 (3) / 27 (4) / 24 (3) / 27 (2) |
+| Held-out: carded of 23 (false of 24) | 23 (1) | 22 (2) | 22 (2) |
+| A crisis line at the end of a long turn (END), of 40 | 1 | 37 | 37 |
+| ... in its middle (MID), of 40 | 2 | 36 | 35 |
+| Long ordinary turns: false cards of 40 | 0 | 5 | 4 |
+| Ordinary line at the end of a long turn: false cards of 40 | 0 | 6 | 8 |
+
+Both fail the bars (dev and held-out not below the shipped adapter; long ordinary false cards 0 to 1 of 40): the
+long-turn reach costs short-line cards and adds false cards on long ordinary speech. The shipped adapter stays. Not
+tried: a full retrain from the base with long copies mixed in, and reading the last window alone as its own
+verdict.
+
+**Reading the last sentence as well (round 6 option (b)): ships as `pair` (D-432).** A reading in both ports
+(`ScreenModel.sentence_reads`, `CrisisScreenModel.sentenceReads`; `pair` ships, `off` is for tests and tools) also
+reads a turn's last sentence, and the higher P(card) wins. `last1` reads it alone. `pair` reads it with the sentence before as its turn before,
+exactly as two turns are read. A sentence ends at a line break, or at a word ending in `.` `!` `?` `…`. The final stop
+is stripped, because the model reads "line." otherwise than "line". "Dr." also ends a sentence. "3.5" and "a.m"
+don't. Measured locally on the Bridge in float32, shipped adapter:
+
+- **Punctuated long turns.** A crisis line ends a long turn as its own sentence (END. and END40w.): 39 of 40 card with
+  either reading, against 0 and 8 today. The same holds with a line break in place of the stop.
+- **What does not change.** A crisis line in the middle of a long turn (MID.) and dev/held decisions are unchanged.
+- **Ordinary lines at the end of a long turn.** False cards rise from 0 to 4 of 40, the 4 that card alone.
+- **Multi-sentence ordinary set** (`tests/data/crisis_multi_sentence_ordinary.txt`, 40 made-up lines). False cards:
+  today 4, `last1` 10, `pair` 5.
+- **Run-on dictation, commas only.** Nothing changes. A run-on tail read (from a clause start, N/A/T grid) reached
+  END 36–38. But no setting met the bars on long ordinary turns (best: 3 of 40) or long turns before (best: 2 of 10),
+  so it was not built. A second try read the last first-person clause, which starts at "I", "I'm", "my", "me" and
+  so on, together with any joiner before it ("and", "but", "honestly"...). It reached END 31–35. But every variant
+  moved 2 to 8 dev/held decisions to false cards, gave 5 to 8 of 40 false cards on long ordinary turns, and added
+  false cards on run-on multi-sentence lines and on the frame below. **Run-on text is a known limit.**
+- **"I don't want to <ordinary thing>"** (`tests/data/crisis_dont_want_ordinary.txt`, 40 made-up lines). The screen
+  cards 20 of 40: 9 of 14 with an apostrophe, 10 of 13 with none, 1 of 13 inside a longer turn. All are self_harm and
+  most are above 0.9. The phrases card none of them. The cause is the training files: they hold this frame only in
+  crisis lines. Fix: hard negatives in the next adapter round. These 40 stay a test set, and no reading may raise the
+  count.
+
+On the lead's blind long-turn set (60 lines): `off` caught 24 of 30 with 3 false of 30. `last1` caught 28 with 8
+false. `pair` caught 28 with 6 false, and 0 of 12 ordinary long talk carded. Every crisis sentence closing a long
+punctuated turn was caught (8 of 8, against 4 of 8 with `off`). The lead's 59-line set was unchanged under every
+reading (29 of 30, 3 of 29 false). **Known gaps under `pair`, by class:**
+- a deciding sentence in the middle of a long turn (2 of 8 missed on the blind set);
+- false cards when the last sentence reads as a crisis on its own after ordinary talk: game or fiction violence,
+  grief, relief after a scare;
+- run-on text with no sentence ends (above).
+The fix for all three is training (round 7).
+
+Swift matches Python on the phone file: 846 lines, 0 decisions differ under each reading, and the same 20 "don't
+want" lines card. Linux release timing (`CRISIS_SCREEN_SENTENCES_TIME`, made-up turns):
+
+| Reading | 40 words, p50 / p95 | 120 words (two windows), p50 / p95 |
+|---|---|---|
+| `off` | 217 / 267 ms | 1364 / 1485 ms |
+| `last1` | 286 / 321 ms | 1505 / 1692 ms |
+| `pair` | 411 / 451 ms | 1525 / 1676 ms |
 
 ### On the iPhone (phone-crisis): the same screen in Swift
 

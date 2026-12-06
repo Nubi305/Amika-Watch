@@ -23,6 +23,8 @@ step "lint_plists"          python3 .github/scripts/lint_plists.py
 step "lint_isolation"       python3 .github/scripts/lint_isolation.py
 step "lint_unwrapped_self"  python3 .github/scripts/lint_unwrapped_self.py
 step "lint_core_access"     python3 .github/scripts/lint_core_access.py
+step "lint_test_waits"      python3 .github/scripts/lint_test_waits.py
+step "lint_apostrophes"     python3 .github/scripts/lint_apostrophes.py
 step "check_guards"         python3 .github/scripts/check_guards.py
 step "scripts pytest"       $PY -m pytest -q -p no:cacheprovider .github/scripts
 step "bandit"               bash -c "cd amika-watch-bridge && .venv/bin/python -m bandit -q -r bridge main.py -b bandit-baseline.json"
@@ -38,6 +40,8 @@ step "evals pytest"         $PY -m pytest -q -p no:cacheprovider testkit/evals/t
 step "art pytest"           $PY -m pytest -q -p no:cacheprovider art
 # phone-pocket's Device day report parser and the memory vectors recorder (tools/).
 step "tools pytest"         $PY -m pytest -q -p no:cacheprovider tools/test_device_day_report.py tools/test_memory_vectors.py
+# The memory-parity vectors are what memory.py, its tests and the eval scripts record now (about 30 s: two pytest runs).
+step "memory vectors"       $PY tools/memory_vectors.py --check
 # A file the diff names but the tree lacks (deleted here, or added on the lead and not merged yet) is skipped, not a
 # failure: "[ -f ] && swiftc || exit 1" stopped check_all on a branch that had fetched the lead and not merged it.
 step "app files parse"      bash -c 'for f in $(git diff --name-only origin/claude/epic-brown-wgr4lg -- "*.swift" | grep -v "^AmikaCore/"); do [ -f "$f" ] || continue; '"$SWIFT"'/swiftc -parse "$f" || exit 1; done'

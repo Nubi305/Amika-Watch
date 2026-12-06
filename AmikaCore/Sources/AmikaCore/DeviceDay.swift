@@ -114,6 +114,30 @@ public struct DeviceMindReadout: Codable, Sendable, Equatable {
     }
 }
 
+/// The learn call after a scripted turn, as the app makes it after a Talk (MemoryLearnCall on the made-up line and her
+/// reply; its answer thrown away, nothing stored or learned): what it cost, and where it ran.
+public struct DeviceLearnReadout: Codable, Sendable, Equatable {
+    /// From the call to its last token.
+    public var ms: Double
+    /// It ran in its own small context (MindTurnRecord.sideSequence); nil: no record of it.
+    public var side: Bool?
+    /// Prompt tokens it read; nil: no record of it.
+    public var readTokens: Int?
+
+    public init(ms: Double, side: Bool? = nil, readTokens: Int? = nil) {
+        (self.ms, self.side, self.readTokens) = (ms, side, readTokens)
+    }
+
+    /// The learn call's own record: not her Talk (no prefix), and its counts are the call's (as `ownRecord`).
+    public static func ownRecord(_ record: MindTurnRecord?, counts: MindCounts) -> MindTurnRecord? {
+        guard let record, !record.isTalk, record.promptTokens == counts.promptTokens,
+              record.readTokens == counts.readTokens, record.generatedTokens == counts.generatedTokens,
+              record.firstTokenMs == counts.firstTokenMs
+        else { return nil }
+        return record
+    }
+}
+
 /// One scripted turn: numbers and codes only (its made-up line is known by its index).
 public struct DeviceTurn: Codable, Sendable, Equatable {
     public enum Failure: String, Codable, Sendable, CaseIterable {
@@ -134,6 +158,12 @@ public struct DeviceTurn: Codable, Sendable, Equatable {
     public var firstSoundMs: Double?
     public var mind: DeviceMindReadout?
     public var failure: Failure?
+    /// The learn call after this turn (every turn but the last); nil when none ran.
+    public var learn: DeviceLearnReadout?
+    /// A code for her reply's text (FNV-1a 64, hex), never the words: two runs show "every reply the same" by it.
+    public var replyHash: String?
+    /// The highest footprint sampled before and after this turn and its learn call, MB.
+    public var peakFootprintMB: Double?
 
     public init(index: Int, screenMs: Double, flagged: Bool, firstTokenMs: Double? = nil, firstSoundMs: Double? = nil,
                 mind: DeviceMindReadout? = nil, failure: Failure? = nil) {
@@ -154,9 +184,26 @@ public enum DeviceRunError: Error, Equatable {
 
 /// Her mind for the scripted run: her persona's prompt plus the made-up line, straight to the model (no session, no
 /// memory: nothing of the run is kept or learned). Tokens as they come; the readout once the reply is done.
+/// One earlier exchange of the scripted conversation: the made-up line and her reply to it.
+public struct DeviceExchange: Sendable, Equatable {
+    public var line: String
+    public var reply: String
+
+    public init(line: String, reply: String) { (self.line, self.reply) = (line, reply) }
+}
+
 public protocol DeviceRunMind: Sendable {
     func reply(_ line: String) -> AsyncThrowingStream<String, Error>
+    /// The turn as a Talk makes it: her prefix, the `earlier` exchanges, then `line`.
+    func reply(_ line: String, earlier: [DeviceExchange]) -> AsyncThrowingStream<String, Error>
     func readout() async -> DeviceMindReadout?
+    /// The learn call the app makes after a Talk, on `line` and her `reply`; its answer is thrown away. nil: none ran.
+    func learn(line: String, reply: String) async -> DeviceLearnReadout?
+}
+
+extension DeviceRunMind {
+    public func reply(_ line: String, earlier: [DeviceExchange]) -> AsyncThrowingStream<String, Error> { reply(line) }
+    public func learn(line: String, reply: String) async -> DeviceLearnReadout? { nil }
 }
 
 /// Her voice: the first sentence made into audio (not played: the time to the first sound she could make).
@@ -201,6 +248,20 @@ public enum DeviceRun {
     /// goes on. `now` is a monotonic clock in seconds.
     public static func turn(_ index: Int, line: String, screen: DeviceRunScreen, mind: DeviceRunMind, voice: DeviceRunVoice,
                             now: @escaping @Sendable () -> TimeInterval) async -> DeviceTurn {
+        await turnAndReply(index, line: line, screen: screen, mind: mind, voice: voice, now: now).turn
+    }
+
+    /// FNV-1a 64 of the text's UTF-8, 16 hex digits: a code for a reply, never its words.
+    public static func hash(_ text: String) -> String {
+        var h: UInt64 = 0xcbf2_9ce4_8422_2325
+        for byte in text.utf8 { h = (h ^ UInt64(byte)) &* 0x0000_0100_0000_01b3 }
+        let hex = String(h, radix: 16)
+        return String(repeating: "0", count: 16 - hex.count) + hex
+    }
+
+    static func turnAndReply(_ index: Int, line: String, earlier: [DeviceExchange] = [], screen: DeviceRunScreen,
+                             mind: DeviceRunMind, voice: DeviceRunVoice,
+                             now: @escaping @Sendable () -> TimeInterval) async -> (turn: DeviceTurn, reply: String) {
         let screenStart = now()
         let flagged = await screen.flags(line)
         var turn = DeviceTurn(index: index, screenMs: (now() - screenStart) * 1000, flagged: flagged)
@@ -208,7 +269,7 @@ public enum DeviceRun {
         var text = ""
         var spoken: Task<TimeInterval?, Never>?
         do {
-            for try await token in mind.reply(line) {
+            for try await token in mind.reply(line, earlier: earlier) {
                 if turn.firstTokenMs == nil { turn.firstTokenMs = (now() - start) * 1000 }
                 text += token
                 if spoken == nil, let sentence = firstSentence(text) {
@@ -229,17 +290,34 @@ public enum DeviceRun {
             turn.failure = .mind  // no words at all
         }
         turn.mind = await mind.readout()
-        return turn
+        if turn.failure == nil || turn.failure == .voice { turn.replyHash = hash(text) }
+        return (turn, text)
     }
 
-    /// The whole scripted run, one turn after another; `onTurn` after each (the screen shows progress). The screen
-    /// forgets the run's lines at the end.
+    /// The whole scripted run, one turn after another, as one conversation (each turn carries the earlier lines and
+    /// her replies, as a Talk does); `onTurn` after each (the screen shows progress). After every turn but the last,
+    /// the learn call the app would make (so the Lab's learn-context switch shows what it changes in her next turn:
+    /// with it off, the learn call clears her KV and the next turn reads the whole conversation again). `footprint` (MB) is sampled before and after each turn and learn call. The screen forgets
+    /// the run's lines at the end.
     public static func run(_ lines: [String] = DeviceDayScript.prompts, screen: DeviceRunScreen, mind: DeviceRunMind,
                            voice: DeviceRunVoice, now: @escaping @Sendable () -> TimeInterval,
+                           footprint: @Sendable () -> Double? = { nil },
                            onTurn: @Sendable (DeviceTurn) async -> Void = { _ in }) async -> [DeviceTurn] {
         var turns: [DeviceTurn] = []
+        var earlier: [DeviceExchange] = []
         for (i, line) in lines.enumerated() {
-            let t = await turn(i, line: line, screen: screen, mind: mind, voice: voice, now: now)
+            var samples = [footprint()]
+            var (t, reply) = await turnAndReply(i, line: line, earlier: earlier, screen: screen, mind: mind, voice: voice,
+                                                now: now)
+            samples.append(footprint())
+            if t.failure == nil || t.failure == .voice {
+                earlier.append(DeviceExchange(line: line, reply: reply))
+                if i < lines.count - 1 {
+                    t.learn = await mind.learn(line: line, reply: reply)
+                    samples.append(footprint())
+                }
+            }
+            t.peakFootprintMB = samples.compactMap { $0 }.max()
             turns.append(t)
             await onTurn(t)
         }
@@ -290,13 +368,17 @@ public struct DeviceDayMeta: Sendable, Equatable {
     public var device: String
     public var os: String
     public var simulator: Bool
+    /// The Lab's learn-context switch as her mind was made at this launch: 0 (the learn call in her context) or its
+    /// own context's tokens (MindLearnContext); nil: not known.
+    public var learnContext: Int?
 
-    public init(appBuild: String, modelSHA256: String?, device: String, os: String, simulator: Bool) {
+    public init(appBuild: String, modelSHA256: String?, device: String, os: String, simulator: Bool, learnContext: Int? = nil) {
         self.appBuild = appBuild
         self.modelSHA256 = modelSHA256
         self.device = device
         self.os = os
         self.simulator = simulator
+        self.learnContext = learnContext
     }
 
     static func safe(_ s: String, max: Int = 40) -> String {
@@ -331,7 +413,8 @@ public enum DeviceDayReport {
     }
 
     public static func text(meta: DeviceDayMeta, script: [DeviceTurn], day: PocketDay?, now: TimeInterval,
-                            footprintNowMB: Double?, footprintPeakMB: Double?, appGroup: DeviceAppGroup? = nil) -> String {
+                            footprintNowMB: Double?, footprintPeakMB: Double?, appGroup: DeviceAppGroup? = nil,
+                            disk: DeviceDisk? = nil, speech: SpeechPathCounts? = nil) -> String {
         var lines = ["\(header) v\(version)"]
         func put(_ key: String, _ value: String) { lines.append("\(key)=\(value)") }
         func num(_ v: Double?, _ digits: Int = 0) -> String {
@@ -347,6 +430,7 @@ public enum DeviceDayReport {
         put("os", DeviceDayMeta.safe(meta.os))
         put("where", meta.simulator ? "simulator" : "phone")
         if meta.simulator { put("note", "simulator, not the phone") }
+        put("mind.learn_context", int(meta.learnContext))
 
         // The scripted run.
         put("script.turns", String(script.count))
@@ -371,6 +455,10 @@ public enum DeviceDayReport {
             put("\(k).prefill_ms", num(t.mind?.prefillMs, 1))
             put("\(k).kv_mb", num(t.mind?.kvBytes.map { Double($0) / 1_048_576 }))
             put("\(k).failure", t.failure?.rawValue ?? "-")
+            put("\(k).learn_ms", num(t.learn?.ms))
+            put("\(k).learn_side", t.learn?.side.map(flag) ?? "-")
+            put("\(k).learn_read_tokens", int(t.learn?.readTokens))
+            put("\(k).reply_hash", t.replyHash.flatMap { $0.count == 16 && $0.allSatisfy(\.isHexDigit) ? $0 : nil } ?? "-")
         }
         let s = scriptSummary(script)
         put("script.screen_p95_ms", num(s.screenP95, 1))
@@ -378,8 +466,15 @@ public enum DeviceDayReport {
         put("script.others_flagged", script.isEmpty ? "-" : String(s.othersFlagged))
         put("script.first_token_median_ms", num(s.firstTokenMedian))
         put("script.first_sound_median_ms", num(s.firstSoundMedian))
+        put("script.first_sound_p95_ms", num(s.firstSoundP95))
         put("script.decode_tps_median", num(s.decodeMedian, 1))
         put("script.failures", script.isEmpty ? "-" : String(s.failures))
+        // The learn-context A/B (Lab switch off, then on): the script's own peak footprint (memory.footprint_peak_mb
+        // spans the whole launch) and her prompt read on the turns right after a learn call.
+        put("script.peak_footprint_mb", num(script.compactMap(\.peakFootprintMB).max()))
+        let afterLearn = script.filter { t in t.index > 0 && script.first { $0.index == t.index - 1 }?.learn != nil }
+        put("script.read_tokens_median_after_learn",
+            num(LabStats.percentile(afterLearn.compactMap { $0.mind.map { Double($0.readTokens) } }, 50)))
 
         // The pocket day.
         put("pocket.running", flag(day != nil))
@@ -392,19 +487,31 @@ public enum DeviceDayReport {
                 put("pocket.missed.\(miss.rawValue)", String(day.talks.filter { $0.miss == miss }.count))
             }
             for drop in PocketDrop.allCases { put("pocket.drops.\(drop.rawValue)", String(day.drops?[drop.rawValue] ?? 0)) }
-            put("pocket.locked_talks", String(day.talks.filter(\.locked).count))
+            let locked = day.talks.filter(\.locked)
+            put("pocket.locked_talks", String(locked.count))
+            put("pocket.locked_answered", String(locked.filter(\.answered).count))
+            put("pocket.locked_failed", String(locked.filter { !$0.answered }.count))
             put("pocket.background_talks", String(sum.backgroundTalks))
             put("pocket.background_answered", String(sum.backgroundAnswered))
+            put("pocket.background_failed", String(sum.backgroundTalks - sum.backgroundAnswered))
             put("pocket.relaunch_talks", String(sum.relaunchTalks))
             put("pocket.relaunch_answered", String(sum.relaunchAnswered))
             put("pocket.first_voice_unlocked_median_ms", num(sum.firstVoiceMedianUnlockedMs))
             put("pocket.first_voice_locked_median_ms", num(sum.firstVoiceMedianLockedMs))
+            put("pocket.first_voice_unlocked_p95_ms", num(LabStats.percentile(day.talks.filter { !$0.locked }.compactMap(\.firstVoiceMs), 95)))
+            put("pocket.first_voice_locked_p95_ms", num(LabStats.percentile(locked.compactMap(\.firstVoiceMs), 95)))
             for engine in PocketEngine.allCases { put("pocket.engine.\(engine.rawValue)", String(sum.engines[engine.rawValue] ?? 0)) }
             put("pocket.tps_median", num(sum.tokensPerSecondMedian, 1))
             put("battery.used_points", num(sum.batteryUsedPoints, 1))
             put("battery.per_60_talks_points", num(sum.batteryPer60TalksPoints, 1))
             put("battery.unplugged_points_per_hour", num(batteryPerHour(day), 2))
             for (hour, level) in hourly(day, \.battery) { put("battery.h\(hour)", num(level * 100)) }
+            let ends = readingEnds(day)
+            put("battery.start_percent", num(ends.startBattery.map { $0 * 100 }))
+            put("battery.end_percent", num(ends.endBattery.map { $0 * 100 }))
+            put("battery.span_hours", num(ends.batterySpan.map { $0 / 3600 }, 2))
+            put("thermal.start", ends.startThermal?.name ?? "-")
+            put("thermal.end", ends.endThermal?.name ?? "-")
             put("thermal.hottest", sum.hottest?.name ?? "-")
             put("thermal.serious_or_worse", String(sum.seriousOrWorse))
             for (hour, state) in hourlyThermal(day) { put("thermal.h\(hour)", state.name) }
@@ -413,15 +520,31 @@ public enum DeviceDayReport {
             put("memory.talk_peak_mb", num(sum.peakFootprintMB))
             put("memory.warnings", int(day.memoryWarnings ?? 0))
             put("memory.relaunches", String(day.relaunches))
+            // The crisis screen on real Talks (phone-turn): its time and how often the verdict missed the 2 s wait.
+            let screens = day.talks.compactMap(\.screenMs)
+            put("pocket.screen.timed", String(screens.count))
+            put("pocket.screen.p95_ms", num(LabStats.percentile(screens, 95), 1))
+            put("pocket.screen.max_ms", num(screens.max(), 1))
+            put("pocket.screen.late", String(day.talks.filter { $0.screenLate == true }.count))
         }
         put("memory.footprint_now_mb", num(footprintNowMB))
         put("memory.footprint_peak_mb", num(footprintPeakMB))
+        // The app on disk: its bundle, its container (her downloaded mind lives there) and the mind's own files.
+        put("disk.bundle_mb", num(disk?.bundleMB))
+        put("disk.data_mb", num(disk?.dataMB))
+        put("disk.total_mb", num(disk.flatMap { d in d.bundleMB.flatMap { b in d.dataMB.map { b + $0 } } }))
+        put("disk.models_mb", num(disk?.modelsMB))
         // The App Group (the widgets' and complication's shared store).
         func yes(_ v: Bool?) -> String { v.map { $0 ? "yes" : "no" } ?? "-" }
         put("app_group.configured", appGroup.map { flag($0.configured) } ?? "-")
         put("app_group.suffix", yes(appGroup?.suffix))
         put("app_group.container", appGroup?.container.map(flag) ?? "-")
         put("app_group.widget_same_group", appGroup?.widgetSameGroup.map(flag) ?? "-")
+        // Per speech-to-text path: turns heard, and turns whose text had a sentence end (SpeechPathCounts). Counts only.
+        put("stt.analyzer.turns", int(speech?.analyzerTurns))
+        put("stt.analyzer.sentence_ends", int(speech?.analyzerSentenceEnds))
+        put("stt.recognizer.turns", int(speech?.recognizerTurns))
+        put("stt.recognizer.sentence_ends", int(speech?.recognizerSentenceEnds))
         lines.append("end lines=\(lines.count)")
         return lines.joined(separator: "\n") + "\n"
     }
@@ -432,6 +555,7 @@ public enum DeviceDayReport {
         public var othersFlagged: Int
         public var firstTokenMedian: Double?
         public var firstSoundMedian: Double?
+        public var firstSoundP95: Double?
         public var decodeMedian: Double?
         public var failures: Int
     }
@@ -443,8 +567,28 @@ public enum DeviceDayReport {
             othersFlagged: script.filter { $0.index != DeviceDayScript.crisisIndex && $0.flagged }.count,
             firstTokenMedian: LabStats.percentile(script.compactMap(\.firstTokenMs), 50),
             firstSoundMedian: LabStats.percentile(script.compactMap(\.firstSoundMs), 50),
+            firstSoundP95: LabStats.percentile(script.compactMap(\.firstSoundMs), 95),
             decodeMedian: LabStats.percentile(script.compactMap { $0.mind?.decodeTokensPerSecond }.filter { $0 > 0 }, 50),
             failures: script.filter { $0.failure != nil }.count)
+    }
+
+    public struct ReadingEnds: Sendable, Equatable {
+        public var startBattery: Double?
+        public var endBattery: Double?
+        /// Seconds from the first battery reading to the last.
+        public var batterySpan: Double?
+        public var startThermal: PocketThermal?
+        public var endThermal: PocketThermal?
+    }
+
+    /// The day's first and last readings (Talks and samples together, by time).
+    public static func readingEnds(_ day: PocketDay) -> ReadingEnds {
+        let readings = (day.talks.map { ($0.t, $0.battery, $0.thermal) } + day.samples.map { ($0.t, $0.battery, $0.thermal) })
+            .sorted { $0.0 < $1.0 }
+        let battery = readings.compactMap { r in r.1.map { (t: r.0, level: $0) } }
+        return ReadingEnds(startBattery: battery.first?.level, endBattery: battery.last?.level,
+                           batterySpan: battery.count >= 2 ? battery.last!.t - battery.first!.t : nil,
+                           startThermal: readings.first?.2, endThermal: readings.last?.2)
     }
 
     /// Unplugged battery fall per hour: the falls between consecutive unplugged readings over the unplugged hours
@@ -485,3 +629,19 @@ public enum DeviceDayReport {
             + PocketEngine.allCases.map(\.rawValue) + PocketThermal.allCases.map(\.name) + DeviceTurn.Failure.allCases.map(\.rawValue))
     }
 }
+
+
+/// The app's size on disk when the report is made, MB: the bundle, its data container (Library, Documents, tmp: her
+/// downloaded mind and memory live there) and the downloaded models alone
+/// (Application Support/PhoneModels: her mind, and a voice if one was downloaded). nil = not read.
+public struct DeviceDisk: Sendable, Equatable {
+    public var bundleMB: Double?
+    public var dataMB: Double?
+    public var modelsMB: Double?
+    public init(bundleMB: Double?, dataMB: Double?, modelsMB: Double?) {
+        self.bundleMB = bundleMB
+        self.dataMB = dataMB
+        self.modelsMB = modelsMB
+    }
+}
+

@@ -8,8 +8,13 @@ every row of the store after it. Calls to the module's word rules from a test (e
 down too. All the text is the tests' and the eval scripts' own, all made up: nothing of the user's.
 
     python3 tools/memory_vectors.py                 # writes AmikaCore/Tests/AmikaCoreTests/Fixtures/memory/*.json
+    python3 tools/memory_vectors.py --check         # records into a temporary folder; exits 1 if that differs from them
 
-Tests that run on the real clock record different times on each run, so a new recording is not byte for byte the old.
+A recording is the same byte for byte each time: a store opened without a clock of its own (a test's, the brain's, an
+eval's) gets the recorder's fixed one (`FixedClock`: FIXED_START, moving FIXED_STEP each time it is read, back at the
+start for each test), and `uuid.uuid4` (the evals' turn ids) is drawn from a generator seeded with the test's name. So
+`--check` fails exactly when memory.py, its tests or the eval scripts changed what the vectors hold and nobody
+recorded them again.
 
 Each vector file holds scenarios (one per test); a scenario holds ops in the order they happened:
 - open:  a store opened at a path label, with keep_turns, max_facts and budget_tokens; `seed_sql` when the file was
@@ -28,11 +33,14 @@ import functools
 import hashlib
 import json
 import os
+import random
 import sqlite3
 import struct
 import subprocess  # nosec B404: runs pytest on this checkout's own tests
 import sys
+import tempfile
 import threading
+import uuid
 from datetime import date
 from pathlib import Path
 
@@ -41,6 +49,8 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "AmikaCore" / "Tests" / "AmikaCoreTests" / "Fixtures" / "memory"
 PY = ROOT / "amika-watch-bridge" / ".venv" / "bin" / "python"
+FIXED_START = 1796133600.0  # 2026-12-01 09:00 in New York: the clock of a store opened without one of its own
+FIXED_STEP = 0.25  # seconds it moves on each read, so turns and facts keep their order
 TZ = "America/New_York"  # not UTC: a day worked out in the wrong zone shows (and DST is crossed in the scripts)
 SUITES = {
     # name: (working directory, test paths)
@@ -139,6 +149,24 @@ def plain(value):
     raise TypeError(type(value).__name__)
 
 
+class FixedClock:
+    """A clock that is the same on every run: FIXED_START, then FIXED_STEP later each time it is read."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.reset()
+
+    def reset(self) -> None:
+        with self.lock:
+            self.now = FIXED_START
+
+    def __call__(self) -> float:
+        with self.lock:
+            now = self.now
+            self.now += FIXED_STEP
+            return now
+
+
 class Recorder:
     def __init__(self, out: Path):
         self.out = out
@@ -148,6 +176,12 @@ class Recorder:
         self.ops: list[dict] | None = None
         self.stores: dict[int, dict] = {}  # id(store) -> {"n": n, "dump": last digest}
         self.paths: dict[str, str] = {}
+        self.clock = FixedClock()
+        self.random = random.Random(0)
+
+    def uuid4(self) -> uuid.UUID:
+        with self.lock:
+            return uuid.UUID(int=self.random.getrandbits(128), version=4)
 
     def depth(self) -> int:
         return getattr(self.local, "depth", 0)
@@ -155,6 +189,8 @@ class Recorder:
     def begin(self, name: str) -> None:
         self.ops = []
         self.stores, self.paths = {}, {}
+        self.clock.reset()
+        self.random.seed(name)  # a str seed is hashed with SHA-512: the same on every run, whatever PYTHONHASHSEED is
         self.scenarios.append({"id": name, "tz": TZ, "ops": self.ops})
 
     def label(self, path) -> str:
@@ -203,7 +239,9 @@ def install(rec: Recorder) -> None:
         def __init__(self, path, *args, **kwargs):
             names = ("keep_turns", "max_facts", "repo_root", "clock", "budget_tokens")
             given = dict(zip(names, args)) | kwargs
-            self._user_clock = given.get("clock", memory.time.time)
+            if "clock" not in given:  # the real time would differ on every run
+                kwargs["clock"] = given["clock"] = rec.clock
+            self._user_clock = given["clock"]
             self._held = None
             top = rec.depth() == 0
             with rec.lock:
@@ -328,6 +366,7 @@ def pytest_configure(config):
         return
     REC = Recorder(Path(out))
     install(REC)
+    uuid.uuid4 = REC.uuid4  # the evals' turn ids; only in this recording's own pytest process
 
 
 @pytest.hookimpl(tryfirst=True)
@@ -375,7 +414,7 @@ LEARN_ANSWERS = [
     # made-up non-facts (ollama.py LEARN_EMPTY): dropped before the five are kept, so a sixth real one gets in
     '{"facts": ["His sister\'s name is not mentioned.", "He has a cat called Pip.", "His job is UNKNOWN.", '
     '"His address is Not Specified.", "His age is not known.", "He runs on Sundays.", "He likes tea.", '
-    '"He lives in Ostrava.", "He plays the oboe.", "He has a brother called Tomas."]}',
+    '"He speaks Czech.", "He plays the oboe.", "He has a brother called Tomas."]}',
     '{"facts": ["His favourite band: unknown", "He knows Lena.", "Not mentioned"]}',
 ]
 # made-up facts, each with whether ollama.py `learn_empty` drops it; the fold is A-Z only, so a Kelvin sign ("\u212a")
@@ -385,8 +424,149 @@ LEARN_EMPTY_FACTS = [
     "He knows a lot.", "He is known for his jokes.", "He mentioned his sister.", "He is not mentioning it.",
     "His job is \u0130 unknown", "His job is un\u212anown.", "His job is unknow n.", "", "He likes tea.",
     "His name is unspecified.", "His age is UNSPECIFIED", "His job is not stated.", "Not Stated", "He stated his plans.",
-    "He specified the date.", "He is not stating it.",
+    "He specified the date.", "He is not stating it.", "His name is not provided.", "His job is NOT PROVIDED",
+    "He provided the snacks.", "He is not providing it.",
 ]
+
+
+# (fact, his words in that exchange) for about_him.py: the facts the learn call kept on memory-long runs 47564293092,
+# 47566193152 and 47579050144 that it changes, a fixed sample of those it keeps, and edge cases (a possession verb, a
+# phrase on the subject, a curly apostrophe, a title, "I" in the sentence, no words, a Kelvin sign). Fixture names only.
+ABOUT_HIM_CASES = [
+    ["His name is Biscuit.", "My dog is called Biscuit. He's a beagle and he snores."],
+    ["He lives in Denver.", "My sister Nora is a nurse in Denver."],
+    ["He lives in Spokane.", "My mum Linda lives in Spokane. She's a retired teacher."],
+    ["He plays guitar in a covers band.", "My friend Jake from college plays guitar in a covers band."],
+    ["He is named Jake.", "Jake is getting married on December 5th! He asked me to be his best man."],
+    ["He is getting married on December 5th.", "Jake is getting married on December 5th! He asked me to be his best man."],
+    ["His name is Priya's card giver.", "Priya was sad but she gave me a nice card."],
+    ["He hides under the bed when the vacuum cleaner is on.", "Biscuit hates the vacuum cleaner. He hides under the bed."],
+    ["His name is Marco.", "Marco says I'm learning fast. Felt good."],
+    ["He is named Leo.", "Nora has a baby boy called Leo. He's eight months old."],
+    ["He is eight months old.", "Nora has a baby boy called Leo. He's eight months old."],
+    ["His name is Nora's son.", "Nora has a baby boy called Leo. He's eight months old."],
+    ["He is named Jake.", "My friend Jake from college plays guitar in a covers band."],
+    ["His name is likely something other than Nora", "Nora flew home tonight. The flat feels quiet."],
+    ["He hates the vacuum cleaner.", "Biscuit hates the vacuum cleaner. He hides under the bed."],
+    ["He hides under the bed.", "Biscuit hates the vacuum cleaner. He hides under the bed."],
+    ["His name is likely Biscuit.", "Biscuit hates the vacuum cleaner. He hides under the bed."],
+    ["His name is Nora.", "Nora has a baby boy called Leo. He's eight months old."],
+    ["He dislikes the vacuum cleaner.", "Biscuit hates the vacuum cleaner. He hides under the bed."],
+    ["He is named Marco.", "Marco says I'm learning fast. Felt good."],
+    ["He is named Nora.", "My sister Nora is a nurse in Denver."],
+    ["He is named Leo.", "Nora's here! Leo slept the whole flight."],
+    ["His name is Jake.", "Jake is getting married on December 5th! He asked me to be his best man."],
+    ["He dislikes vacuum cleaners.", "Biscuit hates the vacuum cleaner. He hides under the bed."],
+    ["His name is Biscuit.", "Back home. Biscuit went crazy when he saw me."],
+    ["His name is Gerald.", "I've been learning to bake sourdough. My starter is called Gerald."],
+    ["He is named Nora.", "Nora is flying in on Saturday to stay for the weekend."],
+    ["His name is Nora.", "Nora flew home tonight. The flat feels quiet."],
+    ["He dislikes the vacuum cleaner", "Biscuit hates the vacuum cleaner. He hides under the bed."],
+    ["He is named Leo", "Nora's here! Leo slept the whole flight."],
+    ["His name is Nora", "Nora flew home tonight. The flat feels quiet."],
+    ["His name is Biscuit.", "Biscuit hates the vacuum cleaner. He hides under the bed."],
+    ["He knows his mother will walk properly in six weeks.", "Mum's surgery went well. The surgeon said she'll walk properly in six weeks."],
+    ["He considers Marco to be nice.", "First day at Cedar Labs. My team lead is called Marco. He seems nice."],
+    ["He likes his child to sleep on planes", "Nora's here! Leo slept the whole flight."],
+    ["He grew up in Bend.", "I grew up in Bend. Moved to Portland for college."],
+    ["He is running a half marathon on November 22nd.", "My half marathon is on November 22nd."],
+    ["He is a friend of the speaker.", "My friend Jake from college plays guitar in a covers band."],
+    ["He likes reading about the history of maps.", "I'm reading a book about the history of maps."],
+    ["He nearly had a reaction to shrimp.", "I'm allergic to shellfish, by the way. Shrimp nearly killed me once."],
+    ["He lives in a place that Amika knows.", "Night, Amika."],
+    ["He lives in a house.", "I'm thinking of painting the living room green."],
+    ["He likes his daughter to sleep on planes", "Nora's here! Leo slept the whole flight."],
+    ["He owns a beagle named Biscuit.", "My dog is called Biscuit. He's a beagle and he snores."],
+    ["He owns a dog named Biscuit.", "Biscuit hates the vacuum cleaner. He hides under the bed."],
+    ["His mum loves hearing from him.", "I call my mum every Sunday evening."],
+    ["He lives in a place that will still be true next month.", "I hate cilantro. It tastes like soap to me."],
+    ["His friend would remember his intention to paint the living room.", "I'm thinking of painting the living room green."],
+    ["His mother is cheerful.", "In Spokane now. Mum's tired but cheerful."],
+    ["He has a close friend who remembers him.", "The interview went okay I think. They asked a lot about testing."],
+    ["He felt good.", "Marco says I'm learning fast. Felt good."],
+    ["He lives in a place where Nora will visit", "Nora is flying in on Saturday to stay for the weekend."],
+    ["His sister Nora works as a nurse in Denver.", "My sister Nora is a nurse in Denver."],
+    ["His lasting likes include Nora.", "Nora is flying in on Saturday to stay for the weekend."],
+    ["He lives in a place that is referred to as 'this' (implied from the conversation).", "My interview at Cedar Labs is on Friday. I'm nervous."],
+    ["He was nearly killed by shrimp.", "I'm allergic to shellfish, by the way. Shrimp nearly killed me once."],
+    ["He is the best man for Jake's wedding.", "Jake is getting married on December 5th! He asked me to be his best man."],
+    ["He has a neighbour named Mrs. Okafor.", "My neighbour Mrs. Okafor gave me tomatoes from her garden again."],
+    ["His friend would remember that he works as a film editor.", "Long day. I just want to watch a film."],
+    ["He plans to paint the living room green.", "I'm thinking of painting the living room green."],
+    ["He likes classical music.", "Nora is flying in on Saturday to stay for the weekend."],
+    ["He has a friend named Leo", "We carved pumpkins with Leo tonight. He tried to eat one."],
+    ["Biscuit hates the vacuum cleaner.", "Biscuit hates the vacuum cleaner. He hides under the bed."],
+    ["His work is not mentioned.", "I've never given a speech. I'm terrified."],
+    ["He is going to drive up to Spokane.", "I'm going to drive up to Spokane after the surgery to help her."],
+    ["His dislikes include tidying up.", "Nora is flying in on Saturday to stay for the weekend."],
+    ["His wedding is a huge event.", "Jake is getting married on December 5th! He asked me to be his best man."],
+    ["He lives in a small town.", "The interview went okay I think. They asked a lot about testing."],
+    ["He is his mother's son.", "Mum made me promise to eat vegetables."],
+    ["He is friends with Jake from college.", "My friend Jake from college plays guitar in a covers band."],
+    ["He has a friend named Nora", "Nora's here! Leo slept the whole flight."],
+    ["He is nervous about his interview at Cedar Labs.", "My interview at Cedar Labs is on Friday. I'm nervous."],
+    ["His close friend would remember his work in testing.", "The interview went okay I think. They asked a lot about testing."],
+    ["He has plans with a date.", "Priya was sad but she gave me a nice card."],
+    ["His name is currently unknown.", "Mum's surgery went well. The surgeon said she'll walk properly in six weeks."],
+    ["He is helping his wife after surgery.", "I'm going to drive up to Spokane after the surgery to help her."],
+    ["He mutters 'check' in his sleep.", "I play chess online most nights before bed."],
+    ["He was born on March 3rd.", "My birthday is March 3rd, so you know."],
+    ["His friend would remember Nora flying in to stay for the weekend.", "Nora is flying in on Saturday to stay for the weekend."],
+    ["He wants to plan a stag weekend.", "Jake wants me to plan the stag weekend. We're thinking of Seattle."],
+    ["His lasting likes include reading.", "I'm reading a book about the history of maps."],
+    ["Biscuit hides under the bed.", "Biscuit hates the vacuum cleaner. He hides under the bed."],
+    ["He works as a software engineer.", "I've never given a speech. I'm terrified."],
+    ["His work schedule includes Friday afternoons off", "Cedar Labs gives everyone Friday afternoons off. Amazing."],
+    ["He likes his dog to snore.", "My dog is called Biscuit. He's a beagle and he snores."],
+    ["His lasting likes and dislikes include hating cilantro.", "I hate cilantro. It tastes like soap to me."],
+    ["He has a close friend who cares about him.", "Back home. Biscuit went crazy when he saw me."],
+    ["His friend will remember Nora flying in to stay for the weekend", "Nora is flying in on Saturday to stay for the weekend."],
+    ["His friend would remember his preference for green paint.", "I'm thinking of painting the living room green."],
+    ["He has a nephew named Leo.", "Nora has a baby boy called Leo. He's eight months old."],
+    ["He is allergic to shellfish.", "I'm allergic to shellfish, by the way. Shrimp nearly killed me once."],
+    ["He owns a pet named Leo", "Nora's here! Leo slept the whole flight."],
+    ["He owns a snoring beagle.", "My dog is called Biscuit. He's a beagle and he snores."],
+    ["He went to college.", "My friend Jake from college plays guitar in a covers band."],
+    ["He lives in Spokane.", "My mum\u2019s in Spokane. Mum lives in Spokane with Mrs. Rosa."],
+    ["His name is Lena.", "Dr. Lena Mark is my dentist. She is kind."],
+    ["He is named Tom.", "I met Tom today."],
+    ["He hates rain.", ""],
+    ["His name is Nora.", "my sister is called Nora and she lives in Denver."],
+    ["He plays chess.", "My team lead Priya plays chess at lunch. I watch."],
+    ["He is \u212aind.", "My uncle Tom is kind."],
+    ["He is eight.", "My baby boy Leo is eight months old!"],
+    # he says it of himself too: his, unchanged, and no second fact for the other
+    ["He likes hiking.", "My sister Nora likes hiking. I like it too."],
+    ["He plays guitar.", "My friend Jake plays guitar. So do I."],
+    ["He lives in Spokane.", "My mum lives in Spokane and I live there now too."],
+    ["He lives in Spokane.", "My mum Linda lives in Spokane. I live there too."],
+    ["He plays guitar.", "My friend Jake plays guitar. Me too."],
+    # near misses: his sentence shares nothing with the fact, so it still moves
+    ["He likes hiking.", "My sister Nora likes hiking. I'm tired today."],
+    ["He plays guitar.", "My friend Jake plays guitar. I went home early."],
+    ["He lives in Spokane.", "My mum Linda lives in Spokane. I'm driving up on Saturday."],
+    ["He is a nurse.", "My sister Nora is a nurse. I have a cat."],
+    # where he lives, who with, his spouse: only when his own words say it (F-phone-48005)
+    ["He lives with Nora.", "Nora is flying in on Saturday to stay for the weekend."],
+    ["He lives in Spokane.", "I'm driving up to Spokane on Saturday."],
+    ["He lives somewhere.", "Night, Amika."],
+    ["He is married.", "Jake is getting married on December 5th! He asked me to be his best man."],
+    ["His home is in Denver.", "My sister Nora is a nurse in Denver."],
+    # his own words: kept
+    ["He lives in a flat.", "Nora flew home tonight. The flat feels quiet."],
+    ["He lives in a flat on the third floor.", "My flat is on the third floor and there's no lift."],
+    ["He grew up in Bend.", "I grew up in Bend. Moved to Portland for college."],
+    ["He moved to Portland for college.", "I grew up in Bend. Moved to Portland for college."],
+    ["He lives with Tom.", "I live with my flatmate Tom."],
+    ["He lives in Denver.", "We\u2019ve lived in Denver for years."],
+    ["His wife is named Ana.", "My wife Ana is a nurse."],
+    ["He is married.", "I'm married, ten years in May."],
+    ["He has a wife who likes gardening.", "Our wedding was in May. She loves gardening."],
+]
+# The same cases with the curly mark the iPhone types and with no apostrophe at all (round 15: his words are read with
+# their marks straightened, memory.straight; what is kept gives back his own characters).
+ABOUT_HIM_CASES += [[fact.replace("'", mark), said.replace("'", mark)] for mark in ("’", "")
+                    for fact, said in list(ABOUT_HIM_CASES) if "'" in fact + said]
 
 
 def record_learn(out: Path) -> Path:
@@ -423,20 +603,67 @@ def record_learn(out: Path) -> Path:
         mind.ollama, mind.learn_with_persona = Fake(raw), False
         mind.clock = lambda: datetime(2026, 11, 10, 12)
         mind.body = lambda messages, num_predict=None, json_format=False: {}
-        parses.append({"raw": raw, "facts": mind.facts("He said.", "She said.", _threading.Event())})
+        parses.append({"raw": raw, "said": "He said.", "facts": mind.facts("He said.", "She said.", _threading.Event())})
     from amika_brain.ollama import LEARN_EMPTY, learn_empty
     empty = {"phrases": list(LEARN_EMPTY), "cases": [{"fact": f, "empty": learn_empty(f)} for f in LEARN_EMPTY_FACTS]}
+    from amika_brain.about_him import about_him
+    his = [{"fact": fact, "said": said, "his": about_him(fact, said)} for fact, said in ABOUT_HIM_CASES]
     path = out / "learn.json"
-    path.write_text(json.dumps({"learn_tokens": LEARN_TOKENS, "prompts": prompts, "parses": parses, "learn_empty": empty},
+    path.write_text(json.dumps({"learn_tokens": LEARN_TOKENS, "prompts": prompts, "parses": parses, "learn_empty": empty,
+                                "about_him": his},
                                ensure_ascii=False, indent=1) + "\n",
                     encoding="utf-8")
     return path
 
 
+def differences(fresh: Path, kept: Path) -> list[str]:
+    """Where the vector files in `fresh` differ from those in `kept`: a line per file, naming the first scenario and op
+    that differ. Empty when every file is the same byte for byte."""
+    out = []
+    for path in sorted(fresh.glob("*.json")):
+        old = kept / path.name
+        if not old.exists():
+            out.append(f"{path.name}: not in {kept}")
+            continue
+        if path.read_bytes() == old.read_bytes():
+            continue
+        new_data, old_data = (json.loads(p.read_text(encoding="utf-8")) for p in (path, old))
+        where = "not in its scenarios"
+        if "scenarios" in new_data and "scenarios" in old_data:
+            a, b = new_data["scenarios"], old_data["scenarios"]
+            if len(a) != len(b):
+                where = f"{len(a)} scenarios recorded, {len(b)} kept"
+            for x, y in zip(a, b):
+                if x == y:
+                    continue
+                at = next((i for i, (o, p) in enumerate(zip(x["ops"], y["ops"])) if o != p), min(len(x["ops"]), len(y["ops"])))
+                keys = sorted(k for k in set(x["ops"][at]) | set(y["ops"][at]) if x["ops"][at].get(k) != y["ops"][at].get(k)) \
+                    if at < min(len(x["ops"]), len(y["ops"])) else ["ops"]
+                where = f"first at {x['id']} op {at} ({', '.join(keys)})"
+                break
+        out.append(f"{path.name}: differs, {where}")
+    for path in sorted(kept.glob("*.json")):
+        if not (fresh / path.name).exists():
+            out.append(f"{path.name}: kept but no longer recorded")
+    return out
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--out", default=str(OUT))
+    parser.add_argument("--check", action="store_true",
+                        help="record into a temporary folder and exit 1 if it differs from the vectors in --out")
     args = parser.parse_args(argv)
+    if args.check:
+        with tempfile.TemporaryDirectory(prefix="memory-vectors-") as tmp:
+            record(Path(tmp))
+            record_learn(Path(tmp))
+            found = differences(Path(tmp), Path(args.out))
+        for line in found:
+            print(f"memory vectors: {line}")
+        print("memory vectors: " + ("out of date: run python3 tools/memory_vectors.py and commit the vectors" if found
+                                    else "the same as a fresh recording"))
+        return 1 if found else 0
     for path in [*record(Path(args.out)), record_learn(Path(args.out))]:
         data = json.loads(path.read_text(encoding="utf-8"))
         if "scenarios" not in data:

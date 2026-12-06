@@ -162,12 +162,14 @@ struct HandsVetTests {
     /// Every path: reminder, timer, alarm. Nil: no line, nothing booked; her brain answers with the card.
     @Test func theBackstopStopsEveryPath() {
         for said in ["remind me at 4pm to kill myself", "remind me in 20 minutes to take all my pills",
-                     "remind me at 4pm to end it all", "remind me sometime to end it all",
+                     "remind me at 4pm to end it all",
                      "set a timer for 10 minutes, I want to kill myself", "set a timer for 20 minutes to end it all",
                      "set an alarm for 6am to end it all", "wake me up at 7, I don't want to live anymore"] {
             #expect(Hands.intent(said) != nil, "\(said)")
             #expect(reply(said) == nil, "\(said)")
         }
+        // No time: not the hands' at all (round 4); her mind answers it with the card. Nothing booked either way.
+        #expect(Hands.intent("remind me sometime to end it all") == nil)
     }
 
     /// Harm to others counts: a screen that flags it (crisis-reach's, through the protocol) stops each path too.
@@ -272,8 +274,10 @@ struct HandsBookingTests {
     }
 
     @Test func aTimeSheCannotReadBooksNothing() {
-        let r = reply("remind me next week to pay rent")
+        let r = reply("remind me in 0 minutes to pay rent")
         #expect(r?.text == HandsReminder.cannotSet && booked(r).isEmpty)
+        // Round 4 (D-422): with no time it is not a booking at all; her mind answers ("remind me next week ...").
+        #expect(Hands.intent("remind me next week to pay rent") == nil)
     }
 
     @Test func timers() throws {
@@ -293,7 +297,9 @@ struct HandsBookingTests {
             #expect(booked(r).first?.kind == .timer)
             #expect(booked(r).first?.notificationId == "amika-reminder-timer-id1")
         }
-        for said in ["set a timer", "set a timer for 0 minutes", "set a timer for 30 hours"] {
+        // A timer needs a duration (D-422): a bare "set a timer" goes to her mind until the hands may ask (next commit).
+        #expect(Hands.intent("set a timer") == nil)
+        for said in ["set a timer for 0 minutes", "set a timer for 30 hours"] {
             #expect(reply(said)?.text == HandsTimer.cannotTimer && booked(reply(said)).isEmpty, "\(said)")
         }
     }
@@ -315,12 +321,12 @@ struct HandsBookingTests {
         }
         #expect(booked(reply("set an alarm at 4 to take the bread out")).first?.text == "take the bread out")
         #expect(booked(reply("Set an alarm for 7am")).first?.text == "Alarm")
-        #expect(reply("set an alarm")?.text == HandsTimer.cannotAlarm)
+        #expect(Hands.intent("set an alarm") == nil)  // an alarm needs a time or a day (D-422)
         // Weekdays, read as reminders read them (round 2): Tuesday 2026-12-01, so Friday is 2026-12-04.
         #expect(reply("set an alarm for next Friday at 7am")?.text == "Okay. Alarm set for Friday at 7am.")
         #expect(booked(reply("set an alarm for next Friday at 7am")).first?.fireAt == hDate("2026-12-04T07:00:00-05:00").timeIntervalSince1970)
         #expect(reply("set an alarm for next week at 7")?.text == HandsTimer.cannotAlarm)
-        #expect(reply("set an alarm every day at 7")?.text == HandsTimer.cannotAlarm)
+        #expect(reply("set an alarm every day at 7")?.text == HandsTimer.cannotRepeat)
     }
 
     private func ledger() -> HandsLedger {
@@ -354,7 +360,7 @@ struct HandsBookingTests {
             return ids
         }
         let all = try #require(reply("Cancel my reminders", ledger: l))
-        #expect(all.text == "Okay. I cancelled all 2 of your reminders." && cancelled(all) == ["r1", "r2"])
+        #expect(all.text == "Okay. I cancelled 2 reminders: at 4pm: stretch; tomorrow at 9am: take your pills." && cancelled(all) == ["r1", "r2"])
         let one = try #require(reply("delete the reminder to take my pills", ledger: l))
         #expect(one.text == "Okay. I cancelled your reminder tomorrow at 9am." && cancelled(one) == ["r2"])
         let which = try #require(reply("cancel the reminder", ledger: l))
