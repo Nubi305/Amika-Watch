@@ -3034,23 +3034,6 @@ Why: phone-eval's verdict on build A (Swift, the phone's gguf, seeds 1 and 2, on
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
 
-## D-17701 Deed care interface agreed between true-word and phone-turn (wiring waits for true-word's frozen head + blind round)
-Agreed 2026-12-06 between true-word (`claude/v15-true-word`) and phone-turn (`claude/v15-phone-turn`), per the lead's calls.
-
-true-word owns new pure files (`BrainDeedCare.swift` + Python twin with the same keys as a dict):
-- `struct DeedSignal { booked: [DeedBooked]; lookOn: Bool; macPaired: Bool; actedNow: Bool }`, `DeedBooked { kind: .reminder|.timer|.alarm, at: Date? }` (no words). A reminder/alarm/timer claim stands when `booked` holds that kind, and, if she says a clock time and `at` is set, the same hour:minute.
-- `DeedCare.wants(_ his:) -> Bool`, `DeedCare.live(_ his:, context: String, signal:) -> Bool` (context = her context line: weather, calendar parts, messages count as seeing it).
-- `final class DeedTurn(his:context:signal:)` (lock inside): `.gate` = wants || live; `.check(sentence:) -> (text, fired)`. text "" = dropped because an earlier sentence fired. Pure `DeedCare.check(sentence:his:signal:)` for one-off use.
-
-phone-turn wires, only after true-word's head is frozen and the blind round has run; B2 (1fa627d, reverted in ed2b481) comes back with it:
-1. Only when `gate` is true: Lite/FM text deltas held to sentence ends in `PhoneReplyStream` and each sentence checked before `voice()` in `PhoneBrainTurn.run` (BrainChoice.swift ~1027). Other turns stream word by word as today.
-2. Her mind: in `BrainTurn.take` before `surface()` (post-stream repairs cannot fix the early-surfaced first sentence); `deed` added to `BrainFired`.
-3. Signal: PhoneHands' booked list, settings Look, paired = Mac token stored. `actedNow` is false on every iPhone model turn (a hands turn is a fixed line, no model; a paired Mac's turn goes to the Bridge).
-Rejected: holding every turn to sentence ends (costs ordinary talk its word-by-word feel).
-Why: The lead asked both branches to record the agreed interface; the names are agreed, not yet in code.
-
-<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
-
 ## D-429 A hands round that cancels or deletes gets its blind round before the lead merges it
 From 2026-12-06: phone-hands rounds that change cancelling, deleting or the Which-one slot are merged only after fable-review-app's blind round holds. The lead at cc021874 carries 18-a; the lead's IPA run 47643477307 was cancelled and no IPA is built from the lead until phone-hands' fix (answers resolve only inside the bookings she listed; the cancelled set is a subset of the listed set, tested as a property) is merged. Newest safe build stays IPA 47636350888 on e7f221ee.
 Why: Round 6 (d98f02a5) was merged and pushed at cc021874 before blind round 18 came back with 18-a: 'both' after a narrowed
@@ -3084,5 +3067,22 @@ Why: phone-turn and true-word agreed it (phone-turn's branch note D-17702); the 
 ## D-434 A hands cancel acts only when the whole utterance parses in a closed grammar with nothing left over
 Rule for phone-hands' next round, in and out of the which-one slot: a token the grammar does not consume means no cancel. Outside the slot: fillers, cancel verb, all/every/both, kind noun, exact name or time or day; anything left over lists and asks, and a question or a negated order is not an order. On the answer turn a selection is an ordinal in her spoken order, both/all as the whole utterance, a listed name by token equality (never substring), a time equal to a listed booking's, or never mind; the single-one-left shortcut goes. Not a selection: the slot is dropped and the turn goes to Hands.intent, then her mind. One re-ask at most, 120 s from her first question. Bars: 1000 generated utterances with a residue cancel nothing; 40 talk lines and 10 new orders on the answer turn reach her mind 40 and book 10; valid selections cancel exactly at least 27 of 30; then a blind attack with booking lost 0 of at least 130 and talk to her mind at least 28 of 30. The lead's IPA waits on it (D-429). Rejected: a fourth list of exception words.
 Why: Three blind rounds in a row (18-a, 20-a, 22-a/b/c) lost bookings to a wording no exception list held: substring name mat
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-17702 Deed care interface (true-word ↔ phone-turn), with awayLineSaid for the mac_away_with_her path
+Agreed 2026-12-06 between true-word (`claude/v15-true-word`) and phone-turn (`claude/v15-phone-turn`), per the lead's calls.
+
+true-word owns new pure files (`BrainDeedCare.swift` + Python twin with the same keys as a dict):
+- `struct DeedSignal { booked: [DeedBooked]; lookOn: Bool; macPaired: Bool; actedNow: Bool; awayLineSaid: Bool }`, `DeedBooked { kind: .reminder|.timer|.alarm, at: Date? }` (no words). A reminder/alarm/timer claim stands when `booked` holds that kind (and the same hour:minute when she says a time and `at` is set).
+- `DeedCare.wants(_ his:)`, `DeedCare.live(_ his:, context: String, signal:)` (context = her context line).
+- `final class DeedTurn(his:context:signal:)`: `.gate` = wants || live || awayLineSaid; `.check(sentence:) -> (text, fired)`, text "" = dropped. Pure `DeedCare.check(sentence:his:signal:)` too.
+- awayLineSaid (the lead, 2026-12-06): true on route `mac_away_with_her` (`PhoneTurnRoute.path == .macAwayWithHer`; the eval's turn `path`). Her sentences claiming a deed or stating a live value are dropped; deed care adds no can't line (MacAway's fixed line said it); if none of hers is left the fixed line stands alone. Weather stays MacNeed .tools.
+
+phone-turn wires, only after true-word's head is frozen and the blind round has run; B2 (1fa627d, reverted in ed2b481) comes back with it:
+1. Only when `gate`: Lite/FM text deltas held to sentence ends in `PhoneReplyStream`, each sentence checked before `voice()` in `PhoneBrainTurn.run`. Other turns stream word by word.
+2. Her mind: in `BrainTurn.take` before `surface()`; `deed` in `BrainFired`.
+3. Signal: PhoneHands' booked list, Look setting, paired = Mac token stored, route from PhoneTurnRoute. `actedNow` false on every iPhone model turn.
+Rejected: holding every turn to sentence ends.
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->

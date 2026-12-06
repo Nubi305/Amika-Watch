@@ -7,6 +7,8 @@ import Foundation
 // ledger, and PhoneTurnRoute (the app's own decision) names the path. What the eval has that the app does not:
 // her mind is always ready (the eval runs it), the setting is Auto, a paired Mac is there, the calendar has no access,
 // every booking succeeds, and the crisis verdict is the phrase backstop (the app's CrisisScreenModel does not run here).
+// Kept the same as the app: the slot's turn begins at each entry, the mail turn carries to the next, a bare order's
+// question waits one turn, and the slot after "Which one should I cancel?" holds only what she listed (askedWhich).
 
 /// One turn's route, and what it did.
 public struct RoutedTurn: Sendable, Equatable {

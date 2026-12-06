@@ -483,13 +483,13 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-426 The own-history sentence does not ship; a question about his life gets a rule (worker his-life)
   - D-427 Keep her memory: a passphrase-protected export file and an import that replaces, built by phone-memory
   - D-428 The can't-do note and the own-history sentence do not ship; a rule in the turn (true-word) answers for her instead
-  - D-17701 Deed care interface agreed between true-word and phone-turn (wiring waits for true-word's frozen head + blind round)
   - D-429 A hands round that cancels or deletes gets its blind round before the lead merges it
   - D-430 Home at accessibility text sizes: Talk and Look stay first; the Setup card need not be within 1.5 screens
   - D-431 A word rule takes a class by a closed positive list, never an open class minus an exclusion list
   - D-432 Crisis screen reads the last sentence with the one before (pair), default on in both ports
   - D-433 Deed care interface: DeedSignal with awayLineSaid; weather stays a MacNeed; climate questions are talk
   - D-434 A hands cancel acts only when the whole utterance parses in a closed grammar with nothing left over
+  - D-17702 Deed care interface (true-word ↔ phone-turn), with awayLineSaid for the mac_away_with_her path
 - `findings/apps.md`: 35 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -982,6 +982,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-brain-10 barge_check think rounds: a fast reply is not cut while thinking
   - F-mac-brain-11 Intel run 47284581160 (225380c): think-round cuts dropped 3 of 3 but model idle within 1 s 0 of 3
   - F-mac-brain-12 Ollama has no built-in speculative decoding for Intel
+- `findings/macneed.md`: 1 finding
+  - F-macneed-17700 MacNeed precision case: climate questions ("this time of year", season + weather words) are taken as .tools
 - `findings/memory.md`: 5 findings
   - F-memory-01 memory-long q20 (boss at the new job) misses on both brains: nothing calls Marco his boss
   - F-memory-02 Core review round 14: the place capture cuts names that hold 'and' or 'on the' (on the lead since c3ed22e2); two take-ba
@@ -1201,4 +1203,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-13 Listen-ahead pause set: ears start 0.544 s after his last word (was 1.836 s), 0 early; the Watch's own 1.5 s end cuts 25
   - F-voice-14 Intel run 47483169948: reading a provisional turn in 16-token pieces missed the drop bars and slowed every new-round Tal
   - F-voice-15 Intel run 47489307714: her model server at niceness 10 did not keep a dropped read off his ears (6.34 s vs 0.54 s); roun
-- `ARCHIVE.md`: 97 superseded or retired entries
+- `ARCHIVE.md`: 98 superseded or retired entries
