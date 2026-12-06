@@ -109,7 +109,7 @@ struct HandsSlotTests {
         let app = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Services/PhoneHands.swift"), encoding: .utf8)
         let wipe = try #require(app.range(of: "func wipe()"))
         #expect(app[wipe.upperBound...].prefix(400).contains("slot.forget()"))
-        #expect(app.contains("guard var reply = decide() else { slot.forget(); return nil }"))
+        #expect(app.contains("guard var reply = decide() else { slot.forget(keep: care == nil); return nil }"))
         #expect(app.contains("slot.turn(text, now: Date())"))
     }
 
@@ -135,7 +135,7 @@ struct HandsSlotTests {
         var slot = HandsSlot()
         _ = slot.turn("Could you set a timer for me please", now: t0)
         let asked = Mirror(reflecting: slot.asked as Any).children.first.map { Mirror(reflecting: $0.value) }
-        #expect(asked?.children.map(\.label) == ["kind", "at", "among", "askedAgain"])  // among: booking ids she listed (round 18-a), never his words; askedAgain: round 22
+        #expect(asked?.children.map(\.label) == ["kind", "at", "among", "askedAgain", "kept"])  // among: booking ids she listed (round 18-a), never his words; askedAgain: round 22; kept: round 26
         #expect(Mirror(reflecting: slot).children.map(\.label) == ["asked", "begun", "answered", "notPicked"])  // begun: a count of turns; answered: the question his last turn answered (round 22); notPicked: a kind (round 24-c)
     }
 }
