@@ -43,13 +43,14 @@ public enum MemoryExport {
     /// The file's format. A file with a larger one is from a newer app and is refused; this app reads every one up to
     /// it (an older memory's tables are brought up to date as they come in, as the Mac import does).
     public static let format: UInt16 = 1
-    /// OWASP's figure for PBKDF2-HMAC-SHA256 (2023). A file says its own count; a reader takes 1...10,000,000.
+    /// OWASP's figure for PBKDF2-HMAC-SHA256 (2023). A file says its own count; a reader takes 1...2,000,000 (review
+    /// round 15: a 10,000,000-round file was a 62 s wait in a debug build), room for the count to grow 3 times.
     public static let iterations: UInt32 = 600_000
     public static let minimumPassphrase = 8
     static let magic = Data("AMIKAMEM".utf8)
     static let headerSize = 8 + 2 + 1 + 4 + 16 + 12 + 16
     static let tagSize = 16
-    static let maxIterations: UInt32 = 10_000_000
+    static let maxIterations: UInt32 = 2_000_000
     /// The largest file read: far over any memory she keeps (5,000 turns and 2,000 facts are a few MB), so a wrong
     /// file picked by mistake is refused before it is read whole.
     public static let largestFile = 256 * 1024 * 1024
@@ -62,6 +63,7 @@ public enum MemoryExport {
         case wrongPassphrase
         case damaged
         case notEmpty(facts: Int, turns: Int)
+        case tooLarge
 
         public var description: String {
             switch self {
@@ -70,6 +72,7 @@ public enum MemoryExport {
             case .newerApp: return "This file is from a newer Amika. Update the app, then import it."
             case .wrongPassphrase: return "That passphrase doesn't open this file. Nothing was changed."
             case .damaged: return "This file is damaged or incomplete. Nothing was imported."
+            case .tooLarge: return "That file is far larger than any Amika memory file. Nothing was read."
             case let .notEmpty(facts, turns):
                 return "She already knows \(facts) things and holds \(turns) conversations here. Replacing them needs your OK."
             }
@@ -98,7 +101,7 @@ public enum MemoryExport {
     /// The memory (a SQLite file's bytes) a sealed file holds. Checks in this order: is it one of these files, is it
     /// from a newer app, does the passphrase open it, is every byte as it was written.
     public static func open(_ file: Data, passphrase: String, sealer: MemorySealer) throws -> Data {
-        guard file.count <= largestFile else { throw Failure.notAMemoryFile }
+        guard file.count <= largestFile else { throw Failure.tooLarge }
         let file = Data(file)  // indices from 0
         guard file.count >= magic.count, file.prefix(magic.count) == magic else { throw Failure.notAMemoryFile }
         guard file.count >= headerSize + tagSize else { throw Failure.damaged }
@@ -118,6 +121,14 @@ public enum MemoryExport {
         } catch {
             throw Failure.damaged
         }
+    }
+
+    /// Before a picked file is read whole (review round 15-5): its size and its first bytes. Nil when the rest is worth
+    /// reading.
+    public static func precheck(size: Int, head: Data) -> Failure? {
+        if size > largestFile { return .tooLarge }
+        if size < headerSize + tagSize || !Data(head).starts(with: magic) { return .notAMemoryFile }
+        return nil
     }
 
     /// His passphrase as bytes: UTF-8 of its composed form, so an accent typed either way is the same passphrase.

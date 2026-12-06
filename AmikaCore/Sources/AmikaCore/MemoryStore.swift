@@ -838,6 +838,7 @@ public final class MemoryStore: @unchecked Sendable {
     /// that write's, and stays.
     private func takeBack(writes filter: String, _ params: [MemoryValue]) throws -> Int {
         lock.lock(); defer { lock.unlock() }
+        defer { scrub() }
         return try atomically {
             let wids = try read("SELECT DISTINCT wid FROM takeback WHERE \(filter) ORDER BY wid DESC", params).compactMap { $0[0].int }
             if wids.isEmpty { return 0 }
@@ -936,7 +937,15 @@ public final class MemoryStore: @unchecked Sendable {
             }
             for (key, text) in derived { try unlearnChange(key: key, text: text, since: last.saidAt, until: at) }
         }
+        scrub()
         return true
+    }
+
+    /// Deleted words gone from the disk too, not only from the rows (fable-review-core round 15-3): `secure_delete`
+    /// (set at open) zeroes what a delete frees, and the checkpoint writes that into the database file and empties the
+    /// write-ahead log, which still held the words as they were. After "Forget that", a take-back and an import.
+    private func scrub() {
+        _ = try? db?.query("PRAGMA wal_checkpoint(TRUNCATE)")
     }
 
     /// memory.py `_CHANGED_LIFE`: the facts a move or a new job makes, by their key and the end of their words.
@@ -1483,7 +1492,10 @@ public final class MemoryStore: @unchecked Sendable {
             try copy.query("VACUUM")
             copy.close()
         }
-        return try MemoryExport.seal(try Data(contentsOf: snapshot), passphrase: passphrase, sealer: sealer, iterations: iterations)
+        // Read, removed, then sealed: the unsealed file is gone before the key's slow derivation (review round 15-2).
+        let plain = try Data(contentsOf: snapshot)
+        MemoryStore.removeSnapshot(snapshot)
+        return try MemoryExport.seal(plain, passphrase: passphrase, sealer: sealer, iterations: iterations)
     }
 
     /// Brings back a memory he exported. Into an empty memory (a fresh install) it goes straight in; a memory that
@@ -1509,8 +1521,8 @@ public final class MemoryStore: @unchecked Sendable {
         try? protecting(snapshot.deletingLastPathComponent(), [snapshot])
         do {
             return try importTables(from: snapshot, clearing: ["takeback", "owed"])
-        } catch let error as MemoryDBError where error.description == "that file is not her memory" {
-            throw MemoryExport.Failure.damaged
+        } catch let error as MemoryDBError where MemoryStore.notHerMemory(error.description) {
+            throw MemoryExport.Failure.damaged  // nothing came in: one transaction
         }
     }
 
@@ -1523,12 +1535,20 @@ public final class MemoryStore: @unchecked Sendable {
 
     static let snapshotPrefix = "amika-keep-"
 
-    /// What a killed export or import left beside her file.
-    static func sweepSnapshots(beside file: URL) {
+    /// What a killed export or import left beside her file: at each open, and at the app's launch (review round 15-2)
+    /// before her memory is opened.
+    public static func sweepSnapshots(beside file: URL) {
         let folder = file.deletingLastPathComponent()
         for name in (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [] where name.hasPrefix(snapshotPrefix) {
             try? FileManager.default.removeItem(at: folder.appendingPathComponent(name))
         }
+    }
+
+    /// A file whose rows break her memory's rules (a constraint, a damaged page) is a damaged file, not a full disk.
+    static func notHerMemory(_ said: String) -> Bool {
+        let lower = said.lowercased()
+        return lower == "that file is not her memory" || lower.contains("constraint") || lower.contains("malformed")
+            || lower.contains("not a database") || lower.contains("datatype mismatch")
     }
 
     /// Why an import would stop before it starts: her memory holds something and he has not said to replace it.
@@ -1586,6 +1606,7 @@ public final class MemoryStore: @unchecked Sendable {
         try db.query("DETACH DATABASE mac")
         forgetWords()  // what she kept in RAM of the memory that was here
         try backfill()
+        scrub()
         return try counts()
     }
 

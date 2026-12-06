@@ -259,7 +259,7 @@ final class AVSpeechSynthesizerBox {
 /// A memory file "Open in Amika" brought (AppNavigator.openedMemory).
 struct OpenedMemoryFile: Identifiable {
     let id = UUID()
-    let data: Data
+    let file: PickedMemory
 }
 
 /// Which tab the iPhone shows; `amika://` links select one (AmikaCore DeepLink, review of v15-alerts).
@@ -285,9 +285,17 @@ final class AppNavigator {
     func open(_ url: URL) {
         if url.isFileURL {
             guard url.pathExtension.lowercased() == KeepMemoryWords.fileExtension else { return }
-            let scoped = url.startAccessingSecurityScopedResource()
-            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-            if let data = AmikaMemoryFile.read(url) { openedMemory = OpenedMemoryFile(data: data) }
+            // Read off the main actor, its size and first bytes before its body (review 15-5): a file far too large
+            // still opens the sheet, which says so. iOS's copy in Documents/Inbox is deleted once read, whatever
+            // happens next (a wrong passphrase, Cancel, an error): the bytes are in memory now (review 15-3).
+            Task {
+                let scoped = url.startAccessingSecurityScopedResource()
+                let file = await PickedMemory.load(url)
+                if scoped { url.stopAccessingSecurityScopedResource() }
+                let inbox = PhoneMemoryFiles.inbox().resolvingSymlinksInPath().path + "/"
+                if url.resolvingSymlinksInPath().path.hasPrefix(inbox) { try? FileManager.default.removeItem(at: url) }
+                openedMemory = OpenedMemoryFile(file: file)
+            }
             return
         }
         if let tab = DeepLink.tab(for: url) { self.tab = tab }

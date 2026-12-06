@@ -11,7 +11,7 @@ let package = Package(
                .library(name: "AmikaPhoneTurnKit", targets: ["AmikaPhoneTurnKit"])],  // phone-eval: PhoneEval/ builds on it
     // swift-crypto (Apple, Apache-2.0): CryptoKit's API on Linux only, for AmikaSeal ("Keep her memory") to be built and
     // tested here. On iOS, watchOS and macOS AmikaSeal uses the system's CryptoKit and links nothing of it.
-    dependencies: [.package(url: "https://github.com/apple/swift-crypto.git", exact: "5.1.2")],
+    dependencies: [.package(url: "https://github.com/apple/swift-crypto.git", exact: "4.5.2")],
     targets: [
         .target(name: "AmikaCore"),
         // The ciphers of "Keep her memory" (MemoryExport's MemorySealer): AmikaCore stays Foundation only (D-07).

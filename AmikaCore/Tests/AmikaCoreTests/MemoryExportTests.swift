@@ -124,6 +124,15 @@ struct MemoryExportTests {
         #expect(fails(Data("SQLite format 3\u{0}".utf8)) == .notAMemoryFile)  // a bare memory file is not one of these
         #expect(fails(try MemoryExport.seal(Data("not a memory".utf8), passphrase: Self.phrase, sealer: Self.sealer, iterations: Self.quick)) == .damaged)
         #expect(try to.canonicalDump() == empty)
+        // a picked file is looked at before it is read whole: its size, then its first bytes
+        #expect(MemoryExport.precheck(size: file.count, head: file.prefix(8)) == nil)
+        #expect(MemoryExport.precheck(size: MemoryExport.largestFile + 1, head: file.prefix(8)) == .tooLarge)
+        #expect(MemoryExport.precheck(size: file.count, head: Data("SQLite f".utf8)) == .notAMemoryFile)
+        #expect(MemoryExport.precheck(size: 40, head: file.prefix(8)) == .notAMemoryFile)
+        // a file that asks for more rounds than any Amika writes is refused before any work (review round 15)
+        var rounds = file
+        rounds.replaceSubrange(11..<15, with: [0x00, 0x1E, 0x84, 0x81])  // 2,000,001
+        #expect(fails(rounds) == .damaged)
         #expect(throws: MemoryExport.Failure.shortPassphrase) { try from.exportMemory(passphrase: "short", sealer: Self.sealer) }
         from.close()
         to.close()
@@ -219,6 +228,28 @@ struct MemoryExportTests {
 
 @Suite("Keep her memory: the screens' words")
 struct KeepMemoryWordsTests {
+    @Test("the export footer waits for him to type; each failure says what happened, and unlock only when it was shut")
+    func words() {
+        #expect(KeepMemoryWords.exportFooter(passphrase: "", again: "") == KeepMemoryWords.passphraseNote)
+        #expect(KeepMemoryWords.exportFooter(passphrase: "short", again: "") == MemoryExport.Failure.shortPassphrase.description)
+        #expect(KeepMemoryWords.exportFooter(passphrase: "made-up phrase", again: "made-up phrase") == KeepMemoryWords.passphraseNote)
+        #expect(KeepMemoryWords.failed(KeepMemoryWords.MemoryShut()).contains("Unlock"))
+        #expect(!KeepMemoryWords.failed(MemoryDBError(description: "made-up failure")).contains("Unlock"))
+        #expect(KeepMemoryWords.failed(MemoryDBError(description: "database or disk is full")).contains("space"))
+        #expect(KeepMemoryWords.failed(MemoryExport.Failure.damaged) == MemoryExport.Failure.damaged.description)
+        #expect(MemoryStore.notHerMemory("NOT NULL constraint failed: facts.key") && !MemoryStore.notHerMemory("disk I/O error"))
+    }
+
+    @Test("a turn that waited through an import is asked again, never told it was deleted; each wait has its words")
+    func importWords() {
+        let line = KeepMemoryWords.turnDuringImport.lowercased()
+        #expect(!line.contains("delet") && line.contains("again"))
+        for words in [KeepMemoryWords.sealing, KeepMemoryWords.opening, KeepMemoryWords.replacing, KeepMemoryWords.deleteAllRunning] {
+            #expect(!words.isEmpty)
+        }
+        #expect(!KeepMemoryWords.replacing.lowercased().contains("delet"))
+    }
+
     @Test("Setup's row shows only while her memory is empty, and goes once she knows anything")
     func setupRow() throws {
         let home = try MemoryStoreTests.folder()
@@ -246,7 +277,7 @@ struct KeepMemoryWordsTests {
         #expect(KeepMemoryWords.replaceMessage(facts: 42, turns: 310).hasPrefix("She already knows 42 things and holds 310 conversations here."))
         #expect(KeepMemoryWords.replaceMessage(facts: 42, turns: 310).contains("export her memory first"))
         #expect(KeepMemoryWords.failed(MemoryExport.Failure.wrongPassphrase) == "That passphrase doesn't open this file. Nothing was changed.")
-        #expect(KeepMemoryWords.failed(CocoaError(.fileReadNoPermission)).contains("try again"))
+        #expect(KeepMemoryWords.failed(CocoaError(.fileReadNoPermission)) == "That didn't work, and nothing was changed. Try again.")
         #expect(DeleteAll.exportedFiles.contains("yours") && KeepMemoryWords.exported().contains("yours"))
         // no word of the file names anything of his: the default name is the same for everyone
         #expect(KeepMemoryWords.fileName == "Amika memory" && KeepMemoryWords.fileExtension == "amikamemory")

@@ -87,7 +87,7 @@ struct SetupCard: View {
                     case .mac: MacAddScreen(model: model)
                     case .renew: Form { SideloadExpiryWarning(); SideloadExpiryRow() }.amikaScreenBackground()
                     case .all: SetupScreen(model: model)  // its card shows no sheet of its own here (not the tab's)
-                    case .memory: KeepMemoryImportScreen(file: nil)
+                    case .memory: KeepMemoryImportScreen(opened: nil)
                     }
                 }
                 .toolbar {

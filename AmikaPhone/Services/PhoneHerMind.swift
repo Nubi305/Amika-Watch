@@ -21,7 +21,19 @@ enum PhoneMemoryFiles {
     /// still hold from it (MemoryRules.forgetCachedText; a store that is open forgets them itself).
     static func deleteAll() {
         try? FileManager.default.removeItem(at: folder())
+        try? FileManager.default.removeItem(at: inbox())  // a memory file "Open in Amika" was handed (sealed)
         MemoryRules.forgetCachedText()
+    }
+
+    /// At launch, before her memory opens: an unsealed copy a killed export or import left beside it (review 15-2).
+    static func sweepAtLaunch() {
+        MemoryStore.sweepSnapshots(beside: folder().appendingPathComponent(HerMemoryFiles.fileName))
+    }
+
+    /// Where iOS puts its copy of a file opened in Amika (Info.plist: LSSupportsOpeningDocumentsInPlace false). He
+    /// cannot reach it in Files, so it is deleted once read (AppNavigator.open) and at Delete All (review 15-3).
+    static func inbox() -> URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("Inbox", isDirectory: true)
     }
 }
 
@@ -89,6 +101,9 @@ final class PhoneHerMind {
     /// Her open memory, for Keep her memory's export (KeepMemoryViews.swift): one connection, not two.
     var openStore: MemoryStore? { store }
     @ObservationIgnored private var lettingGo = false
+    /// How many imports have let her memory go since launch: a turn that saw another count at its start and got no
+    /// word from her was dropped by an import (PhoneModel.answerOnIPhone, KeepMemoryWords.turnDuringImport).
+    @ObservationIgnored private(set) var imports = 0
 
     /// Keep her memory's import (PhoneMemoryKeeper.replace): her memory is let go before it is replaced, so nothing
     /// she holds in RAM (her name for him, her history, recall's caches, her learn queue) outlives it. Her turn in
@@ -98,6 +113,7 @@ final class PhoneHerMind {
     /// Lite answers until `takeBack`.
     func letGo() async {
         lettingGo = true
+        imports += 1
         let old = turn
         turn = nil
         await old?.settled()
@@ -211,6 +227,7 @@ final class PhoneHerMind {
     var turn: BrainPhoneTurn? { nil }
     var ready: Bool { false }
     var openStore: MemoryStore? { nil }
+    var imports: Int { 0 }
     func letGo() async {}
     func takeBack() {}
     func prepareIfReady() {}
