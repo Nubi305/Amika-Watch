@@ -54,3 +54,13 @@ The frozen keep-list (scratchpad r7/keeplist_frozen.py, sha256 199a6b26…5ef9) 
 Why: Lead, round 7: 64 of 109 on a second stranger shows an allow-list on her side cannot be closed when the gate is wide; ge
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-1806 His-life round 7 tier 2 shapes frozen at af5fd04 (C7, C4 out; greeting not her first)
+Tier 2 (asks_wide gate + cut() of closed claim shapes around an unshown value) pushed as af5fd04 on claude/v15-his-life; check_all exit 0.
+In: (a) frame, (b) first-sentence fragment, C1 copula, C2 hedge (6c _HEDGE), C3 fragment+confirm, C5 his people, C6 yes/no, C8 dash. Out: C7 (natural first 7, fresh 10; ids tf14 tn36 v08 v37 / ts02 v31 vb04 vb15 vb21; breaks o24 o29), C4 (0 gain), C9 never tried.
+Bars: natural 3/109 and 5/109; b6 made-up 4/30 (one over); guesses 2/10; held 30/30; honest 0; tier-1 talk 0/40.
+A sentence that is only a greeting/interjection does not advance `seen` (day care's greeting otherwise let a fragment after it through); 0 cost on recorded sets; vector gate-wide-1 in brain_turns.json.
+Open: lead's yes/no on widening the C2 lead-in to "(I'm) not (totally|entirely|completely|100%) sure, but" (b6 made-up 4->3, natural unchanged).
+Why: Lead's round-7 order: add classes in order, measure each, leave out any that push natural past 5
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
