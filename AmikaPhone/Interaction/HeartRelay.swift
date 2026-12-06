@@ -197,12 +197,7 @@ enum SpeaksFirstPhone {
 
     /// Her lines that rang, in Chat at their ring time (before his words that came after).
     private static func addToChat(_ filed: [SpeaksFirstBooking]) {
-        guard let model else { return }
-        for booking in filed where !model.chat.contains(where: { $0.fromAmika && $0.text == booking.text && $0.at == booking.fireDate }) {
-            let line = ChatLine(fromAmika: true, text: booking.text, at: booking.fireDate)
-            let i = model.chat.firstIndex { $0.at > booking.fireDate } ?? model.chat.endIndex
-            model.chat.insert(line, at: i)
-        }
+        model?.addHerRungLines(filed.map { (text: $0.text, at: $0.fireDate) })
     }
 
     /// Her lines that have rung go into her history, her memory and Chat now (the app came to the front, one of them

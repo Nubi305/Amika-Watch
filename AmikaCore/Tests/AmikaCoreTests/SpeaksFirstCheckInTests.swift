@@ -22,7 +22,7 @@ struct SpeaksFirstCheckInTests {
         let d = decide(ledger, now: now, settings: settings)
         if d.cancelPending { ledger.cancelPending(at: now, keepingCheckIn: true) }
         for slot in d.slots {
-            ledger.book(SpeaksFirstBooking(identifier: slot.identifier, kind: slot.kind, fireDate: slot.fireDate, hers: false,
+            ledger.book(SpeaksFirstBooking(identifier: slot.identifier, kind: slot.kind, fireDate: slot.fireDate, hers: true,
                                            text: SpeaksFirstCheckIn.text), now: now)
         }
         return d
@@ -106,6 +106,53 @@ struct SpeaksFirstCheckInTests {
             #expect(d.slots.allSatisfy { $0.kind == .checkIn })
         }
         #expect(ledger.bookings.map(\.kind) == [.checkIn])
+    }
+
+    @Test func aSecondFlagDuringTheHoldStartsNoSecondLine() {
+        var ledger = SpeaksFirstLedger()
+        ledger.turnEnded(.flagged, at: at(2026, 12, 7, 15, 20))
+        _ = run(&ledger, now: at(2026, 12, 7, 15, 30))
+        #expect(ledger.bookings.map(\.kind) == [.checkIn])
+        // A second flagged turn: everything pending goes (the person talked since), and nothing comes back that morning.
+        ledger.turnEnded(.flagged, at: at(2026, 12, 7, 22, 0))
+        ledger.cancelPending(at: at(2026, 12, 7, 22, 0))
+        #expect(run(&ledger, now: at(2026, 12, 7, 22, 5)).slots.isEmpty)
+        #expect(run(&ledger, now: at(2026, 12, 8, 7, 0)).slots.isEmpty)
+        #expect(ledger.bookings.isEmpty)
+    }
+
+    @Test func itCountsTowardTheDaysTwo() {
+        var ledger = SpeaksFirstLedger()
+        ledger.turnEnded(.flagged, at: at(2026, 12, 7, 15, 20))
+        let d = run(&ledger, now: at(2026, 12, 7, 15, 30))
+        #expect(d.slots.first?.kind == .checkIn)
+        #expect(ledger.hersOn(at(2026, 12, 8, 7, 10), calendar: cal) == 1)
+        // The hold lifts that morning: the day has room for one more of hers, not two.
+        ledger.turnEnded(.clear, at: at(2026, 12, 8, 9, 0))
+        _ = run(&ledger, now: at(2026, 12, 8, 9, 5))
+        #expect(ledger.hersOn(at(2026, 12, 8, 7, 10), calendar: cal) <= SpeaksFirstPlan.dailyCap)
+    }
+
+    @Test func theHoldIsCountedForTheLabWithNoWords() {
+        var ledger = SpeaksFirstLedger()
+        ledger.turnEnded(.flagged, at: at(2026, 12, 7, 15, 20))
+        ledger.turnEnded(.flagged, at: at(2026, 12, 7, 15, 40))  // the same episode
+        ledger.turnEnded(.unread, at: at(2026, 12, 7, 16, 0))
+        _ = run(&ledger, now: at(2026, 12, 7, 15, 30))
+        ledger.turnEnded(.clear, at: at(2026, 12, 8, 9, 0))
+        ledger.turnEnded(.flagged, at: at(2026, 12, 9, 9, 0))
+        let counts = ledger.counts
+        #expect(counts == SpeaksFirstCounts(holdOn: true, holdsStarted: 2, flagged: 3, clear: 1, unread: 1, checkIns: 0))
+        let text = DeviceDayReport.text(meta: DeviceDayMeta(appBuild: "1", modelSHA256: nil, device: "iPhone18,2", os: "27.2.1",
+                                                            simulator: true),
+                                        script: [], day: nil, now: 0, footprintNowMB: nil, footprintPeakMB: nil, speaksFirst: counts)
+        for line in ["first.hold_on=1", "first.holds_started=2", "first.read.flagged=3", "first.read.clear=1", "first.read.unread=1",
+                     "first.check_ins=0"] {
+            #expect(text.contains("\n" + line + "\n"), "\(line)")
+        }
+        let none = DeviceDayReport.text(meta: DeviceDayMeta(appBuild: "1", modelSHA256: nil, device: "x", os: "y", simulator: true),
+                                        script: [], day: nil, now: 0, footprintNowMB: nil, footprintPeakMB: nil)
+        #expect(none.contains("\nfirst.hold_on=-\n"))
     }
 
     @Test func deleteAllClearsTheHold() {

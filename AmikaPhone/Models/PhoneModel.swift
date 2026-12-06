@@ -34,6 +34,15 @@ final class PhoneModel {
     private(set) var digest: DigestResponse?
     private(set) var digestError: String?
     private(set) var chat: [ChatLine] = [] { didSet { wiring.chatChanged(chat) } }
+
+    /// speaks-first: her lines that have rung go into Chat at their ring time, in order, once each (no turnId: the turn
+    /// door never hands one back as a reply).
+    func addHerRungLines(_ lines: [(text: String, at: Date)]) {
+        for line in lines where !chat.contains(where: { $0.fromAmika && $0.text == line.text && $0.at == line.at }) {
+            let i = chat.firstIndex { $0.at > line.at } ?? chat.endIndex
+            chat.insert(ChatLine(fromAmika: true, text: line.text, at: line.at), at: i)
+        }
+    }
     /// phone-wiring: what the screens added in docs/SPEC_STATUS.md 2.6 and 2.10 need (Models/PhoneWiring.swift).
     let wiring = PhoneWiring()
     private(set) var lastLook: (text: String, at: Date)?

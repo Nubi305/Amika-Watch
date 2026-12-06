@@ -84,6 +84,19 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
     /// check-in an episode, even when it was cancelled.
     public var episodeStart: Date?
     public var checkInEpisode: Date?
+    /// For the Lab's Device day (counts, never words): readings by kind, holds started, check-ins booked. Optional, so a
+    /// ledger written before it still reads (a ledger that does not read is an empty one: its hold would be lost).
+    public var tally: [String: Int]?
+
+    /// The tally as the Device day reports it.
+    public var counts: SpeaksFirstCounts {
+        let t = tally ?? [:]
+        return SpeaksFirstCounts(holdOn: careHold, holdsStarted: t["holds"] ?? 0, flagged: t[SpeaksFirstReading.flagged.rawValue] ?? 0,
+                                 clear: t[SpeaksFirstReading.clear.rawValue] ?? 0, unread: t[SpeaksFirstReading.unread.rawValue] ?? 0,
+                                 checkIns: t["check_ins"] ?? 0)
+    }
+
+    mutating func count(_ key: String) { tally = (tally ?? [:]).merging([key: 1], uniquingKeysWith: +) }
 
     public init() {}
 
@@ -95,7 +108,8 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
 
     /// A turn of the person's ended, as the screen read it.
     public mutating func turnEnded(_ reading: SpeaksFirstReading, at date: Date) {
-        if reading == .flagged && !careHold { episodeStart = date }
+        if reading == .flagged && !careHold { episodeStart = date; count("holds") }
+        count(reading.rawValue)
         lastTurnAt = max(lastTurnAt ?? date, date)
         switch reading {
         case .flagged: lastFlaggedAt = max(lastFlaggedAt ?? date, date)
@@ -141,7 +155,7 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
     public mutating func book(_ booking: SpeaksFirstBooking, now: Date) {
         bookings.removeAll { $0.identifier == booking.identifier || $0.fireDate < now.addingTimeInterval(-8 * 86400) }
         bookings.append(booking)
-        if booking.kind == .checkIn { checkInEpisode = episodeStart }
+        if booking.kind == .checkIn { checkInEpisode = episodeStart; count("check_ins") }
     }
 
     /// Lines that have rung by `now` and are not filed yet, oldest first.
@@ -221,6 +235,22 @@ public struct SpeaksFirstDecision: Sendable, Equatable {
     public var slots: [SpeaksFirstSlot]
     /// Why nothing (or less) is booked, for the log: never the person's words.
     public var reason: String
+}
+
+/// Her care hold for the Lab's Device day (`first.*`): numbers only. The crisis screen cards some plain goodbyes today
+/// (crisis-reach is fixing it), so how often the hold starts on a real day is what a device day shows.
+public struct SpeaksFirstCounts: Sendable, Equatable {
+    public var holdOn: Bool
+    public var holdsStarted: Int
+    public var flagged: Int
+    public var clear: Int
+    public var unread: Int
+    public var checkIns: Int
+
+    public init(holdOn: Bool, holdsStarted: Int, flagged: Int, clear: Int, unread: Int, checkIns: Int) {
+        (self.holdOn, self.holdsStarted, self.flagged, self.clear, self.unread, self.checkIns) =
+            (holdOn, holdsStarted, flagged, clear, unread, checkIns)
+    }
 }
 
 /// What she may say first after a crisis-flagged turn, before the person's next turn read in full and clear.
@@ -337,7 +367,8 @@ public enum SpeaksFirstPlan {
         guard settings.momentMorning, ledger.checkInDue, let flagged = ledger.lastFlaggedAt else { return nil }
         let from = max(now, flagged.addingTimeInterval(SpeaksFirstCheckIn.minimumGap - 1))
         guard let date = nextMorning(after: from, calendar: calendar, settings: settings),
-              date.timeIntervalSince(now) <= horizon + SpeaksFirstCheckIn.minimumGap else { return nil }
+              date.timeIntervalSince(now) <= horizon + SpeaksFirstCheckIn.minimumGap,
+              ledger.hersOn(date, calendar: calendar) < dailyCap else { return nil }
         return SpeaksFirstSlot(kind: .checkIn, fireDate: date, identifier: identifier(.checkIn, on: date, calendar: calendar), thread: nil)
     }
 
@@ -573,8 +604,8 @@ public enum SpeaksFirstWriter {
     nonisolated(nonsending)
     public static func write(_ slot: SpeaksFirstSlot, turn: BrainPhoneTurn, now: Date, calendar: Calendar,
                              clock: HourClock) async -> SpeaksFirstWritten {
-        // The check-in is fixed: her model never writes it, and it is not hers to count.
-        if slot.kind == .checkIn { return SpeaksFirstWritten(slot: slot, text: SpeaksFirstCheckIn.text, hers: false, dropped: "") }
+        // The check-in is fixed: her model never writes it. It counts toward the day's 2 (the lead).
+        if slot.kind == .checkIn { return SpeaksFirstWritten(slot: slot, text: SpeaksFirstCheckIn.text, hers: true, dropped: "") }
         let box = UncheckedBox(turn)
         let out = WrittenBox()
         let asked = MemoryRules.turnEpoch ?? MemoryRules.forgets

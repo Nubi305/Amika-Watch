@@ -69,6 +69,6 @@ import Testing
         let deleteAll = try #require(day.range(of: "func deleteAll() {")).upperBound
         let body = day[deleteAll...].prefix(400)
         #expect(body.contains("speech = SpeechPathCounts()") && body.contains("removeObject(forKey: SpeechPathCounts.storageKey)"))
-        #expect(day.contains("speech: speech)"))
+        #expect(day.contains("speech: speech)") || day.contains("speech: speech, speaksFirst:"))
     }
 }

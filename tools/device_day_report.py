@@ -154,6 +154,16 @@ def speech(values: dict[str, str]) -> str:
     return "; ".join(parts) or "not measured"
 
 
+def care_hold(values: dict[str, str]) -> str:
+    """speaks-first's care hold (first.*, counts only): on now, holds started, readings told, check-ins booked."""
+    on = values.get("first.hold_on", "-")
+    if on == "-":
+        return "not measured"
+    n = {k: count(values, f"first.{k}") for k in ("holds_started", "read.flagged", "read.clear", "read.unread", "check_ins")}
+    return (f"{'on' if on == '1' else 'off'} now; {n['holds_started']} started; readings flagged {n['read.flagged']}, "
+            f"clear {n['read.clear']}, unread {n['read.unread']}; check-ins {n['check_ins']}")
+
+
 def disk(values: dict[str, str]) -> str:
     total = number(values, "disk.total_mb")
     if total is None:
@@ -336,6 +346,7 @@ def facts(values: dict[str, str]) -> dict[str, str]:
         "screen_on_talks": screen_on_talks(values),
         "disk": disk(values),
         "speech_paths": speech(values),
+        "care_hold": care_hold(values),
     }
 
 
