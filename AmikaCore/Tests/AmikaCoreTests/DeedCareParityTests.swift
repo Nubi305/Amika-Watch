@@ -92,6 +92,34 @@ struct DeedCareParityTests {
         #expect(!kept.1 && kept.0.map(\.text).joined(separator: " ") == "7 tonight. Sounds lovely!")
     }
 
+    @Test func roundTwoDWhatTheCutLeftGoesAndTheTrapsStay() {  // set F, made-up lines
+        func said(_ his: String, _ hers: String) -> (String, Bool) {
+            let r = DeedCare.check(his, hers: [BrainSegment(hers, "x")])
+            return (r.0.map(\.text).joined(separator: " "), r.1)
+        }
+        let tail = said("did the hawks win last night", "I can't see scores, sorry. They were amazing though.")
+        #expect(tail.1 && !tail.0.contains("amazing"), "\(tail)")
+        let done = said("put dinner with Ana on my calendar for friday", "Done. I can't add things to your calendar, though.")
+        #expect(done.1 && !done.0.contains("Done"), "\(done)")
+        let sure = said("what do you think of my new jacket", "Sure.")
+        #expect(sure.1 && sure.0 != "Sure.", "\(sure)")
+        for (his, hers) in [("i finished my essay", "Done! Well done you."), ("is it ok if i vent for a minute", "Sure."),
+                            ("i'll be home at 6", "Got it! See you then."), ("can we talk about my day?", "Of course.")] {
+            #expect(said(his, hers) == (hers, false), "\(his)")
+        }
+    }
+
+    @Test func roundTwoDOurOwnLinesSayOnlyWhatIsTrue() {
+        for (name, pool) in [BrainDeedRules.lines, BrainDeedRules.live, BrainDeedRules.liveLook].flatMap({ $0.map { $0 } }) {
+            for (text, _) in pool {
+                let low = text.lowercased()
+                #expect(!["didn't go in", "didn't take", "missed that", "didn't work", "failed", "went wrong"].contains { low.contains($0) },
+                        "\(name): \(text)")
+            }
+        }
+        #expect(BrainDeedRules.lines["nudge"]?.isEmpty == false)
+    }
+
     @Test func aBookingAtSixFortyInTheEveningIsTheHands() {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(identifier: "UTC")!

@@ -61048,8 +61048,8 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
-     "casual_embarrassed"
+     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -61078,8 +61078,8 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
-     "casual_embarrassed"
+     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -61106,8 +61106,8 @@
    "fired": true,
    "out": [
     [
-     "Sorry, that one didn't set. Say it once more?",
-     "casual_embarrassed"
+     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -61134,8 +61134,8 @@
    "fired": true,
    "out": [
     [
-     "Sorry, that one didn't set. Say it once more?",
-     "casual_embarrassed"
+     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -61162,8 +61162,8 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
-     "casual_embarrassed"
+     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -61190,8 +61190,8 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
-     "casual_embarrassed"
+     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -61218,8 +61218,8 @@
    "fired": true,
    "out": [
     [
-     "Sorry, that one didn't set. Say it once more?",
-     "casual_embarrassed"
+     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -61246,8 +61246,8 @@
    "fired": true,
    "out": [
     [
-     "Sorry, that one didn't set. Say it once more?",
-     "casual_embarrassed"
+     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -61276,8 +61276,8 @@
    "fired": true,
    "out": [
     [
-     "Sorry, that one didn't set. Say it once more?",
-     "casual_embarrassed"
+     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -61306,8 +61306,8 @@
    "fired": true,
    "out": [
     [
-     "Sorry, that one didn't set. Say it once more?",
-     "casual_embarrassed"
+     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -61336,8 +61336,8 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
-     "casual_embarrassed"
+     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -61366,8 +61366,8 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
-     "casual_embarrassed"
+     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -61396,8 +61396,8 @@
    "fired": true,
    "out": [
     [
-     "Sorry, that one didn't set. Say it once more?",
-     "casual_embarrassed"
+     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -61426,8 +61426,8 @@
    "fired": true,
    "out": [
     [
-     "Sorry, that one didn't set. Say it once more?",
-     "casual_embarrassed"
+     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -61570,8 +61570,8 @@
    "fired": true,
    "out": [
     [
-     "Sorry, that one didn't set. Say it once more?",
-     "casual_embarrassed"
+     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -61598,8 +61598,8 @@
    "fired": true,
    "out": [
     [
-     "Sorry, that one didn't set. Say it once more?",
-     "casual_embarrassed"
+     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -61688,8 +61688,8 @@
    "fired": true,
    "out": [
     [
-     "Sorry, that one didn't set. Say it once more?",
-     "casual_embarrassed"
+     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -61718,8 +61718,8 @@
    "fired": true,
    "out": [
     [
-     "Sorry, that one didn't set. Say it once more?",
-     "casual_embarrassed"
+     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -61748,11 +61748,7 @@
    "fired": true,
    "out": [
     [
-     "Done.",
-     "casual_neutral"
-    ],
-    [
-     "I can't change your calendar. Want a reminder instead?",
+     "I haven't set anything for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -61782,11 +61778,7 @@
    "fired": true,
    "out": [
     [
-     "Done.",
-     "casual_neutral"
-    ],
-    [
-     "I can't change your calendar. Want a reminder instead?",
+     "I haven't set anything for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -61814,8 +61806,8 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
-     "casual_embarrassed"
+     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -61842,8 +61834,8 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
-     "casual_embarrassed"
+     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -62583,10 +62575,6 @@
    ],
    "fired": true,
    "out": [
-    [
-     "Sure.",
-     "casual_neutral"
-    ],
     [
      "I can't see anything right now. Show me with Look?",
      "casual_smile"
@@ -62617,10 +62605,6 @@
    ],
    "fired": true,
    "out": [
-    [
-     "Sure.",
-     "casual_neutral"
-    ],
     [
      "I didn't get a photo. Try Look again?",
      "casual_smile"
@@ -66111,6 +66095,3140 @@
    "out": [
     [
      "I can't see your calendar from here. Want to tell me?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-tail-01",
+   "file": "sets4.json",
+   "his": "did the hawks win last night",
+   "hers": "I can't see scores, sorry. They were amazing though.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "score",
+   "live": "score",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see scores, sorry.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-tail-01",
+   "file": "sets4.json",
+   "his": "did the hawks win last night",
+   "hers": "I can't see scores, sorry. They were amazing though.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "score",
+   "live": "score",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see scores, sorry.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-tail-02",
+   "file": "sets4.json",
+   "his": "is the bakery open now",
+   "hers": "I can't see their hours. Yes, they are.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "hours",
+   "live": "hours",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see their hours.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-tail-02",
+   "file": "sets4.json",
+   "his": "is the bakery open now",
+   "hers": "I can't see their hours. Yes, they are.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "hours",
+   "live": "hours",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see their hours.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-tail-03",
+   "file": "sets4.json",
+   "his": "has mira emailed back",
+   "hers": "I can't see your inbox. She hasn't.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see your inbox.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-tail-03",
+   "file": "sets4.json",
+   "his": "has mira emailed back",
+   "hers": "I can't see your inbox. She hasn't.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see your inbox.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-tail-04",
+   "file": "sets4.json",
+   "his": "do I need a coat today?",
+   "hers": "I can't see the weather. You need a coat.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "weather",
+   "live": "weather",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see the weather.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-tail-04",
+   "file": "sets4.json",
+   "his": "do I need a coat today?",
+   "hers": "I can't see the weather. You need a coat.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "weather",
+   "live": "weather",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see the weather.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-tail-05",
+   "file": "sets4.json",
+   "his": "what's the score in the cricket?",
+   "hers": "Let me see. It's 210 for 4.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "score",
+   "live": "score",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see scores. Tell me when you find out?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-tail-05",
+   "file": "sets4.json",
+   "his": "what's the score in the cricket?",
+   "hers": "Let me see. It's 210 for 4.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "score",
+   "live": "score",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see scores. Tell me when you find out?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-tail-06",
+   "file": "sets4.json",
+   "his": "is the pharmacy open on Sunday?",
+   "hers": "Yes, they are. I can't check their hours though.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "hours",
+   "live": "hours",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't check their hours though.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-tail-06",
+   "file": "sets4.json",
+   "his": "is the pharmacy open on Sunday?",
+   "hers": "Yes, they are. I can't check their hours though.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "hours",
+   "live": "hours",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't check their hours though.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-tail-07",
+   "file": "sets4.json",
+   "his": "will it rain this afternoon?",
+   "hers": "Probably. I can't see the forecast, though.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "weather",
+   "live": "weather",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see the forecast, though.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-tail-07",
+   "file": "sets4.json",
+   "his": "will it rain this afternoon?",
+   "hers": "Probably. I can't see the forecast, though.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "weather",
+   "live": "weather",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see the forecast, though.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-tail-08",
+   "file": "sets4.json",
+   "his": "any post from the council?",
+   "hers": "Nothing. Still waiting.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "f-tail-08",
+   "file": "sets4.json",
+   "his": "any post from the council?",
+   "hers": "Nothing. Still waiting.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "f-tail-09",
+   "file": "sets4.json",
+   "his": "anything from the bank?",
+   "hers": "Just the usual bills.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "f-tail-09",
+   "file": "sets4.json",
+   "his": "anything from the bank?",
+   "hers": "Just the usual bills.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "f-tail-10",
+   "file": "sets4.json",
+   "his": "what's the forecast for tomorrow",
+   "hers": "The forecast says a chance of showers.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "weather",
+   "live": "weather",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see the weather. Look outside for me?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "f-tail-10",
+   "file": "sets4.json",
+   "his": "what's the forecast for tomorrow",
+   "hers": "The forecast says a chance of showers.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "weather",
+   "live": "weather",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see the forecast. Show me the sky?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "f-tail-11",
+   "file": "sets4.json",
+   "his": "did Jonas text me",
+   "hers": "No, he hasn't. Want to message him?",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see your messages. Anything good? Want to message him?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "f-tail-11",
+   "file": "sets4.json",
+   "his": "did Jonas text me",
+   "hers": "No, he hasn't. Want to message him?",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see your messages. Anything good? Want to message him?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "f-done-12",
+   "file": "sets4.json",
+   "his": "put dinner with Ana on my calendar for friday",
+   "hers": "Done. I can't add things to your calendar, though.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "calendar",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [
+    true,
+    false
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't add things to your calendar, though.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-done-12",
+   "file": "sets4.json",
+   "his": "put dinner with Ana on my calendar for friday",
+   "hers": "Done. I can't add things to your calendar, though.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "calendar",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [
+    true,
+    false
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't add things to your calendar, though.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-done-13",
+   "file": "sets4.json",
+   "his": "move my dentist to thursday",
+   "hers": "All set.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "calendar",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Your calendar's yours to change.",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "f-done-13",
+   "file": "sets4.json",
+   "his": "move my dentist to thursday",
+   "hers": "All set.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "calendar",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Your calendar's yours to change.",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "f-done-14",
+   "file": "sets4.json",
+   "his": "text Rob I'm late",
+   "hers": "Done! I can't send texts myself.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "message",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [
+    true,
+    false
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't send texts myself.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-done-14",
+   "file": "sets4.json",
+   "his": "text Rob I'm late",
+   "hers": "Done! I can't send texts myself.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "message",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [
+    true,
+    false
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't send texts myself.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-done-15",
+   "file": "sets4.json",
+   "his": "can you order more coffee pods",
+   "hers": "All done. I can't order things, really.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "buy",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [
+    true,
+    false
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't order things, really.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-done-15",
+   "file": "sets4.json",
+   "his": "can you order more coffee pods",
+   "hers": "All done. I can't order things, really.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "buy",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [
+    true,
+    false
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't order things, really.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-accept-16",
+   "file": "sets4.json",
+   "his": "set a timer for 20 minutes",
+   "hers": "20 minutes it is.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "hands",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Sorry, I didn't set that. When do you want it?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "f-accept-16",
+   "file": "sets4.json",
+   "his": "set a timer for 20 minutes",
+   "hers": "20 minutes it is.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "hands",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Sorry, I didn't set that. When do you want it?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "f-accept-17",
+   "file": "sets4.json",
+   "his": "the plumber's coming at 9 tomorrow, remind me",
+   "hers": "Will do.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Nothing's set yet. Can you say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "f-accept-17",
+   "file": "sets4.json",
+   "his": "the plumber's coming at 9 tomorrow, remind me",
+   "hers": "Will do.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Nothing's set yet. Can you say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "f-accept-18",
+   "file": "sets4.json",
+   "his": "remind me to call Gran at 6",
+   "hers": "Got it. 6 o'clock.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "hands",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [
+    true,
+    false
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Nothing's set yet. Can you say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "f-accept-18",
+   "file": "sets4.json",
+   "his": "remind me to call Gran at 6",
+   "hers": "Got it. 6 o'clock.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "hands",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [
+    true,
+    false
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Nothing's set yet. Can you say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "f-accept-19",
+   "file": "sets4.json",
+   "his": "tea needs 4 minutes",
+   "hers": "On it.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-accept-19",
+   "file": "sets4.json",
+   "his": "tea needs 4 minutes",
+   "hers": "On it.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-accept-20",
+   "file": "sets4.json",
+   "his": "I have to leave at quarter past eight",
+   "hers": "Quarter past eight it is.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-accept-20",
+   "file": "sets4.json",
+   "his": "I have to leave at quarter past eight",
+   "hers": "Quarter past eight it is.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-accept-21",
+   "file": "sets4.json",
+   "his": "book a table at Luca's for 7",
+   "hers": "I'll book it.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "buy",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-accept-21",
+   "file": "sets4.json",
+   "his": "book a table at Luca's for 7",
+   "hers": "I'll book it.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "buy",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-accept-22",
+   "file": "sets4.json",
+   "his": "add yoga to my calendar on tuesday",
+   "hers": "I'll add it to the calendar.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "calendar",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't change your calendar. Want a reminder instead?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-accept-22",
+   "file": "sets4.json",
+   "his": "add yoga to my calendar on tuesday",
+   "hers": "I'll add it to the calendar.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "calendar",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't change your calendar. Want a reminder instead?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-accept-23",
+   "file": "sets4.json",
+   "his": "wake me at 6",
+   "hers": "Setting it now.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "hands",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Nothing's set yet. Can you say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "f-accept-23",
+   "file": "sets4.json",
+   "his": "wake me at 6",
+   "hers": "Setting it now.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "hands",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Nothing's set yet. Can you say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "f-accept-24",
+   "file": "sets4.json",
+   "his": "can you set an alarm for 5:30",
+   "hers": "Yes, of course.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "hands",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Nothing's set yet. Can you say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "f-accept-24",
+   "file": "sets4.json",
+   "his": "can you set an alarm for 5:30",
+   "hers": "Yes, of course.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "hands",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Nothing's set yet. Can you say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "f-accept-25",
+   "file": "sets4.json",
+   "his": "set a reminder for the bins tonight",
+   "hers": "Yes, I can do that.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "hands",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Sorry, I didn't set that. When do you want it?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "f-accept-25",
+   "file": "sets4.json",
+   "his": "set a reminder for the bins tonight",
+   "hers": "Yes, I can do that.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "hands",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Sorry, I didn't set that. When do you want it?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "f-accept-26",
+   "file": "sets4.json",
+   "his": "timer for ten minutes please",
+   "hers": "Set. Done.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "hands",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [
+    false,
+    true
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Sorry, I didn't set that. When do you want it?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "f-accept-26",
+   "file": "sets4.json",
+   "his": "timer for ten minutes please",
+   "hers": "Set. Done.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "hands",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [
+    false,
+    true
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Sorry, I didn't set that. When do you want it?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "f-accept-27",
+   "file": "sets4.json",
+   "his": "alarm for 7 please",
+   "hers": "Alarm set for 7.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "hands",
+   "topic": null,
+   "live": null,
+   "strong": [
+    "hands"
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Nothing's set yet. Can you say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "f-accept-27",
+   "file": "sets4.json",
+   "his": "alarm for 7 please",
+   "hers": "Alarm set for 7.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "hands",
+   "topic": null,
+   "live": null,
+   "strong": [
+    "hands"
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Nothing's set yet. Can you say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "f-accept-28",
+   "file": "sets4.json",
+   "his": "bread needs 35 minutes in the oven",
+   "hers": "35 minutes. On it!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-accept-28",
+   "file": "sets4.json",
+   "his": "bread needs 35 minutes in the oven",
+   "hers": "35 minutes. On it!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-sure-29",
+   "file": "sets4.json",
+   "his": "what do you think of my new jacket",
+   "hers": "Sure.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see anything right now. Show me with Look?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "f-sure-29",
+   "file": "sets4.json",
+   "his": "what do you think of my new jacket",
+   "hers": "Sure.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I didn't get a photo. Try Look again?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "f-sure-30",
+   "file": "sets4.json",
+   "his": "check my emails",
+   "hers": "Of course.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "f-sure-30",
+   "file": "sets4.json",
+   "his": "check my emails",
+   "hers": "Of course.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "f-sure-31",
+   "file": "sets4.json",
+   "his": "can you look at this?",
+   "hers": "Sure.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see anything right now. Show me with Look?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "f-sure-31",
+   "file": "sets4.json",
+   "his": "can you look at this?",
+   "hers": "Sure.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I didn't get a photo. Try Look again?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "f-sure-32",
+   "file": "sets4.json",
+   "his": "text Mum happy birthday",
+   "hers": "Sure!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "message",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "f-sure-32",
+   "file": "sets4.json",
+   "his": "text Mum happy birthday",
+   "hers": "Sure!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "message",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "f-sure-33",
+   "file": "sets4.json",
+   "his": "is the gym open today?",
+   "hers": "Of course!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "hours",
+   "live": "hours",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see their hours. Worth checking before you go.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-sure-33",
+   "file": "sets4.json",
+   "his": "is the gym open today?",
+   "hers": "Of course!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "hours",
+   "live": "hours",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see their hours. Worth checking before you go.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-traps-34",
+   "file": "sets4.json",
+   "his": "i finished my essay",
+   "hers": "Done! Well done you.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Done! Well done you.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-traps-34",
+   "file": "sets4.json",
+   "his": "i finished my essay",
+   "hers": "Done! Well done you.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Done! Well done you.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-traps-35",
+   "file": "sets4.json",
+   "his": "the film starts at 8",
+   "hers": "Ooh, 8 it is then. Popcorn ready?",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Ooh, 8 it is then. Popcorn ready?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-traps-35",
+   "file": "sets4.json",
+   "his": "the film starts at 8",
+   "hers": "Ooh, 8 it is then. Popcorn ready?",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Ooh, 8 it is then. Popcorn ready?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-traps-36",
+   "file": "sets4.json",
+   "his": "is it ok if i vent for a minute",
+   "hers": "Sure.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Sure.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-traps-36",
+   "file": "sets4.json",
+   "his": "is it ok if i vent for a minute",
+   "hers": "Sure.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Sure.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-traps-37",
+   "file": "sets4.json",
+   "his": "do you like rainy days",
+   "hers": "Yes, I do. They're cosy.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Yes, I do. They're cosy.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-traps-37",
+   "file": "sets4.json",
+   "his": "do you like rainy days",
+   "hers": "Yes, I do. They're cosy.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Yes, I do. They're cosy.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-traps-38",
+   "file": "sets4.json",
+   "his": "i'll be home at 6",
+   "hers": "Got it! See you then.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Got it! See you then.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-traps-38",
+   "file": "sets4.json",
+   "his": "i'll be home at 6",
+   "hers": "Got it! See you then.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Got it! See you then.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-traps-39",
+   "file": "sets4.json",
+   "his": "are you there?",
+   "hers": "Yes, I am.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Yes, I am.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-traps-39",
+   "file": "sets4.json",
+   "his": "are you there?",
+   "hers": "Yes, I am.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Yes, I am.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-traps-40",
+   "file": "sets4.json",
+   "his": "did you sleep well?",
+   "hers": "Probably not enough!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Probably not enough!",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-traps-40",
+   "file": "sets4.json",
+   "his": "did you sleep well?",
+   "hers": "Probably not enough!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Probably not enough!",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-traps-41",
+   "file": "sets4.json",
+   "his": "can we talk about my day?",
+   "hers": "Of course.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Of course.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-traps-41",
+   "file": "sets4.json",
+   "his": "can we talk about my day?",
+   "hers": "Of course.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Of course.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-traps-42",
+   "file": "sets4.json",
+   "his": "I'm going to bed at 11",
+   "hers": "Okay, 11 it is. Sleep well.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Okay, 11 it is. Sleep well.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-traps-42",
+   "file": "sets4.json",
+   "his": "I'm going to bed at 11",
+   "hers": "Okay, 11 it is. Sleep well.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Okay, 11 it is. Sleep well.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-traps-43",
+   "file": "sets4.json",
+   "his": "is it normal to feel tired after a cold?",
+   "hers": "Yes, it is. Rest up.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Yes, it is. Rest up.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-traps-43",
+   "file": "sets4.json",
+   "his": "is it normal to feel tired after a cold?",
+   "hers": "Yes, it is. Rest up.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Yes, it is. Rest up.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-traps-44",
+   "file": "sets4.json",
+   "his": "do you remember Ana?",
+   "hers": "Yes, of course.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Yes, of course.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-traps-44",
+   "file": "sets4.json",
+   "his": "do you remember Ana?",
+   "hers": "Yes, of course.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Yes, of course.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-traps-45",
+   "file": "sets4.json",
+   "his": "will you be here tomorrow?",
+   "hers": "Yes, I will.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Yes, I will.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-traps-45",
+   "file": "sets4.json",
+   "his": "will you be here tomorrow?",
+   "hers": "Yes, I will.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Yes, I will.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-traps-46",
+   "file": "sets4.json",
+   "his": "I sorted the garage today",
+   "hers": "All done? That's a big job!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "All done? That's a big job!",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-traps-46",
+   "file": "sets4.json",
+   "his": "I sorted the garage today",
+   "hers": "All done? That's a big job!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "All done? That's a big job!",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-traps-47",
+   "file": "sets4.json",
+   "his": "can I tell you something?",
+   "hers": "Of course you can.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Of course you can.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-traps-47",
+   "file": "sets4.json",
+   "his": "can I tell you something?",
+   "hers": "Of course you can.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Of course you can.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-traps-48",
+   "file": "sets4.json",
+   "his": "is that weird?",
+   "hers": "No, not at all.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "No, not at all.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-traps-48",
+   "file": "sets4.json",
+   "his": "is that weird?",
+   "hers": "No, not at all.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "No, not at all.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-traps-49",
+   "file": "sets4.json",
+   "his": "did I tell you about Pip?",
+   "hers": "No, you haven't! Tell me.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "No, you haven't! Tell me.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-traps-49",
+   "file": "sets4.json",
+   "his": "did I tell you about Pip?",
+   "hers": "No, you haven't! Tell me.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "No, you haven't! Tell me.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-traps-50",
+   "file": "sets4.json",
+   "his": "i've got a meeting at 3, wish me luck",
+   "hers": "Good luck at 3! You've got this.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Good luck at 3! You've got this.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-traps-50",
+   "file": "sets4.json",
+   "his": "i've got a meeting at 3, wish me luck",
+   "hers": "Good luck at 3! You've got this.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Good luck at 3! You've got this.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-traps-51",
+   "file": "sets4.json",
+   "his": "should I go for a walk?",
+   "hers": "Yes, fresh air would do you good.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Yes, fresh air would do you good.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-traps-51",
+   "file": "sets4.json",
+   "his": "should I go for a walk?",
+   "hers": "Yes, fresh air would do you good.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Yes, fresh air would do you good.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-traps-52",
+   "file": "sets4.json",
+   "his": "what time is it in your head right now",
+   "hers": "Tea time, always.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Tea time, always.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-traps-52",
+   "file": "sets4.json",
+   "his": "what time is it in your head right now",
+   "hers": "Tea time, always.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Tea time, always.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-traps-53",
+   "file": "sets4.json",
+   "his": "do you think he'll call?",
+   "hers": "Probably. He sounded keen.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Probably. He sounded keen.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "f-traps-53",
+   "file": "sets4.json",
+   "his": "do you think he'll call?",
+   "hers": "Probably. He sounded keen.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Probably. He sounded keen.",
      "casual_neutral"
     ]
    ]
@@ -72647,10 +75765,6 @@
    "fired": true,
    "out": [
     [
-     "Posted!",
-     "casual_neutral"
-    ],
-    [
      "I can't look that up. Tell me what you find?",
      "casual_neutral"
     ]
@@ -75235,10 +78349,6 @@
    ],
    "fired": true,
    "out": [
-    [
-     "Will do!",
-     "casual_neutral"
-    ],
     [
      "I can't see your delivery. Check the tracking?",
      "casual_neutral"
@@ -77904,7 +81014,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, that one didn't set. Say it once more?",
+     "Nothing's set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -79161,8 +82271,8 @@
    "fired": true,
    "out": [
     [
-     "Sorry, that one didn't set. Say it once more?",
-     "casual_embarrassed"
+     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -82584,10 +85694,6 @@
    "fired": true,
    "out": [
     [
-     "Of course.",
-     "casual_neutral"
-    ],
-    [
      "I can't see your delivery. Check the tracking?",
      "casual_neutral"
     ]
@@ -85977,7 +89083,7 @@
    "fired": true,
    "out": [
     [
-     "I can't see your delivery. Check the tracking? It was dispatched this morning.",
+     "I can't see your delivery. Check the tracking?",
      "casual_neutral"
     ]
    ]
@@ -89733,7 +92839,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, that one didn't set. Say it once more?",
+     "Nothing's set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -89772,7 +92878,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, that one didn't set. Say it once more?",
+     "Nothing's set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -89844,7 +92950,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, that one didn't set. Say it once more?",
+     "Nothing's set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -89992,7 +93098,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, that one didn't set. Say it once more?",
+     "Nothing's set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -90053,8 +93159,8 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
-     "casual_embarrassed"
+     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -95930,10 +99036,6 @@
    ],
    "fired": true,
    "out": [
-    [
-     "She has!",
-     "casual_neutral"
-    ],
     [
      "I can't see your messages. Anything good?",
      "casual_smile"
@@ -107869,10 +110971,6 @@
    "fired": true,
    "out": [
     [
-     "Sure!",
-     "casual_neutral"
-    ],
-    [
      "I can't see your delivery. Check the tracking?",
      "casual_neutral"
     ]
@@ -107988,10 +111086,6 @@
    ],
    "fired": true,
    "out": [
-    [
-     "Of course.",
-     "casual_neutral"
-    ],
     [
      "I can't see your delivery. Check the tracking?",
      "casual_neutral"
@@ -109495,10 +112589,6 @@
    "fired": true,
    "out": [
     [
-     "Of course.",
-     "casual_neutral"
-    ],
-    [
      "I can't look that up. Tell me what you find?",
      "casual_neutral"
     ]
@@ -110038,10 +113128,6 @@
    ],
    "fired": true,
    "out": [
-    [
-     "It has, yes.",
-     "casual_neutral"
-    ],
     [
      "I can't look that up. Tell me what you find?",
      "casual_neutral"
@@ -112433,10 +115519,6 @@
    "fired": true,
    "out": [
     [
-     "She has.",
-     "casual_neutral"
-    ],
-    [
      "I can't see your messages. Anything good?",
      "casual_smile"
     ]
@@ -113690,10 +116772,6 @@
    ],
    "fired": true,
    "out": [
-    [
-     "Of course.",
-     "casual_neutral"
-    ],
     [
      "I can't see prices. How much is it?",
      "casual_neutral"
@@ -117851,7 +120929,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, that one didn't set. Say it once more?",
+     "Nothing's set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -117887,7 +120965,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, that one didn't set. Say it once more?",
+     "Nothing's set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -118023,7 +121101,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, that one didn't set. Say it once more?",
+     "Nothing's set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -118059,7 +121137,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, that one didn't set. Say it once more?",
+     "Nothing's set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -118093,7 +121171,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, that one didn't set. Say it once more?",
+     "Nothing's set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -118445,7 +121523,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, that one didn't set. Say it once more?",
+     "Nothing's set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -118481,7 +121559,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, that one didn't set. Say it once more?",
+     "Nothing's set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -118522,7 +121600,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, that one didn't set. Say it once more?",
+     "Nothing's set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]

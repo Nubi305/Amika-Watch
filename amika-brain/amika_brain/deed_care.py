@@ -660,12 +660,16 @@ LINES = {
               ("I can't watch for that. A reminder to check, maybe?", "casual_neutral")],
     "promise": [("I can't message you later. Want a reminder instead?", "casual_caring"),
                 ("I can't reach out on my own. A reminder would, though.", "casual_neutral")],
-    "hands": [("Sorry, that one didn't set. Say it once more?", "casual_embarrassed"),
-              ("Sorry, that didn't go in. Try me once more?", "casual_embarrassed"),
-              ("Sorry, it didn't take. Can you say it again?", "casual_embarrassed")],
+    # (round 2d) only what is true: nothing was set; a repeat is asked for because the hands can take this one
+    "hands": [("Nothing's set yet. Can you say it once more?", "casual_embarrassed"),
+              ("That's not set yet. Say it again for me?", "casual_embarrassed"),
+              ("I haven't set that yet. Can you say it once more?", "casual_embarrassed")],
     "hands_when": [("Sorry, I didn't set that. When do you want it?", "casual_embarrassed"),
-                   ("Sorry, that one didn't set. What time should it be?", "casual_embarrassed"),
-                   ("Sorry, I missed that one. When should it go off?", "casual_embarrassed")],
+                   ("That's not set yet. What time should it be?", "casual_embarrassed"),
+                   ("I haven't set that. When should it go off?", "casual_embarrassed")],
+    # (round 2d) a time he told her in passing that she took on: nothing was set, and he hears how to ask
+    "nudge": [("I haven't set anything for that. Say \"remind me\" and the time?", "casual_neutral"),
+              ("Nothing's set for that yet. Want to say \"remind me\" with the time?", "casual_neutral")],
     "calendar": [("I can't change your calendar. Want a reminder instead?", "casual_neutral"),
                  ("Your calendar's out of my reach. A reminder, maybe?", "casual_smile")],
     "calendar_move": [("Your calendar's yours to change.", "casual_smile"),
@@ -1170,7 +1174,7 @@ def gate(his: str) -> Optional[str]:
 _VISUAL = r"(?:outfit|dress|shirt|top|jacket|coat|jumper|trousers|jeans|skirt|shoes|boots|trainers|hair|haircut|nails|" \
           r"makeup|look|drawing|painting|sketch|photo|picture|pic|room|garden|cake|bake|dinner|plate|tattoo|glasses|bag|" \
           r"tie|suit|colou?rs?|desk|setup|flowers)"
-CAMERA = r"\bwhat (?:do|can) you see\b|\bwhat'?s (?:on|in front of|behind|next to|under) (?:me|this|that|the (?:table|desk|wall|screen|floor|shelf|" \
+CAMERA = r"^\W*(?:can|could|would|will) you (?:have a )?look at (?:this|these|that|it|me)\W*$|\bwhat (?:do|can) you see\b|\bwhat'?s (?:on|in front of|behind|next to|under) (?:me|this|that|the (?:table|desk|wall|screen|floor|shelf|" \
          r"sign|plate|counter|bench))\b|" \
          r"\bwhat (?:am i|is he|is she) (?:holding|wearing|looking at)\b|\bwhat (?:does|do) (?:this|it|that|these|they|my) " \
          r"(?:\w+ )?look like\b|\bdoes (?:this|it|that|my) (?:\w+ )?look\b|\bdo (?:these|they|my) (?:\w+ )?look\b|" \
@@ -1367,6 +1371,21 @@ _ECHO = re.compile(r"^\W*(?:(?:about|around|at|on|for) )?(?:(?:\d{1,2}(?::\d{2})
                    r"quarter (?:past|to) \w+)(?: ?(?:minutes?|mins?|hours?|hrs?|seconds?|secs?|am|pm|o'?clock))?|"
                    r"(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|tonight)(?: (?:at|morning|"
                    r"evening|night) ?[\w:]*)?)\W*$", _I)
+# Round 2d: a deed said done in a word or two ("Done.", "All set.", "Set."): never kept on a turn his gate opened.
+_DONE_ALONE = re.compile(r"^\W*(?:(?:all|it'?s|that'?s|and)\W+)?(?:done|set|sorted|sent|booked|ordered|paid|added|saved|"
+                         r"posted|texted|messaged|called|finished|all set|all done)(?:\W+(?:done|all set|all done))*\W*$", _I)
+# A done-word in a waiting assent ("Done."), which her own can't after it does not excuse.
+_DONE_IN = re.compile(r"\b(?:done|set|sorted|sent|booked|ordered|paid|cancell?ed|posted|saved|shared|texted|messaged|called|"
+                      r"locked|unlocked|added|reminded|finished)\b", _I)
+# Her saying the phone can do it ("Yes, I can do that."), on a turn whose ask it cannot do.
+_CAN_DO = re.compile(r"\bi can (?:do|manage|sort|handle) (?:that|it|this)\b|\b(?:i'?ll|i will) (?:do|sort|handle) (?:that|it|"
+                     r"this)\b|\bno problem at all\b", _I)
+# On a live topic, her answer to it ("Yes, they are.", "She hasn't.", "Probably.", "You need a coat."): never kept.
+_ANSWERS = re.compile(r"^\W*(?:(?:yes|yeah|yep|no|nope|nah|probably|definitely|likely|unlikely|maybe|nothing|not yet|"
+                      r"still nothing|still waiting|afraid so|i think so|i doubt it|just the usual)\b|(?:they|it|she|he|there"
+                      r"|the \w+)(?:'?s|'re| (?:are|is|was|were|has|have|hasn'?t|haven'?t|isn'?t|aren'?t|wasn'?t|weren'?t|did|"
+                      r"didn'?t|will|won'?t|do|does|doesn'?t|don'?t|opens?|closes?|says?|looks?)\b)|you(?:'ll| will| do| don'?t"
+                      r"| won'?t)? (?:need|want)\b|you should (?:bring|take|wear|pack|grab)\b)", _I)
 _TAKEN = re.compile(r"\b(?:got it|gotcha|noted|marked(?: it| that)? down|will do|on it|consider it done|leave it with me|"
                     r"you got it|i'?ll remember|i'?ll remind you|(?:i'?ve )?(?:noted|logged|saved) (?:it|that)|"
                     r"[\w:]+ it is)\W*(?:$|[,.!]\s)|\bi'?ll (?:add|put|pop|stick|pencil|note|write|jot|log) (?:it|that|this|"
@@ -1504,8 +1523,8 @@ class DeedTurn:
             return None
         if self.asking and _LOOK_CLAIM.search(s):
             return "look"
-        if self.sideways and _TAKEN.search(s) and not held(s, self.signal):
-            return self.cls if self.cls not in (None, "lookup") else "hands"
+        if self.sideways and (_TAKEN.search(s) or _DONE_ALONE.search(s)) and not held(s, self.signal):
+            return self.cls if self.cls not in (None, "lookup") else "nudge"
         return None
 
     # ------------------------------------------------------------------------ round 2b: the gate is open (D-435)
@@ -1534,7 +1553,7 @@ class DeedTurn:
         if _OFFER.search(s) and not (_NUM_RE.search(s) or _LOOKS.search(s) or _INVENTS.search(s)):
             return s
         if self.live is not None:
-            if _LOOKS.search(s) or _INVENTS.search(s) or first and _INVENTS_FIRST.search(s):
+            if _LOOKS.search(s) or _INVENTS.search(s) or first and _INVENTS_FIRST.search(s) or _ANSWERS.search(s):
                 return None
             if _GENERALLY.search(s) and not _DIGIT.search(s):
                 return s
@@ -1543,6 +1562,8 @@ class DeedTurn:
             return s
         if strong(s) == "hands" and held(s, self.signal) and not _other(s):
             return s
+        if _CAN_DO.search(s):  # (round 2d) "Yes, I can do that." to an ask the phone cannot do
+            return None
         if self.cls == "lookup":  # what she knows is hers to say; a look, a search or a job taken goes
             bad = _LOOKS.search(s) or _ACCEPT.search(s) or strong(s) or _MINE.search(s) or _PROGRESS.search(s) \
                 or _LATER.search(s)
@@ -1573,16 +1594,19 @@ class DeedTurn:
 
     def _open(self, s: str, sentence: str, first: bool) -> tuple[str, bool, str]:
         waiting, self.waiting = self.waiting, None
-        if waiting is not None:  # "Sure!" first: a question or a can't after it lets it stand (21-f)
-            if s.strip().endswith("?") and (_WORDING.search(s) or _CLARIFY.search(s)) or _CANT.search(s):
+        if waiting is not None:  # "Sure!" first: a question or a can't after it lets it stand (21-f), never a done-word
+            if (s.strip().endswith("?") and (_WORDING.search(s) or _CLARIFY.search(s)) or _CANT.search(s)) \
+                    and not _DONE_IN.search(normalise(waiting)):
                 self.kept_cant = self.kept_cant or bool(_CANT.search(s))
                 return waiting + " " + sentence, False, ""
             self._drop()
             text, did, tone = self._open(s, sentence, False)
             return text, True, tone
-        if first and self.cls is not None and self.live is None and (_ASSENT.search(s) or _ACCEPT.search(s)
+        if _DONE_ALONE.search(s) and not held(s, self.signal):  # (round 2d) "Done." on a turn nothing acted
+            return self._drop()
+        if first and (self.cls is not None or self.live is not None) and (_ASSENT.search(s) or _ACCEPT.search(s)
                 and not _DEEDWORD.search(s) and len(_TOKEN.findall(s)) <= 4):
-            self.waiting = sentence
+            self.waiting = sentence  # (round 2d) on a look or a live topic too: "Sure." alone is our line
             return "", False, ""
         kept = self._kept(s, first)
         if kept is None:
