@@ -329,6 +329,22 @@ struct SpeaksFirstWriterTests {
         SpeaksFirstSlot(kind: .morning, fireDate: fire, identifier: SpeaksFirstPlan.identifier(.morning, on: fire, calendar: cal), thread: nil)
     }
 
+    @Test func theCheckInIsTheFixedLineByteForByteAndNeverHerMind() async throws {
+        let clock = Clock()
+        clock.now = at(2026, 12, 7, 20, 0).timeIntervalSince1970
+        let model = SaysModel(#"[casual_smile]"Something she would write.""#)
+        let (turn, _) = try turn(model, clock: clock)
+        let fire = at(2026, 12, 8, 7, 10)
+        let slot = SpeaksFirstSlot(kind: .checkIn, fireDate: fire, identifier: SpeaksFirstPlan.identifier(.checkIn, on: fire, calendar: cal),
+                                   thread: nil)
+        let written = await SpeaksFirstWriter.write(slot, turn: turn, now: Date(timeIntervalSince1970: clock.now), calendar: cal, clock: .twelve)
+        #expect(Array(written.text?.utf8 ?? "".utf8) == Array("Thinking of you. I'm here whenever you want to talk.".utf8))
+        #expect(model.prompts.isEmpty && written.said.isEmpty && written.prompt.isEmpty)  // her mind was never asked
+        #expect(turn.session.history.isEmpty)
+        #expect(SpeaksFirstGate.check(SpeaksFirstCheckIn.text, kind: .checkIn, thread: nil, known: []) == .pass(SpeaksFirstCheckIn.text))
+        #expect(SpeaksFirstGate.check("Thinking of you.", kind: .checkIn, thread: nil, known: []) != .pass("Thinking of you."))
+    }
+
     @Test func herMorningLineIsBookedAsHers() async throws {
         let clock = Clock()
         clock.now = at(2026, 12, 7, 20, 0).timeIntervalSince1970

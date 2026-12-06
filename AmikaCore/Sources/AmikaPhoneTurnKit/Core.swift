@@ -231,7 +231,7 @@ public final class CoreTurn: EvalTurn {
         return ["due": dueJSON, "ran": true, "context": .string(context), "raw": .string(model.raw),
                 "segments": .array(got.said.map { ["text": .string($0.text), "tone": .string($0.tone)] }),
                 "joined": .string(joined), "gate": .string(got.dropped.isEmpty ? "pass" : "drop"), "reason": .string(got.dropped),
-                "booked": .string(got.text ?? ""), "booked_by": .string(got.text == nil ? "none" : got.hers ? "her" : "fixed"),
+                "booked": .string(got.text ?? ""), "booked_by": .string(got.text == nil ? "none" : kind == .checkIn ? "check_in" : got.hers ? "her" : "fixed"),
                 "prompt": .array(got.prompt.map { Message(role: $0.role, content: $0.content).json }), "stats": .object(model.stats)]
     }
 

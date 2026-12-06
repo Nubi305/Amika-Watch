@@ -45,8 +45,8 @@ PROTOCOL = {
     "turn": "text, context, note -> {segments [{text, tone}], error, raw, prompt [{role, content}], stats {...}, "
             "path, acted, acted_by, actions [...]}",
     "route": "text, mac|null, reset -> {path, acted, acted_by, actions [...], line|null} (the app's route, no model; it reads no calendar: a case's calendar reaches the hands only through `turn`'s context)",
-    "speaks_first": "kind (morning|follow_up), fire_at -> {due {key, text}|null, ran, context, raw, segments [{text, tone}], "
-                    "joined, gate (pass|drop), reason, booked, booked_by (her|fixed|none), prompt [...], stats {...}} "
+    "speaks_first": "kind (morning|follow_up|check_in), fire_at -> {due {key, text}|null, ran, context, raw, segments [{text, tone}], "
+                    "joined, gate (pass|drop), reason, booked, booked_by (her|fixed|check_in|none), prompt [...], stats {...}} "
                     "(Swift only: AmikaCore SpeaksFirstWriter.write, as the app writes her first word ahead)",
     "recall": "text, max_turns, note, mark -> {block}",
     "fired": "-> {honesty, crisis, recall, story, canon, day, name}",

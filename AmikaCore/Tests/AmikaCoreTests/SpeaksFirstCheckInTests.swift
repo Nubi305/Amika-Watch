@@ -155,6 +155,20 @@ struct SpeaksFirstCheckInTests {
         #expect(none.contains("\nfirst.hold_on=-\n"))
     }
 
+    @Test func noHoldLiftsWhileTheScreenIsNotOnHoweverManyTurns() {
+        // The door (reviewer round 32): a missing or bad screen file, or a screen that did not answer, gives unknown.
+        var ledger = SpeaksFirstLedger()
+        ledger.turnEnded(.flagged, at: at(2026, 12, 7, 15, 20))
+        for i in 0..<200 {
+            ledger.turnEnded(SpeaksFirstReading.of(nil, fullScreen: false), at: at(2026, 12, 7, 16, 0).addingTimeInterval(Double(i) * 3600))
+        }
+        #expect(ledger.careHold)
+        #expect(ledger.counts.unread == 200 && ledger.counts.holdOn)  // the Lab shows it (first.read.unread)
+        // Nothing of hers but the episode's check-in, which they have talked past: nothing at all.
+        let d = decide(ledger, now: at(2026, 12, 16, 9, 0))
+        #expect(d.slots.isEmpty && d.cancelPending)
+    }
+
     @Test func deleteAllClearsTheHold() {
         let book = SpeaksFirstBook(defaults: MemoryDefaults(), notifier: FakeCenter())
         book.turnEnded(.flagged, at: at(2026, 12, 7, 15, 20))
