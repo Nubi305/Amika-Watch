@@ -140,6 +140,10 @@ public struct MemoryLimits: Sendable, Equatable {
 }
 
 extension MemoryStore {
+    /// memory-see's tables, outside `tables` (and the parity dump): ids and keys only, never the person's words. They
+    /// travel in Keep her memory's file and come back with it (importForget).
+    public static let forgetTables = ["fact_source", "flagged_turns", "forgotten_turns"]
+
     static let forgetSchema = """
         CREATE TABLE IF NOT EXISTS fact_source (key TEXT NOT NULL, turn_id TEXT NOT NULL, source TEXT NOT NULL,
             UNIQUE (key, turn_id));
@@ -542,6 +546,38 @@ extension MemoryStore {
 }
 
 extension MemoryStore {
+    /// Keep her memory's import (inside its transaction, `mac` attached): the file's sources and flagged turns
+    /// replace the ones here, which belonged to the memory it replaces. The turns forgotten here stay forgotten: an
+    /// older file that still holds one does not bring it back, nor a fact that came only from such turns (its history
+    /// and thread go with it). A fact the file holds with no source recorded (kept before sources were) is not known
+    /// to have come from a forgotten turn and comes back (docs/KNOWN_ISSUES.md).
+    func importForget(present: Set<String>) throws {
+        try write("DELETE FROM main.fact_source")
+        try write("DELETE FROM main.flagged_turns")
+        if present.contains("fact_source") {
+            try write("INSERT OR IGNORE INTO main.fact_source (key, turn_id, source) SELECT key, turn_id, source FROM mac.fact_source")
+        }
+        if present.contains("flagged_turns") {
+            try write("INSERT OR IGNORE INTO main.flagged_turns (turn_id) SELECT turn_id FROM mac.flagged_turns")
+        }
+        if present.contains("forgotten_turns") {
+            try write("INSERT OR IGNORE INTO main.forgotten_turns (turn_id) SELECT turn_id FROM mac.forgotten_turns")
+        }
+        // A fact whose every recorded source is a forgotten turn goes (its sources are ids, never the person's own).
+        let gone = try read("""
+            SELECT DISTINCT key FROM fact_source s WHERE s.turn_id IN (SELECT turn_id FROM forgotten_turns)
+            AND NOT EXISTS (SELECT 1 FROM fact_source o WHERE o.key = s.key
+                            AND o.turn_id NOT IN (SELECT turn_id FROM forgotten_turns))
+            """).compactMap { $0[0].text }
+        for key in gone {
+            for table in ["facts", "fact_history", "threads", "fact_source"] {
+                try write("DELETE FROM main.\(table) WHERE key = ?", [.text(key)])
+            }
+        }
+        try write("DELETE FROM main.turns WHERE turn_id IN (SELECT turn_id FROM forgotten_turns)")
+        forgetOwed = true
+    }
+
     /// `handler` hears of each Forget once it has committed: the screen's, "Forget that" in talk, and any other.
     /// It is called under the store's lock: hand the work to another actor, never call back into the store from it.
     public func onForgot(_ handler: (@Sendable (MemoryForgotten) -> Void)?) {

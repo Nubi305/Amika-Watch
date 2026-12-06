@@ -281,6 +281,7 @@ public final class MemoryStore: @unchecked Sendable {
         self.zone = zone
         self.clockFunction = clock
         try open()
+        MemoryStore.sweepSnapshots(beside: path)
         MemoryRules.forgetCachedTextOnMemoryWarning()
         protectionObserver = notifications.addObserver(
             forName: MemoryStore.protectedDataAvailable, object: nil, queue: nil) { [weak self] _ in
@@ -659,15 +660,19 @@ public final class MemoryStore: @unchecked Sendable {
                 try write("UPDATE facts SET text = ?, vec = NULL WHERE key = ?", [.text(MemoryRules.personLine(name, "old " + middle)), pkey])
             }
         }
-        // Over the cap: the oldest facts the mind inferred go first, then the oldest things he said. Core facts,
-        // people and events still to come stay.
+        try trimFacts(at: at)
+        return true
+    }
+
+    /// Over the cap: the oldest facts the mind inferred go first, then the oldest things he said. Core facts,
+    /// people and events still to come stay.
+    private func trimFacts(at: Double) throws {
         let extra = Int(try read("SELECT COUNT(*) FROM facts")[0][0].int ?? 0) - maxFacts
         if extra > 0 {
             try write("DELETE FROM facts WHERE id IN (SELECT id FROM facts WHERE kind NOT IN ('core', 'person') "
                       + "AND NOT (event_on IS NOT NULL AND event_on >= ?) "
                       + "ORDER BY (kind = 'learned') DESC, at ASC LIMIT ?)", [.text(day(at).iso), .int(Int64(extra))])
         }
-        return true
     }
 
     /// Move a fact to history: it is no longer true, and never goes into her prompt again.
@@ -939,6 +944,7 @@ public final class MemoryStore: @unchecked Sendable {
     /// that write's, and stays.
     private func takeBack(writes filter: String, _ params: [MemoryValue]) throws -> Int {
         lock.lock(); defer { lock.unlock() }
+        defer { scrub() }
         return try atomically {
             let wids = try read("SELECT DISTINCT wid FROM takeback WHERE \(filter) ORDER BY wid DESC", params).compactMap { $0[0].int }
             if wids.isEmpty { return 0 }
@@ -1042,7 +1048,15 @@ public final class MemoryStore: @unchecked Sendable {
             if transcriptForget { try forgetTurns(ofKey: last.key, words: words + movedWords) }
         }
         if depth == 0 { settleForget() }
+        scrub()
         return true
+    }
+
+    /// Deleted words gone from the disk too, not only from the rows (fable-review-core round 15-3): `secure_delete`
+    /// (set at open) zeroes what a delete frees, and the checkpoint writes that into the database file and empties the
+    /// write-ahead log, which still held the words as they were. After "Forget that", a take-back and an import.
+    private func scrub() {
+        _ = try? db?.query("PRAGMA wal_checkpoint(TRUNCATE)")
     }
 
     /// memory.py `_CHANGED_LIFE`: the facts a move or a new job makes, by their key and the end of their words.
@@ -1580,20 +1594,161 @@ public final class MemoryStore: @unchecked Sendable {
     @discardableResult
     public func importMacStore(from source: URL) throws -> (turns: Int, facts: Int) {
         lock.lock(); defer { lock.unlock() }
-        let now = try counts()
-        let threadCount = try read("SELECT COUNT(*) FROM threads")[0][0].int ?? 0
-        guard now.turns == 0 && now.facts == 0 && threadCount == 0 else {
+        guard try isEmpty() else {
             throw MemoryDBError(description: "her memory on this iPhone is not empty: nothing was imported")
         }
+        return try importTables(from: source)
+    }
+
+    /// No turns, facts or threads: a fresh install's memory, or one after Delete All.
+    private func isEmpty() throws -> Bool {
+        let now = try counts()
+        let threadCount = try read("SELECT COUNT(*) FROM threads")[0][0].int ?? 0
+        return now.turns == 0 && now.facts == 0 && threadCount == 0
+    }
+
+    // ------------------------------------------------------------------------------------------------ keep her memory
+
+    /// "Keep her memory": her whole memory sealed with their passphrase (MemoryExport), for them to keep. In it: turns,
+    /// facts, fact_history, threads, meta (her learn state) and sqlite_sequence, as the file holds them. Not in it: the
+    /// take-back record and the owed turns (the crisis screen's bookkeeping for the minutes after a write), and what she
+    /// keeps in RAM to be quick (made again from the rows).
+    public func exportMemory(passphrase: String, sealer: MemorySealer, iterations: UInt32 = MemoryExport.iterations) throws -> Data {
+        guard passphrase.count >= MemoryExport.minimumPassphrase else { throw MemoryExport.Failure.shortPassphrase }
+        let snapshot = snapshotFile("export")
+        defer { MemoryStore.removeSnapshot(snapshot) }
+        do {
+            lock.lock(); defer { lock.unlock() }
+            try write("VACUUM INTO ?", [.text(snapshot.path)])
+            try? protecting(snapshot.deletingLastPathComponent(), [snapshot])
+        }
+        do {
+            let copy = try MemoryDB(path: snapshot.path)
+            try copy.query("DROP TABLE IF EXISTS takeback")
+            try copy.query("DROP TABLE IF EXISTS owed")
+            try copy.query("VACUUM")
+            copy.close()
+        }
+        // Read, removed, then sealed: the unsealed file is gone before the key's slow derivation (review round 15-2).
+        let plain = try Data(contentsOf: snapshot)
+        MemoryStore.removeSnapshot(snapshot)
+        return try MemoryExport.seal(plain, passphrase: passphrase, sealer: sealer, iterations: iterations)
+    }
+
+    /// Brings back a memory they exported. Into an empty memory (a fresh install) it goes straight in; a memory that
+    /// already holds something is replaced only when `replacing` is true (the screen asks them first, naming what goes):
+    /// never a merge (facts are one per key, and threads and history hang on them, so a merge would pick winners they
+    /// never sees), never a silent overwrite. Nothing changes unless all of it comes in. Returns the turns and facts
+    /// she holds afterwards.
+    @discardableResult
+    public func importMemory(_ file: Data, passphrase: String, sealer: MemorySealer, replacing: Bool = false) throws -> (turns: Int, facts: Int) {
+        try importMemory(opened: try MemoryExport.open(file, passphrase: passphrase, sealer: sealer), replacing: replacing)
+    }
+
+    /// The same with the file already opened (MemoryExport.open, the slow part): the app opens it before it stops her
+    /// turns, so a wrong passphrase stops nothing (PhoneHerMind.replaceMemory).
+    @discardableResult
+    public func importMemory(opened memory: Data, replacing: Bool = false) throws -> (turns: Int, facts: Int) {
+        guard memory.starts(with: Data("SQLite format 3\u{0}".utf8)) else { throw MemoryExport.Failure.damaged }
+        lock.lock(); defer { lock.unlock() }
+        if let blocked = try blocked(replacing: replacing) { throw blocked }
+        let snapshot = snapshotFile("import")
+        defer { MemoryStore.removeSnapshot(snapshot) }
+        // Written in place under the swept name, never `.atomic`: Foundation's atomic write puts the bytes under a
+        // temporary name of its own first (".dat.nosync…" on Linux; Apple's name and place: not measured), which a
+        // kill left in her folder unsealed (fable-review-core 20-1). The class is set as the file is made, as hers.
+        try memory.write(to: snapshot, options: [.withoutOverwriting, .completeFileProtectionUntilFirstUserAuthentication])
+        try? protecting(snapshot.deletingLastPathComponent(), [snapshot])
+        do {
+            return try importTables(from: snapshot, clearing: ["takeback", "owed"])
+        } catch let error as MemoryDBError where MemoryStore.notHerMemory(error.description) {
+            throw MemoryExport.Failure.damaged  // nothing came in: one transaction
+        }
+    }
+
+    /// Her memory unsealed for a moment (an export before it is sealed, an import before it comes in): beside her own
+    /// file, in her protected folder, never the shared temporary folder; gone when the call ends, and swept at the
+    /// next open when the app was killed in between (Delete All takes the folder with it).
+    private func snapshotFile(_ kind: String) -> URL {
+        path.deletingLastPathComponent().appendingPathComponent("\(MemoryStore.snapshotPrefix)\(kind)-\(UUID().uuidString).sqlite3")
+    }
+
+    static let snapshotPrefix = "amika-keep-"
+
+    /// What a killed export or import left beside her file: at each open, and at the app's launch (review round 15-2)
+    /// before her memory is opened. Two rules, so it does not hang on anyone's temporary name (fable-review-core 20-1):
+    /// every name under `snapshotPrefix` (with SQLite's side files), and, beside her memory (HerMemoryFiles.fileName:
+    /// her folder holds one database, hers), any other file that is a SQLite database by its first 16 bytes, whatever
+    /// it is called. Her own file and its side files stay, and so do files that are not databases (the learn queue's
+    /// JSON). A store under another name (a test's, or a Mac file beside one) is left its neighbours.
+    public static func sweepSnapshots(beside file: URL) {
+        let folder = file.deletingLastPathComponent(), mine = file.lastPathComponent
+        let header = Data("SQLite format 3\u{0}".utf8)
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [] {
+            let url = folder.appendingPathComponent(name)
+            if name.hasPrefix(snapshotPrefix) { try? FileManager.default.removeItem(at: url); continue }
+            if mine != HerMemoryFiles.fileName || name == mine || name.hasPrefix(mine + "-") { continue }
+            guard let handle = try? FileHandle(forReadingFrom: url) else { continue }
+            let first = (try? handle.read(upToCount: header.count)) ?? nil
+            try? handle.close()
+            if first == header {
+                for suffix in ["", "-journal", "-wal", "-shm"] {
+                    try? FileManager.default.removeItem(at: URL(fileURLWithPath: url.path + suffix))
+                }
+            }
+        }
+    }
+
+    /// A file whose rows break her memory's rules (a constraint, a damaged page) is a damaged file, not a full disk.
+    static func notHerMemory(_ said: String) -> Bool {
+        let lower = said.lowercased()
+        return lower == "that file is not her memory" || lower.contains("constraint") || lower.contains("malformed")
+            || lower.contains("not a database") || lower.contains("datatype mismatch")
+    }
+
+    /// Why an import would stop before it starts: her memory holds something and they have not said to replace it.
+    public func importBlocked(replacing: Bool) throws -> MemoryExport.Failure? {
+        lock.lock(); defer { lock.unlock() }
+        return try blocked(replacing: replacing)
+    }
+
+    private func blocked(replacing: Bool) throws -> MemoryExport.Failure? {
+        guard !replacing, !(try isEmpty()) else { return nil }
+        let now = try counts()
+        return .notEmpty(facts: now.facts, turns: now.turns)
+    }
+
+    private static func removeSnapshot(_ url: URL) {
+        for suffix in ["", "-journal", "-wal", "-shm"] {
+            try? FileManager.default.removeItem(at: URL(fileURLWithPath: url.path + suffix))
+        }
+    }
+
+    /// Tests only (internal, nil in the app): thrown inside the import's transaction once the re-key is done, to show
+    /// it all comes back out. Not under DEBUG: CI's phone-memory job builds the tests in release.
+    var importFaultAfterRekey: (any Error)?
+
+    /// Her memory's tables from another file of the same schema (an older file without the newer columns too), in one
+    /// transaction: what she held before is gone only if all of it comes in.
+    private func importTables(from source: URL, clearing extra: [String] = []) throws -> (turns: Int, facts: Int) {
         guard FileManager.default.fileExists(atPath: source.path) else { throw MemoryDBError(description: "no file to import") }
         let db = try conn()
+        // The file is not hers until it is checked: SQL functions in its schema (a view's, a trigger's, a generated
+        // column's) do not run while it is attached, and a damaged file stops here, before anything is deleted.
+        let trusted = try db.query("PRAGMA trusted_schema").first?[0].int ?? 1
+        try db.query("PRAGMA trusted_schema = OFF")
+        defer { _ = try? db.query("PRAGMA trusted_schema = \(trusted == 0 ? "OFF" : "ON")") }
         try db.query("ATTACH DATABASE ? AS mac", [.text(source.path)])
         defer { _ = try? db.query("DETACH DATABASE mac") }
+        guard (try? db.query("PRAGMA mac.quick_check"))?.first?[0].text == "ok" else {
+            throw MemoryDBError(description: "that file is not her memory")
+        }
         let present = Set(try db.query("SELECT name FROM mac.sqlite_master WHERE type = 'table'").compactMap { $0[0].text })
         guard present.contains("turns"), present.contains("facts") else {
             throw MemoryDBError(description: "that file is not her memory")
         }
         try atomically {
+            for table in extra { try write("DELETE FROM main.\(table)") }
             for table in MemoryStore.tables {  // all of them: an older file has no meta, and her life memory comes after
                 try write("DELETE FROM main.\(table)")
                 guard present.contains(table) else { continue }
@@ -1606,11 +1761,37 @@ public final class MemoryStore: @unchecked Sendable {
                 try write("DELETE FROM main.sqlite_sequence")
                 try write("INSERT INTO main.sqlite_sequence (name, seq) SELECT name, seq FROM mac.sqlite_sequence")
             }
+            // memory-see: a fact's sources and the flagged turns come with the file; what was forgotten here stays
+            // forgotten (MemoryStoreForget.swift importForget). Before the re-key, which moves sources with their keys.
+            try importForget(present: present)
+            // A file from before cc219285 holds its keys as memory.py filed them then: re-keyed by the store's own
+            // entry point, in this same transaction (fable-review-core's re-key items 1 and 2). The flag it reads is the
+            // file's, as meta came in above; a re-key that fails takes the import back with it, and nothing has read
+            // or written the rows in between (backfill and recall come after).
+            try rekeyMarks()
+            // Her caps, as her next turn and next fact would apply them (fable-review-core 20-2): a file made with
+            // other caps does not leave her holding more than hers.
+            try write("DELETE FROM turns WHERE id <= (SELECT MAX(id) FROM turns) - ?", [.int(Int64(keepTurns))])
+            try trimFacts(at: clockFunction())
+            if let fault = importFaultAfterRekey { throw fault }  // the tests' abort after the re-key (KeepMemoryReKeyTests)
         }
-        try db.query("DETACH DATABASE mac")
-        try rekeyMarks()  // a Mac file from before cc219285 holds its keys as memory.py filed them then
-        try backfill()
-        return try counts()
+        // Committed: her memory is the file's now. A failure from here on is not "nothing was changed".
+        do {
+            try db.query("DETACH DATABASE mac")
+            forgetWords()  // what she kept in RAM of the memory that was here
+            try backfill()
+            scrub()
+            return try counts()
+        } catch {
+            forgetWords()
+            throw ReplacedThenFailed(error: error)
+        }
+    }
+
+    /// The import committed (her memory is the file's) and a step after it failed: her life memory's fill or the count.
+    public struct ReplacedThenFailed: Error, CustomStringConvertible {
+        public let error: any Error
+        public var description: String { "her memory was replaced, then: \(error)" }
     }
 
     /// Every row, in a form the vector recorder writes the same (tools/memory_vectors.py `canonical_dump`).

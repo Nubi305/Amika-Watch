@@ -59,6 +59,7 @@ struct SettingsGroupScreen: View {
                 MemorySettingsSection()  // what she remembers: see, fix, forget (MemoryViews.swift)
                 PrivacySettingsSection(model: model)
                 CrisisSettingsSection(model: model)
+                KeepMemorySection(model: model)
                 DeleteAllSection(model: model)
             case .appearance:
                 AppearanceSettingsSection()

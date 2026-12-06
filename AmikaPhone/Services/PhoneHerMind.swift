@@ -21,7 +21,19 @@ enum PhoneMemoryFiles {
     /// still hold from it (MemoryRules.forgetCachedText; a store that is open forgets them itself).
     static func deleteAll() {
         try? FileManager.default.removeItem(at: folder())
+        try? FileManager.default.removeItem(at: inbox())  // a memory file "Open in Amika" was handed (sealed)
         MemoryRules.forgetCachedText()
+    }
+
+    /// At launch, before her memory opens: an unsealed copy a killed export or import left beside it (review 15-2).
+    static func sweepAtLaunch() {
+        MemoryStore.sweepSnapshots(beside: folder().appendingPathComponent(HerMemoryFiles.fileName))
+    }
+
+    /// Where iOS puts its copy of a file opened in Amika (Info.plist: LSSupportsOpeningDocumentsInPlace false). They
+    /// cannot reach it in Files, so it is deleted once read (AppNavigator.open) and at Delete All (review 15-3).
+    static func inbox() -> URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("Inbox", isDirectory: true)
     }
 }
 
@@ -86,11 +98,42 @@ final class PhoneHerMind {
     private init() {}
 
     var ready: Bool { turn != nil }
+    /// Her open memory, for Keep her memory's export (KeepMemoryViews.swift): one connection, not two.
+    var openStore: MemoryStore? { store }
+    @ObservationIgnored private var lettingGo = false
+    /// How many imports have let her memory go since launch: a turn that saw another count at its start and got no
+    /// word from her was dropped by an import (PhoneModel.answerOnIPhone, KeepMemoryWords.turnDuringImport).
+    @ObservationIgnored private(set) var imports = 0
+
+    /// Keep her memory's import (PhoneMemoryKeeper.replace): her memory is let go before it is replaced, so nothing
+    /// she holds in RAM (her name for them, her history, recall's caches, her learn queue) outlives it. Her turn in
+    /// flight finishes first, on the memory that was there (finish, not stop: the import then replaces what it kept);
+    /// a turn that comes after finds her memory closed and is not hers to answer (BrainPhoneTurn.memoryClosed, as at
+    /// Delete All); what waits for her learn call is dropped (learned into the imported memory it would mix the two).
+    /// Lite answers until `takeBack`.
+    func letGo() async {
+        lettingGo = true
+        imports += 1
+        let old = turn
+        turn = nil
+        await old?.settled()
+        let learner = learner
+        self.learner = nil
+        await learner?.wipe()
+        store?.close()
+        store = nil
+    }
+
+    /// After the import, or when it failed: her turn, her learner and her memory made again from the rows now there.
+    func takeBack() {
+        lettingGo = false
+        prepareIfReady()
+    }
 
     /// Makes her mind if her model file is there and checked and it is not made yet. Cheap when it is: called before
     /// each turn and when the download ends.
     func prepareIfReady() {
-        guard turn == nil, let file = MindDownload.shared.file, let sha = MindDownload.shared.mind?.files.first?.sha256 else { return }
+        guard turn == nil, !lettingGo, let file = MindDownload.shared.file, let sha = MindDownload.shared.mind?.files.first?.sha256 else { return }
         guard let persona = try? BrainPersona.bundled(.main) else { return Self.log.error("her mind: no persona in the app") }
         // Before his first unlock since the phone started: her memory is shut. Lite answers; the next turn retries.
         guard let store = memory() else { return Self.log.error("her mind: memory store not opened") }  // never his words or a path
@@ -127,6 +170,7 @@ final class PhoneHerMind {
     /// would each keep their own index of the facts, and a Forget on one would not reach the other's recall.
     func memory() -> MemoryStore? {
         if let store { return store }
+        guard !lettingGo else { return nil }  // an import is replacing her memory (letGo): not opened beside it
         do {
             store = try HerMemoryFiles.open(folder: PhoneMemoryFiles.folder(), files: PhoneProtectedFolders(), reprotectFailed: {
                 Self.log.error("her mind: memory folder's protection not set again")  // never a path; the store still opens
@@ -196,13 +240,23 @@ final class PhoneHerMind {
     var ready: Bool { false }
     var learner: BrainLearner? { nil }
     private var store: MemoryStore?
+    private var lettingGo = false
+    /// The memory screen's connection, for Keep her memory too: one connection, not two (KeepMemoryViews).
+    var openStore: MemoryStore? { store }
+    var imports: Int { 0 }
+    func letGo() async {
+        lettingGo = true
+        store?.close()
+        store = nil
+    }
+    func takeBack() { lettingGo = false }
     func prepareIfReady() {}
     func heard() async {}
     func replied(_ kept: BrainKeptTurn?, verdict: CareNotice?) async {}
     func heardCut(_ turnId: String, kept: BrainKeptTurn?) async {}
     /// Her memory as the memory screen reads it (a Mac's import or an earlier build may have filled it).
     func memory() -> MemoryStore? {
-        if store == nil {
+        if store == nil, !lettingGo {
             store = try? HerMemoryFiles.open(folder: PhoneMemoryFiles.folder(), files: PhoneProtectedFolders(), reprotectFailed: {})
             if let store { PhoneForget.listen(store) }
         }

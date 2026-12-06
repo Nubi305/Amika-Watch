@@ -110,8 +110,14 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
     the crisis screen's last two turns, MemoryRules' stem caches (the store calls `forgetWords` after each Forget).
   - The Watch's retry queue (`amika.retryQueue`: reply, Send to Phone, quick ideas, 24 h) and the idea outboxes:
     his words, not talk turns.
-  - A copy the person exported or shared earlier (Export My Data comes from the Mac; the iPhone keeps no file of
-    it): cannot be reached; the memory screen says so in one line (`MemoryScreenText.exportNote`).
+  - A copy the person exported or shared earlier (Keep her memory's sealed `.amikamemory` file, which they keep
+    wherever they saved it; Export My Data from the Mac): cannot be reached; the memory screen says so in one line
+    (`MemoryScreenText.exportNote`). Importing an older file does not bring back what was forgotten here since: the
+    forgotten turns, and the facts that came only from them, are taken out again in the import's transaction
+    (`importForget`, MemoryForgetKeepTests). A fact the file holds with no recorded source (kept before sources were)
+    is not known to come from a forgotten turn and comes back. memory-see's tables (`MemoryStore.forgetTables`: ids
+    and keys only) travel in the file; the sweep of SQLite files beside her memory takes none of hers (they are inside
+    memory.sqlite3; the learn queue is JSON).
   - The Mac's copy, when one is paired: parity-guard's Python twin (above), open until it lands.
   - Flash storage under a rewritten file: not measured (the files are in the data-protected folder).
 
@@ -138,6 +144,21 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   name), a length, a time or a day, with lead-ins ("make that", "I meant", "I'd say") and tails ("I want gone").
   Not read (measured on a subagent's set, 38 of 40 right, 0 wrong): two picks joined ("the first and the last") and a
   length as one hyphenated word ("the five-minute one").
+- **Hands cancels since round 28:** "a" / "an" before the noun and "one of my / the <kind>s" are read as "my": with
+  several she asks which, with one it is cancelled; never a name. Selections also read superlatives (a timer's
+  longest / shortest / soonest, an alarm's or reminder's earliest / soonest / latest; only when exactly one wins),
+  "every one", "the whole lot", "all of em", "both" with two names, a name with a day or time ("the gym one
+  tomorrow"), and "one" between a time and a day. An answer shaped as a selection that does not parse ("the noodle
+  one", "that one") gets the one re-ask, not her mind. A synonym for a name is not guessed (re-ask). Not read
+  (measured on a subagent's set, 39 of 40 right, 0 wrong): "tomorrow's half seven one". A name after "named" /
+  "called" drops a leading "the" / "a" / "an", and one too long to keep whole (more than 4 words) is not kept at all,
+  never cut; a weekday right before "alarm" is its name only when another weekday after "for" / "on" is its day
+  ("a friday alarm for thursday at 8am").
+- **Cancelled and booked only on the system's answer (round 28, not run on a phone):** an alarm or a timer AlarmKit
+  refuses to cancel stays set and in her list, and she says it could not be cancelled; a reminder's notification is
+  booked on iOS's own answer, waited for up to 10 s. With no answer in time it is withdrawn (and withdrawn again if
+  iOS answers later), and she says nothing is set. AmikaPhone is not compiled in the Linux container: these paths are
+  checked by source-step tests and CI's macOS compile only; a refused cancel or a slow answer is not measured.
 - **Plain orders the hands never read (as classes, round 26):** these go to her mind, on any turn and on the answer
   turn: an order by a verb outside the closed list ("kill the oven timer"); an order with no verb ("new laundry timer,
   45 minutes"); "keep X" and "all except X"; a self-correction inside one order ("cancel the 7, no, the 8"); a timer by
@@ -210,6 +231,13 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   apps (docs/REUSE.md, "Fix first" 2; the fix is on the installer follow-up branch). The Bridge README's status line
   stops at M5, and its "Messages" section still says the daily purge and Delete All are not wired; they are
   (bridge/data_lifecycle.py).
+- **Her life memory's fill is not one transaction** (fable-review-core round 20, by reading; older than Keep her
+  memory). `MemoryStore.backfill` marks `life` in meta before it learns from the turns, and each learn is its own
+  write. A memory from before the life memory that is killed during that fill (at an open, or after an import's
+  commit) is marked filled with only part learned, and the rest is never learned. Not reproduced.
+- **Keep her memory: the format number is the only guard against a newer app's keys** (round 20, by reading). A
+  format-1 file whose keys follow a later rule (`straight_keys` above '2') would be re-keyed back to today's rule and
+  marked '2'. The next change to how facts are keyed must raise `MemoryExport`'s format with it.
 - **CI installs XcodeGen without a version pin** (`.github/workflows/ci.yml`; docs/REUSE.md, "Fix first" 3). The pin
   is on the Lab follow-up branch.
 
