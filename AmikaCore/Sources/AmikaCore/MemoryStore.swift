@@ -138,6 +138,7 @@ public final class MemoryStore: @unchecked Sendable {
             at REAL NOT NULL,
             replaced_at REAL NOT NULL
         );
+        CREATE INDEX IF NOT EXISTS fact_history_key ON fact_history (key);
         CREATE TABLE IF NOT EXISTS meta (name TEXT PRIMARY KEY, value TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS threads (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -346,17 +347,35 @@ public final class MemoryStore: @unchecked Sendable {
     private func rekeyMarks() throws {
         if !(try read("SELECT 1 FROM meta WHERE name = 'straight_keys' AND value = '2'")).isEmpty { return }  // 2: and people
         try atomically {
+            // memory.py `_move_keys`: each key's rows move together, to the key read from the first of them whose
+            // words made that key (the fact, the thread, then the history from the oldest); every moving key goes to a
+            // key of its own first, so a key one row leaves is free for another (round 17-1, 17-3, 17-4, 17-5).
             var moves: [(String, String)] = []
-            var seen: Set<String> = []
-            for row in try read("SELECT key, text FROM facts UNION ALL SELECT key, text FROM threads") {
-                guard let key = row[0].text, let text = row[1].text, !seen.contains(key),
-                      let new = MemoryRules.straightKey(key, text) else { continue }
-                seen.insert(key)
-                moves.append((key, new))
+            let keys = Set(try read("SELECT key FROM facts UNION SELECT key FROM threads").compactMap { $0[0].text }).sorted {
+                Array($0.unicodeScalars.map(\.value)).lexicographicallyPrecedes($1.unicodeScalars.map(\.value))
             }
-            for (old, new) in moves {
+            for key in keys {
+                let texts = try read("SELECT text FROM facts WHERE key = ? ORDER BY id", [.text(key)])
+                    + read("SELECT text FROM threads WHERE key = ? ORDER BY id", [.text(key)])
+                var new = texts.lazy.compactMap { $0[0].text }.compactMap { MemoryRules.keyNow(key, $0) }.first
+                let prefix = key.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? key
+                if new == nil, MemoryRules.rekeyed.contains(prefix) {
+                    new = try read("SELECT text FROM fact_history WHERE key = ? ORDER BY at, id", [.text(key)])
+                        .lazy.compactMap { $0[0].text }.compactMap { MemoryRules.keyNow(key, $0) }.first
+                }
+                if let new, new != key { moves.append((key, new)) }
+            }
+            for (i, (old, _)) in moves.enumerated() {
+                for table in ["facts", "fact_history", "threads"] {
+                    try write("UPDATE \(table) SET key = ? WHERE key = ?", [.text("\u{0}rekey:\(i)"), .text(old)])
+                }
+                try write("UPDATE takeback SET key = ? WHERE key = ? AND tbl IN ('facts', 'threads')", [.text("\u{0}rekey:\(i)"), .text(old)])
+            }
+            for (i, (_, new)) in moves.enumerated() {
+                let old = "\u{0}rekey:\(i)"
                 let mine = try read("SELECT id, kind, text, at FROM facts WHERE key = ?", [.text(old)]).first
                 let there = try read("SELECT id, kind, text, at FROM facts WHERE key = ?", [.text(new)]).first
+                let factsMet = mine != nil && there != nil
                 if let mine, let there {
                     let (newer, older) = (mine[3].real ?? 0) > (there[3].real ?? 0) ? (mine, there) : (there, mine)
                     if MemoryRules.straight(older[2].text ?? "") != MemoryRules.straight(newer[2].text ?? "") {
@@ -371,6 +390,7 @@ public final class MemoryStore: @unchecked Sendable {
                 try write("UPDATE fact_history SET key = ? WHERE key = ?", [.text(new), .text(old)])
                 let mineT = try read("SELECT id, said_at, state, asked_at, settled_at FROM threads WHERE key = ?", [.text(old)]).first
                 let thereT = try read("SELECT id, said_at, state, asked_at, settled_at FROM threads WHERE key = ?", [.text(new)]).first
+                let threadsMet = mineT != nil && thereT != nil
                 if let mineT, let thereT {
                     let order = { (t: [MemoryValue]) in (t[1].real ?? 0, t[0].int ?? 0) }
                     let (first, second) = order(mineT) <= order(thereT) ? (mineT, thereT) : (thereT, mineT)
@@ -385,7 +405,10 @@ public final class MemoryStore: @unchecked Sendable {
                 } else if let mineT {
                     try write("UPDATE threads SET key = ? WHERE id = ?", [.text(new), mineT[0]])
                 }
-                try write("UPDATE OR IGNORE takeback SET key = ? WHERE key = ? AND tbl IN ('facts', 'threads')", [.text(new), .text(old)])
+                // a take-back record of rows merged into others would take the others too (round 17-6): it goes
+                for (table, met) in [("facts", factsMet), ("threads", threadsMet)] where !met {
+                    try write("UPDATE OR IGNORE takeback SET key = ? WHERE key = ? AND tbl = ?", [.text(new), .text(old), .text(table)])
+                }
                 try write("DELETE FROM takeback WHERE key = ? AND tbl IN ('facts', 'threads')", [.text(old)])
             }
             try write("INSERT OR REPLACE INTO meta (name, value) VALUES ('straight_keys', '2')")

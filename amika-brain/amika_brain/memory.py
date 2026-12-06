@@ -67,6 +67,7 @@ CREATE TABLE IF NOT EXISTS fact_history (   -- facts a correction replaced: neve
     at REAL NOT NULL,
     replaced_at REAL NOT NULL
 );
+CREATE INDEX IF NOT EXISTS fact_history_key ON fact_history (key);  -- the re-key and forget read it by key (round 17)
 CREATE TABLE IF NOT EXISTS meta (name TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS threads (        -- what a friend would ask about later (docs/FOLLOW_UP.md); Delete All removes them
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -285,14 +286,14 @@ _REKEYED = ("life", "diet", "asked", "likes", "learned")
 _KEPT_WORDS = _Rule(r'(?:He said|He asked you to remember): "(.*)"')
 
 
-def _straight_key(key: str, text: str) -> Optional[str]:
-    """The key a fact (or thread) filed before cc219285 has now, when it moves: only a key made by a rule from the
-    words it keeps, under the old reading, and only when the marks in them change it. None: it stays where it is (a
-    correction keeps its key over new words; those are not moved)."""
+def _key_now(key: str, text: str) -> Optional[str]:
+    """The key `text` gives today when it is the words `key` was made from before cc219285 (the old reading: each mark
+    a space), which may be `key` itself; None when `key` was not made from these words (a correction keeps its key
+    over new words) or is not a rule's key. A person's key is the name in lower case, straightened (round 17)."""
     prefix = key.partition(":")[0]
-    if prefix == "person":  # a person's key is the name in lower case, now with its marks straightened (round 17)
-        return straight(key) if straight(key) != key else None
-    if prefix not in _REKEYED or straight(text) == text:
+    if prefix == "person":
+        return straight(key)
+    if prefix not in _REKEYED:
         return None
     if prefix in ("life", "learned"):
         words: Optional[str] = text
@@ -301,8 +302,13 @@ def _straight_key(key: str, text: str) -> Optional[str]:
         words = m.group(1) if m else None
     if words is None or _key_for(words.translate(_AS_SPACES), prefix) != key:
         return None
-    new = _key_for(words, prefix)
-    return new if new != key else None
+    return _key_for(words, prefix)
+
+
+def _straight_key(key: str, text: str) -> Optional[str]:
+    """The key a fact (or thread) filed before cc219285 moves to by these words, or None: it stays where it is."""
+    new = _key_now(key, text)
+    return new if new and new != key else None
 
 
 def tokens(text: str) -> int:
@@ -948,7 +954,7 @@ class MemoryStore:
 
     def _rekey_marks(self) -> None:
         """Once per store: the facts, history and threads filed under a key from before cc219285 move to the key
-        their words have now (see _straight_key). Where two rows meet, the newer fact is kept and the older one's
+        their words have now (see _key_now, _move_keys). Where two rows meet, the newer fact is kept and the older one's
         words go to its history; of two threads the older is kept, at the further of the two states (asked or
         settled), so she does not ask twice."""
         with self.lock:
@@ -967,12 +973,27 @@ class MemoryStore:
             db.execute("RELEASE straight_keys")
 
     def _move_keys(self, db: sqlite3.Connection) -> None:
-        moves: dict[str, str] = {}
-        for key, text in db.execute("SELECT key, text FROM facts UNION ALL SELECT key, text FROM threads").fetchall():
-            new = _straight_key(key, text)
-            if new:
-                moves[key] = new
-        for old, new in moves.items():
+        """Each key's rows (fact, history, thread) move together, to the key read from the first of them whose words
+        made that key: the fact, then the thread, then the history from the oldest (a corrected thread's first words
+        are there, round 17-1; a fact said again without the mark keeps its key, 17-4; both ports read in this order,
+        17-5). Every moving key goes to a key of its own first, so a key one row leaves is free for another (17-3)."""
+        moves: list[tuple[str, str]] = []
+        keys = sorted({k for (k,) in db.execute("SELECT key FROM facts UNION SELECT key FROM threads")})
+        for key in keys:
+            texts = [r[0] for r in db.execute("SELECT text FROM facts WHERE key = ? ORDER BY id", (key,))]
+            texts += [r[0] for r in db.execute("SELECT text FROM threads WHERE key = ? ORDER BY id", (key,))]
+            new = next((n for t in texts if isinstance(t, str) and (n := _key_now(key, t))), None)
+            if new is None and key.partition(":")[0] in _REKEYED:
+                for (t,) in db.execute("SELECT text FROM fact_history WHERE key = ? ORDER BY at, id", (key,)):
+                    if isinstance(t, str) and (new := _key_now(key, t)):
+                        break
+            if new and new != key:
+                moves.append((key, new))
+        for i, (old, _new) in enumerate(moves):
+            for table in ("facts", "fact_history", "threads"):
+                db.execute(f"UPDATE {table} SET key = ? WHERE key = ?", (f"\x00rekey:{i}", old))
+        for i, (_old, new) in enumerate(moves):
+            old = f"\x00rekey:{i}"
             mine = db.execute("SELECT id, kind, text, at FROM facts WHERE key = ?", (old,)).fetchone()
             there = db.execute("SELECT id, kind, text, at FROM facts WHERE key = ?", (new,)).fetchone()
             if mine and there:

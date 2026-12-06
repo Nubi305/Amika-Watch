@@ -665,18 +665,23 @@ public enum MemoryRules {
     /// filed then has now, when it moves: only a key a rule made from the words it keeps, under the old reading, and
     /// only when the marks change it. nil: it stays (a correction keeps its key over new words; those are not moved).
     static func straightKey(_ key: String, _ text: String) -> String? {
+        guard let new = keyNow(key, text), new != key else { return nil }
+        return new
+    }
+
+    /// memory.py `_key_now`: the key `text` gives today when it is the words `key` was made from before cc219285 (each
+    /// mark a space), which may be `key` itself; nil when `key` was not made from these words or is not a rule's key.
+    /// A person's key is the name in lower case, straightened (round 17).
+    static func keyNow(_ key: String, _ text: String) -> String? {
         let prefix = key.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? key
-        if prefix == "person" {  // a person's key is the name in lower case, now with its marks straightened (round 17)
-            return straight(key) != key ? straight(key) : nil
-        }
-        guard rekeyed.contains(prefix), straight(text) != text else { return nil }
+        if prefix == "person" { return straight(key) }
+        guard rekeyed.contains(prefix) else { return nil }
         let words = prefix == "life" || prefix == "learned" ? text : keptWords.fullmatch(text)?.group(1)
         guard let words else { return nil }
         var spaced = String.UnicodeScalarView()
         for u in words.unicodeScalars { spaced.append(marks.contains(u) ? " " : u) }
         guard keyFor(String(spaced), prefix) == key else { return nil }
-        let new = keyFor(words, prefix)
-        return new == key ? nil : new
+        return keyFor(words, prefix)
     }
     static let rekeyed: Set<String> = ["life", "diet", "asked", "likes", "learned"]
     static let keptWords = PyRegex(#"(?:He said|He asked you to remember): "(.*)""#)
