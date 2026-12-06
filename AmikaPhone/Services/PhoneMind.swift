@@ -77,8 +77,13 @@ final class PhoneMind: @unchecked Sendable {
 
     @MainActor
     init(model: Model, policy: MindPolicy = MindPolicy(gpuAvailable: PhoneMind.gpuAvailable)) {
-        engine = MindLlamaEngine(config: MindLlamaConfig(modelPath: model.path, modelSHA256: model.sha256,
-                                                          stateFolder: PhoneMindFiles.stateFolder()))
+        var config = MindLlamaConfig(modelPath: model.path, modelSHA256: model.sha256, stateFolder: PhoneMindFiles.stateFolder())
+        // The Lab switch (off by default): the learn call in a context of its own, so her next turn reads only what is
+        // new. Read here, once: a change takes effect at the next launch.
+        let side = MindLearnContext.contextTokens(on: UserDefaults.standard.bool(forKey: MindLearnContext.defaultsKey))
+        config.sideSequence = side > 0
+        config.sideContextTokens = side
+        engine = MindLlamaEngine(config: config)
         MindLlamaEngine.onPrefixSaved = { url in
             try? FileManager.default.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
                                                    ofItemAtPath: url.path)
