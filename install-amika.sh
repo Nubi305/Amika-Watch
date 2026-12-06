@@ -1,15 +1,6 @@
 #!/bin/bash
-# Amika on your iPhone and Apple Watch, from your Mac, with a free Apple ID (docs/QUICKSTART.md).
-#
-#   bash <(curl -fsSL https://raw.githubusercontent.com/Nubi305/Amika-Watch/claude/epic-brown-wgr4lg/install-amika.sh)
-#   ./install-amika.sh                 from a clone: the same
-#   ./install-amika.sh --check         print what is there and what is missing; changes nothing
-#   ./install-amika.sh --ipa FILE      use this Amika-unsigned.ipa instead of fetching one
-#   ./install-amika.sh --yes           answer yes to the one question (installing WatchBridge)
-#   ./install-amika.sh --remind        a reminder (daily and at login) once the last install is 5 days old
-#   ./install-amika.sh --no-remind     remove that reminder
-#   ./install-amika.sh --mac-brain     afterwards, set up this Mac as her bigger brain (./setup-mac.sh)
-#   ./install-amika.sh --mac-brain-only   only that: Amika is already on the iPhone (the app's "Add my Mac")
+# Amika on your iPhone and Apple Watch, from your Mac, with a free Apple ID (docs/QUICKSTART.md). The options: usage()
+# below (--help prints it, also when this ran from the pasted line and there is no file to read).
 #
 # What it does: looks at the Mac; installs WatchBridge (a third-party tool, MIT, pinned version, SHA-256 checked)
 # when it is not in /Applications; gets the newest green build of the app (Amika-unsigned.ipa) and checks it holds
@@ -38,6 +29,7 @@ PUBLIC_TAG="amika-latest"
 GH_BASE="https://github.com"
 ARTIFACT="Amika-unsigned-ipa"
 IPA_NAME="Amika-unsigned.ipa"
+QUICKSTART_URL="https://github.com/$REPO/blob/$AMIKA_BRANCH/docs/QUICKSTART.md"
 HANDOVER="Open Amika on the iPhone: it walks you through the rest (her mind, the Watch, the Mac if you want it)."
 
 # Tests only (a fake server and fake folders); never set on a real install.
@@ -57,6 +49,24 @@ AGENT_LABEL="com.amika.install-reminder"
 AGENT_PLIST="$HOME/Library/LaunchAgents/$AGENT_LABEL.plist"
 REMIND_DAYS=5
 
+usage() {
+    cat <<'USAGE'
+Amika on your iPhone and Apple Watch, from your Mac, with a free Apple ID (docs/QUICKSTART.md).
+
+  bash <(curl -fsSL https://raw.githubusercontent.com/Nubi305/Amika-Watch/claude/epic-brown-wgr4lg/install-amika.sh)
+  ./install-amika.sh                 from a clone: the same
+  ./install-amika.sh --check         print what is there and what is missing; changes nothing
+  ./install-amika.sh --ipa FILE      use this Amika-unsigned.ipa instead of fetching one
+  ./install-amika.sh --yes           answer yes to the one question (installing WatchBridge)
+  ./install-amika.sh --remind        a reminder (daily and at login) once the last install is 5 days old
+  ./install-amika.sh --no-remind     remove that reminder
+  ./install-amika.sh --mac-brain     afterwards, set up this Mac as her bigger brain (./setup-mac.sh)
+  ./install-amika.sh --mac-brain-only   only that: Amika is already on the iPhone (the app's "Add my Mac")
+
+After the pasted line, an option goes after the closing bracket: bash <(curl ...) --check
+USAGE
+}
+
 CHECK=0 YES=0 IPA="" REMIND="" BRAIN=0
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -67,7 +77,7 @@ while [ $# -gt 0 ]; do
         --no-remind) REMIND=off ;;
         --mac-brain) BRAIN=1 ;;
         --mac-brain-only) BRAIN=only ;;
-        -h|--help) sed -n '2,19p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) usage; exit 0 ;;
         *) echo "Unknown option: $1 (see --help)" >&2; exit 2 ;;
     esac
     shift
@@ -76,6 +86,11 @@ done
 say() { printf '%s\n' "$*"; }
 stop() { printf '%s\n' "$*" >&2; exit 1; }
 sha_of() { shasum -a 256 "$1" | cut -d' ' -f1; }
+# Opens a page, an app or a Finder window. AMIKA_TEST_NO_OPEN=1 (the macOS check) prints what it would open instead,
+# so a test run launches nothing.
+show() {
+    if [ "${AMIKA_TEST_NO_OPEN:-}" = 1 ]; then say "(test) would open: $*"; else open "$@" || true; fi
+}
 
 if [ "$(id -u)" = 0 ]; then
     stop "Run this as yourself, not with sudo: it only writes to your own folders and /Applications."
@@ -184,6 +199,13 @@ wb_version() {
 if [ -d "$WB_APP" ]; then
     have=$(wb_version)
     say "WatchBridge: in $APPS (version ${have:-unknown}; this script pins $WB_VERSION)."
+elif [ ! -w "$APPS" ]; then
+    # A standard (not administrator) account cannot add apps to /Applications: say so before anything is downloaded.
+    if [ "$CHECK" = 1 ]; then
+        say "WatchBridge: not installed, and this account can't add apps to $APPS: run from an administrator account."
+    else
+        stop "This account can't add apps to $APPS. Log in to an administrator account on this Mac and paste the line again."
+    fi
 elif [ "$CHECK" = 1 ]; then
     say "WatchBridge: not installed (a run without --check installs $WB_VERSION after asking)."
 else
@@ -196,7 +218,15 @@ else
         case "$answer" in y|Y|yes|YES) ;; *) stop "Not installed. Run again when you want it." ;; esac
     fi
     work=$(mktemp -d "${TMPDIR:-/tmp}/amika-wb.XXXXXX")
-    trap 'rm -rf "$work"' EXIT
+    MOUNTED=0
+    # On any exit, a failed copy included: detach the image first (never rm -rf over a mounted image), then tidy up.
+    cleanup_wb() {
+        if [ "$MOUNTED" = 1 ]; then
+            hdiutil detach "$work/mnt" >/dev/null 2>&1 || hdiutil detach -force "$work/mnt" >/dev/null 2>&1 || return 0
+        fi
+        rm -rf "$work" "$APPS/WatchBridge.app.partial"
+    }
+    trap cleanup_wb EXIT
     # shellcheck disable=SC2086
     curl -fsSL $SAFE -o "$work/$WB_FILE" "$WB_BASE/v$WB_VERSION/$WB_FILE" \
         || stop "Could not download WatchBridge. Check the internet connection and run again."
@@ -208,12 +238,13 @@ else
         stop "WatchBridge's file is not the pinned one ($size bytes, SHA-256 $got; expected $WB_SIZE bytes, $WB_SHA). Nothing was installed."
     fi
     hdiutil attach -nobrowse -readonly -mountpoint "$work/mnt" "$work/$WB_FILE" >/dev/null
-    if [ ! -d "$work/mnt/WatchBridge.app" ]; then
-        hdiutil detach "$work/mnt" >/dev/null 2>&1 || true
-        stop "The disk image has no WatchBridge.app. Nothing was installed."
-    fi
+    MOUNTED=1
+    [ -d "$work/mnt/WatchBridge.app" ] || stop "The disk image has no WatchBridge.app. Nothing was installed."
+    # A copy that failed on an earlier run leaves .partial behind; cp -R would then copy INTO it (a nested app).
+    rm -rf "$APPS/WatchBridge.app.partial"
     cp -R "$work/mnt/WatchBridge.app" "$APPS/WatchBridge.app.partial"
     hdiutil detach "$work/mnt" >/dev/null
+    MOUNTED=0
     mv "$APPS/WatchBridge.app.partial" "$WB_APP"
     say "WatchBridge $WB_VERSION installed in $APPS (SHA-256 checked)."
     say "If macOS says it can't open WatchBridge: System Settings > Privacy & Security > Open Anyway (macOS 11 and 12: System Preferences > Security & Privacy > General)."
@@ -278,26 +309,47 @@ fetch_public() {
     IPA="$IPA_DIR/public/$IPA_NAME"; SOURCE="the public download (SHA-256 checked)"
 }
 
+# What the browser may leave in Downloads: the artifact's zip (a second download is "Amika-unsigned-ipa (1).zip" or
+# "-2.zip"), the .ipa itself (Safari's "Open safe files after downloading" unzips the zip and bins it; the .ipa then
+# keeps the build's own date, so only "was not there before" finds it), or a folder holding it.
+downloads() {
+    for f in "$HOME/Downloads/$ARTIFACT"*.zip "$HOME/Downloads/Amika-unsigned"*.ipa "$HOME/Downloads/$ARTIFACT"*/"$IPA_NAME"; do
+        [ -f "$f" ] && printf '%s\n' "$f"
+    done
+    return 0
+}
+
 fetch_in_browser() {
-    zip="$HOME/Downloads/$ARTIFACT.zip"
     page="$GH_BASE/$REPO/actions/workflows/ipa.yml?query=branch%3A$AMIKA_BRANCH+is%3Asuccess"
     if [ "$CHECK" = 1 ]; then SOURCE="the browser (no gh signed in, no public download)"; return 0; fi
-    stamp="$SUPPORT/.browser-wait"
     mkdir -p "$SUPPORT"
-    : > "$stamp"
+    before="$SUPPORT/.downloads-before"
+    downloads > "$before"
     say "Opening the build page (needs your GitHub login): click the newest green run, then $ARTIFACT at the bottom."
-    say "Waiting for $ARTIFACT.zip in Downloads..."
-    open "$page" || true
-    waited=0
+    say "Waiting for it in Downloads..."
+    show "$page"
+    found="" waited=0
     while [ "$waited" -lt "$WAIT_SECONDS" ]; do
-        if [ -f "$zip" ] && [ "$zip" -nt "$stamp" ]; then break; fi
+        found=$(downloads | grep -Fxv -f "$before" | head -n 1 || true)
+        if [ -n "$found" ]; then
+            # Still being written (or unzipped)? Take it once its size holds for one poll.
+            size1=$(wc -c < "$found" | tr -d ' ')
+            sleep 2; waited=$((waited + 2))
+            if [ -f "$found" ] && [ "$(wc -c < "$found" | tr -d ' ')" = "$size1" ]; then break; fi
+            found=""
+            continue
+        fi
         sleep 2; waited=$((waited + 2))
     done
-    rm -f "$stamp"
-    [ -f "$zip" ] || stop "No $ARTIFACT.zip arrived in Downloads. Run again with --ipa <file> once you have it (none left: ask for a new build)."
+    rm -f "$before"
+    [ -n "$found" ] || stop "No new $ARTIFACT.zip or $IPA_NAME arrived in Downloads. Run again with --ipa <file> once you have it (none left: ask for a new build)."
+    say "Found in Downloads: ${found#"$HOME/Downloads/"}"
     mkdir -p "$IPA_DIR/browser"
     rm -f "$IPA_DIR/browser/$IPA_NAME"
-    unzip -o -q "$zip" "$IPA_NAME" -d "$IPA_DIR/browser" || stop "$ARTIFACT.zip has no $IPA_NAME."
+    case "$found" in
+        *.zip) unzip -o -q "$found" "$IPA_NAME" -d "$IPA_DIR/browser" || stop "${found##*/} has no $IPA_NAME." ;;
+        *) cp "$found" "$IPA_DIR/browser/$IPA_NAME" ;;
+    esac
     IPA="$IPA_DIR/browser/$IPA_NAME"; SOURCE="your browser download"
 }
 
@@ -314,6 +366,20 @@ else
         stop "This .ipa is not a whole Amika build (above). Use the IPA workflow's Amika-unsigned.ipa."
     fi
     say "The app: $IPA_NAME from $SOURCE; it holds the iPhone app, the Watch app, the widgets and the complication."
+fi
+
+# Builds kept by earlier runs: only the one in use stays. Only inside $IPA_DIR, and only when the one in use is there.
+if [ "$CHECK" != 1 ] && [ -d "$IPA_DIR" ]; then
+    case "$IPA" in
+        "$IPA_DIR"/*/"$IPA_NAME")
+            keep="${IPA%/"$IPA_NAME"}"
+            removed=0
+            for old in "$IPA_DIR"/*; do
+                if [ -e "$old" ] && [ "$old" != "$keep" ]; then rm -rf "$old"; removed=$((removed + 1)); fi
+            done
+            [ "$removed" = 0 ] || say "Removed $removed older build(s) from $IPA_DIR."
+            ;;
+    esac
 fi
 
 # --- the devices ----------------------------------------------------------------------------------------------------
@@ -338,17 +404,15 @@ date +%s > "$SUPPORT/last-install"
 if [ "$REMIND" = on ]; then install_agent; fi
 # WatchBridge $WB_VERSION takes no file on its command line and has no URL scheme (its source at that tag): it is
 # opened, and the .ipa is shown in Finder for you to choose.
-open "$WB_APP" || true
-open -R "$IPA" || true
+show "$WB_APP"
+show -R "$IPA"
 printf '%s' "$IPA" | pbcopy 2>/dev/null || true
 say "Now, in WatchBridge and on the iPhone:"
 say "  1. In WatchBridge, sign in with your spare Apple ID (never your main one)."
 say "  2. Choose $IPA_NAME: in the file window press Cmd-Shift-G, then Cmd-V (its path is copied), then install."
-say "  3. On the iPhone: Settings > General > VPN & Device Management > your spare Apple ID > Trust."
+say "  3. On the iPhone: turn on Developer Mode when asked, then Settings > General > VPN & Device Management > your spare Apple ID > Trust."
 say "  4. $HANDOVER"
 
-if [ "$BRAIN" = 1 ]; then
-    mac_brain
-else
-    say "Every 7 days: open WatchBridge to renew (--remind reminds you). Her bigger brain on this Mac: run again with --mac-brain."
-fi
+[ "$BRAIN" = 1 ] || say "Every 7 days: open WatchBridge to renew (--remind reminds you). Her bigger brain on this Mac: run again with --mac-brain."
+say "Step by step: $QUICKSTART_URL"
+if [ "$BRAIN" = 1 ]; then mac_brain; fi

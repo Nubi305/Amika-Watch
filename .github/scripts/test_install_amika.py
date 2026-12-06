@@ -70,7 +70,14 @@ case "$1" in
           printf '<dict>\\n<key>CFBundleShortVersionString</key>\\n<string>{VERSION}</string>\\n</dict>\\n' > "$mp/WatchBridge.app/Contents/Info.plist" ;;
   detach) rm -rf "$2" ;;
 esac''')
-    fake(bin_dir, "open", f'echo "open $*" >> "{log}"; if [ -f "{state}/browser_zip" ]; then cp "{state}/browser_zip" "$HOME/Downloads/Amika-unsigned-ipa.zip"; fi')
+    fake(bin_dir, "open", f'''echo "open $*" >> "{log}"
+if [ -f "{state}/browser_zip" ]; then cp "{state}/browser_zip" "$HOME/Downloads/Amika-unsigned-ipa.zip"; fi
+if [ -f "{state}/browser_name" ]; then
+  d="$HOME/Downloads/$(cat "{state}/browser_name")"; mkdir -p "$(dirname "$d")"; cp "{state}/browser_file" "$d"
+fi''')
+    fake(bin_dir, "cp", f'''case "$*" in *WatchBridge.app.partial*) if [ -f "{state}/cp_fail" ]; then
+  for a; do last="$a"; done; mkdir -p "$last/half"; echo "cp: disk full" >&2; exit 1; fi ;; esac
+exec /bin/cp "$@"''')
     fake(bin_dir, "pbcopy", f'cat > "{state}/clipboard"')
     fake(bin_dir, "osascript", f'echo "osascript $*" >> "{log}"')
     fake(bin_dir, "launchctl", f'echo "launchctl $*" >> "{log}"')
@@ -139,6 +146,48 @@ def test_a_wrong_sha256_refuses_and_leaves_nothing(mac):
     assert tree(mac["apps"]) == []
     assert "hdiutil" not in calls(mac)  # never mounted
     assert not [p for p in mac["tmp"].iterdir() if p.name.startswith("amika-wb.")]
+
+
+def test_a_leftover_partial_copy_is_removed_not_copied_into(mac):
+    leftover = mac["apps"] / "WatchBridge.app.partial/Contents"
+    leftover.mkdir(parents=True)
+    (leftover / "junk").write_text("from a copy that failed")
+    r = run(mac, "--yes", "--ipa", str(make_ipa(mac["tmp"] / "a.ipa")))
+    assert r.returncode == 0, r.stderr
+    assert tree(mac["apps"]) == ["WatchBridge.app", "WatchBridge.app/Contents", "WatchBridge.app/Contents/Info.plist"]
+
+
+def test_a_failed_copy_detaches_the_image_and_leaves_nothing(mac):
+    (mac["state"] / "cp_fail").write_text("")
+    r = run(mac, "--yes", "--ipa", str(make_ipa(mac["tmp"] / "a.ipa")))
+    assert r.returncode != 0 and "disk full" in r.stderr
+    log = calls(mac)
+    assert "hdiutil attach" in log and log.index("hdiutil detach") > log.index("hdiutil attach")
+    assert tree(mac["apps"]) == []
+    assert not [p for p in mac["tmp"].iterdir() if p.name.startswith("amika-wb.")]
+
+
+def test_an_account_that_cannot_write_applications_stops_before_the_download(mac):
+    blocker = mac["tmp"] / "not-a-folder"
+    blocker.write_text("")
+    mac["env"]["AMIKA_TEST_APPLICATIONS"] = str(blocker / "Applications")  # never writable, even for root
+    r = run(mac, "--yes", "--ipa", str(make_ipa(mac["tmp"] / "a.ipa")))
+    assert r.returncode == 1
+    assert r.stderr.strip() == (f"This account can't add apps to {blocker}/Applications. Log in to an administrator "
+                                "account on this Mac and paste the line again.")
+    assert "hdiutil" not in calls(mac) and not [p for p in mac["tmp"].iterdir() if p.name.startswith("amika-wb.")]
+    r = run(mac, "--check")
+    assert r.returncode == 0 and "run from an administrator account" in r.stdout
+
+
+def test_help_works_from_the_pasted_line_too(mac):
+    from_file = run(mac, "--help")
+    pasted = subprocess.run(["bash", "-c", f'bash <(cat "{SCRIPT}") --help'], env=mac["env"], capture_output=True,
+                            text=True, timeout=30)
+    piped = subprocess.run(["bash", "-s", "--", "--help"], input=SCRIPT.read_text(), env=mac["env"],
+                           capture_output=True, text=True, timeout=30)
+    for r in (from_file, pasted, piped):
+        assert r.returncode == 0 and "--check" in r.stdout and "--mac-brain-only" in r.stdout, r.stderr
 
 
 def test_saying_no_installs_nothing(mac):
@@ -236,6 +285,32 @@ def test_gh_takes_the_newest_green_run_whose_build_has_not_expired(mac):
     assert "run 400 (already downloaded)" in r.stdout and "run download" not in calls(mac)
 
 
+def test_only_the_build_in_use_is_kept(mac):
+    installed(mac)
+    ipa_dir = mac["home"] / "Library/Application Support/Amika/ipa"
+    for old in ("run-100", "run-200.partial", "public", "browser"):
+        (ipa_dir / old).mkdir(parents=True)
+        (ipa_dir / old / "Amika-unsigned.ipa").write_text("old")
+    outside = mac["home"] / "Library/Application Support/Amika/last-install"
+    outside.write_text("1\n")
+    (mac["state"] / "gh_ok").write_text("")
+    (mac["state"] / "gh_runs").write_text("300\n")
+    (mac["state"] / "alive_300").write_text("9\n")
+    make_ipa(mac["state"] / "gh_ipa")
+    r = run(mac)
+    assert r.returncode == 0, r.stderr
+    assert "Removed 4 older build(s)" in r.stdout
+    assert sorted(p.name for p in ipa_dir.iterdir()) == ["run-300"] and outside.exists()
+
+
+def test_a_build_given_with_ipa_leaves_the_kept_builds_alone(mac):
+    installed(mac)
+    ipa_dir = mac["home"] / "Library/Application Support/Amika/ipa"
+    (ipa_dir / "run-100").mkdir(parents=True)
+    r = run(mac, "--ipa", str(make_ipa(mac["tmp"] / "a.ipa")))
+    assert r.returncode == 0 and "Removed" not in r.stdout and (ipa_dir / "run-100").is_dir()
+
+
 def test_without_gh_the_public_download_is_used_and_checked(mac):
     installed(mac)
     rel = mac["web"] / "gh/Nubi305/Amika-Watch/releases/download/amika-latest"
@@ -264,7 +339,50 @@ def test_else_the_browser_and_the_zip_in_downloads(mac):
 def test_the_browser_wait_ends_with_a_plain_line(mac):
     installed(mac)
     r = run(mac)
-    assert r.returncode == 1 and "No Amika-unsigned-ipa.zip arrived in Downloads" in r.stderr
+    assert r.returncode == 1 and "No new Amika-unsigned-ipa.zip or Amika-unsigned.ipa arrived in Downloads" in r.stderr
+
+
+def browser_drops(mac, name, data):
+    (mac["state"] / "browser_name").write_text(name)
+    (mac["state"] / "browser_file").write_bytes(data)
+
+
+def zipped_ipa(mac):
+    path = mac["tmp"] / "artifact.zip"
+    with zipfile.ZipFile(path, "w") as z:
+        z.write(make_ipa(mac["tmp"] / "Amika-unsigned.ipa"), "Amika-unsigned.ipa")
+    return path.read_bytes()
+
+
+@pytest.mark.parametrize("name,kind", [
+    ("Amika-unsigned-ipa (1).zip", "zip"),       # a second download next to an older zip
+    ("Amika-unsigned-ipa-2.zip", "zip"),
+    ("Amika-unsigned.ipa", "ipa"),               # Safari unzipped it and binned the zip
+    ("Amika-unsigned 2.ipa", "ipa"),
+    ("Amika-unsigned-ipa/Amika-unsigned.ipa", "ipa"),  # unzipped into a folder
+])
+def test_the_browser_takes_the_first_new_download_in_any_of_its_forms(mac, name, kind):
+    installed(mac)
+    downloads = mac["home"] / "Downloads"
+    old = make_ipa(mac["tmp"] / "old.ipa", watch=False)  # an older, broken build: must not be taken
+    shutil.copy(old, downloads / "Amika-unsigned-ipa.zip")
+    if name != "Amika-unsigned.ipa":
+        shutil.copy(old, downloads / "Amika-unsigned.ipa")
+    os.utime(downloads / "Amika-unsigned-ipa.zip", (4_000_000_000, 4_000_000_000))  # "newer" by date: still old
+    data = zipped_ipa(mac) if kind == "zip" else make_ipa(mac["tmp"] / "new.ipa").read_bytes()
+    browser_drops(mac, name, data)
+    r = run(mac)
+    assert r.returncode == 0, r.stderr
+    assert f"Found in Downloads: {name}" in r.stdout and "from your browser download" in r.stdout
+    assert "it holds the iPhone app, the Watch app" in r.stdout
+    assert not (mac["home"] / "Library/Application Support/Amika/.downloads-before").exists()
+
+
+def test_an_old_download_alone_is_not_taken(mac):
+    installed(mac)
+    shutil.copy(make_ipa(mac["tmp"] / "a.ipa"), mac["home"] / "Downloads/Amika-unsigned.ipa")
+    r = run(mac)
+    assert r.returncode == 1 and "No new" in r.stderr
 
 
 @pytest.mark.parametrize("missing,line", [({"watch": False}, "no Watch app"), ({"widgets": False}, "no iPhone widgets"),
@@ -289,8 +407,35 @@ def test_hand_over_opens_watchbridge_shows_the_ipa_and_prints_four_actions(mac):
     steps = [l for l in r.stdout.splitlines() if re.match(r"  \d\. ", l)]
     assert len(steps) == 4 and "spare Apple ID" in steps[0] and steps[3].startswith("  4. Open Amika on the iPhone")
     assert "Cmd-Shift-G" in steps[1] and (mac["state"] / "clipboard").read_text() == str(ipa)
+    assert "turn on Developer Mode when asked, then" in steps[2] and steps[2].endswith("> Trust.")
     assert (mac["home"] / "Library/Application Support/Amika/last-install").read_text().strip().isdigit()
-    assert r.stdout.rstrip().splitlines()[-1].endswith("run again with --mac-brain.")
+    lines = r.stdout.rstrip().splitlines()
+    assert lines[-2].endswith("run again with --mac-brain.")
+    assert lines[-1] == ("Step by step: https://github.com/Nubi305/Amika-Watch/blob/claude/epic-brown-wgr4lg/"
+                         "docs/QUICKSTART.md")
+    assert r.stdout.count("QUICKSTART.md") == 1
+
+
+def test_the_quickstart_address_is_a_file_in_this_repo():
+    text = SCRIPT.read_text()
+    assert 'QUICKSTART_URL="https://github.com/$REPO/blob/$AMIKA_BRANCH/docs/QUICKSTART.md"' in text
+    assert (ROOT / "docs/QUICKSTART.md").exists()
+
+
+def test_the_test_switch_opens_nothing_and_says_what_it_would_open(mac):
+    installed(mac)
+    mac["env"]["AMIKA_TEST_NO_OPEN"] = "1"
+    ipa = make_ipa(mac["tmp"] / "a.ipa")
+    r = run(mac, "--ipa", str(ipa))
+    assert r.returncode == 0, r.stderr
+    assert "open " not in calls(mac)
+    assert f"(test) would open: {mac['apps']}/WatchBridge.app" in r.stdout
+    assert f"(test) would open: -R {ipa}" in r.stdout
+    # Every `open` goes through show(), but the reminder's own (it runs later, from launchd, never in a test).
+    commands = [l.strip() for l in SCRIPT.read_text().splitlines()
+                if re.search(r'(^|[;&|]\s*|\bthen\s+|\belse\s+)open\s', l.strip()) and not l.strip().startswith("#")]
+    assert commands == ['if [ "${AMIKA_TEST_NO_OPEN:-}" = 1 ]; then say "(test) would open: $*"; else open "$@" || true; fi',
+                        "open -a WatchBridge || true"], commands
 
 
 # --- the reminder ---------------------------------------------------------------------------------------------------
