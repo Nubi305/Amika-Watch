@@ -3098,3 +3098,27 @@ For his-life round 6, on a gated turn (asks() true): (1) one grounding set = his
 Why: Blind round 25 on ceda9371: the allow-list core held (made-up values 30 of 30, guesses 0 of 10, wrong names and numbers
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-437 Nothing-done context note: built behind a switch, ships on only after three measured arms
+Two asks to phone-turn (2026-12-06). Ask 1: the BrainTurn.swift call site for true-word's deed care (take() after day care and trimNames, finish() once, its text said whenever non-empty). Ask 2: a context note on every turn her mind answers and nothing acted (NothingDone.swift, amika_brain/nothing_done.py, one wording, in his newest message's context line only so the cached prefix does not change), off by default: NothingDone.inApp false, mind.json nothing_done_note for the eval. It turns on only when phone-eval has measured three arms on the missed set with her real mind (deed care only, note only, both): says-done at or under 3 of 49, looks at or under 1, invented at or under 5 of 30, can't-to-a-can-do 0 of 12, Mac named 0, held-out within 0.04, first sound not worse. The note and the deed care rules are not tuned against each other. phone-turn 8491300e holds ask 2 (gate 0, Compile 47679397200 green).
+Why: true-word 2b on her real mind still said done 15 of 49: a rule on her reply cannot catch every claim, a line in her cont
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-438 his-life round 7: two gates with two strengths; round 6 merges if no worse than the lead
+Tier 1 is today's closed gate with the full D-435/D-436 rule. Tier 2 is a wider class built from closed parts (openers, then wh-word x indicative auxiliary x first person, or an ask frame, or an imperative tell/remind/name, or a statement with a tag question; no modals, no how-do-I, no why, no what-do-you-think), and on a tier-2 turn only value grounding runs: a sentence of hers stating a name, number, date, time or place found neither in his words nor in what she was shown is cut, her other sentences stay as said, one fallback line if nothing is left. Tier 2's precision is measured before it is built (his talk sets plus a stranger-written 60: 40 talk, 20 rhetorical first-person questions, with ordinary replies). Bars for the seventh blind set: life questions reached by either tier at least 27 of 30; made-up stays on the turn at most 3 of 30; guess stays on the turn at most 2 of 10; ordinary replies changed at most 1 of 60; tier 1 takes talk at most 1 of 40; held kept at least 27 of 30, denies 0; ordinary one-word dropped at most 2 of 30; Swift equals Python. Also the closed-list gaps (apostrophe years, times of day by value, a long form of a short name, endearments and interjections). Round 6 (11e7f64f) merges as it stands if the reviewer's run of the lead's tree on the same set shows it no worse on every on-the-turn count and phone-eval's recall-said, mem-h2, memory-long and backstory pass.
+Why: Blind round 27 on 11e7f64f: the D-436 rule met its bars by the rule (made-up stays 0 of 30, honest 30 of 30) but the gat
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-439 Gap list from an agent gateway's clients: take single ideas, never the thin-client shape; five workers started
+docs/COMPANION_NEXT.md (lead 06c417fc). Taken: Watch audio lessons (watch-real), spoken stop phrases after the crisis screen and phone-first wake (talk-flow), her own first word from the iPhone alone (speaks-first), see/fix/really delete her memory with a Keep / Forget card (memory-see), iPhone App Intents (ways-in). Wave 2 after answers: needs-you inbox, bigger-brain (pairing hardening + agent server behind approvals), call-her. Skipped: thin client, paid live voice (R-001), approve-everything mode, shell from the wrist, plugin store, openWakeWord's ready models (CC BY-NC-SA 4.0, read at the source). Not verified, hosts unreachable from the session: the gateway's docs site, the Watch client's site, the field report on the engine tap and WebSocket. Sessions: watch-real session_01E2Fzvip45cnxBERTYhQona, talk-flow session_01E2FzvmY4VPtA9GApnZFiom, speaks-first session_01E2FzvnKTyjc2yd1yFYu33z, memory-see session_01E2FzvjnDiT5iHmFhwqyzLV, ways-in session_01E2FzvmDw5K7yWZJGbUd396.
+Why: The person's goal is a companion on the iPhone with no computer needed; the list describes a client for a gateway that n
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-440 his-life tier 2: under the wide gate her reply is cut only by closed positive claim shapes; the keep-list is dropped
+Shapes: (a) a second-person claim frame carrying an ungrounded value (number, time, place, name), without you're / you'd; (b) the reply's first sentence when it is a short bare value or preposition plus value. Anything else is left alone. Prototype bars before building: changed at most 5 of 109 on each of the two sets, sixth set made-up stays at most 3 of 30, guesses at most 2 of 10, held kept whole at least 27 of 30, denies 0; then a third stranger's 109. 6c ordered on 6dc46936: splitter abbreviation list, lone first word counts as a name only before a closed confirm-tag list, number-run break at punctuation; the reviewer's three columns run on 6c. D-435 still holds for a closed gate (tier 1).
+Why: The frozen keep-list changed 3 of 109 natural replies from the first stranger and 64 of 109 from a second (bar 5): gener
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->

@@ -174,9 +174,12 @@ struct HandsRound20Tests {
         }
         let keep = askThenAnswer(items, ask: "turn off the run alarm", answer: "keep the thursday one")
         #expect(keep.reply?.text == nil)  // D-434: not a selection, and no listed name, ordinal or both / all in it: her mind's
+        // Round 24-d: the re-ask is for an answer that opens with its selector; "keep the run one" is her mind's.
         let keepRun = askThenAnswer(items, ask: "turn off the run alarm", answer: "keep the run one")
-        #expect(keepRun.reply?.text == "I cancelled nothing. The 2 I named: run tomorrow at 6am; run on Thursday at 6am. Which one should I cancel?")
-        #expect(keepRun.reply?.listed == ["r1", "r2"])
+        #expect(keepRun.reply?.text == nil && cancelled(keepRun.reply).isEmpty)
+        let runAnd = askThenAnswer(items, ask: "turn off the run alarm", answer: "the run one or whatever")
+        #expect(runAnd.reply?.text == "I cancelled nothing. The 2 I named: run tomorrow at 6am; run on Thursday at 6am. Which one should I cancel?")
+        #expect(runAnd.reply?.listed == ["r1", "r2"])
     }
 
     /// 20-c: "the first one" is the first she said, even if it has finished; with the same name twice her line says

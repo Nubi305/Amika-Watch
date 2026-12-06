@@ -19,3 +19,9 @@ Holds: nothing held and a made-up memory, no value stays 30 of 30; a guess in a 
 Why: Fifth blind set, 190 made-up lines by a subagent that read nothing in the repo, both ports
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-recall-04 Round 6 beside the lead on the sixth set: better on the turn, worse on held turns
+fable-review-app round 27 addendum, lead 807c0e4f | his-life 11e7f64f, Python: a made-up value stays 21 | 21 of 30; honest 30 | 30; guess stays 6 | 3 of 10; held kept whole 30 | 28 of 30; a fallback line for a shown fact 0 | 2; denies 0 | 0; wrong name or number dropped 0 | 7 of 10; life questions taken 14 | 20 of 30; talk taken 1 | 1 of 40; ordinary one-word sentence dropped 0 | 2 of 30; wrong one-word name dropped 0 | 7 of 10; her honest words whole 16 | 12. The two held-turn losses are closed-list gaps (a short-form year; a long form of a short name outside the table). Ordered: 6b = round 6 plus the closed gaps, the reviewer runs three columns, 6b merges if no worse than the lead on every count. Tier 2 prototype (his-life): 0 of 378 ordinary replies changed, but it opens on 104 of 318 vent lines, and the strangers' replies named no values; it is bounded with replies that name everyday values before it is built.
+Why: Why round 6 does not merge as it stands (D-438's condition)
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->

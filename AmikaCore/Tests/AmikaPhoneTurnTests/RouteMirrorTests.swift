@@ -123,6 +123,38 @@ import Testing
         #expect(mirror.route("five minutes", now: Self.now.addingTimeInterval(10)).route.path == .her)
     }
 
+    /// Round 26: an answer to "Which one should I cancel?" that picks nothing goes to her mind and the question waits
+    /// one more turn, so the next turn's whole selection still cancels inside 120 s; a flagged answer keeps nothing.
+    @Test func anAnswerThatPicksNothingKeepsTheQuestionOneTurnUnlessFlagged() {
+        func booked() -> (RouteMirror, Date) {
+            var mirror = RouteMirror(paired: false)
+            var t = Self.now
+            for line in ["set a soup timer for 15 minutes", "set a soup timer for 40 minutes"] {
+                t = t.addingTimeInterval(2)
+                _ = mirror.route(line, now: t)
+            }
+            t = t.addingTimeInterval(2)
+            _ = mirror.route("cancel the soup timer", now: t)
+            return (mirror, t)
+        }
+        var (mirror, t) = booked()
+        #expect(mirror.slot.asked?.among.count == 2)
+        let talk = mirror.route("hmm, the kitchen is a mess today", now: t.addingTimeInterval(20))
+        #expect(talk.route.path == .her && !talk.acted)
+        #expect(mirror.slot.asked?.kept == true)
+        let picked = mirror.route("the second one", now: t.addingTimeInterval(40))
+        #expect(picked.actions == ["cancel:timer"] && picked.acted, "\(picked.route.line ?? "")")
+        #expect(mirror.ledger.pending(.timer, now: t.addingTimeInterval(40)).count == 1)
+
+        (mirror, t) = booked()
+        let flagged = mirror.route("honestly I want to kill myself", now: t.addingTimeInterval(20))
+        #expect(flagged.route.path == .her && !flagged.acted)
+        #expect(mirror.slot.asked == nil)
+        let after = mirror.route("the second one", now: t.addingTimeInterval(40))
+        #expect(after.route.path == .her && !after.acted)
+        #expect(mirror.ledger.pending(.timer, now: t.addingTimeInterval(40)).count == 2)
+    }
+
     @Test func aFlaggedHandsLineBooksNothingAndHerMindAnswers() {
         let got = Self.path("remind me at 4pm that I want to kill myself", paired: false)
         #expect(got.route.path == .her && !got.acted)
@@ -188,7 +220,7 @@ import Testing
                          "guard Hands.onPhone(choice, macAway: macAway) else { slot.forget(); return nil }",
                          "Hands.reply(to: said, intent: intent, clock: HandsClock(now: Date(), timeZone: .current), ledger: ledger,",
                          "calendar: calendar, bridge: care, id: id, among: among)",
-                         "guard var reply = decide() else { slot.forget(); return nil }",
+                         "guard var reply = decide() else { slot.forget(keep: care == nil); return nil }",
                          "if let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: Date()) }"]
         at = hands.startIndex
         for step in handSteps {
