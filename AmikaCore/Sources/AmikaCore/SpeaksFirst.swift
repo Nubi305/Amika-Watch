@@ -656,9 +656,13 @@ public final class SpeaksFirstBook: @unchecked Sendable {
     public func fileRung(now: Date, turn: BrainPhoneTurn) async -> [SpeaksFirstBooking] {
         let box = UncheckedBox(turn)
         let out = FiledBox()
+        // As his turns: a Delete All that comes while this waits or runs forgets what it filed (MemoryRules.turnEpoch).
+        let asked = MemoryRules.turnEpoch ?? MemoryRules.forgets
         await turn.chain.then { [self] in
-            guard !box.value.memoryClosed else { return }
-            out.set(self.fileRung(now: now, into: box.value.session))
+            await MemoryRules.forgettingAgainIfEmptied(since: asked) { () async -> Void in
+                guard !box.value.memoryClosed else { return }
+                out.set(self.fileRung(now: now, into: box.value.session))
+            }
         }.value
         return out.value
     }
