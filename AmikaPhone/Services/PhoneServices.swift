@@ -76,7 +76,12 @@ final class PhoneConnectivityManager: NSObject {
         guard WCSession.isSupported(), WCSession.default.activationState == .activated, WCSession.default.isPaired,
               WCSession.default.isWatchAppInstalled else { return false }
         let previous = WCSession.default.applicationContext
-        try? WCSession.default.updateApplicationContext(SetupWire.context(previous: previous, settings: nil, setup: wire))
+        // fable-review-app N4: a throw is not sent, so the stage is not recorded as sent (review E3).
+        do {
+            try WCSession.default.updateApplicationContext(SetupWire.context(previous: previous, settings: nil, setup: wire))
+        } catch {
+            return false
+        }
         return true
     }
 

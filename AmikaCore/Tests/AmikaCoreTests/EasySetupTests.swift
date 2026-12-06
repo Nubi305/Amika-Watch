@@ -664,6 +664,13 @@ struct EasySetupReviewTests {
         // The Watch hears no Bridge status while no Mac is paired (its "Bridge offline" banner).
         let model = Self.source("AmikaPhone/Models/PhoneModel.swift")
         #expect(model.contains("if !apiKey.isEmpty {\n            connectivity.sendOrQueue(.bridgeStatus("))
+        // fable-review-app N1: her mind's sheet names every stopped download, with the card's Try again.
+        let sheet = Self.source("AmikaPhone/Views/ModelDownloadViews.swift")
+        #expect(sheet.contains("Text(SetupMind.failedLine(failure, shortBy: nil))"))
+        #expect(sheet.contains("Button(\"Try again\") { PhoneSetup.shared.perform(.retryMind) }"))
+        // N4: a stage that failed to send is not recorded as sent.
+        let services = Self.source("AmikaPhone/Services/PhoneServices.swift")
+        #expect(services.contains("} catch {\n            return false\n        }\n        return true"))
     }
 
     /// E6: a first run saved before her mind's step existed goes back to it, and then finishes live.
