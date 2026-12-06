@@ -765,3 +765,20 @@ issue on 8eb0ee3).
   only. With the Mac as her mind and reachable, a bare "set a timer" is the Bridge's as before. Not checked further.
 
 **Verdict: holds** on the privacy questions; one wrong booking and one nit, above.
+
+## Easy setup, the merged head: `claude/v15-easy-setup` 1035cf2 (9a41a0d + N1 to N4 + the lead 78b62072)
+
+Run on Linux: `EasySetup|Onboarding`, 92 tests in 11 suites pass, my four as written among them. The diff from
+9a41a0d in the setup files was read; the rest of the app was not.
+
+- **N1** closed: her mind's sheet says why a download stopped, with the card's Try again (`ModelDownloadViews.swift`).
+- **N3** closed: `OnboardingFlow.endsLive` counts a first run that ended as Demo before her mind's step existed
+  (`mindChoice == nil`) as live. Skip can only be taken after her mind's step, so a Demo chosen now stays Demo.
+- **N4** closed: `pushSetup` returns false on a throw; the Watch row then reads "not answering" with its retry
+  (`SetupHello.stageNotSent`).
+- **N2** stands as a limit of the UI test, not a defect.
+- New in this head, read only: only the selected tab's Setup card presents the sheet (`SetupViews.swift`,
+  `shownSheet`); the audit changes are test-only.
+
+**Verdict: holds.** Not checked, as before: whether Lite always answers on the target iPhone; the UI tests and the
+audit (not run here; its Compile and probe run is the lead's gate); text at the largest size; anything on a device.
