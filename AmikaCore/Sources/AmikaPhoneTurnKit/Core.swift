@@ -203,7 +203,9 @@ public final class CoreTurn: EvalTurn {
     /// speaks-first (phone-eval's `speaks_first` op): her first word written ahead exactly as the app does it,
     /// through AmikaCore SpeaksFirstWriter.write on a BrainPhoneTurn over this session: the due thread from her
     /// memory (a follow-up runs only with one), her proactive turn, the gate, and what would be booked.
-    public func speaksFirst(kind: SpeaksFirstKind, fireAt: Date, now: Date, storeNow: Double, seed: Int) throws -> [String: JSON] {
+    /// `closedMorning`: the morning gate's closed version (greeting words and names only), to report both (D-431).
+    public func speaksFirst(kind: SpeaksFirstKind, fireAt: Date, now: Date, storeNow: Double, seed: Int,
+                            closedMorning: Bool = false) throws -> [String: JSON] {
         clock = Self.clock(now)
         memory.at(storeNow)
         model.seed = seed
@@ -222,7 +224,8 @@ public final class CoreTurn: EvalTurn {
         let done = DispatchSemaphore(value: 0)
         // the channel is one line at a time: the write runs to its end on another thread while this one waits
         Task.detached { @Sendable in
-            box.value = await SpeaksFirstWriter.write(slot, turn: box.turn, now: now, calendar: utc, clock: .twelve)
+            box.value = await SpeaksFirstWriter.write(slot, turn: box.turn, now: now, calendar: utc, clock: .twelve,
+                                                      closedMorning: closedMorning)
             done.signal()
         }
         done.wait()

@@ -165,7 +165,8 @@ public final class Channel {
                 throw Refused(description: "speaks_first: kind is morning, follow_up or check_in")
             }
             guard let fireAt = r["fire_at"]?.string.flatMap(Self.minute) else { throw Refused(description: "speaks_first: fire_at") }
-            return try core.speaksFirst(kind: kind, fireAt: fireAt, now: now, storeNow: at, seed: seed)
+            return try core.speaksFirst(kind: kind, fireAt: fireAt, now: now, storeNow: at, seed: seed,
+                                        closedMorning: r["closed_morning"]?.bool ?? false)
         case "recall":
             return ["block": .string(try need(memory, op).recall(r["text"]?.string ?? "", skipRecent: r["max_turns"]?.int ?? 12,
                                                                  note: r["note"]?.bool ?? false, mark: r["mark"]?.bool ?? true,

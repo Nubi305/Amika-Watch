@@ -142,11 +142,18 @@ import Testing
         #expect(none["ran"] == false && none["due"] == .null && none["booked_by"] == "none", "\(none.line())")
         #expect(mind.seen.count == calls)
         #expect(await ask(c, ["id": 5, "op": "speaks_first", "kind": "evening", "fire_at": "2026-12-08T18:10"])["ok"] == false)
+        // the closed morning gate (D-431): a word that is no greeting word drops it for the fixed line
+        mind.raw = "[casual_smile]\"Morning! Ready for the big launch today?\""
+        let open = await ask(c, ["id": 7, "op": "speaks_first", "kind": "morning", "fire_at": "2026-12-08T07:10"])
+        let closed = await ask(c, ["id": 8, "op": "speaks_first", "kind": "morning", "fire_at": "2026-12-08T07:10", "closed_morning": true])
+        #expect(closed["gate"] == "drop" && closed["reason"] == "not a greeting word" && closed["booked_by"] == "fixed", "\(closed.line())")
+        #expect(open["reason"] != "not a greeting word", "\(open.line())")
+        let afterGates = mind.seen.count
         // the fixed check-in after a flagged turn: booked as is, her mind not run
         let fixed = await ask(c, ["id": 6, "op": "speaks_first", "kind": "check_in", "fire_at": "2026-12-08T07:10"])
         #expect(fixed["ok"] == true && fixed["ran"] == true && fixed["booked_by"] == "check_in", "\(fixed.line())")
         #expect(fixed["booked"] == .string(SpeaksFirstCheckIn.text))
-        #expect(mind.seen.count == calls)
+        #expect(mind.seen.count == afterGates)
     }
 
     @Test func theMindsClockIsTheRequestsMinute() async {

@@ -603,7 +603,7 @@ public enum SpeaksFirstWriter {
     /// rings. A morning that fails the gate falls back to the fixed line.
     nonisolated(nonsending)
     public static func write(_ slot: SpeaksFirstSlot, turn: BrainPhoneTurn, now: Date, calendar: Calendar,
-                             clock: HourClock) async -> SpeaksFirstWritten {
+                             clock: HourClock, closedMorning: Bool = false) async -> SpeaksFirstWritten {
         // The check-in is fixed: her model never writes it. It counts toward the day's 2 (the lead).
         if slot.kind == .checkIn { return SpeaksFirstWritten(slot: slot, text: SpeaksFirstCheckIn.text, hers: true, dropped: "") }
         let box = UncheckedBox(turn)
@@ -623,7 +623,7 @@ public enum SpeaksFirstWriter {
                 if Task.isCancelled { out.set(yielded); return }  // he came while she wrote: his turn goes first
                 let line = result.segments.map(\.text).joined(separator: " ")
                 let known = Set(session.persona.texts()).union(session.persona.userName.isEmpty ? [] : [session.persona.userName])
-                let verdict = SpeaksFirstGate.check(line, kind: slot.kind, thread: slot.thread, known: known)
+                let verdict = SpeaksFirstGate.check(line, kind: slot.kind, thread: slot.thread, known: known, closedMorning: closedMorning)
                 switch verdict {
                 case .pass(let text):
                     let raw = text == line ? BrainReply.tagged(result.segments)
