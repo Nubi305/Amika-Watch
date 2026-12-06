@@ -222,8 +222,10 @@ public enum HandsTimer {
         let text = HandsNames.spelledBeforeNoun(MemoryRules.straight(said))
         if asksAbout(text) && !Hands.cancel.matches(text) { return HandsReply(text: list(pending, clock: clock)) }
         let many = "You have \(pending.count) \(noun(kind, pending.count))"
+        // Round 26 (D-431): only a whole order in the closed grammar lists and asks; anything else that mentions a
+        // cancel (a report, a "maybe someday", a question in words we have no list for) is her mind's, and nothing waits.
         guard let p = HandsCancelParse.order(HandsCancelParse.words(said), kind: kind, known: pending, clock: clock) else {
-            return askWhich(pending, kind: kind, clock: clock, lead: "I cancelled nothing. \(many)")
+            return nil
         }
         let listed = "\(many): \(joined(pending.map { item($0, clock: clock) }))."
         var what = p.unknown + p.names
@@ -231,7 +233,7 @@ public enum HandsTimer {
         var when: [String] = []
         if let t = p.time { when.append(t.spoken) }
         if let d = p.day { when.append(d.said) }
-        let thing = ((what + [kind.rawValue]).joined(separator: " ") + (p.text.map { " to \($0)" } ?? ""))
+        let thing = ((what + [kind.rawValue]).joined(separator: " ") + (p.text.map { " \(p.textSaid) \($0)" } ?? ""))
         // A word before the noun that is no name of his: "the swimming alarm" (none like that).
         if !p.unknown.isEmpty { return HandsReply(text: "You have no \(([thing] + when).joined(separator: " ")). " + listed) }
         let chosen = p.filters ? pending.filter { p.keeps($0, clock: clock) } : pending
@@ -252,6 +254,13 @@ public enum HandsTimer {
     static func answer(_ said: String, kind: HandsBooking.Kind, pending: [HandsBooking], clock: HandsClock,
                        spoken: HandsListed) -> HandsReply? {
         var reading = HandsCancelParse.answer(said, kind: kind, spoken: spoken.ids, listed: pending, clock: clock)
+        // Round 26: on the turn kept after an answer that picked nothing, only a whole selection or "never mind" acts.
+        if spoken.onlyPick {
+            switch reading {
+            case .pick, .nothing: break
+            default: return nil
+            }
+        }
         // An order to cancel this kind that is not a selection: not her mind's, she asks again (once).
         if case .notMine = reading, HandsCancelParse.cancels(said, kind: kind) { reading = .unclear }
         func again(_ lead: String) -> HandsReply {
