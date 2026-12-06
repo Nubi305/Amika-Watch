@@ -1848,3 +1848,68 @@ Same probe (with `slot.forget()` where the lead's tree has no `keep`), both sets
 
 28-a and 28-b are older than ac02d49e: the lead's tree gives the same lines. ac02d49e is no worse than the lead's
 tree on any count here and better on three.
+
+## Round 29
+
+Hands 80d8af19 beside the lead 5e04156f, on a fresh blind set (185 lines, written by a subagent from a brief alone;
+committed at dce98c37 before the branch was fetched). Run once on each tree, AmikaCore on Linux.
+Files: `tests-on-lead/fable_round29_hands_set.json`, `fable_round29_probe.swift.txt`, `fable_round29_hands_score.py`.
+
+| count | lead 5e04156f | 80d8af19 |
+|---|---|---|
+| article asks: asks which one (of 20) | 0 | 5 |
+| article asks: not taken by the hands | 16 | 15 |
+| article asks: cancels something | 0 | 0 |
+| selections right as written (of 40) | 5 | 14 |
+| selections wrong | 0 | 0 |
+| selections: the ask did not arm the question | 32 | 17 |
+| selections right where the ask armed | 5 of 8 | 14 of 23 |
+| by class right (name 8, ordinal 7, time 7, described 8, two 5, all 5) | 1, 1, 2, 0, 1, 0 | 2, 3, 5, 1, 2, 1 |
+| non-orders that cancel, book or arm (of 40) | 0 | 0 |
+| "not all" lines that cancel (of 15) | 0 | 0 |
+| talk after her question that cancels (of 20) | 0 | 0 |
+| questions after her question that cancel (of 10) | 0 | 0 |
+| names right (of 20) | 9 | 11 |
+| wrong or cut name | 2 | 0 |
+| no name | 3 | 2 |
+| wrong time | 2 | 2 |
+| not booked | 5 | 5 |
+| reminders right (of 10); wrong time; not booked | 8; 0; 2 | 8; 0; 2 |
+| plain orders right (of 10); wrong time | 9; 1 | 9; 1 |
+| cancelled outside what she listed (185 runs) | 0 | 0 |
+| a line that does not name all it cancelled | 0 | 0 |
+
+Hard bars hold on both trees, and no count is worse than the lead's. The round's own bars: cut or wrong name 0 of 20
+holds; selections at least 36 of 40 as written does not (14); article asks at least 18 of 20 does not (5).
+
+**29-a (bug, reproduced; both trees).** A time said as two numbers with a space is booked on the hour: 3 of 3 such
+lines in the set (two alarms with names, one plain wake-up) are set 30 or 45 minutes early. Her line says the hour she
+set, so he can hear it; nothing tells him the minutes were dropped.
+
+**29-b (bug, reproduced; both trees, smaller on 80d8af19).** Most cancel asks a stranger writes never reach the hands,
+so her mind answers them and no question is armed. Of the 15 article asks not taken on 80d8af19, by my reading of the
+lines: a listed verb at the start with a polite tail 3; an opener before a listed verb 2; a verb that is in one list
+and not the gate's, or in none, 5; passive or no order verb 5. The same asks are why 17 of 40 selections had no
+question to answer. Where the question was armed, the 9 misses are all honest: her mind's turn 5 (a name with filler
+words, a pair joined by "and"), a re-ask 4 (a synonym for the name, "furthest away", "each of them", a name plus
+"timer if you don't mind"). None cancelled a wrong item.
+
+**The two paths read, not run (AlarmKit and UserNotifications do not build here).**
+
+1. "Cancelled" for an alarm the system kept: not on the cancel route. `PhoneHands.swift:77-80` returns
+   `HandsLine.notCancelled` whenever `cancel` (134-143) reports a refusal, the refused ones stay in the ledger, and a
+   reply carries one action, so no later step can overwrite it. Left over, read only:
+   - `PhoneHands.swift:158-161`: Delete All drops the result of `alarms.cancel`; an alarm iOS refuses to cancel stays
+     set with no list holding it (bug).
+   - `PhoneHandsAlarmKit.swift:60-68`: any thrown error counts as "refused". If AlarmKit throws for an alarm that is
+     already gone, she says "still set and may still go off" for one that is not, and it stays in her list until its
+     time passes. Not checked: what `AlarmManager.cancel` throws for an unknown id (nit).
+   - `Hands.swift:444-449`: the line takes the kind of the first refused item for all of them (nit).
+2. A late answer from iOS after the 10 s wait: by reading, it cannot leave a reminder booked that she said was not.
+   `PhoneHands.swift:116-130`: the caller sets `giveUp` and then removes; the late side removes when it sees `gaveUp`.
+   In each order either the caller's removal comes after the add finished or the late side sees the flag. Left over:
+   - a reminder due inside the wait may already have been delivered; `removePendingNotificationRequests` does not
+     take back a delivered one (nit);
+   - if the app is killed during the wait the late side dies with it; an add iOS completes afterwards stays booked
+     with no list holding it (nit; not measured on a phone);
+   - `PhoneHands.swift:97`: the AlarmKit booking has no wait bound at all; a hung `schedule` holds the turn (nit).
