@@ -961,18 +961,20 @@ extension PhoneModel {
         let uiTestBusy = ProcessInfo.processInfo.arguments.contains("-AmikaUITestDeleteBusy")
         let macPaired = DeleteAll.macPaired(savedBridgeURL: UserDefaults.standard.string(forKey: "amika.bridgeURL"), apiKey: apiKey,
                                             uiTestBridge: uiTestBusy || PhoneWiring.uiTestBridge != nil)
-        let outcome = await DeleteAll.run(macPaired: macPaired, wipeHere: {
+        var handsKept: String?  // round 30b (33-7): the alarms iOS refused to cancel, named (PhoneHands.wipe)
+        var outcome = await DeleteAll.run(macPaired: macPaired, wipeHere: {
             wipeLite()
             ideaRelay.wipe()
             await ideaRelay.waitUntilIdle()
             await waitForLiteUploads()
-            await wipeThisPhone()
+            handsKept = await wipeThisPhone()
             connectivity.sendDeleteAll(.deleteAll(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970))
         }, askMac: {
             if uiTestBusy { return Self.uiTestDeleteResponse(force: force) }  // UI tests: no Bridge; a busy OpenAmika, then forced
             return try await client().deleteAllData(force: force)
         })
         PhoneOnboarding.shared.deletedAll()  // spec 20.2: first-run starts again (Onboarding/PhoneOnboarding.swift)
+        if let handsKept { outcome.line += " " + handsKept }  // round 30b (33-7): shown, not dropped
         return outcome
     }
 
@@ -1001,7 +1003,10 @@ extension PhoneModel {
 
     /// Every store this app keeps (DeleteAll.Store; AmikaCore's DeleteAllTests fails when a new one is not listed).
     /// Only the Bridge address and its key in the Keychain stay, so deleting the data does not unpair the iPhone.
-    private func wipeThisPhone() async {
+    /// Round 30b (33-7): returns her line for the alarms iOS refused to cancel (they stay set and in her list), nil
+    /// when all went; deleteAllMyData shows it with the outcome.
+    @discardableResult
+    private func wipeThisPhone() async -> String? {
         // First, before any await: no reply of a turn from before now goes to the Watch, by any path (review round
         // 13, 13-2); the running stream ends (the Bridge's too), her voice here and the typed messages waiting (13-1).
         connectivity.wipeReplies()
@@ -1021,11 +1026,12 @@ extension PhoneModel {
         ArtPackSync.shared.deleteAll()  // her art from the PC, here and on the Watch (DeleteAll.Store.artPack)
         PhonePresence.shared.wipe()  // her acknowledgment clips, here and on the Watch (DeleteAll.Store.presenceClips)
         DeviceDiagnostics.shared.deleteAll()  // MetricKit crash and hang reports (DeleteAll.Store.diagnostics)
-        PhoneHands.shared.wipe()  // the alarms and timers she set (her reminders go with the notifications below)
+        let handsKept = PhoneHands.shared.wipe()  // the alarms and timers she set (her reminders go with the notifications below)
         PhonePocket.shared.deleteAll()  // the Lab's pocket day stops now, in memory too (its key goes with the sweep)
         PhoneMindFiles.deleteAll()  // her prefix state (DeleteAll.Store.mindState)
         PhoneHerMind.shared.wipe()  // her memory of him on this iPhone (DeleteAll.Store.memory) and her turn's history
         PhonePrivateFiles.deleteAll()  // the outbox, Chat's cache, the hands' ledger, his cached facts (DeleteAll.Store.privateFiles)
+        PhoneHands.shared.keepRefused()  // round 30b (33-7): after the files go, the ledger of what iOS kept is saved again
         PhoneCrisisScreen.shared.forget()  // the screen's last turn, kept in memory to read the next one with
         verdicts.forget()  // the turns' verdicts
         let center = UNUserNotificationCenter.current()
@@ -1056,6 +1062,7 @@ extension PhoneModel {
         // refresh under way keeps nothing (docs/CONTEXT.md).
         DayContextRelay.shared.wipe()
         BedtimePhone.planAfterDeleteAll()  // heart (D-62, review NB2): the defaults (bedtime on) take effect at once
+        return handsKept
     }
 
     /// Keep her memory: an import replaced her memory (PhoneMemoryKeeper.bring, after PhoneHerMind.letGo and before

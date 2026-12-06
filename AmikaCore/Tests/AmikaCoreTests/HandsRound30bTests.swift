@@ -141,4 +141,38 @@ struct HandsRound30bTests {
         #expect(button.contains("Button(\"\(HandsAfter.buttonSaid)\")") || button.contains("Button(\"Undo\")"))
         #expect(HandsAfter.buttonSaid == "Undo")
     }
+
+    /// 33-7 (data loss): Delete All dropped wipe()'s line, and PhonePrivateFiles.deleteAll() then removed the ledger
+    /// file that wipe() had saved with the alarms iOS refused to cancel. Now, in this order: wipe() names them, the
+    /// files go, keepRefused() saves the ledger again, and the line reaches what Delete All shows. (Agreed with
+    /// phone-turn: no stored property in PhoneModel's extension; wipeThisPhone returns the line.)
+    @Test func theLedgerSurvivesDeleteAllWhenACancelWasRefused() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let model = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
+        let start = try #require(model.range(of: "private func wipeThisPhone() async -> String? {"))
+        let body = model[start.upperBound...]
+        let wiped = try #require(body.range(of: "let handsKept = PhoneHands.shared.wipe()"))
+        let files = try #require(body.range(of: "PhonePrivateFiles.deleteAll()"))
+        let kept = try #require(body.range(of: "PhoneHands.shared.keepRefused()"))
+        let end = try #require(body.range(of: "\n    }\n"))
+        #expect(wiped.lowerBound < files.lowerBound && files.upperBound < kept.lowerBound && kept.upperBound < end.lowerBound)
+        #expect(body[..<end.upperBound].hasSuffix("return handsKept\n    }\n"))  // its last line
+        // Nothing after keepRefused removes the hands' file again.
+        let rest = body[kept.upperBound..<end.lowerBound]
+        #expect(!rest.contains("PhonePrivateFiles.deleteAll()") && !rest.contains("PrivateFiles.hands"))
+        #expect(!rest.contains("HandsLedger.storageKey"))
+        // The line is shown with Delete All's outcome.
+        #expect(model.contains("handsKept = await wipeThisPhone()"))
+        #expect(model.contains("if let handsKept { outcome.line += \" \" + handsKept }"))
+        let hands = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Services/PhoneHands.swift"), encoding: .utf8)
+        #expect(hands.contains("func keepRefused() { if !ledger.items.isEmpty { save() } }"))
+        #expect(hands.contains("PhonePrivateFiles.write(PrivateFiles.hands, ledger.items.isEmpty ? nil : try? JSONEncoder().encode(ledger))"))
+        // No stored property in the extension (phone-turn's TurnDoorTests rule).
+        #expect(!model.contains("private var handsKept"))
+    }
+
+    /// The domain sweep does not take the kept ledger: it is a private file, not a UserDefaults key.
+    @Test func theKeptLedgerIsAPrivateFile() {
+        #expect(PrivateFiles.hands != HandsLedger.storageKey)
+    }
 }
