@@ -665,7 +665,7 @@ public enum MemoryRules {
     /// filed then has now, when it moves: only a key a rule made from the words it keeps, under the old reading, and
     /// only when the marks change it. nil: it stays (a correction keeps its key over new words; those are not moved).
     static func straightKey(_ key: String, _ text: String) -> String? {
-        guard let new = keyNow(key, text), new != key else { return nil }
+        guard let new = keyNow(key, text), !new.unicodeScalars.elementsEqual(key.unicodeScalars) else { return nil }
         return new
     }
 
@@ -927,6 +927,8 @@ public enum MemoryRules {
     /// memory.py _his_name: one or two capitalised words, or one word in lower case, and the clause ends after it.
     static func hisName(_ sentence: String) -> String {
         guard let m = nameRule.search(sentence), let name = m.group(1) ?? m.group(2), !notNames.contains(name.pyLower) else { return "" }
+        // memory.py `_his_name`: after "call me", only a name he typed with a capital (D-431; review 17b-2)
+        if m.group(1) == nil, Py.prefix(m.group(0) ?? "", 7).pyLower == "call me" { return "" }
         return Py.capFirst(name)
     }
 

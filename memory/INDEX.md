@@ -38,7 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
   - R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
   - R-013 Use the Opus model; Fable 5.2 is also available, to review work or for anything else it's needed for
-- `decisions.md`: 453 decisions
+- `decisions.md`: 454 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -492,6 +492,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-17702 Deed care interface (true-word ↔ phone-turn), with awayLineSaid for the mac_away_with_her path
   - D-435 Once a care rule's gate is open, her reply passes only by a closed allow-list; bad forms are never listed
   - D-436 his-life round 6: one grounding set, a fallback true either way, numbers by value, names by form; her own honest wording
+  - D-437 Nothing-done context note: built behind a switch, ships on only after three measured arms
 - `findings/apps.md`: 35 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign

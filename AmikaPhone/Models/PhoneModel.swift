@@ -1518,7 +1518,8 @@ extension PhoneModel {
             if !fromWatch { here.device = "phone" }
             let ending = herEnding
             snapshots = MacAway.withHer(awayLine, herTurn.snapshots(heard, verdict: verdict, context: BrainTalkContext(here),
-                                                                    includeHealth: settings.healthContext, extra: [MacAway.contextNote(need)],
+                                                                    includeHealth: settings.healthContext,
+                                                                    extra: [MacAway.contextNote(need)] + NothingDone.extra(route.path, acted: false),
                                                                     turnId: id) { ending.kept = $0.turn.kept })
         } else if let awayLine {
             snapshots = MacAway.reply(awayLine)
@@ -1528,8 +1529,9 @@ extension PhoneModel {
             var here = context()
             if !fromWatch { here.device = "phone" }
             let ending = herEnding
+            // NothingDone (off by default): the hands answered nothing on this path, so nothing acted.
             snapshots = herTurn.snapshots(heard, verdict: verdict, context: BrainTalkContext(here), includeHealth: settings.healthContext,
-                                          turnId: id) { ending.kept = $0.turn.kept }
+                                          extra: NothingDone.extra(route.path, acted: false), turnId: id) { ending.kept = $0.turn.kept }
         } else {
             let (memory, recall) = await brain.memory(for: heard, client: bridge)
             holds = PhoneHonesty.holds(heard, earlier: brain.earlier(sessionId), recall: recall)

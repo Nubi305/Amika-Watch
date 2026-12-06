@@ -108,9 +108,11 @@ public final class CoreTurn: EvalTurn {
     var toLearn: [(user: String, reply: String, at: Double)] = []  // brain.py `_to_learn`: the last five Talks
 
     /// Variant mind settings her turn has (mind.json); any other is refused, so nothing unrun is scored as run.
-    static let settingsKnown: Set<String> = ["exact_history", "mac"]
+    static let settingsKnown: Set<String> = ["exact_history", "mac", "nothing_done_note"]
     /// The app's route before her mind (RouteMirror): `mac` "paired" (a Mac there) or "unpaired" (the default).
     var mirror: RouteMirror
+    /// The lead's context note (NothingDone): mind.json's `nothing_done_note`, off by default.
+    let nothingDone: Bool
 
     public init(mind: EvalMind, memory: EvalMemory, personaFolder: URL?, userName: String, city: String,
                 options: [String: JSON], settings: [String: JSON] = [:], maxTurns: Int = 12) throws {
@@ -132,6 +134,7 @@ public final class CoreTurn: EvalTurn {
         }
         exactHistory = settings["exact_history"]?.bool ?? false
         mirror = try RouteMirror(setting: settings["mac"])
+        nothingDone = settings["nothing_done_note"]?.bool ?? false
         session = BrainSession(persona: persona, memory: keeper, model: model, maxTurns: maxTurns) { BrainClock(year: 2026, month: 1, day: 1) }
         session = makeSession()
     }
@@ -168,9 +171,14 @@ public final class CoreTurn: EvalTurn {
         func fixed(_ line: String) -> TurnResult {
             TurnResult(segments: [(text: line, tone: RouteMirror.lineTone)], raw: RouteMirror.raw(line), routed: routed)
         }
+        // NothingDone: after any other note, on a turn her mind answers and nothing acted (the app's `extra`, in order)
+        func noted(_ context: String) -> String {
+            nothingDone && NothingDone.applies(routed.route.path, acted: routed.acted)
+                ? RouteMirror.context(context, note: NothingDone.note) : context
+        }
         switch routed.route.path {
         case .her:
-            var got = try herTurn(text: text, context: context, note: false)
+            var got = try herTurn(text: text, context: noted(context), note: false)
             got.routed = routed
             return got
         case .mac:
@@ -181,7 +189,8 @@ public final class CoreTurn: EvalTurn {
             // MacAway.withHer: the line, then her reply to the rest with MacAway.contextNote in her context line.
             let line = routed.route.line ?? ""
             let note = routed.need.map(MacAway.contextNote) ?? ""
-            var got = try herTurn(text: text, context: note.isEmpty ? context : RouteMirror.context(context, note: note), note: false)
+            var got = try herTurn(text: text, context: noted(note.isEmpty ? context : RouteMirror.context(context, note: note)),
+                                  note: false)
             got.segments.insert((text: line, tone: RouteMirror.lineTone), at: 0)
             got.raw = RouteMirror.raw(line) + got.raw
             got.routed = routed

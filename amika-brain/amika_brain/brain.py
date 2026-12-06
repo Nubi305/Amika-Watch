@@ -42,7 +42,8 @@ from aiohttp import web
 
 from openamika_protocol.brain import Brain, Turn
 
-from . import barge, canon_care, context_guard, crisis_care, day_care, deed_care, honesty, phone_turns, recall_care, story_care
+from . import (barge, canon_care, context_guard, crisis_care, day_care, deed_care, honesty, nothing_done, phone_turns,
+               recall_care, story_care)
 from .memory import MemoryStore, stated_name
 from .persona import NOTE_LEAD, Persona, Segment, SegmentStream, _plain_name, parse_reply, tagged
 
@@ -628,6 +629,10 @@ class AmikaBrain(Brain):
             cut_note, self._cut_note = ("", self._cut_note) if proactive else (self._cut_note, "")
             turn.cut_note_taken = cut_note  # type: ignore[attr-defined]
             turn.window_before = self._window_first  # type: ignore[attr-defined]
+            # the lead's note (nothing_done.py), off by default: nothing acted on this turn, so she says she did nothing.
+            # Not on her own note, nor a Look (the camera did look). This brain has no hands of its own.
+            if getattr(self.mind, "nothing_done_note", False) and not proactive and not images:
+                context = nothing_done.with_note(context)
             full_context = "\n\n".join(part for part in (context_guard.guard(context).strip(), cut_note, recall.block())
                                         if part)
             text = (NOTE_LEAD + turn.text) if proactive else turn.text
@@ -655,7 +660,8 @@ class AmikaBrain(Brain):
             # true-word (deed_care.py): she never claims a deed or a live value nothing gave her this turn. Never on a
             # turn the rules above took, nor a Look. Checked sentence by sentence as she speaks, so nothing waits.
             acted, look_on, away, booked = self._acted.pop(turn.turn_id, ("", False, False, ()))
-            taken = proactive or asked or crisis or unheld or story or bool(canon) or bool(images)
+            taken = proactive or asked or crisis or unheld or story or bool(canon) or bool(images) \
+                or not getattr(self.mind, "deed_care", True)  # off: phone-eval's "note only" arm (D-437)
             self._deed_turn += 1
             deed = None if taken else deed_care.DeedTurn(turn.text, full_context,
                                                          deed_care.Signal(booked=booked, look_on=look_on,
