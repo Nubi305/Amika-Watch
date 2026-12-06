@@ -145,7 +145,7 @@ struct StreamCareTests {
         let finish = try DayContextWipeTests.body(of: "finishStreamedTurn", in: model).joined(separator: "\n")
         // Which line and which care is StreamRelay.chatLine's (tested below); the iPhone only appends it.
         #expect(finish.contains("if let line = relay.chatLine"))
-        #expect(finish.contains("ChatLine(fromAmika: true, text: line.text, at: Date(), care: line.care, turnId: relay.id)"))
+        #expect(finish.contains("ChatLine(fromAmika: true, text: line.text, at: Date(), care: line.care)"))
         // Both streamed turns (the Watch's and the iPhone's own) hand over the typed words and the switch.
         #expect(model.components(separatedBy: "userText: text").count >= 3)
         // ... and so does the turn the iPhone's own mind answers (docs/PHONE_BRAIN.md), and the two Looks answered as

@@ -278,8 +278,6 @@ class OllamaMind:
         self.exact_history = False
         # The lead's context note (nothing_done.py): off until phone-eval measures it on and off.
         self.nothing_done_note = False
-        # True-word's deed care (deed_care.py), on by default: off only for phone-eval's "note only" arm (D-437).
-        self.deed_care = True
         # Can her model see a photo (a Look, docs/LOOK.md)? Asked once, at the first warm-up or the first Look; None:
         # not asked yet. When it cannot, the Bridge has its describer look and tells her what it saw.
         self.sees: Optional[bool] = None
