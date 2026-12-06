@@ -275,6 +275,32 @@ def _key_for(text: str, prefix: str) -> str:
     return f"{prefix}:{hashlib.sha256(' '.join(sorted(stems(text))).encode()).hexdigest()[:16]}"
 
 
+# The keys memory.py made before every rule read the marks straightened (cc219285) read each mark as a space: "You’re
+# allergic." was {re, allergic}, it is {you're, allergic} now. A store from then is re-keyed once when it opens
+# (MemoryStore._rekey_marks), so the next mention matches what it holds and "forget that" takes every copy. Lead, round 16.
+_AS_SPACES = {mark: " " for mark in _MARKS}
+_REKEYED = ("life", "diet", "asked", "likes", "learned")
+_KEPT_WORDS = _Rule(r'(?:He said|He asked you to remember): "(.*)"')
+
+
+def _straight_key(key: str, text: str) -> Optional[str]:
+    """The key a fact (or thread) filed before cc219285 has now, when it moves: only a key made by a rule from the
+    words it keeps, under the old reading, and only when the marks in them change it. None: it stays where it is (a
+    correction keeps its key over new words; those are not moved)."""
+    prefix = key.partition(":")[0]
+    if prefix not in _REKEYED or straight(text) == text:
+        return None
+    if prefix in ("life", "learned"):
+        words: Optional[str] = text
+    else:
+        m = _KEPT_WORDS.fullmatch(text)
+        words = m.group(1) if m else None
+    if words is None or _key_for(words.translate(_AS_SPACES), prefix) != key:
+        return None
+    new = _key_for(words, prefix)
+    return new if new != key else None
+
+
 def tokens(text: str) -> int:
     """About how many tokens her model reads for `text` (English: about 4 characters a token)."""
     return max(1, (len(text) + 3) // 4)
@@ -845,7 +871,62 @@ class MemoryStore:
             self.path.chmod(0o600)
         except OSError:
             pass
+        self._rekey_marks()
         self._backfill()
+
+    _THREAD_STEP = {"open": 0, "asked": 1, "settled": 2}
+
+    def _rekey_marks(self) -> None:
+        """Once per store: the facts, history and threads filed under a key from before cc219285 move to the key
+        their words have now (see _straight_key). Where two rows meet, the newer fact is kept and the older one's
+        words go to its history; of two threads the older is kept, at the further of the two states (asked or
+        settled), so she does not ask twice."""
+        with self.lock:
+            assert self.db is not None
+            db = self.db
+            if db.execute("SELECT 1 FROM meta WHERE name = 'straight_keys'").fetchone():
+                return
+            db.execute("SAVEPOINT straight_keys")
+            try:
+                self._move_keys(db)
+            except BaseException:
+                db.execute("ROLLBACK TO straight_keys")
+                db.execute("RELEASE straight_keys")
+                raise
+            db.execute("INSERT OR REPLACE INTO meta (name, value) VALUES ('straight_keys', '1')")
+            db.execute("RELEASE straight_keys")
+
+    def _move_keys(self, db: sqlite3.Connection) -> None:
+        moves: dict[str, str] = {}
+        for key, text in db.execute("SELECT key, text FROM facts UNION ALL SELECT key, text FROM threads").fetchall():
+            new = _straight_key(key, text)
+            if new:
+                moves[key] = new
+        for old, new in moves.items():
+            mine = db.execute("SELECT id, kind, text, at FROM facts WHERE key = ?", (old,)).fetchone()
+            there = db.execute("SELECT id, kind, text, at FROM facts WHERE key = ?", (new,)).fetchone()
+            if mine and there:
+                newer, older = (mine, there) if mine[3] > there[3] else (there, mine)
+                if straight(older[2]) != straight(newer[2]):  # the same words in another mark are not history
+                    db.execute("INSERT INTO fact_history (key, kind, text, at, replaced_at) VALUES (?, ?, ?, ?, ?)",
+                               (new, older[1], older[2], older[3], newer[3]))
+                db.execute("DELETE FROM facts WHERE id = ?", (older[0],))
+                db.execute("UPDATE facts SET key = ? WHERE id = ?", (new, newer[0]))
+            elif mine:
+                db.execute("UPDATE facts SET key = ? WHERE id = ?", (new, mine[0]))
+            db.execute("UPDATE fact_history SET key = ? WHERE key = ?", (new, old))
+            mine = db.execute("SELECT id, said_at, state, asked_at, settled_at FROM threads WHERE key = ?", (old,)).fetchone()
+            there = db.execute("SELECT id, said_at, state, asked_at, settled_at FROM threads WHERE key = ?", (new,)).fetchone()
+            if mine and there:
+                first, second = (mine, there) if (mine[1], mine[0]) <= (there[1], there[0]) else (there, mine)
+                on = max(first, second, key=lambda t: self._THREAD_STEP.get(t[2], 0))
+                asked = [t[3] for t in (first, second) if t[3] is not None]
+                db.execute("DELETE FROM threads WHERE id = ?", (second[0],))
+                db.execute("UPDATE threads SET key = ?, state = ?, asked_at = ?, settled_at = ? WHERE id = ?",
+                           (new, on[2], min(asked) if asked and on[2] != "open" else None,
+                            on[4] if on[2] == "settled" else None, first[0]))
+            elif mine:
+                db.execute("UPDATE threads SET key = ? WHERE id = ?", (new, mine[0]))
 
     def _backfill(self) -> None:
         """A memory from before her life memory (only rule facts): what he said in the turns it holds becomes what

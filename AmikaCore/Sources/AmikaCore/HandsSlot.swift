@@ -11,11 +11,26 @@ public struct HandsAsked: Sendable, Equatable {
     /// A bare order's missing time, or (round 6) which of his alarms, timers or reminders to cancel.
     public enum Kind: String, Sendable, Equatable { case timer, alarm, reminder, cancelTimer, cancelAlarm, cancelReminder }
     public let kind: Kind
+    /// When she first asked: a re-ask does not move it (round 22), so the slot never outlives 2 minutes from there.
     public let at: Date
     /// For "Which one should I cancel?": the ids of the bookings she listed (round 18-a). Ids, never his words.
     public var among: [String] = []
+    /// She has asked again once already (round 22): she asks again at most once per question.
+    public var askedAgain = false
     /// How long the slot waits for his answer.
     public static let lasts: TimeInterval = 120
+}
+
+/// The bookings she listed when she asked "Which one should I cancel?", in her order (round 18-a), and whether she may
+/// ask once more (round 22). Ids, never his words.
+public struct HandsListed: Sendable, Equatable, ExpressibleByArrayLiteral {
+    public let ids: [String]
+    public let mayAskAgain: Bool
+    public init(ids: [String], mayAskAgain: Bool = true) {
+        self.ids = ids
+        self.mayAskAgain = mayAskAgain
+    }
+    public init(arrayLiteral ids: String...) { self.init(ids: ids) }
 }
 
 public struct HandsSlot: Sendable, Equatable {
@@ -23,31 +38,33 @@ public struct HandsSlot: Sendable, Equatable {
     /// Turns begun since the hands asked (`began`): the answer is the very next turn, whichever path took the turns
     /// between (round 4: a turn the Mac's path takes never reaches `turn`).
     public private(set) var begun = 0
+    /// The question his last turn answered, until she asks again (round 22: at most once, timed from the first).
+    public private(set) var answered: HandsAsked?
 
     public init() {}
 
     /// The hands' reading of this turn, and the slot for the next one. Every turn passes here: what is not the answer
     /// the slot waits for empties it. `text`: what to give Hands.reply (for an answer, the order it completes).
-    /// `among`: for his answer to "Which one should I cancel?", the ids she listed; Hands.reply must get it, so the
-    /// answer reaches only those (round 18-a). nil for any other turn.
-    public mutating func turn(_ said: String, now: Date) -> (intent: HandsIntent, text: String, among: [String]?)? {
+    /// `among`: on the turn after "Which one should I cancel?", what she listed; Hands.reply must get it, so the
+    /// answer reaches only those (round 18-a), and it reads the turn as an answer only when the whole of it is one
+    /// (D-434). A question, or an order for anything else, is not an answer: it goes its own way. nil otherwise.
+    public mutating func turn(_ said: String, now: Date) -> (intent: HandsIntent, text: String, among: HandsListed?)? {
         let waiting = asked.flatMap { now.timeIntervalSince($0.at) <= HandsAsked.lasts && now >= $0.at && begun <= 1 ? $0 : nil }
         asked = nil
         begun = 0
-        if let waiting, let order = Self.answer(said, to: waiting.kind) {
-            switch waiting.kind {
-            case .cancelTimer: return (.cancelTimer, order, waiting.among)
-            case .cancelAlarm: return (.cancelAlarm, order, waiting.among)
-            case .cancelReminder: return (.cancelReminders, order, waiting.among)
-            case .timer, .alarm, .reminder: if let intent = Hands.intent(order) { return (intent, order, nil) }
+        answered = nil
+        if let waiting, let cancel = Self.cancels(waiting.kind) {
+            let intent = Hands.intent(said)
+            if !HandsCancelParse.isQuestion(said), intent == nil || intent == cancel {
+                answered = waiting
+                return (cancel, said, HandsListed(ids: waiting.among, mayAskAgain: !waiting.askedAgain))
             }
+            return intent.map { ($0, said, nil) }
         }
-        if let intent = Hands.intent(said) {
-            // A cancel of the same kind on the answer turn ("cancel all my alarms") is still his answer: it reaches
-            // only what she listed (round 18-a).
-            if let waiting, Self.cancels(waiting.kind) == intent { return (intent, said, waiting.among) }
-            return (intent, said, nil)
+        if let waiting, let order = Self.answer(said, to: waiting.kind), let intent = Hands.intent(order) {
+            return (intent, order, nil)
         }
+        if let intent = Hands.intent(said) { return (intent, said, nil) }
         guard let kind = Self.bareOrder(said) else { return nil }
         asked = HandsAsked(kind: kind, at: now)
         switch kind {
@@ -73,17 +90,28 @@ public struct HandsSlot: Sendable, Equatable {
     /// listed, nothing waits.
     public mutating func askedWhich(_ kind: HandsBooking.Kind, among: [String], now: Date) {
         guard !among.isEmpty else { return }
+        let k: HandsAsked.Kind
         switch kind {
-        case .timer: asked = HandsAsked(kind: .cancelTimer, at: now, among: among)
-        case .alarm: asked = HandsAsked(kind: .cancelAlarm, at: now, among: among)
-        case .reminder: asked = HandsAsked(kind: .cancelReminder, at: now, among: among)
+        case .timer: k = .cancelTimer
+        case .alarm: k = .cancelAlarm
+        case .reminder: k = .cancelReminder
         }
+        // Asked again about what his last turn answered: once only, timed from her first question (round 22).
+        if let last = answered, last.kind == k, Set(among).isSubset(of: Set(last.among)) {
+            answered = nil
+            guard !last.askedAgain else { return }
+            asked = HandsAsked(kind: k, at: last.at, among: among, askedAgain: true)
+        } else {
+            asked = HandsAsked(kind: k, at: now, among: among)
+        }
+        answered = nil
         begun = 0
     }
 
     /// The turn booked nothing because it was flagged, or the Mac does it: nothing waits.
     public mutating func forget() {
         asked = nil
+        answered = nil
         begun = 0
     }
 
@@ -109,7 +137,7 @@ public struct HandsSlot: Sendable, Equatable {
     static var allPatternsCompile: Bool { patterns.allSatisfy(HandsPattern.compiles) }
 
     static func bareOrder(_ said: String) -> HandsAsked.Kind? {
-        let flat = said.replacingOccurrences(of: "\u{2019}", with: "'")
+        let flat = MemoryRules.straight(said)
         guard let m = bare.search(flat) else { return nil }
         if m.group(2) != nil { return .reminder }
         if m.group(3) != nil { return .alarm }
@@ -124,7 +152,7 @@ public struct HandsSlot: Sendable, Equatable {
     /// The order his answer completes, or nil when it is not only a time or a duration. A reminder may also say what
     /// ("to call the bank at 5"), read as "remind me to call the bank at 5".
     static func answer(_ said: String, to kind: HandsAsked.Kind) -> String? {
-        let flat = said.replacingOccurrences(of: "\u{2019}", with: "'").trimmingCharacters(in: .whitespacesAndNewlines)
+        let flat = MemoryRules.straight(said).trimmingCharacters(in: .whitespacesAndNewlines)
         switch kind {
         case .timer:
             return onlyTime.matches(flat) && HandsTimer.seconds(in: flat) != nil ? "set a timer for \(flat)" : nil
@@ -132,9 +160,7 @@ public struct HandsSlot: Sendable, Equatable {
             // The answer to the slot, so a spelled-out hour is a clock time: "seven", "at eight".
             let order = "set an alarm for \(flat)"
             return onlyTime.matches(flat) && HandsReminder.hasTime(HandsReminder.clockWords(order)) ? order : nil
-        case .cancelTimer: return HandsNames.which(said, kind: .timer)
-        case .cancelAlarm: return HandsNames.which(said, kind: .alarm)
-        case .cancelReminder: return HandsNames.which(said, kind: .reminder)
+        case .cancelTimer, .cancelAlarm, .cancelReminder: return nil  // read whole by HandsCancelParse.answer (D-434)
         case .reminder:
             // Books only with a time (rule 1): "at 5 to call the bank", "in 20 minutes"; not "about tonight, it was so bad".
             let order = "remind me \(flat)"
