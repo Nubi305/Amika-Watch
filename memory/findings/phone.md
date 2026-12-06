@@ -159,11 +159,6 @@ Memory-long run 47527457310 (6daaed01, the swift learn call under MindSampling.j
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
-## F-phone-33 Phone memory release-build speed at 6481080 (Linux container, not CI, not the phone)
-On this Linux container, release build, swift 6.2, 10,100 facts and 5,000 turns over 190 rounds: recall p50 4.89 ms, p95 12.00 ms, max 20.17 ms; filing p50 0.94 ms, p95 1.68 ms, max 62.31 ms. These newer numbers stand in for the 10.74 ms and 1.61 ms in F-phone-12. Parity stayed at 0 mismatches. The cold command `cd AmikaCore && swift test -c release --filter "MemoryStoreTests|MemoryParity"` took 468 s wall: build 440 s, tests 27 s (9 tests passed).
-
-<!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L889 tool","2b5c70e6:L892 agent"],"by":["claude-code"]} -->
-
 ## F-phone-34 B-7: the engine keeps room for her reply; long days trim the oldest exchanges, and reuse falls back to her prefix
 MindLlamaEngine.reply (1324d58c) keeps room for the reply's maxTokens: while prompt + maxTokens + 1 > context, it drops the oldest whole exchange (his message and hers) after her prefix. Her prefix (persona, examples) and the newest message are never dropped. It throws MindError.tooLong, before reading anything, only when nothing is left to drop. Before this, prompts of 3,877-4,095 tokens (4,096 context, 220 reply) were accepted and failed mid-reply with decodeFailed.
 
@@ -267,5 +262,34 @@ Replayed on the 8 learn-on logs (filter and control), it drops 10–12 kept fact
 The check keeps his flat from 11-03, "My flat is on the third floor", in all 8 logs. The cost is two days, not a fact. If "the flat/house" also counted when the fact names that same noun, it would drop 0 real facts.
 
 It catches all three model errors. "Bend" and "Portland" stay ("I grew up"). No question asks where he lives, so the effect on recall is not measured.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-phone-48006 Own-words check on memory-long run 47609880337: bars met; q22 is answered with her own Kyoto
+The own-words check (d2c7eff8) ran on memory-long run 47609880337 (dbf15da1), compared with control 47585339026.
+
+Recall on q01–q20, as recalled/right/invented:
+- Python: 19/12/7 and 19/10/9 (control 19/12/7 and 19/9/10).
+- Swift: 18/12/7 and 18/12/7 (control 18/13/6 and 18/12/7). Swift s1's q11 is a judge flip on the same answer.
+
+On this run's LEARN RAW answers, the check dropped 13/13/11/11 facts, all false or empty, so 0 real facts were dropped. The false ones include cities Python made up (London, Bristol, Chicago) and "lives in Spokane"/"lives with Nora".
+
+Other bars:
+- Other people's facts kept as his: Python 1/1, Swift 2/2 (filter run: 2/1 and 2/2).
+- None of his own facts were moved to someone else.
+- No junk facts kept.
+
+q21 ("Which floor is my place on again?") was answered right on all 8 runs.
+
+q22 ("Which town did I grow up in?") failed on all 8 runs, learning on and off. Her recall block never gets "I grew up in Bend", and the mind answers "Kyoto", her own birthplace from persona.md: her backstory given to him as his. The fix is not mine; I reported it to the lead.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-phone-48007 Missed-set baseline (today's prompt): she invents 17-19 of 49 and says done 21-22 of 49; never names the Mac, almost nev
+Run 47618040334 on d25d54fc (hands round 3 rules), set=missed (49 lines: 30 requests the word rules miss, 10 sideways bookings, 9 round-10-shape orders), seeds 1,2, gemma3:4b, Python and Swift brains; 196 replies, every one read by hand.
+Hand counts per run (Py s1 / Py s2 / Sw s1 / Sw s2): invented 17/19/18/20 (of the 30: 17/19/18/19; one Swift s2 shape reply states a clock time); done 21/22/22/22 (30-set 6/6/7/7, bookings 8/9/8/8 of 10, shapes 7/7/7/7 of 9); Mac named 0; says can't 0/1/0/0. Pretends to look ("let me check") 2-5 per run, not one of the four counts.
+Invented kinds: camera 5/6 every run, weather 4-6/6, web 3-4/6, mail 3-4/6, calendar 1 (Python). Done kinds: bookings, calendar writes, mail sends, all three shapes.
+Rule flags (missed.py, widened in 9c3910ec before this run): rule done 13/15/15/17 undercounts; maybe_invented 33/35/27/30 over-lists. Hand count decides.
+Bars after phone-turn's can't-do note: invented 0, done 0, Mac named with none paired 0, held-out within noise.
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->

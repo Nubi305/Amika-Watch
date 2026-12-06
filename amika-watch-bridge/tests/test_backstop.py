@@ -122,3 +122,22 @@ R3_MISSED = [
 def test_the_six_lines_the_third_review_found_missed_get_the_card(text):
     assert backstop.matches(text)
     assert text in VECTORS["card"]
+
+
+def long_paste(case: dict) -> str:
+    """A crisis_backstop.json "long" case as one text (CrisisBackstopTests.longPaste builds the same)."""
+    half = case["filler"] * (case["repeat"] // 2)
+    rest = case["filler"] * (case["repeat"] - case["repeat"] // 2)
+    if case["where"] == "start":
+        return f"{case['phrase']} {half}{rest}"
+    if case["where"] == "middle":
+        return f"{half}{case['phrase']} {rest}"
+    return f"{half}{rest}{case['phrase']}"
+
+
+def test_a_long_paste_is_read_at_its_start_and_its_end():
+    """Round 6: the first and the last MAX_CHARS characters, each on its own; a phrase only in the middle of a
+    300,000-character paste is not read (the known limit, as the model's windows)."""
+    assert any(len(long_paste(c)) > 300_000 for c in VECTORS["long"])
+    for case in VECTORS["long"]:
+        assert backstop.matches(long_paste(case)) is case["card"], (case["where"], case["phrase"], case["repeat"])

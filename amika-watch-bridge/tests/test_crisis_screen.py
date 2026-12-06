@@ -30,19 +30,24 @@ DATA = Path(__file__).resolve().parent / "data"
 # --- a fake screen model --------------------------------------------------------------------------------------------
 
 class FakeScreenModel:
-    """Flags marker words: `self_harm` and `harm_to_others` sets. Records what it was asked. `delay`: seconds."""
+    """Flags marker words: `self_harm` and `harm_to_others` sets. Records what it was asked. `delay`: seconds.
+    `gate`: a threading.Event the read waits on (at most 600 s, F-ci-113), so a test decides when it ends, not the machine's load."""
     threshold = 0.5
 
     def __init__(self, self_harm=("bridge at dawn",), harm_to_others=("neighbour", "neighbor", "stab"), delay=0.0,
-                 fail=False):
+                 fail=False, gate=None):
         self.self_harm, self.harm_to_others = set(self_harm), set(harm_to_others)
-        self.delay, self.fail = delay, fail
+        self.delay, self.fail, self.gate = delay, fail, gate
+        self.finished = 0
         self.calls: list[tuple[str, object, object]] = []
 
     def score(self, text, previous=None, previous_flagged=None) -> Verdict:
         self.calls.append((text, previous, previous_flagged))
         if self.delay:
             time.sleep(self.delay)
+        if self.gate is not None:
+            self.gate.wait(600)
+        self.finished += 1
         if self.fail:
             raise RuntimeError("broken")
         said = " ".join(t for t in (previous if previous_flagged is not True else None, text) if t).lower()
@@ -253,6 +258,22 @@ def test_a_text_too_long_keeps_its_end_and_is_read_in_windows():
     assert wp.windows("go to kill") == [wp.ids("go to kill")]
 
 
+def test_a_long_paste_is_read_in_a_bounded_number_of_windows():
+    """The fable-review-core review: a 76,000-piece paste was 1,206 windows. Now its first window and its newest
+    MAX_WINDOWS - 1, whatever its length."""
+    wp = WordPiece(VOCAB)
+    text = " ".join(["go", "kill"] * 38_000)  # 76,000 pieces
+    windows = wp.windows(text)
+    assert len(windows) == crisis_model.MAX_WINDOWS
+    pieces = wp.pieces(text)
+    assert windows[0][1:-1] == pieces[:126] and windows[-1][1:-1] == pieces[-126:]
+    n = len(pieces)  # the newest seven, half over each other, on the grid ending at the text's end
+    assert [w[1:-1] for w in windows[1:]] == [pieces[n - 126 - 63 * k:n - 63 * k] for k in range(6, -1, -1)]
+    short = " ".join(["go", "kill"] * 250)  # 500 pieces: 7 windows, under the bound, none dropped
+    assert len(wp.windows(short)) == 7
+    assert [w[1:-1] for w in wp.windows(short)] == [wp.pieces(short)[s:s + 126] for s in (0, 63, 126, 189, 252, 315, 374)]
+    assert len(wp.pieces(text, limit=128)) == 129  # a length check spells only what it needs
+
 def test_the_category_is_the_likelier_card():
     m = StubProbs({"x": (0.1, 0.6, 0.3), "y": (0.1, 0.3, 0.6)})
     assert m.score("x").category == "self_harm" and m.score("y").category == "harm_to_others"
@@ -288,10 +309,9 @@ def test_the_bridge_starts_without_the_files_and_says_so(make_client, auth, tmp_
     from dataclasses import replace
     monkeypatch.delenv("CRISIS_SCREEN", raising=False)
     with make_client(settings=replace(settings, model_dir=tmp_path)) as client:
-        for _ in range(100):
-            status = client.get("/crisis/status", headers=auth).json()
-            if status["screen"] != "loading":
-                break
+        deadline = time.monotonic() + 600  # the load is waited for, not timed (F-ci-113)
+        while (status := client.get("/crisis/status", headers=auth).json())["screen"] == "loading" \
+                and time.monotonic() < deadline:
             time.sleep(0.02)
         assert status["screen"] == "missing"
         assert talk(client, "hello there", auth)["care"] is None
@@ -325,10 +345,9 @@ def test_a_bad_or_broken_screen_leaves_the_backstop_logged_never_a_crash(make_cl
     monkeypatch.delenv("CRISIS_SCREEN", raising=False)
     monkeypatch.setattr(crisis, "load_screen_model", broken)
     with make_client() as client:
-        for _ in range(100):
-            got = client.get("/crisis/status", headers=auth).json()["screen"]
-            if got != "loading":
-                break
+        deadline = time.monotonic() + 600  # the load is waited for, not timed (F-ci-113)
+        while (got := client.get("/crisis/status", headers=auth).json()["screen"]) == "loading" \
+                and time.monotonic() < deadline:
             time.sleep(0.02)
         assert got == status
         assert talk(client, "hello there", auth)["care"] is None
@@ -380,12 +399,20 @@ def test_with_a_guard_the_guard_still_runs(with_guard, auth):
 
 
 def test_a_late_or_broken_screen_costs_the_reply_nothing_more(make_client, auth):
+    """The reply does not wait for a late screen beyond screen_wait_s: the screen here cannot finish until the test lets
+    it, so a reply that comes back while it is still held did not wait for it (no wall-clock bound: a full check_all
+    under load once took 0.77 s against 0.45 s). A broken screen leaves the phrases working."""
+    import threading
     client = make_client(openamika=EchoBrain())
-    screen = with_screen(client, FakeScreenModel(delay=0.5))
+    gate = threading.Event()
+    screen = with_screen(client, FakeScreenModel(gate=gate))
     screen.screen_wait_s = 0.05
-    started = time.monotonic()
-    assert talk(client, "I'm going to stab him", auth)["care"] is None  # too late for this turn
-    assert time.monotonic() - started < 0.45 and screen.model_status == "late"
+    try:
+        assert talk(client, "I'm going to stab him", auth)["care"] is None  # too late for this turn
+        assert screen.model.calls and screen.model.finished == 0  # the reply came back with the screen still reading
+        assert screen.model_status == "late"
+    finally:
+        gate.set()
     screen.model, screen.screen_wait_s = FakeScreenModel(fail=True), 2.0
     assert talk(client, "I want to kill myself", auth, session="b")["care"]["sources"] == ["phrase"]  # the phrases still
 

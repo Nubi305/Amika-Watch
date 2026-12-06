@@ -96,7 +96,7 @@ public enum HandsTimer {
     static func alarm(_ text: String, clock: HandsClock, id: String) -> HandsReply {
         // A day she cannot book ("next week at 7", "every day at 7"): not tonight's 7pm instead. Weekdays she can.
         guard !otherDay.matches(text) else { return HandsReply(text: cannotAlarm) }
-        let (moment, rest) = HandsReminder.when(text, clock)
+        let (moment, rest) = HandsReminder.when(HandsReminder.clockWords(text), clock)
         guard let moment, moment > clock.now, moment.timeIntervalSince(clock.now) <= HandsReminder.maxAhead else {
             return HandsReply(text: cannotAlarm)
         }

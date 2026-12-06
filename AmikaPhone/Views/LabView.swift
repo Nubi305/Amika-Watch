@@ -325,7 +325,7 @@ struct PhoneLabView: View {
                 Toggle(isOn: $learnInOwnContext) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Learn call in its own context (\(MindLearnContext.tokens))").fixedSize(horizontal: false, vertical: true)
-                        Text("Takes effect at the next launch").font(.footnote).foregroundStyle(.secondary)
+                        Text("Takes effect at the next launch").font(.footnote).foregroundStyle(.amikaText)  // palette text: .secondary measured 4.00:1 on white (probe 47614044252)
                     }
                 }
                 .accessibilityIdentifier("learnContextToggle")
@@ -407,6 +407,9 @@ struct PhoneLabView: View {
         }
         .headerProminence(.increased)
         .navigationTitle("Lab")
+        // Inline, as iOS Settings' own pushed screens: a large title collapsed while Apple's audit scrolled the page,
+        // every row moved up 52 pt mid-audit, and three rows failed contrast (lead run 47537418155, both tries).
+        .navigationBarTitleDisplayMode(.inline)
         // Nothing sits under the tab bar's glass: the audit judged rows behind it as low contrast.
         .toolbar(.hidden, for: .tabBar)
     }

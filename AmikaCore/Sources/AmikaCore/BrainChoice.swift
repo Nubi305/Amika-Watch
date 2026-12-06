@@ -175,6 +175,24 @@ public struct BrainTurnClock: Sendable, Equatable {
 /// approvals and none of her other tools. Reminders, timers, alarms and reading his calendar are not here: the
 /// iPhone's own hands do them (Hands.swift, docs/briefs/phone-hands.md), and with the Mac as her mind and reachable
 /// the Bridge still does them, as before.
+/// Whether his last turn was about mail, for MacNeed.of(_:afterMail:): "send it" right after "did Dana email me" is
+/// mail. Kept in memory only, for five minutes; a turn about anything else ends it, and Delete All forgets it.
+public struct MailTurnMemory: Sendable, Equatable {
+    public static let window: TimeInterval = 300
+    private var mailAt: TimeInterval?
+
+    public init() {}
+
+    public func afterMail(now: TimeInterval) -> Bool {
+        guard let mailAt else { return false }
+        return now - mailAt <= Self.window && now >= mailAt
+    }
+
+    public mutating func saw(_ need: MacNeed?, at now: TimeInterval) { mailAt = need == .mail ? now : nil }
+
+    public mutating func wipe() { mailAt = nil }
+}
+
 public enum MacNeed: String, Sendable, Equatable, CaseIterable {
     case look
     case mail
@@ -195,7 +213,9 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
     /// only beside a request for it ("check my messages", "what's on my calendar"), so how he feels about a message, a
     /// meeting, the news or his thoughts is talk, answered by her (the app review's finding: with her mind on the
     /// iPhone, a turn sent to an absent Mac waited out the Bridge and got Lite or "Bridge offline"). English only.
-    public static func of(_ text: String) -> MacNeed? {
+    /// `afterMail`: his turn before this one (within `afterMailWindow`) was about mail, so "send it", "forward that"
+    /// carries it on (D-422's class rule for the transfer verbs, below).
+    public static func of(_ text: String, afterMail: Bool = false) -> MacNeed? {
         if SpokenRequest.route(text) != .talk { return .look }
         let flat = " " + text.lowercased().replacingOccurrences(of: "’", with: "'")
             .components(separatedBy: CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "'-")).inverted)
@@ -204,25 +224,35 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
         if has(lookWords) { return .look }
         // Her hands on the iPhone (Hands.intent): a reminder, a timer, an alarm, a read of his calendar. Before mail:
         // "remind me at 5 to answer Dana's email" is a reminder.
-        if Hands.intent(text) != nil { return nil }
+        // A bare "set a timer" too: the hands ask how long (HandsSlot, D-422).
+        if Hands.intent(text) != nil || HandsSlot.bareOrder(text) != nil { return nil }
         // Who does the verb (the lead on fable-review-app round 8): a clause asks her when it orders her ("send…",
         // "check…", "forward…"), asks her ("can you", "could you", "please", "I need you to", "will you") or is his own
         // question about his things ("did I get anything from the bank in my email", "any new messages"). "I", "we",
         // "she"… doing the verb ("I wanted to write a note to my mom", "I draft a message every night") is talk.
         for clause in requestClauses(text) {
-            if let need = need(in: clause) { return need }
+            if let need = need(in: clause, afterMail: afterMail) { return need }
         }
         return nil
     }
 
     /// The thing a request clause asks for. `clause.verb` is the order or ask's first word, when it has one.
-    private static func need(in clause: RequestClause) -> MacNeed? {
+    private static func need(in clause: RequestClause, afterMail: Bool) -> MacNeed? {
         let words = " " + clause.words.joined(separator: " ") + " "
         func has(_ phrases: [String]) -> Bool { phrases.contains { words.contains(" " + $0 + " ") } }
         let verb = clause.verb.map { " " + $0 + " " } ?? ""
         func verbIs(_ list: [String]) -> Bool { list.contains { verb.hasPrefix(" " + $0 + " ") } }
         if verbIs(approvalVerbs) || has(approvalThings) { return .approvals }
         if verbIs(mailVerbs) || has(mailThings) { return .mail }
+        // A send, forward, reply or write to someone is mail only with mail in the clause: a thing of mail (above), a
+        // recipient after "to", an address, or "this", "that", "it" right after a turn about mail (D-422: a class rule,
+        // no sentence by sentence). "Would you send me away too" names none of these: talk.
+        if verbIs(transferVerbs) {
+            let first = clause.verb?.split(separator: " ").first.map(String.init)
+            let rest = Array(clause.words.drop { $0 != first }.dropFirst())
+            if mailRecipient(after: rest) || clause.words.contains(where: { $0.contains("@") })
+                || (afterMail && rest.first.map(objectWords.contains) == true) { return .mail }
+        }
         if verbIs(writingVerbs) { return nil }  // writing to someone is never a request for her tools
         if verbIs(toolVerbs) || has(toolThings) { return .tools }
         // A meeting, a timer or his calendar: her tools only for an order (add, move, cancel, schedule…); his question
@@ -322,8 +352,29 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
                             "look at what", "what do you see", "can you see", "do you see", "selfie", "what am i holding",
                             "what am i wearing", "what's this", "what is this", "in front of me"]
     /// Orders that are mail by themselves: "forward that photo to my wife", "send the meeting notes to Chris".
-    static let mailVerbs = ["send", "forward", "reply", "respond", "email", "e-mail", "text", "message", "dm", "write to",
-                            "write back"]
+    /// Verbs that are mail by themselves: "text my brother", "email Maria", "message Dana".
+    static let mailVerbs = ["email", "e-mail", "text", "message", "dm"]
+    /// Verbs that move something to someone: mail only with mail in the clause (`need(in:)`).
+    static let transferVerbs = ["send", "forward", "reply", "respond", "write to", "write back"]
+    /// The thing carried on from a turn about mail: "send it", "forward that to him".
+    static let objectWords: Set<String> = ["this", "that", "it"]
+    /// After "to": a word that is a place, a state or a verb, never someone to write to ("send me to bed").
+    static let notRecipients: Set<String> = ["be", "go", "sleep", "bed", "hell", "school", "work", "jail", "prison", "heaven",
+                                             "a", "an", "this", "that", "it", "there", "here", "away", "back", "home",
+                                             "do", "get", "make", "stop", "leave", "come", "die", "rest", "pieces"]
+    /// Words before someone after "to" ("to my accountant", "to the team"): skipped to reach the recipient.
+    static let recipientLeads: Set<String> = ["my", "our", "his", "her", "their", "your", "the"]
+
+    /// Someone named after "to" in the words after a transfer verb: "forward the receipt to my accountant", "reply to
+    /// Dana", "send it to them". "Send me to bed", "send me away too", "respond to that" name no one.
+    static func mailRecipient(after words: [String]) -> Bool {
+        for (i, word) in words.enumerated() where word == "to" {
+            var j = i + 1
+            if j < words.count, recipientLeads.contains(words[j]) { j += 1 }
+            if j < words.count, !notRecipients.contains(words[j]) { return true }
+        }
+        return false
+    }
     /// Mail in a request clause: "read the last message from my mom", "check if Alex answered my text".
     static let mailThings = ["note", "notes", "invite", "invitation", "inbox", "gmail", "outlook", "mail", "mails", "email",
                              "emails", "e-mail", "e-mails", "message", "messages", "text", "texts", "texted", "emailed",

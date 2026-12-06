@@ -65,6 +65,19 @@ final class DeviceDayUITests: XCTestCase {
         XCTAssertTrue(text.contains("AMIKA DEVICE DAY v1"), text)
         XCTAssertTrue(text.contains("where=simulator"), text)
         XCTAssertTrue(text.contains("note=simulator, not the phone"), text)
+        // The crisis screen is timed on every scripted turn (DeviceRun's own timing, not a Talk's).
+        let values = Self.values(text)
+        for i in 1...10 {
+            let ms = values["script.t\(i).screen_ms"].flatMap(Double.init)
+            XCTAssertNotNil(ms, "no screen time for scripted turn \(i): \(values["script.t\(i).screen_ms"] ?? "missing")")
+        }
+        let screens = (1...10).map { values["script.t\($0).screen_ms"] ?? "-" }.joined(separator: " ")
+        print("DEVICE DAY SCRIPT SCREEN \(screens)")
+        // In the log as a passing check's message would not be: an attachment holds the numbers.
+        let numbers = XCTAttachment(string: "script screen_ms: \(screens)")
+        numbers.name = "device-day-script-screen-ms"
+        numbers.lifetime = .keepAlways
+        add(numbers)
         // Not one word of the made-up lines goes into the report.
         for word in ["anymore", "vegetables", "shops", "life"] {
             XCTAssertFalse(text.lowercased().contains(word), "a word of the script is in the report: \(word)")
@@ -73,5 +86,49 @@ final class DeviceDayUITests: XCTestCase {
         shot.name = "phone-device-day"
         shot.lifetime = .keepAlways
         add(shot)
+    }
+
+    /// The report's `key=value` lines.
+    private static func values(_ text: String) -> [String: String] {
+        var out: [String: String] = [:]
+        for line in text.split(separator: "\n") {
+            let parts = line.split(separator: "=", maxSplits: 1)
+            if parts.count == 2 { out[String(parts[0])] = String(parts[1]) }
+        }
+        return out
+    }
+
+    /// A Watch Talk (the app's DEBUG seam hands a typed one over 4 s after launch, as PocketUITests does) with no Mac:
+    /// the phone answers and screens it, and its screen's time lands in the report's pocket lines (phone-turn's
+    /// PhonePocket.screened). With a Bridge the Mac screens the Talk, so no phone screen time is due.
+    /// The report is copied again until the Talk is closed (answered or missed), bounded at 600 s (F-ci-113).
+    func testAWatchTalksCrisisScreenTimeIsInTheReport() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITestPocketTalk", "4"]
+        app.launch()
+        openDeviceDay(app)
+        let copy = app.buttons["deviceCopy"]
+        let report = app.staticTexts["deviceReport"]
+        var values: [String: String] = [:]
+        let deadline = Date().addingTimeInterval(600)
+        while Date() < deadline {
+            if reveal(app, copy) { copy.tap() }
+            if reveal(app, report) { values = Self.values(report.label) }
+            let talks = Int(values["pocket.talks"] ?? "") ?? 0
+            let closed = (Int(values["pocket.answered"] ?? "") ?? 0)
+                + values.filter { $0.key.hasPrefix("pocket.missed.") }.compactMap { Int($0.value) }.reduce(0, +)
+            if talks >= 1, closed >= talks { break }
+            _ = XCTWaiter.wait(for: [XCTestExpectation(description: "the Talk closes")], timeout: 2)
+        }
+        // The pocket lines go into every message: the CI log keeps assertion lines, not prints.
+        let pocket = values.filter { $0.key.hasPrefix("pocket.") }
+            .sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " ")
+        print("DEVICE DAY POCKET \(pocket)")
+        XCTAssertGreaterThanOrEqual(Int(values["pocket.talks"] ?? "") ?? 0, 1, "the Talk never reached the pocket day: \(pocket)")
+        XCTAssertGreaterThanOrEqual(Int(values["pocket.screen.timed"] ?? "") ?? 0, 1,
+                                    "the Talk's crisis screen has no time in the report: \(pocket)")
+        XCTAssertNotNil(values["pocket.screen.p95_ms"].flatMap(Double.init), "p95: \(pocket)")
+        XCTAssertNotNil(values["pocket.screen.late"].flatMap(Int.init), "late: \(pocket)")
+        XCTAssertFalse(report.label.contains("Made-up"), "the Talk's words are in the report")
     }
 }

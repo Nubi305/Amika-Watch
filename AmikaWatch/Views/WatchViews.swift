@@ -69,6 +69,7 @@ struct AmikaHomeView: View {
                     if let banner = model.banner {
                         HomeBanner(model: model, text: banner)  // with Retry where it can help (WatchScreens.swift)
                     }
+                    WatchSetupLineView()  // easy setup: the iPhone's next step, her mind's download, then Ready
                     WatchDemoHomeRow(model: model)  // Demo Mode (spec 16.2), only with no Bridge and no digest
                     HoldTraceView(model: model)
                     PetCycleButton()

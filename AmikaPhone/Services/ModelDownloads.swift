@@ -338,7 +338,12 @@ final class MindDownload {
     func accept(allowCellular: Bool) {
         guard let sha = mind?.files.first?.sha256 else { return }
         consent = MindDownloadConsent(sha256: sha, allowCellular: allowCellular)
-        guard Self.seed == nil else { return }
+        guard Self.seed == nil else {
+            #if DEBUG
+            if Self.seed == "fakehost" { fakeHostDownload() }  // easy-setup's UI test (FakeModelHost)
+            #endif
+            return
+        }
         if let data = try? JSONEncoder().encode(consent) { UserDefaults.standard.set(data, forKey: Keys.consent) }
         start()
     }
@@ -366,6 +371,25 @@ final class MindDownload {
     }
 
     func pause() { BackgroundModelTransport.shared.pause() }
+
+    #if DEBUG
+    /// -AmikaSeedMindDownload fakehost (easy-setup's UI test): the made-up mind "downloads" from FakeModelHost in
+    /// about three seconds, nothing on the network. The host's log shows each request it was sent.
+    private func fakeHostDownload() {
+        guard !running, !ready, let file = mind?.files.first else { return }
+        FakeModelHost.shared.requested(file.url)
+        running = true
+        Task {
+            for step in 1...10 {
+                try? await Task.sleep(for: .milliseconds(300))
+                done = total / 10 * step
+            }
+            running = false
+            done = nil
+            ready = true
+        }
+    }
+    #endif
 
     /// After two checksum failures: he asks to try again.
     func retry() {

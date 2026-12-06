@@ -198,7 +198,40 @@ extension MemoryLearnCall {
         return keys.contains { k in words.contains { same(k, $0) } }
     }
 
+    // Where he lives, who he lives with, his spouse: kept only when his own words say it (F-phone-48005; memory-long kept
+    // "He lives with Nora." of her visit, "He lives in Spokane." of "I'm driving up to Spokane" and "He is helping his wife
+    // after surgery." of his mum). Folded text; about_him.py's patterns.
+    private static let home = PyRe(#"^he (?:still |now |currently |also )?(?:lives|is living|resides|has moved|moved|is moving)\b"#
+        + #"|^his (?:home|house|flat|apartment|hometown|address)\b"#)
+    private static let spouse = PyRe(#"\bhis (?:wife|husband|spouse|fianc)|^he (?:is|got|was|has been) (?:married|engaged)\b"#)
+    private static let homeSaid = PyRe(#"\b(?:i|we)(?:['’]m| am| are|['’]ve| have)? (?:just |still |now )?"#
+        + #"(?:live|living|lived|moved|moving|stay|staying|grew up)\b"#
+        + #"|\bmy (?:place|home|house|flat|apartment|hometown|neighbourhood|neighborhood|roommate|flatmate)\b"#
+        + #"|\bour (?:place|home|house|flat|apartment)\b"#)
+    private static let spouseSaid = PyRe(#"\bmy (?:wife|husband|spouse|fianc)|\bi(?:['’]m| am| got) (?:married|engaged)\b|\bour wedding\b"#)
+    /// "The flat feels quiet.": his, when the fact names that same flat.
+    private static let homes = ["flat", "house", "apartment"]
+
+    /// A fact of where he lives or of his spouse needs his own words for it; any other fact passes.
+    private static func saidByHim(_ fact: String, _ said: String) -> Bool {
+        let (f, s) = (fold(fact), fold(said))
+        if home.search(f) != nil, homeSaid.search(s) == nil {
+            let sameHome = homes.contains { n in
+                PyRe(#"\b"# + n + #"\b"#).search(f) != nil && PyRe(#"\b(?:the|our|my) "# + n + #"\b"#).search(s) != nil
+            }
+            if !sameHome { return false }
+        }
+        if spouse.search(f) != nil, spouseSaid.search(s) == nil { return false }
+        return true
+    }
+
     public static func aboutHim(_ fact: String, said: String) -> String? {
+        let his = filed(fact, said: said)
+        return his == fact && !saidByHim(fact, said) ? nil : his
+    }
+
+    /// The fact as his, filed under another person of his words, or nil.
+    private static func filed(_ fact: String, said: String) -> String? {
         let analysed = analyse(said)
         let names = Set(analysed.flatMap(\.names).filter { !$0.isEmpty })
         if let m = naming.match(fact) {  // "His name is Nora." of his sister: his relation's name, or nothing

@@ -426,10 +426,22 @@ public enum MemoryRules {
     struct ScalarKey: Hashable {
         let text: String
         init(_ text: String) { self.text = text }
-        static func == (a: ScalarKey, b: ScalarKey) -> Bool { a.text.utf8.elementsEqual(b.text.utf8) }
+        // Byte for byte: a native String's UTF-8 is contiguous, so both are one memcmp over its bytes (the generic
+        // `utf8.elementsEqual` and a copy for `withUTF8` cost recall about a fifth, F-build-107).
+        static func == (a: ScalarKey, b: ScalarKey) -> Bool {
+            let x = a.text.utf8, y = b.text.utf8
+            guard x.count == y.count else { return false }
+            let same = x.withContiguousStorageIfAvailable { p in
+                y.withContiguousStorageIfAvailable { q in p.count == 0 || memcmp(p.baseAddress!, q.baseAddress!, p.count) == 0 }
+            }
+            return (same ?? nil) ?? x.elementsEqual(y)
+        }
         func hash(into hasher: inout Hasher) {
-            var copy = text
-            copy.withUTF8 { hasher.combine(bytes: UnsafeRawBufferPointer($0)) }
+            let done: Void? = text.utf8.withContiguousStorageIfAvailable { hasher.combine(bytes: UnsafeRawBufferPointer($0)) }
+            if done == nil {
+                var copy = text
+                copy.withUTF8 { hasher.combine(bytes: UnsafeRawBufferPointer($0)) }
+            }
         }
     }
 
@@ -732,6 +744,14 @@ public enum MemoryRules {
     static let birthday = PyRegex(#"\bmy birthday is\s+(?:on\s+)?([^.!?,]{3,30})"#, ignoreCase: true)
     static let work = PyRegex(#"\bi (?:work as|work at|work for|work in)\s+([^.!?]{2,60})"#, ignoreCase: true)
     static let newWork = PyRegex(#"\b(?i:i)(?:'m| am)?\s+(?:start(?:ing|ed)?|begin(?:ning)?|join(?:ing|ed)?)\s+(?:a new job\s+)?(?:at|with)\s+([A-Z][^.!?,]{1,50}?)(?=\s+(?:on|next|in|this|tomorrow)\b|[.!?,]|$)"#)
+    /// memory.py _PLACE: a place or an employer a rule captures ends at the place (a time word, a clause start or a
+    /// time after it ends it: "I moved to Leeds last week and the new flat is lovely" is Leeds).
+    static let placeEnd = PyRegex(#"^(.+?)(?=\s+(?:and|but|so|because|since|when|where|which|who|with|after|before|until|though|although|while|if|last|next|this|tomorrow|today|yesterday|tonight|ago|soon|now|recently|already|again|on\s+(?:mon|tues|wednes|thurs|fri|satur|sun)days?|on\s+the|in\s+(?:a|an|a few|few|\d+|one|two|three|four|five|six)\s+(?:days?|weeks?|months?|years?))\b|$)"#, ignoreCase: true, dotAll: true)
+    /// memory.py _place: the place or employer alone.
+    static func place(_ captured: String) -> String {
+        let stripped = Py.strip(captured)
+        return Py.strip(placeEnd.search(stripped)?.group(1) ?? stripped)
+    }
     static let remember = PyRegex(#"\b(?:please\s+)?remember(?:\s+that)?\s+([^.!?]{4,160})"#, ignoreCase: true)
     static let likes = PyRegex(#"\bi (?:really |also |do not |don't |dont )?(?:like|love|enjoy|hate|prefer)\s+[^.!?]{2,120}"#, ignoreCase: true)
     static let diet = PyRegex(#"\b(?:allerg\w*|intoleran\w*|vegetarian|vegan|pescatarian|coeliac|celiac|lactose|diabetic|halal|kosher|(?:can'?t|cannot|don'?t|do not|never|won'?t) (?:eat|have|digest|touch)|keep off|stay off|cut (?:down on|out)|makes? (?:me|my) (?:\w+ ){0,2}(?:ill|sick|swell\w*|itch\w*|throw up|bloat\w*)|gives? me (?:hives|a rash|migraines?|heartburn|a stomach ?ache)|wrecks? my stomach)\b"#, ignoreCase: true)
@@ -859,9 +879,9 @@ public enum MemoryRules {
                 out.append(("named:\(thing)", "said", "His \(thing) is called \(Py.strip(m.group(2) ?? ""))."))
             }
             if let m = moved.search(s) {
-                out.append(("home", "core", "He lives in \(Py.strip(m.group(1) ?? "")) (he moved there)."))
+                out.append(("home", "core", "He lives in \(place(m.group(1) ?? "")) (he moved there)."))
             } else if let m = home.search(s) {
-                out.append(("home", "core", "He said he lives in or comes from \(Py.strip(m.group(1) ?? ""))."))
+                out.append(("home", "core", "He said he lives in or comes from \(place(m.group(1) ?? ""))."))
             }
             if let m = birthday.search(s) {
                 out.append(("birthday", "core", "His birthday is \(Py.strip(m.group(1) ?? ""))."))
@@ -869,7 +889,7 @@ public enum MemoryRules {
             if let m = work.search(s) {
                 out.append(("work", "core", "About his work, he said: \"I \(Py.dropping(Py.strip(m.group(0) ?? ""), 2))\""))
             } else if let m = newWork.search(s) {
-                out.append(("work", "core", "He works at \(Py.strip(m.group(1) ?? "")) now (a new job)."))
+                out.append(("work", "core", "He works at \(place(m.group(1) ?? "")) now (a new job)."))
             }
             if let m = remember.search(s) {
                 let said = Py.strip(m.group(1) ?? "")

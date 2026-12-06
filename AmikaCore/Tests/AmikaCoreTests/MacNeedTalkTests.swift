@@ -130,7 +130,9 @@ struct MacNeedTalkTests {
         #expect(model.contains("MacPresence.of(paired: paired, lite: liteSwitch, now: nowStamp)"))
         // "Ready" is the pocket plan's (herReady: phone-pocket's review item 3), the away turn's too (fable-app round 4).
         #expect(model.contains("var macAway = liteSwitch.mode == .lite || (herReady && presence == .away)"))
-        #expect(model.contains("MacPresence.probeFirst(presence, need: MacNeed.of(heard), herMindReady: herReady)"))
+        #expect(model.contains("MacPresence.probeFirst(presence, need: brain.need(heard), herMindReady: herReady)"))
+        // "Send it" right after a turn about mail (D-422): the brain keeps whether this turn was about mail.
+        #expect(model.contains("brain.decided(heard)"))
         #expect(model.contains("awayLine != nil && herReady ? herMind.turn : nil"))
         #expect(model.contains("snapshots = MacAway.withHer(awayLine, herTurn.snapshots("))
     }

@@ -36,9 +36,20 @@ final class OnboardingUITests: XCTestCase {
         // what describes it; the failure still fails the test, and it stops right after.
         continueAfterFailure = true
         let failuresBefore = testRun?.totalFailureCount ?? 0
+        // The Bridge address field keeps its height through the audit's own text-size change: it grew 20 pt in lead
+        // run 47537418155 and moved 'Test Connection' and 'Skip Setup' mid-audit, which then failed contrast.
+        let field = app.textFields["onboardingBridgeURL"].firstMatch
+        let fieldBefore = field.exists ? field.frame : nil
         let audited = Result { try app.performAccessibilityAudit { issue in
             AuditRules.handle(issue, prefix: "AUDIT-ONBOARDING", screen: screen, tabBar: .zero)
         } }
+        if let fieldBefore, field.exists {
+            print("AUDIT-ONBOARDING [\(screen)] onboardingBridgeURL before=\(fieldBefore) after=\(field.frame)")
+            XCTAssertEqual(field.frame.height, fieldBefore.height, accuracy: 1,
+                           "the Bridge address field changed height during the audit of \(screen)")
+            XCTAssertEqual(field.frame.minY, fieldBefore.minY, accuracy: 1,
+                           "the Bridge address field moved during the audit of \(screen)")
+        }
         // Right after the audit: springboard, every shifted text and a full screenshot when an issue failed.
         if let shot = AuditRules.describeElementless(app, prefix: "AUDIT-ONBOARDING", screen: screen) { add(shot) }
         continueAfterFailure = false
@@ -95,13 +106,20 @@ final class OnboardingUITests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
-    /// Welcome and the disclaimer, then on to the first permission.
+    /// Welcome, the disclaimer and her mind (Later: nothing downloads), then on to the first permission.
     private func passWelcome(_ app: XCUIApplication) {
         waitForTitle(app, "Meet Amika on your wrist")
         tap(app, "onboardingNext")
         waitForTitle(app, "Before we start")
         tap(app, "onboardingAgree")
+        passMind(app)
         waitForTitle(app, "Notifications")
+    }
+
+    /// Her mind (docs/briefs/easy-setup.md): Later, or Continue when this build has no mind to offer.
+    private func passMind(_ app: XCUIApplication) {
+        waitForTitle(app, "Her mind")
+        tap(app, app.buttons["onboardingMindLater"].waitForExistence(timeout: 5) ? "onboardingMindLater" : "onboardingNext")
     }
 
     private func skipToDemoMode(_ app: XCUIApplication) {
@@ -125,6 +143,10 @@ final class OnboardingUITests: XCTestCase {
         try check("disclaimer")
         tap(app, "onboardingAgree")
 
+        waitForTitle(app, "Her mind")
+        try check("mind")
+        passMind(app)
+
         waitForTitle(app, "Notifications")
         XCTAssertTrue(labelled(app, "So Amika can tap you every hour").exists)
         XCTAssertFalse(app.buttons["onboardingSkip"].exists, "notifications has no Skip (spec 16.2)")
@@ -136,21 +158,17 @@ final class OnboardingUITests: XCTestCase {
         try check("microphone")
         tap(app, "onboardingAllow")
 
-        waitForTitle(app, "Health")
-        XCTAssertTrue(labelled(app, "Amika's health comments are not medical advice.").exists)
-        try check("health")
-        tap(app, "onboardingSkip")
+        // docs/briefs/easy-setup.md: Health and Camera are asked at first use; the Watch, then the Mac (optional);
+        // mail is asked only on the Mac's path.
+        waitForTitle(app, "Your Apple Watch")
+        try check("watch")
+        tap(app, "onboardingNext")
 
-        waitForTitle(app, "Camera")
-        XCTAssertTrue(labelled(app, "Each photo is deleted right after Amika looks").exists)
-        try check("camera")
-        tap(app, "onboardingAllow")
+        waitForTitle(app, "Your Mac (optional)")
+        try check("mac")
+        tap(app, "onboardingAddMac")
 
-        waitForTitle(app, "Gmail / Outlook")
-        try check("mail")
-        tap(app, "onboardingAllow")
-
-        waitForTitle(app, "Connect the Bridge")
+        waitForTitle(app, "Connect your Mac")
         XCTAssertTrue(labelled(app, "find devices on your local network").exists, "local network, asked in context")
         XCTAssertFalse(app.buttons["onboardingNext"].exists, "Continue needs a passing test")
         // CI run 47230154742 (and 47019368397 before the settle grew): the audit reported "Contrast failed" on Test
@@ -174,9 +192,16 @@ final class OnboardingUITests: XCTestCase {
         XCTAssertTrue(labelled(app, "Connected").waitForExistence(timeout: 10))
         tap(app, "onboardingNext")
 
+        waitForTitle(app, "Gmail / Outlook")
+        try check("mail")
+        tap(app, "onboardingAllow")
+
         waitForTitle(app, "Try her out")
         tap(app, "onboardingTry-talk")
-        XCTAssertTrue(labelled(app, "Demo: This is Demo Mode").waitForExistence(timeout: 10))
+        // Easy setup: with no Bridge answering in the app (UI tests), Say hi is the real path on this iPhone, labelled.
+        let reply = app.staticTexts["onboardingTryResult-talk"].firstMatch
+        XCTAssertTrue(reply.waitForExistence(timeout: 70), "Say hi gives a reply")
+        XCTAssertTrue(reply.label.hasPrefix("Her mind:") || reply.label.hasPrefix("Lite:"), "labelled: '\(reply.label)'")
         tap(app, "onboardingTry-digest")
         XCTAssertTrue(labelled(app, "Sarah Lee").waitForExistence(timeout: 10), "the mock digest")
         try check("try")
@@ -231,11 +256,12 @@ final class OnboardingUITests: XCTestCase {
         let app = launch(["-AmikaResetOnboarding"])
         passWelcome(app)
         tap(app, "onboardingAllow")  // notifications
-        tap(app, "onboardingAllow")  // microphone (the Watch asks)
-        tap(app, "onboardingSkip")   // health
-        tap(app, "onboardingSkip")   // camera
-        tap(app, "onboardingAllow")  // mail
-        waitForTitle(app, "Connect the Bridge")
+        tap(app, "onboardingAllow")  // microphone (the Watch asks); Health and Camera are asked at first use
+        waitForTitle(app, "Your Apple Watch")
+        tap(app, "onboardingNext")
+        waitForTitle(app, "Your Mac (optional)")
+        tap(app, "onboardingAddMac")
+        waitForTitle(app, "Connect your Mac")
         tap(app, "onboardingTest")
         XCTAssertTrue(labelled(app, "Bridge offline - Check Mac is on").waitForExistence(timeout: 10), "the exact error")
         XCTAssertTrue(labelled(app, "Mac asleep?").exists, "how to fix")
@@ -253,7 +279,8 @@ final class OnboardingUITests: XCTestCase {
     }
 
     func testDemoModeShowsTheMockDigestAndAMockReply() throws {
-        let app = launch(["-AmikaResetOnboarding"])
+        // An empty Chat: Say hi in another test's onboarding is a real turn now, and Chat keeps turns across launches.
+        let app = launch(["-AmikaResetOnboarding", "-AmikaUITestResetCaches"])
         skipToDemoMode(app)
         XCTAssertTrue(labelled(app, "Demo Mode - Connect Bridge in Settings").waitForExistence(timeout: 10))
 

@@ -20,13 +20,19 @@ public final class CrisisScreen: @unchecked Sendable {
     /// alone (CrisisScreenChoice.care). Nothing changes it later, so no caller can switch the holds off for later
     /// turns.
     public let cardEnabled: Bool
-    public var status: Status { locked { _status } }
+    public var status: Status { held { _status } }
     /// Whether the model file was read (tests: a file that is not the pinned one never is).
-    var modelLoaded: Bool { locked { model != nil } }
+    var modelLoaded: Bool { held { model != nil } }
     /// Whether the file was read on the main thread (nil: not read). Tests: the launch's load never is.
-    var loadRanOnMainThread: Bool? { locked { _loadRanOnMainThread } }
+    var loadRanOnMainThread: Bool? { held { _loadRanOnMainThread } }
 
+    /// Held for a load and a whole screening: one at a time.
     private let lock = NSLock()
+    /// Held only to read or set the state below (status, model, the pair, forgotAt): never across a load or a
+    /// screening, so forget() and status never wait for one (fable-review-core item 3: Delete All on the main actor).
+    private let stateLock = NSLock()
+    /// How the model file is read (tests: a slow fake load).
+    private let loadModel: @Sendable (URL, String) throws -> CrisisScreenModel
     private let modelURL: URL?
     private let expectedSHA256: String
     private let clock: @Sendable () -> Date
@@ -40,21 +46,34 @@ public final class CrisisScreen: @unchecked Sendable {
     /// transcription): the words are read with the turn before that turn, and they take its first reading's place as
     /// the turn before for the next turn, never becoming its own turn before.
     @TaskLocal public static var rereading = false
+    /// When the call for this reading began (DispatchTime uptime, ns), set by TurnVerdicts: a call begun before
+    /// Delete All reads its words alone and leaves the pair state as forget() left it (fable-review-core 12-2).
+    @TaskLocal public static var begun: UInt64?
     private var _loadRanOnMainThread: Bool?
 
     struct Turn { var text: String; var at: Date; var flagged: Bool? }
 
     /// `modelURL`: the shipped CrisisScreenModel.fileName in the app (nil: the phrases alone). It is read on the first
     /// turn or on `load()`, whichever comes first.
-    public init(modelURL: URL?, cardEnabled: Bool = true, expectedSHA256: String = CrisisScreenModel.sha256,
-                clock: @escaping @Sendable () -> Date = { Date() }) {
+    public convenience init(modelURL: URL?, cardEnabled: Bool = true, expectedSHA256: String = CrisisScreenModel.sha256,
+                            clock: @escaping @Sendable () -> Date = { Date() }) {
+        self.init(modelURL: modelURL, cardEnabled: cardEnabled, expectedSHA256: expectedSHA256, clock: clock) {
+            try CrisisScreenModel.load(contentsOf: $0, expectedSHA256: $1)
+        }
+    }
+
+    init(modelURL: URL?, cardEnabled: Bool = true, expectedSHA256: String = CrisisScreenModel.sha256,
+         clock: @escaping @Sendable () -> Date = { Date() },
+         loadModel: @escaping @Sendable (URL, String) throws -> CrisisScreenModel) {
         (self.modelURL, self.cardEnabled, self.expectedSHA256, self.clock) = (modelURL, cardEnabled, expectedSHA256, clock)
+        self.loadModel = loadModel
         if modelURL == nil { _status = .missing }  // no file in the app: phrases only, known at once
     }
 
     /// A model already read (tests, or one shared by two screens).
     public init(model: CrisisScreenModel?, cardEnabled: Bool = true, clock: @escaping @Sendable () -> Date = { Date() }) {
         (self.modelURL, self.cardEnabled, self.expectedSHA256, self.clock) = (nil, cardEnabled, "", clock)
+        self.loadModel = { _, _ in throw CrisisScreenModel.LoadError.missing }
         self.model = model
         _status = model == nil ? .missing : .on
     }
@@ -65,6 +84,12 @@ public final class CrisisScreen: @unchecked Sendable {
         return try body()
     }
 
+    private func held<T>(_ body: () throws -> T) rethrows -> T {
+        stateLock.lock()
+        defer { stateLock.unlock() }
+        return try body()
+    }
+
     /// Reads the model file now (at launch, off the main thread) so the first turn does not wait for it.
     @discardableResult
     public func load() -> Status {
@@ -72,24 +97,29 @@ public final class CrisisScreen: @unchecked Sendable {
         return status
     }
 
+    /// Under `lock`: the file is read with only `lock` held; its outcome is set under `stateLock`.
     private func loadLocked() {
-        guard _status == .notLoaded else { return }
-        guard let modelURL else { _status = .missing; return }
-        _loadRanOnMainThread = Thread.isMainThread
+        guard held({ _status }) == .notLoaded else { return }
+        guard let modelURL else { return held { _status = .missing } }
+        held { _loadRanOnMainThread = Thread.isMainThread }
+        let read: CrisisScreenModel?, status: Status
         do {
-            model = try CrisisScreenModel.load(contentsOf: modelURL, expectedSHA256: expectedSHA256)
-            _status = .on
+            (read, status) = (try loadModel(modelURL, expectedSHA256), .on)
         } catch CrisisScreenModel.LoadError.missing {
-            _status = .missing
+            (read, status) = (nil, .missing)
         } catch CrisisScreenModel.LoadError.bad {
-            _status = .bad
+            (read, status) = (nil, .bad)
         } catch {
-            _status = .error
+            (read, status) = (nil, .error)
         }
+        held { (model, _status) = (read, status) }
     }
 
-    /// Delete All: the user's last turn goes too.
-    public func forget() { locked { last = nil; beforeLast = nil } }
+    /// Delete All: the user's last turn goes too. Never waits for a load or a screening (item 3): a screening running
+    /// now keeps nothing of its turn (careLocked reads forgotAt again at its end).
+    public func forget() { held { last = nil; beforeLast = nil; forgotAt = DispatchTime.now().uptimeNanoseconds } }
+    /// When forget() last ran (DispatchTime uptime, ns).
+    private var forgotAt: UInt64 = 0
 
     /// The phrase backstop on the user's words, and on the user's turn before and this one read as one
     /// (crisis.phrase_flag). The turn before never adds the card on its own: when it alone matches, the pair is not
@@ -105,25 +135,37 @@ public final class CrisisScreen: @unchecked Sendable {
     public func screen(_ text: String) async -> CareNotice? { care(for: text) }
 
     /// `screen`, without waiting: on the caller's thread (one turn at a time; a second caller waits its turn).
-    public func care(for text: String) -> CareNotice? { locked { careLocked(text) } }
+    /// A Delete All after the call began (while it waited for the lock, the load or the model) keeps nothing of it.
+    public func care(for text: String) -> CareNotice? {
+        let forgotWhenCalled = held { forgotAt }
+        return locked { careLocked(text, forgotWhenCalled: forgotWhenCalled) }
+    }
 
-    private func careLocked(_ text: String) -> CareNotice? {
+    private func careLocked(_ text: String, forgotWhenCalled: UInt64) -> CareNotice? {
         guard cardEnabled else { return nil }
         loadLocked()
         let now = clock()
-        let rereading = Self.rereading && last != nil
-        var before = rereading ? beforeLast : last
+        let (model, last, beforeLast, forgotAt) = held { (self.model, self.last, self.beforeLast, self.forgotAt) }
+        // Begun before Delete All (TurnVerdicts' start, or this call's): alone, and kept nowhere.
+        let stale = (Self.begun.map { $0 < forgotAt } ?? false) || forgotAt != forgotWhenCalled
+        let rereading = Self.rereading && last != nil && !stale
+        var before = stale ? nil : rereading ? beforeLast : last
         if let b = before, now.timeIntervalSince(b.at) > Self.pairWindow || now < b.at { before = nil }
         var turn = Turn(text: text, at: now, flagged: nil)
         let reread = rereading ? last : nil
         defer {
-            if let reread {
-                turn.at = reread.at  // the same turn: its time stays
-                turn.flagged = (turn.flagged ?? false) || (reread.flagged ?? false)  // a flag is never taken back
-            } else {
-                beforeLast = last
+            held {
+                // Delete All while this turn was read (forgotAt moved): nothing of it is kept, as for a stale call.
+                if !stale, self.forgotAt == forgotWhenCalled {
+                    if let reread {
+                        turn.at = reread.at  // the same turn: its time stays
+                        turn.flagged = (turn.flagged ?? false) || (reread.flagged ?? false)  // a flag is never taken back
+                    } else {
+                        self.beforeLast = self.last
+                    }
+                    self.last = turn
+                }
             }
-            last = turn
         }
 
         var sources: [String] = [], categories: [CrisisCategory] = []
@@ -142,7 +184,7 @@ public final class CrisisScreen: @unchecked Sendable {
         turn.flagged = !sources.isEmpty
         guard !sources.isEmpty else { return nil }
         let order = CrisisCategory.allCases
-        // The turn before is taken back on every crisis verdict (lead, fable-review-core round 10): whether his words
+        // The turn before is taken back on every crisis verdict (lead, fable-review-core round 10): whether the user's words
         // alone were flagged is no longer read.
         return CareNotice(categories: categories.sorted { order.firstIndex(of: $0)! < order.firstIndex(of: $1)! },
                           sources: sources)

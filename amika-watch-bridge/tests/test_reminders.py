@@ -53,10 +53,28 @@ def test_remind_me_at_4pm_to_stretch_is_read():
 
 
 def test_a_time_she_cannot_read_gets_the_fixed_true_line():
-    for said in ("remind me to stretch", "remind me next week to pay rent", "remind me at 25 to stand up"):
+    for said in ("remind me at 25 to stand up", "remind me in 0 minutes to stand up"):
         got = reminders.answer(said, CONTEXT["time"], CONTEXT["timezone"])
         assert got is not None and got.reminder is None and got.text == CANNOT_SET, said
         assert got.text.startswith("I can't set that one yet")
+
+
+def test_a_reminder_with_no_time_is_not_a_booking():
+    # Round 4 (D-422): a reminder books only with a time; an untimed one is her mind's to answer (it asks him plainly).
+    for said in ("remind me to stretch", "remind me next week to pay rent", "Remind me to go easy on myself",
+                 "remind me about the nice weekend we had, tell me about it", "Remind me tomorrow how we first met",
+                 "remind me about tonight, it was so rough", "I need a reminder that it gets easier"):
+        assert reminders.answer(said, CONTEXT["time"], CONTEXT["timezone"]) is None, said
+
+
+def test_spelled_hours_and_i_need_a_reminder():
+    for said, fire_at in (("so I need a reminder to call the pharmacy at eight tonight", "2026-12-01T20:00:00-05:00"),
+                          ("remind me at six to feed the cat", "2026-12-01T18:00:00-05:00"),
+                          ("remind me by ten tomorrow to send the form", "2026-12-02T10:00:00-05:00")):
+        got = reminders.answer(said, CONTEXT["time"], CONTEXT["timezone"])
+        assert got and got.reminder and got.reminder.fire_at == fire_at, (said, got)
+    # A number word after at/for/by that is not an hour stays words.
+    assert reminders.clock_words("for one thing, at one with it, by two votes") == "for one thing, at one with it, by two votes"
 
 
 def test_talk_returns_the_reminder_as_a_field(client, auth):
@@ -69,7 +87,7 @@ def test_talk_returns_the_reminder_as_a_field(client, auth):
     # Any other turn: no reminder field value.
     assert client.post("/talk", json=body("Hello"), headers=auth).json()["reminder"] is None
     # Unreadable: the fixed line, no reminder, never "I'll remind you".
-    bad = client.post("/talk", json=body("remind me to stretch"), headers=auth).json()
+    bad = client.post("/talk", json=body("remind me at 25 to stretch"), headers=auth).json()
     assert bad["text"] == CANNOT_SET and bad["reminder"] is None
 
 
@@ -206,3 +224,16 @@ def test_in_minutes_is_real_time_on_the_nights_the_clocks_change():
     assert skipped.reminder.fire_at == "2027-03-14T03:30:00-04:00"
     repeated = reminders.answer("remind me tomorrow at 1:30am to stretch", "2026-10-31T12:00:00-04:00", zone)
     assert repeated.reminder.fire_at == "2026-11-01T01:30:00-04:00"
+
+
+def test_spelled_numbers_and_clock_times():
+    # Round 4: speech to text may write numbers as words (HandsRound4Tests reads the same in Swift).
+    for said, fire_at in (("remind me in twenty-five minutes to check the bread", "2026-12-01T13:30:00-05:00"),
+                          ("remind me in seventeen minutes to call back", "2026-12-01T13:22:00-05:00"),
+                          ("remind me at half past five to call the vet", "2026-12-01T17:30:00-05:00"),
+                          ("remind me at a quarter to seven to leave", "2026-12-01T18:45:00-05:00"),
+                          ("remind me at seven forty-five pm to take the bins out", "2026-12-01T19:45:00-05:00")):
+        got = reminders.answer(said, CONTEXT["time"], CONTEXT["timezone"])
+        assert got and got.reminder and got.reminder.fire_at == fire_at, (said, got)
+    assert (reminders.clock_words("at nine oh five, for two twenty-somethings, by half past caring")
+            == "at 9:05, for two twenty-somethings, by half past caring")
