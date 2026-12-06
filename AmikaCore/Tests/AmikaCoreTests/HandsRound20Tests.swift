@@ -57,28 +57,36 @@ private struct Seeded {
 
 @Suite("Hands round 20: keep / leave / except is not a selection; lines speak of what she named; ordinals as she said")
 struct HandsRound20Tests {
-    @Test func patternsCompile() {
-        #expect(HandsNames.keeping.regex != nil && HandsNames.pointing.regex != nil && HandsNames.keepsSomePattern.regex != nil)
-    }
-
-    /// The grammar: selections, and what is not one.
+    /// The grammar (D-434 replaced 20-a's): a selection is the whole answer; what keeps, leaves or excepts is not one.
     @Test func whatIsASelection() {
-        let picks: [(String, String)] = [
-            ("both", "cancel both my alarms"), ("um, both please", "cancel both my alarms"), ("all of them", "cancel all my alarms"),
-            ("the second one", "cancel the second alarm"), ("just the first one", "cancel the first alarm"),
-            ("The Thursday one.", "cancel the thursday alarm"), ("thursday", "cancel the thursday alarm"),
-            ("the one at 6", "cancel the alarm at 6"), ("the 7am one", "cancel the alarm at 7am"), ("7am", "cancel the alarm at 7am"),
-            ("the run one", "cancel the run alarm"), ("only the gym one please", "cancel the gym alarm"),
-            ("cancel the friday one", "cancel the friday alarm"), ("the one called piano lesson", "cancel the piano lesson alarm"),
-        ]
-        for (said, order) in picks { #expect(HandsNames.which(said, kind: .alarm) == order, "\(said)") }
-        for said in ["keep the thursday one", "not the first one", "leave the run one", "all except the gym one",
-                     "all of them but the friday one", "the other one", "don't cancel the second one", "both, no wait, keep the 6am one",
-                     "everything except tomorrow's", "the thursday one, not the friday one", "cancel the one I didn't set"] {
-            #expect(HandsNames.which(said, kind: .alarm) == HandsNames.askAgain, "\(said)")
+        // Thursday 6am, Friday 6am "run", Saturday 7am "gym"; asked at Tuesday 13:05.
+        let listed = [alarm("thu", 2, 6), alarm("fri", 3, 6, name: "run"), alarm("sat", 4, 7, name: "gym")]
+        let spoken = listed.map(\.id)
+        func read(_ said: String) -> HandsCancelParse.Answer {
+            HandsCancelParse.answer(said, kind: .alarm, spoken: spoken, listed: listed, clock: tue)
         }
-        for said in ["never mind", "neither", "how was your day", "forget it"] {
-            #expect(HandsNames.which(said, kind: .alarm) == nil, "\(said)")
+        func picked(_ said: String) -> [String]? {
+            if case .pick(let b) = read(said) { return b.map(\.id) }
+            return nil
+        }
+        let picks: [(String, [String])] = [
+            ("all of them", spoken), ("um, all of them please", spoken), ("the second one", ["fri"]), ("just the first one", ["thu"]),
+            ("The Thursday one.", ["thu"]), ("thursday", ["thu"]), ("the 7am one", ["sat"]), ("7am", ["sat"]),
+            ("the run one", ["fri"]), ("only the gym one please", ["sat"]), ("cancel the saturday one", ["sat"]),
+            ("number three", ["sat"]), ("the last one", ["sat"]), ("the run one and the gym one", ["fri", "sat"]),
+        ]
+        for (said, ids) in picks { #expect(picked(said) == ids, "\(said)") }
+        for said in ["keep the thursday one", "not the first one", "leave the run one", "all except the gym one",
+                     "all of them but the friday one", "don't cancel the second one", "both, no wait, keep the 7am one",
+                     "everything except tomorrow's", "the thursday one, not the friday one", "cancel the one I didn't set",
+                     "the gymnastics one", "the first one i think maybe"] {
+            #expect(picked(said) == nil, "\(said)")
+        }
+        for said in ["never mind", "neither", "forget it"] {
+            guard case .nothing = read(said) else { Issue.record("\(said)"); continue }
+        }
+        for said in ["how was your day", "my first gym session was rough", "both of my kids are sick", "is the second one set?"] {
+            guard case .notMine = read(said) else { Issue.record("\(said)"); continue }
         }
     }
 
@@ -154,7 +162,10 @@ struct HandsRound20Tests {
     /// 20-b: on the answer turn, a booking outside her list: she does not say he has none, nor count her list as all.
     @Test func herLinesSpeakOfWhatSheNamed() {
         let items = [alarm("r1", 1, 6, name: "run"), alarm("r2", 2, 6, name: "run"), alarm("g", 0, 21, name: "gym")]
-        for answer in ["the gym one", "the tonight one", "the one at 9pm", "the saturday one"] {
+        // D-434: a name she did not list is no selection: the turn is her mind's, and nothing is cancelled.
+        let gym = askThenAnswer(items, ask: "turn off the run alarm", answer: "the gym one")
+        #expect(gym.reply?.text == nil && cancelled(gym.reply).isEmpty)
+        for answer in ["the tonight one", "the one at 9pm", "the saturday one"] {
             let got = askThenAnswer(items, ask: "turn off the run alarm", answer: answer)
             #expect(cancelled(got.reply).isEmpty, "\(answer)")
             let text = got.reply?.text ?? ""
@@ -162,8 +173,10 @@ struct HandsRound20Tests {
             #expect(text.hasPrefix("That's not one I named, so I cancelled nothing. The 2 I named: "), "\(answer): \(text)")
         }
         let keep = askThenAnswer(items, ask: "turn off the run alarm", answer: "keep the thursday one")
-        #expect(keep.reply?.text == "I cancelled nothing. The 2 I named: run tomorrow at 6am; run on Thursday at 6am. Which one should I cancel?")
-        #expect(keep.reply?.listed == ["r1", "r2"])
+        #expect(keep.reply?.text == nil)  // D-434: not a selection, and no listed name, ordinal or both / all in it: her mind's
+        let keepRun = askThenAnswer(items, ask: "turn off the run alarm", answer: "keep the run one")
+        #expect(keepRun.reply?.text == "I cancelled nothing. The 2 I named: run tomorrow at 6am; run on Thursday at 6am. Which one should I cancel?")
+        #expect(keepRun.reply?.listed == ["r1", "r2"])
     }
 
     /// 20-c: "the first one" is the first she said, even if it has finished; with the same name twice her line says

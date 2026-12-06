@@ -99,6 +99,15 @@ public enum Hands {
     /// its own and counts only when it opens as an order or a question to her (`opensAsRequest`), and a question
     /// that lists or reads his things carries at most one word that is not about them (`plainAsk`).
     public static func intent(_ text: String) -> HandsIntent? {
+        let found = read(text)
+        // A question is never a cancel order (D-434 rule 4): "should I cancel my alarm?" is talk.
+        switch found {
+        case .cancelTimer, .cancelAlarm, .cancelReminders: return HandsCancelParse.isQuestion(text) ? nil : found
+        default: return found
+        }
+    }
+
+    static func read(_ text: String) -> HandsIntent? {
         // A clock time in words before the noun reads as digits first (round 6): the stop in "my seven a.m. alarm"
         // does not end a clause.
         let straight = MemoryRules.straight(text)
@@ -407,14 +416,14 @@ extension Hands {
     /// the card) or is not a hands turn. `ledger`: what she booked. `calendar`: EventKit behind AmikaCore's source.
     public static func reply(to text: String, intent: HandsIntent, clock: HandsClock, ledger: HandsLedger,
                              calendar: (any CalendarEventSource)? = nil, screen: any HandsCrisisScreen = PhraseBackstopScreen(),
-                             bridge: StreamCare? = nil, id: String = UUID().uuidString, among: [String]? = nil) -> HandsReply? {
+                             bridge: StreamCare? = nil, id: String = UUID().uuidString, among: HandsListed? = nil) -> HandsReply? {
         guard !HandsVet.flagged(text, screen: screen, bridge: bridge) else { return nil }
         // His answer to "Which one should I cancel?" (`among`: the ids she listed, from HandsSlot.turn) reaches only
         // those bookings, in the order she listed them; nothing else he has set (round 18-a).
         func pending(_ kind: HandsBooking.Kind) -> [HandsBooking] {
             let all = ledger.pending(kind, now: clock.now)
             guard let among else { return all }
-            return among.compactMap { id in all.first { $0.id == id } }
+            return among.ids.compactMap { id in all.first { $0.id == id } }
         }
         switch intent {
         case .reminder:

@@ -187,108 +187,70 @@ public enum HandsTimer {
         }
     }
 
-    /// Cancel: all of them when he says so (or names them in the plural); else the ones he names by time, day, name or
-    /// part of the day (round 6) — those or none, never another because it is the only one; else the only one; else the
-    /// one whose words he names ("cancel the reminder to call mom"); else she lists them and asks which.
+    /// Cancel (D-434, round 22): she acts only when the WHOLE of what he said parses as one cancel order in a closed
+    /// grammar (HandsCancelParse.order) with nothing left over; anything else cancels nothing, and she lists them and
+    /// asks which. What the order names (a name, a time, a day, a part of the day, a reminder's words) picks exactly;
+    /// a name by its words, never a part of one.
     /// `spoken`: on his answer to "Which one should I cancel?", the ids she listed, in the order she said them;
     /// `pending` is then only those still set, in that order, and nothing outside them is ever cancelled (round 18-a).
-    /// On that turn her lines speak of the ones she named only (round 20-b), an ordinal counts in the order she spoke
-    /// (20-c), and an answer that is not a selection (keep / leave / except / not ..., HandsNames.askAgain) cancels
-    /// nothing: she asks again (20-a).
+    /// That turn is read whole by HandsCancelParse.answer: a selection acts; what holds a selector and more makes her ask
+    /// again (once, `mayAskAgain`); anything else is not his answer: nil, and the turn is her mind's.
     static func cancel(_ said: String, kind: HandsBooking.Kind, pending: [HandsBooking], clock: HandsClock,
-                       spoken: [String]? = nil) -> HandsReply {
-        let answering = spoken != nil
-        guard !pending.isEmpty else {
-            return HandsReply(text: answering ? "Those are gone already, so I cancelled nothing." : none(kind))
-        }
+                       spoken: HandsListed? = nil) -> HandsReply? {
+        if let spoken { return answer(said, kind: kind, pending: pending, clock: clock, spoken: spoken) }
+        guard !pending.isEmpty else { return HandsReply(text: none(kind)) }
         let text = HandsNames.spelledBeforeNoun(MemoryRules.straight(said))
         if asksAbout(text) && !Hands.cancel.matches(text) { return HandsReply(text: list(pending, clock: clock)) }
-        if let spoken {
-            if text == HandsNames.askAgain || HandsNames.notASelection(text) {
-                return askWhich(pending, kind: kind, clock: clock, lead: "I cancelled nothing. \(namedLead(pending.count))")
-            }
-            // "both" is two of what she said: with another number she asks again and cancels nothing.
-            if HandsPattern(#"\bboth\b"#).matches(text) && spoken.count != 2 {
-                return askWhich(pending, kind: kind, clock: clock, lead: "I named \(spoken.count), not two, so I cancelled nothing. \(namedLead(pending.count))")
-            }
-            // "the first one", "the second one", "the last one": in the order she said them, even if one has gone off.
-            if let m = HandsPattern(#"\b(first|second|third|fourth|fifth|last)\b"#).search(text), let word = m.group(1)?.lowercased() {
-                let index = word == "last" ? spoken.count - 1 : ["first", "second", "third", "fourth", "fifth"].firstIndex(of: word) ?? -1
-                guard spoken.indices.contains(index) else {
-                    return askWhich(pending, kind: kind, clock: clock, lead: "I named only \(spoken.count), so I cancelled nothing. \(namedLead(pending.count))")
-                }
-                guard let b = pending.first(where: { $0.id == spoken[index] }) else {
-                    let gone = kind == .timer ? "has finished" : "has gone off"
-                    return askWhich(pending, kind: kind, clock: clock,
-                                    lead: "The \(word) one I named \(gone) already, so I cancelled nothing. \(namedLead(pending.count, still: true))")
-                }
-                return cancelled([b], kind: kind, clock: clock, among: pending, sayWhich: true)
-            }
-        } else if HandsNames.keepsSome(text) {
-            // "cancel all my alarms except the Thursday one": she does not guess which to keep (round 20-a).
-            return askWhich(pending, kind: kind, clock: clock, lead: "I cancelled nothing. You have \(pending.count) \(noun(kind, pending.count))")
+        let many = "You have \(pending.count) \(noun(kind, pending.count))"
+        guard let p = HandsCancelParse.order(HandsCancelParse.words(said), kind: kind, known: pending, clock: clock) else {
+            return askWhich(pending, kind: kind, clock: clock, lead: "I cancelled nothing. \(many)")
         }
-        let plural = HandsPattern(#"\b\#(kind.rawValue)s\b"#).matches(text)
-        if all.matches(text) || plural { return cancelled(pending, kind: kind, clock: clock) }
-        var chosen = pending
-        var named: [String] = []
-        // By its time: "turn off my 7am alarm", "the alarm at six thirty", "the 6:30 one". With no am or pm, either.
-        // "the alarm for five" names its time too.
-        let timed = HandsReminder.clockWords(text).replacingOccurrences(
-            of: #"(?<!\bat )\b(\d{1,2}(?::\d{2})\s*(?:[ap]\.?m\b)?|\d{1,2}\s*[ap]\.?m\b)"#, with: "at $1", options: .regularExpression)
-            .replacingOccurrences(of: #"\b(alarms?|reminders?)\s+for\s+(\d{1,2}(?::\d{2})?)\b"#, with: "$1 at $2", options: .regularExpression)
-        if kind != .timer, HandsPattern(#"\bat\s+\d|\b(?:noon|midnight)\b"#).matches(timed),
-           let moment = HandsReminder.when(timed, clock).0 {
-            let wanted = clock.hourMinute(moment)
-            let halfDay = !HandsPattern(#"\d\s*[ap]\.?m\b|\b(?:morning|afternoon|evening|tonight|noon|midnight)\b"#).matches(timed)
-            chosen = chosen.filter {
-                let booked = clock.hourMinute(Date(timeIntervalSince1970: $0.fireAt))
-                return booked == wanted || (halfDay && booked.minute == wanted.minute && booked.hour % 12 == wanted.hour % 12)
+        let listed = "\(many): \(joined(pending.map { item($0, clock: clock) }))."
+        var what = p.unknown + p.names
+        if let part = p.part, part.said != "tonight" { what.append(part.said) }
+        var when: [String] = []
+        if let t = p.time { when.append(t.spoken) }
+        if let d = p.day { when.append(d.said) }
+        let thing = ((what + [kind.rawValue]).joined(separator: " ") + (p.text.map { " to \($0)" } ?? ""))
+        // A word before the noun that is no name of his: "the swimming alarm" (none like that).
+        if !p.unknown.isEmpty { return HandsReply(text: "You have no \(([thing] + when).joined(separator: " ")). " + listed) }
+        let chosen = p.filters ? pending.filter { p.keeps($0, clock: clock) } : pending
+        if p.filters, chosen.isEmpty { return HandsReply(text: "You have no \(([thing] + when).joined(separator: " ")). " + listed) }
+        if p.all { return cancelled(chosen, kind: kind, clock: clock, among: pending) }
+        if p.both {
+            guard chosen.count == 2 else {
+                return askWhich(chosen, kind: kind, clock: clock, lead: "I cancelled nothing. You have \(chosen.count) \(noun(kind, chosen.count))\(p.filters ? " like that" : "")")
             }
-            // With no am or pm, said as he said it: "at 5", "at 6:30".
-            let h12 = wanted.hour % 12 == 0 ? 12 : wanted.hour % 12
-            named.append(halfDay ? "at \(h12)" + (wanted.minute == 0 ? "" : String(format: ":%02d", wanted.minute))
-                                 : "at \(HandsReminder.spoken(hour: wanted.hour, minute: wanted.minute))")
+            return cancelled(chosen, kind: kind, clock: clock, among: pending)
         }
-        // By its day: "the Tuesday one", "tomorrow's alarm".
-        if kind != .timer, let days = HandsNames.daysAhead(in: text, clock: clock) {
-            let cal = clock.calendar
-            chosen = chosen.filter {
-                (cal.dateComponents([.day], from: cal.startOfDay(for: clock.now),
-                                    to: cal.startOfDay(for: Date(timeIntervalSince1970: $0.fireAt))).day ?? -1) == days
+        if chosen.count == 1 { return cancelled(chosen, kind: kind, clock: clock, among: pending) }
+        return askWhich(chosen, kind: kind, clock: clock,
+                        lead: p.filters ? "You have \(chosen.count) \(noun(kind, chosen.count)) like that" : many)
+    }
+
+    /// His answer to "Which one should I cancel?" (D-434 rule 2), or nil when it is not one.
+    static func answer(_ said: String, kind: HandsBooking.Kind, pending: [HandsBooking], clock: HandsClock,
+                       spoken: HandsListed) -> HandsReply? {
+        var reading = HandsCancelParse.answer(said, kind: kind, spoken: spoken.ids, listed: pending, clock: clock)
+        // An order to cancel this kind that is not a selection: not her mind's, she asks again (once).
+        if case .notMine = reading, HandsCancelParse.cancels(said, kind: kind) { reading = .unclear }
+        func again(_ lead: String) -> HandsReply {
+            guard !pending.isEmpty else { return HandsReply(text: "\(lead) Those are gone already.") }
+            guard spoken.mayAskAgain else {
+                return HandsReply(text: "\(lead) \(namedLead(pending.count, still: pending.count < spoken.ids.count)): \(joined(pending.map { item($0, clock: clock) })).")
             }
-            if named.isEmpty { named.append(days == 0 ? "today" : days == 1 ? "tomorrow" : "on \(HandsNames.dayNamed.search(text)?.group(1)?.capitalized ?? "")") }
+            return askWhich(pending, kind: kind, clock: clock, lead: "\(lead) \(namedLead(pending.count, still: pending.count < spoken.ids.count))")
         }
-        // By the part of the day: "my morning alarm".
-        if kind != .timer, let hours = HandsNames.hours(ofPartIn: text) {
-            chosen = chosen.filter { hours.contains(clock.hourMinute(Date(timeIntervalSince1970: $0.fireAt)).hour) }
-            named.append(HandsNames.part(in: text) ?? "")
+        switch reading {
+        case .notMine: return nil
+        case .nothing: return HandsReply(text: "Okay, I cancelled nothing.")
+        case .pick(let chosen): return cancelled(chosen, kind: kind, clock: clock, among: pending, sayWhich: true)
+        case .gone(let ordinal):
+            return again("The \(ordinal) one I named \(kind == .timer ? "has finished" : "has gone off") already, so I cancelled nothing.")
+        case .notNamed: return again("That's not one I named, so I cancelled nothing.")
+        case .again(let why): return again("\(why), so I cancelled nothing.")
+        case .unclear: return again("I cancelled nothing.")
         }
-        // By his name for it: "the gym alarm", "the pasta timer".
-        if kind != .reminder, let name = HandsNames.name(in: text) {
-            chosen = chosen.filter { ($0.name ?? $0.text).lowercased().contains(name) || name.contains(($0.name ?? "\u{0}").lowercased()) }
-            named.append(name)
-        }
-        let listed = "You have \(pending.count) \(noun(kind, pending.count)): \(joined(pending.map { item($0, clock: clock) }))."
-        if !named.isEmpty {
-            if chosen.isEmpty {
-                if answering {
-                    return askWhich(pending, kind: kind, clock: clock,
-                                    lead: "That's not one I named, so I cancelled nothing. \(namedLead(pending.count))")
-                }
-                let what = named.filter { !$0.hasPrefix("at ") && !$0.hasPrefix("on ") && $0 != "today" && $0 != "tomorrow" }
-                let when = named.filter { $0.hasPrefix("at ") || $0.hasPrefix("on ") || $0 == "today" || $0 == "tomorrow" }
-                let thing = (what + [kind.rawValue]).joined(separator: " ")
-                return HandsReply(text: "You have no \(([thing] + when).joined(separator: " ")). " + listed)
-            }
-            if chosen.count == 1 { return cancelled(chosen, kind: kind, clock: clock, among: pending) }
-            return askWhich(chosen, kind: kind, clock: clock, lead: "You have \(chosen.count) \(noun(kind, chosen.count)) like that")
-        }
-        if pending.count == 1 { return cancelled(pending, kind: kind, clock: clock) }
-        let asked = HandsReminder.askedFor(text).lowercased()
-        let matches = asked == HandsReminder.defaultText ? [] : pending.filter { $0.text.lowercased().contains(asked) || asked.contains($0.text.lowercased()) }
-        if matches.count == 1 { return cancelled(matches, kind: kind, clock: clock, among: pending) }
-        return askWhich(pending, kind: kind, clock: clock, lead: "You have \(pending.count) \(noun(kind, pending.count))")
     }
 
     /// "<lead>: <the ones she lists>. Which one should I cancel?", with the ids of exactly the ones she said (her list
