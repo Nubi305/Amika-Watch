@@ -3,6 +3,7 @@
 // and gone when the 10 s end or his next turn begins. Its one call is PhoneModel.undoHands, which calls
 // PhoneHands.undo() and shows her line. Checked: AmikaPhoneUITests/PhoneHandsUITests (macOS CI). Not compiled on Linux.
 import SwiftUI
+import AmikaCore
 
 struct HandsUndoButton: View {
     let model: PhoneModel

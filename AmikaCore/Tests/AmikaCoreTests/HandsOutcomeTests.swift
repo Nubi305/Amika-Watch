@@ -51,4 +51,11 @@ import Testing
         #expect(s.contains("func outcome(turnId: String) -> HandsOutcome? { outcomes.take(turnId) }"))
         #expect(s.contains("outcomes = HandsOutcomes()"))
     }
+
+    /// Compile 47710801478: the button uses AmikaSpacing, which is AmikaCore's.
+    @Test func theUndoButtonImportsAmikaCore() throws {
+        let s = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("AmikaPhone/Views/HandsUndoButton.swift"), encoding: .utf8)
+        #expect(s.contains("\nimport AmikaCore\n"))
+    }
 }
