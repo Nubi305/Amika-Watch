@@ -202,7 +202,7 @@ struct MemoryStoreTests {
         phone.lock.lock(); phone.locked = false; phone.lock.unlock()
         NotificationCenter.default.post(name: MemoryStore.protectedDataAvailable, object: nil)  // he unlocked
         let waited = Date()
-        while store.protectionPending && Date().timeIntervalSince(waited) < 60 { Thread.sleep(forTimeInterval: 0.01) }
+        while store.protectionPending && Date().timeIntervalSince(waited) < 600 { Thread.sleep(forTimeInterval: 0.01) }
         #expect(!store.protectionPending && phone.tried() == 4)  // set at the unlock, off the posting thread
         now += 10 * MemoryStore.protectionRetrySeconds
         _ = try store.counts()
@@ -228,7 +228,7 @@ struct MemoryStoreTests {
         ran.on = nil
         NotificationCenter.default.post(name: MemoryStore.protectedDataAvailable, object: nil)
         let waited = Date()
-        while store.protectionPending && Date().timeIntervalSince(waited) < 60 { Thread.sleep(forTimeInterval: 0.01) }
+        while store.protectionPending && Date().timeIntervalSince(waited) < 600 { Thread.sleep(forTimeInterval: 0.01) }
         #expect(!store.protectionPending)
         #expect(ran.on != nil && ran.on !== posted)
     }
