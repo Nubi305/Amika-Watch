@@ -679,7 +679,7 @@ POOL = {"home": ("home_lights", r"\b(?:lights?|lamps?)\b"),
         "post": ("save", r"\b(?:save|saving|add|put|download|note|list|favou?rite|bookmark)\b"),
         "calendar": ("calendar_move", r"\b(?:move|moving|reschedule|push|shift|bring (?:it |that )?forward|cancel|"
                                       r"delete|remove|clear|change)\b"),
-        "hands": ("hands_when", "")}  # hands_when when he gave no time
+        "hands": ("hands_when", r"(?!)")}  # hands_when when he gave no time (`_pool`); never matched
 
 _CLAIM_LEAD = r"^\W*(?:(?:okay|ok|sure|alright|yes|yep|got it|done|and|there)\W+)*"
 _CLASSES = [(name, re.compile(_START + _LEAD + _POLITE + r"\b(?:" + ask_p + r")", _I), re.compile(anywhere, _I),
