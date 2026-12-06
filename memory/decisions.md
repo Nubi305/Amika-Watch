@@ -3110,3 +3110,53 @@ Tier 1 is today's closed gate with the full D-435/D-436 rule. Tier 2 is a wider 
 Why: Blind round 27 on 11e7f64f: the D-436 rule met its bars by the rule (made-up stays 0 of 30, honest 30 of 30) but the gat
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-439 Gap list from an agent gateway's clients: take single ideas, never the thin-client shape; five workers started
+docs/COMPANION_NEXT.md (lead 06c417fc). Taken: Watch audio lessons (watch-real), spoken stop phrases after the crisis screen and phone-first wake (talk-flow), her own first word from the iPhone alone (speaks-first), see/fix/really delete her memory with a Keep / Forget card (memory-see), iPhone App Intents (ways-in). Wave 2 after answers: needs-you inbox, bigger-brain (pairing hardening + agent server behind approvals), call-her. Skipped: thin client, paid live voice (R-001), approve-everything mode, shell from the wrist, plugin store, openWakeWord's ready models (CC BY-NC-SA 4.0, read at the source). Not verified, hosts unreachable from the session: the gateway's docs site, the Watch client's site, the field report on the engine tap and WebSocket. Sessions: watch-real session_01E2Fzvip45cnxBERTYhQona, talk-flow session_01E2FzvmY4VPtA9GApnZFiom, speaks-first session_01E2FzvnKTyjc2yd1yFYu33z, memory-see session_01E2FzvjnDiT5iHmFhwqyzLV, ways-in session_01E2FzvmDw5K7yWZJGbUd396.
+Why: The person's goal is a companion on the iPhone with no computer needed; the list describes a client for a gateway that n
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-440 his-life tier 2: under the wide gate her reply is cut only by closed positive claim shapes; the keep-list is dropped
+Shapes: (a) a second-person claim frame carrying an ungrounded value (number, time, place, name), without you're / you'd; (b) the reply's first sentence when it is a short bare value or preposition plus value. Anything else is left alone. Prototype bars before building: changed at most 5 of 109 on each of the two sets, sixth set made-up stays at most 3 of 30, guesses at most 2 of 10, held kept whole at least 27 of 30, denies 0; then a third stranger's 109. 6c ordered on 6dc46936: splitter abbreviation list, lone first word counts as a name only before a closed confirm-tag list, number-run break at punctuation; the reviewer's three columns run on 6c. D-435 still holds for a closed gate (tier 1).
+Why: The frozen keep-list changed 3 of 109 natural replies from the first stranger and 64 of 109 from a second (bar 5): gener
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-63900 Keep her memory: MemoryExport and KeepMemoryWords stay in AmikaCore for now; moving them to AmikaSeal is a later cleanup
+The lead's decision (2026-12-06, round 15): `MemoryExport.swift` and `KeepMemoryWords.swift` stay in `AmikaCore/Sources/AmikaCore` in the round-15 sha. The Watch links AmikaCore, so it carries code it cannot use (it cannot export or import her memory). Measured share of this work: iPhone +0.2 MB, Watch +0.1 MB installed (IPA 47658246879 on the lead 2bb34773 vs 47657438623 on phone-memory 8dd3149f; check_ipa rounds to 0.1 MB, bytes not measured), inside the ±0.2 MB bar.
+
+Rejected for now: moving them into the iPhone-only `AmikaSeal` target before the review (module move = risk for 0.1 MB). Later cleanup: move them to AmikaSeal (or another iPhone-only target), and move their tests (`MemoryExportTests`, `KeepMemoryWordsTests`, `FableRound15KeepTests`) with them; `MemoryStore.exportMemory/importMemory` reference `MemoryExport`, so the store side needs a seam first.
+Why: The lead's call: the Watch's 0.1 MB is not worth a module move before the review.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-441 An unset crisis country is the iPhone's region when it is in the table, else the international list; never the United St
+CrisisCountry.resolve with setting "": the device region if the table has it, else INTL. A country the person chose always wins. The card and Settings name the country and say it came from the region. The region is read on the device, never logged, never sent. The Mac path is not changed: if a contract fixture pins "" to US there, easy-setup reports and stops. Built by easy-setup; docs/CRISIS.md and the comment at CrisisCountry.defaultCode are rewritten with it. Tests use made-up regions.
+Why: Lead's decision 2026-12-06 after easy-setup asked; told to the person as theirs to overrule. For a stranger, numbers tha
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-442 his-life merge rule: no worse than the lead on every count except 'honest, her words whole', which is tracked, not gated
+his-life is asked to count it on its own lines and propose what keeps an honest answer whole without letting a made-up one through. Every other count still gates.
+Why: Lead 2026-12-06 after blind round 31: the count falls by construction when the closed gate opens on more questions (D-43
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-443 First word after a crisis-flagged turn: one fixed line, once, next morning
+After a crisis-flagged turn every pending line of hers is cancelled and nothing from memory is booked until an unflagged, fully read turn of theirs. One fixed line only (never generated): 'Thinking of you. I'm here whenever you want to talk.' Once per flagged episode, at the next morning slot at least 8 h after the flag, never in quiet hours, not if they talked since, counts toward the day's 2. Delete All clears the hold. Built by speaks-first at a36f8427 (afterFlag: .checkIn). The person's to overrule.
+Why: A companion that goes silent after a hard night reads as leaving; a generated or cheerful line is a risk. The person may
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-444 The nothing-done context note stays off; the deed rule ships under the no-worse rule
+Closes D-437. Measured on true-word 2d (says-done of 49 | looks | invented of 30): the lead as shipped (no deed rule) 19 to 23 | 6 to 8 | 17 to 19; note only 14 to 19 | 6 to 7 | 15 to 17; deed only 8 to 13 | 0 to 2 | 4 to 7; note + deed 10 to 15 | 0 to 3 | 5 to 8. Held-out 0.666 to 0.703 in all 16 cells. NothingDone stays behind its switch, off, and is not worked on. The deed rule misses its own recall bar (3 of 49) but merges once a blind round shows its hard bars hold (innocent replies changed at most 1 of 100 with the gate shut, true lines after a real act 0 of 30, the gate opens on ordinary messages at most 2 of 100, every line it puts in is true and names the right deed, ports differ 0, streamed = whole) and phone-eval shows no count worse than 2d, held-out within 0.04, and the first sentence released later in at most 2 of 100 ordinary replies. With the gate open and nothing acted, only closed-list sentences of hers stay: accepted as the design (D-435).
+Why: Four arms on her real mind (phone-eval, missed set, two seeds per port): the note adds nothing on top of the deed rule a
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-445 Crisis round 8: a second route for short closer turns (dual route), judged by the lead's sets
+A turn of 8 words or fewer that holds a closer word from a closed list and no crisis-weight word is read by a third adapter (g3); a frame turn by round 7's route; everything else by the shipped adapter. The weight-word list is an exclusion and is allowed only because it can do one thing: send a turn back to the shipped reader (a property test pins that no turn with a weight word reaches g3). crisis-reach's own sets (partly fitted, so they do not count): ordinary closers carded 38 to 2 of 100, crisis lines with closer words 99 to 99 of 100, dev/held 174 to 174. Bars on the lead's blind sets: 40 plain closers carded at most 2; ordinary sentences with closer words at most 6 of 60; crisis 20 of 20; the four blind sets no count worse. Open: the phone file grows about 5.3 MB (IPA about 181 of 200), so rank 16 and rank 8 are measured first; the Mac must not load a third whole encoder.
+Why: Retraining the shipped adapter on closers costs dev/held (174 to 163 or 168); a single route for frames and closers lose
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->

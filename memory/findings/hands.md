@@ -49,3 +49,14 @@ fable-review-app round 28, 205 fresh lines: a booking lost 0 of 318; acts on a n
 Why: Decides the merge rule for c344b1cb and the next hands round
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-hands-09 Blind round 29 on phone-hands 80d8af19: hard bars hold, no count worse than the lead; selections and article asks miss b
+Lead 5e04156f | 80d8af19. Article asks that ask which one 0 | 5 of 20 (bar 18, miss). Selections right 5 | 14 of 40 (bar 36, miss), wrong 0 | 0, the ask never armed the question 32 | 17. Cut or wrong name 2 | 0 of 20. Non-orders that act 0 of 40, not-all lines that cancel 0 of 15, talk after her question that cancels 0 of 20, cancelled outside what she listed 0 of 185: all zero on both. Reminders right 8 | 8 of 10, plain orders 9 | 9 of 10. Older than the round, on both trees: 29-a a time said as two numbers with a space is booked on the hour (3 of 3, 30 or 45 minutes early); 29-b the gate's verb list is narrower than the parser's and has no polite tail or opener, so a stranger's cancel ask goes to her mind. By reading: Delete All drops the alarm cancel's result (PhoneHands.swift:158-161); any thrown error counts as refused (PhoneHandsAlarmKit.swift:60-68); the AlarmKit booking has no wait bound. Merge rule applied: no worse than the lead on any count and Compile green. Round 30 bars: article asks 18 of 20, selections 36 of 40 with 0 wrong, two-number times 10 of 10, every zero stays zero.
+Why: Reviewer fable-review-app, 185 fresh lines, write-up b3a09a2d in docs/reviews/fable-app.md; decides the merge and round
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-hands-10 Blind round 33-A on hands round 30: better than the lead on three counts, four faults in what it adds
+fable-review-app, 227 fresh lines by a stranger, phone-hands 24a96f94 beside the lead 9798cb5e (lead | round 30): article cancel asks she asks or acts 8 | 14 of 20 (bar 18); selections right 23 | 27 of 40, wrong 0 | 0 (bar 36); two-number times a wrong time booked 8 | 1 of 10 (bar 0); talk taken 0, questions back 0, all/every talk 0, talk holding undo 0 of 140; non-orders acted 2 | 2 of 40 (a report about someone else with a time; an order taken back in the same line). Undo in time: the six undo wordings taken 30 of 36, all exact; late: nothing changed 72 of 72. Not merged: a selection of two or all after her question cancels with no confirm (6 of 6); Delete All drops wipe()'s line and deletes the ledger that kept the alarms iOS refused to cancel; the Undo button's undo is not filed in her history; act stops at the first refused booking. Ordered round 30b; the same 227 lines are re-run. Its first Compile failed on a missing import in the new button's file (fixed 3121ab52).
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
