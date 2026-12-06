@@ -44,9 +44,19 @@ final class EasySetupUITests: XCTestCase {
     private func audit(_ app: XCUIApplication, _ screen: String) throws {
         for (pass, types) in [("contrast", XCUIAccessibilityAuditType.contrast),
                               ("other", XCUIAccessibilityAuditType.all.subtracting(.contrast))] {
-            try AuditRules.steadyAudit(app, for: types, prefix: "AUDIT-EASYSETUP", screen: "\(screen)-\(pass)",
-                                       tabBar: AuditRules.tabBarFrame(app), in: self,
-                                       evidence: "easy-setup-\(screen)-\(pass)")
+            // One retry when the audit itself runs out of time: "Audit failed to complete in time" (code -56, probe
+            // 47675668588, both largest sizes, on the notice's other pass) is the audit not finishing, not an issue on
+            // the screen, like the -902 retry in PairingUITests. A second -56 fails the test.
+            do {
+                try AuditRules.steadyAudit(app, for: types, prefix: "AUDIT-EASYSETUP", screen: "\(screen)-\(pass)",
+                                           tabBar: AuditRules.tabBarFrame(app), in: self,
+                                           evidence: "easy-setup-\(screen)-\(pass)")
+            } catch let error as NSError where error.domain == "com.apple.xcode.xctest.accessibilityAudit" && error.code == -56 {
+                print("AUDIT-EASYSETUP-RETRY [\(screen)-\(pass)] -56: \(error.localizedDescription)")
+                try AuditRules.steadyAudit(app, for: types, prefix: "AUDIT-EASYSETUP", screen: "\(screen)-\(pass)",
+                                           tabBar: AuditRules.tabBarFrame(app), in: self,
+                                           evidence: "easy-setup-\(screen)-\(pass)-retry")
+            }
         }
     }
 
