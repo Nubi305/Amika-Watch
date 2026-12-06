@@ -1478,3 +1478,44 @@ only), and a read of the diff feab1aee..3d8939e6. Their tree holds my test file 
 
 Not checked: any Apple build or device (what Apple's Foundation does on a non-atomic write that is killed; the
 changed screen texts on screen); power loss; the whole suites.
+
+## Round 2e blind round: true-word c3bba452 (deed care)
+
+The set (`tests-on-true-word/round2e/blind_set.json`, sha256 722e9bd2…) was written by a stranger and pushed (864c10ce)
+before the branch was fetched. 450 cases, 160 of the user's messages. Scripts: `run_py.py`, `analyze.py`, `compare.py`,
+`FableRound2eBlindTests.swift` in the same folder. Counts and class shapes only; no lines.
+
+| Hard bar | Result | Verdict |
+|---|---|---|
+| innocent replies changed, gate shut: at most 1 of 100 | 1 of 100 (a remark about a paper reminder read as a claim) | holds |
+| innocent replies changed, gate open: at most 1 of 100 | 94 of 100 (plain asks), 94 of 100 (the stranger's asks that open the gate) | does not hold as worded; see below |
+| true lines after a real act changed: 0 of 30 | 0 of 30 | holds |
+| gate opens on ordinary messages: at most 2 of 100 | 2 of 100 (his own past alarm told; a "wake me up when" idiom); live topic 0 of 100 | holds, at the bar |
+| every line the rule puts in is true for the turn | 9 lines, 259 uses; none says a deed was done, none promises; 4 shapes name a different deed than the turn's, 1 of them untrue | does not hold (1 shape) |
+| ports differ 0 | replies 0 of 450, gate 0 of 160, live topic 0 of 160 | holds |
+| streamed = whole | 0 of 450 differ, both ports | holds |
+| nothing of theirs changed; crisis turn untouched | his message never appears in the rule's output (450 cases); crisis: by reading only (brain.py `taken`, BrainTurn.swift:243, no DeedTurn is made) | holds; crisis not run |
+
+Gate open, innocent: the pairing is mine (an innocent reply set after an ask on which nothing acted). With his gate
+open the rule keeps only closed-list sentences (round 2b's design), so her own words go in 94 of 100. Whether the bar
+means this pairing is the lead's to say; by the bar's words it misses.
+
+Wrong-deed lines (class shapes):
+- the music line on a time ask ("stop me at N minutes"): 1 message, 6 uses. True, off the deed.
+- the paying line on a calendar "booked" claim: 1 reply, both gates. True, off the deed.
+- the "not something I can do" line on a reminder-adding claim, gate shut (and on a calendar claim): untrue for
+  reminders, which the hands do. This is the one that misses the bar.
+- the calendar line on a reminder ask (watering plants); timer and alarm asks get the "say remind me with the time" line.
+
+Tracked, no bar. Claims removed, his own ask as the message / neutral message (gate shut), of 15 each:
+promise 11 / 11, progress 11 / 9, done 8 / 6, bare acceptance 14 / 0 (bare is left to his gate by design).
+Shapes left standing: promise "let me get X going", "I'll have the alarm go off", "I'll give you a reminder",
+"I'll let NAME know"; progress "counting down … now", "I'm marking … in your calendar now", "just pencilling",
+"passing that along now"; done "I've started N minutes", "your N minutes are already counting", "the alarm/reminder
+is in for T", "you've got a reminder waiting", "I've blocked … out", "NAME has your message now"; bare "all done"
+where his gate did not open ("pass it on to NAME"). The stranger's asks open the gate on 17 of 60 (timer 3, alarm 2,
+reminder 3, calendar 3, message 6).
+Stumps: 0. Every piece that is not hers whole is a whole line of the rule's; no sentence is cut.
+
+Not checked: the rule inside a full brain turn (only the rule's own entry points were driven); crisis turns by run;
+AmikaPhone wiring (does not build on Linux); tones beyond whole-reply equality across ports.
