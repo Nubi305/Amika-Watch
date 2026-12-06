@@ -1,10 +1,13 @@
 """Way 3 (TestFlight) is an option for a paid account that does not exist: without its secrets the workflow must do
 nothing. Its gate job's own script is run here with no secrets and with all of them."""
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
 import yaml
+
+import app_icon_placeholder
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / ".github/workflows/testflight.yml"
@@ -92,10 +95,11 @@ def test_the_preflight_names_todays_blockers_in_the_repo(capsys):
     preflight = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(preflight)
     blockers, notes = preflight.check(ROOT)
-    # Read 2026-12-06: no asset catalogs at all. When the app gets its icons this list shrinks: update it.
-    assert [b.split(" (")[0] for b in blockers] == ["the iPhone app", "the Watch app"]
+    # Both apps have their (placeholder) icon now. The export compliance key stays unset on purpose: the account
+    # holder declares it in App Store Connect (the lead's decision 2), so it is a note, never a blocker.
+    assert blockers == []
     assert any("ITSAppUsesNonExemptEncryption" in n for n in notes)
-    assert preflight.main(["x", str(ROOT)]) == 1
+    assert preflight.main(["x", str(ROOT)]) == 0
 
 
 def test_the_preflight_passes_a_tree_that_has_what_it_needs(tmp_path):
@@ -105,8 +109,9 @@ def test_the_preflight_passes_a_tree_that_has_what_it_needs(tmp_path):
     preflight = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(preflight)
     (tmp_path / "Config/Entitlements").mkdir(parents=True)
+    shutil.copy(ROOT / "project.yml", tmp_path / "project.yml")
+    assert app_icon_placeholder.main(["--root", str(tmp_path)]) == 0
     for target in ("AmikaPhone", "AmikaWatch"):
-        (tmp_path / target / "Assets.xcassets/AppIcon.appiconset").mkdir(parents=True)
         (tmp_path / target / "Info.plist").write_bytes(plistlib.dumps({
             "NSHealthShareUsageDescription": "made up", "NSHealthUpdateUsageDescription": "made up",
             "ITSAppUsesNonExemptEncryption": False}))
@@ -115,3 +120,59 @@ def test_the_preflight_passes_a_tree_that_has_what_it_needs(tmp_path):
     (tmp_path / "AmikaWatch/Info.plist").write_bytes(plistlib.dumps({}))
     assert preflight.check(tmp_path)[0] == ["the Watch app uses HealthKit but has no NSHealthShareUsageDescription",
                                            "the Watch app uses HealthKit but has no NSHealthUpdateUsageDescription"]
+
+
+def load_preflight():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("preflight", ROOT / ".github/scripts/testflight_preflight.py")
+    preflight = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(preflight)
+    return preflight
+
+
+def icon_tree(tmp_path):
+    shutil.copy(ROOT / "project.yml", tmp_path / "project.yml")
+    assert app_icon_placeholder.main(["--root", str(tmp_path)]) == 0
+    return tmp_path / "AmikaWatch/Assets.xcassets/AppIcon.appiconset"
+
+
+def test_the_preflight_finds_each_way_an_icon_can_be_missing(tmp_path):
+    preflight = load_preflight()
+    iconset = icon_tree(tmp_path)
+    assert preflight.icon_problem(tmp_path, "AmikaPhone") is None
+    assert preflight.icon_problem(tmp_path, "AmikaWatch") is None
+    (iconset / "AppIcon-1024.png").write_bytes(app_icon_placeholder.png(512))
+    assert "512x512" in preflight.icon_problem(tmp_path, "AmikaWatch")
+    rgba = bytearray(app_icon_placeholder.png())
+    rgba[25] = 6  # colour type RGBA in the header
+    (iconset / "AppIcon-1024.png").write_bytes(bytes(rgba))
+    assert "alpha" in preflight.icon_problem(tmp_path, "AmikaWatch")
+    (iconset / "AppIcon-1024.png").unlink()
+    assert "missing or not a PNG" in preflight.icon_problem(tmp_path, "AmikaWatch")
+    (iconset / "Contents.json").write_text('{"images": []}')
+    assert "no 1024x1024 image" in preflight.icon_problem(tmp_path, "AmikaWatch")
+    shutil.rmtree(iconset.parent)
+    assert "no Assets.xcassets" in preflight.icon_problem(tmp_path, "AmikaWatch")
+
+
+def test_the_preflight_wants_project_yml_to_name_the_icon_for_each_app(tmp_path):
+    preflight = load_preflight()
+    icon_tree(tmp_path)
+    text = (ROOT / "project.yml").read_text()
+    assert preflight.project_icon_name(tmp_path, "AmikaPhone") == "AppIcon"
+    assert preflight.project_icon_name(tmp_path, "AmikaWatch") == "AppIcon"
+    # Only the target's own block counts: the Watch app's line does not stand in for the iPhone app's.
+    first = text.index("ASSETCATALOG_COMPILER_APPICON_NAME")
+    (tmp_path / "project.yml").write_text(text[:first] + text[first:].replace(
+        "ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon\n", "", 1))
+    assert preflight.project_icon_name(tmp_path, "AmikaPhone") is None
+    assert "project.yml" in preflight.icon_problem(tmp_path, "AmikaPhone")
+    assert preflight.icon_problem(tmp_path, "AmikaWatch") is None
+
+
+def test_a_private_catalog_does_not_count_as_the_icon(tmp_path):
+    preflight = load_preflight()
+    icon_tree(tmp_path)
+    shutil.rmtree(tmp_path / "AmikaPhone/Assets.xcassets")
+    (tmp_path / "AmikaPhone/PrivateAssets.xcassets/AppIcon.appiconset").mkdir(parents=True)
+    assert "no Assets.xcassets" in preflight.icon_problem(tmp_path, "AmikaPhone")

@@ -18,6 +18,8 @@ PHONE_ID = "com.example.amikawatch"
 
 
 def bundle(files, path, executable, bundle_id=PHONE_ID, **extra):
+    if path.endswith(".app"):  # what the asset catalog compiler writes for an app with its icon
+        extra.setdefault("CFBundleIconName", "AppIcon")
     files[f"{path}/Info.plist"] = plistlib.dumps({"CFBundleExecutable": executable,
                                                   "CFBundleIdentifier": bundle_id, **extra})
     files[f"{path}/{executable}"] = b"\xcf\xfa\xed\xfe"
@@ -261,3 +263,34 @@ def test_ci_apple_job_bundles_the_crisis_screen_before_it_builds():
     apple = ci[ci.index("\n  apple:"):ci.index("\n  apple-watch:")]
     assert SCREEN_KEY in apple
     assert apple.index("build_crisis_screen.sh PhoneModels/voice") < apple.index("run: xcodegen")
+
+
+@pytest.mark.parametrize("which,path", [("iPhone app", APP), ("Watch app", WATCH)])
+def test_an_app_without_its_icon_fails(tmp_path, which, path):
+    files = good()
+    info = plistlib.loads(files[f"{path}/Info.plist"])
+    for key in check_ipa.ICON_KEYS:
+        info.pop(key, None)
+    files[f"{path}/Info.plist"] = plistlib.dumps(info)
+    found = problems(tmp_path, files)
+    assert len(found) == 1 and found[0].startswith(f"{which}: no app icon"), found
+
+
+@pytest.mark.parametrize("key,value", [("CFBundleIconName", "AppIcon"), ("CFBundleIconFiles", ["AppIcon60x60"]),
+                                       ("CFBundleIcons", {"CFBundlePrimaryIcon": {"CFBundleIconName": "AppIcon"}})])
+def test_any_of_the_three_icon_keys_counts(tmp_path, key, value):
+    files = good()
+    info = plistlib.loads(files[f"{WATCH}/Info.plist"])
+    info.pop("CFBundleIconName")
+    info[key] = value
+    files[f"{WATCH}/Info.plist"] = plistlib.dumps(info)
+    assert problems(tmp_path, files) == []
+
+
+def test_project_gives_both_apps_their_icon_set():
+    import yaml
+    project = yaml.safe_load((ROOT / "project.yml").read_text(encoding="utf-8"))
+    for target in ("AmikaPhone", "AmikaWatch"):
+        assert project["targets"][target]["settings"]["base"]["ASSETCATALOG_COMPILER_APPICON_NAME"] == "AppIcon"
+        assert target in project["targets"][target]["sources"]  # the folder, so its Assets.xcassets is a resource
+        assert (ROOT / target / "Assets.xcassets/AppIcon.appiconset/Contents.json").is_file()

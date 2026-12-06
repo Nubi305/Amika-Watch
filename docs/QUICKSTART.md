@@ -81,9 +81,10 @@ part runs.
 ## Easiest of all: TestFlight (paid Apple Developer account)
 
 With a paid Apple Developer account, Amika comes from **TestFlight**: a tap on the iPhone, no Mac, no weekly
-renewal (INSTALL.md, "Way 3"). No such account exists yet, so none of this has run. Before the first upload the
-project itself needs an app icon for the iPhone app and the Watch app (the TestFlight workflow's first check,
-`testflight_preflight.py`, stops there today, before any build).
+renewal (INSTALL.md, "Way 3"). No such account exists yet, so none of this has run. Both apps have a plain
+placeholder icon for now (one flat colour); the real art replaces `AppIcon-1024.png` in each app's
+`Assets.xcassets/AppIcon.appiconset`. The TestFlight workflow's first check, `testflight_preflight.py`, stops before
+any build if an icon is missing.
 
 **The ten-minute checklist, for the day the account exists** (the account holder does 1 to 4; nothing is ever sent
 in a message or put in a file):
