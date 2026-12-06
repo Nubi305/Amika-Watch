@@ -232,6 +232,12 @@ def facts(values: dict[str, str]) -> dict[str, str]:
         "metal_turns": f"{metal}/{turns}" + (f", {unknown} unknown" if unknown else ""),
         "script_failures": values.get("script.failures", "-"),
         "pocket_hours": values.get("pocket.hours", "-"),
+        "screen_on_talks": (f"p95 {values.get('pocket.screen.p95_ms', '-')} ms, max {values.get('pocket.screen.max_ms', '-')} ms, "
+                            f"late {values.get('pocket.screen.late', '-')} of {values.get('pocket.screen.timed', '-')}"),
+        "side_after_learn": "; ".join(
+            f"{side}: {values.get(f'pocket.side.{side}.after_learn_talks', '-')} talks, "
+            f"read median {values.get(f'pocket.side.{side}.read_tokens_median', '-')}, "
+            f"learn peak {values.get(f'pocket.side.{side}.learn_peak_mb', '-')} MB" for side in ("on", "off")),
     }
 
 

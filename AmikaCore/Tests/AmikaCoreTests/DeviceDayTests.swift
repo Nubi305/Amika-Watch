@@ -292,25 +292,56 @@ struct DeviceDayParserTests {
     private static let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         .deletingLastPathComponent().deletingLastPathComponent()
 
-    private func verdicts(_ report: String) throws -> [String: String] {
+    /// A child process's end: its exit status and what it wrote.
+    struct Ran {
+        var status: Int32
+        var out: Data
+        var err: String
+    }
+
+    /// Runs `arguments` (through /usr/bin/env) with `input` as its stdin. Every stream is a file, never a pipe: a child
+    /// that exits before reading cannot SIGPIPE this test process (and the whole run with it), and one that writes a
+    /// lot to stderr cannot block on a full pipe. An early exit is an exit status and its stderr, for the caller to judge.
+    static func run(_ arguments: [String], input: String) throws -> Ran {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("device-day-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let inURL = dir.appendingPathComponent("in"), outURL = dir.appendingPathComponent("out"), errURL = dir.appendingPathComponent("err")
+        try Data(input.utf8).write(to: inURL)
+        for url in [outURL, errURL] { FileManager.default.createFile(atPath: url.path, contents: nil) }
+        let stdin = try FileHandle(forReadingFrom: inURL)
+        let stdout = try FileHandle(forWritingTo: outURL), stderr = try FileHandle(forWritingTo: errURL)
+        defer { try? stdin.close(); try? stdout.close(); try? stderr.close() }
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
-        process.arguments = ["python3", Self.repo.appendingPathComponent("tools/device_day_report.py").path, "--json"]
-        let input = Pipe(), output = Pipe()
-        process.standardInput = input
-        process.standardOutput = output
-        process.standardError = Pipe()
+        process.arguments = arguments
+        process.standardInput = stdin
+        process.standardOutput = stdout
+        process.standardError = stderr
         try process.run()
-        input.fileHandleForWriting.write(Data(report.utf8))
-        try input.fileHandleForWriting.close()
-        let data = output.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
-        try #require(process.terminationStatus == 0)
-        let json = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        return Ran(status: process.terminationStatus, out: try Data(contentsOf: outURL),
+                   err: String(decoding: try Data(contentsOf: errURL), as: UTF8.self))
+    }
+
+    private func verdicts(_ report: String) throws -> [String: String] {
+        let ran = try Self.run(["python3", Self.repo.appendingPathComponent("tools/device_day_report.py").path, "--json"],
+                               input: report)
+        try #require(ran.status == 0, "tools/device_day_report.py exited \(ran.status): \(ran.err)")
+        let json = try #require(try JSONSerialization.jsonObject(with: ran.out) as? [String: Any])
         let bars = try #require(json["bars"] as? [[String: Any]])
         var out: [String: String] = [:]
         for bar in bars { out[bar["id"] as? String ?? ""] = bar["verdict"] as? String }
         return out
+    }
+
+    /// A child that exits at once, before reading any of a large stdin (as a missing python3 or a crashed parser
+    /// would): this process lives on, and the exit comes back as a status and its stderr (signal 13 killed a coverage
+    /// run, 47579544632, with no failed test named).
+    @Test func aChildThatExitsBeforeReadingCannotKillTheRun() throws {
+        let big = String(repeating: "x=1\n", count: 400_000)  // 1.6 MB: far over a pipe's 64 KB
+        let ran = try Self.run(["sh", "-c", "echo gone early >&2; exit 3"], input: big)
+        #expect(ran.status == 3 && ran.err.contains("gone early") && ran.out.isEmpty)
     }
 
     /// A made-up good day on the phone: every bar the report can show passes when read back.
@@ -400,6 +431,51 @@ struct DeviceDayRecordTests {
         // No profile (simulator, App Store build) or no widget: not measured.
         #expect(DeviceAppGroup.widgetSameGroup(appGroup: renamed, built: built, widgetBundle: try bundle(groups: nil)) == nil)
         #expect(DeviceAppGroup.widgetSameGroup(appGroup: renamed, built: built, widgetBundle: nil) == nil)
+    }
+
+    @Test func realTalksCarryTheScreenAndTheSideContextNumbers() {
+        let meta = DeviceDayMeta(appBuild: "1", modelSHA256: nil, device: "iPhone18,2", os: "27.2.1", simulator: false)
+        func values(_ text: String) -> [String: String] {
+            Dictionary(text.split(separator: "\n").compactMap { line -> (String, String)? in
+                guard let eq = line.firstIndex(of: "=") else { return nil }
+                return (String(line[..<eq]), String(line[line.index(after: eq)...]))
+            }, uniquingKeysWith: { a, _ in a })
+        }
+        var day = PocketDay(startedAt: 0)
+        func talk(_ i: Int) -> PocketTalkRecord {
+            PocketTalkRecord(t: Double(i) * 60, firstVoiceMs: 1200, locked: false, background: true, relaunched: false,
+                             engine: .cpu, answered: true)
+        }
+        // 20 screened Talks: 4..23 ms, the last one's verdict after the 2 s wait.
+        for i in 0..<20 {
+            day.add(talk(i).with(screenMs: Double(4 + i), screenLate: i == 19, sideContext: nil, afterLearn: nil,
+                                 readTokens: nil, learnPeakMB: nil))
+        }
+        // After a learn call: side context on reads little of her next prompt, off reads it again.
+        for (i, read) in [40, 60, 50].enumerated() {
+            day.add(talk(20 + i).with(screenMs: nil, screenLate: nil, sideContext: true, afterLearn: true, readTokens: read,
+                                      learnPeakMB: 3300 + Double(i * 10)))
+        }
+        day.add(talk(23).with(screenMs: nil, screenLate: nil, sideContext: false, afterLearn: true, readTokens: 1_800,
+                              learnPeakMB: 3150))
+        day.add(talk(24).with(screenMs: nil, screenLate: nil, sideContext: true, afterLearn: false, readTokens: 30,
+                              learnPeakMB: nil))  // no learn call before it: not counted
+        let v = values(DeviceDayReport.text(meta: meta, script: [], day: day, now: 3600, footprintNowMB: nil, footprintPeakMB: nil))
+        #expect(v["pocket.screen.timed"] == "20" && v["pocket.screen.late"] == "1" && v["pocket.screen.max_ms"] == "23.0")
+        #expect(v["pocket.screen.p95_ms"] != "-")
+        #expect(v["pocket.side.on.after_learn_talks"] == "3" && v["pocket.side.on.read_tokens_median"] == "50"
+                && v["pocket.side.on.learn_peak_mb"] == "3320")
+        #expect(v["pocket.side.off.after_learn_talks"] == "1" && v["pocket.side.off.read_tokens_median"] == "1800"
+                && v["pocket.side.off.learn_peak_mb"] == "3150")
+        // Not measured: dashes and zero counts, never a made-up number.
+        let empty = values(DeviceDayReport.text(meta: meta, script: [], day: PocketDay(startedAt: 0), now: 60,
+                                                footprintNowMB: nil, footprintPeakMB: nil))
+        #expect(empty["pocket.screen.timed"] == "0" && empty["pocket.screen.p95_ms"] == "-"
+                && empty["pocket.side.on.read_tokens_median"] == "-" && empty["pocket.side.off.learn_peak_mb"] == "-")
+        // A day saved before these fields reads them as not measured.
+        let old = #"{"startedAt":0,"talks":[{"t":1,"locked":false,"background":true,"relaunched":false,"engine":"cpu","fellBack":false,"answered":true,"thermal":0,"charging":false}],"samples":[],"limits":[]}"#
+        let saved = try? JSONDecoder().decode(PocketDay.self, from: Data(old.utf8))
+        #expect(saved?.talks.first?.screenMs == nil && saved?.talks.first?.sideContext == nil)
     }
 
     @Test func metalUnknownOnTheGPUIsADashNeverAZero() {

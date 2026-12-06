@@ -333,6 +333,11 @@ under `pocket.drops.` with its reason (`not_activated`, `not_reachable`, `send_f
 the Talk was recorded turns that Talk into `not_delivered`. A Talk is kept running while her answer makes progress
 (her model loading, her reply growing, a sentence's voice); one that stops moving for 30 s, or that iOS's time runs
 out on, is ended and the Watch is told at once (talk_timeout), not left to wait out its own 40 s.
+Two sets of numbers only the phone can give, per real Talk:
+- **The crisis screen** (phone-turn records it with `PhonePocket.screened(id, ms:, late:)`): `pocket.screen.timed`, `.p95_ms`, `.max_ms`, and `.late`, the Talks whose verdict came after the 2 s the turn waits.
+- **The Lab's side-context switch** (phone-mind records it with `PhonePocket.mindRead(id, readTokens:, sideContext:, afterLearn:, learnPeakMB:)`): for Talks right after a learn call, with the switch `on` and `off`, `pocket.side.on|off.after_learn_talks`, `.read_tokens_median` (her prompt tokens read again) and `.learn_peak_mb` (the learn call's peak memory).
+
+A Talk nobody timed reads `-`, never 0.
 
 **The report.** The first line is `AMIKA DEVICE DAY v1`; then `key=value` lines; the last line is
 `end lines=N`, so a paste that lost lines is refused. It holds the app's version and build, her model file's

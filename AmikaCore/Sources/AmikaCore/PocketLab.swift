@@ -71,6 +71,19 @@ public struct PocketTalkRecord: Codable, Sendable, Equatable {
     public var peakFootprintMB: Double?
     /// Not answered: why (nil when answered, and in days saved before this field).
     public var miss: PocketMiss?
+    /// The phone's own crisis screen on the user's words for this Talk, in ms (phone-turn's turn path; nil: not timed).
+    public var screenMs: Double?
+    /// The turn's crisis verdict came after the 2 s it waits (PhoneCare, PhoneHands.screenWait): the reply went on without it.
+    public var screenLate: Bool?
+    /// The Lab's side-context switch was on for this turn (phone-mind: a learn call in the second sequence, beside her
+    /// conversation's KV, MindLlamaConfig.sideSequence).
+    public var sideContext: Bool?
+    /// A learn call ran between her previous turn and this one.
+    public var afterLearn: Bool?
+    /// Prompt tokens her reply read this turn (MindTurnRecord.readTokens): what the learn call cost her next turn.
+    public var readTokens: Int?
+    /// The app's peak memory footprint during the learn call before this turn, MB (phone-mind measures it).
+    public var learnPeakMB: Double?
 
     public init(t: Double, firstVoiceMs: Double?, locked: Bool, background: Bool, relaunched: Bool, engine: PocketEngine,
                 fellBack: Bool = false, loadMs: Double? = nil, answered: Bool, taskEnd: PocketWake.EndReason? = nil,
@@ -92,6 +105,15 @@ public struct PocketTalkRecord: Codable, Sendable, Equatable {
         self.charging = charging
         self.peakFootprintMB = peakFootprintMB
         self.miss = answered ? nil : (miss ?? .noReply)
+    }
+
+    /// The crisis screen's time and lateness, and the side-context numbers (all nil when not measured).
+    public func with(screenMs: Double?, screenLate: Bool?, sideContext: Bool?, afterLearn: Bool?, readTokens: Int?,
+                     learnPeakMB: Double?) -> PocketTalkRecord {
+        var r = self
+        (r.screenMs, r.screenLate, r.sideContext, r.afterLearn, r.readTokens, r.learnPeakMB) =
+            (screenMs, screenLate, sideContext, afterLearn, readTokens, learnPeakMB)
+        return r
     }
 }
 

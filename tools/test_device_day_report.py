@@ -124,6 +124,11 @@ def test_facts():
     f = ddr.facts(ddr.parse(report()))
     assert f["prefix"] == "restored 1, reused 9" and f["metal_turns"] == "10/10" and f["model_sha256"] == "ab" * 32
     assert ddr.facts(ddr.parse(report(script__t2__metal="-")))["metal_turns"] == "9/10, 1 unknown"
+    g = ddr.facts(ddr.parse(report(pocket__screen__timed="20", pocket__screen__p95_ms="22.1", pocket__screen__max_ms="23.0",
+                                   pocket__screen__late="1", pocket__side__on__after_learn_talks="3",
+                                   pocket__side__on__read_tokens_median="50", pocket__side__on__learn_peak_mb="3320")))
+    assert g["screen_on_talks"] == "p95 22.1 ms, max 23.0 ms, late 1 of 20"
+    assert g["side_after_learn"] == "on: 3 talks, read median 50, learn peak 3320 MB; off: - talks, read median -, learn peak - MB"
 
 
 def test_command_line(tmp_path):

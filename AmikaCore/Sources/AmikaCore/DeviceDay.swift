@@ -413,6 +413,20 @@ public enum DeviceDayReport {
             put("memory.talk_peak_mb", num(sum.peakFootprintMB))
             put("memory.warnings", int(day.memoryWarnings ?? 0))
             put("memory.relaunches", String(day.relaunches))
+            // The crisis screen on real Talks (phone-turn): its time and how often the verdict missed the 2 s wait.
+            let screens = day.talks.compactMap(\.screenMs)
+            put("pocket.screen.timed", String(screens.count))
+            put("pocket.screen.p95_ms", num(LabStats.percentile(screens, 95), 1))
+            put("pocket.screen.max_ms", num(screens.max(), 1))
+            put("pocket.screen.late", String(day.talks.filter { $0.screenLate == true }.count))
+            // The side-context switch (phone-mind): after a learn call, her next turn's prompt read and the learn
+            // call's peak memory, with the switch on and off.
+            for (key, on) in [("on", true), ("off", false)] {
+                let after = day.talks.filter { $0.sideContext == on && $0.afterLearn == true }
+                put("pocket.side.\(key).after_learn_talks", String(after.count))
+                put("pocket.side.\(key).read_tokens_median", num(LabStats.percentile(after.compactMap { $0.readTokens.map(Double.init) }, 50)))
+                put("pocket.side.\(key).learn_peak_mb", num(after.compactMap(\.learnPeakMB).max()))
+            }
         }
         put("memory.footprint_now_mb", num(footprintNowMB))
         put("memory.footprint_peak_mb", num(footprintPeakMB))
