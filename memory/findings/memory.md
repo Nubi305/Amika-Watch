@@ -20,3 +20,8 @@ fable-review-core re-read parity-guard 8d311b82 (written up on its branch at 6cd
 Why: The reviewer's re-read before the merge at a2b3035b; what is left is assigned to parity-guard.
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-memory-04 Keep her memory review (round 15, f003add7): format and ciphers hold; pin, traces and the import event to fix before mer
+fable-review-core cf703fb4. Holds: the whole 59-byte header is GCM AAD, every byte flipped and every length cut opened 0, a wrong passphrase costs the full PBKDF2, REPLACE is one savepoint, Python's cryptography writes and reads the same bytes. 15-1 (merge blocker): swift-crypto exact 5.1.2 does not compile on Swift 6.2-RELEASE ('unknown attribute nonexhaustive'); the lead's container has 6.2.4; containers differ. Decision: pin the newest version that builds on both (3.15.1 ran all 18 tests on the reviewer's). 15-2: the plain snapshot lives through the PBKDF2 (a kill leaves her memory in plain). 15-3: after a replace the old words are still in the WAL and free pages; the same gap for Forget that; fix as a class with secure_delete and wal_checkpoint(TRUNCATE) or change the words; the Inbox copy from Open in Amika is never deleted. 15-4: nothing is told an import happened (chat, the Watch's copy, crisis last turn, learn queue, journal, pet digest); no isWipingAll check. 15-5/15-6 low. Decisions: round cap 2,000,000 with Cancel; keep .newPassword. Compile 47641222902 on f003add7 failed on one private symbol (fixed in its f912e7bf).
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->

@@ -3050,3 +3050,15 @@ Rejected: holding every turn to sentence ends (costs ordinary talk its word-by-w
 Why: The lead asked both branches to record the agreed interface; the names are agreed, not yet in code.
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-429 A hands round that cancels or deletes gets its blind round before the lead merges it
+From 2026-12-06: phone-hands rounds that change cancelling, deleting or the Which-one slot are merged only after fable-review-app's blind round holds. The lead at cc021874 carries 18-a; the lead's IPA run 47643477307 was cancelled and no IPA is built from the lead until phone-hands' fix (answers resolve only inside the bookings she listed; the cancelled set is a subset of the listed set, tested as a property) is merged. Newest safe build stays IPA 47636350888 on e7f221ee.
+Why: Round 6 (d98f02a5) was merged and pushed at cc021874 before blind round 18 came back with 18-a: 'both' after a narrowed
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-430 Home at accessibility text sizes: Talk and Look stay first; the Setup card need not be within 1.5 screens
+The short card + Show all is the design at accessibility sizes; the Lite banner at the top already names her mind's download. The lead's call, 2026-12-06.
+Why: phone-amika measured Home at the largest size after the one-line notice: notice to Hide 1057 pt (was 2117), the card end
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
