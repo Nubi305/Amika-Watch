@@ -110,9 +110,15 @@ public enum HandsReminder {
     static let numberWords: [String: Double] = [
         "a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
         "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "fifteen": 15, "twenty": 20, "thirty": 30,
-        "forty": 40, "forty-five": 45, "half an": 0.5, "half": 0.5,
+        "forty": 40, "forty-five": 45, "half an": 0.5, "half": 0.5, "thirteen": 13, "fourteen": 14, "sixteen": 16,
+        "seventeen": 17, "eighteen": 18, "nineteen": 19, "fifty": 50,
     ]
-    static let num = #"(\d{1,3}|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|forty-five|half an)"#
+    /// One to fifty-nine as words (round 4: speech to text may write numbers as words): "eleven", "twenty-five",
+    /// "forty five".
+    static let units = "one|two|three|four|five|six|seven|eight|nine"
+    static let numberWord = "(?:(?:twenty|thirty|forty|fifty)(?:[- ](?:" + units
+        + "))?|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|" + units + ")"
+    static let num = #"(\d{1,3}|"# + numberWord + "|a|an|half an)"
     static let patterns: [String] = [
         // "I need a reminder to take my meds at 9" is an order like "I need a timer" (round 4); rule 1 decides if it books.
         #"\b(remind me|set (?:a|an|me a) reminder|reminder (?:for|at|in)|(?:need|want|like|give me) a reminder)\b"#,
@@ -169,8 +175,11 @@ public enum HandsReminder {
     }
 
     static let bookPatterns: [String] = {
-        let timeWord = #"(?:at|in|on|by|for|this|next|tomorrow|tonight|today|morning|afternoon|evening|noon|midnight|midday|sometime|later|please|week|an?|hours?|hrs?|minutes?|mins?|half|monday|tuesday|wednesday|thursday|friday|saturday|sunday|a\.?m\.?|p\.?m\.?|o'?clock|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty-five|\d[\w:.]*)"#
+        let timeWord = #"(?:at|in|on|by|for|this|next|tomorrow|tonight|today|morning|afternoon|evening|noon|midnight|midday|sometime|later|please|week|an?|hours?|hrs?|minutes?|mins?|half|monday|tuesday|wednesday|thursday|friday|saturday|sunday|a\.?m\.?|p\.?m\.?|o'?clock|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|thirteen|fourteen|sixteen|seventeen|eighteen|nineteen|(?:twenty|thirty|forty|fifty)-(?:one|two|three|four|five|six|seven|eight|nine)|quarter|past|oh|\d[\w:.]*)"#
         let order = #"\b(?:remind(?:ing)? me|set (?:a|an|me a) reminder|reminder)"#
+        // Where a spelled-out time ends: "at nine tonight", "for seven.", "by eight to call"; not "for one thing".
+        let timeEnds = #"(?=\s*(?:$|[,.;!?]|a\.?m\b|p\.?m\b|o'?clock\b|tonight\b|tomorrow\b|today\b|this\b|in the\b|on\b|to\b|and\b|please\b|then\b|sharp\b))"#
+        let hourWord = "(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve"
         // What is booked is a thing, not a time: "remind me about tonight" is not "remind me tonight about ...".
         let thing = #"\s+(?!(?:tomorrow|tonight|today|yesterday|noon|midnight|midday|last|next|this\s+(?:morning|afternoon|evening|week|weekend))\b)\w"#  // "about Sunday dinner" is a thing
         return [
@@ -182,23 +191,63 @@ public enum HandsReminder {
             order + #"(?:\s+"# + timeWord + #")+[^\w]*$"#,
             // a spelled-out hour right after at/for/by, where the hour ends: "at nine tonight", "for seven", "by eight
             // to call"; not "for one thing", "at one with", "by two votes"
-            #"\b(at|for|by)\s+(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b(?=\s*(?:$|[,.;!?]|a\.?m\b|p\.?m\b|o'?clock\b|tonight\b|tomorrow\b|today\b|this\b|in the\b|on\b|to\b|and\b|please\b|then\b|sharp\b))"#,
+            #"\b(at|for|by)\s+"# + hourWord + #")\b"# + timeEnds,
+            // "a quarter past six", "half past 5", "a quarter to seven"
+            #"\b(at|for|by)\s+(?:a\s+)?(quarter|half)\s+(past|after|to)\s+"# + hourWord + #"|\d{1,2})\b"# + timeEnds,
+            // "six thirty", "7 fifteen", "nine oh five"
+            #"\b(at|for|by)\s+"# + hourWord + #"|\d{1,2})\s+(oh\s+(?:"# + units + ")|" + numberWord + #")\b"# + timeEnds,
         ]
     }()
     static let toBook = HandsPattern(bookPatterns[0])
     static let thatBook = HandsPattern(bookPatterns[1])
     static let timeOnly = HandsPattern(bookPatterns[2])
     static let spelledHour = HandsPattern(bookPatterns[3])
+    static let quarterHour = HandsPattern(bookPatterns[4])
+    static let hourMinutes = HandsPattern(bookPatterns[5])
     static let hourWords = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]
 
-    /// A spelled-out hour after at/for/by as digits ("at nine tonight" -> "at 9 tonight"). Only for words already read
-    /// as an alarm or reminder order, or the answer to the slot (round 4): elsewhere "for one thing" stays words.
+    /// A spelled-out clock time after at/for/by as digits, where the time ends: "at nine tonight" -> "at 9 tonight",
+    /// "at six thirty" -> "at 6:30", "for a quarter to seven" -> "for 6:45", "by half past five" -> "by 5:30". Only for
+    /// words already read as an alarm or reminder order, or the answer to the slot (round 4): elsewhere "for one thing"
+    /// stays words.
     static func clockWords(_ text: String) -> String {
-        guard let regex = spelledHour.regex else { return text }
+        var out = text
+        // "a quarter past / half past / a quarter to <hour>"
+        out = rewrite(out, quarterHour) { m in
+            guard let hour = Self.hour(m.group(4)) else { return nil }
+            let to = (m.group(3) ?? "").lowercased() == "to"
+            let minutes = (m.group(2) ?? "").lowercased() == "half" ? 30 : 15
+            let h = to ? (hour == 1 ? 12 : hour - 1) : hour
+            return "\(m.group(1)!) \(h):\(String(format: "%02d", to ? 60 - minutes : minutes))"
+        }
+        // "<hour> <minutes>": "six thirty", "7 fifteen", "nine oh five"
+        out = rewrite(out, hourMinutes) { m in
+            guard let hour = Self.hour(m.group(2)), let raw = m.group(3)?.lowercased() else { return nil }
+            let oh = raw.hasPrefix("oh")
+            let word = oh ? raw.dropFirst(2).trimmingCharacters(in: .whitespaces) : raw
+            guard let minute = number(word).map({ Int($0) }), (1...59).contains(minute), oh == (minute < 10) else { return nil }
+            return "\(m.group(1)!) \(hour):\(String(format: "%02d", minute))"
+        }
+        // "<hour>": "nine tonight", "for seven"
+        out = rewrite(out, spelledHour) { m in Self.hour(m.group(2)).map { "\(m.group(1)!) \($0)" } }
+        return out
+    }
+
+    static func hour(_ word: String?) -> Int? {
+        guard let w = word?.lowercased() else { return nil }
+        if let i = hourWords.firstIndex(of: w) { return i + 1 }
+        return Int(w).flatMap { (1...12).contains($0) ? $0 : nil }
+    }
+
+    /// Each match of `pattern`, replaced by `make` (or left as it is when `make` gives nil), last first.
+    static func rewrite(_ text: String, _ pattern: HandsPattern, _ make: (HandsPattern.Match) -> String?) -> String {
+        guard let regex = pattern.regex else { return text }
         let out = NSMutableString(string: text)
         for m in regex.matches(in: text, range: NSRange(location: 0, length: out.length)).reversed() {
-            let word = out.substring(with: m.range(at: 2)).lowercased()
-            if let i = hourWords.firstIndex(of: word) { out.replaceCharacters(in: m.range(at: 2), with: String(i + 1)) }
+            let groups: [String?] = (0..<m.numberOfRanges).map { i in
+                m.range(at: i).location == NSNotFound ? nil : out.substring(with: m.range(at: i))
+            }
+            if let new = make(HandsPattern.Match(range: m.range, groups: groups)) { out.replaceCharacters(in: m.range, with: new) }
         }
         return out as String
     }
@@ -211,7 +260,11 @@ public enum HandsReminder {
     static func number(_ word: String) -> Double? {
         let w = word.lowercased()
         if !w.isEmpty, w.allSatisfy({ $0.isASCII && $0.isNumber }), let n = Int(w) { return Double(n) }
-        return numberWords[w]
+        if let n = numberWords[w] { return n }
+        let parts = w.replacingOccurrences(of: " ", with: "-").split(separator: "-").map(String.init)  // "twenty-five", "forty five"
+        guard parts.count == 2, let tens = numberWords[parts[0]], [20, 30, 40, 50].contains(tens),
+              let unit = numberWords[parts[1]], (1...9).contains(unit) else { return nil }
+        return tens + unit
     }
 
     static func cut(_ text: String, _ range: NSRange) -> String {
