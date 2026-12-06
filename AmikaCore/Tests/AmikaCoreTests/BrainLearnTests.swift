@@ -23,11 +23,35 @@ struct BrainLearnTests {
 
         var prompts: [String] { lock.lock(); defer { lock.unlock() }; return _prompts }
 
-        /// Waits without holding a thread (a blocked thread can starve the pool the learner runs on, under load).
-        func waitStarted(within seconds: Double = 60) async -> Bool {
-            let end = Date().addingTimeInterval(seconds)
-            while prompts.isEmpty, Date() < end { try? await Task.sleep(for: .milliseconds(10)) }
-            return !prompts.isEmpty
+        /// Callers waiting for a count of learn calls, resumed by `learn` (or, as a last resort, after 10 minutes).
+        private var waiters: [(count: Int, id: UUID, done: CheckedContinuation<Bool, Never>)] = []
+
+        /// Waits until `count` learn calls have started: on the event itself, not on the wall clock (crisis-reach saw
+        /// a 60 s deadline run out once under heavy load while the call was still to come). No thread is held.
+        func waitStarted(_ count: Int = 1) async -> Bool {
+            let id = UUID()
+            return await withCheckedContinuation { (done: CheckedContinuation<Bool, Never>) in
+                lock.lock()
+                if _prompts.count >= count { lock.unlock(); done.resume(returning: true); return }
+                waiters.append((count, id, done))
+                lock.unlock()
+                Task.detached { [weak self] in
+                    try? await Task.sleep(for: .seconds(600))
+                    self?.resumeWaiters { $0.id == id ? false : nil }
+                }
+            }
+        }
+
+        /// Resumes and removes each waiter `answer` gives a value for.
+        private func resumeWaiters(_ answer: ((count: Int, id: UUID)) -> Bool?) {
+            lock.lock()
+            var ready: [(CheckedContinuation<Bool, Never>, Bool)] = []
+            waiters.removeAll { w in
+                guard let value = answer((w.count, w.id)) else { return false }
+                ready.append((w.done, value)); return true
+            }
+            lock.unlock()
+            for (done, value) in ready { done.resume(returning: value) }
         }
         var maxTokens: [Int] { lock.lock(); defer { lock.unlock() }; return _maxTokens }
         private var _cuts = 0
@@ -35,7 +59,9 @@ struct BrainLearnTests {
         func cut() { lock.lock(); _cuts += 1; lock.unlock() }
 
         func learn(prompt: String, maxTokens: Int, keepGoing: @escaping @Sendable () -> Bool) throws -> BrainLearnReply {
-            lock.lock(); _prompts.append(prompt); _maxTokens.append(maxTokens); let first = _prompts.count == 1; lock.unlock()
+            lock.lock(); _prompts.append(prompt); _maxTokens.append(maxTokens); let first = _prompts.count == 1
+            let started = _prompts.count; lock.unlock()
+            resumeWaiters { $0.count <= started ? true : nil }
             if holds || (holdsFirst && first) {
                 let end = Date().addingTimeInterval(600)
                 while keepGoing(), Date() < end { usleep(2000) }
