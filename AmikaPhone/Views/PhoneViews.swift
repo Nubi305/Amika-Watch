@@ -193,8 +193,9 @@ struct ChatView: View {
                     }
                     MemoryLearnedCardsView()  // "She learned": Keep or Forget (MemoryViews.swift, memory-see)
                     StreamingDraftRow(model: model)  // v1.5 streaming: her words as they arrive
-                    if model.showsLite, let reason = model.liteSwitch.reason {
-                        Text(reason.banner).font(.footnote).fixedSize(horizontal: false, vertical: true)
+                    if model.showsLite, let reason = model.liteSwitch.reason,
+                       let line = PhoneOnlyWording.liteBanner(reason, macPaired: model.macPaired, herMindReady: PhoneHerMind.shared.ready) {
+                        Text(line).font(.footnote).fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .padding(.horizontal, AmikaSpacing.l)

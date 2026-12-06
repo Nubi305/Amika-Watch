@@ -113,6 +113,19 @@ The iPhone app carries these model files (`PhoneModels/voice`, fetched at build 
   written as fp16 by `amika-watch-bridge/tools/export_crisis_screen.py`. Built at build time
   (`.github/scripts/build_crisis_screen.sh`), SHA-256 checked; not in this repository.
 
+## Given names list
+
+`AmikaCore/Sources/AmikaCore/Resources/given_names.txt` (in this repository and the apps; read by `memory.py` and
+`MemoryRules.swift`) is built by `tools/given_names.py` from:
+
+- US Census Bureau 1990 given names (`dist.male.first`, `dist.female.first`): a US Government work, public domain.
+  Taken from the copies in the PyPI package `names` 0.3.0 by Trey Hunner (https://pypi.org/project/names/0.3.0/, MIT
+  License).
+- WordNet 3.1 by Princeton University (npm package `wordnet-db` 3.1.14, MIT License for the package), used only when
+  the list is built, to take out common English words; no WordNet text is in the list or the apps. WordNet License:
+  https://wordnet.princeton.edu/license-and-commercial-use ("WordNet 3.1 Copyright 2011 by Princeton University. All
+  rights reserved.", with permission to use, copy, modify and distribute for any purpose, without fee).
+
 ## Not bundled
 
 - Live2D Cubism Core and the Cubism Web framework (the optional Live2D view, docs/ALIVE.md) are not in this
