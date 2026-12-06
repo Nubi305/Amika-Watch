@@ -84,9 +84,9 @@ public struct RouteMirror: Sendable, Equatable {
                             actions.append("ask_calendar")
                         }
                     }
-                    handsLine = reply.text
-                    // "Which one should I cancel?": his next turn may answer it, within what she listed (PhoneHands).
+                    // "Which one should I cancel?": his next turn may answer it, inside what she listed (PhoneHands.line).
                     if let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: now) }
+                    handsLine = reply.text
                 } else {
                     slot.forget()
                 }
