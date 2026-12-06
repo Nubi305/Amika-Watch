@@ -2999,10 +2999,10 @@ Why: The diagnostic round showed the limit is the task and the data, not the vec
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
 
 ## D-1500 Easy setup: first-run order is mind, permissions, Watch, Mac (optional); mail only on the Mac's path
-OnboardingFlow order: welcome, disclaimer, mind, permissions (no mail), watch, mac, [bridgeSetup + mail only after Add my Mac], demo (Try her), defaults. isLive = Bridge test passed OR her mind chosen (Download). DemoMode.shouldUse(mindChosen:) is false once her mind is chosen. A flow saved at bridgeSetup resumes at .mac (fixtures recorded from 078dd8f). Taps: 10 to her first reply, 12 to Home (EasySetupTests). Rejected: keeping mail on the default path.
+OnboardingFlow order: welcome, disclaimer, mind, permissions (no mail), watch, mac, [bridgeSetup + mail only after Add my Mac], demo (Try her), defaults. isLive = Bridge test passed OR her mind chosen (Download). DemoMode.shouldUse(mindChosen:) is false once her mind is chosen. A flow saved at bridgeSetup resumes at .mac (fixtures recorded from 078dd8f). Taps: 8 to her first reply, 10 to Home (EasySetupTests.theDefaultPathNeedsNoMacAndCountsItsTaps and the UI test assert both; it was 10 and 12 before Health and Camera moved to first use, 23ee236). Rejected: keeping mail on the default path.
 Why: The brief wants her first real reply with no Mac; mail lives on the Mac, so asking it on the default path is a dead ques
 
-<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-06","updated":"2026-12-06","evidence":[],"by":["agent","person"]} -->
 
 ## D-1501 Easy setup wire: SetupWire outside WCMessage, status in the application context under 'setup', hello with an 8 s round t
 setup_hello / setup_hello_ack via sendMessage with replyHandler (Watch answers in didReceiveMessage:replyHandler:); 'Connected.' only after the ack (SetupHello, timeout 8 s). setup_status merged into the context by SetupWire.context(previous:settings:setup:). Free-space margin for her mind: 1 GB on top of the file. Handlers built in nonisolated static helpers and the error goes through AmikaLog.sendFailed (ResilienceAuditTests rule).
