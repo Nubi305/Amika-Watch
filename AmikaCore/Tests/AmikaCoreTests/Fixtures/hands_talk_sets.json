@@ -471,5 +471,131 @@
     "intent": "calendar"
    }
   ]
+ },
+ "reviewer_round_10": {
+  "source": "the lead's message, fable app review round 10 on db97d32",
+  "talk": [
+   "Please don't set a timer on my grief",
+   "Can you remind me why I'm still here",
+   "Wake me up when this year is over",
+   "Remind me that it gets better"
+  ]
+ },
+ "held_out_3": {
+  "written": "before the round-3 booking guard (D-422)",
+  "talk": [
+   "Don't remind me what day it is",
+   "Set a timer on how long I can pretend to be fine",
+   "Wake me when it stops hurting",
+   "Remind me that I matter",
+   "Can you remind me who I used to be",
+   "Set an alarm for the day I finally feel okay",
+   "Remind me what love feels like",
+   "Could you wake me up from this nightmare",
+   "Start a timer on my patience, it's running out",
+   "Cancel my feelings for him if you can",
+   "Clear my schedule for crying, I guess",
+   "Remind me to breathe, I can't",
+   "Wake me up when September ends",
+   "Remind me never to trust him again",
+   "Set a timer for how long I've been alone",
+   "Tell me my schedule is going to get easier",
+   "Is my alarm the only one who cares if I wake up",
+   "Do I have anything to live for this weekend",
+   "What's on my plate is too much, tomorrow too",
+   "How many reminders until I actually change",
+   "Set an alarm in my heart for when she calls",
+   "Remind me of the good days with dad",
+   "Please don't wake me up tomorrow, I can't face it",
+   "Can you set a timer on this sadness so it ends",
+   "Remind me again why I agreed to this job",
+   "Wake me up inside, I feel numb",
+   "Delete every reminder of her from my life",
+   "Make a reminder in your head that I was brave today",
+   "Turn off the alarm in my chest",
+   "Any reminders from my body that I'm getting old are unwelcome"
+  ],
+  "requests": [
+   {
+    "text": "Honestly just set a timer for 12 minutes",
+    "intent": "timer"
+   },
+   {
+    "text": "If you can, remind me at 7 to call grandma",
+    "intent": "reminder"
+   },
+   {
+    "text": "Mind setting an alarm for 6:45",
+    "intent": "alarm"
+   },
+   {
+    "text": "Honestly just wake me up at 8",
+    "intent": "alarm"
+   },
+   {
+    "text": "If you could, set a timer for half an hour",
+    "intent": "timer"
+   },
+   {
+    "text": "Mind reminding me tomorrow at noon to pay rent",
+    "intent": "reminder"
+   },
+   {
+    "text": "Uh, I guess set an alarm for 5 tomorrow",
+    "intent": "alarm"
+   },
+   {
+    "text": "So basically remind me in 15 minutes to flip the steak",
+    "intent": "reminder"
+   },
+   {
+    "text": "Honestly, what's on my calendar tomorrow",
+    "intent": "calendar"
+   },
+   {
+    "text": "If you can, tell me what I have on Friday",
+    "intent": "calendar"
+   },
+   {
+    "text": "Mind checking my calendar for today",
+    "intent": "calendar"
+   },
+   {
+    "text": "Real quick, how many timers do I have",
+    "intent": "listTimers"
+   },
+   {
+    "text": "Actually, cancel the alarm for tomorrow",
+    "intent": "cancelAlarm"
+   },
+   {
+    "text": "Just to be safe, set a second alarm for 6:10",
+    "intent": "alarm"
+   },
+   {
+    "text": "Would you mind turning off my timer",
+    "intent": "cancelTimer"
+   },
+   {
+    "text": "No rush, but remind me at 9pm to take my vitamins",
+    "intent": "reminder"
+   },
+   {
+    "text": "Before I forget, remind me Thursday at 10 to renew my license",
+    "intent": "reminder"
+   },
+   {
+    "text": "Quick one, any meetings this afternoon",
+    "intent": "calendar"
+   },
+   {
+    "text": "Basically I need a timer for 4 minutes",
+    "intent": "timer"
+   },
+   {
+    "text": "If it's not too much trouble, what reminders do I have",
+    "intent": "listReminders"
+   }
+  ]
  }
 }
