@@ -2349,3 +2349,99 @@ iPhone for this.
 
 **33-10 (nit, reproduced).** A late or cold "undo that" is answered about her last act for 600 s: 70 s after the
 setup she says it is too late to undo "that" when he may mean nothing of the hands'. By design (round 30); noted.
+
+## Round 34: watch-real, the freeze at b5d31518 (my 44 link cases, the session keeper, the Watch glue by reading)
+
+Nothing here ran on a Watch. On Linux (AmikaCore): `tests-on-lead/fable_round34_watch_real_link_probe.swift.txt`
+(suite `ProbeWRLink2`, env `R34OUT`; 44 cases of my own, the iPhone's and the Watch's glue copied by hand from
+`PhoneServices.swift:28-140` and `WatchViewModel.applyReply`, so a difference between my copy and the app is possible)
+and round 30's `fable_round30_watch_real_probe.swift.txt` (suite `ProbeWR`: owner, idle hour, watchdog), unchanged.
+Round 30's link probe no longer compiles against this sha (the API changed) and was not run.
+
+### The bars
+
+| Bar | Result |
+|---|---|
+| Reply survives my drops | **No: 1 real loss in 44** (34-3); 1 more by design (the iPhone relaunched before any part; the turn's own give-up ends it); 1 is my simulation's fault, not the app's (it cleared a text that had already settled; the app keeps `Keys.lastText`) |
+| 0 doubled parts | voice played twice 0 of 44. My simulation's other voice counts are not reliable (it marks parts played out of order, unlike `ReplyVoiceQueue`), so "0 lost voice" is **not measured** |
+| Idle 0 deactivations | 0 over 64 holder mixes x 7,200 ticks; turn ends 0 |
+| Watchdog within 1.5 s | no buffers: fault at 1.00 to 1.05 s; zeros: fault by 1.64 s when sound comes after 1.6 s of zeros (the limit plus one 0.064 s buffer), none when sound comes by 1.5 s; one zero buffer then nothing: 1.75 s (over the bar by 0.25 s). The clock now starts after the engine's start returned (`AudioManager.swift:50`), so round 30's slow-start trip is gone by reading |
+| Owner | 371,293 five-call sequences over 13 calls: active with no holder 0; deactivate while a holder is in 0; activation by a release 0; category set under a running mic 0; a recording holder on the playback category 0. Still there from round 30: category set under active playback 13,860 sequences; talk held on the wake mic's mode 13,474; after a system deactivation, holders on an inactive session 38,132 (until the next acquire) |
+
+### The 44 cases by class (text whole at the end / a card shown with the whole text, where a card was due)
+
+| Class | Cases | Text whole | Card |
+|---|---|---|---|
+| A wrist down | 7 | 7 | 7 |
+| B a send fails, Watch awake | 7 | 7 | 6 |
+| C duplicate | 2 | 2 | 2 |
+| D swapped | 4 | 4 | 3 |
+| E Watch relaunched | 4 | 3 (the miss is my simulation's) | 3 |
+| F iPhone relaunched | 4 | 3 (by design) | 1 |
+| G the ask lost | 2 | 2 | 0 |
+| G the confirm lost | 2 | 2 | 2 |
+| H a one-part reply | 3 | 2 | 2 |
+| I long away | 2 | 2 | 2 |
+| J slow last voice | 2 | 2 | 2 |
+| K a turn that is gone | 2 | 2 | 1 |
+| L Delete All mid-turn | 2 | 2 | 1 |
+| M both relaunched | 1 | 1 | 0 |
+
+Whole text with no card 5 (the F, K, L and M misses beyond these are replies cut short, where the card's part never
+existed: see 34-4); not settled 3; the iPhone still keeping the turn at the end 5.
+
+### MUST
+
+**34-1 (crisis, reproduced 4 of 44).** The card is lost when the last part arrives before an earlier part that is
+then recovered. `care` rides on the turn's last chunk (`StreamRelay.swift:238`); `WatchViewModel.swift:1758` sets
+`lastCare` from the chunk that completes her text, which is then the recovered earlier part (care nil), not the part
+that carried the card. Cases: a send of part 5 fails then is resent; part 5 late; the ask lost, twice.
+
+**34-2 (crisis, reproduced 1, and by reading).** `ReplyLedger.Kept.Entry` (`ReplyParts.swift:226-239`) keeps her
+text only: no care, mode, fallback or error. After an iPhone relaunch the restored whole text comes with no card.
+
+**34-3 (lost reply, reproduced 1).** A one-part reply (a fixed line: text final, no voice) whose only send fails
+while the Watch is reachable is never asked for. `ledger.dropped(reachable: true)` gives nothing to do
+(`PhoneServices.swift:136`); `ReplyReceiver.tick` asks only once a part, a whole text or a voice number was seen;
+`resumed` asks only on a tick gap or a reachability change (`WatchViewModel.swift:124`, `:532`). The iPhone keeps
+the reply; the Watch ends in "too slow". The fixed lines include the crisis line's kind of reply, so this is rated
+MUST.
+
+### SHOULD
+
+**34-4 (crisis, by reading; 3 cases agree).** A reply ended by `gone` or by the 5 s wait shows no card:
+`showWholeText(end, mode: r?.mode, care: r?.care)` gets nil there (`WatchViewModel.swift:1745`), and the card's part
+never came. The card would have to travel with the first part as well (ReplyRelay already puts it on index 0), or
+with the whole text.
+
+**34-5 (bug, reproduced 2).** A lost confirm is never sent again; the iPhone keeps the turn (and its `Kept` text)
+until the next Watch turn.
+
+**34-6 (privacy, by reading).** `Kept` is her reply's text in UserDefaults `amika.replyKept`
+(`PhoneServices.swift:36-50`), which goes into backups; the other stores moved to PhonePrivateFiles. It is removed on
+confirm and by `wipeReplies()`. Delete All mid-turn: the ledger is reset and the fence held in my 2 cases.
+
+**34-7 (bug, by reading; not checked on a Watch).** With the whole text already here, an ask answered with no parts
+sends nothing back, so 5 s (`answerWait`) later the turn settles while the iPhone may still be making a sentence's
+voice (bounded at 6 s); that voice is then dropped. My two J cases kept the text.
+
+**34-8 (bug, by reading; device only).** `AudioManager.swift:275-278` takes any interruption notice that is not
+`.began` as ended, so a notice with no type reactivates. A "began" with no end (the app was suspended through it)
+leaves holders on an inactive session until the next acquire (the 38,132 above). Whether watchOS posts it: not checked.
+
+**34-9 (bug, by reading; small).** The confirm is sent before `keepOpenTurn()` runs (applyReply's defer). An app
+killed between the two reopens a confirmed turn at launch, holds the session for talk and asks; the iPhone answers
+gone. Her text is already in `Keys.lastText`, so nothing is lost; the Watch shows Thinking until that answer.
+
+### Read, no defect found
+
+Talk's hold and release (`holdsTalk`, `finishTalk`; a failed acquire releases once; a release with no hold is a
+no-op: "release never acquired" gives no action, "release twice" gives one deactivate then nothing). Every engine
+start is on the session queue; the one `queue.sync` (`AudioManager.swift:445`) is `FileMicRecorder`, switched off,
+and called from that queue. The relaunch age rule: the kept open turn is asked for again within 600 s
+(`reopenWithin`), voice is resent only under 50 s old (`voiceServeWithin`) and silenced on the Watch after a tick gap
+of 50 s (`:531`), so "60 s" holds for voice by reading; no Linux case of mine crosses a real relaunch.
+
+### Not claimed
+
+Audio on a Watch, WCSession's real delivery order, what watchOS does to the session while suspended, and haptics.
