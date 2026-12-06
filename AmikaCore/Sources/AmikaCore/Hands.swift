@@ -174,8 +174,12 @@ public enum Hands {
             if cancels { return cancelsBooked ? .cancelReminders : nil }
             if question.matches(flat) && plain { return .listReminders }
         }
+        // A repeating timer cannot be set (round 5): talk, not a one-off that seems to repeat. A repeating alarm is the
+        // hands' own "I can't set that alarm yet" (HandsTimer.otherDay).
+        let repeats = !cancels && repeating.matches(flat)
         if timerWord.matches(flat) {
             if cancels { return cancelsBooked ? .cancelTimer : nil }
+            if repeats { return nil }
             if (HandsTimer.asksAbout(flat) || (question.matches(flat) && !HandsTimer.asksForTimer(flat))) && plain { return .listTimers }
             // A timer needs a duration.
             if HandsTimer.asksForTimer(flat) { return HandsTimer.seconds(in: flat) != nil ? .timer : nil }
@@ -229,6 +233,7 @@ public enum Hands {
     static let subjectBefore = HandsPattern(talkPatterns[6])
     static let askingBefore = HandsPattern(talkPatterns[7])
     static let cancelObject = HandsPattern(talkPatterns[8])
+    static let repeating = HandsPattern(#"\b(?:every|each|daily|nightly|weekdays|weekends|repeat(?:ing|s|ed)?|recurring)\b"#)
     static let mindDoing = HandsPattern(#"\bmind (\w+ing)\b"#)
 
     static func clauses(_ text: String) -> [String] {
