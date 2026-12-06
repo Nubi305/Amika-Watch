@@ -77,7 +77,7 @@ rule is now in AmikaCore (tested on Linux) and the app makes a one-line call.
 | Who speaks (D-57) x a Lite reply to a turn made on the iPhone | `TalkVoice.phoneSpeaks` (D-57, written for Watch turns) and the iPhone's own Talk/typed turns (a7a6e63) falling back to Lite | `SeamLitePathTests.aLiteReplyToAniPhoneTurnIsSaidOnTheiPhoneAndNotSentToTheWatch`, `aLiteReplyToAWatchTurnKeepsD57`, `quietHoursSilenceTheiPhonesOwnLiteReplyToo` | **fixed**: `TurnOrigin` in `AmikaCore/Sources/AmikaCore/VoiceRoute.swift`; `PhoneModel.relay` and `PhoneTalkVoice.phoneSpeaks` use it. Before, by reading the code, a Lite reply to the iPhone's own turn was spoken only if the Watch was on its charger and was sent to the Watch as a `talk_reply` it ignores. Not measured on a device |
 | Crisis card x Lite and error replies | `CrisisBackstop` and `PhoneModel.onPhone` | `CrisisBackstopTests` (existing), `SeamLitePathTests.theiPhoneCallsTheseRulesOnItsLitePath` | held |
 | Quiet hours x Lite | `LitePrompt.build` | `LiteModeTests` (existing) | held |
-| Wake on the iPhone | `PhoneModel.answerWakeOnPhone` and the Bridge's `/audio` | the `/audio` door in `test_seam_talk_paths.py` | held for every Bridge rule. It has no Lite fallback (an error line with the card instead): recorded, not changed |
+| Wake on the iPhone | `PhoneModel.answerWakeOnPhone` → `phoneTurns` (talk-flow: the Talk button's route, her mind on the iPhone first) | AmikaCore `TalkFlowWakeTests` (the route read from the source) | the iPhone's rules as on Chat's Talk; the Bridge's `/audio` only where that route asks the Mac |
 
 ## Approvals
 

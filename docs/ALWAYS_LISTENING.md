@@ -140,8 +140,22 @@ Settings keys (settings sync, and the Bridge's `/settings` mirror — settings o
 - **The Watch relays only when the VAD hears speech.** Rejected: streaming all audio to the iPhone (constant radio
   use, battery).
 - **The iPhone answers on the Watch when reachable**, else records the request (ends 1.5 s after speech, max 10 s)
-  and answers on the iPhone through the same Bridge `/audio` call. Words said in the same breath as "Hey Amika" are
+  and answers on the iPhone by the same route and order as Chat's Talk button (talk-flow item 1,
+  `PhoneModel.answerWakeOnPhone` → `phoneTurns`): her mind on the iPhone first, the Mac only where that path asks it
+  (a Look, mail, her tools, or the "Bigger brain (Mac)" setting with a Mac paired). The Home Talk button takes the same
+  route. A person who never paired a Mac is never shown or told a Mac or Bridge line on that turn (AmikaCore
+  `NoMacText`). Rejected: the Bridge first with the phone only on its error (the old route: "Check Mac is on" reached
+  people with no Mac). Words said in the same breath as "Hey Amika" are
   not part of the request (the snippet is only for the check): say the phrase, then the request.
+- **Stop phrases end a talk with no touch** (talk-flow item 2, AmikaCore `StopPhrase`): "stop", "shh", "that's all",
+  "never mind", "goodbye" and the rest of a closed list, matched against the whole utterance once fillers ("hey",
+  "Amika", "please", "thanks") are off its ends; a stop word inside a sentence is never enough, and a question is never
+  taken. Order on every spoken iPhone-answered turn: the crisis screen (any verdict and the rule takes nothing), her
+  hands (a line from them means they took it: "cancel" with a booking pending, "never mind" on the which-one slot),
+  the stop rule, her mind. Taken: her voice stops, a short haptic, nothing goes to her mind, nothing is learned, no
+  turn is kept; a Watch turn gets the end of a stopped turn (error "interrupted"), as for Stop. Turns the Mac answers
+  are not read by it (the iPhone does not transcribe them). Rejected: a stop word found inside a sentence ("stop the
+  timer"), and a list of exceptions to it (D-431).
 - **The listening messages are one `WCMessage.listening` case** wrapping `ListeningMessage`, so the shared
   `WCMessage.swift` gets four small additions instead of three cases in every switch (other sessions edit it too).
 - **Wake starts a turn through the TalkModes wake input** (`startTurnFromWakePhrase` → `startTurnFromWake()`), so
