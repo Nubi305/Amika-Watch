@@ -18,3 +18,9 @@ GitHub reads only the head commit's message. git merge --no-edit FETCH_HEAD writ
 Why: intent-head's push of 3270538 started CI and Swift coverage during the macOS jam; both were cancelled within a minute
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-intent-1701 Intent diagnostic: no vector meets the gate (A, V1 plain, V2 multi-layer, V3 own LoRA); the limit is data/task, near the
+Dev 406 (made up, seen once per variant), train 2,234 (1,604 plus 630 extra hard negatives, blind-relabelled). Rules alone: 9 of 141 talk taken, 107 of 265 requests taken. The veto never gets talk taken to 1 or fewer with 1 or fewer requests lost: at the first t losing 1 or fewer, talk still taken is 3 (A 3-way), 3 (A 2-way), 3 (V1 3-way), 2 (V1 2-way), 3 (V2 both), 3 (V3). The flag never gets to 1 or fewer false flags: at t 0.98 false flags/caught are A 4/95, V1 5/109, V2 3/109, V3 3/135. Dev accuracy 2-way: A 0.887, V1 0.921, V2 0.911, V3 0.943. Errors are the same few lines for every vector: talk that is an activity or a question to her ('Let's play twenty questions', 'What's the weather like inside you'), and asks she can do herself ('Any tips for not burning the onions?', 'Help me pick between tacos and ramen'). Training talk has almost none of the second kind. Label-noise floor: the blind labellers disagreed on 3 of 450 dev lines (0.7%) and marked 12 unsure; train 16 of 1,800 plus 16 unsure. The 1-of-150 bar (0.67%) sits at that floor. Time on this container: vectors about 40 s per variant (2,640 lines); head selection A 80 s, V1 82 s, V2 332 s; V3 epochs 56-75 s, 4 epochs.
+Why: The lead's diagnostic round after F-intent-1700
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
