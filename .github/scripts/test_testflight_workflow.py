@@ -57,7 +57,43 @@ def test_the_mac_job_waits_on_the_gate_and_the_gate_runs_on_linux():
     jobs = load()["jobs"]
     assert jobs["gate"]["runs-on"].startswith("ubuntu")
     assert jobs["upload"]["needs"] == "gate" and jobs["upload"]["if"] == "needs.gate.outputs.ready == 'true'"
-    assert set(jobs) == {"gate", "upload"}
+    assert jobs["rehearsal"]["needs"] == "gate" and jobs["rehearsal"]["if"] == "needs.gate.outputs.ready != 'true'"
+    assert set(jobs) == {"gate", "rehearsal", "upload"}
+
+
+def test_the_rehearsal_needs_no_secret_and_signs_nothing():
+    job = load()["jobs"]["rehearsal"]
+    text = yaml.safe_dump(job)
+    assert "secrets." not in text and "AuthKey" not in text and "allowProvisioningUpdates" not in text
+    assert "exportArchive" not in text and "upload-artifact" not in text
+    archive = next(s["run"] for s in job["steps"] if s.get("name") == "Archive as for the App Store, signing off")
+    assert "CODE_SIGNING_ALLOWED=NO" in archive and "CODE_SIGNING_REQUIRED=NO" in archive
+
+
+def test_the_rehearsal_archives_as_the_upload_does_and_runs_every_check():
+    jobs = load()["jobs"]
+    def archive(job):
+        run = next(s["run"] for s in jobs[job]["steps"] if "xcodebuild archive" in s.get("run", ""))
+        return run[run.index("xcodebuild archive"):]
+    for flag in ("-scheme AmikaPhone", "-configuration Release", "-destination 'generic/platform=iOS'",
+                 'AMIKA_BUNDLE_PREFIX="$PREFIX"', 'CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER}"'):
+        assert flag in archive("rehearsal") and flag in archive("upload"), flag
+    steps = jobs["rehearsal"]["steps"]
+    assert steps[1]["run"].startswith("set -o pipefail; python3 .github/scripts/testflight_preflight.py")
+    checks = next(s["run"] for s in steps if s.get("name", "").startswith("The upload rules, offline"))
+    assert "check_ipa.py build/check.ipa" in checks and "appstore_check.py build/check.ipa" in checks
+    assert "exit $status" in checks
+    upload = WORKFLOW.read_text(encoding="utf-8")
+    assert upload.index("appstore_check.py build/check.ipa | tee") < upload.index("xcodebuild -exportArchive")
+
+
+def test_ipa_yml_reports_the_upload_rules_on_every_build_without_failing_it():
+    data = yaml.safe_load((ROOT / ".github/workflows/ipa.yml").read_text(encoding="utf-8"))
+    steps = data["jobs"]["ipa"]["steps"]
+    step = next(s for s in steps if s.get("name") == "App Store upload rules (report only)")
+    assert step["continue-on-error"] is True and "appstore_check.py Amika-unsigned.ipa" in step["run"]
+    names = [s.get("name", s.get("uses", "")) for s in steps]
+    assert names.index("App Store upload rules (report only)") < names.index("actions/upload-artifact@v4")
 
 
 def test_the_key_never_reaches_the_log_or_the_repo():
@@ -84,7 +120,7 @@ def test_testflight_bundles_the_same_model_files_and_checks_them_before_upload()
 def test_the_upload_job_runs_the_preflight_before_the_toolchain():
     steps = load()["jobs"]["upload"]["steps"]
     names = [s.get("name", s.get("uses", "")) for s in steps]
-    assert names.index("TestFlight preflight (app icons, HealthKit purpose strings, export compliance)") == 1
+    assert names.index("TestFlight preflight (app icons, privacy manifests, purpose strings, export compliance)") == 1
     # Without `shell:`, GitHub runs `bash -e {0}` (no pipefail): set it, or the tee hides the preflight's exit 1.
     assert steps[1]["run"].startswith("set -o pipefail; python3 .github/scripts/testflight_preflight.py")
 
@@ -110,6 +146,7 @@ def test_the_preflight_passes_a_tree_that_has_what_it_needs(tmp_path):
     spec.loader.exec_module(preflight)
     (tmp_path / "Config/Entitlements").mkdir(parents=True)
     shutil.copy(ROOT / "project.yml", tmp_path / "project.yml")
+    shutil.copytree(ROOT / "Config/Privacy", tmp_path / "Config/Privacy")
     assert app_icon_placeholder.main(["--root", str(tmp_path)]) == 0
     for target in ("AmikaPhone", "AmikaWatch"):
         (tmp_path / target / "Info.plist").write_bytes(plistlib.dumps({
@@ -134,6 +171,31 @@ def icon_tree(tmp_path):
     shutil.copy(ROOT / "project.yml", tmp_path / "project.yml")
     assert app_icon_placeholder.main(["--root", str(tmp_path)]) == 0
     return tmp_path / "AmikaWatch/Assets.xcassets/AppIcon.appiconset"
+
+
+def manifest_tree(tmp_path):
+    shutil.copy(ROOT / "project.yml", tmp_path / "project.yml")
+    shutil.copytree(ROOT / "Config/Privacy", tmp_path / "Config/Privacy")
+    return tmp_path
+
+
+def test_the_preflight_finds_each_way_a_privacy_manifest_can_be_missing(tmp_path):
+    preflight = load_preflight()
+    root = manifest_tree(tmp_path)
+    assert [preflight.manifest_problem(root, t) for t in preflight.SHIPPED] == [None] * 4
+    widgets = root / "Config/Privacy/AmikaWidgets/PrivacyInfo.xcprivacy"
+    widgets.write_bytes(b"not a plist")
+    assert "is not a property list" in preflight.manifest_problem(root, "AmikaWidgets")
+    import plistlib
+    widgets.write_bytes(plistlib.dumps({"NSPrivacyTracking": False, "NSPrivacyAccessedAPITypes": []}))
+    assert "declares no required-reason API" in preflight.manifest_problem(root, "AmikaWidgets")
+    widgets.unlink()
+    assert preflight.manifest_problem(root, "AmikaWidgets") == "has no Config/Privacy/AmikaWidgets/PrivacyInfo.xcprivacy"
+    text = (root / "project.yml").read_text(encoding="utf-8")
+    (root / "project.yml").write_text(text.replace("- path: Config/Privacy/AmikaWatch/PrivacyInfo.xcprivacy",
+                                                   "- path: Config/Privacy/AmikaWatch/Other.xcprivacy"))
+    assert "is not given Config/Privacy/AmikaWatch/PrivacyInfo.xcprivacy in project.yml" in \
+        preflight.manifest_problem(root, "AmikaWatch")
 
 
 def test_the_preflight_finds_each_way_an_icon_can_be_missing(tmp_path):
@@ -181,3 +243,57 @@ def test_a_private_catalog_does_not_count_as_the_icon(tmp_path):
     shutil.rmtree(tmp_path / "AmikaPhone/Assets.xcassets")
     (tmp_path / "AmikaPhone/PrivateAssets.xcassets/AppIcon.appiconset").mkdir(parents=True)
     assert "no Assets.xcassets" in preflight.icon_problem(tmp_path, "AmikaPhone")
+
+
+# --- the paid team's own checks before the archive (TESTFLIGHT_DAY.md step 8) -----------------------------------
+
+def upload_step(name):
+    return next(s for s in load()["jobs"]["upload"]["steps"] if s.get("name") == name)
+
+
+def run_key_step(tmp_path, secret):
+    env = {k: v for k, v in os.environ.items() if k not in SECRETS}
+    env.update(ASC_KEY_P8_BASE64=secret, RUNNER_TEMP=str(tmp_path))
+    step = upload_step("API key (written to the runner's temp folder, removed at the end)")
+    return subprocess.run(["bash", "-e", "-c", step["run"]], env=env, capture_output=True, text=True, timeout=60)
+
+
+def made_up_key(tmp_path) -> str:
+    path = tmp_path / "made_up.p8"
+    subprocess.run(["openssl", "genpkey", "-algorithm", "EC", "-pkeyopt", "ec_paramgen_curve:P-256", "-out",
+                    str(path)], check=True, capture_output=True, timeout=60)
+    return path.read_text()
+
+
+def test_the_key_secret_takes_the_p8_text_or_its_base64(tmp_path):
+    import base64
+    pem = made_up_key(tmp_path)
+    for secret in (pem, pem.strip(), base64.b64encode(pem.encode()).decode()):
+        result = run_key_step(tmp_path, secret)
+        assert result.returncode == 0, result.stderr + result.stdout
+        assert (tmp_path / "AuthKey.p8").read_text().strip() == pem.strip()
+        assert oct((tmp_path / "AuthKey.p8").stat().st_mode & 0o777) == "0o600"
+        assert pem.strip().splitlines()[1] not in result.stdout + result.stderr
+
+
+def test_a_key_secret_that_is_no_key_stops_with_words(tmp_path):
+    result = run_key_step(tmp_path, "made-up words, not a key")
+    assert result.returncode != 0 and "ASC_KEY_P8_BASE64" in result.stdout
+
+
+def test_the_bundle_id_is_asked_about_before_any_mac_minute_goes_to_the_archive():
+    steps = load()["jobs"]["upload"]["steps"]
+    names = [s.get("name", s.get("uses", "")) for s in steps]
+    key = names.index("API key (written to the runner's temp folder, removed at the end)")
+    ask = names.index("Does this team hold the bundle ID and the app record?")
+    assert names.index("TestFlight preflight (app icons, privacy manifests, purpose strings, export compliance)") \
+        < key < ask < names.index("Toolchain (the newest Xcode 26, unless one is named)")
+    run = steps[ask]["run"]
+    assert 'asc_check.py "$PREFIX.amikawatch" "$ASC_KEY_ID" "$ASC_ISSUER_ID" "$RUNNER_TEMP/AuthKey.p8"' in run
+    assert run.startswith("set -o pipefail")
+
+
+def test_an_id_held_by_another_team_at_archive_time_says_to_pick_a_new_prefix():
+    run = upload_step("Archive, sign in the cloud, upload to App Store Connect")["run"]
+    assert "is not available" in run and "set AMIKA_BUNDLE_PREFIX to a new prefix" in run
+    assert run.index("ARCHIVE SUCCEEDED") < run.index("xcodebuild -exportArchive")

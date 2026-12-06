@@ -166,9 +166,86 @@ struct PlaceEndsAtThePlaceTests {
         ("I am from nowhere and proud of it.", "He said he lives in or comes from nowhere."),
         ("I'm starting at Halden and I'm scared.", "He works at Halden now (a new job)."),
         ("I'm starting at Marlow Foods in two weeks.", "He works at Marlow Foods now (a new job)."),
+        ("I've moved to Brighton and Hove.", "He lives in Brighton and Hove (he moved there)."),
+        ("I moved to Stow on the Wold last week.", "He lives in Stow on the Wold (he moved there)."),
+        ("I live in Trinidad and Tobago.", "He said he lives in or comes from Trinidad and Tobago."),
+        ("I'm starting at Marks and Spencer next Monday.", "He works at Marks and Spencer now (a new job)."),
+        ("I'm starting at Bed Bath and Beyond in two weeks.", "He works at Bed Bath and Beyond now (a new job)."),
+        ("I moved to Leeds and the flat is tiny.", "He lives in Leeds (he moved there)."),
+        ("I moved to Leeds and I love it.", "He lives in Leeds (he moved there)."),
+        ("I moved to Porto on the 5th.", "He lives in Porto (he moved there)."),
+        ("I live in Leeds and", "He said he lives in or comes from Leeds."),
     ])
     func aPlaceOrANewEmployerEndsAtThePlace(said: String, fact: String) {
         let kept = MemoryRules.factsFrom(said).filter { ["home", "work"].contains($0.0) }.map(\.2)
         #expect(kept == [fact])
+    }
+}
+
+/// memory.py: every rule that reads "I am", "I've" or "my name's" takes each way of writing it ("I'm", "I am",
+/// "i 'm", and the curly "I’m" an iPhone keyboard types). The same cases as test_memory_life.py.
+struct IAmEachWayTests {
+    static let iAm = ["I'm", "I am", "i 'm", "I’m"]
+
+    @Test(arguments: iAm)
+    func factsTakeEachWayOfWritingIAm(iAm: String) {
+        for (said, key, fact) in [("\(iAm) from York.", "home", "He said he lives in or comes from York."),
+                                  ("\(iAm) starting at Halden next Monday.", "work", "He works at Halden now (a new job)."),
+                                  ("\(iAm) called Sam.", "name", "His name is Sam.")] {
+            let kept = MemoryRules.factsFrom(said).filter { $0.0 == key }.map(\.2)
+            #expect(kept == [fact], "\(said)")
+        }
+    }
+
+    @Test(arguments: ["I've", "I have", "i 've", "I’ve"])
+    func aMoveTakesEachWayOfWritingIHave(iHave: String) {
+        let kept = MemoryRules.factsFrom("\(iHave) moved to Leeds.").filter { $0.0 == "home" }.map(\.2)
+        #expect(kept == ["He lives in Leeds (he moved there)."])
+    }
+
+    @Test(arguments: ["My name is", "My name's", "My name’s", "my name 's"])
+    func hisNameTakesEachWayOfWritingNameIs(nameIs: String) {
+        #expect(MemoryRules.factsFrom("\(nameIs) Sam.").filter { $0.0 == "name" }.map(\.2) == ["His name is Sam."])
+    }
+
+    @Test(arguments: iAm)
+    func feelingsPlansAndCalledOffPlansTakeEachWay(iAm: String) {
+        #expect(MemoryRules.feels("\(iAm) so nervous about tomorrow."))
+        #expect(MemoryRules.planToday.test("\(iAm) seeing Nora tonight."))
+        #expect(MemoryRules.cancel.test("\(iAm) out of the 10k."))
+        let thread = MemoryRules.threadOf("\(iAm) moving house in spring.", saidOn: MemoryDay(year: 2026, month: 12, day: 6)!)
+        #expect(thread?.day == nil && thread?.why == .undated)
+    }
+
+    @Test func aWordWithIInsideIsNotIAm() {
+        #expect(MemoryRules.factsFrom("Tim moved to Leeds. Kim's from York.").filter { $0.0 == "home" }.isEmpty)
+    }
+}
+
+/// Round 14-4's second point: "Forget that" reaches a move an earlier version of the place rule filed with more words,
+/// when these words wrote it (its time) and it opens with their place. The same cases as test_memory_life.py.
+struct ForgetAnEarlierRulesFactTests {
+    static let move = "I've moved to Leeds and the movers come back on Friday. The flat is tiny."
+    static let oldText = "He lives in Leeds and the movers come back on Friday (he moved there)."
+
+    @Test func forgetThatReachesAMoveFiledByAnEarlierRule() throws {
+        let s = try ForgetThatTests.Said()
+        try s.tell("I live in York.", day: 0)
+        try s.tell(Self.move, day: 1)
+        let movedAt = try #require(try s.store.facts().first { $0.key == "home" }?.at)
+        _ = try s.store.learn(key: "home", kind: "core", text: Self.oldText, at: movedAt)
+        try s.tell("Forget that.", day: 1)
+        #expect(try s.facts("home") == ["home": "He said he lives in or comes from York."])
+        #expect(try s.lines("Leeds", "movers").isEmpty)
+    }
+
+    @Test func oneWrittenAtAnotherTimeIsNotTaken() throws {
+        let s = try ForgetThatTests.Said()
+        try s.tell("I live in York.", day: 0)
+        try s.tell(Self.move, day: 1)
+        let movedAt = try #require(try s.store.facts().first { $0.key == "home" }?.at)
+        _ = try s.store.learn(key: "home", kind: "core", text: Self.oldText, at: movedAt - 86_400)
+        try s.tell("Forget that.", day: 1)
+        #expect(try s.facts("home") == ["home": Self.oldText])
     }
 }

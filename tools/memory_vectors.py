@@ -8,8 +8,13 @@ every row of the store after it. Calls to the module's word rules from a test (e
 down too. All the text is the tests' and the eval scripts' own, all made up: nothing of the user's.
 
     python3 tools/memory_vectors.py                 # writes AmikaCore/Tests/AmikaCoreTests/Fixtures/memory/*.json
+    python3 tools/memory_vectors.py --check         # records into a temporary folder; exits 1 if that differs from them
 
-Tests that run on the real clock record different times on each run, so a new recording is not byte for byte the old.
+A recording is the same byte for byte each time: a store opened without a clock of its own (a test's, the brain's, an
+eval's) gets the recorder's fixed one (`FixedClock`: FIXED_START, moving FIXED_STEP each time it is read, back at the
+start for each test), and `uuid.uuid4` (the evals' turn ids) is drawn from a generator seeded with the test's name. So
+`--check` fails exactly when memory.py, its tests or the eval scripts changed what the vectors hold and nobody
+recorded them again.
 
 Each vector file holds scenarios (one per test); a scenario holds ops in the order they happened:
 - open:  a store opened at a path label, with keep_turns, max_facts and budget_tokens; `seed_sql` when the file was
@@ -28,11 +33,14 @@ import functools
 import hashlib
 import json
 import os
+import random
 import sqlite3
 import struct
 import subprocess  # nosec B404: runs pytest on this checkout's own tests
 import sys
+import tempfile
 import threading
+import uuid
 from datetime import date
 from pathlib import Path
 
@@ -41,6 +49,8 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "AmikaCore" / "Tests" / "AmikaCoreTests" / "Fixtures" / "memory"
 PY = ROOT / "amika-watch-bridge" / ".venv" / "bin" / "python"
+FIXED_START = 1796133600.0  # 2026-12-01 09:00 in New York: the clock of a store opened without one of its own
+FIXED_STEP = 0.25  # seconds it moves on each read, so turns and facts keep their order
 TZ = "America/New_York"  # not UTC: a day worked out in the wrong zone shows (and DST is crossed in the scripts)
 SUITES = {
     # name: (working directory, test paths)
@@ -139,6 +149,24 @@ def plain(value):
     raise TypeError(type(value).__name__)
 
 
+class FixedClock:
+    """A clock that is the same on every run: FIXED_START, then FIXED_STEP later each time it is read."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.reset()
+
+    def reset(self) -> None:
+        with self.lock:
+            self.now = FIXED_START
+
+    def __call__(self) -> float:
+        with self.lock:
+            now = self.now
+            self.now += FIXED_STEP
+            return now
+
+
 class Recorder:
     def __init__(self, out: Path):
         self.out = out
@@ -148,6 +176,12 @@ class Recorder:
         self.ops: list[dict] | None = None
         self.stores: dict[int, dict] = {}  # id(store) -> {"n": n, "dump": last digest}
         self.paths: dict[str, str] = {}
+        self.clock = FixedClock()
+        self.random = random.Random(0)
+
+    def uuid4(self) -> uuid.UUID:
+        with self.lock:
+            return uuid.UUID(int=self.random.getrandbits(128), version=4)
 
     def depth(self) -> int:
         return getattr(self.local, "depth", 0)
@@ -155,6 +189,8 @@ class Recorder:
     def begin(self, name: str) -> None:
         self.ops = []
         self.stores, self.paths = {}, {}
+        self.clock.reset()
+        self.random.seed(name)  # a str seed is hashed with SHA-512: the same on every run, whatever PYTHONHASHSEED is
         self.scenarios.append({"id": name, "tz": TZ, "ops": self.ops})
 
     def label(self, path) -> str:
@@ -203,7 +239,9 @@ def install(rec: Recorder) -> None:
         def __init__(self, path, *args, **kwargs):
             names = ("keep_turns", "max_facts", "repo_root", "clock", "budget_tokens")
             given = dict(zip(names, args)) | kwargs
-            self._user_clock = given.get("clock", memory.time.time)
+            if "clock" not in given:  # the real time would differ on every run
+                kwargs["clock"] = given["clock"] = rec.clock
+            self._user_clock = given["clock"]
             self._held = None
             top = rec.depth() == 0
             with rec.lock:
@@ -328,6 +366,7 @@ def pytest_configure(config):
         return
     REC = Recorder(Path(out))
     install(REC)
+    uuid.uuid4 = REC.uuid4  # the evals' turn ids; only in this recording's own pytest process
 
 
 @pytest.hookimpl(tryfirst=True)
@@ -573,10 +612,54 @@ def record_learn(out: Path) -> Path:
     return path
 
 
+def differences(fresh: Path, kept: Path) -> list[str]:
+    """Where the vector files in `fresh` differ from those in `kept`: a line per file, naming the first scenario and op
+    that differ. Empty when every file is the same byte for byte."""
+    out = []
+    for path in sorted(fresh.glob("*.json")):
+        old = kept / path.name
+        if not old.exists():
+            out.append(f"{path.name}: not in {kept}")
+            continue
+        if path.read_bytes() == old.read_bytes():
+            continue
+        new_data, old_data = (json.loads(p.read_text(encoding="utf-8")) for p in (path, old))
+        where = "not in its scenarios"
+        if "scenarios" in new_data and "scenarios" in old_data:
+            a, b = new_data["scenarios"], old_data["scenarios"]
+            if len(a) != len(b):
+                where = f"{len(a)} scenarios recorded, {len(b)} kept"
+            for x, y in zip(a, b):
+                if x == y:
+                    continue
+                at = next((i for i, (o, p) in enumerate(zip(x["ops"], y["ops"])) if o != p), min(len(x["ops"]), len(y["ops"])))
+                keys = sorted(k for k in set(x["ops"][at]) | set(y["ops"][at]) if x["ops"][at].get(k) != y["ops"][at].get(k)) \
+                    if at < min(len(x["ops"]), len(y["ops"])) else ["ops"]
+                where = f"first at {x['id']} op {at} ({', '.join(keys)})"
+                break
+        out.append(f"{path.name}: differs, {where}")
+    for path in sorted(kept.glob("*.json")):
+        if not (fresh / path.name).exists():
+            out.append(f"{path.name}: kept but no longer recorded")
+    return out
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--out", default=str(OUT))
+    parser.add_argument("--check", action="store_true",
+                        help="record into a temporary folder and exit 1 if it differs from the vectors in --out")
     args = parser.parse_args(argv)
+    if args.check:
+        with tempfile.TemporaryDirectory(prefix="memory-vectors-") as tmp:
+            record(Path(tmp))
+            record_learn(Path(tmp))
+            found = differences(Path(tmp), Path(args.out))
+        for line in found:
+            print(f"memory vectors: {line}")
+        print("memory vectors: " + ("out of date: run python3 tools/memory_vectors.py and commit the vectors" if found
+                                    else "the same as a fresh recording"))
+        return 1 if found else 0
     for path in [*record(Path(args.out)), record_learn(Path(args.out))]:
         data = json.loads(path.read_text(encoding="utf-8"))
         if "scenarios" not in data:

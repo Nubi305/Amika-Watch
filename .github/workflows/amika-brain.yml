@@ -15,6 +15,9 @@ on:
       - "AmikaPhone/Models/PhoneModel.swift"
       - "AmikaCore/Tests/AmikaCoreTests/SeamHonestyTests.swift"
       - "AmikaCore/Tests/AmikaCoreTests/WarmingStatusTests.swift"       # the apps reading her brain's "warming"
+      - "AmikaCore/Tests/AmikaCoreTests/Fixtures/memory/**"   # the memory-parity vectors (tools/memory_vectors.py --check)
+      - "tools/memory_vectors.py"
+      - "testkit/evals/**"                                     # its week, follow-up and memory-long tests are recorded too
       - ".github/workflows/amika-brain.yml"
       - ".github/workflows/intel-mac.yml"
       - ".github/scripts/test_intel_mac_workflow.py"
@@ -57,6 +60,10 @@ jobs:
       - run: pip install -r amika-watch-bridge/requirements-dev.txt
       - run: python -m pytest amika-brain/tests -q -p no:cacheprovider
       - run: python -m pytest .github/scripts/test_intel_mac_workflow.py -q -p no:cacheprovider
+      # The memory-parity vectors MemoryParityTests replays are what memory.py, its tests and the eval scripts record
+      # now: a change to any of them without recording again fails here. Here and not in `tests`: the eval scripts need
+      # the Bridge's packages (PyYAML), and this is the Python (3.13) the vectors are recorded with.
+      - run: python tools/memory_vectors.py --check
 
   # The honesty rule's Swift copy (AmikaCore/Honesty.swift, for Amika Lite) on the vectors it shares with the Python
   # rule, and how the apps read her brain's "warming". On Ubuntu in the Swift image: Foundation there reads patterns
