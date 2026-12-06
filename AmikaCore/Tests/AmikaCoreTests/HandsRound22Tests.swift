@@ -47,7 +47,7 @@ private struct App {
         guard let (intent, text, among) = slot.turn(said, now: now) else { return nil }
         let clock = HandsClock(now: now, timeZone: tz)
         guard let reply = Hands.reply(to: text, intent: intent, clock: clock, ledger: ledger, id: "n\(Int(now.timeIntervalSince1970))", among: among) else {
-            slot.forget()
+            slot.forget(keep: true)  // PhoneHands: not flagged
             return nil
         }
         for action in reply.actions {
@@ -352,11 +352,12 @@ struct HandsRound22Tests {
             var app = App(blind)
             #expect(Set(cancelled(app.say(said))) == ids, "\(said)")
         }
-        // Not whole: she lists and asks, and cancels nothing.
+        // Not whole: nothing is cancelled.
         var app = App(blind)
         let r = app.say("cancel my purple alarm")
         #expect(cancelled(r).isEmpty, "\(r?.text ?? "nil")")
+        // Round 26 (D-431): not whole, so not an order: her mind's, and nothing waits.
         let s = app.say("cancel my alarms but whatever")
-        #expect(cancelled(s).isEmpty && s?.asksWhich == .alarm, "\(s?.text ?? "nil")")
+        #expect(s == nil && app.slot.asked == nil, "\(s?.text ?? "nil")")
     }
 }
