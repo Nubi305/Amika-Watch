@@ -131,9 +131,11 @@ def test_facts():
 
 def ab(side: bool, **overrides):
     """A made-up phone report from the scripted run with the learn-context switch off or on."""
-    values = {"mind__learn_context": "512" if side else "0", "script__peak_footprint_mb": "3090" if side else "3000",
+    values = {"mind__learn_context": "512" if side else "0", "memory__footprint_peak_mb": "3090" if side else "3000",
+              "script__peak_footprint_mb": "3050" if side else "2980",
               "script__read_tokens_median_after_learn": "110" if side else "2400"}
     for i in range(1, 11):
+        values[f"script__t{i}__prefix"] = "restored" if i == 1 or not side else "reused"
         values[f"script__t{i}__reply_hash"] = f"{i:016x}"
         values[f"script__t{i}__learn_ms"] = ("700" if side else "900") if i < 10 else "-"
     values.update(overrides)
@@ -148,11 +150,13 @@ def test_the_learn_context_ab_passes_on_a_good_pair():
     info, result = ddr.compare(ab(False), ab(True))
     assert {b.id: b.verdict for b in result} == {"LC-switch": "pass", "LC-memory": "pass", "LC-read": "pass", "LC-same": "pass"}
     assert info["learn_ms_median"] == "900 ms off, 700 ms on" and info["learn_context"] == "0 off, 512 on"
+    assert info["prefix_after_learn"] == "off: restored 9; on: reused 9"
+    assert info["script_peak"] == "2980 MB off, 3050 MB on (sampled between calls)"
     assert "1.030x" in next(b.detail for b in result if b.id == "LC-memory")
 
 
 def test_the_learn_context_ab_fails_on_memory_or_a_changed_reply():
-    v = verdicts_of(ddr.compare(ab(False), ab(True, script__peak_footprint_mb="3300", script__t4__reply_hash="f" * 16)))
+    v = verdicts_of(ddr.compare(ab(False), ab(True, memory__footprint_peak_mb="3300", script__t4__reply_hash="f" * 16)))
     assert v["LC-memory"] == "fail" and v["LC-same"] == "fail" and v["LC-read"] == "pass"
     assert verdicts_of(ddr.compare(ab(False), ab(True, script__read_tokens_median_after_learn="2400")))["LC-read"] == "fail"
 

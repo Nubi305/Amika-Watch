@@ -270,12 +270,14 @@ def compare(off: dict[str, str], on: dict[str, str]) -> tuple[dict[str, str], li
         else:
             out.append(Bar(bid, name, PASS if ok else FAIL, detail))
 
-    p_off, p_on = number(off, "script.peak_footprint_mb"), number(on, "script.peak_footprint_mb")
+    # The app's peak footprint since launch: LAB.md relaunches before each run, so it covers that run, learn calls'
+    # passing buffers included (the script's own samples, before and after each call, can miss them).
+    p_off, p_on = number(off, "memory.footprint_peak_mb"), number(on, "memory.footprint_peak_mb")
     ratio = p_on / p_off if p_off and p_on is not None else None
     judged(None if ratio is None else ratio <= LEARN_CONTEXT_PEAK_RATIO,
-           f"peak {fmt(p_off, ' MB')} off, {fmt(p_on, ' MB')} on"
+           f"peak since launch {fmt(p_off, ' MB')} off, {fmt(p_on, ' MB')} on"
            + (f", {ratio:.3f}x (at most {LEARN_CONTEXT_PEAK_RATIO}x)" if ratio is not None else ""),
-           "LC-memory", "Peak memory in the scripted run")
+           "LC-memory", "Peak memory over the run")
     r_off, r_on = number(off, "script.read_tokens_median_after_learn"), number(on, "script.read_tokens_median_after_learn")
     judged(None if r_off is None or r_on is None else r_on < r_off,
            f"median {fmt(r_off)} off, {fmt(r_on)} on", "LC-read", "Her prompt read again after a learn call")
@@ -290,8 +292,17 @@ def compare(off: dict[str, str], on: dict[str, str]) -> tuple[dict[str, str], li
         n = count(values, "script.turns") or 0
         return _median([v for i in range(1, n + 1) if (v := number(values, f"script.t{i}.learn_ms")) is not None])
 
+    def prefix_after_learn(values: dict[str, str]) -> str:
+        n = count(values, "script.turns") or 0
+        uses = [values.get(f"script.t{i}.prefix", "-") for i in range(2, n + 1)
+                if values.get(f"script.t{i - 1}.learn_ms", "-") != "-"]
+        return ", ".join(f"{u} {uses.count(u)}" for u in sorted(set(uses))) or "-"
+
     facts_out = {"learn_ms_median": f"{fmt(learn_ms(off), ' ms')} off, {fmt(learn_ms(on), ' ms')} on",
-                 "learn_context": f"{ctx_off} off, {ctx_on} on"}
+                 "learn_context": f"{ctx_off} off, {ctx_on} on",
+                 "prefix_after_learn": f"off: {prefix_after_learn(off)}; on: {prefix_after_learn(on)}",
+                 "script_peak": f"{fmt(number(off, 'script.peak_footprint_mb'), ' MB')} off, "
+                                f"{fmt(number(on, 'script.peak_footprint_mb'), ' MB')} on (sampled between calls)"}
     return facts_out, out
 
 

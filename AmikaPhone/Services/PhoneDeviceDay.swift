@@ -153,7 +153,7 @@ private struct NoRunMind: DeviceRunMind {
 }
 
 /// Her mind straight on phone-mind's governor: her persona's prompt (the same prefix her turns use, so its saved state
-/// is what gets restored), this moment, and the made-up line. Nothing goes to her session or memory.
+/// is what gets restored), the scripted conversation so far, this moment, and the made-up line. Nothing goes to her session or memory.
 private final class GovernorRunMind: DeviceRunMind, @unchecked Sendable {
     private let governor: MindGovernor
     private let threads: Int
@@ -166,7 +166,9 @@ private final class GovernorRunMind: DeviceRunMind, @unchecked Sendable {
         self.threads = threads
     }
 
-    func reply(_ line: String) -> AsyncThrowingStream<String, Error> {
+    func reply(_ line: String) -> AsyncThrowingStream<String, Error> { reply(line, earlier: []) }
+
+    func reply(_ line: String, earlier: [DeviceExchange]) -> AsyncThrowingStream<String, Error> {
         let governor = governor, threads = threads, persona = persona
         lock.withLock { last = nil }
         return AsyncThrowingStream { continuation in
@@ -182,6 +184,10 @@ private final class GovernorRunMind: DeviceRunMind, @unchecked Sendable {
                     var messages = [MindMessage(role: "system", content: persona.stablePrompt())]
                     for (user, her) in persona.examples {
                         messages += [MindMessage(role: "user", content: user), MindMessage(role: "assistant", content: her)]
+                    }
+                    for exchange in earlier {  // the conversation so far, as a Talk carries it
+                        messages += [MindMessage(role: "user", content: exchange.line),
+                                     MindMessage(role: "assistant", content: exchange.reply)]
                     }
                     let now = persona.nowBlock(BrainClock.at(Date(), timeZone: .current))
                     messages.append(MindMessage(role: "user", content: now + "\n\n" + line))

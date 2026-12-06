@@ -58,8 +58,13 @@ private final class LearningFakeMind: DeviceRunMind, @unchecked Sendable {
     let inner: DeviceFakeMind
     let side: Bool
     var learned: [(line: String, reply: String)] = []
+    var carried: [[DeviceExchange]] = []
     init(clock: DeviceFakeClock, side: Bool) { inner = DeviceFakeMind(clock: clock); self.side = side }
     func reply(_ line: String) -> AsyncThrowingStream<String, Error> { inner.reply(line) }
+    func reply(_ line: String, earlier: [DeviceExchange]) -> AsyncThrowingStream<String, Error> {
+        carried.append(earlier)
+        return inner.reply(line)
+    }
     func readout() async -> DeviceMindReadout? {
         var r = await inner.readout()
         if inner.calls > 1 { r?.readTokens = side ? 110 : 2_400 }
@@ -162,6 +167,10 @@ struct DeviceRunTests {
         let turns = await DeviceRun.run(screen: DeviceFakeScreen(clock: clock), mind: mind, voice: DeviceFakeVoice(clock: clock),
                                         now: { clock.now }, footprint: { 3000 + Double(samples.next()) })
         #expect(mind.learned.count == DeviceDayScript.prompts.count - 1)  // none after the last turn: no next turn to read it
+        // One conversation, as a Talk: each turn carries every earlier line and her reply to it, in order.
+        #expect(mind.carried.map(\.count) == Array(0..<DeviceDayScript.prompts.count))
+        #expect(mind.carried.last?.map(\.line) == Array(DeviceDayScript.prompts.dropLast()))
+        #expect(mind.carried.last?.first?.reply.contains("Hello") == true)
         #expect(mind.learned.first?.line == DeviceDayScript.prompts[0] && mind.learned.first?.reply.contains("Hello") == true)
         #expect(turns.dropLast().allSatisfy { $0.learn?.side == true && $0.learn?.ms == 900 } && turns.last?.learn == nil)
         // Samples before and after each turn and its learn call: 3 per turn (2 for the last), rising.

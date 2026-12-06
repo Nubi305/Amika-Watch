@@ -184,14 +184,25 @@ public enum DeviceRunError: Error, Equatable {
 
 /// Her mind for the scripted run: her persona's prompt plus the made-up line, straight to the model (no session, no
 /// memory: nothing of the run is kept or learned). Tokens as they come; the readout once the reply is done.
+/// One earlier exchange of the scripted conversation: the made-up line and her reply to it.
+public struct DeviceExchange: Sendable, Equatable {
+    public var line: String
+    public var reply: String
+
+    public init(line: String, reply: String) { (self.line, self.reply) = (line, reply) }
+}
+
 public protocol DeviceRunMind: Sendable {
     func reply(_ line: String) -> AsyncThrowingStream<String, Error>
+    /// The turn as a Talk makes it: her prefix, the `earlier` exchanges, then `line`.
+    func reply(_ line: String, earlier: [DeviceExchange]) -> AsyncThrowingStream<String, Error>
     func readout() async -> DeviceMindReadout?
     /// The learn call the app makes after a Talk, on `line` and her `reply`; its answer is thrown away. nil: none ran.
     func learn(line: String, reply: String) async -> DeviceLearnReadout?
 }
 
 extension DeviceRunMind {
+    public func reply(_ line: String, earlier: [DeviceExchange]) -> AsyncThrowingStream<String, Error> { reply(line) }
     public func learn(line: String, reply: String) async -> DeviceLearnReadout? { nil }
 }
 
@@ -248,7 +259,8 @@ public enum DeviceRun {
         return String(repeating: "0", count: 16 - hex.count) + hex
     }
 
-    static func turnAndReply(_ index: Int, line: String, screen: DeviceRunScreen, mind: DeviceRunMind, voice: DeviceRunVoice,
+    static func turnAndReply(_ index: Int, line: String, earlier: [DeviceExchange] = [], screen: DeviceRunScreen,
+                             mind: DeviceRunMind, voice: DeviceRunVoice,
                              now: @escaping @Sendable () -> TimeInterval) async -> (turn: DeviceTurn, reply: String) {
         let screenStart = now()
         let flagged = await screen.flags(line)
@@ -257,7 +269,7 @@ public enum DeviceRun {
         var text = ""
         var spoken: Task<TimeInterval?, Never>?
         do {
-            for try await token in mind.reply(line) {
+            for try await token in mind.reply(line, earlier: earlier) {
                 if turn.firstTokenMs == nil { turn.firstTokenMs = (now() - start) * 1000 }
                 text += token
                 if spoken == nil, let sentence = firstSentence(text) {
@@ -282,22 +294,28 @@ public enum DeviceRun {
         return (turn, text)
     }
 
-    /// The whole scripted run, one turn after another; `onTurn` after each (the screen shows progress). After every
-    /// turn but the last, the learn call the app would make (so the Lab's learn-context switch shows what it changes
-    /// in her next turn). `footprint` (MB) is sampled before and after each turn and learn call. The screen forgets
+    /// The whole scripted run, one turn after another, as one conversation (each turn carries the earlier lines and
+    /// her replies, as a Talk does); `onTurn` after each (the screen shows progress). After every turn but the last,
+    /// the learn call the app would make (so the Lab's learn-context switch shows what it changes in her next turn:
+    /// with it off, the learn call clears her KV and the next turn reads the whole conversation again). `footprint` (MB) is sampled before and after each turn and learn call. The screen forgets
     /// the run's lines at the end.
     public static func run(_ lines: [String] = DeviceDayScript.prompts, screen: DeviceRunScreen, mind: DeviceRunMind,
                            voice: DeviceRunVoice, now: @escaping @Sendable () -> TimeInterval,
                            footprint: @Sendable () -> Double? = { nil },
                            onTurn: @Sendable (DeviceTurn) async -> Void = { _ in }) async -> [DeviceTurn] {
         var turns: [DeviceTurn] = []
+        var earlier: [DeviceExchange] = []
         for (i, line) in lines.enumerated() {
             var samples = [footprint()]
-            var (t, reply) = await turnAndReply(i, line: line, screen: screen, mind: mind, voice: voice, now: now)
+            var (t, reply) = await turnAndReply(i, line: line, earlier: earlier, screen: screen, mind: mind, voice: voice,
+                                                now: now)
             samples.append(footprint())
-            if i < lines.count - 1, t.failure == nil || t.failure == .voice {
-                t.learn = await mind.learn(line: line, reply: reply)
-                samples.append(footprint())
+            if t.failure == nil || t.failure == .voice {
+                earlier.append(DeviceExchange(line: line, reply: reply))
+                if i < lines.count - 1 {
+                    t.learn = await mind.learn(line: line, reply: reply)
+                    samples.append(footprint())
+                }
             }
             t.peakFootprintMB = samples.compactMap { $0 }.max()
             turns.append(t)
