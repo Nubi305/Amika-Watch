@@ -15,11 +15,11 @@ struct TalkFlowWakeTests {
     func wakeTakesTheTalkRoute() throws {
         let model = try Self.source("AmikaPhone/Models/PhoneModel.swift")
         let wake = try SeamLitePathTests.body(of: "answerWakeOnPhone", in: model)
-        #expect(wake.contains("await phoneTurns(text: nil, pcm: pcm)"))
+        #expect(wake.contains("await turn(text: nil, pcm: pcm, source: .wake)"))  // the turn door (phone-turn)
         #expect(!wake.contains("client()"), "the wake route asks the Bridge itself")
         #expect(!wake.contains("Mac") && !wake.contains("Bridge"))
         // phoneTurn asks her mind on the iPhone before anything of the Mac's.
-        let turn = try SeamLitePathTests.body(of: "phoneTurn", in: model)
+        let turn = try SeamLitePathTests.body(of: "phoneTurnSteps", in: model)
         let phone = try #require(turn.range(of: "answerOnIPhone("))
         let bridge = try #require(turn.range(of: "try? client()"))
         #expect(phone.lowerBound < bridge.lowerBound)
@@ -140,15 +140,14 @@ struct NoMacTextModelWordsTests {
     }
 }
 
-struct WakeWaitTests {
-    @Test("A wake waits at most the turn's own budget for the turn before it, then ends quietly")
-    func bounded() throws {
-        #expect(WakeWait.limit == BridgeClient.turnTimeout)
-        #expect(!WakeWait.givesUp(waited: 0) && !WakeWait.givesUp(waited: WakeWait.limit - 0.1))
-        #expect(WakeWait.givesUp(waited: WakeWait.limit))
-        let wake = try SeamLitePathTests.body(of: "answerWakeOnPhone",
-                                              in: TalkFlowWakeTests.source("AmikaPhone/Models/PhoneModel.swift"))
-        #expect(wake.contains("WakeWait.givesUp(waited:"))
-        #expect(!wake.contains("while phoneTurnActive { try? await Task.sleep"))
+struct WakeDoorTests {
+    @Test("The wake enters by the door: bounded by its queue wait, no wait loop of its own")
+    func wakeUsesTheDoor() throws {
+        let model = try TalkFlowWakeTests.source("AmikaPhone/Models/PhoneModel.swift")
+        let wake = try SeamLitePathTests.body(of: "answerWakeOnPhone", in: model)
+        #expect(!wake.contains("while phoneTurnActive") && !wake.contains("phoneTurns("))
+        let door = try SeamLitePathTests.body(of: "turn", in: model)
+        #expect(door.contains("TurnDoor.queueWait") && door.contains("phoneTurn(text: text, pcm: pcm, id: id, source: source)"))
+        #expect(TurnDoor.queueWait <= BridgeClient.turnTimeout)
     }
 }

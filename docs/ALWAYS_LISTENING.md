@@ -141,12 +141,12 @@ Settings keys (settings sync, and the Bridge's `/settings` mirror — settings o
   use, battery).
 - **The iPhone answers on the Watch when reachable**, else records the request (ends 1.5 s after speech, max 10 s)
   and answers on the iPhone by the same route and order as Chat's Talk button (talk-flow item 1,
-  `PhoneModel.answerWakeOnPhone` → `phoneTurns`): her mind on the iPhone first, the Mac only where that path asks it
+  `PhoneModel.answerWakeOnPhone` → `turn(source: .wake)`): her mind on the iPhone first, the Mac only where that path asks it
   (a Look, mail, her tools, or the "Bigger brain (Mac)" setting with a Mac paired). The Home Talk button takes the same
   route. A person who never paired a Mac is never shown or told a Mac or Bridge line on that turn (AmikaCore
   `NoMacText`, on lines the app made only: an error line or the Bridge's own fallback; never Lite's or her mind's
-  words, so "the Brooklyn Bridge" in an answer stays). A wake waits at most the turn's own budget (`WakeWait`, 35 s)
-  for an iPhone turn already running, then ends quietly. Rejected: the Bridge first with the phone only on its error (the old route: "Check Mac is on" reached
+  words, so "the Brooklyn Bridge" in an answer stays). The wake enters by the iPhone's one turn door
+  (`PhoneModel.turn(text:pcm:source: .wake)`): queued behind a running turn, at most `TurnDoor.queueWait` (30 s). Rejected: the Bridge first with the phone only on its error (the old route: "Check Mac is on" reached
   people with no Mac). Words said in the same breath as "Hey Amika" are
   not part of the request (the snippet is only for the check): say the phrase, then the request.
 - **Stop phrases end a talk with no touch** (talk-flow item 2, AmikaCore `StopPhrase`): "stop", "shh", "that's all",

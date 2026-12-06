@@ -66,14 +66,3 @@ public enum StopEnding {
                        timestamp: timestamp)
     }
 }
-
-public enum WakeWait {
-    /// How long a wake request waits for another iPhone turn to end before it ends quietly itself (the lead's review
-    /// of 7368574): the turn's own budget, BridgeClient.turnTimeout. A wake never hangs the mic owner.
-    public static let limit: TimeInterval = BridgeClient.turnTimeout
-    /// The poll step of that wait.
-    public static let step: TimeInterval = 0.1
-
-    /// Whether a wake that has waited `waited` seconds for the turn before it gives up.
-    public static func givesUp(waited: TimeInterval) -> Bool { waited >= limit }
-}
