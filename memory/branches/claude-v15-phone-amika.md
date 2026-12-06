@@ -71,3 +71,9 @@ In a full check_all swift test run, 'Test run with 1667 tests in 271 suites fail
 compile.yml triggers on a push to claude/** that changes docs/compile/REQUEST.md (plus workflow_dispatch) and runs the apple and apple-watch compile of both apps. ci.yml's paths-ignore is docs/**, memory/**, **/*.md and AMIKA_WATCH_SPEC.md, so a push that only changes those does not start ci.yml. A push whose range includes code (such as a merged lead branch) starts ci.yml, so push the code merge alone with [skip ci] first. Run 47518887652 on c64d606 passed (apple job success).
 
 <!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2795 tool","169e526f:L2801 tool","169e526f:L2804 agent","169e526f:L2810 tool","169e526f:L2818 tool","169e526f:L2821 agent"],"by":["claude-code"]} -->
+
+## D-97202 Home at accessibility sizes: Talk and Look stay first; no 1.5-screen target for the Setup card (the lead's call)
+After probe 47637934285 (AUDIT-HOME-SPAN at accessibilityXXXL: notice to Hide 1057 pt, was 2117 in run 47627209142; Home 3190 pt on an 874 pt screen; the card ends about 2.85 screens down), the lead dropped the target of keeping Talk, Look and the Setup card within about 1.5 screens. Rejected: moving the Setup card above Talk and Look at accessibility sizes. Kept: the one-line ready notice at accessibility sizes (b20ed0ca).
+Why: The lead, 2026-12-06: Home is for talking to her, and the Lite banner at the top already says to download her mind when
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
