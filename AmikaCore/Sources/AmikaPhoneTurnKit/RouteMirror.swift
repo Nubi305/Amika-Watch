@@ -5,9 +5,9 @@ import Foundation
 // answerOnIPhone and PhoneHands.line, step by step, with AmikaCore's own functions: the hands' slot begins the turn
 // (PhoneHands.turnBegins), MacNeed and TurnAnswerer decide the mind, the hands answer what is theirs on an in-memory
 // ledger, and PhoneTurnRoute (the app's own decision) names the path. What the eval has that the app does not:
-// her mind is always ready (the eval runs it), the setting is Auto, a paired Mac is there, the calendar is the one his
-// context gives (ContextCalendar; no access when it gives none),
-// every booking succeeds, and the crisis verdict is the phrase backstop (the app's CrisisScreenModel does not run here).
+// her mind is always ready (the eval runs it), the setting is Auto, a paired Mac is there, a calendar in the case's
+// context is granted to the hands (ContextCalendar) and no calendar in it is no access, every booking succeeds, and
+// the crisis verdict is the phrase backstop (the app's CrisisScreenModel does not run here).
 
 /// One turn's route, and what it did.
 public struct RoutedTurn: Sendable, Equatable {
