@@ -41,7 +41,7 @@ final class PhoneHands {
     /// hands even when the Bridge saw none (HandsVet.care). No default: every caller passes the turn's verdict.
     func line(for text: String, choice: BrainChoice, macAway: Bool, bridge: BridgeClient?, screened: CareNotice?) async -> String? {
         // Every turn passes the slot: what is not the answer it waits for empties it.
-        guard let (intent, said) = slot.turn(text, now: Date()) else { return nil }
+        guard let (intent, said, among) = slot.turn(text, now: Date()) else { return nil }
         guard Hands.onPhone(choice, macAway: macAway) else { slot.forget(); return nil }
         var bridgeCare: StreamCare?
         if !macAway, let bridge {
@@ -52,7 +52,7 @@ final class PhoneHands {
         let id = UUID().uuidString
         func decide() -> HandsReply? {
             Hands.reply(to: said, intent: intent, clock: HandsClock(now: Date(), timeZone: .current), ledger: ledger,
-                        calendar: calendar, bridge: care, id: id)
+                        calendar: calendar, bridge: care, id: id, among: among)
         }
         guard var reply = decide() else { slot.forget(); return nil }  // flagged: nothing waits
         if reply.actions.contains(.askCalendar) {
@@ -70,7 +70,7 @@ final class PhoneHands {
             }
         }
         // "Which one should I cancel?": his next turn may answer it (round 6).
-        if let kind = reply.asksWhich { slot.askedWhich(kind, now: Date()) }
+        if let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: Date()) }
         return reply.text
     }
 

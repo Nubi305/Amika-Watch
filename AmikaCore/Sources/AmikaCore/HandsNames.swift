@@ -40,9 +40,14 @@ enum HandsNames {
         #"\b(the|my|your|that|this|our)\s+((?:a\s+)?(?:quarter|half)\s+(?:past|after|to)\s+(?:"# + hours + #"|\d{1,2})|(?:"#
             + hours + #"|\d{1,2})(?:\s+(?:oh\s+(?:"# + HandsReminder.units + ")|" + HandsReminder.numberWord + #"))?)(\s*(?:a\.?\s?m\b\.?|p\.?\s?m\b\.?|o'?clock\b))?(?=\s+(?:alarms?|reminders?|one)\b)"#,
         // 4: "morning" / "evening" / "night" before the noun: which half of the day
-        #"\b(morning|wake-?up|early|afternoon|evening|night|nightly|bedtime)\s+(?:alarm|reminder)s?\b"#,
+        #"\b(morning|wake-?up|early|afternoon|evening|night|nightly|bedtime)\s+(?:alarm|reminder)s?\b|\b(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday|tomorrow|today)(?:'s)?\s+(morning|afternoon|evening|night)\b"#,
         // 5: a day named: "the Tuesday one", "tomorrow's alarm", "the alarm on Friday"
         #"\b(sunday|monday|tuesday|wednesday|thursday|friday|saturday|tomorrow|today|tonight)(?:'s)?\b"#,
+        // 6: the name after the time or duration (round 18): "an alarm for 6:30pm for yoga", "a timer for 10 minutes
+        // for the pasta", "wake me at six for the gym".
+        #"\b(?:timers?|alarms?|wake me(?: up)?)\s+(?:for|at|in)\s+[\w:.' ]{1,25}?\s+for\s+(?:the\s+|my\s+)?([a-z][\w'-]*(?:\s+[a-z][\w'-]*)?)\W*(?:please\W*)?$"#,
+        // 7: the name between a duration and the noun: "a fifteen minute egg timer", "a 10-minute pasta timer".
+        #"\b(?:\d+|"# + HandsReminder.numberWord + #")[\s-]+(?:minutes?|mins?|hours?|hrs?|seconds?|secs?)\s+([a-z][\w'-]*(?:\s+[a-z][\w'-]*)?)\s+timers?\b"#,
     ]
     static let hours = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve"
     static let called = HandsPattern(patterns[0])
@@ -51,13 +56,39 @@ enum HandsNames {
     static let timeBeforeNoun = HandsPattern(patterns[3])
     static let partOfDay = HandsPattern(patterns[4])
     static let dayNamed = HandsPattern(patterns[5])
+    static let forAfterTime = HandsPattern(patterns[6])
+    static let afterDuration = HandsPattern(patterns[7])
 
     static var allPatternsCompile: Bool { patterns.allSatisfy(HandsPattern.compiles) }
 
+    /// Round 18: a wake-up said another way, as "wake me up ...": "get me up at seven", "I need a wake-up at six",
+    /// "set a wake-up for five", "wake-up at five please", "waking me at five tomorrow". Only when the whole of it is
+    /// the wake-up and time words from a closed list ("waking me at five is cruel" stays talk). nil otherwise.
+    static let wakeOpen = HandsPattern(#"^\W*(?:(?:hey|ok|okay|so|um|uh|oh|amika|please|just)\W+)*(?:(?:can|could|would|will) you\s+)?(?:please\s+)?(?:get me up|waking me(?: up)?|(?:i need|i want|i'd like|set|give me|book|make|put in|schedule)\s+(?:me\s+)?(?:a|an|my)\s+wake-?\s?up(?:\s+(?:call|alarm))?|(?:a|my)\s+wake-?\s?up(?:\s+(?:call|alarm))?|wake-?\s?up(?:\s+(?:call|alarm))?)\s+(?:at|for|by|around)\s+"#)
+    static let wakeWords: Set<String> = Set(["at", "for", "by", "around", "tomorrow", "tonight", "today", "please", "thanks", "thank",
+        "you", "morning", "in", "the", "every", "each", "day", "weekday", "weekdays", "on", "am", "pm", "a.m", "p.m", "a.m.", "p.m.",
+        "o'clock", "oclock", "half", "past", "quarter", "to", "oh", "a", "sharp", "daily", "weekends", "evening", "night",
+        "thirty", "fifteen", "forty", "forty-five", "twenty", "ten", "five", "fifty", "forty five", "and"]
+        + HandsReminder.hourWords + weekdays)
+    static func wakeOrder(_ text: String) -> String? {
+        let flat = MemoryRules.straight(text)
+        guard let m = wakeOpen.search(flat) else { return nil }
+        let rest = (flat as NSString).substring(from: m.range.location + m.range.length)
+        let atWord = (flat as NSString).substring(with: m.range).lowercased()
+            .range(of: #"(at|for|by|around)\s+$"#, options: .regularExpression).map { String(flat.lowercased()[$0]) } ?? "at "
+        for w in rest.lowercased().split(whereSeparator: { $0 == " " || $0 == "," }) {
+            let word = w.trimmingCharacters(in: CharacterSet(charactersIn: ".!?"))
+            if word.isEmpty || wakeWords.contains(word) || word.first?.isNumber == true { continue }
+            return nil
+        }
+        return "wake me up " + atWord.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "for", with: "at")
+            .replacingOccurrences(of: "around", with: "at") + " " + rest
+    }
+
     /// The name he gave a timer or an alarm, or nil.
     static func name(in text: String) -> String? {
-        let flat = spelledBeforeNoun(text.replacingOccurrences(of: "\u{2019}", with: "'"))
-        for pattern in [called, before, forWhat] {
+        let flat = spelledBeforeNoun(MemoryRules.straight(text))
+        for pattern in [called, forAfterTime, afterDuration, before, forWhat] {
             if let m = pattern.search(flat), let phrase = m.group(1), let name = isName(phrase) { return name }
         }
         return nil
@@ -80,12 +111,18 @@ enum HandsNames {
 
     /// "morning alarm": the hours of the day it means (wake-up and early: the morning).
     static func hours(ofPartIn text: String) -> ClosedRange<Int>? {
-        switch partOfDay.search(text)?.group(1)?.lowercased() {
+        switch part(in: text) {
         case "morning", "wake-up", "wakeup", "early": return 0...11
         case "afternoon": return 12...17
         case "evening", "night", "nightly", "bedtime": return 17...23
         default: return nil
         }
+    }
+
+    /// "morning" in "my morning alarm" or "Thursday morning", or nil.
+    static func part(in text: String) -> String? {
+        guard let m = partOfDay.search(text) else { return nil }
+        return (m.group(1) ?? m.group(2))?.lowercased()
     }
 
     /// The day he named, as days from today, or nil.
@@ -99,34 +136,5 @@ enum HandsNames {
             let today = clock.calendar.component(.weekday, from: clock.now) - 1
             return (target - today + 7) % 7
         }
-    }
-
-    /// His answer to "Which one should I cancel?": the cancel it asks for, or nil (never mind, or anything else).
-    static func which(_ said: String, kind: HandsBooking.Kind) -> String? {
-        var flat = said.replacingOccurrences(of: "\u{2019}", with: "'").lowercased()
-            .trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
-        flat = flat.replacingOccurrences(of: #"^(?:(?:um|uh|ok|okay|so|oh|hmm|well|er|just)\W+)+"#, with: "", options: .regularExpression)
-        flat = flat.replacingOccurrences(of: #"\W+(?:please|thanks|thank you)$"#, with: "", options: .regularExpression)
-        let noun = kind.rawValue
-        if flat.range(of: #"^(?:both|all|everything|the lot|all of them|both of them|(?:all|both) (?:the |my )?\w+s|cancel (?:them all|both|all of them))$"#,
-                      options: .regularExpression) != nil {
-            return "cancel all my \(noun)s"
-        }
-        if let r = flat.range(of: #"^(?:the |that |my )?one (?:at|for|on|from|about|to|called) (.{1,30})$"#, options: .regularExpression) {
-            let rest = String(flat[r]).replacingOccurrences(of: #"^(?:the |that |my )?one "#, with: "", options: .regularExpression)
-            return "cancel the \(noun) \(rest)"
-        }
-        if let r = flat.range(of: #"^(?:the |that |my )?(.{1,30}?) one$"#, options: .regularExpression) {
-            let what = String(flat[r]).replacingOccurrences(of: #"^(?:the |that |my )?"#, with: "", options: .regularExpression)
-                .replacingOccurrences(of: #" one$"#, with: "", options: .regularExpression)
-            guard !["which", "this", "that", "neither", "either", "no", "any"].contains(what) else { return nil }
-            return "cancel the \(what) \(noun)"
-        }
-        if flat.range(of: #"^(?:the |my )?(?:\d{1,2}(?::\d{2})?\s*(?:[ap]\.?m\.?)?|(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday|tomorrow|today|tonight)(?:'s)?)$"#,
-                      options: .regularExpression) != nil {
-            let what = flat.replacingOccurrences(of: #"^(?:the |my )"#, with: "", options: .regularExpression)
-            return "cancel the \(what) \(noun)"
-        }
-        return nil
     }
 }

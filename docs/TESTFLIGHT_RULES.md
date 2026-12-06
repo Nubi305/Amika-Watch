@@ -32,6 +32,8 @@ named below without an Apple page comes from Apple's developer forums and is mar
 | **Xcode 26 and the iOS 26 / watchOS 26 SDK** for every upload since 2026-04-28; iOS target 13 or later since 2026-09-09 | developer.apple.com/news/upcoming-requirements; …/help/app-store-connect/manage-builds/upload-builds | appstore_check `sdk` (DTXcode, DTSDKName, MinimumOSVersion) | passed on run 47630574319 (deployment targets iOS 26.0, watchOS 26.0) |
 | **Export compliance**: without ITSAppUsesNonExemptEncryption each build shows "Missing Compliance" until it is answered; the system's own encryption (HTTPS through URLSession) is "typically" exempt | …/itsappusesnonexemptencryption; …/app-build-statuses; …/security/complying-with-encryption-export-regulations | preflight and appstore_check (a note) | not set on purpose: the account holder declares it (TESTFLIGHT_DAY.md, step 9) |
 | **Bundle ID held by the team, app record made**: bundle IDs are unique across all teams; one a free team registered stays with it (Apple states no way to move it; forums: only Apple Support has deleted one, case by case), so the paid team uses a new prefix | developer.apple.com/forums/thread/80294, /thread/80342, /thread/107350 (forums) | asc_check.py in the upload job, before the archive, with the API key (GET /v1/apps, /v1/bundleIds; registers nothing); the archive step names a held Watch, extension or App Group ID | not checkable without an account; the check fails early with words (TESTFLIGHT_DAY.md step 8) |
+| **File types** the iPhone app exports and opens (UTExportedTypeDeclarations, CFBundleDocumentTypes): a unique reverse-DNS identifier of A–Z, a–z, 0–9, hyphens and periods, never starting public, dyn or com.apple; an exported type conforms to public.data or com.apple.package; no upload refusal for them stated | developer.apple.com/documentation/uniformtypeidentifiers/defining-file-and-data-types-for-your-app | preflight and appstore_check `doctypes` (notes only); see [File types](#file-types-keep-her-memory) | phone-memory f912e7bf: `app.amika.memory` passes the documented rules; not under the bundle prefix (not stated whether that matters) |
+| **No BoringSSL or swift-crypto in a shipped bundle** (the project's own rule: the iPhone build uses only the system's CryptoKit, for export compliance) | AmikaCore/Package.swift (swift-crypto `.when(platforms: [.linux])`) | appstore_check `crypto` (a text search of every executable and bundle name; a note) | to read on the next IPA run that has the rule |
 | **Signing**, the provisioning profiles' entitlements, the app record, build numbers already used | App Store Connect | none | not checkable without an account |
 
 ### Which required-reason APIs the code uses, and the reasons declared
@@ -95,9 +97,41 @@ Amika's encryption, today and with "Keep her memory" (D-427): HTTPS through URLS
 - **The yearly report:** "If your app uses exempt forms of encryption, you might alternatively be required to
   submit a year-end self-classification report to the U.S. government" (the complying page). Whether it applies to
   OS-only encryption is a US export rule (BIS, the annual self-classification report), not answered on Apple's pages.
+- **A file the app seals with a passphrase** ("Keep her memory"): Apple's pages read say nothing about encryption
+  of the user's own data, at rest or with a passphrase: **not stated**. They sort by *where* the encryption comes
+  from (built into the operating system, or proprietary), not by what it protects. One detail to settle before the
+  answer: phone-memory's `CryptoMemorySealer` (f912e7bf) computes PBKDF2 in the app's own code, as a loop over
+  CryptoKit's HMAC (RFC 8018), so the passphrase-to-key step is not a system call; AES-GCM, HKDF and HMAC are
+  CryptoKit's. Whether a key derivation written in the app on system primitives is still "limited to that within
+  the Apple operating system": **not stated**. The system does ship PBKDF2 (CommonCrypto's
+  `CCKeyDerivationPBKDF`); using it on Apple platforms would leave no crypto of the app's own on the phone.
 - **Who decides:** "it's your responsibility to review the Export Administration Regulation to determine whether
   your app's use of encryption requires a formal classification" (…/overview-of-export-compliance; read as a
   summary). **Only the account holder can confirm** the answer, the key and the report; nothing here is legal advice.
+
+## File types (Keep her memory)
+
+phone-memory's build (f912e7bf) declares `app.amika.memory` (`.amikamemory`, conforms to public.data) as an exported
+type, a document type that opens it (Viewer, Owner) and `LSSupportsOpeningDocumentsInPlace` false. What Apple states
+(developer.apple.com/documentation/uniformtypeidentifiers/defining-file-and-data-types-for-your-app):
+
+- "Define an exported type when your app is the canonical source" of the type; "The identifiers you create for your
+  app need to be unique." "To ensure uniqueness, start by using a reverse DNS format that begins with
+  `com.companyName`." Characters: A–Z, a–z, 0–9, hyphens and periods. "Don't use `public`, `dyn`, or `com.apple` as
+  the prefix." An exported type conforms to public.data or com.apple.package.
+- **Not under the bundle prefix:** `app.amika.memory` does not start with `AMIKA_BUNDLE_PREFIX`. Apple's page asks
+  for a unique reverse-DNS identifier; that it must match the bundle ID, or a domain the team owns: **not stated**.
+  `amika.app` is a domain the project does not hold (not checked who does); if another app exported the same
+  identifier, which one iOS picks: not stated. A type under the prefix (`<prefix>.memory`) changes with each
+  prefix, so files from the free build would carry another type than the TestFlight build's: keeping one fixed
+  identifier is the reason to stay off the prefix. Nothing here says the upload is refused either way.
+- **Review:** no upload error (ITMS) or App Review guideline about file-type declarations, the document picker or
+  `LSSupportsOpeningDocumentsInPlace` was found; they need no purpose string and no privacy-manifest entry (the
+  picker gives the app only the file the user picks). **Not stated** is the honest status, not "allowed".
+- **Privacy manifest:** the build reads the picked file's size (`fileSizeKey`), not its dates; size is not one of
+  the FileTimestamp APIs listed, so no new reason (the manifest's C617.1 covers only the app's own container). If it
+  ever reads a picked file's dates, FileTimestamp's 3B52.1 (files the user granted access to, as through a document
+  picker) is the reason to add.
 
 ## Entitlements: what a paid team gets, by Apple's pages
 

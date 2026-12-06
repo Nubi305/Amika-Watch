@@ -78,6 +78,7 @@ jobs:
       - run: python3 .github/scripts/lint_unwrapped_self.py  # `self?.` after `guard let self`: a compile error app code only meets on macOS
       - run: python3 .github/scripts/lint_core_access.py  # app code uses only public AmikaCore names (else Xcode: 'inaccessible due to internal')
       - run: python3 .github/scripts/lint_test_waits.py  # a test's wait polls and gives up at 600 s, not sooner (F-ci-113)
+      - run: python3 .github/scripts/lint_apostrophes.py  # her memory's rules read his words with apostrophe marks straightened
       - name: "Security scans (docs/SECURITY.md): bandit against the triaged baseline, pip-audit"
         run: |
           cd amika-watch-bridge && bandit -q -r bridge main.py -b bandit-baseline.json

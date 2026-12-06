@@ -685,3 +685,19 @@ Compile 47636348162 on e7f221ee: all three builds succeeded; probe 5 of 6 (both 
 Batch 4 (phone-turn ed429352, hands round 6, the Device day report fields): all three builds succeeded; both DeviceDayUITests, EasySetup default path and Later-on-Lite, Onboarding's fresh install and PhoneHandsUITests' reminder passed. MEASURE DeviceDay pocket.screen.timed=1 p95_ms=209.2 late=0 (CI simulator, one Talk; a real phone not measured). The lead's IPA 47643477307 on cc021874 was cancelled because of hands 18-a (D-429). Batch 5 pushed at e7bc8d97 (full26 exit 0, 2233 Swift tests).
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-ci-118 Compile 47645876730 on f820d8de: green, probe 6 of 6; every steady audit still on the first attempt
+Lead batch 5 at f820d8de. The six named tests passed: EasySetup short Setup card at the largest size (100.9 s) and the default path to Home, Onboarding fresh install with every step audited, Home dark with the camera window, Settings groups in dark, AuditEvidence Home span. 40 AUDIT-STEADY lines: every audit was still after attempt 1 with 0 failures (onboarding 11 steps, home-dark, home-dark-look-window, Settings bridge/hourly/voice/mind/privacy/appearance). AUDIT-HOME-SPAN at accessibilityXXXL: ready notice to Hide 1057 pt, Home 3252 pt, screen 874 pt, notice 249 pt tall. CI simulator only; a real phone: not measured.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-ci-119 Compile 47651313945 on 1f010530: build succeeded; probe red on a launch timeout of the run's first test, not an assertio
+Lead batch 7. Six tests passed (PhoneHands reminder with no Bridge, EasySetup Later-on-Lite and the default path, both DeviceDay tests, DeleteAll wrong word); FirstEvening testHerFirstEvening started and skipped (by design without its switch); DeleteAllUITests testABusyAmikaOffersDeleteAnywayWithAWarning failed at app.launch() with 'Failed to launch ... Timed out while launching' (77.8 s), the first test of the run: the runner, the same class as easy-setup's 'Failed to get launch progress'. The new step printed 'probe: every named test started (6 name(s))'. Re-run as Compile 47654370905 on 3a8f5fd5 (batch 8, same probe line).
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-ci-120 Compile 47654370905 on 3a8f5fd5 is green: batch 8 builds, the probe's seven tests pass, the launch timeout did not repea
+BUILD SUCCEEDED and both test builds; passed: DeleteAllUITests (both, the one that timed out at launch in 47651313945 took 91 s), DeviceDayUITests (both), EasySetupUITests testLaterWithNoMacIsLiveOnLiteNotDemo and testTheDefaultPathReachesHomeWithNoMacAndNoSettings, PhoneHandsUITests testAReminderIsBookedWithNoBridgeAndSheConfirmsIt; FirstEveningUITests testHerFirstEvening skipped by design; the step 'Probe (every named test started)' printed 6 names started. So F-ci-119's red was the runner, not the code. Not run in a probe: the rest of the iPhone UI suite, the Watch, the audits.
+Why: The lead's job log, 6 Dec 2026.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
