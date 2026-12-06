@@ -256,10 +256,12 @@ final class AVSpeechSynthesizerBox {
     }
 }
 
-/// A memory file "Open in Amika" brought (AppNavigator.openedMemory).
-struct OpenedMemoryFile: Identifiable {
+/// Keep her memory's sheets, presented from the app's root (AppNavigator.memorySheet), not from a row of Settings'
+/// list: there a sheet went when the list rebuilt the row (Compile 47659449489, at the largest size).
+struct MemorySheet: Identifiable {
+    enum Kind { case export, bring(PickedMemory?) }
     let id = UUID()
-    let file: PickedMemory
+    let kind: Kind
 }
 
 /// Which tab the iPhone shows; `amika://` links select one (AmikaCore DeepLink, review of v15-alerts).
@@ -279,8 +281,11 @@ final class AppNavigator {
         tab = .settings
     }
 
-    /// An .amikamemory file they opened in Amika (Files, the share sheet): its bytes, for the root's import sheet.
-    var openedMemory: OpenedMemoryFile?
+    /// Keep her memory's sheet on screen: export, or bring (with an .amikamemory file they opened in Amika, from Files
+    /// or the share sheet, or nil when they choose one in it).
+    var memorySheet: MemorySheet?
+    /// The last export's or import's line, for Settings' Keep her memory section.
+    var memoryLine: String?
 
     func open(_ url: URL) {
         if url.isFileURL {
@@ -294,7 +299,7 @@ final class AppNavigator {
                 if scoped { url.stopAccessingSecurityScopedResource() }
                 let inbox = PhoneMemoryFiles.inbox().resolvingSymlinksInPath().path + "/"
                 if url.resolvingSymlinksInPath().path.hasPrefix(inbox) { try? FileManager.default.removeItem(at: url) }
-                openedMemory = OpenedMemoryFile(file: file)
+                memorySheet = MemorySheet(kind: .bring(file))
             }
             return
         }

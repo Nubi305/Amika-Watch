@@ -140,23 +140,24 @@ struct KeepMemorySetupRow: View {
     }
 }
 
-/// Settings > Privacy: export and import, above Delete All.
+/// Settings > Privacy: export and import, above Delete All. Their sheets are the app root's (AppNavigator.memorySheet).
 struct KeepMemorySection: View {
     let model: PhoneModel
-    @State private var exporting = false
-    @State private var importing = false
-    @State private var line: String?
 
     var body: some View {
+        let navigator = AppNavigator.shared
         Section {
-            // Each sheet on its own button (Compile 47657436579: on the Section, in Settings' Form, a tap opened nothing).
-            Button(KeepMemoryWords.exportTitle) { line = nil; exporting = true }
-                .accessibilityIdentifier("keepMemoryExport")
-                .sheet(isPresented: $exporting) { KeepMemoryExportSheet { line = $0 } }
-            Button(KeepMemoryWords.importTitle) { line = nil; importing = true }
-                .accessibilityIdentifier("keepMemoryImport")
-                .sheet(isPresented: $importing) { KeepMemoryImportSheet(opened: nil) }
-            if let line {
+            Button(KeepMemoryWords.exportTitle) {
+                navigator.memoryLine = nil
+                navigator.memorySheet = MemorySheet(kind: .export)
+            }
+            .accessibilityIdentifier("keepMemoryExport")
+            Button(KeepMemoryWords.importTitle) {
+                navigator.memoryLine = nil
+                navigator.memorySheet = MemorySheet(kind: .bring(nil))
+            }
+            .accessibilityIdentifier("keepMemoryImport")
+            if let line = navigator.memoryLine {
                 Text(line).font(.footnote).foregroundStyle(.amikaText).accessibilityIdentifier("keepMemoryLine")
             }
         } footer: {
@@ -193,6 +194,7 @@ struct KeepMemoryImportScreen: View {
     @State private var job: Task<Void, Never>?
     @State private var line: String?
     @State private var replace: (facts: Int, turns: Int)?
+    @Environment(\.amikaPalette) private var palette
 
     private enum Stage { case idle, opening, replacing }
 
@@ -211,7 +213,8 @@ struct KeepMemoryImportScreen: View {
                     .disabled(stage != .idle || reading)
                     .accessibilityIdentifier("keepMemoryChoose")
                 if file != nil {
-                    SecureField("Passphrase", text: $passphrase)
+                    SecureField("Passphrase", text: $passphrase,
+                                prompt: Text("Passphrase").foregroundStyle(Color(palette.textSecondary)))
                         .textContentType(.password)
                         .accessibilityIdentifier("keepMemoryImportPassphrase")
                     Button("Bring her memory") { bring(replacing: false) }
@@ -303,7 +306,7 @@ struct KeepMemoryImportScreen: View {
 }
 
 /// Two passphrase fields, then the save sheet. A cancelled save leaves this sheet open with what they typed.
-private struct KeepMemoryExportSheet: View {
+struct KeepMemoryExportSheet: View {
     let done: (String) -> Void
     @State private var passphrase = ""
     @State private var again = ""
@@ -312,14 +315,15 @@ private struct KeepMemoryExportSheet: View {
     @State private var saving = false
     @State private var failure: String?
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.amikaPalette) private var palette
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    SecureField("Passphrase", text: $passphrase).textContentType(.newPassword)
+                    SecureField("Passphrase", text: $passphrase, prompt: prompt("Passphrase")).textContentType(.newPassword)
                         .accessibilityIdentifier("keepMemoryPassphrase")
-                    SecureField("Passphrase again", text: $again).textContentType(.newPassword)
+                    SecureField("Passphrase again", text: $again, prompt: prompt("Passphrase again")).textContentType(.newPassword)
                         .accessibilityIdentifier("keepMemoryPassphraseAgain")
                 } footer: {
                     // The note until they type; never "too short" before they have typed anything (phone-amika).
@@ -360,6 +364,9 @@ private struct KeepMemoryExportSheet: View {
             }
         }
     }
+
+    /// A placeholder in the palette's secondary text colour, as Settings' own fields (the audit reads its contrast).
+    private func prompt(_ words: String) -> Text { Text(words).foregroundStyle(Color(palette.textSecondary)) }
 
     private func fail(_ words: String) {
         failure = words
