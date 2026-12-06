@@ -37,6 +37,7 @@ import re
 import sqlite3
 import threading
 import time
+import unicodedata
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -467,19 +468,44 @@ class Thread:
     settled_at: Optional[float] = None
 
 
-_NAME = _Rule(r"\b(?:my name is|my name\s?'?s|call me|i am called|i\s?'?m called)\s+(?:((?-i:[A-Z])[\w'\-]{1,30})(?:\s+(?-i:[A-Z])[\w'\-]{1,30})?|([A-Z][\w'\-]{1,30}))(?=\s*(?:[^\w\s'\-]|$)|\s+(?:and|but|so|because|though|if|by the way|btw|please|too|now|from now on)\b)", re.I)
+_NAME = _Rule(r"\b(?:my name is|my name\s?'?s|call me|i am called|i\s?'?m called)\s+(?:((?-i:[A-Z])[\w'\-]{1,30})(?:\s+(?-i:[A-Z])[\w'\-]{1,30})?|([A-Z][\w'\-]{1,30}))(?=\s*(?:[^\w\s'\-]|$)|\s+(?:and|but|so|because|though|if|by the way|btw|please|too|now|from now on|ok|okay|instead|for short)\b)", re.I)
 
 
 def _his_name(sentence: str) -> str:
     """The name this sentence gives him, capitalised, or "". A name is one or two capitalised words, or one word typed in
     lower case, and the clause ends after it ("My name's mud around here", "I'm called every name under the sun" give
     none; round 15). After "call me" the name is only one he typed with a capital: "call me" is said of anything ("Call
-    me surprised."), so the class taken is the capitalised word, not every word but a list (D-431; review 17b-2)."""
+    me surprised."), so a name typed in lower case files only when it is in the closed list of given names and ends the
+    clause (D-431; review 17b-2, round 18)."""
     if not (m := _NAME.search(sentence)) or (name := m.group(1) or m.group(2)).lower() in _NOT_NAMES:
         return ""
-    if m.group(1) is None and m.group(0)[:7].lower() == "call me":
+    if m.group(1) is None and m.group(0)[:7].lower() == "call me" and not (
+            _folded(name) in _given_names() and _CALL_ME_TAIL.match(sentence[m.end():])):
         return ""
     return name[:1].upper() + name[1:]
+
+
+# A name typed in lower case after "call me" files only when it is one of these given names (D-431; review 17b-2):
+# AmikaCore's Resources/given_names.txt, which MemoryRules.swift reads too (tools/given_names.py made it). Missing, no
+# lower-case name files after "call me".
+_GIVEN_NAMES_FILE = Path(__file__).resolve().parents[2] / "AmikaCore" / "Sources" / "AmikaCore" / "Resources" / "given_names.txt"
+# ...and only when the name ends the clause, or a closed tail follows it then a comma, a stop or the end ("call me alex
+# please", "call me alex for short."; "call me alex when you land" files nothing).
+_CALL_ME_TAIL = _Rule(r"\s*(?:(?:please|ok|okay|instead|for short|from now on)\s*)*(?:[,.!;]|$)", re.I)
+
+
+@functools.lru_cache(maxsize=1)
+def _given_names() -> frozenset[str]:
+    try:
+        lines = _GIVEN_NAMES_FILE.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return frozenset()
+    return frozenset(line.strip() for line in lines if line.strip() and not line.startswith("#"))
+
+
+def _folded(word: str) -> str:
+    """The word in lower case with its accents taken off ("Zoë" is "zoe"): marks of class 0 stay."""
+    return "".join(c for c in unicodedata.normalize("NFD", word) if not unicodedata.combining(c)).lower()
 
 
 _FAVORITE = _Rule(r"\bmy (?:favou?rite|fave)\s+([\w ]{2,30}?)\s+is\s+([^.!?]{1,60})", re.I)
@@ -880,6 +906,21 @@ def _one_name(text: str) -> bool:
     meaning = words(text)
     return len(meaning) == 1 and any(i > 0 and w[:1].isupper() and straight(w).lower() in meaning
                                      for i, w in enumerate(m.group(0) for m in _WORD_IN.finditer(text)))
+
+
+# A learned line that names him ("His name is March.", learn-shapes run 47677249332, round 18), and the word it names.
+_LEARNED_NAME = _Rule(r"\b(?:his name is|his name\s?'?s|he is called|he\s?'?s called|he is named|he\s?'?s named|he goes by)\s+([^\s.,!?;:]+)", re.I)
+# His own name frames: the name follows one of them in his words ("my name is Tobin", "I'm called Tobin").
+_NAME_FRAME = r"\b(?:my name is|(?:my\s+)?name\s?'?s|call me|i go by|this is|(?:i am|i\s?'?m)(?:\s+(?:called|named))?)\s+"
+
+
+def unframed_name(text: str, said: str) -> bool:
+    """Whether a learned line names him with a word that his own words do not give in a name frame (my name is / I'm /
+    I am / call me / name's / I go by / they call me / this is): a capitalised word outside one (a place, a month, a
+    weekday: "I moved to March.") is never his name (round 18). A line that names no one is not unframed."""
+    if not (m := _LEARNED_NAME.search(text)):
+        return False
+    return not _Rule(_NAME_FRAME + re.escape(straight(m.group(1))) + r"(?![\w'\-])", re.I).search(said)
 
 
 def unsaid(text: str, said: str, initial: bool = False) -> list[str]:
@@ -1404,8 +1445,8 @@ class MemoryStore:
             text = one_line(item.get("text") if isinstance(item.get("text"), str) else "")
             if len(text) < 8 or (len(words(text)) < 2 and not (said is not None and _one_name(text))):
                 continue
-            if said is not None and (unsaid(text, said) or (isinstance(item.get("person"), str)
-                                                            and unsaid(item["person"], said, initial=True))):
+            if said is not None and (unsaid(text, said) or unframed_name(text, said) or (isinstance(item.get("person"), str)
+                                                                                         and unsaid(item["person"], said, initial=True))):
                 continue
             day = None
             if not isinstance(item.get("date"), str) and (iso := re.search(r"\b(20\d\d-\d\d-\d\d)\b", text)):

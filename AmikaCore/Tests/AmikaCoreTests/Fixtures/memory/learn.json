@@ -141,7 +141,10 @@
    "not stated",
    "unknown",
    "unspecified",
-   "not provided"
+   "not provided",
+   "would remember",
+   "close friend",
+   "still be true"
   ],
   "cases": [
    {
@@ -242,6 +245,38 @@
    },
    {
     "fact": "He is not providing it.",
+    "empty": false
+   },
+   {
+    "fact": "His close friend would remember his name.",
+    "empty": true
+   },
+   {
+    "fact": "His close friend would remember his place of origin.",
+    "empty": true
+   },
+   {
+    "fact": "His Close Friend Would Remember it.",
+    "empty": true
+   },
+   {
+    "fact": "He remembers every birthday.",
+    "empty": false
+   },
+   {
+    "fact": "He is a friend of Lena's.",
+    "empty": false
+   },
+   {
+    "fact": "It will still be true next month.",
+    "empty": true
+   },
+   {
+    "fact": "He hates small talk.",
+    "empty": false
+   },
+   {
+    "fact": "He talks a lot.",
     "empty": false
    }
   ]

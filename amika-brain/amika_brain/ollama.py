@@ -31,7 +31,10 @@ LOOPBACK = ("127.0.0.1", "localhost", "::1")
 # memory-long run 47527457310; "His name is unspecified.", run 47566193152; "His name is not provided.", run 47579050144) is not a fact about him: it is dropped
 # before the five are kept. AmikaCore MemoryLearnCall.empty is the same list; the match is a substring with A-Z read as
 # a-z only, so both agree exactly.
-LEARN_EMPTY = ("not mentioned", "not specified", "not known", "not stated", "unknown", "unspecified", "not provided")
+# A line that only echoes the learn prompt's own words ("His close friend would remember his name.", learn-shapes run
+# 47677249332, round 18) says nothing about him either: the prompt's phrases about itself are on the same list.
+LEARN_EMPTY = ("not mentioned", "not specified", "not known", "not stated", "unknown", "unspecified", "not provided",
+               "would remember", "close friend", "still be true")
 
 
 def learn_empty(fact: str) -> bool:

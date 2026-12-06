@@ -9,7 +9,8 @@ let package = Package(
     products: [.library(name: "AmikaCore", targets: ["AmikaCore"]),
                .library(name: "AmikaPhoneTurnKit", targets: ["AmikaPhoneTurnKit"])],  // phone-eval: PhoneEval/ builds on it
     targets: [
-        .target(name: "AmikaCore"),
+        // given_names.txt: the closed list of given names memory.py reads too (MemoryRules.givenNames; tools/given_names.py)
+        .target(name: "AmikaCore", resources: [.copy("Resources/given_names.txt")]),
         .testTarget(name: "AmikaCoreTests", dependencies: ["AmikaCore"], resources: [.copy("Fixtures")]),
         // Latency lab (docs/PERF.md): not shipped in the apps. `swift run AmikaSim` drives a real Bridge over HTTP.
         .target(name: "AmikaSimKit", dependencies: ["AmikaCore"]),

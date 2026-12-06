@@ -786,7 +786,7 @@ public enum MemoryRules {
 
     // MARK: what he says
 
-    static let nameRule = PyRegex(#"\b(?:my name is|my name\s?'?s|call me|i am called|i\s?'?m called)\s+(?:((?-i:[A-Z])[\w'\-]{1,30})(?:\s+(?-i:[A-Z])[\w'\-]{1,30})?|([A-Z][\w'\-]{1,30}))(?=\s*(?:[^\w\s'\-]|$)|\s+(?:and|but|so|because|though|if|by the way|btw|please|too|now|from now on)\b)"#, ignoreCase: true)
+    static let nameRule = PyRegex(#"\b(?:my name is|my name\s?'?s|call me|i am called|i\s?'?m called)\s+(?:((?-i:[A-Z])[\w'\-]{1,30})(?:\s+(?-i:[A-Z])[\w'\-]{1,30})?|([A-Z][\w'\-]{1,30}))(?=\s*(?:[^\w\s'\-]|$)|\s+(?:and|but|so|because|though|if|by the way|btw|please|too|now|from now on|ok|okay|instead|for short)\b)"#, ignoreCase: true)
     static let favorite = PyRegex(#"\bmy (?:favou?rite|fave)\s+([\w ]{2,30}?)\s+is\s+([^.!?]{1,60})"#, ignoreCase: true)
     static let named = PyRegex(#"\bmy\s+((?!(?:my|is|and|name)\b)[A-Za-z][\w\-]*(?:\s(?!(?:my|is|and|name)\b)[A-Za-z][\w\-]*){0,2})(?:'s name is| is called| is named)\s+([A-Z][\w'\-]{0,30}(?:\s(?!(?:and|but|who|she|he|is|was|because|so)\b)[\w'\-]{1,30})?)"#, ignoreCase: true)
     /// memory.py `_COMPASS`: a compass or "central" word before a capitalised place is part of it (round 17).
@@ -927,9 +927,31 @@ public enum MemoryRules {
     /// memory.py _his_name: one or two capitalised words, or one word in lower case, and the clause ends after it.
     static func hisName(_ sentence: String) -> String {
         guard let m = nameRule.search(sentence), let name = m.group(1) ?? m.group(2), !notNames.contains(name.pyLower) else { return "" }
-        // memory.py `_his_name`: after "call me", only a name he typed with a capital (D-431; review 17b-2)
-        if m.group(1) == nil, Py.prefix(m.group(0) ?? "", 7).pyLower == "call me" { return "" }
+        // memory.py `_his_name`: after "call me", a name typed in lower case files only when it is one of the given
+        // names and ends the clause (D-431; review 17b-2, round 18)
+        if m.group(1) == nil, Py.prefix(m.group(0) ?? "", 7).pyLower == "call me",
+           !(givenNames.contains(folded(name)) && callMeTail.match(String(sentence[m.end...])) != nil) { return "" }
         return Py.capFirst(name)
+    }
+
+    /// memory.py `_CALL_ME_TAIL`: the name ends the clause, or a closed tail follows it, then a comma, a stop or the end.
+    static let callMeTail = PyRegex(#"\s*(?:(?:please|ok|okay|instead|for short|from now on)\s*)*(?:[,.!;]|$)"#, ignoreCase: true)
+
+    /// memory.py `_given_names`: AmikaCore's Resources/given_names.txt, the same file (tools/given_names.py made it).
+    /// Missing, no lower-case name files after "call me".
+    static let givenNames: Set<String> = {
+        guard let url = Bundle.module.url(forResource: "given_names", withExtension: "txt"),
+              let text = try? String(contentsOf: url, encoding: .utf8) else { return [] }
+        return Set(text.split(separator: "\n").map { Py.strip(String($0)) }.filter { !$0.isEmpty && !$0.hasPrefix("#") })
+    }()
+
+    /// memory.py `_folded`: lower case with the accents taken off ("Zoë" is "zoe"): marks of combining class 0 stay.
+    static func folded(_ word: String) -> String {
+        var out = String.UnicodeScalarView()
+        for u in word.decomposedStringWithCanonicalMapping.unicodeScalars where u.properties.canonicalCombiningClass.rawValue == 0 {
+            out.append(u)
+        }
+        return String(out).pyLower
     }
 
     /// memory.py `_QUOTES`: double quotes; a single quote (any mark, read straightened) opens only after a space.
@@ -1157,6 +1179,17 @@ public enum MemoryRules {
             let w = m.group(0) ?? ""
             return i > 0 && (w.unicodeScalars.first.map { ("A"..."Z").contains($0) } ?? false) && meaning.contains(straight(w).pyLower)
         }
+    }
+
+    /// memory.py `_LEARNED_NAME`: a learned line that names him, and the word it names (round 18).
+    static let learnedName = PyRegex(#"\b(?:his name is|his name\s?'?s|he is called|he\s?'?s called|he is named|he\s?'?s named|he goes by)\s+([^\s.,!?;:]+)"#, ignoreCase: true)
+    /// memory.py `_NAME_FRAME`: his own name frames.
+    static let nameFrame = #"\b(?:my name is|(?:my\s+)?name\s?'?s|call me|i go by|this is|(?:i am|i\s?'?m)(?:\s+(?:called|named))?)\s+"#
+
+    /// memory.py `unframed_name`: a learned line names him with a word his own words do not give in a name frame.
+    public static func unframedName(_ text: String, said: String) -> Bool {
+        guard let m = learnedName.search(text), let word = m.group(1) else { return false }
+        return !PyRegex(nameFrame + PyRegex.escape(straight(word)) + #"(?![\w'\-])"#, ignoreCase: true).test(said)
     }
 
     public static func unsaid(_ text: String, said: String, initial: Bool = false) -> [String] {
