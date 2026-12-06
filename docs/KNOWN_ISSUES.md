@@ -76,6 +76,45 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   word rule takes the card away.
 - **A reminder with no time is not booked** (D-422 round 4, phone and Bridge alike): "remind me to call mom" goes to her mind (what she says to it is phone-turn's line, not measured here); a bare "remind me" still gets the hands' question. Spelled-out clock times ("at nine thirty", "a quarter to seven") are read in an alarm or reminder order since round 4b; numbers of sixty and more as words, and "a quarter of an hour", are not.
 - **What the phone's hands cannot do with alarms and timers** (D-422 round 5): they cancel a timer or an alarm she set (by the name he gave it, by its time in digits or words, by its day, by morning or evening, all of them, or the only one), ask which when several fit and take his answer on the next turn (round 6) within only the ones she named (round 18-a), and say so; since round 22 (D-434) a cancel acts only when the whole of what he said is one order or one selection in a closed grammar with nothing left over: anything else ("keep the Thursday one", "all except the run one", "cancel my alarm for the thing", a selection said as a question, a name that only contains hers) cancels nothing, and she lists and asks which (at most once again per question, within 2 minutes of the first) or the turn is her mind's; round 24 added "the first two", "all three", "the one called <name>", a timer by its length when only one she listed has it, and hedged lead-ins on the answer turn ("go with", "I guess", "make it"), and outside the which-one slot a yes / no question about what is set gets the list, while other questions, negations and reported speech ("don't cancel…", "my wife said to cancel…", "I almost deleted…") start no cancel; a cancel said outside the grammar is still not done, she does not act on "keep X" yet, and some plain orders were never read and go to her mind ("kill the oven timer", "cancel tomorrow's wake up alarm", "delete my reminder for the parent teacher meeting": measured 3 of 15 in a subagent's set, as before round 24); a name he gives an alarm or a timer (after called / named / labelled, or in quotes) is never read as its time, and with no other time she asks for one (one of 30 subagent lines, a weekday name with another weekday after the time, still goes to her mind); the Bridge's cancel wording (reminders.py) is not changed to this grammar (not measured against it); they do not stop an alarm that is ringing, snooze, pause or resume a timer, add time to one, set a repeating alarm (she says she can't), or touch alarms in the Clock app (no iOS API for those). A wake-up ("wake me", "get me up", "a wake-up at", round 18) with no am or pm ("at six thirty wake me up") is the next morning; a plain alarm with no am or pm ("an alarm at 4") is the next time that hour comes; her line always says the day and am or pm. A name he gives a timer or an alarm (before or after the time) is shown in her lines but never on the lock screen. An order with no verb ("a twenty minute bread timer") counts only as the whole turn. Those lines stay talk for her mind; the Mac's rule must not claim them either (MacNeed, phone-turn's).
+- **Hands cancels since round 26 (D-434 kept):** only a whole order in G1 lists and asks which; anything else that
+  mentions cancelling goes to her mind with no list. After "Which one should I cancel?" an answer that picks nothing
+  goes to her mind and the question waits one more turn (inside 120 s of the first question); on that turn only a
+  whole selection or "never mind" acts, and nothing is asked again. A flagged turn keeps nothing. A question on the
+  answer turn also keeps the question for one turn; the kept turn is screened itself. Selections read: a number (the
+  timer-length reader), first to tenth / 1st to 10th / "number 2" / top / bottom / last / middle (only with an odd
+  count), "the last two", "all three of those", a name ("whichever has <name> on it" only when that is the whole
+  name), a length, a time or a day, with lead-ins ("make that", "I meant", "I'd say") and tails ("I want gone").
+  Not read (measured on a subagent's set, 38 of 40 right, 0 wrong): two picks joined ("the first and the last") and a
+  length as one hyphenated word ("the five-minute one").
+- **Hands cancels since round 28:** "a" / "an" before the noun and "one of my / the <kind>s" are read as "my": with
+  several she asks which, with one it is cancelled; never a name. Selections also read superlatives (a timer's
+  longest / shortest / soonest, an alarm's or reminder's earliest / soonest / latest; only when exactly one wins),
+  "every one", "the whole lot", "all of em", "both" with two names, a name with a day or time ("the gym one
+  tomorrow"), and "one" between a time and a day. An answer shaped as a selection that does not parse ("the noodle
+  one", "that one") gets the one re-ask, not her mind. A synonym for a name is not guessed (re-ask). Not read
+  (measured on a subagent's set, 39 of 40 right, 0 wrong): "tomorrow's half seven one". A name after "named" /
+  "called" drops a leading "the" / "a" / "an", and one too long to keep whole (more than 4 words) is not kept at all,
+  never cut; a weekday right before "alarm" is its name only when another weekday after "for" / "on" is its day
+  ("a friday alarm for thursday at 8am").
+- **Cancelled and booked only on the system's answer (round 28, not run on a phone):** an alarm or a timer AlarmKit
+  refuses to cancel stays set and in her list, and she says it could not be cancelled; a reminder's notification is
+  booked on iOS's own answer, waited for up to 10 s. With no answer in time it is withdrawn (and withdrawn again if
+  iOS answers later), and she says nothing is set. AmikaPhone is not compiled in the Linux container: these paths are
+  checked by source-step tests and CI's macOS compile only; a refused cancel or a slow answer is not measured.
+- **Plain orders the hands never read (as classes, round 26):** these go to her mind, on any turn and on the answer
+  turn: an order by a verb outside the closed list ("kill the oven timer"); an order with no verb ("new laundry timer,
+  45 minutes"); "keep X" and "all except X"; a self-correction inside one order ("cancel the 7, no, the 8"); a timer by
+  the time it was set or by a day; a reminder by text she does not have gets "You have no reminder about ..."; an
+  alarm or timer with "new" plus a describing word before a two-word name ("a new big presentation alarm" is named
+  "presentation"). The Bridge's cancel wording (reminders.py) is not changed to this grammar (not measured).
+- **A reminder's time comes only from its time slot (round 26, phone and Bridge alike):** the words before "to / that /
+  about / of" and a tail after the text that opens with a time word. With two times, or none in the slot, she asks
+  ("remind me tomorrow at 9:30am about the weekend brunch at 11"); a time inside the text is never the booking's.
+  "remind me at 7pm about tomorrow morning's bake sale" is not booked (the text starts with a day word). A reminder
+  named by "labelled / called" is read on the phone only; the Bridge does not read it (not measured there).
+- **Calendar titles that read like orders (BrainSanitize.looksLikeOrders):** the check is English only; a title in
+  another language that gives her orders is read out. The check is shared with her context lines and is not forked
+  for the hands. Her history line keeps a title in quotation marks; the spoken line has none.
 - **Delete All on the iPhone (with the Watch and backups) is new and not run on a device.** It wipes the iPhone,
   tells the Watch twice (message and queued transfer, or at activation), deletes the Bridge's data and backups (D-29),
   and keeps the Bridge address and the Face ID lock. A Quick Idea said before it is dropped, one said during it waits;

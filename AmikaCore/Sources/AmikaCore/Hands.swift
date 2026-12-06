@@ -123,6 +123,7 @@ public enum Hands {
         // at 8am" is read without "named monday"; "set an alarm called seven" is an alarm with no time (she asks).
         guard let l = HandsNames.labelled(text) else { return nil }
         if let found = readWhole(l.rest), found == .alarm || found == .timer { return found }
+        if HandsNames.labelledReminder(text) != nil { return .reminder }
         switch HandsNames.bareKind(l.rest) {
         case .alarm: return .alarm
         case .timer: return .timer
@@ -264,7 +265,7 @@ public enum Hands {
         // 8: (i) a cancel's object is a booked thing, and nothing follows but its time or what it is for.
         // ... or "turn / switch / shut <the gym alarm> off" (round 5).
         #"\b(?:turn|switch|shut)\s+(?:(?:the|my|all|both|that|this|those|these|of)\s+)*(?:[\w:.'-]+\s+){0,2}(?:timers?|alarms?)\s+off\b(?:\W+(?:please|now|too|thanks|thank you|for me|i'm (?:awake|up)|i am (?:awake|up)|i'm getting up))*\W*$|"#
-            + #"\b(?:cancel|delete|remove|clear|stop|turn off|switch off|shut off|get rid of|forget about|forget|kill|dismiss|don't need|do not need)\s+(?:(?:the|my|all|every|both|that|this|those|these|any|of)\s+)*(?:[\w:.'-]+\s+){0,2}(?:timers?|alarms?|reminders?)\b(?:\s+(?:(?:for|at|on|by)\s+\S+|morning|afternoon|evening|night|in\s+\d\S*|about\b.*|to\b.*|tomorrow|tonight|today|this\s+\w+|next\s+\w+|\S*\d\S*|am|pm|please|now|too|anymore|then|set|i set|you set|that i set|thanks|i'm (?:awake|up)|i am (?:awake|up)))*\W*$"#,
+            + #"\b(?:cancel|delete|remove|clear|stop|turn off|switch off|shut off|get rid of|forget about|forget|kill|dismiss|don't need|do not need)\s+(?:(?:the|my|all|every|both|that|this|those|these|any|of)\s+)*(?:one\s+of\s+(?:my|the|those)\s+)?(?:[\w:.'-]+\s+){0,2}(?:timers?|alarms?|reminders?)\b(?:\s+(?:(?:for|at|on|by)\s+\S+|morning|afternoon|evening|night|in\s+\d\S*|about\b.*|to\b.*|tomorrow|tonight|today|this\s+\w+|next\s+\w+|\S*\d\S*|am|pm|please|now|too|anymore|then|set|i set|you set|that i set|thanks|i'm (?:awake|up)|i am (?:awake|up)))*\W*$"#,
     ]
     static let clauseEnd = HandsPattern(talkPatterns[0])
     static let opensAsRequest = HandsPattern(talkPatterns[1])
@@ -416,10 +417,15 @@ public struct HandsReply: Sendable, Equatable {
     /// The ids of the bookings she listed in that question, in the order she said them: his answer can reach only
     /// these (round 18-a).
     public var listed: [String]
+    /// Round 26: her line as it goes into her history, when it differs from the spoken `text` (calendar titles in
+    /// quotation marks). nil: `text`. The app's turn path files `historyLine` (phone-turn wires it).
+    public var history: String?
+    public var historyLine: String { history ?? text }
 
     public init(text: String, actions: [Action] = [], ifBookingFails: String? = nil, asksWhich: HandsBooking.Kind? = nil,
-                listed: [String] = []) {
+                listed: [String] = [], history: String? = nil) {
         self.text = text
+        self.history = history
         self.actions = actions
         self.ifBookingFails = ifBookingFails
         self.asksWhich = asksWhich
@@ -430,6 +436,18 @@ public struct HandsReply: Sendable, Equatable {
 public enum HandsLine {
     public static let notAllowed = "I couldn't set that: notifications are off for Amika. You can turn them on in the Settings app."
     public static let alarmNotAllowed = "I couldn't set that alarm: alarms are off for Amika. You can turn them on in the Settings app."
+    /// Round 28 (the lead's code read): iOS took the reminder's notification with an error.
+    public static let notBooked = "I couldn't set that: your iPhone didn't take it, so nothing is set. Please try again."
+    /// Round 28: iOS did not answer in time; what she asked for is withdrawn, so nothing rings outside her list.
+    public static let notConfirmed = "I couldn't set that: your iPhone didn't confirm it in time, so nothing is set. Please try again."
+    /// Round 28: the system refused to cancel an alarm or a timer: it is still set, and still in her list.
+    public static func notCancelled(_ bookings: [HandsBooking], cancelledToo: Int) -> String {
+        let kind = bookings.first?.kind == .timer ? "timer" : "alarm"
+        let what = bookings.count == 1 ? "that \(kind)" : "\(bookings.count) of those \(kind)s"
+        let still = bookings.count == 1 ? "It's still set and may still go off." : "They're still set and may still go off."
+        let rest = cancelledToo > 0 ? " The other\(cancelledToo == 1 ? " one is" : "s are") cancelled." : ""
+        return "I couldn't cancel \(what): your iPhone refused. \(still)\(rest)"
+    }
     public static let noReminders = "You have no reminders set with me."
     public static let noTimers = "There's no timer running."
     public static let noAlarms = "You have no alarms set with me."
@@ -460,7 +478,7 @@ extension Hands {
         }
         switch intent {
         case .reminder:
-            guard let answer = HandsReminder.answer(text, clock: clock, id: id) else {
+            guard let answer = HandsReminder.answer(HandsNames.labelledReminder(text) ?? text, clock: clock, id: id) else {
                 // A bare "remind me": the hands ask when (the one-turn slot, HandsSlot).
                 return HandsSlot.bareOrder(text) == .reminder ? HandsReply(text: HandsReminder.cannotSet) : nil
             }

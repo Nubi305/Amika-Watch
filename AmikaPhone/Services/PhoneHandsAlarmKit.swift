@@ -14,7 +14,8 @@ import SwiftUI
 @MainActor
 protocol PhoneAlarmBooking {
     func schedule(_ booking: HandsBooking) async -> Bool
-    func cancel(_ booking: HandsBooking)
+    /// True when the system cancelled it (round 28: never "cancelled" on a refused call).
+    func cancel(_ booking: HandsBooking) -> Bool
 }
 
 @MainActor
@@ -56,9 +57,15 @@ struct AlarmKitBooking: PhoneAlarmBooking {
         }
     }
 
-    func cancel(_ booking: HandsBooking) {
-        guard let id = UUID(uuidString: booking.id) else { return }
-        try? AlarmManager.shared.cancel(id: id)
+    func cancel(_ booking: HandsBooking) -> Bool {
+        guard let id = UUID(uuidString: booking.id) else { return false }
+        do {
+            try AlarmManager.shared.cancel(id: id)
+            return true
+        } catch {
+            AmikaLog.app.error("hands alarm cancel refused")
+            return false
+        }
     }
 }
 #endif

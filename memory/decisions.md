@@ -3104,3 +3104,35 @@ Two asks to phone-turn (2026-12-06). Ask 1: the BrainTurn.swift call site for tr
 Why: true-word 2b on her real mind still said done 15 of 49: a rule on her reply cannot catch every claim, a line in her cont
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-438 his-life round 7: two gates with two strengths; round 6 merges if no worse than the lead
+Tier 1 is today's closed gate with the full D-435/D-436 rule. Tier 2 is a wider class built from closed parts (openers, then wh-word x indicative auxiliary x first person, or an ask frame, or an imperative tell/remind/name, or a statement with a tag question; no modals, no how-do-I, no why, no what-do-you-think), and on a tier-2 turn only value grounding runs: a sentence of hers stating a name, number, date, time or place found neither in his words nor in what she was shown is cut, her other sentences stay as said, one fallback line if nothing is left. Tier 2's precision is measured before it is built (his talk sets plus a stranger-written 60: 40 talk, 20 rhetorical first-person questions, with ordinary replies). Bars for the seventh blind set: life questions reached by either tier at least 27 of 30; made-up stays on the turn at most 3 of 30; guess stays on the turn at most 2 of 10; ordinary replies changed at most 1 of 60; tier 1 takes talk at most 1 of 40; held kept at least 27 of 30, denies 0; ordinary one-word dropped at most 2 of 30; Swift equals Python. Also the closed-list gaps (apostrophe years, times of day by value, a long form of a short name, endearments and interjections). Round 6 (11e7f64f) merges as it stands if the reviewer's run of the lead's tree on the same set shows it no worse on every on-the-turn count and phone-eval's recall-said, mem-h2, memory-long and backstory pass.
+Why: Blind round 27 on 11e7f64f: the D-436 rule met its bars by the rule (made-up stays 0 of 30, honest 30 of 30) but the gat
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-439 Gap list from an agent gateway's clients: take single ideas, never the thin-client shape; five workers started
+docs/COMPANION_NEXT.md (lead 06c417fc). Taken: Watch audio lessons (watch-real), spoken stop phrases after the crisis screen and phone-first wake (talk-flow), her own first word from the iPhone alone (speaks-first), see/fix/really delete her memory with a Keep / Forget card (memory-see), iPhone App Intents (ways-in). Wave 2 after answers: needs-you inbox, bigger-brain (pairing hardening + agent server behind approvals), call-her. Skipped: thin client, paid live voice (R-001), approve-everything mode, shell from the wrist, plugin store, openWakeWord's ready models (CC BY-NC-SA 4.0, read at the source). Not verified, hosts unreachable from the session: the gateway's docs site, the Watch client's site, the field report on the engine tap and WebSocket. Sessions: watch-real session_01E2Fzvip45cnxBERTYhQona, talk-flow session_01E2FzvmY4VPtA9GApnZFiom, speaks-first session_01E2FzvnKTyjc2yd1yFYu33z, memory-see session_01E2FzvjnDiT5iHmFhwqyzLV, ways-in session_01E2FzvmDw5K7yWZJGbUd396.
+Why: The person's goal is a companion on the iPhone with no computer needed; the list describes a client for a gateway that n
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-440 his-life tier 2: under the wide gate her reply is cut only by closed positive claim shapes; the keep-list is dropped
+Shapes: (a) a second-person claim frame carrying an ungrounded value (number, time, place, name), without you're / you'd; (b) the reply's first sentence when it is a short bare value or preposition plus value. Anything else is left alone. Prototype bars before building: changed at most 5 of 109 on each of the two sets, sixth set made-up stays at most 3 of 30, guesses at most 2 of 10, held kept whole at least 27 of 30, denies 0; then a third stranger's 109. 6c ordered on 6dc46936: splitter abbreviation list, lone first word counts as a name only before a closed confirm-tag list, number-run break at punctuation; the reviewer's three columns run on 6c. D-435 still holds for a closed gate (tier 1).
+Why: The frozen keep-list changed 3 of 109 natural replies from the first stranger and 64 of 109 from a second (bar 5): gener
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-63900 Keep her memory: MemoryExport and KeepMemoryWords stay in AmikaCore for now; moving them to AmikaSeal is a later cleanup
+The lead's decision (2026-12-06, round 15): `MemoryExport.swift` and `KeepMemoryWords.swift` stay in `AmikaCore/Sources/AmikaCore` in the round-15 sha. The Watch links AmikaCore, so it carries code it cannot use (it cannot export or import her memory). Measured share of this work: iPhone +0.2 MB, Watch +0.1 MB installed (IPA 47658246879 on the lead 2bb34773 vs 47657438623 on phone-memory 8dd3149f; check_ipa rounds to 0.1 MB, bytes not measured), inside the ±0.2 MB bar.
+
+Rejected for now: moving them into the iPhone-only `AmikaSeal` target before the review (module move = risk for 0.1 MB). Later cleanup: move them to AmikaSeal (or another iPhone-only target), and move their tests (`MemoryExportTests`, `KeepMemoryWordsTests`, `FableRound15KeepTests`) with them; `MemoryStore.exportMemory/importMemory` reference `MemoryExport`, so the store side needs a seam first.
+Why: The lead's call: the Watch's 0.1 MB is not worth a module move before the review.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-441 An unset crisis country is the iPhone's region when it is in the table, else the international list; never the United St
+CrisisCountry.resolve with setting "": the device region if the table has it, else INTL. A country the person chose always wins. The card and Settings name the country and say it came from the region. The region is read on the device, never logged, never sent. The Mac path is not changed: if a contract fixture pins "" to US there, easy-setup reports and stops. Built by easy-setup; docs/CRISIS.md and the comment at CrisisCountry.defaultCode are rewritten with it. Tests use made-up regions.
+Why: Lead's decision 2026-12-06 after easy-setup asked; told to the person as theirs to overrule. For a stranger, numbers tha
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
