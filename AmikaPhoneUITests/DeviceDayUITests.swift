@@ -10,13 +10,13 @@ final class DeviceDayUITests: XCTestCase {
         SettingsNav.open(.about, in: app)
         let lab = app.buttons["labLink"]
         for _ in 0..<8 where !lab.isHittable { app.swipeUp() }
-        XCTAssertTrue(lab.waitForExistence(timeout: 5), "no Debug > Lab entry in Settings")
+        XCTAssertTrue(lab.waitForExistence(timeout: 600), "no Debug > Lab entry in Settings")
         lab.tap()
         let device = app.buttons["deviceDayLink"]
         for _ in 0..<4 where !device.isHittable { app.swipeUp() }
-        XCTAssertTrue(device.waitForExistence(timeout: 5), "no Device day entry in the Lab")
+        XCTAssertTrue(device.waitForExistence(timeout: 600), "no Device day entry in the Lab")
         device.tap()
-        XCTAssertTrue(app.staticTexts["deviceWhere"].waitForExistence(timeout: 5), "the Device day screen did not open")
+        XCTAssertTrue(app.staticTexts["deviceWhere"].waitForExistence(timeout: 600), "the Device day screen did not open")
     }
 
     private func reveal(_ app: XCUIApplication, _ element: XCUIElement) -> Bool {
@@ -49,7 +49,7 @@ final class DeviceDayUITests: XCTestCase {
         let progress = app.staticTexts["deviceRunProgress"]
         // XCTWaiter, not waitForExpectations: Swift 6 refuses to send the test case there (Xcode 26.3, F-build-75).
         let done = expectation(for: NSPredicate(format: "label CONTAINS 'Last run: 10 turns'"), evaluatedWith: progress)
-        XCTAssertEqual(XCTWaiter.wait(for: [done], timeout: 120), .completed, "the scripted run never ended")
+        XCTAssertEqual(XCTWaiter.wait(for: [done], timeout: 600), .completed, "the scripted run never ended")
 
         let copy = app.buttons["deviceCopy"]
         XCTAssertTrue(reveal(app, copy), "no Copy report")

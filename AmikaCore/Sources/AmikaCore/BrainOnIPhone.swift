@@ -161,19 +161,30 @@ extension BrainPhoneTurn {
             let heard = HeardWords()
             // After the turn before has ended on her session (B-4): it may still be keeping its words.
             let task = chain.then { await MemoryRules.forgettingAgainIfEmptied(since: asked) {
+                // Stopped while it waited its place (review round 2, B-4): it reads nothing of her memory and asks
+                // her model nothing.
+                if Task.isCancelled {
+                    go.finish()
+                    return
+                }
                 // Delete All came while this turn waited its place: his message was said before it, so it never
                 // reaches her model or her gates, and nothing of it is kept.
                 if box.value.memoryClosed {
                     go.finish(throwing: BrainTurnFailed(reason: BrainTurnFailed.deleted))
                     return
                 }
-                let result = await box.value.talk(text, verdict: verdict, context: context, includeHealth: includeHealth,
+                var result = await box.value.talk(text, verdict: verdict, context: context, includeHealth: includeHealth,
                                                   extra: extra, turnId: turnId) { event in
                     if let grown = spoken.take(event) { go.yield(grown) }
                 }
-                // A stopped turn keeps only what he heard: in her history (the next prompt) and her memory.
+                // A stopped turn keeps only what he heard: in her history (the next prompt) and her memory, and the
+                // app (her learn call) is handed the turn as he heard it, never words he did not (review round 2, D-2).
                 if let words = heard.words, result.turn.kept != nil {
-                    box.value.session.heard(turnId, words: words)
+                    switch box.value.session.heard(turnId, words: words) {
+                    case .cut: result.turn.kept = box.value.session.kept(turnId)
+                    case .dropped: result.turn.kept = nil
+                    case .none, .whole: break
+                    }
                 }
                 finished(result)
                 if result.turn.segments.isEmpty {
@@ -262,9 +273,10 @@ public enum BrainOnIPhone {
     /// her model, and the crisis screen the app screens with (its verdict is made once a turn, before the hands).
     /// After a restart her name for him is the one he told her before (brain.py's start: the "name" fact).
     public static func turn(persona: BrainPersona, store: MemoryStore, model: BrainModel, screen: BrainCrisisScreen,
-                            maxTurns: Int = 12, clock: @escaping () -> BrainClock) -> BrainPhoneTurn {
+                            maxTurns: Int = 12, learnsAtKeep: Bool = true, clock: @escaping () -> BrainClock) -> BrainPhoneTurn {
         if persona.userName.isEmpty { persona.userName = BrainPersona.plainName(store.statedNameFact()) }
-        let session = BrainSession(persona: persona, memory: MemoryStoreBrainMemory(store: store), model: model,
+        let memory = MemoryStoreBrainMemory(store: store, learnsAtKeep: learnsAtKeep)
+        let session = BrainSession(persona: persona, memory: memory, model: model,
                                    maxTurns: maxTurns, clock: clock)
         return BrainPhoneTurn(session: session, screen: screen)
     }

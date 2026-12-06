@@ -179,10 +179,20 @@ final class WatchViewModel {
         micLevel = 0
         tailToken = nil
         pausedSpeech = nil
+        // Round 10: how many of her words had begun to play here, read before the player is reset (its position goes).
+        let replyOver: Bool = switch talk.state {
+        case .idle, .replayOffered: true
+        default: false
+        }
+        let heard = voice.heard.atStop(playedFrames: player.playedFrames, replyOver: replyOver,
+                                       systemVoice: player.readsText, replyText: replyText)
         player.stop()
         WatchPresence.shared.stopped()  // presence: the clip stops, and the next turn gets none
         LipSyncClock.shared.stop()
-        if !talkId.isEmpty { connectivity.send(.talkInterrupted(id: talkId, timestamp: now), onError: AmikaLog.sendFailed("talk_interrupted")) }
+        if !talkId.isEmpty {
+            connectivity.send(.talkInterrupted(id: talkId, timestamp: now, heardWords: heard),
+                              onError: AmikaLog.sendFailed("talk_interrupted"))
+        }
         petPreviousTalk = .none  // Amika Pet: a turn the user stopped ends with no mood
         event(.stop)
         finishTalk()
@@ -482,7 +492,8 @@ final class WatchViewModel {
             if let chunk = r.audioChunk {
                 if r.audioChunkIndex == 0 { replyMouth = r.mouth }  // Lite Amika's Kokoro voice; nil: flap
                 // audio_total_chunks makes a lost final chunk a gap that is asked for and skipped (review B2).
-                voice.receive(index: r.audioChunkIndex, data: chunk, isFinal: r.audioIsFinal, total: r.audioTotalChunks, at: now)
+                voice.receive(index: r.audioChunkIndex, data: chunk, isFinal: r.audioIsFinal, sentenceWords: r.sentenceWords,
+                              total: r.audioTotalChunks, at: now)
                 if voiceWanted {  // after Stop, a late chunk is kept out of the speaker (re-review N4)
                     noteVoice(until: max(voice.playsUntil, now))
                     playVoice(voice.drain(at: now))
@@ -513,7 +524,7 @@ final class WatchViewModel {
                 chunk.streams = true  // v1.5 streaming: a resend asks for the same kind of reply as the first send
                 connectivity.send(.talkRequest(chunk), onError: AmikaLog.sendFailed("talk_request"))
             }
-        case .talkInterrupted(let id, _) where id == talkId:
+        case .talkInterrupted(let id, _, _) where id == talkId:
             // The iPhone heard you speak over her lite reply (barge-in, docs/LITE.md): her voice stops, the text stays.
             // VoicePlayer.stop() already reports .audioFinished once: a second one would start a second listen in Voice Chat.
             player.stop()

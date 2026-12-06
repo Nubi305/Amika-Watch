@@ -232,15 +232,17 @@ public struct LiteVoiceGuard: Codable, Sendable, Equatable {
 /// Waits at most `seconds` for `work`. Nil when it is late; the work itself is not cancelled (Kokoro's Core ML call
 /// can't be), it runs on and its result is dropped. Used so a slow synthesis sends her reply as text, not never.
 public enum Deadline {
-    public static func value<T: Sendable>(within seconds: TimeInterval,
+    /// `isolation`: the caller's executor, kept for the wait and the return (a nonisolated async function would hop to
+    /// the cooperative pool for both, and a full pool held a 0.2 s bound for seconds).
+    public static func value<T: Sendable>(within seconds: TimeInterval, isolation: isolated (any Actor)? = #isolation,
                                           _ work: @escaping @Sendable () async -> T?) async -> T? {
-        await withCheckedContinuation { (continuation: CheckedContinuation<T?, Never>) in
+        await withCheckedContinuation(isolation: isolation) { (continuation: CheckedContinuation<T?, Never>) in
             let once = ResumeOnce(continuation)
             Task { once.resume(await work()) }
-            Task {
-                try? await Task.sleep(nanoseconds: UInt64(max(0, seconds) * 1_000_000_000))
-                once.resume(nil)
-            }
+            // The bound is a GCD timer, not a task: a timer task needs a free pool thread to fire, and a pool full of
+            // blocking work (a model load, a learn call) has none. The caller resumes on its own executor; on the
+            // iPhone that is the main thread for the app's callers (not measured there).
+            DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + max(0, seconds)) { once.resume(nil) }
         }
     }
 }
