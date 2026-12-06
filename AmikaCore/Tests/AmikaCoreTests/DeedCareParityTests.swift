@@ -45,3 +45,21 @@ struct DeedCareParityTests {
         #expect(BrainDeedCare.check("Text Maya I'm late.", hers: hers).1 == true)
     }
 }
+
+struct DeedCareTimingTests {
+    /// The check her turn runs on each sentence before it is said (a deed he asked for), timed over every set line.
+    /// Prints the time per sentence; bounded loosely so a debug build on a slow runner passes. A real phone: not measured.
+    @Test func theCheckPerSentenceIsQuick() throws {
+        let lines = try DeedCareParityTests.vectors().compactMap { $0["hers"] as? String }
+        let clock = ContinuousClock()
+        let rounds = 20
+        let took = clock.measure {
+            for _ in 0..<rounds {
+                for line in lines { _ = BrainDeedCare.repair([BrainSegment(line, "casual_neutral")], his: "Text Maya I'm late.") }
+            }
+        }
+        let perMs = Double(took.components.attoseconds) / 1e15 / Double(rounds * lines.count) + Double(took.components.seconds) * 1000 / Double(rounds * lines.count)
+        print("deed care check: \(String(format: "%.3f", perMs)) ms per sentence over \(rounds * lines.count)")
+        #expect(perMs < 20)
+    }
+}
