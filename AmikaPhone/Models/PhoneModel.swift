@@ -1049,6 +1049,25 @@ extension PhoneModel {
         BedtimePhone.planAfterDeleteAll()  // heart (D-62, review NB2): the defaults (bedtime on) take effect at once
     }
 
+    /// Keep her memory: an import replaced her memory (PhoneMemoryKeeper.bring, after PhoneHerMind.letGo and before
+    /// takeBack). Delete All's clean-up of what shows or keeps words of the memory that was here, minus deleting her
+    /// memory and their settings (review fable-core round 15-4):
+    /// - Chat on screen and its saved copy: emptied (its lines are conversations the file does not hold);
+    /// - her replies kept for a resend: dropped;
+    /// - the crisis screen's last turn and the turns' verdicts: forgotten (the pair window read the old turns);
+    /// - her prompt state (prefix files, every mind's KV cache): forgotten, so no prompt of the old memory is reused;
+    /// - her turn, her learner (its queue on disk emptied) and her memory's RAM: PhoneHerMind.letGo/takeBack.
+    /// Not changed: the Watch's own screen (the replies it already showed), Lite's cache of the Mac's facts and its
+    /// outbox (the Mac's memory, not this iPhone's), the journal (from the Mac), the pet's snapshot (no words of theirs).
+    func memoryReplaced() {
+        replyRelays = []
+        replyDesk.clear()
+        PhoneCrisisScreen.shared.forget()
+        verdicts.forget()
+        PhoneMindFiles.deleteAll()
+        chat = []
+    }
+
     /// -AmikaUITest -AmikaSeedLite: one lite exchange in Chat, so the UI test can see the label.
     fileprivate func seedLiteForUITest() {
         chat.append(ChatLine(fromAmika: false, text: "Are you there?", at: Date(), mode: .lite))
@@ -1433,6 +1452,7 @@ extension PhoneModel {
         let herMind = PhoneHerMind.shared
         await MindDownload.shared.readyChecked()  // a background relaunch: the launch's check of her file first (review 4)
         herMind.prepareIfReady()  // her GGUF came and was checked since the last turn: her mind is made now, once
+        let importsAtStart = herMind.imports  // Keep her memory: an import during this turn drops it (below)
         // The pocket plan for this moment is obeyed (review 3): low memory, critical heat or a flat battery keep her
         // model unloaded and the turn on Lite or the Mac. Checked once, before the governor is asked anything.
         let herReady = PocketTurn.herMindReady(mindMade: herMind.ready, plan: await PhonePocket.shared.planNow())
@@ -1625,6 +1645,14 @@ extension PhoneModel {
             herEnding.kept = await herTurn.heardKept(id, words: watchStop.words)
         }
         guard relay.hasSentAnything else {
+            // Keep her memory: her memory was replaced while this turn waited, so her mind dropped it without a word
+            // (BrainTurnFailed.deleted inside). They are asked to say it again; it goes to neither the Mac nor Lite, and
+            // the words say what happened, not "deleted" (fable-core round 15, 15-4).
+            if herMind.imports != importsAtStart {
+                let line = TalkResponse(text: KeepMemoryWords.turnDuringImport, avatarState: "idle", fallback: true)
+                self.relay(await onPhone(line, id: id, userText: heard, original: nil), id: id, sessionId: sessionId)
+                return true
+            }
             if !macAway { return false }  // the model refused or failed before a word: the Mac takes the same turn
             // The Mac is not there either: Lite's error path (never a canned refusal in her voice).
             await liteUnavailable(id: id, sessionId: sessionId, why: liteSwitch.reason ?? .pcAsleep, userText: heard, original: nil)
