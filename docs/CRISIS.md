@@ -387,6 +387,12 @@ The other parity suites, re-recorded with routing on, are unchanged: 366 lines 0
 
 On the iPhone: not measured.
 
+**An old file, or a route that is not this one.** The file shipped before round 7 (`6eacbf7c…`, no route section) is
+still accepted (`CrisisScreenModel.priorSHA256s`) and read exactly as before: the new code on it against its own
+answers, 366 lines, 0 decisions differ, largest P(card) difference 0.0009 (Linux release). A route section that names
+another route adapter (`CrisisScreenModel.routeAdapterSHA256`), lacks a tensor, or has a pattern that does not
+compile is left out, and the shipped adapter reads every turn; the file still loads (`CrisisScreenFrameTests`).
+
 ### On the iPhone (phone-crisis): the same screen in Swift
 
 With no Mac, the phone runs the same screen on his words, beside the phrase backstop, as the Bridge does on a Mac with

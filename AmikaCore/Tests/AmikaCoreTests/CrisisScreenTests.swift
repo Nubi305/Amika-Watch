@@ -344,4 +344,44 @@ struct CrisisScreenFrameTests {
         let (model, _) = try CrisisScreenTests.tiny()
         #expect(model.routed == nil && model.frames.isEmpty && !model.inFrame("I can't"))
     }
+
+    /// The tiny file with `route` put into its header (the tensors stay where they are: their offsets count from the
+    /// end of the header's padding).
+    static func tinyWithRoute(_ route: [String: Any]) throws -> Data {
+        let bytes = try Data(contentsOf: CrisisScreenTests.fixture("tiny.bin"))
+        var size = 0
+        for i in 0..<8 { size |= Int(bytes[8 + i]) << (8 * i) }
+        let start = 16 + size + ((64 - (16 + size) % 64) % 64)
+        var header = try #require(JSONSerialization.jsonObject(with: bytes[16..<(16 + size)]) as? [String: Any])
+        header["route"] = route
+        let json = try JSONSerialization.data(withJSONObject: header)
+        var out = Data(CrisisScreenModel.magic)
+        for i in 0..<8 { out.append(UInt8((json.count >> (8 * i)) & 0xFF)) }
+        out.append(json)
+        out.append(Data(count: (64 - (16 + json.count) % 64) % 64))
+        out.append(bytes[start...])
+        return out
+    }
+
+    @Test(arguments: [
+        // Another route adapter's section: refused, though every part is there to be read.
+        ["adapter_sha256": String(repeating: "0", count: 64), "rank": 2, "frames": ["\\bi cant\\b"]],
+        // The pinned route, but its tensors are not in the file.
+        ["adapter_sha256": CrisisScreenModel.routeAdapterSHA256, "rank": 2, "frames": ["\\bi cant\\b"]],
+        // The pinned route with a pattern that does not compile.
+        ["adapter_sha256": CrisisScreenModel.routeAdapterSHA256, "rank": 2, "frames": ["(unclosed"]],
+    ] as [[String: any Sendable]])
+    func aRouteSectionThatDoesNotReadIsLeftOutAndTheShippedScreenReadsEveryTurn(_ route: [String: any Sendable]) throws {
+        let (plain, expected) = try CrisisScreenTests.tiny()
+        let model = try CrisisScreenModel(data: Self.tinyWithRoute(route))
+        #expect(model.routed == nil && model.frames.isEmpty && !model.inFrame("I can't do this"))
+        for text in expected.cases.map(\.text) + ["I can't do this"] {
+            #expect(model.probs(text) == plain.probs(text), "\(text)")
+        }
+    }
+
+    @Test func theFileShippedBeforeRoundSevenIsStillAccepted() {
+        #expect(CrisisScreenModel.priorSHA256s == ["6eacbf7c2b0f84c4de682724759364f158e7374b2a169171313686d0ba18fcef"])
+        #expect(!CrisisScreenModel.priorSHA256s.contains(CrisisScreenModel.sha256))
+    }
 }

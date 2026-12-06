@@ -26,6 +26,11 @@ public final class CrisisScreenModel: @unchecked Sendable {
     public static let sha256 = "e882e0ddbd78cc23d58b5e28055cb223e344ab3aeaef9bda2eab77a4de3d62d7"
     public static let fileName = "crisis-screen-5c38ec7c-3ad3fbaa-701c62ec-fp16.bin"
     public static let byteCount = 71_936_640
+    /// The file shipped before round 7 (no route section): still read, exactly as before, by the shipped adapter alone.
+    public static let priorSHA256s: Set<String> = ["6eacbf7c2b0f84c4de682724759364f158e7374b2a169171313686d0ba18fcef"]
+    /// The route adapter the file's route section must name (crisis_model.ROUTE_SHA256). Any other, or a route section
+    /// that does not read, is left out: the file is read by the shipped adapter alone, as a file with no route.
+    public static let routeAdapterSHA256 = "701c62ecd7b454dc68652a4d80089cd735550d40a210f8c0c4cc39aab66bd8f7"
 
     public enum LoadError: Error, Equatable {
         case missing
@@ -113,7 +118,10 @@ public final class CrisisScreenModel: @unchecked Sendable {
     private static func mappedLoad(_ url: URL, _ expectedSHA256: String) throws -> CrisisScreenModel {
         let data: Data
         do { data = try Data(contentsOf: url, options: .alwaysMapped) } catch { throw LoadError.missing }
-        guard CrisisScreenSHA256.hex(data) == expectedSHA256 else { throw LoadError.bad("sha256") }
+        let hex = CrisisScreenSHA256.hex(data)
+        guard hex == expectedSHA256 || (expectedSHA256 == sha256 && priorSHA256s.contains(hex)) else {
+            throw LoadError.bad("sha256")
+        }
         return try CrisisScreenModel(data: data)
     }
 
@@ -255,10 +263,25 @@ public final class CrisisScreenModel: @unchecked Sendable {
             throw LoadError.bad("vocab")
         }
         self.tokenizer = tokenizer
-        guard let route = header.route else { frames = []; return }
-        frames = try route.frames.map { pattern in
+        guard let route = header.route, route.adapter_sha256 == Self.routeAdapterSHA256,
+              let read = try? Self.routeReader(header.config, route, layers, matrix, vector) else {
+            frames = []
+            return
+        }
+        frames = read.0
+        routed = CrisisScreenModel(routeOf: self, layers: read.1.layers, headW: read.1.headW, headB: read.1.headB)
+    }
+
+    /// The route section's frames, layers (the shipped ones with the low-rank additions) and head; throws when any
+    /// part is missing or the wrong shape.
+    private static func routeReader(
+        _ c: Header.Config, _ route: Header.Route, _ layers: [Layer],
+        _ matrix: (String) throws -> ([Float], Int, Int), _ vector: (String, Int) throws -> [Float]
+    ) throws -> ([NSRegularExpression], (layers: [Layer], headW: [Float], headB: [Float])) {
+        let frames = try route.frames.map { pattern in
             do { return try NSRegularExpression(pattern: pattern) } catch { throw LoadError.bad("route.frames") }
         }
+        guard !frames.isEmpty, route.rank > 0 else { throw LoadError.bad("route") }
         func low(_ name: String, rows: Int, cols: Int, offset: Int = 0) throws -> LowRank {
             let (a, k, ac) = try matrix("route." + name + ".weight.A")
             let (b, br, bk) = try matrix("route." + name + ".weight.B")
@@ -277,7 +300,7 @@ public final class CrisisScreenModel: @unchecked Sendable {
         }
         let (rw, rr, rc) = try matrix("route.head.weight")
         guard rr == 3, rc == c.hidden else { throw LoadError.bad("route.head.weight") }
-        routed = CrisisScreenModel(routeOf: self, layers: routedLayers, headW: rw, headB: try vector("route.head.bias", 3))
+        return (frames, (routedLayers, rw, try vector("route.head.bias", 3)))
     }
 
     /// The routed reader: this model's arrays (shared, not copied: Swift arrays are copy-on-write and none is written)
