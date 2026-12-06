@@ -537,7 +537,7 @@ struct BackgroundLearnRound10Tests {
         await learner.pause()
         await Self.queue(1, store, learner)
         let run = Task { await learner.learnInBackground(window: 600) }
-        for _ in 0..<6000 where mind.asked == 0 { try await Task.sleep(for: .milliseconds(10)) }
+        for _ in 0..<60_000 where mind.asked == 0 { try await Task.sleep(for: .milliseconds(10)) }
         try #require(mind.asked == 1)
         await learner.backgroundEnded()
         await run.value

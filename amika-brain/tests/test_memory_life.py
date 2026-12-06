@@ -530,3 +530,20 @@ def test_forget_that_keeps_a_move_said_beside_the_forgotten_thread(life):
     tell(life, "2026-10-20", "I moved to Leeds. My mum's been ill.")
     tell(life, "2026-10-20", "Forget that.")
     assert any("Leeds" in f.text for f in life.facts() if f.key == "home")
+
+
+@pytest.mark.parametrize("said, fact", [
+    ("I moved to Leeds last week and the new flat is lovely.", "He lives in Leeds (he moved there)."),
+    ("I've moved to Porto on Friday.", "He lives in Porto (he moved there)."),
+    ("I moved to The Hague.", "He lives in The Hague (he moved there)."),
+    ("I moved to Stoke on Trent.", "He lives in Stoke on Trent (he moved there)."),
+    ("I live in Leeds with my girlfriend.", "He said he lives in or comes from Leeds."),
+    ("I live in Newcastle upon Tyne now.", "He said he lives in or comes from Newcastle upon Tyne."),
+    ("I am from nowhere and proud of it.", "He said he lives in or comes from nowhere."),
+    ("I'm starting at Halden and I'm scared.", "He works at Halden now (a new job)."),
+    ("I'm starting at Marlow Foods in two weeks.", "He works at Marlow Foods now (a new job)."),
+])
+def test_a_place_or_a_new_employer_ends_at_the_place(said, fact):
+    # lead, 2026-12-06: the move rule filed "Leeds last week and the new flat is lovel" as his home.
+    kept = [text for key, _kind, text in memory.facts_from(said) if key in ("home", "work")]
+    assert kept == [fact]
