@@ -1442,7 +1442,6 @@ extension PhoneModel {
         // LiteSwitch starts .full at each launch, which does not mean the Mac is there. "Ready" is the pocket plan's
         // (herReady): a mind the plan keeps unloaded does not count.
         let paired = BridgePairing.isPaired(saved: UserDefaults.standard.string(forKey: "amika.bridgeURL"), apiKey: apiKey)
-        herMind.paired(paired)  // her prompt's can't-do line: offer the Mac only when one is paired (CantDoNote)
         let presence = MacPresence.of(paired: paired, lite: liteSwitch, now: nowStamp)
         var macAway = liteSwitch.mode == .lite || (herReady && presence == .away)
         guard brain.answerer(text: nil, herMindReady: herReady, liteAvailable: liteAvailability.isAvailable,
@@ -1535,8 +1534,7 @@ extension PhoneModel {
             holds = PhoneHonesty.holds(heard, earlier: brain.earlier(sessionId), recall: recall)
             var here = liteContext()
             if !fromWatch { here.device = "phone" }
-            snapshots = brain.snapshots(for: heard, sessionId: sessionId, persona: persona, context: here, memory: memory,
-                                        paired: paired)
+            snapshots = brain.snapshots(for: heard, sessionId: sessionId, persona: persona, context: here, memory: memory)
         }
         let cardEnabled = settings.crisisCard
         let (holdWhole, repairing) = (holds, repair)

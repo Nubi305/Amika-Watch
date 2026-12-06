@@ -722,47 +722,20 @@ public struct PhoneTurnOutbox: Codable, Sendable, Equatable {
 
 // MARK: - her prompt on the iPhone
 
-/// What she cannot do on his iPhone, in the lead's approved words (phone-eval judges it): her own mind's system prompt
-/// ends with it (BrainSession.systemNote) and Lite's phone note carries it in place of its old cannot-sentence. Picked
-/// by whether a Mac is paired, as MacAway.line(for:paired:): with none, no Mac is offered. The same pairing gives the
-/// same words, so her saved prefix (MindPrefixCache) changes only when the pairing does.
-public enum CantDoNote {
-    static let cannot = "On his iPhone you cannot check the weather or the web, read or send his mail or messages, put things "
-        + "on his calendar, or see through the camera."
-    static let fromMac = "If he asks you to check or do one of these, say so plainly in your own words and offer to do it from "
-        + "his Mac."
-    static let notYet = "If he asks you to check or do one of these, say plainly in your own words that you can't do that yet."
-    static let neverGuess = "Never guess or make up the answer."
-    static let timers = "You do not set timers, alarms or reminders or read his calendar in this reply. If he seems to ask for "
-        + "one, never say it is done: ask him to say it plainly, like 'set a timer for ten minutes'."
-
-    public static func line(paired: Bool) -> String {
-        [cannot, paired ? fromMac : notYet, neverGuess, timers].joined(separator: " ")
-    }
-
-    /// Her mind's system prompt: her persona's (BrainPersona.stablePrompt), then this line after a blank line.
-    public static func system(_ stable: String, note: String) -> String { note.isEmpty ? stable : stable + "\n\n" + note }
-}
-
 public enum PhonePrompt {
     public static let maxChars = 1_600
-    /// Room kept for the persona's shortest form ("You are Amika." and a newline, with a long name).
-    static let leastPersona = 60
-    /// She is herself here, not a stand-in: what she lacks on the iPhone is said plainly so she never pretends
-    /// (CantDoNote). "Quicker than his Mac" only when there is a Mac.
-    static func phoneNote(paired: Bool) -> String {
-        "Right now you are answering on his iPhone" + (paired ? ", because it is quicker than his Mac" : "") + ". You are yourself. "
-            + "Under his message you may find what you remember about him: use it naturally, and do not invent memories that "
-            + "are not there. " + CantDoNote.line(paired: paired) + " Keep replies to one to three short spoken sentences, no "
-            + "lists, no emoji, no stage directions."
-    }
+    /// She is herself here, not a stand-in: what she lacks on the iPhone is said plainly so she never pretends.
+    static let phoneNote = "Right now you are answering on his iPhone, because it is quicker than his Mac. You are yourself. "
+        + "Under his message you may find what you remember about him: use it naturally, and do not invent memories that are "
+        + "not there. Here you cannot see through the camera, read his mail or messages, or use your tools: if he asks for "
+        + "one of those, say you will do it from the Mac. Keep replies to one to three short spoken sentences, no lists, no "
+        + "emoji, no stage directions."
     static let honestyNote = "You are an AI. If he sincerely asks whether you are an AI or a real person, say that you are an AI."
     static let quietNote = "it is his quiet hours, so be brief and calm"
 
     /// The instructions for the on-device session: her persona excerpts (verbatim, from the Bridge), the note above,
     /// her rules, and what the iPhone knows right now. Never longer than `maxChars`; the persona part shrinks first.
-    /// `paired`: a Mac is paired (BridgePairing.isPaired), as for MacAway's line.
-    public static func build(persona: PersonaSummary, context c: LiteContext, paired: Bool = true) -> String {
+    public static func build(persona: PersonaSummary, context c: LiteContext) -> String {
         var facts = ["time \(LiteText.clean(c.time, limit: 64))",
                      "he is talking to you through his \(c.device == "watch" ? "Apple Watch" : "iPhone")"]
         if c.quietHours { facts.append(quietNote) }
@@ -771,25 +744,18 @@ public enum PhonePrompt {
             if let steps = c.stepsToday { facts.append("steps today \(steps)") }
             if c.workoutActive { facts.append("in a workout") }
         }
+        var outside: [String] = []
         // D-59: only the digest's own summary line, as Lite gets it; no subject or body of any mail reaches this prompt.
-        // With every fact there the outside text shrinks (then goes) before anything is cut: the notes, the context's
-        // close and the UNTRUSTED rule stay whole (the can't-do note made the notes longer).
-        let notes = phoneNote(paired: paired) + " " + honestyNote + " " + LitePrompt.medicalNote
-        var tail = ""
-        for (digestLimit, lookLimit) in [(200, 160), (120, 100), (60, 60), (30, 30), (0, 0)] {
-            var outside: [String] = []
-            if digestLimit > 0, let digest = LiteText.untrusted("messages waiting for him", c.digestSummary, limit: digestLimit) {
-                let age = c.digestAge.map { " (\(LiteText.clean($0, limit: 40)))" } ?? ""
-                outside.append(digest + age)
-            }
-            if lookLimit > 0, let look = LiteText.untrusted("last thing you saw through his phone camera", c.lastLookDescription,
-                                                            limit: lookLimit) {
-                outside.append(look)
-            }
-            tail = notes + "\n[Context: " + (facts + outside).joined(separator: "; ") + "]"
-            if !outside.isEmpty { tail += " " + LitePrompt.untrustedRule }
-            if tail.count + Self.leastPersona <= maxChars { break }
+        if let digest = LiteText.untrusted("messages waiting for him", c.digestSummary, limit: 200) {
+            let age = c.digestAge.map { " (\(LiteText.clean($0, limit: 40)))" } ?? ""
+            outside.append(digest + age)
         }
+        if let look = LiteText.untrusted("last thing you saw through his phone camera", c.lastLookDescription, limit: 160) {
+            outside.append(look)
+        }
+        var tail = phoneNote + " " + honestyNote + " " + LitePrompt.medicalNote
+        tail += "\n[Context: " + (facts + outside).joined(separator: "; ") + "]"
+        if !outside.isEmpty { tail += " " + LitePrompt.untrustedRule }
         let name = LiteText.clean(persona.personaName, limit: 40)
         let budget = max(0, min(LitePrompt.personaChars, maxChars - tail.count - 2))
         var who = LiteText.clean(persona.summary, limit: budget)

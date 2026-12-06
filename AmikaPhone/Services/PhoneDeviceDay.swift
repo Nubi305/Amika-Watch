@@ -40,9 +40,7 @@ final class PhoneDeviceDay {
         onTurn()
         try? await PocketTurn.screenReady(PhoneCrisisScreen.shared)()  // the screen first, as a Talk does (D-388)
         let threads = PocketPolicy.plan(PhonePocket.shared.conditions()).threads
-        let paired = PhoneHerMind.shared.macPaired  // the same can't-do line as her turns, so the same saved prefix
-        let mind: DeviceRunMind = PhonePocket.shared.governor.map { GovernorRunMind(governor: $0, threads: threads, paired: paired) }
-            ?? NoRunMind()
+        let mind: DeviceRunMind = PhonePocket.shared.governor.map { GovernorRunMind(governor: $0, threads: threads) } ?? NoRunMind()
         let total = DeviceDayScript.prompts.count
         let result = await DeviceRun.run(screen: ScreenRun(), mind: mind, voice: VoiceRun(),
                                          now: { ProcessInfo.processInfo.systemUptime },
@@ -175,18 +173,15 @@ private final class GovernorRunMind: DeviceRunMind, @unchecked Sendable {
     private var last: DeviceMindReadout?
     private let persona = try? BrainPersona.bundled(.main)
 
-    private let paired: Bool
-
-    init(governor: MindGovernor, threads: Int, paired: Bool) {
+    init(governor: MindGovernor, threads: Int) {
         self.governor = governor
         self.threads = threads
-        self.paired = paired
     }
 
     func reply(_ line: String) -> AsyncThrowingStream<String, Error> { reply(line, earlier: []) }
 
     func reply(_ line: String, earlier: [DeviceExchange]) -> AsyncThrowingStream<String, Error> {
-        let governor = governor, threads = threads, persona = persona, note = CantDoNote.line(paired: paired)
+        let governor = governor, threads = threads, persona = persona
         lock.withLock { last = nil }
         return AsyncThrowingStream { continuation in
             DispatchQueue.global(qos: .userInitiated).async { @Sendable [weak self] in
@@ -198,7 +193,7 @@ private final class GovernorRunMind: DeviceRunMind, @unchecked Sendable {
                         _ = try governor.load(governor.nextCompute, threads: threads)
                         loadMs = (ProcessInfo.processInfo.systemUptime - start) * 1000
                     }
-                    var messages = [MindMessage(role: "system", content: CantDoNote.system(persona.stablePrompt(), note: note))]
+                    var messages = [MindMessage(role: "system", content: persona.stablePrompt())]
                     for (user, her) in persona.examples {
                         messages += [MindMessage(role: "user", content: user), MindMessage(role: "assistant", content: her)]
                     }
