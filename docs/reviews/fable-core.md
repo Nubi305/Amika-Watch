@@ -1455,3 +1455,26 @@ Not checked: any Apple build or device (the screens, the save sheet, CommonCrypt
 classes, what iOS leaves where on a kill); a kill by power loss rather than `kill -9`; Delete All started during an
 import (read: `bring` checks twice before it lets her mind go, and the sheet cannot be closed once it replaces;
 not run); phone-memory's memory.py edit (left out, as asked); the whole suites.
+
+### Round 20, re-run at phone-memory 3d8939e6: HOLDS
+
+The lead's order: the two failing tests, the kill loop for the leftover file, the two suites once more (counts
+only), and a read of the diff feab1aee..3d8939e6. Their tree holds my test file unchanged (diff: none).
+
+- **20-1 fixed.** `whatAKilledAtomicWriteLeavesIsSwept` passes. The unsealed memory is written in place under the
+  swept name (no `.atomic`), and the sweep also takes any other SQLite file beside `memory.sqlite3` by its first 16
+  bytes. Kill loop again: **45 of 45 kills left a whole memory** (cap file 27 before / 3 after; small file 12 / 3),
+  0 temporary re-key keys, flag '2' each time. What a kill left in her folder: only `amika-keep-import-…` (44 of
+  45, none in 1), and **after the next open nothing but `memory.sqlite3`, 45 of 45**. No `.dat.nosync` file in any.
+- **20-2 fixed.** `overTheCaps` passes: 2,500 facts and 6,000 turns in the file, 2,000 and 5,000 held after the
+  import. The trim is inside the import's transaction, by the same rules as her next turn and fact.
+- Once more: 7 of 7 failing files refused, 412 of 412 bad files refused with her memory unchanged, the cap file row
+  for row as opening it (import 1,388 ms, open 1,258 ms), the fault after the re-key at the caps comes back out.
+  36 tests in 6 suites pass (mine, round 15's, KeepMemoryReKeyTests, MemoryExportTests, CryptoMemorySealerTests).
+- The diff, read: the texts now say "exchanges" and what one is; an error after the commit says her memory was
+  replaced (`ReplacedThenFailed`, and the app clears its screens for it too); the two by-reading items are in
+  docs/KNOWN_ISSUES.md. Her folder on the phone holds her memory and the learn queue's JSON (read), so the wider
+  sweep has nothing else of hers to take. Nothing else moved in AmikaCore/Sources or AmikaPhone.
+
+Not checked: any Apple build or device (what Apple's Foundation does on a non-atomic write that is killed; the
+changed screen texts on screen); power loss; the whole suites.
