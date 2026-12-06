@@ -3005,3 +3005,9 @@ DynamicTypeUITests at accessibilityXXXL: the Settings key is `settingsGroup.voic
 Why: Apple's text-clipped audit read a Settings row drawn blurred under the top bar's soft scroll edge as clipped (one elemen
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-424 The learned intent head is closed: no variant meets the gate; the rules stay precision-first and her mind takes the rest
+intent-head's offline round (F-intent-1701 on its branch): the same head on the crisis vector (A), on plain bge vectors (V1), on several layers of the crisis encoder (V2) and with its own rank-8 adapter (V3), each scored once on its dev set (406 made-up lines; rules alone take 9 of 141 talk lines and 107 of 265 requests). Veto: no variant reaches talk still taken <= 1 with requests lost <= 1 (best: V1 two-way, 2 and 1). Flag: no threshold up to 0.99 reaches <= 1 false flag in any variant. The same few lines fail for every vector, so the limit is the data and the task; label disagreement before drops was 0.7% of dev, which is where a 1-of-150 gate sits. Nothing gets a Swift build; the head and the accessor in CrisisScreen stay unpushed. What goes on: D-422 (narrower rules) plus one fixed line in her mind's prompt about what she cannot do on the iPhone (phone-turn), counted by phone-eval's missed-requests set. From the head's work the lead takes: the data and trainer, and its dev set as a count-only gauge for the rules (talk taken by each rule of 141, requests by family), which rule authors do not open. Two classes to keep: talk the rules take that reads as an action (play, look up, weather or an alarm as a figure), and asks she can do herself that must not be answered with 'I can't do that here' (tips, help me pick, help me think, 'be here').
+Why: The diagnostic round showed the limit is the task and the data, not the vector
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
