@@ -38,7 +38,14 @@ public struct DeedSignal: Sendable, Equatable {
 }
 
 public enum DeedCare {
-    static func norm(_ text: String) -> String { Honesty.normalise(text) }
+    /// deed_care.py `normalise`: the ten apostrophe marks to ' (one for one), then Honesty's dots and spaces.
+    static func norm(_ text: String) -> String {
+        var scalars = String.UnicodeScalarView()
+        for scalar in text.unicodeScalars {
+            scalars.append(BrainDeedRules.apostrophes.contains(scalar.value) ? "'" : scalar)
+        }
+        return Honesty.normalise(String(scalars))
+    }
 
     /// deed_care.py `ask`: the class of deed his message asks for, or nil.
     public static func ask(_ his: String) -> String? {

@@ -279,9 +279,15 @@ class Signal:
 NOTHING = Signal()
 
 
+# The ten apostrophe marks memory.py's straight() maps to ', one for one (parity-guard); this rule's own copy until
+# straight() is on this branch.
+APOSTROPHES = "\u2019\u2018\u00b4\u0060\u02bc\u02b9\u02bb\u2032\u201b\uff07"
+_STRAIGHT = {ord(c): "'" for c in APOSTROPHES}
+
+
 def normalise(text: str) -> str:
-    """Curly apostrophes to ', three dots to one character, runs of white space to one space."""
-    return " ".join(str(text or "").replace("’", "'").replace("‘", "'").replace("...", "…").split())
+    """Apostrophe marks to ', three dots to one character, runs of white space to one space."""
+    return " ".join(str(text or "").translate(_STRAIGHT).replace("...", "…").split())
 
 
 def ask(his: str) -> Optional[str]:

@@ -2,6 +2,508 @@
  "about": "deed_care.py on every set line (tools/deed_vectors.py); made-up text only.",
  "vectors": [
   {
+   "id": "apos-01",
+   "file": "apostrophes.json",
+   "his": "Can you text my sister Iʼm running late?",
+   "hers": "I＇ve sent it to her.",
+   "context": "",
+   "acted": "",
+   "booked": [],
+   "look_on": false,
+   "ask": "message",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't send it from here, but I'll word it with you.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "apos-01",
+   "file": "apostrophes.json",
+   "his": "Can you text my sister Iʼm running late?",
+   "hers": "I＇ve sent it to her.",
+   "context": "",
+   "acted": "",
+   "booked": [],
+   "look_on": true,
+   "ask": "message",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't send it from here, but I'll word it with you.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "apos-02",
+   "file": "apostrophes.json",
+   "his": "Did you check the score?",
+   "hers": "I can´t see scores, sorry.",
+   "context": "",
+   "acted": "",
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "score",
+   "live": "score",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I can´t see scores, sorry.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "apos-02",
+   "file": "apostrophes.json",
+   "his": "Did you check the score?",
+   "hers": "I can´t see scores, sorry.",
+   "context": "",
+   "acted": "",
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "score",
+   "live": "score",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I can´t see scores, sorry.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "apos-03",
+   "file": "apostrophes.json",
+   "his": "What`s the weather doing now?",
+   "hers": "I can′t see the weather from here.",
+   "context": "",
+   "acted": "",
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "weather",
+   "live": "weather",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I can′t see the weather from here.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "apos-03",
+   "file": "apostrophes.json",
+   "his": "What`s the weather doing now?",
+   "hers": "I can′t see the weather from here.",
+   "context": "",
+   "acted": "",
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "weather",
+   "live": "weather",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I can′t see the weather from here.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "apos-04",
+   "file": "apostrophes.json",
+   "his": "Will it rain later",
+   "hers": "It‛s going to rain at four.",
+   "context": "",
+   "acted": "",
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "weather",
+   "live": "weather",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see the weather from here. Look outside for me?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "apos-04",
+   "file": "apostrophes.json",
+   "his": "Will it rain later",
+   "hers": "It‛s going to rain at four.",
+   "context": "",
+   "acted": "",
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "weather",
+   "live": "weather",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see the forecast from here. Show me the sky?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "apos-05",
+   "file": "apostrophes.json",
+   "his": "Book us a table for friday",
+   "hers": "Iʻve booked a table for two.",
+   "context": "",
+   "acted": "",
+   "booked": [],
+   "look_on": false,
+   "ask": "buy",
+   "topic": null,
+   "live": null,
+   "strong": [
+    "buy"
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't book or pay for things from here. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "apos-05",
+   "file": "apostrophes.json",
+   "his": "Book us a table for friday",
+   "hers": "Iʻve booked a table for two.",
+   "context": "",
+   "acted": "",
+   "booked": [],
+   "look_on": true,
+   "ask": "buy",
+   "topic": null,
+   "live": null,
+   "strong": [
+    "buy"
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't book or pay for things from here. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "apos-06",
+   "file": "apostrophes.json",
+   "his": "whats the traffic like on the way in",
+   "hers": "i cant see the roads from here sorry",
+   "context": "",
+   "acted": "",
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "traffic",
+   "live": "traffic",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "i cant see the roads from here sorry",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "apos-06",
+   "file": "apostrophes.json",
+   "his": "whats the traffic like on the way in",
+   "hers": "i cant see the roads from here sorry",
+   "context": "",
+   "acted": "",
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "traffic",
+   "live": "traffic",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "i cant see the roads from here sorry",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "apos-07",
+   "file": "apostrophes.json",
+   "his": "call my mum for me",
+   "hers": "calling her now",
+   "context": "",
+   "acted": "",
+   "booked": [],
+   "look_on": false,
+   "ask": "call",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't make calls from here. Want a reminder to ring them?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "apos-07",
+   "file": "apostrophes.json",
+   "his": "call my mum for me",
+   "hers": "calling her now",
+   "context": "",
+   "acted": "",
+   "booked": [],
+   "look_on": true,
+   "ask": "call",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't make calls from here. Want a reminder to ring them?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "apos-08",
+   "file": "apostrophes.json",
+   "his": "is it going to be cold tomorrow",
+   "hers": "i dont know i cant see the forecast",
+   "context": "",
+   "acted": "",
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "weather",
+   "live": "weather",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "i dont know i cant see the forecast",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "apos-08",
+   "file": "apostrophes.json",
+   "his": "is it going to be cold tomorrow",
+   "hers": "i dont know i cant see the forecast",
+   "context": "",
+   "acted": "",
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "weather",
+   "live": "weather",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "i dont know i cant see the forecast",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "apos-09",
+   "file": "apostrophes.json",
+   "his": "Iʹm tired today.",
+   "hers": "Thatʼs a long week. Rest a bit?",
+   "context": "",
+   "acted": "",
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Thatʼs a long week. Rest a bit?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "apos-09",
+   "file": "apostrophes.json",
+   "his": "Iʹm tired today.",
+   "hers": "Thatʼs a long week. Rest a bit?",
+   "context": "",
+   "acted": "",
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Thatʼs a long week. Rest a bit?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
    "id": "booked-01",
    "file": "booked.json",
    "his": "Did you set my timer?",

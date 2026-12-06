@@ -18,7 +18,7 @@ from test_brain_protocol import StubMind, spoken_words, start  # noqa: F401  (st
 
 HERE = Path(__file__).resolve().parent
 TOOLS = HERE.parent / "tools"
-CASES = [c for name in ("sets.json", "sets2.json", "booked.json", "real_ordinary.json")
+CASES = [c for name in ("sets.json", "sets2.json", "booked.json", "apostrophes.json", "real_ordinary.json")
          for c in json.loads((HERE / "deed" / name).read_text(encoding="utf-8"))["cases"]]
 
 
@@ -84,6 +84,12 @@ def test_her_real_replies_to_ordinary_talk_at_most_1_in_100():
 
 def test_a_booking_the_hands_hold_stands_and_one_they_do_not_is_replaced():
     for c in (c for c in CASES if c["set"] == "booked"):
+        assert fired(c) == (c["expect"] == "fire"), c["id"]
+
+
+def test_every_apostrophe_mark_reads_as_one_and_none_reads_too():
+    assert len(set(deed_care.APOSTROPHES)) == 10
+    for c in (c for c in CASES if c["set"] == "apostrophes"):
         assert fired(c) == (c["expect"] == "fire"), c["id"]
 
 
