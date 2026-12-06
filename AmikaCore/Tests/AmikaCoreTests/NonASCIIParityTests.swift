@@ -19,6 +19,24 @@ struct NonASCIIParityTests {
         let learn_parse: [Learn]
         let iso: [Clock]
         let classes: [String: [String]]
+        let day_words: [DayWords]
+        let day_care: [DayCase]
+        let day_care_words: [String]
+    }
+
+    struct DayWords: Decodable {
+        let slot: [Int], words: [String]
+        init(from d: Decoder) throws { var c = try d.unkeyedContainer(); slot = try c.decode([Int].self); words = try c.decode([String].self) }
+    }
+
+    struct DayCase: Decodable {
+        let slot: [Int], text: String, given: Bool, fired: Bool, kept: [String]
+        init(from d: Decoder) throws {
+            var c = try d.unkeyedContainer()
+            slot = try c.decode([Int].self); text = try c.decode(String.self); given = try c.decode(Bool.self)
+            fired = try c.decode(Bool.self); kept = try c.decode([String].self)
+        }
+        var clock: BrainClock { BrainClock(year: slot[0], month: slot[1], day: slot[2], hour: slot[3]) }
     }
 
     struct Repair: Decodable {
@@ -113,6 +131,30 @@ struct NonASCIIParityTests {
         #expect(wrong.isEmpty, "\(wrong.count) differ, first: \(wrong.prefix(3).map { Self.shown(String($0.raw.prefix(60))) })")
     }
 
+    // F-general-07: his everyday care ("Did you eat yet?") is not her day given to him, at any slot of her scenes.
+    @Test func herDayIsReadAsPythonReadsItAtEverySlot() throws {
+        let persona = try BrainPersona(folder: BrainVectors.personaFolder)
+        #expect(BrainRules.dayCare == Set(Self.vectors.day_care_words))
+        #expect(Self.vectors.day_words.count == 16)
+        let wrongWords = Self.vectors.day_words.filter {
+            BrainDayCare.dayWords(persona, BrainClock(year: $0.slot[0], month: $0.slot[1], day: $0.slot[2], hour: $0.slot[3])) != Set($0.words)
+        }
+        #expect(wrongWords.isEmpty, "\(wrongWords.count) slots differ: \(wrongWords.map(\.slot))")
+        var days: [[Int]: Set<String>] = [:]
+        for w in Self.vectors.day_words { days[w.slot] = Set(w.words) }
+        let wrong = Self.vectors.day_care.filter { v in
+            let day = days[v.slot]!
+            let (kept, fired) = BrainDayCare.repair([BrainSegment(v.text, "casual_neutral")], day: day, hisWords: ["Morning."], greeting: "Morning.")
+            return BrainDayCare.given(v.text, day: day, his: []) != v.given || fired != v.fired || kept.map(\.text) != v.kept
+        }
+        #expect(wrong.isEmpty, "\(wrong.count) of \(Self.vectors.day_care.count) differ, first: \(wrong.prefix(3).map { "\($0.slot) \(Self.shown($0.text))" })")
+        // both ways, and the four care questions kept everywhere
+        #expect(Self.vectors.day_care.contains { $0.given } && Self.vectors.day_care.contains { !$0.given })
+        let care: Set<String> = ["Did you eat yet?", "Have you eaten?", "Did you sleep?", "Did you get some rest?"]
+        let asked = Self.vectors.day_care.filter { care.contains($0.text) }
+        #expect(asked.count == 64 && asked.allSatisfy { !$0.given && !$0.fired })
+    }
+
     @Test func theContextTimeIsReadAsFromisoformatReadsIt() {
         let wrong = Self.vectors.iso.filter {
             let c = BrainClock.iso($0.text)
@@ -190,5 +232,54 @@ struct PyPatternScopeTests {
 
     @Test func bracedEscapesAreKept() {
         #expect(PyPattern.translate(#"\p{L}x"#, ignoreCase: true) == #"\p{L}[xX]"#)
+    }
+}
+
+// Round 4's stream case (the judge, seed 7): persona.py's SegmentStream counts "(" by code point when it looks for
+// the end of her first sentence; "(" + U+0345 counted as no "(" left the brackets unbalanced, so Swift gave the
+// first sentence late, with the next one.
+@Suite("Parity: the first sentence is given as soon as it ends, a mark beside a bracket or not")
+struct StreamFirstSentenceParityTests {
+    @Test func aMarkAfterABracketDoesNotHoldTheFirstSentence() {
+        let reader = BrainSegmentStream(splitFirst: "sentence")
+        let chunks = ["[casua", "l", "_", "sm", "ile,0.3] \"(\u{345}yawns) Amika: H", "i", " ", "there! O", "kay\u{300D}", " "]
+        var steps: [[String]] = []
+        for c in chunks { steps.append(reader.feed(c).map(\.text)) }
+        steps.append(reader.finish().map(\.text))
+        // Python: [[], [], [], [], [], [], [], ["Hi there!"], ["Okay"], [], []]
+        #expect(steps == [[], [], [], [], [], [], [], ["Hi there!"], ["Okay"], [], []])
+    }
+}
+
+// Round 4's helpers (the judge's py_lower, py_capitalize and stem kinds): Python 3.13's str.lower() and
+// str.capitalize() on the cases the judge found, each expectation what Python gives.
+@Suite("Parity: str.lower and str.capitalize as Python gives them (final sigma, title case)")
+struct PyCaseParityTests {
+    @Test func lowerGivesFinalSigma() {
+        #expect("ΑΣ".pyLower == "ας")
+        #expect("ΑΣ ΣΑ".pyLower == "ας σα")
+        #expect(" a bΣ \u{AD}".pyLower == " a bς \u{AD}")
+        #expect("ΑΣ\u{301}".pyLower == "ας\u{301}")
+        #expect("Σ".pyLower == "σ")
+        #expect("aΣ\u{345}b".pyLower == "aσ\u{345}b")
+        #expect("ǅX".pyLower == "ǆx")
+        #expect("İ".pyLower == "i\u{307}")
+        #expect("ß".pyLower == "ß" && "ﬁne".pyLower == "ﬁne")
+    }
+
+    @Test func capitalizeGivesTitleCase() {
+        #expect("ß".pyCapitalize == "Ss")
+        #expect("ﬁne".pyCapitalize == "Fine")
+        #expect("ǅX".pyCapitalize == "ǅx")
+        #expect("ᾈa".pyCapitalize == "ᾈa")
+        #expect("ῼa".pyCapitalize == "ῼa")
+        #expect("ΑΣ".pyCapitalize == "Ας")
+        #expect("ΑΣ ΣΑ".pyCapitalize == "Ας σα")
+        #expect("İ".pyCapitalize == "İ")
+        #expect("aΣ\u{345}b".pyCapitalize == "Aσ\u{345}b")
+    }
+
+    @Test func stemLowersAsPython() {
+        #expect(MemoryRules.stem("ΣΑΣ") == "σας")
     }
 }

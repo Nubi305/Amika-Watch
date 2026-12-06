@@ -43,8 +43,12 @@ public final class BrainPhoneTurn {
     /// applied after her turn has ended on the session. Words he did not hear leave her history and memory.
     public func heard(_ turnId: String, words: Int) {
         let box = UncheckedBox(self)
-        chain.then { box.value.session.heard(turnId, words: words) }
+        let asked = MemoryRules.turnEpoch ?? MemoryRules.forgets
+        chain.then { await MemoryRules.forgettingAgainIfEmptied(since: asked) { () -> Void in box.value.session.heard(turnId, words: words) } }
     }
+
+    /// Her memory was closed (Delete All) since this turn object was made: a turn still waiting is not hers to answer.
+    var memoryClosed: Bool { (session.memory as? MemoryStoreBrainMemory)?.store.isClosed ?? false }
 
     /// Every turn and cut queued so far has run.
     public func settled() async { await chain.settled() }
@@ -63,10 +67,15 @@ public final class BrainPhoneTurn {
     public func talk(_ text: String, verdict care: CareNotice?, context: BrainTalkContext, includeHealth: Bool = false,
                      extra: [String] = [], medicalQuestion: Bool? = nil, turnId: String = UUID().uuidString,
                      listener: ((BrainEvent) -> Void)? = nil) async -> BrainPhoneTurnResult {
-        let medical = medicalQuestion ?? MedicalRule.isMedical(text)
-        let line = BrainContextLine.build(context, includeHealth: includeHealth, extra: extra, medicalQuestion: medical,
-                                          crisis: care?.kind == "crisis")
-        let turn = await session.turn(text, context: line, turnId: turnId, listener: listener)
-        return BrainPhoneTurnResult(turn: turn, contextLine: line, care: medical ? CrisisBackstop.withMedicalNote(care) : care)
+        // Delete All (or a store closed, a memory warning) since this turn was asked: what its gates stem is not kept
+        // (MemoryRules.turnEpoch), and the caches are emptied again when it ends (review fable-core rounds 5 and 7).
+        let asked = MemoryRules.turnEpoch ?? MemoryRules.forgets
+        return await MemoryRules.forgettingAgainIfEmptied(since: asked) {
+            let medical = medicalQuestion ?? MedicalRule.isMedical(text)
+            let line = BrainContextLine.build(context, includeHealth: includeHealth, extra: extra, medicalQuestion: medical,
+                                              crisis: care?.kind == "crisis")
+            let turn = await session.turn(text, context: line, turnId: turnId, listener: listener)
+            return BrainPhoneTurnResult(turn: turn, contextLine: line, care: medical ? CrisisBackstop.withMedicalNote(care) : care)
+        }
     }
 }

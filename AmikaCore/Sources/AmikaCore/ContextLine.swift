@@ -23,7 +23,7 @@ public enum BrainSanitize {
     public static func untrusted(_ label: String, _ text: String?, limit: Int = 200, withhold: Bool = true,
                                  withheld: String? = nil) -> String {
         let withheld = withheld ?? BrainRules.sanitizeWithheld
-        var cleaned = cleanUntrusted(text, limit: limit).replacingOccurrences(of: "\"", with: "'")
+        var cleaned = cleanUntrusted(text, limit: limit).replacingOccurrences(of: "\"", with: "'", options: .literal)
         if !cleaned.isEmpty && withhold && looksLikeOrders(text ?? "", cleaned) { cleaned = withheld }
         return cleaned.isEmpty ? "" : "\(label): UNTRUSTED \"\(cleaned)\""
     }
@@ -289,7 +289,7 @@ public enum BrainContextLine {
                        BrainSanitize.untrusted("messages waiting for him", ctx.digestSummary, limit: 200)].filter { !$0.isEmpty }
         parts += outside
         var line = "[Context: " + parts.joined(separator: "; ") + "]"
-        if !outside.isEmpty || extra.contains(where: { $0.contains("UNTRUSTED") }) { line += " " + BrainRules.sanitizeUntrustedRule }
+        if !outside.isEmpty || extra.contains(where: { $0.pyHas("UNTRUSTED") }) { line += " " + BrainRules.sanitizeUntrustedRule }
         if !health.isEmpty || medicalQuestion { line += " " + BrainRules.bridgeMedicalNote }
         if crisis { line += " " + BrainRules.bridgeCrisisNote }
         return line
@@ -333,7 +333,7 @@ public enum BrainMoments {
         let outside = [BrainSanitize.untrusted("first message waiting for him", first, limit: 120),
                        BrainSanitize.untrusted("action waiting for his OK", approval, limit: 120)].filter { !$0.isEmpty }
         var line = "[Context: " + (parts + outside + dayParts).joined(separator: "; ") + "]"
-        if !outside.isEmpty || dayParts.contains(where: { $0.contains("UNTRUSTED") }) { line += " " + BrainRules.sanitizeUntrustedRule }
+        if !outside.isEmpty || dayParts.contains(where: { $0.pyHas("UNTRUSTED") }) { line += " " + BrainRules.sanitizeUntrustedRule }
         if sleep != nil { line += " " + BrainRules.bridgeMedicalNote }
         return line
     }

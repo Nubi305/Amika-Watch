@@ -29,8 +29,21 @@ A foreground until grep -q "EXIT=" ...; do sleep 5; done (unverified) with timeo
 
 <!-- librarian {"since":"2026-12-05","evidence":["01e77706:L2877 agent","01e77706:L2878 tool","01e77706:L2970 agent","01e77706:L2971 tool"],"by":["claude-code"]} -->
 
-## F-general-07 day_care cuts "Did you eat yet?" on weekend nights: her scene's "eating properly" makes his ordinary question her day gi
-day_care.given('Did you eat yet?', day_words(scenes, Sat 21:00), {}) is True: the weekend/night 'today' line 'She asked three times whether I am eating properly.' puts 'eat' in her day words, and _ASKS_HIM matches, so repair() drops the sentence. Weekday 9am, 3pm and 9pm keep it. Her answer then loses its one caring question (for D-65's evasive and denying cases she says only the honest line). Tests now pin a weekday 9pm clock (8362dcd2); the rule itself is unchanged. A caring question to him that shares one word with her day is not her day given to him: the rule needs a narrower test (e.g. two shared words for an asks-him question, or a stoplist of everyday care words such as eat, sleep, rest). Not measured: how often this fires in real evenings; the brain's tests with no clock also depend on the weekday and hour.
-Why: Three D-65 honesty tests in amika-brain failed every Saturday/Sunday after 20:00 local (wall clock), found by check_all
+## F-general-1400 day_care cut "Did you eat yet?" on weekend nights; fixed: everyday care words (eat, sleep, rest, drink) are not shared d
+Replaces F-general-07.
+
+Was: day_care.given('Did you eat yet?', day_words(scenes, Sat 21:00), {}) was True. The weekend/night line 'She asked three times whether I am eating properly.' put 'eat' in her day words, so repair() dropped his caring question. The same happened with 'yet' at weekday noon ('bowl not yet cleared').
+
+Fixed on claude/v15-parity-guard:
+- day_care.py adds _CARE: the stems() of every form of eat/sleep/asleep/sleepy/rest/drink/drank/drunk (that is eat, sleep, asleep, sleepy, rest, drink, drank, drunk). given() now uses `shared = (stems(sentence) & day) - his - _CARE`.
+- 'yet' is added to _COMMON.
+- On the Swift side, gen_brain_swift.py writes BrainRules.dayCare (generated, so it equals the Python list), and BrainDayCare.given subtracts it.
+
+Tests:
+- test_day_care.py: the 4 care questions are kept at all 16 slots (weekday and weekend × 8 periods). 8 her-day sentences that hold a care word are still dropped. "Did you eat the curry?" on a curry day is still dropped, and "You're making tea." still counts as her day.
+- The D-65 honesty tests in test_brain_protocol, test_bridge_live and test_seam_bridge_paths now also run at all 16 slots. The pinned versions stay.
+- record_parity.py records day_words and day_care at the 16 slots (6,079 cases), and NonASCIIParityTests replays them with 0 differences.
+
+Still dropped, as before the fix: 'Are you drinking enough water?' where 'water' is one of her day's words. Not measured: held-out.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

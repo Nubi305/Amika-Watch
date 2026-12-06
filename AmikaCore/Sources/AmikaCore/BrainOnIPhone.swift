@@ -138,7 +138,11 @@ extension BrainSetting {
 // MARK: - her reply as it grows
 
 /// Her turn failed before a word: the turn can go to the Mac or Lite's error path (BrainChoice.afterIPhoneFailure).
-public struct BrainTurnFailed: Error, Equatable { public var reason: String }
+public struct BrainTurnFailed: Error, Equatable {
+    public var reason: String
+    /// Her memory was deleted while the turn waited: the turn was dropped, not failed (nothing goes to the Mac or Lite).
+    public static let deleted = "deleted before it ran"
+}
 
 extension BrainPhoneTurn {
     /// Her Talk on this iPhone as the spoken text so far, each time it grows (her first sentence as soon as she has
@@ -149,12 +153,20 @@ extension BrainPhoneTurn {
                           extra: [String] = [], turnId: String = UUID().uuidString,
                           finished: @escaping @Sendable (BrainPhoneTurnResult) -> Void = { _ in }) -> AsyncThrowingStream<String, Error> {
         let box = UncheckedBox(self)
+        // The epoch he asked in (review fable-core round 7): read now, not when the turn's place in the chain comes.
+        let asked = MemoryRules.turnEpoch ?? MemoryRules.forgets
         return AsyncThrowingStream { go in
             let spoken = SpokenSoFar()
             // His Stop or barge-in ends the stream: what had reached him by then is what he heard (D-2).
             let heard = HeardWords()
             // After the turn before has ended on her session (B-4): it may still be keeping its words.
-            let task = chain.then {
+            let task = chain.then { await MemoryRules.forgettingAgainIfEmptied(since: asked) {
+                // Delete All came while this turn waited its place: his message was said before it, so it never
+                // reaches her model or her gates, and nothing of it is kept.
+                if box.value.memoryClosed {
+                    go.finish(throwing: BrainTurnFailed(reason: BrainTurnFailed.deleted))
+                    return
+                }
                 let result = await box.value.talk(text, verdict: verdict, context: context, includeHealth: includeHealth,
                                                   extra: extra, turnId: turnId) { event in
                     if let grown = spoken.take(event) { go.yield(grown) }
@@ -170,7 +182,7 @@ extension BrainPhoneTurn {
                 } else {
                     go.finish()
                 }
-            }
+            } }
             go.onTermination = { ending in
                 if case .cancelled = ending { heard.stop(at: spoken.sent) }
                 task.cancel()
