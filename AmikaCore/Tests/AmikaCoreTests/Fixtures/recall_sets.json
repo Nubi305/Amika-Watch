@@ -11561,7 +11561,7 @@
    ],
    "line": 8,
    "out": [
-    "Delacroix next door."
+    "Let me not guess. Tell me?"
    ],
    "fired": true
   },
@@ -16134,6 +16134,167 @@
    "out": [
     [
      4
+    ]
+   ]
+  },
+  {
+   "text": "You've got three — two brothers and a sister.",
+   "alone": false,
+   "out": [
+    [
+     3
+    ],
+    [
+     2
+    ]
+   ]
+  },
+  {
+   "text": "You've got three — two brothers and a sister.",
+   "alone": true,
+   "out": [
+    [
+     3
+    ],
+    [
+     2
+    ]
+   ]
+  },
+  {
+   "text": "three, two, one",
+   "alone": false,
+   "out": [
+    [
+     3
+    ],
+    [
+     2
+    ]
+   ]
+  },
+  {
+   "text": "three, two, one",
+   "alone": true,
+   "out": [
+    [
+     3
+    ],
+    [
+     2
+    ],
+    [
+     1
+    ]
+   ]
+  },
+  {
+   "text": "three - two",
+   "alone": false,
+   "out": [
+    [
+     3
+    ],
+    [
+     2
+    ]
+   ]
+  },
+  {
+   "text": "three - two",
+   "alone": true,
+   "out": [
+    [
+     3
+    ],
+    [
+     2
+    ]
+   ]
+  },
+  {
+   "text": "twenty-one candles",
+   "alone": false,
+   "out": [
+    [
+     21,
+     2001
+    ]
+   ]
+  },
+  {
+   "text": "twenty-one candles",
+   "alone": true,
+   "out": [
+    [
+     21,
+     2001
+    ]
+   ]
+  },
+  {
+   "text": "one hundred and twenty",
+   "alone": false,
+   "out": [
+    [
+     120
+    ]
+   ]
+  },
+  {
+   "text": "one hundred and twenty",
+   "alone": true,
+   "out": [
+    [
+     120
+    ]
+   ]
+  },
+  {
+   "text": "forty; maybe fifty",
+   "alone": false,
+   "out": [
+    [
+     40
+    ],
+    [
+     50
+    ]
+   ]
+  },
+  {
+   "text": "forty; maybe fifty",
+   "alone": true,
+   "out": [
+    [
+     40
+    ],
+    [
+     50
+    ]
+   ]
+  },
+  {
+   "text": "seven (or eight)",
+   "alone": false,
+   "out": [
+    [
+     7
+    ],
+    [
+     8
+    ]
+   ]
+  },
+  {
+   "text": "seven (or eight)",
+   "alone": true,
+   "out": [
+    [
+     7
+    ],
+    [
+     8
     ]
    ]
   }

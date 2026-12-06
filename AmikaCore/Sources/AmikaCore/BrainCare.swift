@@ -400,7 +400,19 @@ public enum BrainRecallCare {
         out += BrainRules.recallDigits.findall(text).map { $0.replacingOccurrences(of: ",", with: "") }
             .filter { $0.utf16.count <= 15 }.map { [Int($0)!] }
         var run: [String] = []
-        for token in BrainRules.recallToken.findall(text) + [""] {
+        var last = 0
+        let found = BrainRules.recallToken.finditer(text)
+        for i in 0...found.count {
+            let m: PyMatch? = i < found.count ? found[i] : nil
+            let token = m?.group(0) ?? ""
+            if !run.isEmpty, let m, BrainRules.recallRunBreak.search(text.u16(last, m.start())) != nil {
+                while run.last == "and" { run.removeLast() }  // "three — two brothers" is two numbers (6c)
+                if !run.isEmpty && (alone || !(run.count == 1 && BrainRules.recallNotAlone.contains(run[0]))) {
+                    out.append(readings(run))
+                }
+                run = []
+            }
+            if let m { last = m.end() }
             if BrainRules.recallNumberWord[token] != nil || (token == "and" && !run.isEmpty) {
                 run.append(token)
                 continue
@@ -479,7 +491,7 @@ public enum BrainRecallCare {
     }
 
     static func parts(_ text: String) -> [String] {
-        BrainRules.recallNameSentence.findall(text).map { $0.pyStrip() }.filter { !$0.isEmpty }
+        BrainRules.recallSentence.findall(text).map { $0.pyStrip() }.filter { !$0.isEmpty }
     }
 
     /// recall_care._CAPITAL_WORD.fullmatch on a _VALUE_TOKEN: a capital A-Z first and no digit
@@ -496,12 +508,17 @@ public enum BrainRecallCare {
         for (i, m) in tokens.enumerated() {
             let word = m.group(0)!, low = word.pyLower
             if !capital(word) || BrainRules.recallFunction.contains(low) || honest.contains(root(low))
-                || BrainRules.recallNumberWord[low] != nil { continue }
+                || BrainRules.recallNumberWord[low] != nil || BrainRules.recallTitle.contains(low) { continue }
             if i == 0 {
                 let after = sentence.u16(m.end()).pyLStrip()
                 if tokens.count == 1 && BrainRules.recallOrdinary.contains(low) { continue }
-                let alone = after.isEmpty || ",.!?;:".unicodeScalars.contains(after.unicodeScalars.first!)
-                    || (tokens.count > 1 && capital(tokens[1].group(0)!))
+                let first = after.unicodeScalars.first
+                let alone: Bool
+                if let first, ",;:".unicodeScalars.contains(first) {
+                    alone = BrainRules.recallConfirm.match(String(after.unicodeScalars.dropFirst()).pyLStrip()) != nil
+                } else {
+                    alone = first == nil || ".!?".unicodeScalars.contains(first!) || (tokens.count > 1 && capital(tokens[1].group(0)!))
+                }
                 if !alone || BrainRules.recallOrdinary.contains(low) { continue }
             }
             out.append(low)

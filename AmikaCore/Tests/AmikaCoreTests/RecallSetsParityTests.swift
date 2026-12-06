@@ -185,6 +185,22 @@ struct RecallRepairClaimTests {
         }
     }
 
+    @Test func sixCSplitterFirstWordAndNumberRuns() {  // 6c
+        #expect(BrainRecallCare.parts("Doors feel more shut at 3 a.m. than they are. Rest.")
+                == ["Doors feel more shut at 3 a.m. than they are.", "Rest."])
+        #expect(BrainRecallCare.parts("Leave at 9 a.m. Then sleep!") == ["Leave at 9 a.m.", "Then sleep!"])
+        #expect(BrainRecallCare.parts("Ask Dr. Patel at 9 p.m., then rest.").count == 1)
+        for said in ["Leeds, right?", "Dana, I think.", "Gareth, your mechanic mate."] {
+            #expect(!BrainRecallCare.names(said).isEmpty, "\(said)")
+        }
+        for said in ["Himself, most likely.", "Nobody, at this point.", "Somewhere, I suppose, but not here."] {
+            #expect(BrainRecallCare.names(said).isEmpty, "\(said)")
+        }
+        #expect(BrainRecallCare.names("That's Mr. Delacroix next door.") == ["delacroix"])
+        #expect(BrainRecallCare.numbers("You've got three \u{2014} two brothers and a sister.") == [[3], [2]])
+        #expect(BrainRecallCare.numbers("one hundred and twenty") == [[120]])
+    }
+
     @Test func anOpenerBeforeHisQuestionIsTakenOff() {  // D-436 item 7
         #expect(BrainRecallCare.unwrap("tell me what my mum's maiden name is") == ["what is my mum's maiden name?"])
         #expect(BrainRecallCare.unwrap("Which town did I grow up in?").isEmpty)

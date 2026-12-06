@@ -570,3 +570,59 @@ def test_a_wrong_time_or_year_is_not_grounded(shown, said):
                                   "Goodness!", "Heavens!", "Easy.", "Simple.", "Cinch.", "Doable."])
 def test_an_endearment_or_an_interjection_alone_is_not_a_name(word):
     assert recall_care._names(word) == []
+
+
+# 6c: the splitter, a lone first word, number runs
+
+@pytest.mark.parametrize("text, parts", [
+    ("Doors feel more shut at 3 a.m. than they are. Rest.", ["Doors feel more shut at 3 a.m. than they are.", "Rest."]),
+    ("Ask Dr. Patel at 9 p.m., then rest.", ["Ask Dr. Patel at 9 p.m., then rest."]),
+    ("Leave at 9 a.m. Then sleep!", ["Leave at 9 a.m.", "Then sleep!"]),
+    ("Mrs. Okafor lives on Elm St. near the park.", ["Mrs. Okafor lives on Elm St. near the park."]),
+])
+def test_an_abbreviation_does_not_end_her_sentence(text, parts):
+    assert recall_care._split(text) == parts
+
+
+def test_a_trimmed_time_leaves_no_broken_tail():
+    ground = recall_care.Ground(["What time is my flight?"])
+    kept = [p for p in recall_care._split("It's at 6 a.m. so pack tonight. Sleep well.")
+            if recall_care._grounded(p, ground)]
+    assert kept == ["Sleep well."]
+
+
+@pytest.mark.parametrize("said", ["Leeds, right?", "Leeds, yeah?", "Dana, I think.", "Rex, wasn't it?",
+                                  "Corfu, if I remember right.", "Marlow, I'm pretty sure.", "Hull, unless I'm wrong.",
+                                  "Priya, if memory serves.", "Kent, I'd say.", "Leeds, you said.", "Biscuit, isn't it?",
+                                  "Gareth, your mechanic mate.", "Pellham, that little village up north.",
+                                  "Waffles, how could I forget.", "Gemini, through and through."])
+def test_a_first_word_with_a_confirm_tag_is_a_name(said):
+    assert recall_care._names(said), said
+
+
+@pytest.mark.parametrize("said", ["Himself, most likely.", "Scattered, it sounds like.", "Nobody, at this point.",
+                                  "Somewhere, I suppose, but not here.", "Exhausted, by the sound of it."])
+def test_a_first_word_before_the_rest_of_a_sentence_is_not_a_name(said):
+    assert recall_care._names(said) == []
+
+
+@pytest.mark.parametrize("text, numbers", [
+    ("You've got three — two brothers and a sister.", [{3}, {2}]),
+    ("Three, two, one.", [{3}, {2}]),
+    ("Three - two.", [{3}, {2}]),
+    ("Twenty-one candles.", [{21, 2001}]),
+    ("One hundred and twenty.", [{120}]),
+])
+def test_a_number_run_ends_at_punctuation(text, numbers):
+    assert recall_care._numbers(text) == numbers
+
+
+def test_a_made_up_count_after_a_dash_is_not_grounded():
+    ground = recall_care.Ground(["how many siblings have i got"])
+    assert not recall_care._grounded("You've got three — two brothers and a sister.", ground)
+
+
+def test_a_title_is_not_a_name_but_the_name_after_it_is():
+    ground = recall_care.Ground(["Who lives next door?", "My neighbour Mr Delacroix."])
+    assert recall_care._names("That's Mr. Delacroix next door.") == ["delacroix"]
+    assert recall_care._grounded("That's Mr. Delacroix next door.", ground)

@@ -535,6 +535,10 @@ def _times(text: str) -> tuple[str, list[set[int]]]:
     return _TIME.sub(take, text), [r for r in out if r]
 
 
+_TITLE = frozenset("mr mrs ms mx dr miss prof sir st".split())  # "Mr. Delacroix": the name is the word after (6c)
+_RUN_BREAK = re.compile(r"[,;:.!?()\u2014\u2013]|\s-|-\s")
+
+
 def _numbers(text: str, alone: bool = False) -> list[set[int]]:
     """The numbers in a text, each as the set of values it can mean: times of day, digits (with commas; '98 as 98,
     1998 and 2098) and runs of number words (a lone "one", "first" or "second" only when `alone`: what grounds a turn
@@ -544,7 +548,16 @@ def _numbers(text: str, alone: bool = False) -> list[set[int]]:
     text = _YEAR_SHORT.sub("   ", text)
     out += [{int(d)} for d in (x.replace(",", "") for x in _DIGITS.findall(text)) if len(d) <= 15]  # no longer number
     run: list[str] = []
-    for token in _TOKEN.findall(text) + [""]:
+    last = 0
+    for m in list(_TOKEN.finditer(text)) + [None]:
+        token = m.group(0) if m else ""
+        if run and m and _RUN_BREAK.search(text[last:m.start()]):  # "three — two brothers" is two numbers (6c)
+            while run and run[-1] == "and":
+                run.pop()
+            if run and (alone or not (len(run) == 1 and run[0] in _NOT_ALONE)):
+                out.append(_readings(run))
+            run = []
+        last = m.end() if m else last
         if token in _NUMBER_WORD or (token == "and" and run):
             run.append(token)
             continue
@@ -700,16 +713,38 @@ def _passes(sentence: str, ground: Ground) -> bool:
     return not _CLAIM.search(straight(sentence))
 
 
-def _split(text: str) -> list[str]:
-    return [p.strip() for p in _NAME_SENTENCE.findall(text) if p.strip()]
+# Her sentences (6c): a closed list of abbreviations does not end one ("at 3 a.m. than", "Dr. Patel").
+_SENTENCE = re.compile(r"(?:\b[ap]\.m\.(?=\s*[,;:]|\s+(?-i:[a-z0-9]))|\b[ap]\.(?=m\b)|\b(?:dr|mr|mrs|ms|st)\.(?=\s+\S)|[^.!?…])+"
+                       r"[.!?…]*", _I)
 
+
+def _split(text: str) -> list[str]:
+    return [p.strip() for p in _SENTENCE.findall(text) if p.strip()]
+
+
+# What may follow "<Word>," for the word to be a name she gives him (6c, a closed positive frame): a confirm tag, a
+# hedge on her memory or a closed apposition ("Leeds, right?", "Dana, I think.", "Pickle, your little whippet."), never
+# the rest of a sentence ("Himself, most likely.").
+_CONFIRM = re.compile(
+    r"(?:(?:right|yeah|yes|no|correct|innit|surely)\s*\?"
+    r"|(?:is|was|isn't|wasn't|aren't|weren't)\s+(?:it|that|he|she|they)(?:\s+it)?\s*\?"
+    r"|am\s+i\s+right\b|or\s+(?:was|is)\s+(?:it|that)\b"
+    r"|i\s+(?:think|believe|reckon|guess)\b|i'd\s+(?:guess|say|think)\b"
+    r"|i'm\s+(?:(?:pretty|fairly|almost|quite)\s+)?(?:sure|guessing)\b"
+    r"|if\s+i\s+(?:remember|recall)(?:\s+(?:right|rightly|correctly))?\b|if\s+memory\s+serves\b"
+    r"|unless\s+i'm\s+(?:wrong|mistaken)\b|if\s+i'm\s+not\s+mistaken\b|(?:as\s+)?you\s+(?:said|told\s+me|mentioned)\b"
+    # or names it to him: "Gareth, your mechanic mate.", "Pellham, that little village.", "Waffles, how could I forget."
+    r"|your\b|that\s+(?:little|old|big|tiny|lovely|sweet|scruffy|same|lad|girl|guy|one)\b|the\s+one\b"
+    r"|how\s+could\s+i\s+forget\b|of\s+course\b|obviously\b|naturally\b|definitely\b|for\s+sure\b|no\s+doubt\b"
+    r"|through\s+and\s+through\b|by\s+your\s+own\s+account\b|named\s+after\b)", _I)
 
 _ASK_BACK = re.compile(r"\b(?:what|which|who|where|when|how|why|tell|remind|say)\b", _I)  # a question that asks him back
 
 
 def _names(sentence: str) -> list[str]:
     """The names in a sentence of hers: a capitalised word that is not a small, honest or number word; its first word
-    only when it stands alone ("Leeds, right?") and, as a whole one-word sentence, not an ordinary one ("Easy.")."""
+    only when it stands alone ("Leeds." or, before a comma, only with a confirm tag: "Leeds, right?", 6c) and, as a
+    whole one-word sentence, not an ordinary one ("Easy.")."""
     sentence = straight(sentence)
     tokens = list(_VALUE_TOKEN.finditer(sentence))
     out = []
@@ -717,13 +752,16 @@ def _names(sentence: str) -> list[str]:
         word = m.group(0)
         low = word.lower()
         if not _CAPITAL_WORD.fullmatch(word) or _DIGIT.search(word) or low in _FUNCTION or _root(low) in _HONEST \
-                or low in _NUMBER_WORD:
+                or low in _NUMBER_WORD or low in _TITLE:
             continue
         if i == 0:
             after = sentence[m.end():].lstrip()
             if len(tokens) == 1 and low in _ORDINARY:
                 continue
-            alone = not after or after[0] in ",.!?;:" or (len(tokens) > 1 and _CAPITAL_WORD.fullmatch(tokens[1].group(0)))
+            if after and after[0] in ",;:":
+                alone = bool(_CONFIRM.match(after[1:].lstrip()))
+            else:
+                alone = not after or after[0] in ".!?" or (len(tokens) > 1 and _CAPITAL_WORD.fullmatch(tokens[1].group(0)))
             if not alone or low in _ORDINARY:
                 continue
         out.append(low)

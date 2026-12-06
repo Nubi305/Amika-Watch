@@ -109,6 +109,9 @@ NUMBER_TEXTS = [  # 6b: the number grammar on both sides (times of day, short ye
     "half an hour", "half the time", "half a dozen", "back in '98", "class of '05", "1998", "nineteen ninety-eight",
     "nineteen eighty-four", "two hundred and five", "2,000", "twenty-first", "the second of March", "that one",
     "flight at 6:45 on the 3rd", "we met in March 2019 at half seven", "it's 25:00", "room 4, 10:61",
+    # 6c: a run of number words ends at punctuation
+    "You've got three \u2014 two brothers and a sister.", "three, two, one", "three - two", "twenty-one candles",
+    "one hundred and twenty", "forty; maybe fifty", "seven (or eight)",
 ]
 
 
