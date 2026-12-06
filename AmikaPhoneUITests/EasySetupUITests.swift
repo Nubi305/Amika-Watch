@@ -97,6 +97,16 @@ final class EasySetupUITests: XCTestCase {
         from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.3)))
     }
 
+    /// Scrolls a little at a time until the element's bottom is above the floating tab bar (at most four drags).
+    private func clearOfTabBar(_ app: XCUIApplication, _ target: XCUIElement) {
+        for _ in 0..<4 {
+            let bar = AuditRules.tabBarFrame(app)
+            guard !bar.isEmpty, target.exists, target.frame.maxY > bar.minY - AuditRules.bottomEdgeBand else { return }
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.6))
+            from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.4)))
+        }
+    }
+
     private func reveal(_ app: XCUIApplication, _ target: XCUIElement) -> Bool {
         _ = target.waitForExistence(timeout: 10)
         for i in 0..<10 where !(target.exists && target.isHittable) { scrollUp(app, i) }
@@ -338,18 +348,17 @@ final class EasySetupUITests: XCTestCase {
         tap(app, "onboardingFinish")
         XCTAssertTrue(app.tabBars.buttons["Amika"].waitForExistence(timeout: 10))
 
-        let card = app.staticTexts["setupLine-watch"].firstMatch
-        XCTAssertTrue(reveal(app, card), "the Setup card on Home")
+        // Home from its top, as the Home suites audit it (run 42fa11c: with the card only just revealed, texts in the
+        // scroll edge bands, 'Not added.' at y 765 above the bar and 'Talk' at y 74, were sampled against the fade
+        // though each measured 7.5:1 or more).
+        try check("home")
+        // Then the card with its buttons clear of the floating tab bar, so they are judged on the palette, not skipped.
+        let hide = app.buttons["setupCardHide"].firstMatch
+        XCTAssertTrue(reveal(app, hide), "the Setup card on Home, with Hide")
+        clearOfTabBar(app, hide)
+        print("EASY-SETUP [\(tag)] Hide at \(hide.frame), tab bar at \(AuditRules.tabBarFrame(app))")
         shot(app, "\(tag)-home-setup")
         try audit(app, "\(tag)-home-setup")
-        // Again with the card's buttons scrolled up off the tab bar, so they are judged on the palette, not skipped.
-        scrollUp(app)
-        let hide = app.buttons["setupCardHide"].firstMatch
-        XCTAssertTrue(hide.exists, "the Setup card's Hide")
-        let bar = AuditRules.tabBarFrame(app)
-        print("EASY-SETUP [\(tag)] Hide at \(hide.frame), tab bar at \(bar)")
-        shot(app, "\(tag)-home-setup-actions")
-        try audit(app, "\(tag)-home-setup-actions")
 
         SettingsNav.root(in: app)
         let row = app.buttons["settingsSetup"].firstMatch
@@ -359,6 +368,7 @@ final class EasySetupUITests: XCTestCase {
         try check("settings-setup")
         let addMac = app.buttons["setupAction-mac"].firstMatch
         XCTAssertTrue(reveal(app, addMac), "Add my Mac on the Setup card")
+        clearOfTabBar(app, addMac)  // run 42fa11c: tapped under the bar, the sheet never opened
         addMac.tap()
         XCTAssertTrue(app.buttons["setupSheetDone"].waitForExistence(timeout: 10))
         try check("settings-add-mac")
