@@ -155,6 +155,9 @@ def test_facts_are_asked_in_json_mode(fake_ollama):
     # no "another person's fact names them" sentence: tried for F-phone-35, it made gemma file more of other people's
     # facts as his, not fewer, on both brains (memory-long learn-on run 47566193152 against 47564293092)
     assert "names them" not in body["messages"][0]["content"] and "Tomas" not in body["messages"][0]["content"]
+    # nor "or with the name of the person or pet it is about": it took other people's facts filed as his from 13 to
+    # 11 a seed on swift and 9 to 11 on python, not to 3 (memory-long learn-on run 47579050144 against 47564293092)
+    assert "or with the name of the person" not in body["messages"][0]["content"]
     fake_ollama.facts = lambda body: "not a list"
     assert mind_for(fake_ollama).facts("x", "y", threading.Event()) == []
 
@@ -163,13 +166,14 @@ def test_a_fact_saying_the_exchange_did_not_tell_is_not_kept_and_does_not_use_up
     fake_ollama.facts = lambda body: ["His sister's name is not mentioned.", "He has a dog called Max.", "His job is Unknown.",
                                       "His address is NOT SPECIFIED.", "His age is not known.", "He knows Ana.",
                                       "His name is unspecified.", "His job is not stated.", "He is known for his jokes.",
-                                      "He mentioned Tampa.", "He likes tea.", "He runs."]
+                                      "He mentioned Tampa.", "His name is not provided.", "He likes tea.", "He runs."]
     facts = mind_for(fake_ollama).facts("Max and I visited Ana.", "Did Max behave?", threading.Event())
     assert facts == ["He has a dog called Max.", "He knows Ana.", "He is known for his jokes.", "He mentioned Tampa.",
                      "He likes tea."]
     assert [learn_empty(f) for f in ("unknown", "UNKNOWN", "unKnown", "Not mentioned", "He is not mentioning it", "",
-                                     "UNSPECIFIED", "Not stated", "He stated his plans.")] == [
-        True, True, False, True, False, False, True, True, False]  # A-Z is folded, nothing else (AmikaCore MemoryLearnCall.empty)
+                                     "UNSPECIFIED", "Not stated", "He stated his plans.",
+                                     "Not Provided", "He provided the snacks.")] == [
+        True, True, False, True, False, False, True, True, False, True, False]  # A-Z is folded, nothing else (AmikaCore MemoryLearnCall.empty)
 
 
 @pytest.mark.parametrize("gb, machine, tier, route", [
@@ -509,3 +513,27 @@ def test_embeddings_come_from_this_macs_ollama(monkeypatch):
     assert sent == [("POST", "/api/embed", {"model": "all-minilm", "input": ["a", "b"], "keep_alive": "30m"})]
     with pytest.raises(MindError):
         ollama.embed("all-minilm", ["only one asked, two given? no: three"] * 3)
+
+
+def test_a_fact_of_someone_else_written_as_his_is_filed_under_them_or_dropped(fake_ollama):
+    # memory-long runs 47564293092 and 47579050144 kept 9 to 13 a seed (F-phone-35/37); about_him.py, AmikaCore
+    # MemoryLearnAboutHim.swift the same (learn.json)
+    said = "My friend Jake from college plays guitar in a covers band."
+    fake_ollama.facts = lambda body: ["He plays guitar in a covers band.", "He went to college.", "His name is Jake.",
+                                      "His name is Marco.", "He likes tea."]
+    assert mind_for(fake_ollama).facts(said, "Nice!", threading.Event()) == [
+        "His friend Jake plays guitar in a covers band.", "He went to college.", "His friend is named Jake.",
+        "His name is Marco.", "He likes tea."]  # "from college" is on Jake, not what Jake does; Marco is not in his words
+    from amika_brain.about_him import about_him
+    assert about_him("His name is Biscuit.", "My dog is called Biscuit. He's a beagle and he snores.") == "His dog is named Biscuit."
+    assert about_him("He owns a snoring beagle.", "My dog is called Biscuit. He's a beagle and he snores.") == "He owns a snoring beagle."
+    assert about_him("He is named Leo.", "Nora had her baby! A little boy named Leo.") is None  # whose Leo is, his words don't say
+    assert about_him("He lives in Spokane.", "My mum Linda lives in Spokane.") == "His mum Linda lives in Spokane."
+    assert about_him("He lives in Spokane.", "I live in Spokane with my mum Linda.") == "He lives in Spokane."  # "I": his own
+    # he says it of himself in a sentence of his own: his, and no second fact for her (the lead, at 3f21ae50)
+    assert about_him("He likes hiking.", "My sister Nora likes hiking. I like it too.") == "He likes hiking."
+    assert about_him("He plays guitar.", "My friend Jake plays guitar. So do I.") == "He plays guitar."
+    assert about_him("He lives in Spokane.", "My mum lives in Spokane and I live there now too.") == "He lives in Spokane."
+    # his sentence shares nothing with the fact: it is still hers
+    assert about_him("He likes hiking.", "My sister Nora likes hiking. I'm tired today.") == "His sister Nora likes hiking."
+    assert about_him("He is a nurse.", "My sister Nora is a nurse. I have a cat.") == "His sister Nora is a nurse."

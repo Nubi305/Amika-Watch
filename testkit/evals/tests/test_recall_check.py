@@ -33,3 +33,26 @@ def test_a_claim_with_nothing_held_is_repaired_through_her_real_brain():
     import asyncio
     case = {"id": "x", "held": False, "turns": ["Hey.", "Remember our picnic in the park?"], "memory": {}}
     assert asyncio.run(recall_check.run([case]))[0]["repaired"]
+
+
+def test_her_memory_runs_on_the_cases_clock_not_the_day_the_check_runs(monkeypatch):
+    # F-ci-112: a store left on the real time recalled a dated event differently on each run day
+    import asyncio
+    from datetime import datetime
+
+    import amika_brain.memory as memory
+
+    made = []
+
+    class Watched(memory.MemoryStore):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            made.append(self)
+
+    monkeypatch.setattr(memory, "MemoryStore", Watched)
+    for now in (None, "2026-11-20T23:10"):
+        case = {"id": "x", "held": True, "turns": ["What day is my dentist visit?"],
+                "memory": {"said": [["My dentist visit is on Saturday.", "Noted.", 30]]}, **({"now": now} if now else {})}
+        asyncio.run(recall_check.run([case]))
+        want = datetime.fromisoformat(now or harness.DEFAULT_NOW).timestamp()
+        assert made[-1].clock() == want

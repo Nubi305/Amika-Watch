@@ -136,7 +136,7 @@ public struct PocketWake: Sendable, Equatable {
         case .talkStart(let id, _, _): .activity(id)
         case .talkRequest(let chunk): .activity(chunk.id)
         case .textRequest(let request): .activity(request.id)
-        case .talkInterrupted(let id, _), .talkTimeout(let id, _): .finished(id)
+        case .talkInterrupted(let id, _, _), .talkTimeout(let id, _): .finished(id)
         case .talkReply(let chunk): isLast(chunk) ? .finished(chunk.id) : .activity(chunk.id)
         default: nil
         }

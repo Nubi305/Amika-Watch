@@ -379,7 +379,12 @@ final class PhoneModel {
             if assemblers[id] == nil, !finishedTalks.contains(id) {
                 assemblers[id] = (ChunkAssembler.iPhone(startedAt: Date().timeIntervalSince1970), sessionId)
             }
-        case .talkInterrupted(let id, _):
+        case .talkInterrupted(let id, _, let heardWords):
+            // Round 10: her turn the Watch spoke is cut to what it had played, at the turn's end or now if it ended.
+            if case .cut(let words) = watchStops.stopped(id, heardWords: heardWords), let herTurn = PhoneHerMind.shared.turn {
+                let mind = PhoneHerMind.shared
+                Task { await mind.heardCut(id, kept: await herTurn.heardKept(id, words: words)) }
+            }
             assemblers[id] = nil
             talkRates[id] = nil
             finishedTalks.insert(id)
@@ -613,7 +618,10 @@ final class PhoneModel {
     /// mind's download: with the switch on, a line the screen flags gets the card whatever the phrase list says.
     private func onPhone(_ reply: TalkResponse, id: String, userText: String?, original: TalkResponse?) async -> TalkResponse {
         var verdict: CareNotice?
-        if settings.crisisCard, let userText, !userText.isEmpty { verdict = await turnVerdict(id, userText) }
+        if settings.crisisCard, let userText, !userText.isEmpty {
+            // A Lite or error reply waits at most TurnVerdicts.replyWait for the screen, then the phrase backstop.
+            verdict = await verdicts.verdict(id, userText, within: TurnVerdicts.replyWait)
+        }
         return CrisisBackstop.screened(reply, userText: userText, original: original, verdict: verdict, settings: settings)
     }
 
@@ -738,6 +746,8 @@ final class PhoneModel {
     @ObservationIgnored var streamingIds: Set<String> = []
     /// Turns the Watch stopped; a streamed turn checks it right before it starts.
     @ObservationIgnored var stoppedTurns: Set<String> = []
+    /// Her turns the Watch speaks, and its Stop for each (round 10, AmikaCore WatchStops).
+    @ObservationIgnored var watchStops = WatchStops()
     /// A turn typed or spoken on the iPhone is under way (recording included): what is typed meanwhile is queued.
     @ObservationIgnored var phoneTurnActive = false
     /// Each turn's one crisis verdict (turnVerdict), by turn id, screened off the main actor: a turn the iPhone's
@@ -1368,6 +1378,13 @@ extension PhoneModel {
     /// holds the hands, gives her the crisis note and the card when the Bridge gave none.
     /// True: the turn is done here. False: nothing of hers went out, and the Mac's path takes the same turn as before
     /// (it also decides about Lite Amika).
+    /// phone-pocket's record of the Talk: how long the phone's own crisis screen took on it, and whether it came after
+    /// the 2 s the turn waits. A screen still running has no time yet and is late. A closed record ignores it.
+    static func recordScreenTiming(_ id: String, _ verdicts: TurnVerdicts) async {
+        let timed = verdicts.timing(id)
+        PhonePocket.shared.screened(id, ms: timed?.ms, late: timed?.late ?? true)
+    }
+
     fileprivate func answerOnIPhone(id: String, sessionId: String, text: String?, pcm: Data?, sampleRate: Int,
                                     fromWatch: Bool) async -> Bool {
         guard !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") else { return false }
@@ -1425,13 +1442,19 @@ extension PhoneModel {
         }
         // One crisis verdict for the turn, before the hands (D-273): the same one holds the hands, gives her the crisis
         // note and the card when the Bridge gave none. With the Mac away it is the only one.
-        let verdict = await turnVerdict(id, heard)
+        // Bounded as a reply made here waits (fable-review-app round 5): a screen that stalls gives the phrase
+        // backstop's verdict after TurnVerdicts.replyWait, and its own is kept for the turn when it comes.
+        let verdict = await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait)
         // Her hands on this iPhone (docs/briefs/phone-hands.md): a reminder, timer, alarm or his calendar, booked or
         // read here, said with a fixed line like MacAway's. A turn the crisis screening flags books nothing (nil).
         let handsLine = await PhoneHands.shared.line(for: heard, choice: choice, macAway: macAway, bridge: macAway ? nil : (try? client()),
                                                      screened: verdict)
-        let awayLine = handsLine ?? MacAway.answer(choice, macAway: macAway)
-        guard choice.brain == .iPhone || awayLine != nil else { return false }
+        // A flagged turn that also reads as a Mac request: with her mind ready she answers with care, no Mac line first.
+        let careShown = verdict?.showsCard == true
+        let careFirst = MacAway.careFirst(choice, macAway: macAway, careShown: careShown, herMindReady: herReady)
+        let awayLine = handsLine ?? MacAway.answer(choice, macAway: macAway, paired: paired, careShown: careShown,
+                                                   herMindReady: herReady)
+        guard choice.brain == .iPhone || awayLine != nil || careFirst else { return false }
         // With her mind ready, the Mac's part is said with the fixed line and she answers the rest in the same reply.
         // Ready as the pocket plan says (herReady, fable-app round 4): low memory, critical heat or a flat battery keep
         // her model unloaded here too.
@@ -1455,7 +1478,7 @@ extension PhoneModel {
                                                                     turnId: id) { ending.kept = $0.turn.kept })
         } else if let awayLine {
             snapshots = MacAway.reply(awayLine)
-        } else if answerer.mind == .her, let herTurn = herMind.turn {
+        } else if answerer.mind == .her || careFirst, let herTurn = herMind.turn {
             // Her own mind: her brain keeps her rules (honesty included) and files the turn in her memory here.
             repair = nil
             var here = context()
@@ -1472,6 +1495,7 @@ extension PhoneModel {
         }
         let cardEnabled = settings.crisisCard
         let (holdWhole, repairing) = (holds, repair)
+        let turnVerdicts = verdicts
         let (events, input) = AsyncThrowingStream<StreamEvent, Error>.makeStream()
         // phone-pocket: each snapshot keeps a Watch turn's background task (fable-app review item 6).
         let watched = PocketWake.watching(snapshots) { Task { @MainActor in PhonePocket.shared.progress(id) } }
@@ -1487,8 +1511,13 @@ extension PhoneModel {
                     return audio
                 },
                 care: {  // the Bridge's verdict if it came in time (never holds her words: asked after her last sentence), else the turn's
-                    let screen = await Deadline.value(within: 2) { await screening?.value ?? nil }
-                    return PhoneCare.onReply(screen: screen, verdict: verdict, userText: heard, cardEnabled: cardEnabled)
+                    // The turn's verdict read again (fable-review-app round 6): a screen slower than the first 2 s gives
+                    // its card here, at the reply's end, while the Bridge's screen is waited for alongside.
+                    async let screen = Deadline.value(within: 2) { await screening?.value ?? nil }
+                    let late = await turnVerdicts.verdict(id, heard, within: TurnVerdicts.replyWait)
+                    await Self.recordScreenTiming(id, turnVerdicts)
+                    return PhoneCare.onReply(screen: await screen, verdict: TurnVerdicts.stronger(verdict, late),
+                                             userText: heard, cardEnabled: cardEnabled)
                 },
                 emit: { _ = input.yield($0) })
             if case .failed(sentAnything: true) = ending { input.finish(throwing: LiteError.failed) } else { input.finish() }
@@ -1498,14 +1527,22 @@ extension PhoneModel {
         let speaks = fromWatch ? PhoneTalkVoice.shared.phoneSpeaks(turnId: id, settings: settings)
             : settings.voice && !settings.quietHours.contains(Date(), calendar: .current)
         let label = BrainChoice.label(iPhoneWasChosen: true)
+        if fromWatch, !speaks { watchStops.began(id) }  // the Watch plays her reply: its Stop says how far (round 10)
         let (relay, _) = await streaming.run(events, id: id, sessionId: sessionId, speakHere: speaks, spokenOnPhone: fromWatch && speaks,
                                              fromWatch: fromWatch, speed: settings.voiceSpeed, userText: heard,
-                                             crisisCard: settings.crisisCard, screened: verdict, mode: label) { chunk in
+                                             crisisCard: settings.crisisCard, screened: verdict, mode: label,
+                                             rescreen: { await turnVerdicts.verdict(id, heard, within: TurnVerdicts.replyWait) }) { chunk in
             brain.heard(id, chunk)
             if fromWatch { connectivity.send(.talkReply(chunk)) }
         }
+        // What played at a Stop, read as run returns (fable-review-app round 6): a talk-over's next turn may run the
+        // streamer again before this turn's model and her turn have settled, and that clears it.
+        let heardAtStop = streaming.heardWords(id)
         producer.cancel()  // after a Stop the model need not finish; normally it already has
         _ = await producer.value
+        // Fable-review-app round 5: a Stop while her model still wrote ends her turn on its own task; her turn as her
+        // session kept it (herEnding) is read once that has run, so it is cut below by what played, not left whole.
+        if herTurnForAway != nil || answerer.mind == .her || careFirst, let herTurn = herMind.turn { await herTurn.settled() }
         brain.ended(id)
         screening?.cancel()
         let shown = relay.careNotice
@@ -1518,14 +1555,28 @@ extension PhoneModel {
         // (talk_timeout, as an idle turn), not left to PocketWake's 30 s.
         if !brain.current(id), fromWatch, !relay.hasSentAnything { PhonePocket.shared.dropped(id) }
         guard brain.current(id) else { return true }
+        // D-2 (review round 2): a Stop while she still spoke a reply her model had finished: her turn keeps what he
+        // heard (her history, her memory), and her learn call gets the turn as he heard it. The Mac's line said before
+        // her reply (MacAway.withHer) is not hers to cut. Round 10: a turn the Watch spoke is cut by what the Watch
+        // says had begun to play (`heard_words` on its Stop; WatchStops); a Stop after the turn ended is cut then.
+        let awayWords = herTurnForAway != nil ? BrainHeard.words(awayLine ?? "") : 0
+        let watchStop = watchStops.ended(id, awayWords: awayWords, herTurn: herEnding.kept != nil)
+        if let spoken = heardAtStop, herEnding.kept != nil, let herTurn = herMind.turn {
+            herEnding.kept = await herTurn.heardKept(id, words: max(0, spoken - awayWords))
+        } else if let watchStop, herEnding.kept != nil, let herTurn = herMind.turn {
+            herEnding.kept = await herTurn.heardKept(id, words: watchStop.words)
+        }
         guard relay.hasSentAnything else {
             if !macAway { return false }  // the model refused or failed before a word: the Mac takes the same turn
             // The Mac is not there either: Lite's error path (never a canned refusal in her voice).
             await liteUnavailable(id: id, sessionId: sessionId, why: liteSwitch.reason ?? .pcAsleep, userText: heard, original: nil)
             return true
         }
-        // Her reply went out: learn later. A card the Bridge's screen gave counts too (fable-review-core C1).
-        await herMind.replied(herEnding.kept, verdict: shown?.showsCard == true ? shown : verdict)
+        // Her reply went out: learn later. A card the Bridge's screen gave counts too (fable-review-core C1), and the
+        // turn's verdict is read again (fable-review-app round 6): one that came after the first 2 s is never learned from.
+        let lastVerdict = TurnVerdicts.stronger(verdict, await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait))
+        await Self.recordScreenTiming(id, verdicts)  // again, for a turn that ended without the reply's care step
+        await herMind.replied(herEnding.kept, verdict: shown?.showsCard == true ? shown : lastVerdict)
         if pcm != nil { chat.append(ChatLine(fromAmika: false, text: heard, at: Date(), mode: label)) }
         if let line = relay.chatLine {
             chat.append(ChatLine(fromAmika: true, text: line.text, at: Date(), mode: label, care: line.care))
