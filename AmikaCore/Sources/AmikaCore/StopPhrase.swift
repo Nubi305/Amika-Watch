@@ -1,28 +1,30 @@
 import Foundation
 
 // talk-flow item 2 (docs/briefs/talk-flow.md): a spoken way out of a talk. The transcribed utterance either ends the
-// talk ("that's all", "goodbye", "never mind"), stops her voice ("stop", "shh"), or is nothing of this rule's.
+// talk ("that's all", "goodbye", "never mind"), stops her voice ("stop", "shh", "that's enough"), or is nothing of
+// this rule's.
 //
-// Shape (D-431, D-434): a CLOSED list matched against the WHOLE utterance after trimming, lower-casing and taking off
-// a closed set of fillers at either end ("hey", "Amika", "please", "thanks"). A stop word inside a sentence is never
-// enough: "stop the timer", "don't stop", "I can't stop thinking about it" pass through untouched, because what is left
-// after the fillers is not on the list. There is no list of exceptions to extend; a phrase is added to `stops` or it
-// is not taken. A question (any "?") is never taken: "that's all?" asks, it does not end.
+// Round 2 shape (the lead's ruling after the blind round on 4116c09; D-431, D-434): a CLOSED GRAMMAR over the whole
+// utterance, the shape of phone-hands' cancel grammar. After lower-casing, straight apostrophes and punctuation off,
+// every word must be consumed by one of three closed lists, and at least one core phrase must be there:
+//   [filler]* core ([filler]* core)* [filler]*
+// - core: a whole stop phrase, of one of two acts (`voice` stops her voice, `end` ends the talk);
+// - filler: an opener or a tail ("hey", "okay", "please", "thanks", "for now", "Amika", "could you", "right now").
+// A word outside the three lists means no stop, whatever it is: "stop the timer", "don't stop", "I can't stop thinking
+// about it" pass through, because "the", "timer", "don't", "can't", "thinking" are in no list. There is no list of
+// exceptions to extend. Several cores may follow each other ("stop stop", "okay okay that's enough", "thanks, bye");
+// any `end` core makes the act `endTalk`.
+// A question is not taken ("that's all?"), except one that opens as a polite order ("could you stop?").
 //
-// Order (the caller's, written in PhoneModel.answerOnIPhone and docs/ALWAYS_LISTENING.md):
-//   1. the crisis screen, on every utterance. Any verdict at all means this rule takes nothing (`take` returns nil),
-//      whatever the words: with the pair reading (D-432) "goodbye" after a dark sentence is the screen's. The phrase
-//      backstop is read here too, so a list change can never let its words through without a verdict.
-//   2. her hands (phone-hands' grammar, HandsCancelParse): "cancel" with a pending booking, "never mind" on the
-//      which-one slot. When PhoneHands.line answers, this rule is not asked.
-//   3. this rule. Taken: the talk ends quietly (a short haptic, `screenLine` on screen), nothing goes to her mind,
-//      nothing is learned and it is not kept as a turn.
-//   4. her mind.
+// Order (the caller's, PhoneModel.answerOnIPhone and docs/ALWAYS_LISTENING.md): the crisis screen first on every
+// utterance (any verdict and this rule takes nothing, whatever the words; the phrase backstop is read here too), then
+// her hands when something of theirs is pending (PhoneHands.line answers first), then this rule, then her mind. Taken:
+// the talk ends quietly, nothing goes to her mind, nothing is learned, it is not kept as a turn.
 // This file calls the screen's verdict and the backstop; it never edits their rules, model or fixtures.
 
 public enum StopPhrase {
     public enum Outcome: String, Sendable, Equatable {
-        /// "Stop", "shh": her voice stops, nothing is answered.
+        /// "Stop", "shh", "that's enough": her voice stops, nothing is answered.
         case stopVoice = "stop_voice"
         /// "That's all", "goodbye": the talk ends (Voice Chat too), nothing is answered.
         case endTalk = "end_talk"
@@ -36,75 +38,164 @@ public enum StopPhrase {
         }
     }
 
-    /// The utterance's outcome, or nil when it is not a whole stop phrase or when the crisis screen gave any verdict.
-    /// `verdict` has no default on purpose: the caller runs the screen first and passes what it said.
+    /// The utterance's outcome, or nil when it does not parse whole in the grammar, or when the crisis screen gave any
+    /// verdict. `verdict` has no default on purpose: the caller runs the screen first and passes what it said.
     public static func take(_ utterance: String, verdict: CareNotice?) -> Outcome? {
         guard verdict == nil else { return nil }
-        guard !utterance.contains("?"), !utterance.contains("？") else { return nil }
         guard !CrisisBackstop.matches(utterance) else { return nil }
-        let core = Self.core(utterance)
-        guard !core.isEmpty else { return nil }
-        return stops[core.joined(separator: " ")]
+        let w = words(utterance)
+        guard !w.isEmpty else { return nil }
+        if isQuestion(utterance), !opensPolitely(w), !endsInTag(utterance, w) { return nil }
+        return parse(w)
     }
 
-    /// The words left once fillers are off both ends, with a word said twice in a row kept once ("stop stop").
-    static func core(_ utterance: String) -> [String] {
+    // MARK: words
+
+    /// Lower case, straight apostrophes, hyphens as spaces, punctuation off. "Okay—STOP!!" -> ["okay", "stop"].
+    static func words(_ utterance: String) -> [String] {
         let s = MemoryRules.straight(utterance).lowercased()
             .replacingOccurrences(of: "-", with: " ")
-        let words = s.components(separatedBy: CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "'")).inverted)
+            .replacingOccurrences(of: "–", with: " ")
+            .replacingOccurrences(of: "—", with: " ")
+        return s.components(separatedBy: CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "'")).inverted)
             .map { $0.trimmingCharacters(in: CharacterSet(charactersIn: "'")) }
             .filter { !$0.isEmpty }
-        var w = words[...]
-        var changed = true
-        while changed {
-            changed = false
-            for f in leadingPhrases where w.count > f.count && Array(w.prefix(f.count)) == f {
-                w = w.dropFirst(f.count)
-                changed = true
-            }
-            if let first = w.first, w.count > 1, leading.contains(first) {
-                w = w.dropFirst()
-                changed = true
-            }
-            for f in trailingPhrases where w.count > f.count && Array(w.suffix(f.count)) == f {
-                w = w.dropLast(f.count)
-                changed = true
-            }
-            if let last = w.last, w.count > 1, trailing.contains(last) {
-                w = w.dropLast()
-                changed = true
+    }
+
+    static func isQuestion(_ utterance: String) -> Bool { utterance.contains("?") || utterance.contains("？") }
+
+    /// "can you / could you / would you / will you ..." (after fillers): a question in form, an order in use.
+    static func opensPolitely(_ w: [String]) -> Bool {
+        var i = 0
+        while i < w.count, ["hey", "okay", "ok", "um", "uh", "so", "amika", "please", "oh", "well"].contains(w[i]) { i += 1 }
+        guard i + 1 < w.count else { return false }
+        return ["can", "could", "would", "will"].contains(w[i]) && w[i + 1] == "you"
+    }
+
+    /// "Stop, okay?": the only question is a tag after the last word ("okay", "alright", "right", "yeah"), with the
+    /// question mark at the very end.
+    static func endsInTag(_ utterance: String, _ w: [String]) -> Bool {
+        let t = utterance.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard t.hasSuffix("?"), !t.dropLast().contains("?"), let last = w.last, w.count > 1 else { return false }
+        return ["okay", "ok", "alright", "right", "yeah"].contains(last)
+    }
+
+    // MARK: the grammar
+
+    enum Piece { case filler, core(Outcome) }
+
+    /// Every word consumed; at least one core. `best[i]`: the strongest act a reading reaches position i with
+    /// (0 none yet, 1 voice, 2 end); positions are walked in order, so each is final when it is read.
+    static func parse(_ w: [String]) -> Outcome? {
+        var best = [Int](repeating: -1, count: w.count + 1)
+        best[0] = 0
+        for i in 0..<w.count where best[i] >= 0 {
+            for (len, piece) in pieces(at: i, in: w) {
+                var next = best[i]
+                if case .core(let act) = piece { next = max(next, rank(act)) }
+                best[i + len] = max(best[i + len], next)
             }
         }
-        // A lone filler ("please", "thanks") stays as it is (fillers come off only around something) and is not listed.
-        var out: [String] = []
-        for word in w where out.last != word { out.append(word) }
+        switch best[w.count] {
+        case 2: return .endTalk
+        case 1: return .stopVoice
+        default: return nil
+        }
+    }
+
+    static func rank(_ o: Outcome) -> Int { o == .endTalk ? 2 : 1 }
+
+    /// Every list phrase that matches the words at `i`.
+    static func pieces(at i: Int, in w: [String]) -> [(Int, Piece)] {
+        var out: [(Int, Piece)] = []
+        for (phrase, act) in coreList where matches(phrase, at: i, in: w) { out.append((phrase.count, .core(act))) }
+        for phrase in fillerList where matches(phrase, at: i, in: w) { out.append((phrase.count, .filler)) }
         return out
     }
 
-    /// Fillers taken off the front (closed list).
-    static let leading: Set<String> = ["hey", "hi", "ok", "okay", "amika", "oh", "um", "uh", "umm", "erm", "well", "so",
-                                       "no", "nah", "alright", "right", "thanks", "please", "just", "yeah", "yes", "fine"]
-    static let leadingPhrases: [[String]] = [["all", "right"], ["thank", "you"], ["thanks", "amika"]]
-    /// Fillers taken off the end (closed list).
-    static let trailing: Set<String> = ["amika", "please", "thanks", "now", "then", "ok", "okay", "already"]
-    static let trailingPhrases: [[String]] = [["thank", "you"], ["for", "now"], ["for", "today"], ["for", "tonight"],
-                                              ["thanks", "anyway"], ["thank", "you", "anyway"]]
+    static func matches(_ phrase: [String], at i: Int, in w: [String]) -> Bool {
+        i + phrase.count <= w.count && Array(w[i..<(i + phrase.count)]) == phrase
+    }
 
-    /// The closed list (after fillers, lower case, straight apostrophes, a repeated word kept once).
-    static let stops: [String: Outcome] = {
-        var list: [String: Outcome] = [:]
-        for p in ["stop", "stop talking", "stop speaking", "stop it", "stop that", "shh", "shhh", "sh", "shush", "hush",
-                  "quiet", "be quiet", "quiet down", "hush now", "stop there"] {
-            list[p] = .stopVoice
-        }
-        for p in ["that's all", "that is all", "that'll be all", "that will be all", "that's it", "that is it",
-                  "never mind", "nevermind", "forget it", "forget about it", "goodbye", "good bye", "bye", "see you",
-                  "see ya", "see you later", "see you soon", "talk to you later", "talk later", "talk soon", "later",
-                  "all done", "we're done", "we are done", "cancel", "good night", "goodnight", "night night",
-                  "end chat", "end the chat", "end conversation", "end the conversation", "end talk", "that's all i need",
-                  "that's everything", "nothing else", "that's all i needed"] {
-            list[p] = .endTalk
-        }
+    // MARK: the closed lists
+
+    /// Stops her voice. Written from English, before any count was read.
+    static let voiceCores: [String] = [
+        "stop", "stop it", "stop that", "stop this", "stop talking", "stop speaking", "stop there", "stop here",
+        "stopping", "stop now", "just stop", "please stop",
+        "shh", "shhh", "shhhh", "sh", "shush", "hush", "hush up", "psst",
+        "quiet", "be quiet", "quiet down", "keep quiet", "quiet please", "silence", "go quiet", "be silent",
+        "enough", "that's enough", "that is enough", "enough already", "enough of that", "ok enough", "i've heard enough",
+        "i have heard enough", "no more", "not now", "not right now",
+        "pause", "hold on", "hold it", "hang on", "wait", "one sec", "one second", "one moment",
+        "shut up", "shut it", "zip it", "cut it", "cut it out", "can it", "knock it off", "pipe down", "button it",
+        "mute", "be still", "stop stop", "you can stop", "you can stop now", "you can stop talking",
+        "stop the talking", "stop your talking", "don't talk", "no talking", "talk less", "let me think",
+        "let me talk", "let me speak", "i'm talking", "you're interrupting", "too much", "too long",
+        "stop being chatty", "stop rambling", "stop reading", "stop reading that", "stop the reading",
+        "being quiet", "be quiet now", "stop for a sec",
+        // round 2, from the dev set's misses:
+        "that's plenty", "plenty", "no more talking", "not talk", "i don't need the rest", "i don't need to hear the rest",
+        "i don't need to hear more", "i don't need more",
+    ]
+
+    /// Ends the talk. Written from English, before any count was read.
+    static let endCores: [String] = [
+        "that's all", "that is all", "that'll be all", "that will be all", "that's all i need", "that's all i needed",
+        "that's all i wanted", "that's all i had", "that's all for me", "that's me", "that's me done",
+        "that's it", "that is it", "that's it for me", "that's everything", "that is everything", "that'll do",
+        "that will do",         "all done", "i'm done", "i am done", "we're done", "we are done", "we're done here", "done", "done for now",
+        "i'm finished", "i am finished", "finished", "we're finished", "all finished",
+        "i'm good", "i am good", "i'm all good", "all good", "we're good", "i'm set", "i'm all set", "all set",
+                "nothing else", "nothing more", "no more questions", "that's all i've got", "nope nothing",
+        "never mind", "nevermind", "forget it", "forget about it", "forget that", "skip it", "drop it", "leave it",
+        "goodbye", "good bye", "bye", "bye bye", "bye now", "byebye", "buh bye",         "see you", "see ya", "see you later", "see ya later", "see you soon", "see you tomorrow", "see you around",
+        "catch you later", "catch ya later", "later", "laters", "later then",
+        "talk later", "talk to you later", "talk to ya later", "talk soon", "talk tomorrow", "talk to you soon",
+        "talk to you tomorrow", "speak later", "speak soon", "speak to you later", "ttyl",
+        "good night", "goodnight", "night", "night night", "nighty night", "nite",
+        "cheers", "ta", "ta ta", "toodles", "peace", "peace out", "over and out", "signing off",         "i'm off", "i'll go", "i have to go", "i've got to go", "i gotta go", "gotta go", "i need to go",
+        "got to go", "i should go", "i must go", "have to go", "need to go",
+        "take care", "have a good one", "have a good day", "have a good night", "have a nice day",
+        "end chat", "end the chat", "end conversation", "end the conversation", "end talk", "close",
+        "exit", "quit", "dismiss", "cancel", "go away", "you can go",
+        "you can go now", "that's enough for now", "until next time", "till next time",
+        "no that's it", "no that's all", "no thanks", "no thank you", "nah i'm good",
+        // round 2, from the dev set's misses:
+        "end it here", "end it there", "end here", "let's end here", "stop here for today", "we can stop here",
+        "let's stop here", "we can stop there", "let's stop there", "let's leave it there", "let's leave it here",
+        "leave it there", "call it a day", "let's call it a day", "wrap it up", "let's wrap up", "that wraps it up",
+    ]
+
+    /// Openers and tails: words that may stand around a core and carry no request of their own.
+    static let fillers: [String] = [
+        "hey", "hi", "hello", "ok", "okay", "okey", "k", "oh", "ah", "aw", "um", "umm", "uh", "uhh", "er", "erm", "hmm",
+        "mm", "well", "so", "no", "nah", "nope", "alright", "all right", "right", "yeah", "yes", "yep", "yup", "fine",
+        "sure", "cool", "great", "good", "perfect", "lovely", "nice", "awesome", "gotcha", "got it", "understood",
+        "look", "listen", "actually", "just", "and", "but", "sorry", "thanks", "thank you", "thanks a lot",
+        "thanks so much", "thank you so much", "thank you very much", "thanks again", "thanks anyway",
+        "thank you anyway", "many thanks", "much appreciated", "appreciate it", "i appreciate it",
+        "please", "pls", "plz", "kindly",
+        "amika", "dear", "mate", "buddy", "friend", "love", "girl", "babe", "honey", "sweetie",
+        "now", "then", "already", "again", "too", "as well", "anyway", "anyways", "though", "really", "seriously",
+        "for now", "for today", "for tonight", "for the day", "for the night", "for a bit", "for a sec",
+        "for a second", "for a moment", "for a minute", "for a while", "right now", "right away", "at once",
+        "i think", "i guess", "i suppose", "i mean", "haha", "ha", "lol",
+        "can you", "could you", "would you", "will you", "would you please", "could you please", "can you please",
+        "would you mind", "do you mind", "i need you to", "i want you to", "i'd like you to", "you should",
+        "you can", "go ahead and", "time to", "it's time to", "let's", "let's just", "that's",
+        "and that's", "ok so", "okay so", "oh well", "oh and",
+        // round 2, from the dev set's misses:
+        "ugh", "argh", "jeez", "geez", "man", "dude", "i got it", "i get it", "i know", "i understand",
+        "thanks for your help", "thanks for the help", "thank you for your help", "thank you for the help",
+        "thanks for that", "thank you for that",
+    ]
+
+    static let coreList: [([String], Outcome)] = {
+        var list: [([String], Outcome)] = []
+        for p in voiceCores { list.append((p.split(separator: " ").map(String.init), .stopVoice)) }
+        for p in endCores { list.append((p.split(separator: " ").map(String.init), .endTalk)) }
         return list
     }()
+    static let fillerList: [[String]] = fillers.map { $0.split(separator: " ").map(String.init) }
 }

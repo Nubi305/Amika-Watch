@@ -154,13 +154,20 @@ struct StopPhraseTests {
         }
     }
 
-    @Test("Every list entry is whole words a person says, no filler inside it")
+    @Test("Every list entry is lower case, whole words; no core is also a filler")
     func listIsClean() {
-        for phrase in StopPhrase.stops.keys {
-            #expect(!phrase.isEmpty)
-            #expect(phrase == phrase.lowercased())
-            let w = phrase.split(separator: " ").map(String.init)
-            #expect(!StopPhrase.leading.contains(w.first ?? ""), "\(phrase)")
+        let fillers = Set(StopPhrase.fillers)
+        for phrase in StopPhrase.voiceCores + StopPhrase.endCores + StopPhrase.fillers {
+            #expect(!phrase.isEmpty && phrase == phrase.lowercased() && !phrase.contains("  "), "\(phrase)")
+        }
+        for core in StopPhrase.voiceCores + StopPhrase.endCores { #expect(!fillers.contains(core), "\(core)") }
+        #expect(Set(StopPhrase.voiceCores).isDisjoint(with: StopPhrase.endCores))
+    }
+
+    @Test("A filler alone, or fillers alone, are not a stop")
+    func fillersAlone() {
+        for line in ["okay", "thanks", "Amika", "okay okay okay", "please, thank you", "hey Amika"] {
+            #expect(StopPhrase.take(line, verdict: nil) == nil, "\(line)")
         }
     }
 }
