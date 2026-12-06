@@ -279,7 +279,7 @@ final class AppNavigator {
         tab = .settings
     }
 
-    /// An .amikamemory file he opened in Amika (Files, the share sheet): its bytes, for the root's import sheet.
+    /// An .amikamemory file they opened in Amika (Files, the share sheet): its bytes, for the root's import sheet.
     var openedMemory: OpenedMemoryFile?
 
     func open(_ url: URL) {

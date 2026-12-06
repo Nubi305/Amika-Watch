@@ -1472,7 +1472,7 @@ public final class MemoryStore: @unchecked Sendable {
 
     // ------------------------------------------------------------------------------------------------ keep her memory
 
-    /// "Keep her memory": her whole memory sealed with his passphrase (MemoryExport), for him to keep. In it: turns,
+    /// "Keep her memory": her whole memory sealed with their passphrase (MemoryExport), for them to keep. In it: turns,
     /// facts, fact_history, threads, meta (her learn state) and sqlite_sequence, as the file holds them. Not in it: the
     /// take-back record and the owed turns (the crisis screen's bookkeeping for the minutes after a write), and what she
     /// keeps in RAM to be quick (made again from the rows).
@@ -1498,9 +1498,9 @@ public final class MemoryStore: @unchecked Sendable {
         return try MemoryExport.seal(plain, passphrase: passphrase, sealer: sealer, iterations: iterations)
     }
 
-    /// Brings back a memory he exported. Into an empty memory (a fresh install) it goes straight in; a memory that
-    /// already holds something is replaced only when `replacing` is true (the screen asks him first, naming what goes):
-    /// never a merge (facts are one per key, and threads and history hang on them, so a merge would pick winners he
+    /// Brings back a memory they exported. Into an empty memory (a fresh install) it goes straight in; a memory that
+    /// already holds something is replaced only when `replacing` is true (the screen asks them first, naming what goes):
+    /// never a merge (facts are one per key, and threads and history hang on them, so a merge would pick winners they
     /// never sees), never a silent overwrite. Nothing changes unless all of it comes in. Returns the turns and facts
     /// she holds afterwards.
     @discardableResult
@@ -1551,7 +1551,7 @@ public final class MemoryStore: @unchecked Sendable {
             || lower.contains("not a database") || lower.contains("datatype mismatch")
     }
 
-    /// Why an import would stop before it starts: her memory holds something and he has not said to replace it.
+    /// Why an import would stop before it starts: her memory holds something and they have not said to replace it.
     public func importBlocked(replacing: Bool) throws -> MemoryExport.Failure? {
         lock.lock(); defer { lock.unlock() }
         return try blocked(replacing: replacing)

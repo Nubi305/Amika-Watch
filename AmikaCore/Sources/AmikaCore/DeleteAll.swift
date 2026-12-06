@@ -8,7 +8,7 @@ import Foundation
 public enum DeleteAll {
     /// D-29, word for word: the Bridge's README and the iPhone's confirmation show this.
     public static let confirmation = "This deletes everything Amika keeps, including backups. It cannot be undone."
-    /// "Keep her memory": a file he exported is his, wherever he put it; Delete All cannot reach it and says so.
+    /// "Keep her memory": a file they exported is theirs, wherever they put it; Delete All cannot reach it and says so.
     public static let exportedFiles = "Files you exported with Export her memory are yours: delete them in Files."
     /// Spec 20.2: "type DELETE to confirm"; the same word the Bridge checks.
     public static let confirmWord = "DELETE"

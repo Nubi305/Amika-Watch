@@ -26,7 +26,7 @@ struct MemoryExportTests {
         return try MemoryStore(path: file, clock: { now }, zone: zone)
     }
 
-    /// He says `text` (filed as her brain files it) and she answers `reply`.
+    /// They say `text` (filed as her brain files it) and she answers `reply`.
     static func say(_ store: MemoryStore, _ id: String, _ text: String, _ reply: String) throws {
         try store.addTurn(turnId: id, userText: text, replyText: reply, replyRaw: reply)
         _ = try store.learnFrom(text, turnId: id)
@@ -279,7 +279,7 @@ struct KeepMemoryWordsTests {
         #expect(KeepMemoryWords.failed(MemoryExport.Failure.wrongPassphrase) == "That passphrase doesn't open this file. Nothing was changed.")
         #expect(KeepMemoryWords.failed(CocoaError(.fileReadNoPermission)) == "That didn't work, and nothing was changed. Try again.")
         #expect(DeleteAll.exportedFiles.contains("yours") && KeepMemoryWords.exported().contains("yours"))
-        // no word of the file names anything of his: the default name is the same for everyone
+        // no word of the file names anything of theirs: the default name is the same for everyone
         #expect(KeepMemoryWords.fileName == "Amika memory" && KeepMemoryWords.fileExtension == "amikamemory")
     }
 }

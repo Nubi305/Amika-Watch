@@ -21,6 +21,17 @@ struct CryptoMemorySealerTests {
                 == "348c89dbcbd32b2f32d814b8116e84cf2b17347ebc1800181c4e2a1fb8dd53e1c635518c7dac47e9")
     }
 
+    @Test("the loop (Linux's) and the system's PBKDF2 (CommonCrypto on a Mac) give the same bytes")
+    func pbkdf2BothPaths() {
+        let p = Data("made-up passphrase é".utf8), s = Data((0..<16).map { UInt8($0) })
+        for rounds: UInt32 in [1, 2, 1000] {
+            #expect(CryptoMemorySealer.pbkdf2Loop(p, salt: s, iterations: rounds, length: 32)
+                    == CryptoMemorySealer.pbkdf2(p, salt: s, iterations: rounds, length: 32))
+        }
+        #expect(Self.hex(CryptoMemorySealer.pbkdf2Loop(Data("password".utf8), salt: Data("salt".utf8), iterations: 4096, length: 32))
+                == "c5e478d59288c841aa530db6845c4c8d962893a001ce4e11a4963873aa98134a")
+    }
+
     @Test("AES-256-GCM gives the published answer (GCM spec, test case 16) and refuses a changed byte")
     func gcm() throws {
         let sealer = CryptoMemorySealer()

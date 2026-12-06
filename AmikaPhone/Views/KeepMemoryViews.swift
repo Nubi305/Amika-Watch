@@ -2,7 +2,7 @@
 // file, Setup's row on a fresh install (SetupViews.swift, SetupSheet.memory), and "Open in Amika" on an .amikamemory
 // file from Files or the share sheet (Info.plist's exported type; AppNavigator.openFile). The file, its passphrase and
 // what it holds: AmikaCore MemoryExport.swift and AmikaSeal; the words: KeepMemoryWords. Nothing here sends the file
-// anywhere: he picks where it goes.
+// anywhere: they pick where it goes.
 import AmikaCore
 import AmikaSeal
 import SwiftUI
@@ -10,8 +10,9 @@ import UIKit
 import UniformTypeIdentifiers
 
 extension UTType {
-    /// The app's own type (Info.plist UTExportedTypeDeclarations, the same identifier in every Amika install, so the
-    /// free install and a TestFlight one side by side both open it).
+    /// The app's own type (Info.plist UTExportedTypeDeclarations). Fixed at `app.amika.memory` on purpose, not under
+    /// the bundle-id prefix: a prefixed type would differ between the free build and the paid team's build, and a
+    /// file exported from one would stop matching the other (the lead's decision, round 15).
     static let amikaMemory = UTType(exportedAs: "app.amika.memory", conformingTo: .data)
 }
 
@@ -24,7 +25,7 @@ struct AmikaMemoryFile: FileDocument {
     func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper { FileWrapper(regularFileWithContents: data) }
 }
 
-/// A picked or opened file: its bytes, or what is wrong with it in his words.
+/// A picked or opened file: its bytes, or what is wrong with it in their words.
 enum PickedMemory: Sendable {
     case file(Data)
     case problem(String)
@@ -67,7 +68,7 @@ enum PhoneMemoryKeeper {
         }
     }
 
-    /// Runs `body` off the main thread (his passphrase's key takes about a second) on her memory.
+    /// Runs `body` off the main thread (their passphrase's key takes about a second) on her memory.
     static func run<T: Sendable>(_ body: @escaping @Sendable (MemoryStore) throws -> T) async throws -> T {
         let opened = try Self.store()
         return try await Task.detached(priority: .userInitiated) {
@@ -76,7 +77,7 @@ enum PhoneMemoryKeeper {
         }.value
     }
 
-    /// His file opened with his passphrase (the slow part, before anything of hers stops; a cancel during it changes
+    /// Their file opened with their passphrase (the slow part, before anything of hers stops; a cancel during it changes
     /// nothing), then her memory replaced with it: her mind lets go of hers first and is made again from the imported
     /// rows after (PhoneHerMind.letGo), so she answers from the file without a restart; then every screen that shows
     /// or keeps words of the old memory is cleared (PhoneModel.memoryReplaced). A memory that holds something needs
@@ -181,7 +182,7 @@ struct KeepMemoryImportSheet: View {
 }
 
 /// Pick a file (unless "Open in Amika" brought one), type its passphrase, bring her memory back. A memory that holds
-/// something is replaced only after he says so; Cancel is the default and changes nothing.
+/// something is replaced only after they say so; Cancel is the default and changes nothing.
 struct KeepMemoryImportScreen: View {
     @State private var file: Data?
     @State private var picking = false
@@ -266,7 +267,7 @@ struct KeepMemoryImportScreen: View {
         AccessibilityNotification.Announcement(words).post()
     }
 
-    /// Only while his file is being opened: nothing of hers has stopped yet, so nothing changes.
+    /// Only while their file is being opened: nothing of hers has stopped yet, so nothing changes.
     private func cancel() {
         job?.cancel()
         job = nil
@@ -288,7 +289,7 @@ struct KeepMemoryImportScreen: View {
             } catch is CancellationError {
                 return  // Cancel: the screen is as it was
             } catch MemoryExport.Failure.notEmpty(let facts, let turns) {
-                replace = (facts, turns)  // the file and passphrase wait for his answer
+                replace = (facts, turns)  // the file and passphrase wait for their answer
             } catch is PhoneMemoryKeeper.DeleteAllRunning {
                 say(KeepMemoryWords.deleteAllRunning)
             } catch {
@@ -300,7 +301,7 @@ struct KeepMemoryImportScreen: View {
     }
 }
 
-/// Two passphrase fields, then the save sheet. A cancelled save leaves this sheet open with what he typed.
+/// Two passphrase fields, then the save sheet. A cancelled save leaves this sheet open with what they typed.
 private struct KeepMemoryExportSheet: View {
     let done: (String) -> Void
     @State private var passphrase = ""
@@ -320,7 +321,7 @@ private struct KeepMemoryExportSheet: View {
                     SecureField("Passphrase again", text: $again).textContentType(.newPassword)
                         .accessibilityIdentifier("keepMemoryPassphraseAgain")
                 } footer: {
-                    // The note until he types; never "too short" before he has typed anything (phone-amika).
+                    // The note until they type; never "too short" before they have typed anything (phone-amika).
                     Text(KeepMemoryWords.exportFooter(passphrase: passphrase, again: again)).foregroundStyle(.amikaText)
                 }
                 if working {
@@ -354,7 +355,7 @@ private struct KeepMemoryExportSheet: View {
                     fail(KeepMemoryWords.failed(error))
                 }
             } onCancellation: {
-                file = nil  // he closed the save sheet: this one stays, his passphrase typed, for another try
+                file = nil  // they closed the save sheet: this one stays, their passphrase typed, for another try
             }
         }
     }

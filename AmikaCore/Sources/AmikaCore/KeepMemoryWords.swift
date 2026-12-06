@@ -25,10 +25,10 @@ public enum KeepMemoryWords {
     public static let replaceButton = "Replace"
 
     /// Setup's "Bring her memory from a file" row shows only while her memory here is empty: a fresh install. Once she
-    /// knows anything, bringing a file back is Settings > Privacy's (it replaces, after his OK).
+    /// knows anything, bringing a file back is Settings > Privacy's (it replaces, after their OK).
     public static func showsInSetup(turns: Int, facts: Int) -> Bool { turns == 0 && facts == 0 }
 
-    /// The export screen's footer: the passphrase note until he has typed, then what still stops the Export button.
+    /// The export screen's footer: the passphrase note until they have typed, then what still stops the Export button.
     public static func exportFooter(passphrase: String, again: String) -> String {
         if passphrase.isEmpty && again.isEmpty { return passphraseNote }
         return problem(passphrase: passphrase, again: again) ?? passphraseNote

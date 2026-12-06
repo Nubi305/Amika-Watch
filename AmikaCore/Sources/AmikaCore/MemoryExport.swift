@@ -1,11 +1,11 @@
-// "Keep her memory": her whole iPhone memory as one file he keeps (Files, AirDrop, a cloud drive), sealed with a
-// passphrase he types, so a reinstall (the free install to TestFlight, a new phone, a lapsed 7-day install) does not
-// lose what she knows. The file is his: nothing here sends it anywhere.
+// "Keep her memory": her whole iPhone memory as one file they keep (Files, AirDrop, a cloud drive), sealed with a
+// passphrase they type, so a reinstall (the free install to TestFlight, a new phone, a lapsed 7-day install) does not
+// lose what she knows. The file is theirs: nothing here sends it anywhere.
 //
 // The file (all integers big-endian), 59 bytes of header then the sealed memory:
 //   "AMIKAMEM" (8) | format (2) | KDF id (1: PBKDF2-HMAC-SHA256) | iterations (4) | salt (16) | nonce (12) | check (16)
 //   AES-256-GCM ciphertext of the memory (a SQLite file, her memory's own schema) | GCM tag (16)
-// The header is the GCM additional data: a changed header byte fails the tag. The key: PBKDF2-HMAC-SHA256 of his
+// The header is the GCM additional data: a changed header byte fails the tag. The key: PBKDF2-HMAC-SHA256 of their
 // passphrase over the salt (32 bytes), split by HKDF-SHA256 into the cipher key and the check key; `check` is the
 // first 16 bytes of HMAC-SHA256(check key, "amika-memory-check"), so a wrong passphrase is told apart from a damaged
 // file (it tells an attacker nothing the tag would not: each guess still costs the full PBKDF2).
@@ -18,7 +18,7 @@
 // version rule.
 import Foundation
 
-/// The two keys his passphrase makes: the cipher's (32 bytes) and the check value (16 bytes).
+/// The two keys their passphrase makes: the cipher's (32 bytes) and the check value (16 bytes).
 public struct MemoryKeys: Sendable, Equatable {
     public let cipher: Data
     public let check: Data
@@ -55,7 +55,7 @@ public enum MemoryExport {
     /// file picked by mistake is refused before it is read whole.
     public static let largestFile = 256 * 1024 * 1024
 
-    /// Why a file was not opened. `description` is what the screen says to him.
+    /// Why a file was not opened. `description` is what the screen says to them.
     public enum Failure: Error, Equatable, Sendable, CustomStringConvertible {
         case shortPassphrase
         case notAMemoryFile
@@ -131,7 +131,7 @@ public enum MemoryExport {
         return nil
     }
 
-    /// His passphrase as bytes: UTF-8 of its composed form, so an accent typed either way is the same passphrase.
+    /// Their passphrase as bytes: UTF-8 of its composed form, so an accent typed either way is the same passphrase.
     static func words(_ passphrase: String) -> Data { Data(passphrase.precomposedStringWithCanonicalMapping.utf8) }
 
     static func bigEndian<T: FixedWidthInteger>(_ value: T) -> Data { withUnsafeBytes(of: value.bigEndian) { Data($0) } }

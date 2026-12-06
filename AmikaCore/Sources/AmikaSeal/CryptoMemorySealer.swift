@@ -9,6 +9,9 @@ import CryptoKit
 #else
 import Crypto
 #endif
+#if canImport(CommonCrypto)
+import CommonCrypto
+#endif
 
 /// PBKDF2-HMAC-SHA256, HKDF-SHA256, AES-256-GCM and the system's secure random bytes.
 public struct CryptoMemorySealer: MemorySealer {
@@ -42,9 +45,29 @@ public struct CryptoMemorySealer: MemorySealer {
         return Data((0..<count).map { _ in UInt8.random(in: .min ... .max, using: &rng) })
     }
 
-    /// PBKDF2-HMAC-SHA256 (RFC 8018) on CryptoKit's HMAC: the same code on the iPhone and on Linux. The keyed HMAC is
-    /// made once and copied for each round (HMAC is a value type: a copy carries its own state).
+    /// PBKDF2-HMAC-SHA256 (RFC 8018). On Apple platforms the OS's own (CommonCrypto's CCKeyDerivationPBKDF), so the
+    /// key derivation is the system's, not the app's (export compliance, phone-ship's check of f912e7bf); on Linux,
+    /// which has no CommonCrypto, `pbkdf2Loop`. The same published vectors and the committed file vector pass on both.
     public static func pbkdf2(_ password: Data, salt: Data, iterations: UInt32, length: Int) -> Data {
+        #if canImport(CommonCrypto)
+        var out = [UInt8](repeating: 0, count: length)
+        let status = password.withUnsafeBytes { pass in
+            salt.withUnsafeBytes { salted in
+                CCKeyDerivationPBKDF(CCPBKDFAlgorithm(kCCPBKDF2), pass.baseAddress?.assumingMemoryBound(to: CChar.self),
+                                     pass.count, salted.baseAddress?.assumingMemoryBound(to: UInt8.self), salted.count,
+                                     CCPseudoRandomAlgorithm(kCCPRFHmacAlgSHA256), iterations, &out, length)
+            }
+        }
+        precondition(status == Int32(kCCSuccess), "CCKeyDerivationPBKDF failed: \(status)")
+        return Data(out)
+        #else
+        return pbkdf2Loop(password, salt: salt, iterations: iterations, length: length)
+        #endif
+    }
+
+    /// PBKDF2-HMAC-SHA256 on CryptoKit's HMAC, for Linux (and, in tests on a Mac, checked against CommonCrypto's).
+    /// The keyed HMAC is made once and copied for each round (HMAC is a value type: a copy carries its own state).
+    public static func pbkdf2Loop(_ password: Data, salt: Data, iterations: UInt32, length: Int) -> Data {
         let keyed = HMAC<SHA256>(key: SymmetricKey(data: password))
         var out = Data()
         var block: UInt32 = 1

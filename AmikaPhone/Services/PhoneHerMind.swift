@@ -30,7 +30,7 @@ enum PhoneMemoryFiles {
         MemoryStore.sweepSnapshots(beside: folder().appendingPathComponent(HerMemoryFiles.fileName))
     }
 
-    /// Where iOS puts its copy of a file opened in Amika (Info.plist: LSSupportsOpeningDocumentsInPlace false). He
+    /// Where iOS puts its copy of a file opened in Amika (Info.plist: LSSupportsOpeningDocumentsInPlace false). They
     /// cannot reach it in Files, so it is deleted once read (AppNavigator.open) and at Delete All (review 15-3).
     static func inbox() -> URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("Inbox", isDirectory: true)
@@ -106,7 +106,7 @@ final class PhoneHerMind {
     @ObservationIgnored private(set) var imports = 0
 
     /// Keep her memory's import (PhoneMemoryKeeper.replace): her memory is let go before it is replaced, so nothing
-    /// she holds in RAM (her name for him, her history, recall's caches, her learn queue) outlives it. Her turn in
+    /// she holds in RAM (her name for them, her history, recall's caches, her learn queue) outlives it. Her turn in
     /// flight finishes first, on the memory that was there (finish, not stop: the import then replaces what it kept);
     /// a turn that comes after finds her memory closed and is not hers to answer (BrainPhoneTurn.memoryClosed, as at
     /// Delete All); what waits for her learn call is dropped (learned into the imported memory it would mix the two).

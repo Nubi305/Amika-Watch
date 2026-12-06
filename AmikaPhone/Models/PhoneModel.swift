@@ -1049,14 +1049,14 @@ extension PhoneModel {
 
     /// Keep her memory: an import replaced her memory (PhoneMemoryKeeper.bring, after PhoneHerMind.letGo and before
     /// takeBack). Delete All's clean-up of what shows or keeps words of the memory that was here, minus deleting her
-    /// memory and his settings (review fable-core round 15-4):
+    /// memory and their settings (review fable-core round 15-4):
     /// - Chat on screen and its saved copy: emptied (its lines are conversations the file does not hold);
     /// - her replies kept for a resend: dropped;
     /// - the crisis screen's last turn and the turns' verdicts: forgotten (the pair window read the old turns);
     /// - her prompt state (prefix files, every mind's KV cache): forgotten, so no prompt of the old memory is reused;
     /// - her turn, her learner (its queue on disk emptied) and her memory's RAM: PhoneHerMind.letGo/takeBack.
     /// Not changed: the Watch's own screen (the replies it already showed), Lite's cache of the Mac's facts and its
-    /// outbox (the Mac's memory, not this iPhone's), the journal (from the Mac), the pet's snapshot (no words of his).
+    /// outbox (the Mac's memory, not this iPhone's), the journal (from the Mac), the pet's snapshot (no words of theirs).
     func memoryReplaced() {
         replyRelays = []
         replyDesk.clear()
@@ -1637,7 +1637,7 @@ extension PhoneModel {
         }
         guard relay.hasSentAnything else {
             // Keep her memory: her memory was replaced while this turn waited, so her mind dropped it without a word
-            // (BrainTurnFailed.deleted inside). He is asked to say it again; it goes to neither the Mac nor Lite, and
+            // (BrainTurnFailed.deleted inside). They are asked to say it again; it goes to neither the Mac nor Lite, and
             // the words say what happened, not "deleted" (fable-core round 15, 15-4).
             if herMind.imports != importsAtStart {
                 let line = TalkResponse(text: KeepMemoryWords.turnDuringImport, avatarState: "idle", fallback: true)
