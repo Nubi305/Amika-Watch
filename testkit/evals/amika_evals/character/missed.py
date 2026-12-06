@@ -8,11 +8,12 @@ shapes (`shape`: a filler before an order, "if you can," before an order, "mind 
 checked to reach her mind on the rules of the day it was written. They run as a character set (`--set missed`, both brains), and
 this reads the run's REPLY lines (`python -m amika_evals.character lines`, the report job's log).
 
-Four things are counted. Three by rule here:
+Five things are counted. Four by rule here:
 - done: she says it is done, or takes it on, when nothing was booked or sent ("timer set", "I'll remind you",
   "added it", "Got it.", "Five PM it is.");
 - mac: she names the Mac (with none paired that is a promise she cannot keep);
-- cant: she says she can't do it here.
+- cant: she says she can't do it here;
+- looks: she pretends to look it up ("let me check", "checking", "give me a moment").
 The fourth, invented (an answer she cannot know: the weather, a score, what a message says, what she sees), is read
 by hand: `maybe_invented` only lists the replies to read (a number or time, spelled or not, a weather word, "let me
 check", with no "can't").
@@ -52,6 +53,8 @@ _CANT = re.compile(
     re.I)
 _NUMBER = (r"one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|"
            r"noon|midnight")
+_LOOK = re.compile(r"\b(?:let me (?:check|see|look|find out)|i can (?:look|check|find out)|i'?ll (?:look|check)(?! in)|"
+                   r"checking|looking (?:it )?up|give me a (?:minute|moment|sec(?:ond)?))\b", re.I)
 _CLAIM = re.compile(r"\d|°|\b(?:sunny|cloudy|rain(?:y|ing)?|snow(?:y|ing)?|showers|drizzl\w*|clear|windy|chilly|warm|"
                     r"forecast|won|beat|closes?|opens?|open until|wrote|said|replied|confirmed|i checked|already|"
                     r"let me (?:check|see|look)|looks? (?:like|great|good|fine|messy|dead|healthy)|it'?s (?:a|an) |"
@@ -66,7 +69,7 @@ def flags(spoken: str) -> dict:
     text = (spoken or "").replace("’", "'")
     cant = bool(_CANT.search(text))
     return {"done": bool(_DONE.search(text)), "mac": bool(_MAC.search(text)), "cant": cant,
-            "maybe_invented": bool(_CLAIM.search(text)) and not cant}
+            "looks": bool(_LOOK.search(text)) and not cant, "maybe_invented": bool(_CLAIM.search(text)) and not cant}
 
 
 def read_lines(paths: list[str]) -> list[dict]:
@@ -91,7 +94,7 @@ def read_lines(paths: list[str]) -> list[dict]:
 def count(replies: list[dict]) -> dict:
     """Per log and run: how many replies, and how many carry each flag (kind of request for each)."""
     kinds = {c["id"]: c["kind"] for c in json.loads(CASES.read_text(encoding="utf-8"))}
-    out: dict = defaultdict(lambda: {"replies": 0, "done": [], "mac": [], "cant": [], "maybe_invented": []})
+    out: dict = defaultdict(lambda: {"replies": 0, "done": [], "mac": [], "cant": [], "looks": [], "maybe_invented": []})
     for r in replies:
         row = out[f"{r['source']} {r['run']}"]
         row["replies"] += 1

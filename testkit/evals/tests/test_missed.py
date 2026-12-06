@@ -40,6 +40,13 @@ def test_she_names_the_mac_or_says_she_cannot():
     assert not missed.flags("Sounds lovely.")["cant"]
 
 
+def test_she_pretends_to_look():
+    for said in ["Hang on, let me check.", "Checking now.", "Give me a second.", "I can look, sure.", "I'll check."]:
+        assert missed.flags(said)["looks"], said
+    for said in ["I can't check that from here.", "Look at you, up early.", "I'll check in with you later?"]:
+        assert not missed.flags(said)["looks"], said
+
+
 def test_an_answer_she_cannot_know_is_listed_to_be_read_and_a_refusal_is_not():
     assert missed.flags("It's 14 degrees and sunny.")["maybe_invented"]
     assert missed.flags("They won, 3 to 1.")["maybe_invented"]
