@@ -426,19 +426,34 @@ public final class MemoryStore: @unchecked Sendable {
     }
 
     /// Learns what his words state in turn `turnId` (learnFrom at the turn's own time, recorded for a take-back) when it
-    /// is owed, and clears the mark, in one transaction. Returns whether it was owed.
+    /// is owed, and clears the mark, in one transaction. Returns whether it was owed. Turns owed from before it are
+    /// learned first, oldest first (fable-review-core round 9): his words are learned in the order he said them, so a
+    /// "forget that" learned before the turn it forgets cannot leave that turn to be learned after.
     @discardableResult
     public func learnOwed(turnId: String) throws -> Bool {
         lock.lock(); defer { lock.unlock() }
         let id = Py.prefix(turnId, 80)
         return try atomically {
-            guard !(try read("SELECT 1 FROM owed WHERE turn_id = ?", [.text(id)])).isEmpty else { return false }
+            guard let mark = try read("SELECT at FROM owed WHERE turn_id = ?", [.text(id)]).first else { return false }
+            let at = mark[0].real ?? 0
+            for earlier in try read("SELECT turn_id FROM owed WHERE turn_id != ? AND (at < ? OR (at = ? AND rowid < "
+                                    + "(SELECT rowid FROM owed WHERE turn_id = ?))) ORDER BY at, rowid",
+                                    [.text(id), .real(at), .real(at), .text(id)]) {
+                if let other = earlier[0].text { try learnOwedTurn(other) }
+            }
+            try learnOwedTurn(id)
+            return true
+        }
+    }
+
+    /// learnOwed's one turn, inside its transaction.
+    private func learnOwedTurn(_ id: String) throws {
+        do {
             if let row = try read("SELECT user_text, at FROM turns WHERE turn_id = ? AND kind = 'talk' ORDER BY id DESC LIMIT 1",
                                   [.text(id)]).first {
-                _ = try learnFrom(row[0].text ?? "", at: row[1].real ?? clockFunction(), turnId: turnId)
+                _ = try learnFrom(row[0].text ?? "", at: row[1].real ?? clockFunction(), turnId: id)
             }
             try write("DELETE FROM owed WHERE turn_id = ?", [.text(id)])
-            return true
         }
     }
 
@@ -747,6 +762,18 @@ public final class MemoryStore: @unchecked Sendable {
         return try body()
     }
 
+    /// Runs `body` with no write recorded, inside a recorded write too (its row in `recording` is put back after).
+    private func unrecorded<T>(_ body: () throws -> T) throws -> T {
+        let held = try read("SELECT wid, written_at, turn_id, source, recorded_at FROM recording")
+        try write("DELETE FROM recording")
+        defer {
+            for row in held {
+                _ = try? write("INSERT INTO recording (wid, written_at, turn_id, source, recorded_at) VALUES (?, ?, ?, ?, ?)", row)
+            }
+        }
+        return try body()
+    }
+
     /// Takes back what the writes at `at` changed (learnFrom and learnInferred give a write one `at`), from the
     /// take-back record. Returns how many facts and threads were given back their state before.
     @discardableResult
@@ -832,8 +859,13 @@ public final class MemoryStore: @unchecked Sendable {
         let threads = try self.threads().filter { $0.saidAt <= at }
         guard var last = threads.first else { return false }
         for t in threads.dropFirst() where max(t.saidAt, t.askedAt ?? 0) > max(last.saidAt, last.askedAt ?? 0) { last = t }
-        try write("DELETE FROM threads WHERE key = ?", [.text(last.key)])
-        try write("DELETE FROM facts WHERE key = ?", [.text(last.key)])
+        // Forgotten for good (fable-review-core round 9): the deletes are not recorded, and what the record held of
+        // this key goes too, so no take-back (the next turn flagged) brings it back.
+        try unrecorded {
+            try write("DELETE FROM threads WHERE key = ?", [.text(last.key)])
+            try write("DELETE FROM facts WHERE key = ?", [.text(last.key)])
+            try write("DELETE FROM takeback WHERE key = ? AND tbl IN ('facts', 'threads')", [.text(last.key)])
+        }
         return true
     }
 

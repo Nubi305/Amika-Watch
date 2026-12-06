@@ -149,7 +149,7 @@ struct BrainLearnTests {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
         let model = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
-        #expect(model.contains("verdict: shown?.showsCard == true ? shown : verdict"))
+        #expect(model.contains("verdict: shown?.showsCard == true ? shown : lastVerdict"))  // read again (app round 6)
         #expect(mind.prompts.isEmpty)
     }
 

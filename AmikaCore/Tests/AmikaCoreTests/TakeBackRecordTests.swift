@@ -68,7 +68,8 @@ struct TakeBackRecordTests {
         #expect(try store.threads() == before)
     }
 
-    @Test("A thread the taken-back write forgot comes back with its fact")
+    // Was "comes back with its fact"; fable-review-core round 9: what he asked her to forget stays forgotten.
+    @Test("A thread the taken-back write forgot stays forgotten, its fact too")
     func forgottenComesBack() throws {
         let store = try BrainMemoryStoreTests.store()
         let monday = store.clock()
@@ -78,8 +79,8 @@ struct TakeBackRecordTests {
         _ = try store.learnFrom("Forget that.", at: monday - 60)
         #expect(try store.threads().isEmpty)
         try store.takeBack(writtenAt: monday - 60)
-        #expect(try store.threads() == threads)
-        #expect(try store.facts().map(\.text) == facts.map(\.text))
+        #expect(try store.threads().isEmpty)
+        #expect(try store.facts().allSatisfy { fact in !facts.contains { $0.key == fact.key && threads.contains { $0.key == fact.key } } })
     }
 
     @Test("Delete All empties the record, and a record older than the pair window is dropped at the next write")
