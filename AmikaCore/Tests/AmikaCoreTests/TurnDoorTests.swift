@@ -46,6 +46,34 @@ struct TurnDoorTests {
         #expect(Set(TurnDoor.Source.allCases.map(\.rawValue)) == ["talk", "typed", "wake", "watch", "intent", "reply"])
     }
 
+    @Test func everySourceTellsEachTurnExactlyOnce() {
+        let card = CareNotice(categories: [.selfHarm], sources: ["user"])
+        for source in TurnDoor.Source.allCases {
+            for result in [TurnDoor.Screened.flagged(card), .clear, .unknown] {
+                var reports = TurnDoor.Reports()
+                var told: [(TurnDoor.Source, TurnDoor.Screened)] = []
+                reports.begin("t1", source)
+                if let t = reports.tell("t1", result) { told.append(t) }
+                if let t = reports.tell("t1", .clear) { told.append(t) }  // a later screen of the same turn: not told again
+                if let t = reports.end("t1", line: nil) { told.append(t) }
+                #expect(told.count == 1, "\(source) \(result)")
+                #expect(told.first?.0 == source && told.first?.1 == result, "\(source) \(result)")
+                #expect(reports.openCount == 0)
+            }
+        }
+    }
+
+    @Test func aTurnNoScreenToldIsToldAtItsEndFromItsLine() {
+        let card = CareNotice(categories: [.selfHarm], sources: ["phrase"])
+        var reports = TurnDoor.Reports()
+        reports.begin("w1", .watch)
+        #expect(reports.end("w1", line: card)?.result == .flagged(card))
+        reports.begin("w2", .watch)
+        #expect(reports.end("w2", line: nil)?.result == .unknown)  // never "clear" without a screen
+        #expect(reports.tell("w3", .clear) == nil)  // a turn never begun tells nothing
+        #expect(reports.end("w1", line: nil) == nil)  // closed: told once
+    }
+
     @Test func theAppHasOneDoorAndFilesTheHandsLine() throws {
         let model = try PhoneHandsTurnBeginsWiringTests.phoneModel()
         let door = try #require(model.range(of: "func turn(text: String?, pcm: Data?, source: TurnDoor.Source,"))
@@ -55,11 +83,18 @@ struct TurnDoorTests {
         #expect(!body.contains("streaming.input"))
         // the screen first: the turn's one verdict (TurnVerdicts, once per id), told once before her mind answers
         #expect(body.contains("await phoneTurn(text: text, pcm: pcm, id: id, source: source)"))
-        #expect(body.contains("await door?.screen?.value"))
         #expect(model.contains("Found(care: await verdicts.verdict(id, text))"))
         #expect(model.contains("TurnDoor.Screened.of(screen: found.map(\\.care), backstop: CrisisBackstop.care(forUserText: text, cardEnabled: true))"))
-        #expect(model.contains("let screen = text.map { screenFirst(id, $0, source) }"))
+        #expect(model.contains("let screen = text.map { screenFirst(id, $0) }"))
         #expect(model.contains("onScreened?(id, source, result)"))
+        // every person's turn tells its screen once: the iPhone's own, and the Watch's typed and spoken turns
+        #expect(model.contains("reports.begin(id, source ?? (text != nil ? .typed : .talk))"))
+        #expect(model.components(separatedBy: "reports.begin(id, .watch)").count == 3)
+        #expect(model.components(separatedBy: "screenEnds(id)").count == 4)
+        #expect(model.contains("if text == nil, !heard.isEmpty { screenFirst(id, heard) }"))
+        for steps in ["answerTextSteps", "answerAudioSteps", "phoneTurnSteps"] {
+            #expect(model.components(separatedBy: steps + "(").count == 3, "\(steps): one wrapper calls it")
+        }
         #expect(body.contains("TurnDoor.reply(chat, turn: id, turnId: \\.turnId, hers: \\.fromAmika)"))
         // her lines carry their turn; each path marks its kind
         #expect(model.contains("var turnId: String? = nil"))

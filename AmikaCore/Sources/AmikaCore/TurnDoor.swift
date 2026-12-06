@@ -63,3 +63,33 @@ public enum TurnDoor {
         lines.last { turnId($0) == id && hers($0) }
     }
 }
+
+extension TurnDoor {
+    /// Every person's turn tells its crisis screen once (PhoneModel `onScreened`; speaks-first's care hold): the Watch's
+    /// turns, the iPhone's own and the door's callers alike. `begin` when the turn starts, `tell` as soon as a screen
+    /// ran (the first tell wins), `end` when the turn is over: a turn nothing told is told then, from its line's care.
+    public struct Reports: Sendable {
+        private var open: [String: (source: Source, told: Bool)] = [:]
+
+        public init() {}
+
+        public mutating func begin(_ id: String, _ source: Source) {
+            if open[id] == nil { open[id] = (source, false) }
+        }
+
+        /// What to tell for turn `id` now, or nil when it was told already or is not open.
+        public mutating func tell(_ id: String, _ result: Screened) -> (source: Source, result: Screened)? {
+            guard let entry = open[id], !entry.told else { return nil }
+            open[id] = (entry.source, true)
+            return (entry.source, result)
+        }
+
+        /// Turn `id` is over: its tell from the line's care when nothing told it, and it is closed.
+        public mutating func end(_ id: String, line care: CareNotice?) -> (source: Source, result: Screened)? {
+            defer { open[id] = nil }
+            return tell(id, .of(line: care))
+        }
+
+        public var openCount: Int { open.count }
+    }
+}

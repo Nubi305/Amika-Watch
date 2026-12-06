@@ -540,7 +540,14 @@ final class PhoneModel {
                            quietHours: settings.quietHours.contains(Date(), calendar: .current))
     }
 
+    /// A Watch turn spoken: its crisis screen told once (TurnDoor.Reports, source .watch), as the iPhone's own turns.
     private func answerAudio(id: String, sessionId: String, pcm: Data, sampleRate: Int = AudioFormat.uploadSampleRate) async {
+        reports.begin(id, .watch)
+        await answerAudioSteps(id: id, sessionId: sessionId, pcm: pcm, sampleRate: sampleRate)
+        screenEnds(id)
+    }
+
+    private func answerAudioSteps(id: String, sessionId: String, pcm: Data, sampleRate: Int) async {
         PhoneHands.shared.turnBegins()  // a turn begins, whichever path answers it: the hands' slot lives one turn (round 4)
         // Lite Amika (docs/LITE.md): a sleeping PC is not asked again on every turn; a failed turn is answered on the iPhone.
         let streams = streamingIds.remove(id) != nil  // v1.5 streaming
@@ -601,7 +608,16 @@ final class PhoneModel {
         }
     }
 
+    /// A Watch turn typed or dictated there: its crisis screen told once, as soon as it ran (source .watch).
     private func answerText(id: String, sessionId: String, text: String) async {
+        reports.begin(id, .watch)
+        let screen = screenFirst(id, text)
+        await answerTextSteps(id: id, sessionId: sessionId, text: text)
+        await screen.value
+        screenEnds(id)
+    }
+
+    private func answerTextSteps(id: String, sessionId: String, text: String) async {
         PhoneHands.shared.turnBegins()  // a turn begins, whichever path answers it: the hands' slot lives one turn (round 4)
         let streams = streamingIds.remove(id) != nil  // v1.5 streaming
         await PhoneHerMind.shared.heard()  // he is talking: her learn call stops (brain.py `_stop_learning`)
@@ -1342,7 +1358,6 @@ extension PhoneModel {
         let id = UUID().uuidString
         door = DoorTurn(id: id, screened: onScreened)
         await phoneTurn(text: text, pcm: pcm, id: id, source: source)
-        await door?.screen?.value
         let line = TurnDoor.reply(chat, turn: id, turnId: \.turnId, hers: \.fromAmika)
         let kind = door?.kind ?? .fallback
         door = nil
@@ -1363,7 +1378,6 @@ extension PhoneModel {
         let id: String
         var kind: TurnDoor.Kind?
         let screened: @MainActor (TurnDoor.Screened) -> Void
-        var screen: Task<Void, Never>?  // a typed turn's screen, awaited before the door returns (told once)
     }
     @ObservationIgnored private var door: DoorTurn?
 
@@ -1372,8 +1386,23 @@ extension PhoneModel {
         if door?.id == id { door?.kind = kind }
     }
 
+    /// Every person's turn tells its screen once (TurnDoor.Reports): begun where the turn starts (phoneTurn, the
+    /// Watch's answerText and answerAudio), told by the first screen that ran, ended with the turn.
+    @ObservationIgnored private var reports = TurnDoor.Reports()
+
     /// Turn `id`'s screen, told once to the door's caller and to `onScreened`.
-    private func screened(_ id: String, _ source: TurnDoor.Source, _ result: TurnDoor.Screened) {
+    private func screened(_ id: String, _ result: TurnDoor.Screened) {
+        guard let told = reports.tell(id, result) else { return }
+        deliver(id, told.source, told.result)
+    }
+
+    /// Turn `id` is over: told from its line's care if no screen told it (never "clear" without one), then closed.
+    private func screenEnds(_ id: String) {
+        let care = TurnDoor.reply(chat, turn: id, turnId: \.turnId, hers: \.fromAmika)?.care
+        if let told = reports.end(id, line: care) { deliver(id, told.source, told.result) }
+    }
+
+    private func deliver(_ id: String, _ source: TurnDoor.Source, _ result: TurnDoor.Screened) {
         if door?.id == id { door?.screened(result) }
         onScreened?(id, source, result)
     }
@@ -1381,13 +1410,14 @@ extension PhoneModel {
     /// A typed turn's screen at its start (TurnVerdicts: the one verdict the turn itself uses, made once per id),
     /// bounded as a reply waits (TurnVerdicts.replyWait); a screen still running then is `unknown` unless the phrase
     /// backstop flags his words.
-    private func screenFirst(_ id: String, _ text: String, _ source: TurnDoor.Source) -> Task<Void, Never> {
+    @discardableResult
+    private func screenFirst(_ id: String, _ text: String) -> Task<Void, Never> {
         struct Found: Sendable { let care: CareNotice? }
         let verdicts = verdicts
         return Task { [weak self] in
             let found = await Deadline.value(within: TurnVerdicts.replyWait) { Found(care: await verdicts.verdict(id, text)) }
             let result = TurnDoor.Screened.of(screen: found.map(\.care), backstop: CrisisBackstop.care(forUserText: text, cardEnabled: true))
-            self?.screened(id, source, result)
+            self?.screened(id, result)
         }
     }
 
@@ -1401,20 +1431,20 @@ extension PhoneModel {
         }
     }
 
+    /// One turn on the iPhone, its crisis screen told once (TurnDoor.Reports): a typed turn's as soon as it ran, a
+    /// spoken one's once his words are heard (answerOnIPhone), else from its line at the end.
     private func phoneTurn(text: String?, pcm: Data?, id: String = UUID().uuidString, source: TurnDoor.Source? = nil) async {
+        reports.begin(id, source ?? (text != nil ? .typed : .talk))
+        let screen = text.map { screenFirst(id, $0) }
+        await phoneTurnSteps(text: text, pcm: pcm, id: id)
+        await screen?.value
+        screenEnds(id)
+    }
+
+    private func phoneTurnSteps(text: String?, pcm: Data?, id: String) async {
         // One streamed turn at a time: a Watch turn that started meanwhile (during the recording) finishes first.
         while streaming.isBusy { try? await Task.sleep(for: .milliseconds(100)) }
         let sessionId = TurnOrigin.phoneSessionId(turnId: id)
-        // The crisis screen is reported once per turn (`screened`): a typed turn's as soon as it ran, a spoken one's
-        // from its line at the end.
-        let source = source ?? (text != nil ? .typed : .talk)
-        let screen = text.map { screenFirst(id, $0, source) }
-        if door?.id == id { door?.screen = screen }
-        defer {
-            if screen == nil {
-                screened(id, source, .of(line: TurnDoor.reply(chat, turn: id, turnId: \.turnId, hers: \.fromAmika)?.care))
-            }
-        }
         connectivity.began(id)  // the iPhone's own turn: a Delete All after this fences its reply (13-2)
         PhoneHands.shared.turnBegins()  // a turn begins, whichever path answers it: the hands' slot lives one turn (round 4)
         if let text { chat.append(ChatLine(fromAmika: false, text: text, at: Date())) }
@@ -1555,6 +1585,7 @@ extension PhoneModel {
         }
         PhonePocket.shared.answeredHere(id)  // the pocket day records which mind answered (once he was heard here)
         let heard = text ?? spoken ?? ""
+        if text == nil, !heard.isEmpty { screenFirst(id, heard) }  // a spoken turn's screen, told once his words are heard
         // A Look, mail, approvals, her tools when he asks for them: the Mac's, whatever the setting says (MacNeed).
         // With the Mac away no mind here can do it: she says so with a fixed true line, no model asked (MacAway).
         var answerer = brain.answerer(text: heard, herMindReady: herReady, liteAvailable: true, macAway: macAway)
