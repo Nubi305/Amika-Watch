@@ -333,4 +333,19 @@ struct TurnDoorTests {
         verdicts.forget()
         #expect(!verdicts.screenRead("t2", "What's for dinner"))
     }
+
+    /// The cache keeps each line's turn (memory-see drops a turn from it by id); a Chat an older build saved still
+    /// reads, with no turn, and the app carries the id both ways.
+    @Test func theChatCacheKeepsEachLinesTurn() throws {
+        let line = CachedChatLine(fromAmika: false, text: "Set a timer for ten minutes", at: Date(timeIntervalSince1970: 100),
+                                  turnId: "t1")
+        let back = try JSONDecoder().decode(CachedChatLine.self, from: try JSONEncoder().encode(line))
+        #expect(back == line && back.turnId == "t1")
+        let old = #"{"fromAmika":true,"text":"Hi","at":0,"lite":false}"#
+        #expect(try JSONDecoder().decode(CachedChatLine.self, from: Data(old.utf8)).turnId == nil)
+        let wiring = try String(contentsOf: PhoneHandsTurnBeginsWiringTests.root.appendingPathComponent("AmikaPhone/Models/PhoneWiring.swift"),
+                                encoding: .utf8)
+        #expect(wiring.contains("mode: cached.mode, turnId: cached.turnId)"))
+        #expect(wiring.contains("phone: mode == .phone ? true : nil,\n                       turnId: turnId)"))
+    }
 }
