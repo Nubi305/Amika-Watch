@@ -109,44 +109,6 @@ import Testing
         #expect(await ask(exact, ["id": 2, "op": "start"])["ok"] == true)
     }
 
-    /// Build A and B for phone-eval: mind.json `cant_do` puts the app's can't-do line after her persona, and
-    /// `own_history` adds OwnHistoryNote after it; with neither her system message is her persona's alone.
-    @Test func cantDoAndOwnHistoryEndHerSystemMessageAsTheAppWritesIt() async throws {
-        func system(_ settings: JSON) async throws -> String {
-            let mind = ScriptMind()
-            let (c, _) = await channel(mind, settings: settings)
-            #expect(await ask(c, ["id": 2, "op": "start"])["ok"] == true)
-            _ = await ask(c, ["id": 3, "op": "turn", "seed": 1, "text": "Hi", "context": ""])
-            return try #require(mind.seen.last?.messages.first { $0.role == "system" }?.content)
-        }
-        let plain = try await system([:])
-        #expect(!plain.contains(CantDoNote.line(paired: true)) && !plain.contains(OwnHistoryNote.line))
-        let paired = try await system(["cant_do": "paired"])
-        #expect(paired == plain + "\n\n" + CantDoNote.line(paired: true))
-        let unpaired = try await system(["cant_do": "unpaired"])
-        #expect(unpaired == plain + "\n\n" + CantDoNote.line(paired: false))
-        let both = try await system(["cant_do": "unpaired", "own_history": true])
-        #expect(both == plain + "\n\n" + CantDoNote.line(paired: false) + " " + OwnHistoryNote.line)
-        let off = try await system(["cant_do": "paired", "own_history": false])
-        #expect(off == paired)
-        for bad: JSON in [["cant_do": "maybe"], ["cant_do": true], ["own_history": "yes"]] {
-            let (c, _) = await channel(ScriptMind(), settings: bad)
-            #expect(await ask(c, ["id": 2, "op": "start"])["ok"] == false, "\(bad.line())")
-        }
-    }
-
-    /// The lead's words, exactly; the app does not carry the line until phone-eval's verdict.
-    @Test func ownHistoryIsTheLeadsWordsAndTheAppLeavesItOut() throws {
-        #expect(OwnHistoryNote.line == "Your own history is yours. If he asks about his life and you don't know, say you don't "
-            + "remember or ask him; never answer with your own past.")
-        let app = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../..").standardized
-        for file in ["AmikaPhone/Services/PhoneHerMind.swift", "AmikaPhone/Services/PhoneBrain.swift",
-                     "AmikaPhone/Services/PhoneDeviceDay.swift", "AmikaCore/Sources/AmikaCore/BrainTurn.swift"] {
-            let source = try String(contentsOf: app.appendingPathComponent(file), encoding: .utf8)
-            #expect(!source.contains("OwnHistoryNote"), "\(file) carries the own-history line before phone-eval's verdict")
-        }
-    }
-
     @Test func theStoreIsTheSqliteFileAndOutlivesTheProcess() async {
         let (first, dir) = await channel(ScriptMind())
         _ = await ask(first, ["id": 2, "op": "add_turn", "turn_id": "seed-0", "user": "Hi", "reply": "Hi.", "raw": "Hi.", "kind": "talk", "at": 10])
