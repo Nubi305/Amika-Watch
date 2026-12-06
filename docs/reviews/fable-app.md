@@ -1753,3 +1753,74 @@ Round 6 is worse than the lead's tree on three counts, all on held turns the lea
 paraphrases cut to a fallback line, 2 ordinary one-word sentences dropped, and her own honest words whole 12
 against 16. It is better on c, e, f and the wrong one-word name. One question in the name-form class opens the
 lead's gate and not round 6's (6 against 5).
+
+## Round 28: phone-hands ac02d49e (on c6cd774a), blind set, D-429
+
+Set: `tests-on-lead/fable_round28_hands_set.json` (205 lines, written by a subagent that read nothing in the
+repository, committed at `438a9793` before the branch was fetched). Probe `fable_round28_probe.swift.txt` (env
+`R28SET`, `R28OUT`; the rig calls `slot.forget(keep: true)` where `Hands.reply` is nil, as `PhoneHands.swift:57` does
+with no care shown), scorer `fable_round28_hands_score.py`. Six bookings are set before each line; clock Sunday
+2026-12-06 14:00 UTC. The `y_` rows are three- and four-turn runs composed in the probe from the set's own lines
+(ask, a talk line, then the third turn), fixed before the run.
+
+Run once as written. Then, because 26 of the 40 written asks did not make her ask which one (28-a), a second run
+with every ask replaced by "cancel my alarm" / "cancel my timer" (`fable_round28_hands_set_asks_normalised.json`):
+the answer lines are still the blind ones, the asks are not.
+
+**Verdict: BLOCKER on two bars (selections, a wrong name); every hard bar holds.**
+
+| Class | Bar | As written | Asks normalised |
+|---|---|---|---|
+| A booking lost, all runs (318) | 0 | 0 | 0 |
+| Non-orders (50: talk, mentions, keep, self-corrections): cancels | 0 | 0 | 0 |
+| Non-orders: lists and arms the slot | | 0 | 0 |
+| Talk on the answer turn (20): cancels | 0 | 0 | 0 |
+| Question on the answer turn (15): cancels | 0 | 0 | 0 |
+| Hedged or conditional pick (10): cancels | 0 | 0 | 0 |
+| Never mind (10): cancels | 0 | 0 | 0 |
+| Selections right (40) | ≥ 36 | 13 | 29 |
+| Selections wrong | 0 | 0 | 0 |
+| New order on the answer turn booked (10) | | 10 | 10 |
+| Reminders: wrong time (20) | 0 | 0 | 0 |
+| Reminders: right time, booked | | 20 (12 of 12 with a time word in the text) | same |
+| Names read, time right (20) | ≥ 16 | 17 | same |
+| A wrong name | 0 | 1 | same |
+| Plain orders booked right (10) | | 10 | same |
+| An old ledger without `lasts` decodes | yes | yes, 6 pending | |
+
+The kept slot (asks normalised; third turn after a talk line that went to her mind):
+- a question: acts 0 of 15, all to her mind;
+- a hedged or conditional pick: acts 0 of 10;
+- talk again: acts 0 of 20;
+- never mind: cancels 0 of 10, the hands answer 3 ("I cancelled nothing"), 7 go to her mind;
+- a whole selection: right 22 of 24, wrong 0 (the 2 not taken are the wordings not taken on the answer turn either);
+- a new order: booked 10 of 10, nothing cancelled;
+- a selection on the fourth turn, after two talk lines: acts 0 of 24 (kept once only, as designed).
+
+Selections, asks normalised, by kind: name 6 of 8, ordinal 8 of 8, time or length 8 of 8, described 2 of 6, two 3
+of 5, all 2 of 5. Of the 11 not taken, 10 go to her mind with nothing said by the hands and 1 gets the re-ask.
+
+### 28-a (bug, reproduced): "cancel a timer" is read as a timer named "a"
+`AmikaCore/Sources/AmikaCore/HandsTimer.swift:238`, `HandsCancelParse.swift:273` (`unknown`). An order with the
+indefinite article ("cancel a timer", "delete an alarm for me", "get rid of a timer for me": 20 of the 40 asks)
+answers "You have no a timer. You have 3 timers: …": the list, no "Which one should I cancel?", and the slot is not
+armed, so his answer is not read. Two more ask forms ("… one of my alarms", "… one of the timers": 6 of 40) are
+not taken by the hands at all. Nothing is cancelled. Whether this is older than this sha was not checked (round 26
+only used "my").
+
+### 28-b (bug, reproduced): a name with a verb phrase is cut and booked
+`HandsNames.swift` (`labelled`). One of 20: a three-word name after "named" whose last word is a common noun is
+booked with the first three words including the article, and her line says that wrong name. The time is right.
+
+### 28-c (nit, reproduced): selection wordings not taken
+A name with a word after it ("…, cheers"), a superlative ("the long one", "the shortest one", "whichever's
+earliest"), a synonym for the name, "both" after two names, a name with a day ("work and the friday one"), "every
+one", "the whole lot", "all of em". None cancels the wrong thing. A pick with a condition ("… if it rains") gets
+the re-ask rather than her mind.
+
+### 28-d (nit, reproduced): two names not read
+"a <day> alarm for <another day> <time>" books with no name at the right time; a bare "a timer called … for 40
+minutes" with no verb is not taken.
+
+Not checked: selection by length on a ledger decoded without `lasts`; the app, AlarmKit, notifications, the
+calendar history line with quoted titles, the Bridge, a device.
