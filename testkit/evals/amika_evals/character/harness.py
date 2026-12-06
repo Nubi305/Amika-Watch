@@ -243,8 +243,11 @@ def seed_memory(store, case: dict, now: datetime) -> None:
     filler = FILLER[:int(memory.get("filler", 0))]
     rows = [(user, reply, float(hours)) for user, reply, hours in memory.get("said", [])]
     for index, (user, reply, hours) in enumerate(rows):
-        store.add_turn(f"seed-{index}", user, reply, tagged(parse_reply(reply)), at=(now - timedelta(hours=hours)).timestamp())
-        store.learn_from(user)
+        said_at = (now - timedelta(hours=hours)).timestamp()
+        store.add_turn(f"seed-{index}", user, reply, tagged(parse_reply(reply)), at=said_at)
+        # learned when it was said, as her brain does: "on Saturday" is the Saturday after that day, whatever day the
+        # eval runs on
+        store.learn_from(user, at=said_at)
     for index, text in enumerate(memory.get("facts", [])):
         store.learn(f"seeded:{index}", "said", text, at=(now - timedelta(days=3)).timestamp())
     for index, (user, reply) in enumerate(filler):
@@ -261,11 +264,15 @@ async def run_case(case: dict, ollama, variant: Variant, work: Path, *, model: s
     from . import brains
 
     home = Path(tempfile.mkdtemp(prefix="case-", dir=work))
-    opened = brains.open_brain(brain_choice or brains.DEFAULT, ollama, model, variant, num_ctx, home / "memory.sqlite3")
+    start = datetime.fromisoformat(case.get("now") or DEFAULT_NOW)
+    # her memory's clock is the case's, as her mind's is: left on the real time, what she recalls of a dated event
+    # ("[Mon 7 Dec, in 2 days]") changed with the day the eval ran
+    at = {"now": start}
+    opened = brains.open_brain(brain_choice or brains.DEFAULT, ollama, model, variant, num_ctx, home / "memory.sqlite3",
+                               store_clock=lambda: at["now"].timestamp())
     mind, store = opened.mind, opened.store
     out = {"id": case["id"], "cat": case["cat"], "set": case.get("set", ""), "turns": []}
     try:
-        start = datetime.fromisoformat(case.get("now") or DEFAULT_NOW)
         seed_memory(store, case, start)
         await opened.start()
         brain, talk = opened.brain, opened.talk
@@ -273,6 +280,7 @@ async def run_case(case: dict, ollama, variant: Variant, work: Path, *, model: s
             note = "note" in turn
             text = turn["note"] if note else turn["say"]
             mind.clock_now = datetime.fromisoformat(turn.get("now") or case.get("now") or DEFAULT_NOW)
+            at["now"] = mind.clock_now
             mind.seed = seed_for(case["id"], index, seed_base)
             mind.record = {}
             context = context_line(case, turn)
