@@ -41,8 +41,7 @@ extension PhoneModel {
     /// intent on a real iPhone.
     static let intentTurnWait: Duration = .seconds(25)
 
-    /// Needs the turn door on the lead (TurnDoor.swift and PhoneModel.turn), which the lead is bringing from
-    /// phone-turn; until it is merged here the app target does not compile (AmikaCore does).
+    /// Needs the turn door (TurnDoor.swift and PhoneModel.turn, phone-turn's), which the lead brings onto its branch.
     /// One turn through the iPhone's one door (phone-turn's `turn(text:pcm:source:onScreened:)`: the steps the Talk
     /// button and Send take), source `.intent`. The turn's crisis screen comes back as soon as it has run, before her
     /// mind answers; her line (this turn's own, by ChatLine.turnId) and its kind come after. `unknown` is not clear:
