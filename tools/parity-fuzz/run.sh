@@ -22,7 +22,7 @@ let package = Package(
     platforms: [.iOS("26.0"), .watchOS("26.0"), .macOS("15.0")],
     products: [.library(name: "AmikaCore", targets: ["AmikaCore"])],
     targets: [
-        .target(name: "AmikaCore"),
+        .target(name: "AmikaCore", resources: [.copy("Resources/given_names.txt")]),  // as AmikaCore/Package.swift
         .testTarget(name: "AmikaCoreTests", dependencies: ["AmikaCore"], resources: [.copy("Fixtures")]),
     ]
 )

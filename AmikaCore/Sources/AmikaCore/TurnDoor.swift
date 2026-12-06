@@ -1,0 +1,172 @@
+import Foundation
+
+/// The iPhone's one door for a turn (PhoneModel `turn(text:pcm:source:onVerdict:)`): the Talk button, Send and App
+/// Intents (ways-in) go through the same steps (crisis screen, hands, her mind, care rules); this is the part that
+/// hands back, for that one turn, its crisis verdict as soon as the screen has run, then her line as it went to Chat
+/// and what kind of turn it was.
+public enum TurnDoor {
+    /// Where a turn came from (the log and the tests tell callers apart by it). Only the caller differs: every source
+    /// takes the same steps. `reply`: his answer to a line she said first (speaks-first's notification Reply).
+    public enum Source: String, Sendable, CaseIterable {
+        case talk, typed, wake, watch, intent, reply
+    }
+
+    /// The turn's crisis screen, as the care holds read it: once per turn, before her mind answers. A screen that did
+    /// not finish in time never reads as clear: `unknown`, unless the phrase backstop flags his words.
+    public enum Screened: Sendable, Equatable {
+        case flagged(CareNotice)
+        case clear
+        case unknown
+
+        /// `screen`: the screen's own verdict (`.some(nil)`: it ran and flagged nothing), or nil when it did not finish
+        /// in time (or could not run); `backstop`: the phrase backstop on his words.
+        public static func of(screen: CareNotice??, backstop: CareNotice?) -> Screened {
+            if case .some(let care) = screen {
+                if let care, care.showsCard { return .flagged(care) }
+                if let backstop, backstop.showsCard { return .flagged(backstop) }
+                return .clear
+            }
+            if let backstop, backstop.showsCard { return .flagged(backstop) }
+            return .unknown
+        }
+
+        /// From a line's care alone (a spoken turn, screened inside the turn): a card is flagged, anything else unknown.
+        public static func of(line care: CareNotice?) -> Screened {
+            if let care, care.showsCard { return .flagged(care) }
+            return .unknown
+        }
+
+        public var flagged: Bool { if case .flagged = self { true } else { false } }
+        public var care: CareNotice? { if case .flagged(let care) = self { care } else { nil } }
+    }
+
+    /// What answered the turn. `kept`: a plain turn (her mind, Lite or the Mac answered and it was filed); `hands`: her
+    /// hands took it (booked, not booked, refused, or a question back: PhoneHands does not yet say which); `macAway`: MacAway's fixed line (alone or before hers);
+    /// `fallback`: an error or fallback line, and any turn nothing marked (a caller never says "Got it." on a guess).
+    public enum Kind: String, Sendable, CaseIterable {
+        case kept, hands, macAway = "mac_away", fallback
+    }
+
+    /// The kind of a turn the iPhone answered on `path` (PhoneTurnRoute).
+    public static func kind(_ path: PhoneTurnRoute.Path) -> Kind {
+        switch path {
+        case .hands: .hands
+        case .macAwayLine, .macAwayWithHer: .macAway
+        case .her, .lite, .mac: .kept
+        }
+    }
+
+    /// Her last line in Chat for turn `id` (lines of other turns, speaks-first or the hands' own, are not it). Nil when
+    /// she said nothing for it, or Delete All emptied Chat during the turn.
+    public static func reply<Line>(_ lines: [Line], turn id: String, turnId: (Line) -> String?,
+                                   hers: (Line) -> Bool) -> Line? {
+        lines.last { turnId($0) == id && hers($0) }
+    }
+
+    /// His words for turn `id` as they went to Chat (typed, or what speech to text heard), for a screen at the turn's
+    /// end when none ran on them. Nil when no line of his carries the turn.
+    public static func said<Line>(_ lines: [Line], turn id: String, turnId: (Line) -> String?, hers: (Line) -> Bool,
+                                  text: (Line) -> String) -> String? {
+        lines.last { turnId($0) == id && !hers($0) }.map(text)
+    }
+}
+
+extension TurnDoor {
+    /// How long the door waits for the turn before it (a turn running or a streamed turn) before it gives up: it then
+    /// returns nil and tells nothing, for its turn never began. 30 s, as long as the Watch waits for an answer
+    /// (Moments.watchWait); an App Intent's caller says it could not reach her.
+    public static let queueWait: TimeInterval = 30
+
+    /// How long a screen that was told `unknown` is still waited for, for its late tell (then the turn is closed
+    /// with nothing more). As long as the door waits for a turn before it.
+    public static let lateWait: TimeInterval = queueWait
+
+    /// Every person's turn tells its crisis screen (PhoneModel `onScreened`; speaks-first's care hold): the Watch's
+    /// turns, the iPhone's own and the door's callers alike. `begin` when the turn starts, `tell` as soon as a screen
+    /// ran, `end` when the turn is over: a turn nothing told is told then, from its line's care.
+    ///
+    /// At most two tells per turn: the first, and a second only after an `unknown` (a screen that did not finish in
+    /// time), once the screen really ends, flagged or clear (`late`). Nothing ever follows flagged or clear. A turn
+    /// told `unknown` whose screen still runs (`awaitLate`) stays open after `end` until `late` closes it.
+    public struct Reports: Sendable {
+        public struct Tell: Sendable, Equatable {
+            public let source: Source
+            public let result: Screened
+            /// The turn's first tell (the door's own caller gets only this one; the global hook gets both).
+            public let first: Bool
+        }
+
+        private struct Entry: Sendable {
+            let source: Source
+            var told: Screened?
+            var ended = false
+            var awaitingLate = false
+        }
+
+        private var open: [String: Entry] = [:]
+
+        public init() {}
+
+        public mutating func begin(_ id: String, _ source: Source) {
+            if open[id] == nil { open[id] = Entry(source: source) }
+        }
+
+        /// What to tell for turn `id` now, or nil: told flagged or clear already, a second unknown, or not open.
+        public mutating func tell(_ id: String, _ result: Screened) -> Tell? {
+            guard var entry = open[id] else { return nil }
+            switch entry.told {
+            case nil:
+                entry.told = result
+                open[id] = entry
+                return Tell(source: entry.source, result: result, first: true)
+            case .unknown?:
+                guard result != .unknown else { return nil }
+                entry.told = result
+                entry.awaitingLate = false
+                open[id] = entry
+                if entry.ended { open[id] = nil }
+                return Tell(source: entry.source, result: result, first: false)
+            default:
+                return nil
+            }
+        }
+
+        /// Turn `id` was told unknown and its screen still runs: keep it open past `end` for `late`. False (nothing
+        /// waits) when the turn is closed or its tell was not unknown.
+        @discardableResult
+        public mutating func awaitLate(_ id: String) -> Bool {
+            guard var entry = open[id], entry.told == .unknown else { return false }
+            entry.awaitingLate = true
+            open[id] = entry
+            return true
+        }
+
+        /// Whether turn `id` was told anything yet (a closed turn counts as told).
+        public func told(_ id: String) -> Bool { open[id].map { $0.told != nil } ?? true }
+
+        /// The screen of turn `id` really ended (`result` nil: it never did, given up): the second tell when the
+        /// first was unknown, and the turn is closed once it has ended.
+        public mutating func late(_ id: String, _ result: Screened?) -> Tell? {
+            let told = result.flatMap { tell(id, $0) }
+            if var entry = open[id] {
+                entry.awaitingLate = false
+                open[id] = entry
+                if entry.ended { open[id] = nil }
+            }
+            return told
+        }
+
+        /// Turn `id` is over: its tell from the line's care when nothing told it (or a card on its line after an
+        /// unknown), and it is closed unless a late verdict is still coming.
+        public mutating func end(_ id: String, line care: CareNotice?) -> Tell? {
+            let told = tell(id, .of(line: care))
+            guard var entry = open[id] else { return told }
+            entry.ended = true
+            open[id] = entry
+            if !entry.awaitingLate { open[id] = nil }
+            return told
+        }
+
+        public var openCount: Int { open.count }
+    }
+}
