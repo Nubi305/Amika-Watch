@@ -3074,3 +3074,9 @@ crisis-reach 611958b9, lead's runs (Python). 59-line blind set: off, last1 and p
 Why: On the lead's blind long-turn set a crisis sentence closing a long ordinary punctuated turn was missed 4 of 8 times by t
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-433 Deed care interface: DeedSignal with awayLineSaid; weather stays a MacNeed; climate questions are talk
+true-word owns BrainDeedCare.swift and deed_care.py. DeedSignal { booked: [DeedBooked { kind: reminder|timer|alarm, at? }], lookOn, macPaired, actedNow, awayLineSaid }. DeedCare.wants(his), DeedCare.live(his, context:, signal:); DeedTurn(his:context:signal:) with gate = wants || live || awayLineSaid and check(sentence:) -> (text, fired), text empty = dropped. awayLineSaid is true on route mac_away_with_her (PhoneTurnRoute.path == .macAwayWithHer): her sentences that claim a deed or state a live value are dropped, deed care adds no can't line (MacAway's fixed line said it), and if nothing of hers is left the fixed line stands alone. phone-turn wires it only after true-word's blind round: Lite/Foundation Models text held to sentence ends only when gate is true, each sentence checked before voice() in PhoneBrainTurn.run; her mind checked in BrainTurn.take before surface(); signal from PhoneHands' booked list, the Look setting, a stored Mac token and the route; actedNow false on every iPhone model turn; B2 returns with it. Open MacNeed precision case (phone-turn's F-macneed-17700): MacNeed .tools takes weather words in climate questions (season, 'this time of year'); fix with a closed list of frames when MacNeedTalk is next touched.
+Why: phone-turn and true-word agreed it (phone-turn's branch note D-17702); the lead added the mac_away_with_her path after t
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
