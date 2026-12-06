@@ -375,7 +375,9 @@ def wc_channels(root: Path) -> list[str]:
     """Spec 22.1-d/e: digest by transferUserInfo (queued), settings by updateApplicationContext (latest wins).
 
     A statement line that builds the message and hands it to a WatchConnectivity send must use the given channel,
-    and the iPhone must send each at least once that way (so the rule can't pass by the send moving out of sight)."""
+    and the iPhone must send each at least once that way (so the rule can't pass by the send moving out of sight).
+    The application context also carries easy setup's stage beside the settings (docs/briefs/easy-setup.md), built by
+    AmikaCore SetupWire.context, which keeps the settings already there: a send through it is allowed."""
     sends = re.compile(r"\b(sendMessage|sendMessageData|transferUserInfo|updateApplicationContext|transferFile|"
                        r"transferCurrentComplicationUserInfo|sendOrQueue|send)\(")
     rules = [("digest_push", re.compile(r"\.digestPush\("), "transferUserInfo", "22.1-d"),
@@ -394,7 +396,7 @@ def wc_channels(root: Path) -> list[str]:
                                     f"spec {spec} says {channel}")
                 elif f.parts[len(root.parts)] == "AmikaPhone":
                     used[name] = True
-            if "updateApplicationContext(" in line and not rules[1][1].search(line):
+            if "updateApplicationContext(" in line and not rules[1][1].search(line) and "SetupWire.context(" not in line:
                 problems.append(f"{rel(root, f)}:{i}: updateApplicationContext carries settings only (22.1-e)")
     for name, _, channel, spec in rules:
         if not used[name]:

@@ -198,6 +198,12 @@ def test_application_context_with_another_message_fails(repo):
     assert any("carries settings only" in p for p in g.wc_channels(repo))
 
 
+def test_the_setup_stage_through_setup_wire_context_is_fine(repo):
+    plant(repo, "AmikaPhone/Extra.swift", "func f() { try? WCSession.default.updateApplicationContext("
+          "SetupWire.context(previous: p, settings: nil, setup: wire)) }")
+    assert not any("Extra.swift" in p for p in g.wc_channels(repo))
+
+
 def test_the_digest_send_moving_out_of_sight_fails(repo):
     edit(repo, "AmikaPhone/Services/PhoneServices.swift", "transferUserInfo(WCMessage.digestPush(push).dictionary())",
          "transferUserInfo(payload)")

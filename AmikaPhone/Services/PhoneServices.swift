@@ -64,17 +64,17 @@ final class PhoneConnectivityManager: NSObject {
     /// the setup stage rides in it under `setup` (AmikaCore SetupWire.context), kept when settings change.
     func pushSettings(_ sync: SettingsSync) {
         guard WCSession.default.activationState == .activated else { return }
-        let context = SetupWire.context(previous: WCSession.default.applicationContext,
-                                        settings: WCMessage.settings(sync).dictionary(), setup: nil)
-        try? WCSession.default.updateApplicationContext(context)
+        let previous = WCSession.default.applicationContext
+        // One line, so check_guards' wc_channels sees the settings go by updateApplicationContext (22.1-e).
+        try? WCSession.default.updateApplicationContext(SetupWire.context(previous: previous, settings: WCMessage.settings(sync).dictionary(), setup: nil))
     }
 
     /// Easy setup: the Watch's one status line (SetupStage), in the application context beside the settings.
     func pushSetup(_ wire: SetupWire) {
         guard WCSession.isSupported(), WCSession.default.activationState == .activated, WCSession.default.isPaired,
               WCSession.default.isWatchAppInstalled else { return }
-        let context = SetupWire.context(previous: WCSession.default.applicationContext, settings: nil, setup: wire)
-        try? WCSession.default.updateApplicationContext(context)
+        let previous = WCSession.default.applicationContext
+        try? WCSession.default.updateApplicationContext(SetupWire.context(previous: previous, settings: nil, setup: wire))
     }
 
     /// Easy setup's hello: sendMessage with a reply handler, so "connected" means the Watch app answered (a round
