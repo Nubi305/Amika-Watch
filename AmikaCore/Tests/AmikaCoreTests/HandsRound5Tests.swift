@@ -28,6 +28,28 @@ private func at(_ hour: Int, _ minute: Int = 0, daysAhead: Int = 0) -> TimeInter
     r5Clock.wall(daysAhead: daysAhead, hour: hour, minute: minute)!.timeIntervalSince1970
 }
 
+private let fillers = ["hey", "ok", "okay", "so", "um", "uh", "well", "alright", "amika", "please", "honestly", "oh"]
+
+private func punctuated(_ s: String) -> [String] {
+    var out: [String] = []
+    let t = s.trimmingCharacters(in: .whitespaces)
+    let capital = t.prefix(1).uppercased() + t.dropFirst()
+    let ends = t.last.map { ".!?".contains($0) } ?? false
+    out.append(ends ? capital : capital + ".")
+    // a comma after a leading filler
+    let words = t.split(separator: " ").map(String.init)
+    if let first = words.first, fillers.contains(first.lowercased().trimmingCharacters(in: .punctuationCharacters)), words.count > 1,
+       !first.hasSuffix(",") {
+        out.append(([first + ","] + words.dropFirst()).joined(separator: " ") + (ends ? "" : "."))
+    }
+    // a comma before the order when a time comes first
+    if let r = t.range(of: #"^(?i)(in \w+ (?:minutes?|hours?)|at \w+(?::\d\d)?(?: ?[ap]m)?|tomorrow(?: at \w+)?|tonight)\s+"#,
+                       options: .regularExpression) {
+        out.append(String(t[r]).trimmingCharacters(in: .whitespaces) + ", " + t[r.upperBound...] + (ends ? "" : "."))
+    }
+    return out
+}
+
 @Suite("Hands round 5: the time before the order; turning alarms and timers off (D-422)")
 struct HandsRound5Tests {
     /// The time first, then the order: a reminder, an alarm or a timer books as if the time came after.
@@ -39,7 +61,7 @@ struct HandsRound5Tests {
             ("in 40 minutes, remind me to move the laundry", .reminder, r5Now.timeIntervalSince1970 + 2400, "move the laundry"),
             ("okay at 4pm remind me to call the bank", .reminder, at(16), "call the bank"),
             ("At seven, remind me.", .reminder, at(19), nil),
-            ("At six thirty wake me up", .alarm, at(18, 30), nil),
+            ("At six thirty wake me up", .alarm, at(6, 30, daysAhead: 1), nil),  // a wake-up: the morning (round 6)
             ("tomorrow at 6, wake me up", .alarm, at(6, daysAhead: 1), nil),
             ("In twelve minutes set a timer", .timer, r5Now.timeIntervalSince1970 + 720, nil),
         ]
@@ -92,6 +114,15 @@ struct HandsRound5Tests {
         #expect(r5Cancelled(r5Reply("turn off both alarms", ledger: l)) == ["a630", "a7"])
     }
 
+    /// A repeating alarm gets the hands' plain "I can't set a repeating alarm yet", never a one-off that seems to repeat.
+    @Test func aRepeatingAlarmIsNotBookedAsAOneOff() {
+        for said in ["set an alarm every weekday at 6", "wake me up at 7 every day", "set a daily alarm for 6:30",
+                     "set a repeating alarm for 7am", "wake me at 6 on weekdays"] {
+            let r = r5Reply(said)
+            #expect(r?.text == HandsTimer.cannotRepeat && r5Booked(r).isEmpty, "\(said)")
+        }
+    }
+
     /// What the hands cannot do on the iPhone stays talk: no stop for a ringing alarm, no snooze, no pause, no added
     /// time, no alarm in the Clock app, no repeating alarm.
     @Test func whatTheHandsCannotDo() {
@@ -99,8 +130,29 @@ struct HandsRound5Tests {
                      "set an alarm every weekday at 6", "resume my timer"] {
             #expect(Hands.intent(said) != .cancelAlarm && Hands.intent(said) != .cancelTimer, "\(said)")
         }
-        for said in ["snooze my alarm", "pause the timer", "add five minutes to the timer", "resume my timer"] {
+        for said in ["snooze my alarm", "pause the timer", "add five minutes to the timer", "resume my timer",
+                     "start a timer every twenty minutes", "remind me every morning at 8 to stretch"] {
             #expect(Hands.intent(said) == nil, "\(said)")
         }
+    }
+
+    /// The fallback recogniser now writes punctuation (phone-turn): a capital, a final stop, a comma after a filler or
+    /// after a time said first. No line of the held-out sets or the reviewer's earlier lines reads differently.
+    @Test func punctuatedCopiesReadTheSame() {
+        let s = HandsTalkSets.shared
+        var copies = 0
+        var lines: [String] = s.held_out_1.talk
+        lines += s.held_out_2.talk
+        lines += s.held_out_3.talk
+        lines += s.reviewer.talk
+        lines += s.reviewer_round_10.talk
+        for set in [s.held_out_1, s.held_out_2, s.held_out_3] { lines += set.requests.map(\.text) }
+        for line in lines {
+            for p in punctuated(line) {
+                copies += 1
+                #expect(Hands.intent(p) == Hands.intent(line), "\(p)")
+            }
+        }
+        #expect(copies > 200)
     }
 }

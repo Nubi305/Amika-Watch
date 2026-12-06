@@ -15,3 +15,14 @@ The app's reviewer wrote 30 lines of talk and 20 requests before reading the hea
 Why: D-422's bar on a fresh made-up set: talk taken at most 1 of 30
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-hands-03 Hands blind round 15 on phone-hands 2004f69f: talk taken 0 of 30, bar met; no wrong time booked
+fable-review-app wrote 30 talk lines and 20 requests in round 5's two new shapes (a time before the order; turning an alarm or timer off), a third as speech-to-text writes them, a third run-on, and ran Hands.intent and MacNeed on phone-hands 2004f69f (its branch c0c11e8, FableAppReviewRound15BlindTests.swift). Talk taken: hands 0 of 30, MacNeed 0 of 30. Requests not taken 3 of 20, all turning off: the time in words before the noun ('seven a.m. alarm', 'six thirty alarm'; '7am' and '6:30' are taken) and one run-on; MacNeed claims 1 of them for the Mac. All ten time-first requests book the said time; nothing booked at a time he did not say. 15-a (low): 'At six thirty wake me up' asked at 14:00 books 6:30pm today. 15-b (nit): names are not kept (an alarm 'for the gym' is stored as 'Alarm'), so a cancel by name asks which among several. A cancel that matches two alarms cancels nothing and asks which; the next turn was not checked. All sent to phone-hands as round 6.
+Why: The reviewer's blind set, written before it read the code, run once; merged at e7f221ee.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-hands-04 Blind round 18 on hands round 6 (d98f02a5): talk 0 of 30, wrong time 0, BLOCKER 18-a cancel-all after a narrowed Which o
+fable-review-app, set committed before reading the code (its branch 4c2a609). Talk taken 0 of 30 (bar met). 30 requests: right action and time 19, not taken 7, name not kept or not found 4, wrong time booked 0, wrong thing cancelled in the set 0. 18-a (reproduced 4 of 4, HandsNames.which): after 'You have 2 alarms like that', the answers both / all of them / both of them become 'cancel all my alarms' and cancel every alarm or timer. Also: only 'wake me (up)' is taken as a wake-up (get me up, a wake-up at, waking me not taken); names after the time or duration not kept; 18-d cancel by a two-word name or one with an apostrophe not taken and MacNeed says .tools; day + part of day not taken; 'wake me at six every morning' not taken. Wake rule edges and both clock changes hold where taken. Sent to phone-hands as classes.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->

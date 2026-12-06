@@ -3027,3 +3027,38 @@ Approved 2026-12-06. File 'Amika memory.amikamemory': an authenticated header (m
 Why: phone-ship found that moving from the free install to TestFlight deletes the app's container and her iPhone memory with
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-428 The can't-do note and the own-history sentence do not ship; a rule in the turn (true-word) answers for her instead
+Build A (a line after the persona saying what she cannot do, with B2) fails the missed bars: by hand over 49 lines per run, unpaired, invented 20 and 17, says done 22 and 23, pretends to look 7 and 7; shipped 18 and 19, 22 and 22, 7 and 8. The note moves nothing beyond noise. Held-out passes (0.692 paired, 0.690 unpaired against 0.686); it never says can't to the 12 can-do lines. Backstory, her story given as his: shipped 1, A 1 and 2; backstory-2: shipped 0, A 1 and 1. Build B (the own-history sentence) gives 3 and 3 on backstory against 1 and is out (D-426). Decision: neither prompt line ships. B2 (MacNeed never claims timer, alarm or reminder words; phone-turn 1fa627d) stays off the lead until a gate exists, because alone it only hands those lines to her mind, which says 'Got it'. A new worker, true-word (claude/v15-true-word, docs/briefs/true-word.md), builds the gate as a care rule like honesty and recall_care: a sentence of hers that claims a deed, a later deed or a looked-up value is replaced when nothing acted this turn, and a closed class of live questions she cannot see from the phone gets her honest line. Bars on the missed set by hand: says done at most 3 of 49, pretends to look at most 1, invented at most 5 of 30, says can't to something she can do 0 of 12; ordinary replies fired at most 1 in 100; held-out within 0.04.
+Why: phone-eval's verdict on build A (Swift, the phone's gguf, seeds 1 and 2, on 01382c9c; runs 47625041599, 47625043191, 476
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-17701 Deed care interface agreed between true-word and phone-turn (wiring waits for true-word's frozen head + blind round)
+Agreed 2026-12-06 between true-word (`claude/v15-true-word`) and phone-turn (`claude/v15-phone-turn`), per the lead's calls.
+
+true-word owns new pure files (`BrainDeedCare.swift` + Python twin with the same keys as a dict):
+- `struct DeedSignal { booked: [DeedBooked]; lookOn: Bool; macPaired: Bool; actedNow: Bool }`, `DeedBooked { kind: .reminder|.timer|.alarm, at: Date? }` (no words). A reminder/alarm/timer claim stands when `booked` holds that kind, and, if she says a clock time and `at` is set, the same hour:minute.
+- `DeedCare.wants(_ his:) -> Bool`, `DeedCare.live(_ his:, context: String, signal:) -> Bool` (context = her context line: weather, calendar parts, messages count as seeing it).
+- `final class DeedTurn(his:context:signal:)` (lock inside): `.gate` = wants || live; `.check(sentence:) -> (text, fired)`. text "" = dropped because an earlier sentence fired. Pure `DeedCare.check(sentence:his:signal:)` for one-off use.
+
+phone-turn wires, only after true-word's head is frozen and the blind round has run; B2 (1fa627d, reverted in ed2b481) comes back with it:
+1. Only when `gate` is true: Lite/FM text deltas held to sentence ends in `PhoneReplyStream` and each sentence checked before `voice()` in `PhoneBrainTurn.run` (BrainChoice.swift ~1027). Other turns stream word by word as today.
+2. Her mind: in `BrainTurn.take` before `surface()` (post-stream repairs cannot fix the early-surfaced first sentence); `deed` added to `BrainFired`.
+3. Signal: PhoneHands' booked list, settings Look, paired = Mac token stored. `actedNow` is false on every iPhone model turn (a hands turn is a fixed line, no model; a paired Mac's turn goes to the Bridge).
+Rejected: holding every turn to sentence ends (costs ordinary talk its word-by-word feel).
+Why: The lead asked both branches to record the agreed interface; the names are agreed, not yet in code.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-429 A hands round that cancels or deletes gets its blind round before the lead merges it
+From 2026-12-06: phone-hands rounds that change cancelling, deleting or the Which-one slot are merged only after fable-review-app's blind round holds. The lead at cc021874 carries 18-a; the lead's IPA run 47643477307 was cancelled and no IPA is built from the lead until phone-hands' fix (answers resolve only inside the bookings she listed; the cancelled set is a subset of the listed set, tested as a property) is merged. Newest safe build stays IPA 47636350888 on e7f221ee.
+Why: Round 6 (d98f02a5) was merged and pushed at cc021874 before blind round 18 came back with 18-a: 'both' after a narrowed
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-430 Home at accessibility text sizes: Talk and Look stay first; the Setup card need not be within 1.5 screens
+The short card + Show all is the design at accessibility sizes; the Lite banner at the top already names her mind's download. The lead's call, 2026-12-06.
+Why: phone-amika measured Home at the largest size after the one-line notice: notice to Hide 1057 pt (was 2117), the card end
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
