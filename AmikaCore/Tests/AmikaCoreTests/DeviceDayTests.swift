@@ -301,6 +301,34 @@ struct DeviceDayReportTests {
         #expect(v["battery.per_60_talks_points"] != nil && v["battery.per_60_talks_points"] != "-")
     }
 
+    /// The lead's list: p95 first sound, locked and background failures, battery and heat at both ends, disk, speech.
+    @Test func theNumbersTheLeadCannotMeasureWithoutThePhone() {
+        let disk = DeviceDisk(bundleMB: 210.4, dataMB: 2650.2, modelsMB: 2490.7)
+        let text = DeviceDayReport.text(meta: meta, script: script(), day: day(), now: 3 * 3600, footprintNowMB: nil,
+                                        footprintPeakMB: nil, disk: disk)
+        let v = values(text)
+        #expect(v["script.first_sound_p95_ms"] == String(format: "%.0f", LabStats.percentile((0..<10).map { 1200 + Double($0) * 10 }, 95)!))
+        #expect(v["pocket.first_voice_unlocked_p95_ms"] == "1300" && v["pocket.first_voice_locked_p95_ms"] == "4200")
+        #expect(v["pocket.locked_talks"] == "15" && v["pocket.locked_answered"] == "14" && v["pocket.locked_failed"] == "1")
+        #expect(v["pocket.background_answered"] == "25" && v["pocket.background_failed"] == "2")
+        #expect(v["battery.start_percent"] == "90" && v["battery.end_percent"] == "85" && v["battery.span_hours"] == "2.90")
+        #expect(v["thermal.start"] == "nominal" && v["thermal.end"] == "nominal")
+        #expect(v["disk.bundle_mb"] == "210" && v["disk.data_mb"] == "2650" && v["disk.total_mb"] == "2861" && v["disk.models_mb"] == "2491")
+        let lines = text.split(separator: "\n").map(String.init)
+        #expect(lines.last == "end lines=\(lines.count - 1)")
+    }
+
+    @Test func withoutThePhoneTheyAreNotMeasured() {
+        let v = values(DeviceDayReport.text(meta: meta, script: [], day: PocketDay(startedAt: 0), now: 10, footprintNowMB: nil,
+                                            footprintPeakMB: nil))
+        for key in ["script.first_sound_p95_ms", "pocket.first_voice_unlocked_p95_ms", "battery.start_percent",
+                    "battery.end_percent", "battery.span_hours", "thermal.start", "thermal.end", "disk.bundle_mb",
+                    "disk.total_mb", "disk.models_mb"] {
+            #expect(v[key] == "-", "\(key)")
+        }
+        #expect(v["pocket.locked_failed"] == "0" && v["pocket.background_failed"] == "0")
+    }
+
     /// The fall per unplugged hour: the charge in the middle is neither a fall nor time.
     @Test func batteryPerHourLeavesTheChargeOut() throws {
         var day = PocketDay(startedAt: 0)
@@ -408,6 +436,36 @@ struct DeviceDayParserTests {
         let big = String(repeating: "x=1\n", count: 400_000)  // 1.6 MB: far over a pipe's 64 KB
         let ran = try Self.run(["sh", "-c", "echo gone early >&2; exit 3"], input: big)
         #expect(ran.status == 3 && ran.err.contains("gone early") && ran.out.isEmpty)
+    }
+
+    /// The report as the app writes it, disk and speech counts included, read back into the phone's numbers.
+    @Test func thePhonesNumbersReadBackFromTheRealReport() throws {
+        var day = PocketDay(startedAt: 0)
+        for i in 0..<8 {
+            day.add(PocketTalkRecord(t: Double(i) * 1800, firstVoiceMs: 1000 + Double(i) * 100, locked: i % 2 == 1,
+                                     background: i > 3, relaunched: false, engine: .cpu, answered: i != 7, taskEnd: .finished,
+                                     tokensPerSecond: 12, thermal: i == 7 ? .fair : .nominal, battery: 0.9 - Double(i) * 0.01,
+                                     peakFootprintMB: 3000))
+        }
+        var speech = SpeechPathCounts()
+        speech.heard("Hello there.", path: .analyzer)
+        speech.heard("and then", path: .recognizer)
+        let meta = DeviceDayMeta(appBuild: "1", modelSHA256: nil, device: "iPhone18,2", os: "27.2.1", simulator: false)
+        let text = DeviceDayReport.text(meta: meta, script: [], day: day, now: 4 * 3600, footprintNowMB: 3000, footprintPeakMB: 3100,
+                                        disk: DeviceDisk(bundleMB: 200, dataMB: 2600, modelsMB: 2500), speech: speech)
+        let ran = try Self.run(["python3", Self.repo.appendingPathComponent("tools/device_day_report.py").path, "--json"],
+                               input: text)
+        try #require(ran.status == 0, "tools/device_day_report.py exited \(ran.status): \(ran.err)")
+        let json = try #require(try JSONSerialization.jsonObject(with: ran.out) as? [String: Any])
+        let a = try #require(json["answers"] as? [String: String])
+        #expect(a["talks_locked"] == "3 of 4 answered, 1 failed")
+        #expect(a["talks_background"] == "3 of 4 answered, 1 failed")
+        #expect(a["battery"] == "battery 90% to 83% over 3.5 h")
+        #expect(a["heat"] == "heat nominal to fair")
+        #expect(a["memory_peak"] == "3100 MB")
+        #expect(a["disk"] == "2800 MB (bundle 200 MB, data 2600 MB, of it downloaded models 2500 MB)")
+        #expect(a["speech_paths"] == "analyzer: turns 1, sentence_ends 1; recognizer: turns 1, sentence_ends 0", "\(a)")
+        #expect(a["first_sound_talk_locked"]?.hasPrefix("p50 ") == true)
     }
 
     /// A made-up good day on the phone: every bar the report can show passes when read back.

@@ -393,15 +393,8 @@ final class PhoneHomeUITests: XCTestCase {
     /// The full audit under the shared rules (AuditRules.swift), as PhoneWiringUITests' audit.
     private func audit(_ app: XCUIApplication, _ screen: String) throws {
         AuditRules.settle(app)
-        let tabBar = AuditRules.tabBarFrame(app)
-        add(AuditRules.evidence(app, "home-\(screen)"))
-        let failuresBefore = testRun?.totalFailureCount ?? 0
-        let audited = Result { try app.performAccessibilityAudit { issue in
-            AuditRules.handle(issue, prefix: "AUDIT", screen: "home-\(screen)", tabBar: tabBar)
-        } }
-        if let shot = AuditRules.describeElementless(app, prefix: "AUDIT", screen: "home-\(screen)") { add(shot) }
-        try audited.get()
-        if (testRun?.totalFailureCount ?? 0) > failuresBefore { XCTFail("home-\(screen): the audit failed (lines above)") }
+        try AuditRules.steadyAudit(app, prefix: "AUDIT", screen: "home-\(screen)", tabBar: AuditRules.tabBarFrame(app),
+                                   in: self, evidence: "home-\(screen)")
     }
 }
 

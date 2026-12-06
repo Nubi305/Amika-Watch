@@ -361,4 +361,65 @@ final class AuditEvidenceUITests: XCTestCase {
     private final class Counter: @unchecked Sendable {  // only touched on the test's thread
         var value = 0
     }
+
+    // The lead's step 2 after probe 47627209142: at the largest size the ready notice and the Setup card spanned
+    // 2117 pt (notice top -642 to Hide 1475). The default path to Home with her mind landing (fakehost, as
+    // EasySetupUITests walks it), then Home's span from one snapshot: the notice's top to Hide, and Home's first
+    // text to its last element. Evidence: prints AUDIT-HOME-SPAN; fails only if Home or the notice never shows.
+    func testHomeSpanWithTheReadyNoticeAtTheLargestSize() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest", "-AmikaResetOnboarding", "-AmikaSeedMindDownload", "fakehost",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        for id in ["onboardingNext", "onboardingAgree", "onboardingMindDownload", "onboardingAllow", "onboardingAllow",
+                   "onboardingNext", "onboardingAddMac", "onboardingMacNotNow", "onboardingNext", "onboardingFinish"] {
+            reachAndTap(app, id)
+        }
+        XCTAssertTrue(app.tabBars.buttons["Amika"].waitForExistence(timeout: 600), "Home after onboarding")
+        let notice = app.descendants(matching: .any).matching(identifier: "mindReadyNoticeHome").firstMatch
+        XCTAssertTrue(notice.waitForExistence(timeout: 600), "her mind's ready notice on Home")
+        AuditRules.waitStill(app)
+        let span = MainActor.assumeIsolated { Self.homeSpanOnMain(app) }
+        let noticeToHide = span.hide.map { "\(Int(($0 - span.notice).rounded())) pt (\(Int(span.notice)) to \(Int($0)))" } ?? "Hide not found"
+        print("AUDIT-HOME-SPAN (accessibilityXXXL) notice to Hide \(noticeToHide); Home \(Int((span.last - span.first).rounded())) pt (\(Int(span.first)) to \(Int(span.last))); screen \(Int(app.windows.firstMatch.frame.height)) pt; notice \(span.noticeHeight) pt tall")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "home-span-xxxl"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    /// Scrolls until the button can be tapped (a margin drag, then a plain swipe, in turn), then taps it.
+    private func reachAndTap(_ app: XCUIApplication, _ id: String) {
+        let button = app.buttons[id].firstMatch
+        _ = button.waitForExistence(timeout: 600)
+        for i in 0..<14 where !(button.exists && button.isHittable) {
+            if i % 2 == 0 { drag(app, by: -300) } else { app.swipeUp() }
+        }
+        XCTAssertTrue(button.exists && button.isHittable, "\(id) is not reachable")
+        button.tap()
+    }
+
+    @MainActor
+    private static func homeSpanOnMain(_ app: XCUIApplication) -> (first: CGFloat, last: CGFloat, notice: CGFloat, noticeHeight: Int, hide: CGFloat?) {
+        guard let root = try? app.snapshot() else { return (0, 0, 0, 0, nil) }
+        var first = CGFloat.greatestFiniteMagnitude, last = -CGFloat.greatestFiniteMagnitude
+        var notice = CGFloat.greatestFiniteMagnitude, noticeBottom = -CGFloat.greatestFiniteMagnitude
+        var hide: CGFloat?
+        var stack = [root]
+        while let node = stack.popLast() {
+            let f = node.frame
+            let bar = node.elementType == .tabBar || node.elementType == .navigationBar
+            if !f.isEmpty, !bar, node.elementType == .staticText || node.elementType == .button {
+                first = min(first, f.minY)
+                last = max(last, f.maxY)
+            }
+            if node.identifier == "mindReadyNoticeHome", !f.isEmpty {
+                notice = min(notice, f.minY)
+                noticeBottom = max(noticeBottom, f.maxY)
+            }
+            if node.identifier == "setupCardHide", !f.isEmpty { hide = f.maxY }
+            if !bar { stack.append(contentsOf: node.children) }
+        }
+        return (first, last, notice, Int((noticeBottom - notice).rounded()), hide)
+    }
 }
