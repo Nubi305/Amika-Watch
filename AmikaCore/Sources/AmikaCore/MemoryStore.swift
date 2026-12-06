@@ -1673,10 +1673,9 @@ public final class MemoryStore: @unchecked Sendable {
         }
     }
 
-    #if DEBUG
-    /// Tests only: thrown inside the import's transaction once the re-key is done, to show it all comes back out.
+    /// Tests only (internal, nil in the app): thrown inside the import's transaction once the re-key is done, to show
+    /// it all comes back out. Not under DEBUG: CI's phone-memory job builds the tests in release.
     var importFaultAfterRekey: (any Error)?
-    #endif
 
     /// Her memory's tables from another file of the same schema (an older file without the newer columns too), in one
     /// transaction: what she held before is gone only if all of it comes in.
@@ -1716,9 +1715,7 @@ public final class MemoryStore: @unchecked Sendable {
             // file's, as meta came in above; a re-key that fails takes the import back with it, and nothing has read
             // or written the rows in between (backfill and recall come after).
             try rekeyMarks()
-            #if DEBUG
             if let fault = importFaultAfterRekey { throw fault }  // the tests' abort after the re-key (KeepMemoryReKeyTests)
-            #endif
         }
         try db.query("DETACH DATABASE mac")
         forgetWords()  // what she kept in RAM of the memory that was here
