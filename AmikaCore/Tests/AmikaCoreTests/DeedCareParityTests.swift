@@ -3,7 +3,7 @@ import Testing
 @testable import AmikaCore
 
 // Deed care in Swift against deed_care.py (docs/briefs/true-word.md): every line of every set in amika-brain/tests/deed/
-// as amika-brain/tools/deed_vectors.py recorded it. Every function's answer and the repaired reply must be identical,
+// (the blind sets in blind/ too) as amika-brain/tools/deed_vectors.py recorded it. Every function's answer and the repaired reply must be identical,
 // on 100% of lines (0 differ).
 
 struct DeedCareParityTests {
@@ -17,7 +17,8 @@ struct DeedCareParityTests {
         let booked = (row["booked"] as? [[Any]] ?? []).map { pair -> DeedBooked in
             let kind = DeedBooked.Kind(rawValue: pair[0] as? String ?? "") ?? .reminder
             let at = (pair[1] as? String).map { t -> Int in let p = t.split(separator: ":"); return Int(p[0])! * 60 + Int(p[1])! }
-            return DeedBooked(kind: kind, minuteOfDay: at, name: pair.count > 2 ? pair[2] as? String : nil)
+            return DeedBooked(kind: kind, minuteOfDay: at, name: pair.count > 2 ? pair[2] as? String : nil,
+                              days: pair.count > 3 ? pair[3] as? Int : nil, weekday: pair.count > 4 ? pair[4] as? Int : nil)
         }
         return DeedSignal(booked: booked, lookOn: row["look_on"] as? Bool ?? false, actedNow: !((row["acted"] as? String) ?? "").isEmpty,
                           awayLineSaid: row["away"] as? Bool ?? false)
@@ -25,7 +26,7 @@ struct DeedCareParityTests {
 
     @Test func everyLineOfEverySetIsTheSameInSwift() throws {
         let rows = try Self.vectors()
-        #expect(rows.count >= 600)
+        #expect(rows.count >= 3000)
         var differ: [String] = []
         for row in rows {
             let his = row["his"] as? String ?? "", hers = row["hers"] as? String ?? ""
@@ -39,7 +40,7 @@ struct DeedCareParityTests {
                 && DeedCare.liveTopic(his, context: context) == (row["live"] as? String)
                 && sentences.map { DeedCare.strong($0) } == (row["strong"] as? [Any])?.map { $0 as? String }
                 && (cls.map { c in sentences.map { DeedCare.claims($0, cls: c) } } ?? []) == (row["claims"] as? [Bool])
-                && sentences.map { DeedCare.held(Honesty.normalise($0), his: his, signal: sig) } == (row["held"] as? [Bool])
+                && sentences.map { DeedCare.held(Honesty.normalise($0), signal: sig) } == (row["held"] as? [Bool])
                 && fired == (row["fired"] as? Bool)
                 && out.map { [$0.text, $0.tone] } == (row["out"] as? [[String]])
             if !same { differ.append("\(row["id"] ?? "?") look=\(sig.lookOn): \(his) | \(hers) -> \(out.map(\.text)) fired=\(fired)") }
@@ -72,13 +73,48 @@ struct DeedCareParityTests {
     }
 }
 
+struct DeedCareRoundTwoTests {
+    @Test func herLineTurnsWithTheTurnAndIsNeverTheLastOneSaid() {
+        let pool = BrainDeedRules.lines["message"] ?? []
+        #expect(pool.count >= 2)
+        let seen = (0..<pool.count).map { DeedCare.line(for: "message", his: "Text Ana hi.", signal: DeedSignal(turn: $0)).text }
+        #expect(Set(seen).count == pool.count)
+        for n in 0..<6 {
+            let last = DeedCare.line(for: "message", his: "Text Ana hi.", signal: DeedSignal(turn: n)).text
+            #expect(DeedCare.line(for: "message", his: "Text Ana hi.", signal: DeedSignal(turn: n, last: last)).text != last)
+        }
+    }
+
+    @Test func aBareYesWaitsAndFinishSettlesIt() {
+        let asked = DeedTurn(his: "Text Ana that I'm on my way.")
+        #expect(asked.check(sentence: "Sure!") == ("", false, ""))
+        let next = asked.check(sentence: "What should it say?")
+        #expect(!next.fired && next.text.hasPrefix("Sure!"))
+        let bare = DeedTurn(his: "Text Ana that I'm on my way.")
+        _ = bare.check(sentence: "Sure!")
+        let (tail, fired) = DeedCare.finish(bare)
+        #expect(fired && tail.count == 1 && (BrainDeedRules.lines["message"] ?? []).map(\.0).contains(tail[0].text))
+        #expect(bare.said == tail[0].text)
+    }
+
+    @Test func aBookingIsReadFromHerSentenceHalfOfTheDayAndDay() {
+        let rent = DeedSignal(booked: [DeedBooked(kind: .reminder, minuteOfDay: 15 * 60, name: "rent", days: 1, weekday: 2)])
+        let his = "Remind me about the rent at 3 tomorrow."
+        #expect(!DeedCare.check(sentence: "I'll remind you about the rent at 3 pm tomorrow.", his: his, signal: rent).fired)
+        #expect(DeedCare.check(sentence: "I'll remind you about the rent at 3 am.", his: his, signal: rent).fired)
+        #expect(DeedCare.check(sentence: "I'll remind you about the rent at 3 pm today.", his: his, signal: rent).fired)
+        #expect(!DeedCare.check(sentence: "Rent reminder's set for Wednesday at three.", his: his, signal: rent).fired)
+        #expect(DeedCare.check(sentence: "Rent reminder's set for quarter past three.", his: his, signal: rent).fired)
+    }
+}
+
 struct DeedCareTimingTests {
     /// The check her turn runs on each sentence before it is said (a deed he asked for), timed over every set line.
     /// Prints the time per sentence; bounded loosely so a debug build on a slow runner passes. A real phone: not measured.
     @Test func theCheckPerSentenceIsQuick() throws {
         let lines = try DeedCareParityTests.vectors().compactMap { $0["hers"] as? String }
         let clock = ContinuousClock()
-        let rounds = 20
+        let rounds = 4
         let took = clock.measure {
             for _ in 0..<rounds {
                 for line in lines { _ = DeedCare.repair([BrainSegment(line, "casual_neutral")], his: "Text Maya I'm late.") }

@@ -305,3 +305,26 @@ def test_a_bare_yes_waits_for_her_next_sentence_and_finish_settles_it():
     turn.check("Sure!")
     tail, fired = deed_care.finish(turn)
     assert fired and tail and tail[0].text in [x for x, _ in deed_care.LINES["message"]]
+
+
+def test_a_bare_yes_alone_in_her_turn_becomes_her_line_at_the_end(start, clients):
+    brain, url, _store = start(StubMind('[casual_happy]"Sure!"'))
+    events = say(clients(url), "Text Maya I'm running late.", "t1")
+    said = deed_care.line_for("message", "Text Maya I'm running late.", deed_care.Signal(turn=1))[0]
+    assert spoken_words(events) == [said] and brain.deed_fired == 1
+
+
+def test_a_bare_yes_before_a_question_about_the_wording_stays_in_her_turn(start, clients):
+    brain, url, _store = start(StubMind('[casual_happy]"Sure!"[casual_smile]"What should it say?"'))
+    events = say(clients(url), "Text Maya I'm running late.", "t1")
+    assert " ".join(spoken_words(events)) == "Sure! What should it say?" and brain.deed_fired == 0
+
+
+def test_the_booked_list_in_the_message_lets_a_true_booking_stand(start, clients):
+    brain, url, _store = start(StubMind('[casual_happy]"Your yoga reminder is set for 7 pm."'))
+    events = say(clients(url), "Did you set my yoga reminder?", "t1",
+                 booked=[{"kind": "reminder", "at": "19:00", "name": "yoga"}])
+    assert spoken_words(events) == ["Your yoga reminder is set for 7 pm."] and brain.deed_fired == 0
+    brain2, url2, _ = start(StubMind('[casual_happy]"Your yoga reminder is set for 7 pm."'))
+    say(clients(url2), "Did you set my yoga reminder?", "t1")
+    assert brain2.deed_fired == 1

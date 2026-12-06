@@ -34,30 +34,76 @@ enum BrainDeedRules {
 def render() -> str:
     lines: list[str] = []
 
+    types = {"named": "[PyRe]", "classes": "[(String, PyRe, PyRe, PyRe, PyRe)]", "pool": "[String: (String, PyRe)]",
+             "itCls": "[String: String]", "sees": "[String: PyRe]", "num": "[String]", "weekdays": "[String]",
+             **{k: "[(String, PyRe)]" for k in ("handsKind", "askMore", "topics", "liveMore", "strong")},
+             **{k: "[String: [(String, String)]]" for k in ("lines", "live", "liveLook")}}
+
     def let(name: str, value: str) -> None:
-        lines.append(f"    static let {name} = {value}")
+        typed = f": {types[name]}" if name in types else ""
+        lines.append(f"    static let {name}{typed} = {value}")
+
+    def plist(items) -> str:
+        return "[" + ", ".join(pat(p) for p in items) + "]"
+
+    def named(items) -> str:
+        return "[" + ", ".join(f"({literal(n)}, {pat(p)})" for n, p in items) + "]"
+
+    def toned(pools: dict) -> str:
+        return "[" + ", ".join(f"{literal(k)}: [" + ", ".join(f"({literal(t)}, {literal(o)})" for t, o in v) + "]"
+                               for k, v in pools.items()) + "]"
 
     let("tone", literal(d.TONE))
     let("opened", pat(d._OPENED))
-    let("named", "[" + ", ".join(pat(p) for p in d._NAMED) + "]")
-    let("generic", "Set<String>(" + strings(d.GENERIC) + ")")
+    let("named", plist(d._NAMED))
+    let("generic", "Set<String>(" + strings(sorted(d._GENERIC)) + ")")
     let("word", pat(d._WORD))
     let("apostrophes", "Set<UInt32>([" + ", ".join(f"0x{ord(c):04X}" for c in d.APOSTROPHES) + "])")
     let("classes", "[" + ", ".join(f"({literal(n)}, {pat(a)}, {pat(b)}, {pat(c)}, {pat(e)})" for n, a, b, c, e in d._CLASSES) + "]")
-    let("handsKind", "[" + ", ".join(f"({literal(k)}, {pat(p)})" for k, p in d._HANDS_KIND.items()) + "]")
-    let("topics", "[" + ", ".join(f"({literal(n)}, {pat(p)})" for n, p in d._TOPICS) + "]")
+    let("handsKind", named(d._HANDS_KIND.items()))
+    let("askMore", named(d._ASK_MORE))
+    let("itAsk", pat(d._IT_ASK))
+    let("itVerb", pat(d._IT_VERB))
+    let("itCls", "[" + ", ".join(f"{literal(k)}: {literal(v)}" for k, v in d._IT_CLS.items()) + "]")
+    let("topics", named(d._TOPICS))
+    let("liveMore", named(d._LIVE_MORE))
+    let("climate", pat(d._CLIMATE))
+    let("nowQ", pat(d._NOW_Q))
+    let("aboutHer", pat(d._ABOUT_HER))
+    let("advice", pat(d._ADVICE))
+    let("lookOrDigit", pat(d._LOOK_OR_DIGIT))
     let("asked", pat(d._ASKED))
     let("sees", "[" + ", ".join(f"{literal(n)}: {pat(p)}" for n, p in d._SEES.items()) + "]")
     let("assent", pat(d._ASSENT))
-    let("strong", "[" + ", ".join(f"({literal(n)}, {pat(p)})" for n, p in d._STRONG) + "]")
+    let("strong", named(d._STRONG))
+    let("story", pat(d._STORY))
+    let("wording", pat(d._WORDING))
     let("result", pat(d._RESULT))
     let("invents", pat(d._INVENTS))
+    let("inventsFirst", pat(d._INVENTS_FIRST))
     let("cant", pat(d._CANT))
+    let("but", pat(d._BUT))
+    let("hope", pat(d._HOPE))
     let("sentence", pat(d._SENTENCE))
     let("clock", pat(d._CLOCK))
-    let("lines", "[" + ", ".join(f"{literal(k)}: {strings(v)}" for k, v in d.LINES.items()) + "]")
-    let("live", "[" + ", ".join(f"{literal(k)}: {literal(v)}" for k, v in d.LIVE.items()) + "]")
-    let("liveLook", "[" + ", ".join(f"{literal(k)}: {literal(v)}" for k, v in d.LIVE_LOOK.items()) + "]")
+    let("wclock", pat(d._WCLOCK))
+    let("pm", pat(d._PM))
+    let("am", pat(d._AM))
+    let("days", pat(d._DAYS))
+    let("num", strings(d._NUM))
+    let("weekdays", strings(d._WEEKDAYS))
+    let("inSpan", pat(d._IN_SPAN))
+    let("clauseSplit", pat(d._CLAUSE_SPLIT))
+    let("clauseDone", pat(d._CLAUSE_DONE))
+    let("mine", pat(d._MINE))
+    let("later", pat(d._LATER))
+    let("doneAs", pat(d._DONE_AS))
+    let("progress", pat(d._PROGRESS))
+    let("doneWord", pat(d._DONE_WORD))
+    let("pool", "[" + ", ".join(f"{literal(k)}: ({literal(n)}, {pat(p)})" for k, (n, p) in d._POOL.items()) + "]")
+    let("lines", toned(d.LINES))
+    let("live", toned(d.LIVE))
+    let("liveLook", toned(d.LIVE_LOOK))
     return HEADER + "\n".join(lines) + "\n}\n"
 
 

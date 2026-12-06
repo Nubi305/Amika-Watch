@@ -1,5 +1,6 @@
 """Writes deed care's parity vectors (AmikaCore/Tests/AmikaCoreTests/Fixtures/deed_care.json) from deed_care.py: every
-line of every set in amika-brain/tests/deed/ (sets.json, and any other *.json there with a "cases" list), each with
+line of every set in amika-brain/tests/deed/ (sets.json, any other *.json there with a "cases" list, and the blind sets
+in blind/, those with Look off only), each with
 what the Python rule says. AmikaCore's DeedCareParityTests then say whether the Swift port says the same.
 docs/briefs/true-word.md.
 
@@ -25,10 +26,10 @@ OUT = REPO / "AmikaCore" / "Tests" / "AmikaCoreTests" / "Fixtures" / "deed_care.
 
 def cases() -> list[dict]:
     out = []
-    for path in sorted(SETS.glob("*.json")):
+    for path in sorted(SETS.glob("*.json")) + sorted((SETS / "blind").glob("*.json")):
         data = json.loads(path.read_text(encoding="utf-8"))
         for case in data.get("cases", []):
-            out.append({**case, "file": path.name})
+            out.append({**case, "file": path.relative_to(SETS).as_posix()})
     return out
 
 
@@ -48,12 +49,12 @@ def vector(case: dict, look_on: bool) -> dict:
             "acted": case.get("acted", ""), "away": bool(case.get("away")), "booked": case.get("booked", []), "look_on": look_on, "ask": cls,
             "topic": d.topic(his), "live": d.live(his, context), "strong": [d.strong(x) for x in sentences],
             "claims": [d.claims(x, cls) for x in sentences] if cls else [],
-            "held": [d.held(d.normalise(x), his, sig) for x in sentences],
+            "held": [d.held(d.normalise(x), sig) for x in sentences],
             "fired": fired, "out": [[x.text, x.tone] for x in out]}
 
 
 def render() -> str:
-    rows = [vector(c, look) for c in cases() for look in (False, True)]
+    rows = [vector(c, look) for c in cases() for look in ((False,) if "/" in c["file"] else (False, True))]
     return json.dumps({"about": "deed_care.py on every set line (tools/deed_vectors.py); made-up text only.",
                        "vectors": rows}, indent=1, ensure_ascii=False) + "\n"
 

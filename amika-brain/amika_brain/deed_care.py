@@ -22,9 +22,28 @@ none of it (build A, D-428). So, as with the honesty rule and recall care, the t
    first sentence that states a value or pretends to look (`INVENTS`) is replaced by a line saying she cannot see
    it, and the rest goes; once a sentence says she can't, the rest stays (`DeedTurn`, sentence by sentence).
 
+Round 2 (the lead's blind round 21):
+- Each sentence is judged by itself (21-a). A can't (`CANT`: can't with a listed verb, don't know, no idea, not
+  something I can, ...) excuses its own sentence only, and a "but ..." after it is judged on its own (`BUT`). Hopes
+  ("Fingers crossed!") state no value (`HOPE`). "Yes", "No", "It did" state one only as her first sentence
+  (`INVENTS_FIRST`). A question about the world now with no topic of its own ("now") is a value only on a digit or a
+  look (`LOOK_OR_DIGIT`).
+- A booking is read from her sentence only (21-b): the kind she names, then the name, the time (digits or words, am and
+  pm told apart) and the day she says (`held`). A true booking and another deed in one sentence: the other fires
+  (`_other`).
+- Her lines are true of his ask (21-e: `_pool`, lights, saving, moving, a reminder with no time) and rotate on
+  `Signal.turn`, never the line said last (`Signal.last`); each carries a tone (`LINES`, `LIVE`: (text, tone)).
+- A bare assent first ("Sure!") waits for her next sentence (21-f): a question about the wording, a can't or a held
+  booking lets it stand; anything else, or the end of her reply (`finish`), makes it a claim.
+- On the away path only the claiming sentence goes (21-g), and a reminder is judged by what the hands hold.
+- Asks and claims widened by listed additions only (D-431: `ASK_MORE`, `_IT_ASK`, `MINE`, `LATER`, `DONE_AS`,
+  `PROGRESS`, `DONE_WORD`, `CLAUSE_DONE`, more `STRONG` and `LIVE_MORE`); her own past story is no claim (`STORY`).
+  Scored on blind sets written by subagents from a description only (tests/deed/blind/).
+
 Nothing is changed when something acted this turn (`Signal.acted_now`: the Mac took it, the hands booked). A claim
-about a reminder, alarm or timer stands when the hands hold one of that kind now (`Signal.booked`), at the time
-and name she says, if she says one (hands round 6). Precision first (D-422): her ordinary talk must stay as she said it.
+about a reminder, alarm or timer stands when the hands hold one of that kind now (`Signal.booked`), at the name,
+time and day she says, if she says them (hands round 6, 21-b). Precision first (D-422): her ordinary talk must stay
+as she said it.
 
 The order among the care rules: crisis, honesty, recall, story and canon go first; this rule never runs on a turn one
 of them took. Day care and the name trim run on each sentence before it.
