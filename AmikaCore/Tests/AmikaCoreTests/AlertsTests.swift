@@ -78,7 +78,8 @@ struct AlertsTests {
     @Test func oneCatalogHoldsEveryCategoryOnce() {
         let ids = NotificationCatalog.all.map(\.identifier)
         #expect(Set(ids).count == ids.count)
-        #expect(ids == ["amika.hourly", "amika-digest-item", "amika-approval", "amika-job", "amika-idea", "amika-look"])
+        #expect(ids == ["amika.hourly", "amika-digest-item", "amika-approval", "amika-job", "amika-idea", "amika-look",
+                       "amika.first"])
         let actionIds = NotificationCatalog.all.flatMap { $0.actions.map(\.identifier) }
         #expect(Set(actionIds).count == actionIds.count)
     }

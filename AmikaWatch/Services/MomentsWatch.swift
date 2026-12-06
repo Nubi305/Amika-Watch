@@ -106,12 +106,21 @@ final class MomentsWatch {
     func openMorning() {
         guard !uiTest else { return }
         morningLoading = true
-        morningText = nil  // not the last brief while the new one loads
+        // speaks-first: what the Watch has shows at once (the time, the next event it holds), never a skeleton for up
+        // to 30 s while the iPhone asks a Mac that may not be there; sleep is added once read, a Bridge's brief replaces it.
+        morningText = localMorning(sleep: nil)
         Task {
             let sleep = await HealthKitManager.shared.sleepLastNight()
+            if morningLoading { morningText = localMorning(sleep: sleep) }
             ask(MomentAsk(id: UUID().uuidString, kind: .morning, timestamp: Date().timeIntervalSince1970, sleepMinutes: sleep,
                           onDemand: true))
         }
+    }
+
+    /// The morning from the Watch alone (AmikaCore MorningLocal, tested).
+    private func localMorning(sleep: Int?) -> String {
+        MorningLocal.text(now: Date(), calendar: .current, clock: HourClock.preferred(), settings: settings(), herLine: nil,
+                          sleepMinutes: sleep, events: DayStore.read())
     }
 
     private func ask(_ request: MomentAsk) {
@@ -130,7 +139,7 @@ final class MomentsWatch {
         guard let request = waiting.removeValue(forKey: id) else { return }
         if request.onDemand {
             morningLoading = false
-            morningText = MomentText.briefFallback(at: Date(), calendar: .current, clock: HourClock.preferred(), settings: settings())
+            morningText = localMorning(sleep: request.sleepMinutes)  // what was shown at once stays
         } else {
             fallBack(request.kind)  // D-54: no answer at all (the iPhone away, the Mac asleep)
         }
@@ -157,8 +166,7 @@ final class MomentsWatch {
         let request = waiting.removeValue(forKey: push.id)
         if request?.onDemand == true {
             morningLoading = false
-            morningText = push.allowed && !push.text.isEmpty
-                ? push.text : MomentText.briefFallback(at: Date(), calendar: .current, clock: HourClock.preferred(), settings: settings())
+            morningText = push.allowed && !push.text.isEmpty ? push.text : localMorning(sleep: request?.sleepMinutes)
             return
         }
         let now = Date()

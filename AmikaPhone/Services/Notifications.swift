@@ -181,6 +181,11 @@ final class AmikaNotifications: NSObject {
             speech.speak(found.map { $0.result ?? $0.error ?? "\($0.server) is still working on it." } ?? "I couldn't find that job.")
         case .look(let id):
             await answerPendingLook(tappedId: id)
+        case .talk(let text):
+            // speaks-first: his answer to her first word, sent as a turn with her (the app is in front: `.foreground`).
+            AppNavigator.shared.tab = .chat
+            model.streaming.input = text
+            model.sendTyped()
         case .open(let link):
             AppNavigator.shared.open(link)  // the app is in front (`.foreground` actions and taps): select the tab
         case .ignore:
@@ -225,14 +230,14 @@ extension AmikaNotifications: UNUserNotificationCenterDelegate {
         }
     }
 
-    /// While the app is open: the hourly and Amika's alerts show and sound as when it is closed; a Look request is not
-    /// needed (the app is in front, so the photo was taken directly); others keep the old default (not shown).
+    /// While the app is open: the hourly, Amika's alerts, bedtime, reminders, the 21:00 summary and her first words
+    /// show and sound as when it is closed (AmikaCore ForegroundNotifications, tested); a Look request is not needed
+    /// (the app is in front, so the photo was taken directly); others keep the old default (not shown).
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
                                             withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
         let request = notification.request
-        let shown = request.content.categoryIdentifier == HourlyNotification.categoryIdentifier
-            || request.identifier.hasPrefix(AlertNotificationContent.identifierPrefix)
-            || BedtimeNotice.allIdentifiers.contains(request.identifier)  // heart (D-62): the iPhone's own wind-down
+        let shown = ForegroundNotifications.shows(identifier: request.identifier, category: request.content.categoryIdentifier,
+                                                  thread: request.content.threadIdentifier)
         // Under a UI test: no banner over the app (UITestIsolation, AmikaCore).
         let presented = UITestIsolation.presentsInForeground(shown, arguments: ProcessInfo.processInfo.arguments)
         completionHandler(presented ? [.banner, .list, .sound] : [])

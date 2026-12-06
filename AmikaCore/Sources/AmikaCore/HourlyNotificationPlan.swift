@@ -115,8 +115,10 @@ public enum HourlyNotificationPlan {
     /// not pile up in Notification Center; the complication still updates (spec 4.4, 16.7).
     /// Only an hour within one cycle of the digest quotes its summary; later hours say "Tap for your digest" rather
     /// than present an old digest as new (spec 4.4).
+    /// `bridge` false: no Bridge is set up (the iPhone alone), so there is no digest to promise: the text never says
+    /// "digest" (speaks-first fault 2), and with only Hourly Digest on there is nothing to tell.
     public static func plan(after now: Date, hours: Int = 24, calendar: Calendar, clock: HourClock, settings: AmikaSettings,
-                            mute: HourlyMute?, digest: HourlyDigestInfo?) -> [HourlySlot] {
+                            mute: HourlyMute?, digest: HourlyDigestInfo?, bridge: Bool = true) -> [HourlySlot] {
         let count = min(max(hours, 0), maxPending)
         return HourlySchedule.hoursAhead(after: now, count: count, calendar: calendar).map { date in
             let label = TimeText.spoken(date, calendar: calendar, clock: clock)
@@ -137,12 +139,12 @@ public enum HourlyNotificationPlan {
             let action = HourlyPolicy.decide(at: date, calendar: calendar, settings: settings, mute: mute,
                                              conditions: DeviceConditions(), needsReply: needsReply)
             // mail-truth: with no mail connected the hourly text is the time only (no digest line, no "tap for it").
-            let noMail = digest.map { !$0.mailConnected } ?? false
+            let noMail = !bridge || (digest.map { !$0.mailConnected } ?? false)
             let summary = settings.hourlyDigest && current && !noMail ? digest.flatMap { $0.summary.isEmpty ? nil : $0.summary } : nil
             var body = TimeText.hourlyAnnouncement(at: date, calendar: calendar, clock: clock,
                                                    includeTime: settings.hourlyTimeVoice, digestSummary: summary,
                                                    greeting: greeting)
-            if noMail && body.isEmpty { return silent("no mail connected") }
+            if noMail && body.isEmpty { return silent(bridge ? "no mail connected" : "no Bridge") }
             if settings.hourlyDigest && summary == nil && !noMail {
                 body += body.isEmpty ? "Your \(label) digest - tap to open." : " Tap for your digest."
             }
@@ -177,8 +179,9 @@ public enum HourlyNotificationPlan {
 
     /// Just the notifications to schedule (silent hours left out).
     public static func notifications(after now: Date, hours: Int = 24, calendar: Calendar, clock: HourClock,
-                                     settings: AmikaSettings, mute: HourlyMute?, digest: HourlyDigestInfo?) -> [HourlyNotification] {
-        plan(after: now, hours: hours, calendar: calendar, clock: clock, settings: settings, mute: mute, digest: digest)
+                                     settings: AmikaSettings, mute: HourlyMute?, digest: HourlyDigestInfo?,
+                                     bridge: Bool = true) -> [HourlyNotification] {
+        plan(after: now, hours: hours, calendar: calendar, clock: clock, settings: settings, mute: mute, digest: digest, bridge: bridge)
             .compactMap(\.notification)
     }
 

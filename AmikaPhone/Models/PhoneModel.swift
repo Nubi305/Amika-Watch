@@ -1649,11 +1649,15 @@ extension PhoneModel {
     /// Off the main actor (AmikaCore TurnVerdicts, tested on Linux): until the screen's warm-up has read its model, the
     /// first turn's screen reads it.
     func turnVerdict(_ id: String, _ text: String) async -> CareNotice? {
-        await verdicts.verdict(id, text)
+        let verdict = await verdicts.verdict(id, text)
+        // speaks-first: a crisis-flagged turn holds her first words (and cancels what is booked) until an unflagged one.
+        SpeaksFirstPhone.turnEnded(flagged: verdict?.kind == "crisis")
+        return verdict
     }
 
     /// After every turn: the turns waiting for her brain go to the Mac, and the Mac is timed when it is due.
     fileprivate func phoneBrainAfterTurn() {
+        Task { await SpeaksFirstPhone.writeAhead(model: self) }  // speaks-first: she is idle again (at most every 30 min)
         let macReachable = liteSwitch.mode != .lite
         Task { [weak self] in
             guard let self else { return }

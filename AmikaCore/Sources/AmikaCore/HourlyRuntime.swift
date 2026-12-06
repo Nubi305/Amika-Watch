@@ -201,10 +201,11 @@ public enum HourlyRuntime {
     /// Snooze / Mute Today: the newer of the Watch's (in its report) and the iPhone's own.
     public static func phoneNotifications(now: Date, hours: Int, calendar: Calendar, clock: HourClock, settings: AmikaSettings,
                                           phoneMute: HourlyMute?, digest: HourlyDigestInfo?, watchPaired: Bool,
-                                          watchAppInstalled: Bool, lastReport: WatchStateReport?) -> [HourlyNotification] {
+                                          watchAppInstalled: Bool, lastReport: WatchStateReport?,
+                                          bridge: Bool = true) -> [HourlyNotification] {
         let mute = [lastReport?.mute, phoneMute].compactMap { $0 }.reduce(nil as HourlyMute?) { a, b in a.map { HourlyMute.latest($0, b) } ?? b }
         let notes = HourlyNotificationPlan.notifications(after: now, hours: hours, calendar: calendar, clock: clock,
-                                                         settings: settings, mute: mute, digest: digest)
+                                                         settings: settings, mute: mute, digest: digest, bridge: bridge)
         let from = phoneHoursStart(now: now, watchPaired: watchPaired, watchAppInstalled: watchAppInstalled, lastReport: lastReport)
         return notes.filter { $0.fireDate >= from }
     }

@@ -179,6 +179,16 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **Disk:** whether the disk, an SSD or system copies (File History, Time Machine) keep deleted blocks
   (amika-watch-bridge/README.md).
 - **Logs outside `bridge.log`:** uvicorn's own console tracebacks (docs/SECURITY.md).
+- **Her first words with no Mac (speaks-first):** iOS decides when an app gets time, and her mind runs only while
+  the app is in front (the GPU is not an app's in the background). So her morning line and follow-up are written while
+  Amika is open and idle, at most every 30 minutes, and booked as local notifications. If the app is not opened, nothing
+  of hers is booked: the hourly's "Good morning" still comes. A line written ahead may be a day old when it rings, so it
+  must still be true then: the gate drops a line that names the weather, a score, mail, news, the clock time, a deed
+  ("I set", "I checked") or a memory a morning line was not given (AmikaCore SpeaksFirstGate). How often iOS really
+  gives her the chance: not measured. A follow-up her memory marked asked and then cancelled (a crisis-flagged turn) is
+  never asked again: the safe way round. While she writes, a Talk that starts waits behind her (one turn at a time);
+  its delay is not measured. With a Bridge set up the Mac's scheduler counts her moments and the iPhone books nothing
+  of hers. True-word's deed care is not called on these lines yet (it is on its own branch and skips proactive turns).
 
 ## Limits of a free Apple ID
 
