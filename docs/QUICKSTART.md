@@ -1,32 +1,27 @@
 # Amika on your iPhone and Apple Watch: quick start
 
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/Nubi305/Amika-Watch/claude/epic-brown-wgr4lg/install-amika.sh)
+```
+
+## The first time, in order
+
+1. Make a spare Apple ID, used only for this (once).
+2. Open Terminal on your Mac, paste the line above, and answer **y** once (once).
+3. If macOS says it can't open WatchBridge, click Open Anyway (once; below).
+4. Plug the iPhone into the Mac, tap **Trust**, and turn on Developer Mode (once; below).
+5. Turn on the Watch's Developer Mode through WatchBridge (once; below).
+6. In WatchBridge, sign in with the spare Apple ID, choose the app and install it (once; then it renews).
+7. On the iPhone, trust your spare Apple ID (once; below).
+8. Open Amika on the iPhone: it walks you through the rest (her mind, the Watch, the Mac if you want it).
+
+**Every week: nothing, if WatchBridge keeps running** with its "Install & auto-renew" (below).
+
 With a free Apple ID and your Mac. The long version, with every reason and the one-hour checklist, is
 [INSTALL.md, "Free Apple ID with your Mac: WatchBridge"](INSTALL.md#free-apple-id-with-your-mac-watchbridge).
 Nothing here has been tried on iOS 27 or watchOS 27 yet: every step is **not measured on iOS 27**.
 
-## The first time
-
-| | What you do | How often |
-|---|---|---|
-| 1 | Make a spare Apple ID, used only for this (not your main one). | once |
-| 2 | Paste the line below into Terminal on your Mac; answer **y** once to install WatchBridge. | once |
-| 3 | If macOS says it can't open WatchBridge: Open Anyway (below). | once |
-| 4 | iPhone on the Mac's USB cable, unlocked: tap **Trust**, then turn on Developer Mode (below). | once |
-| 5 | Watch: Developer Mode, through WatchBridge (below). | once |
-| 6 | In WatchBridge: sign in with the spare Apple ID, choose the app, install. | once (then it renews) |
-| 7 | On the iPhone: trust your spare Apple ID (below). | once |
-| 8 | Open Amika on the iPhone: it walks you through the rest (her mind, the Watch, the Mac if you want it). | once |
-
-**Every week: nothing, if WatchBridge keeps running** (its "Install & auto-renew", below). If it doesn't, the
-reminder opens it for you and you renew with one click.
-
-## The line
-
-Open **Terminal** (Applications > Utilities) and paste:
-
-```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/Nubi305/Amika-Watch/claude/epic-brown-wgr4lg/install-amika.sh)
-```
+## What the line does
 
 It looks at your Mac (macOS 11 or newer, Intel or Apple silicon), installs **WatchBridge** if it isn't in
 Applications, gets the newest build of Amika, checks the build holds the iPhone app, the Watch app, the widgets and
@@ -95,7 +90,9 @@ in a message or put in a file):
 
 1. In App Store Connect > Users and Access > Integrations, make an **API key with the Admin role**; download its
    `.p8` file once (Apple offers it only once) and note its **Key ID** and the **Issuer ID**.
-2. In App Store Connect > Apps, **create the app record** once, with the bundle ID `<prefix>.amikawatch`.
+2. In App Store Connect > Apps, **create the app record** once, with the bundle ID `<prefix>.amikawatch`. Answer
+   App Store Connect's export compliance question, which only the account holder can declare: "Does Amika use
+   encryption other than Apple's own (HTTPS and the system's)?" The project sets no answer in the app for you.
 3. Note the paid team's **Team ID** (developer.apple.com > Membership).
 4. In the repository's Settings > Secrets and variables > Actions, add the secrets `ASC_KEY_ID`, `ASC_ISSUER_ID`,
    `ASC_KEY_P8_BASE64` (the `.p8` as base64: `base64 -i AuthKey_XXXX.p8 | pbcopy`) and `AMIKA_TEAM_ID`, and the
