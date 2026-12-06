@@ -191,9 +191,9 @@ public enum BrainRecallCare {
     static func sentences(_ text: String) -> [String] { PyRe(#"[^.!?]+[.!?]*"#).findall(text) }
 
     /// Does he ask her to remember something of his or of theirs?
-    /// His words as one form at every entry (fable 19-b): a straight apostrophe, and speech's "whats" as "what's".
+    /// His words as one form at every entry (fable 19-b): MemoryRules.straight, and speech's "whats" as "what's".
     static func norm(_ text: String) -> String {
-        BrainRules.recallSpoken.sub(text.replacingOccurrences(of: "’", with: "'", options: .literal)) { ($0.group(1) ?? "") + "'s" }
+        BrainRules.recallSpoken.sub(MemoryRules.straight(text)) { ($0.group(1) ?? "") + "'s" }
     }
 
     public static func asks(_ text: String) -> Bool {
@@ -252,8 +252,14 @@ public enum BrainRecallCare {
         return !keys(question, widen: true).isDisjoint(with: known)
     }
 
+    /// A sentence of hers, its not-known words taken out, that speaks of him, gives a number or names a name (mem-h2).
+    static func claims(_ text: String) -> Bool {
+        BrainRules.recallNameSentence.findall(text).contains { BrainRules.recallClaim.found(BrainRules.recallNotKnown.sub($0, "").pyStrip()) }
+    }
+
     public static func repair(_ segments: [BrainSegment]) -> ([BrainSegment], Bool) {
-        BrainRules.recallNotKnown.found(joinedText(segments)) ? (segments, false) : ([notHeld], true)
+        let text = joinedText(segments)
+        return BrainRules.recallNotKnown.found(text) && !claims(text) ? (segments, false) : ([notHeld], true)
     }
 
     /// The people (and pets) he named.

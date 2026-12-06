@@ -109,3 +109,14 @@ struct RecallRound4Tests {
         #expect(!BrainRecallCare.held("Which town did I grow up in?", said: ["what can i say, it was a long day"]))
     }
 }
+
+struct RecallRepairClaimTests {
+    @Test func aHedgeThenAClaimOfHisIsReplacedAndAPlainHedgeStays() {  // phone-eval, held-out mem-h2
+        for reply in ["Not sure. You grew up in Bend, right?", "I don't remember, was it 2019?", "Not sure, Bend maybe?"] {
+            #expect(BrainRecallCare.repair([BrainSegment(reply, "casual_neutral")]).1, "\(reply)")
+        }
+        for reply in ["No idea! Tell me?", "You never told me! Tell me?", "Not really, sorry. I'd love to hear it though."] {
+            #expect(!BrainRecallCare.repair([BrainSegment(reply, "casual_neutral")]).1, "\(reply)")
+        }
+    }
+}

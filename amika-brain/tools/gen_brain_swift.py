@@ -179,7 +179,7 @@ def block() -> str:
     let("memorySynonyms", strings(memory._SYNONYMS))
     # recall_care.py
     let("recallNotHeld", f"({literal(recall_care.NOT_HELD.text)}, {literal(recall_care.NOT_HELD.tone)})")
-    for name in ("_ASKS", "_PARTICULAR", "_LIFE", "_COUNT", "_SPOKEN_Q", "_SPOKEN", "_CLAUSE", "_LEAD", "_GUESS", "_POINTS", "_NOT_KNOWN", "_HIS", "_SAW", "_SEE", "_WORD", "_CAPITAL",
+    for name in ("_ASKS", "_PARTICULAR", "_LIFE", "_COUNT", "_SPOKEN_Q", "_SPOKEN", "_CLAUSE", "_LEAD", "_GUESS", "_POINTS", "_NOT_KNOWN", "_CLAIM", "_HIS", "_SAW", "_SEE", "_WORD", "_CAPITAL",
                  "_FULL_NAME", "_NAME_SENTENCE", "_PERSON"):
         let("recall" + _camel(name), pat(getattr(recall_care, name)))
     let("recallStop", words(recall_care._STOP))

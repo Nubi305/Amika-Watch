@@ -60,6 +60,7 @@ enum BrainRules {
     static let recallGuess = PyRe(#"\b(?:like|think|reckon|guess|imagine|picture|in your head)\b"#, [.i])
     static let recallPoints = PyRe(#"\b(?:i|we) (?:told you|tell you|mentioned|talked about|said|sent you)\b|\byou know (?:the|that|my|our)\b"#, [.i])
     static let recallNotKnown = PyRe(#"^\W*no\b|\bnot really\b|\b(?:(?:don'?t|do not|didn'?t|can'?t|cannot|couldn'?t) (?:really |quite )?(?:remember|recall|know|have)|not sure|no idea|(?:haven'?t|never|didn'?t) (?:told|tell|mention)|you (?:did not|didn'?t|never|haven'?t)|(?:i|i've|i have|i'd)\s+(?:completely\s+|totally\s+)?forg[oe]t\w*|remind me|tell me)\b"#, [.i])
+    static let recallClaim = PyRe(#"(?i:\b(?:you|your|you're|you've|you'd|you'll|yours|yourself)\b)|\d|(?<=\S\s)(?!(?:I|I'm|I'd|I've|I'll|Amika|OK)\b)[A-Z][a-z]"#, [])
     static let recallHis = PyRe(#"\b(?:i|i'?m|i'?ve|my|me|we|we'?ve|our|us)\b"#, [.i])
     static let recallSaw = PyRe(#"\blast thing you saw\b"#, [.i])
     static let recallSee = PyRe(#"\b(?:see|saw|seen|look|looked|show|showed|shown|photo|picture|camera)\b"#, [.i])

@@ -334,3 +334,16 @@ def test_a_clause_that_goes_on_past_his_person_is_talk(text):
                                   "What was the name of my first teacher?"])
 def test_a_clause_that_ends_in_a_particular_is_asked(text):
     assert recall_care.asks(text)
+
+
+# round 4b (phone-eval, held-out mem-h2): a not-known phrase does not keep a reply that also claims his life
+@pytest.mark.parametrize("reply", ["Not sure. You grew up in Bend, right?", "Hmm, not sure, but I think you grew up near the coast.",
+                                   "I don't remember, was it 2019?", "Not sure, Bend maybe?"])
+def test_a_hedge_then_a_claim_of_his_is_replaced(reply):
+    assert recall_care.repair([Segment(reply, "casual_neutral")]) == ([recall_care.NOT_HELD], True)
+
+
+@pytest.mark.parametrize("reply", ["No idea! Tell me?", "You never told me! Tell me?", "Remind me?",
+                                   "Not really, sorry. I'd love to hear it though.", "I can't remember. What was it?"])
+def test_a_hedge_with_no_claim_stays_hers(reply):
+    assert recall_care.repair([Segment(reply, "casual_neutral")])[1] is False

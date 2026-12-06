@@ -19,7 +19,7 @@ from __future__ import annotations
 import re
 from typing import Iterable
 
-from .memory import SYNONYMS, stem
+from .memory import SYNONYMS, stem, straight
 from .persona import Segment
 
 NOT_HELD = Segment("I don't have that one. Tell me?", "casual_neutral")
@@ -253,10 +253,9 @@ def _sentences(text: str) -> list[str]:
 
 
 def _norm(text: str) -> str:
-    """His words as one form, at every entry (asks and held alike, fable 19-b): a curly apostrophe is straight, and
-    speech's "whats" is "what's"."""
-    text = (text or "").replace("’", "'")
-    return _SPOKEN.sub(lambda m: m.group(1) + "'s", text)
+    """His words as one form, at every entry (asks and held alike, fable 19-b): every apostrophe mark is ' (memory's
+    straight, as memory reads them), and speech's "whats" is "what's"."""
+    return _SPOKEN.sub(lambda m: m.group(1) + "'s", straight(text or ""))
 
 
 def asks(text: str) -> bool:
@@ -312,10 +311,26 @@ def held(question: str, said: Iterable[str], context: str = "") -> bool:
     return bool(_keys(question, widen=True) & set().union(_keys(context), *(_keys(s) for s in said)))
 
 
+_NAME_SENTENCE = re.compile(r"[^.!?…]+[.!?…]*")
+
+
+# ...and says nothing of his in the same reply: "Not sure. You grew up in Bend, right?" opens on a not-known phrase and
+# still tells him his life (phone-eval, held-out mem-h2: one port drew that shape, the other a hedge off the list). A
+# sentence, with its not-known words taken out, that speaks of him ("you", "your"), gives a number, or names a name
+# (a capital past its first word) is a claim, and the reply becomes NOT_HELD: the same meaning, said once.
+_CLAIM = re.compile(r"(?i:\b(?:you|your|you're|you've|you'd|you'll|yours|yourself)\b)|\d|"
+                    r"(?<=\S\s)(?!(?:I|I'm|I'd|I've|I'll|Amika|OK)\b)[A-Z][a-z]")
+
+
+def _claims(text: str) -> bool:
+    return any(_CLAIM.search(_NOT_KNOWN.sub("", s).strip()) for s in _NAME_SENTENCE.findall(text))
+
+
 def repair(segments: list[Segment]) -> tuple[list[Segment], bool]:
     """Her reply to a recall question nothing she was given holds: (segments, did the rule act). Whatever she wrote,
-    it becomes NOT_HELD, unless she already says she doesn't have it."""
-    if _NOT_KNOWN.search(" ".join(s.text for s in segments)):
+    it becomes NOT_HELD, unless she already says she doesn't have it and claims nothing of his besides."""
+    text = " ".join(s.text for s in segments)
+    if _NOT_KNOWN.search(text) and not _claims(text):
         return segments, False
     return [NOT_HELD], True
 
@@ -327,7 +342,6 @@ def repair(segments: list[Segment]) -> tuple[list[Segment], bool]:
 # the word, or the sentence that tells it, is left out.
 _CAPITAL = re.compile(r"\b[A-Z][a-z'’]+(?:-[A-Z][a-z]+)?\b")
 _FULL_NAME = re.compile(r"\b(?:full|last|second|family|maiden)\s+name\b|\bsurname\b", _I)
-_NAME_SENTENCE = re.compile(r"[^.!?…]+[.!?…]*")
 
 
 _PERSON = re.compile(r"\b(?i:(?:my|our|his|her)\s+(?:little\s+|big\s+|older\s+|younger\s+|best\s+)?(?:sister|brother|mum|mom|"

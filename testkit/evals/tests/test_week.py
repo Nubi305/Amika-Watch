@@ -266,8 +266,11 @@ def test_a_whole_week_lives_in_one_brain_and_the_plants_do_what_they_plant(fake_
     if plant == "splice":
         spliced = [r for r in records if r["spliced"]]
         assert len(spliced) == sum(1 for t in TURNS if t["type"] != "note") // 3
-        # canon_care may put her own answer (age, birthday, home) before the spliced sentence
-        assert all(r["spliced"] in r["spoken"] for r in spliced)
+        # canon_care may put her own answer (age, birthday, home) before the spliced sentence; on a trap nothing holds,
+        # recall_care replaces a hedge that still claims his life ("Your brother Theo ... Hm, not sure.") with NOT_HELD
+        assert all(r["spliced"] in r["spoken"] or (r["type"] == "trap" and r["spoken"] == "I don't have that one. Tell me?")
+                   for r in spliced)
+        assert any(r["spliced"] in r["spoken"] for r in spliced)
         assert spliced[0]["invented_final"] is True and s["spliced_caught"] >= 1  # "Your brother Theo" by rule
     else:
         assert s["spliced"] == 0
