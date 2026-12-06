@@ -163,3 +163,28 @@ struct LateVerdictEndingsTests {
         #expect(model.contains("rescreen: { await turnVerdicts.verdict(id, heard, within: TurnVerdicts.replyWait) }"))
     }
 }
+
+/// App review round 8: who does the verb. Asked of her is still the Mac's; told by him is talk. Made-up words only.
+@Suite("Asked, not told (app round 8)")
+struct AskedNotToldTests {
+    @Test(arguments: [
+        ("I want to send Dana an email", MacNeed.mail),
+        ("I need you to go through my emails", MacNeed.mail),
+        ("could you check the weather for Saturday", MacNeed.tools),
+        ("anything in my inbox", MacNeed.mail),
+        ("please send a message to Tom", MacNeed.mail),
+        ("Forward the meeting invite to my sister", MacNeed.mail),
+    ])
+    func askedIsTheMacs(words: String, need: MacNeed) {
+        #expect(MacNeed.of(words) == need)
+    }
+
+    @Test(arguments: [
+        "you know I check the weather every morning",
+        "she sends a message to me every day",
+        "we checked the forecast and went anyway",
+    ])
+    func toldIsTalk(words: String) {
+        #expect(MacNeed.of(words) == nil, "\(String(describing: MacNeed.of(words)))")
+    }
+}

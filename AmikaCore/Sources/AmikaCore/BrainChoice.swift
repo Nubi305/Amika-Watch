@@ -224,7 +224,26 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
     /// Requests that are talk with the word after them: "do I have to go", "tell me the truth", "find the words". Read as
     /// a request still when the clause names his own thing ("my calendar", "my email": `ownThings`).
     static let talkAfter: [String: [String]] = ["do i have": ["to"], "have i got": ["to"], "tell me the": ["truth"],
-                                                 "find the": ["words", "courage", "strength", "time", "energy"]]
+                                                 "find the": ["words", "courage", "strength", "time", "energy"],
+                                                 "did i miss": ["the point"], "any news": ["is", "was"], "any new": ["is"]]
+
+    /// Who does the verb (fable-review-app round 8): "I", "he", "she"… before a request word in its clause is someone
+    /// telling her ("I can't send another message to him"), not asking her, unless an ask comes after that subject.
+    static let tellers: Set<String> = ["i", "i'm", "i've", "i'd", "i'll", "im", "ive", "he", "he's", "she", "she's", "they",
+                                       "they're", "we", "we're"]
+    static let asks = ["you", "please", "i want to", "i'd like to", "i would like to", "help me", "let me"]
+
+    /// Requests that are his own question ("did I get", "do I have"): the "I" is theirs, not a teller's.
+    static func isHisQuestion(_ phrase: String) -> Bool {
+        phrase.hasPrefix("do i ") || phrase.hasPrefix("did i ") || phrase.hasPrefix("have i ")
+    }
+
+    /// The request word at `start` is told, not asked: a teller before it in its clause and no ask after the teller.
+    static func told(_ words: [String], before start: Int, phrase: String) -> Bool {
+        guard !isHisQuestion(phrase), let teller = words[..<start].lastIndex(where: { tellers.contains($0) }) else { return false }
+        let from = " " + words[teller..<start].joined(separator: " ") + " "
+        return !asks.contains { from.contains(" " + $0 + " ") }
+    }
     static let ownThings = ["calendar", "schedule", "email", "emails", "inbox", "mail", "messages", "texts", "notes", "tasks"]
 
     /// Writing asks for mail ("send a short note to my manager"), never for her tools: "write a letter to my dad
@@ -247,7 +266,9 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
                 for start in 0...(words.count - parts.count) where Array(words[start..<(start + parts.count)]) == parts {
                     let end = start + parts.count
                     let rest = Array(words[start...])
-                    if let next = end < words.count ? words[end] : nil, talkAfter[phrase]?.contains(next) == true {
+                    if told(words, before: start, phrase: phrase) { continue }  // he tells her; he does not ask her
+                    let after = " " + words[end...].joined(separator: " ") + " "
+                    if talkAfter[phrase]?.contains(where: { after.hasPrefix(" " + $0 + " ") }) == true {
                         // Talk, unless the clause names his own thing: then only that thing counts.
                         let own = zip(rest, rest.dropFirst()).filter { $0.0 == "my" && ownThings.contains($0.1) }.map { "my " + $0.1 }
                         if !own.isEmpty { tails.append((" " + own.joined(separator: " ") + " ", false)) }
@@ -271,18 +292,18 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
                                "search for", "send", "write to", "write a", "draft a", "reply for me", "answer my", "answer the", "forward",
                                "summarize", "summarise", "go through", "any new", "anything new", "any unread", "do i have",
                                "did i get", "did i miss", "have i got", "is there any", "are there any", "who sent",
-                               "what's on my", "what is on my", "what's in my", "what is in my", "when is my", "when's my",
+                               "what's on my", "what is on my", "anything in my", "anything on my", "what's in my", "what is in my", "when is my", "when's my",
                                "what's the weather", "what is the weather", "how's the weather", "how is the weather",
                                "what's the forecast", "what's the latest", "what's the news", "what is the news",
                                "tell me the", "schedule a", "book a", "set up a", "add a", "add an", "add the", "add it",
                                "add this", "add that", "to my calendar", "to my list", "to my schedule", "move my", "cancel my", "set a", "set an", "set the", "turn on the",
                                "turn off the", "switch on the", "switch off the", "dim the", "any news"]
     /// Requests by themselves.
-    static let mailWords = ["inbox", "gmail", "outlook", "unread", "digest", "write back", "who wrote", "who emailed", "who texted",
+    static let mailWords = ["unread", "digest", "write back", "who wrote", "who emailed", "who texted",
                             "needs a reply", "need a reply", "waiting on me", "any messages", "any emails", "any email", "any mail",
                             "new messages", "new emails", "new email", "new mail"]
     /// Words of ordinary talk: mail only with a request.
-    static let mailTalkWords = ["note", "mail", "mails", "email", "emails", "e-mail", "e-mails", "message", "messages", "text", "texts",
+    static let mailTalkWords = ["note", "invite", "invitation", "inbox", "gmail", "outlook", "mail", "mails", "email", "emails", "e-mail", "e-mails", "message", "messages", "text", "texts",
                                 "newsletter", "newsletters", "sender", "reply to", "respond to"]
     static let approvalWords = ["approvals", "approve it", "approve that", "approve the", "deny it", "reject it", "allow it",
                                 "go ahead with it", "confirm it", "pending approval"]
