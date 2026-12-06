@@ -224,4 +224,23 @@ struct TurnDoorTests {
         }
         #expect(model.contains("TurnDoor.said(chat, turn: id, turnId: \\.turnId, hers: \\.fromAmika, text: \\.text)"))
     }
+
+    /// Swift refuses a stored property in an extension, and the app compiles only on a Mac (Compile run 47707734792
+    /// failed so): no `var` or `let` without a body at the top of any `extension PhoneModel`. Static ones are allowed.
+    @Test func phoneModelKeepsNoStoredPropertyInAnExtension() throws {
+        let model = try PhoneHandsTurnBeginsWiringTests.phoneModel()
+        let stored = try Regex(#"^    (@\w+ )*((private|fileprivate|public|internal)(\(set\))? )*(var|let) "#)
+        var inExtension = false
+        var found: [String] = []
+        for line in model.components(separatedBy: "\n") {
+            if line.hasPrefix("extension PhoneModel") { inExtension = true; continue }
+            if let first = line.first, first != " " { inExtension = false }
+            if inExtension, line.firstMatch(of: stored) != nil, !line.contains("{") { found.append(line) }
+        }
+        #expect(found.isEmpty, "stored in an extension: \(found)")
+        for property in ["var onScreened:", "private var door: DoorTurn?", "private var reports = TurnDoor.Reports()"] {
+            let at = try #require(model.range(of: property)).lowerBound
+            #expect(at < (model.range(of: "\nextension PhoneModel")?.lowerBound ?? model.endIndex), "\(property)")
+        }
+    }
 }

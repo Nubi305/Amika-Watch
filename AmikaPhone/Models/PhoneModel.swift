@@ -58,6 +58,27 @@ final class PhoneModel {
     private var turnStops: [String: () -> Void] = [:]
     /// Per talk id: the iPhone hears the end of speech and tells the Watch (speech_ended), which may miss it on its own.
     @ObservationIgnored private var speechEnds: [String: PhoneSpeechEnd] = [:]
+
+    // The turn door (TurnDoor): stored here, for an extension may not hold stored properties (the Mac compile).
+    /// The one hook for every person's turn (all six TurnDoor.Source: the door's callers, the iPhone's own turns and
+    /// the Watch's): speaks-first's care hold reads it, and nothing else reports a turn's screen. Its first tell is
+    /// the turn id, where it came from and TurnDoor.Screened (`unknown` when the screen did not finish, never "clear"
+    /// without one that ran); after `unknown` only, a second when the screen really ends, flagged or clear
+    /// (TurnDoor.Reports: at most two, nothing after flagged or clear).
+    var onScreened: (@MainActor (_ turnId: String, _ source: TurnDoor.Source, _ screened: TurnDoor.Screened) -> Void)?
+
+    /// The door's turn: its id, the kind its path marked, its caller's screen callback. nil for every other turn.
+    private struct DoorTurn {
+        let id: String
+        var kind: TurnDoor.Kind?
+        let screened: @MainActor (TurnDoor.Screened) -> Void
+    }
+    @ObservationIgnored private var door: DoorTurn?
+
+    /// Every person's turn tells its screen once (TurnDoor.Reports): begun where the turn starts (phoneTurn, the
+    /// Watch's answerText and answerAudio), told by the first screen that ran, ended with the turn.
+    @ObservationIgnored private var reports = TurnDoor.Reports()
+
     // Listen-ahead (docs/briefs/listen-ahead.md, AmikaCore SpeculativeTurn): her ears and mind start at his pause
     @ObservationIgnored private var speculative: [String: SpeculativeTurn] = [:]
     @ObservationIgnored private var speculativeChunks: [String: [Int: Data]] = [:]
@@ -1376,29 +1397,10 @@ extension PhoneModel {
         return line.map { ($0, kind) }
     }
 
-    /// The one hook for every person's turn (all six TurnDoor.Source: the door's callers, the iPhone's own turns and
-    /// the Watch's): speaks-first's care hold reads it, and nothing else reports a turn's screen. Its first tell is
-    /// the turn id, where it came from and TurnDoor.Screened (`unknown` when the screen did not finish, never "clear"
-    /// without one that ran); after `unknown` only, a second when the screen really ends, flagged or clear
-    /// (TurnDoor.Reports: at most two, nothing after flagged or clear).
-    var onScreened: (@MainActor (_ turnId: String, _ source: TurnDoor.Source, _ screened: TurnDoor.Screened) -> Void)?
-
-    /// The door's turn: its id, the kind its path marked, its caller's screen callback. nil for every other turn.
-    private struct DoorTurn {
-        let id: String
-        var kind: TurnDoor.Kind?
-        let screened: @MainActor (TurnDoor.Screened) -> Void
-    }
-    @ObservationIgnored private var door: DoorTurn?
-
     /// What answered turn `id`, for the door (TurnDoor.Kind): marked where her line goes to Chat.
     private func doorMark(_ id: String, _ kind: TurnDoor.Kind) {
         if door?.id == id { door?.kind = kind }
     }
-
-    /// Every person's turn tells its screen once (TurnDoor.Reports): begun where the turn starts (phoneTurn, the
-    /// Watch's answerText and answerAudio), told by the first screen that ran, ended with the turn.
-    @ObservationIgnored private var reports = TurnDoor.Reports()
 
     /// Turn `id`'s screen, told to the door's caller (its first tell) and to `onScreened`.
     private func screened(_ id: String, _ result: TurnDoor.Screened) {
