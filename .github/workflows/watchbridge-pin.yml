@@ -2,7 +2,8 @@
 # copy and unmount work on the real disk images. Downloads both files named in install-amika.sh (its one place for the
 # tag, sizes and hashes), checks size and SHA-256, attaches each read-only, confirms WatchBridge.app is inside with the
 # expected bundle id and version, copies it to a temporary folder and detaches. It never launches the app.
-# Only by hand (the lead dispatches it): Actions > WatchBridge pin > Run workflow.
+# A second job runs install-amika.sh against a fake server. Only by hand (the lead dispatches it): Actions >
+# WatchBridge pin > Run workflow.
 name: WatchBridge pin
 on:
   workflow_dispatch:
@@ -53,3 +54,13 @@ jobs:
           done
           if hdiutil info | grep -q "$WORK"; then echo "a disk image is still attached"; exit 1; fi
           echo "WatchBridge $VERSION: both pinned files checked, mounted, inspected, copied and unmounted"
+
+  # install-amika.sh itself on a real Mac with its own /bin/bash 3.2 (the same script ci.yml's install-macos job runs),
+  # here so the installer has macOS evidence without a whole CI run.
+  installer:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: install-amika.sh --check, then a dry install against a fake server on this machine
+        run: .github/scripts/install_amika_macos_check.sh

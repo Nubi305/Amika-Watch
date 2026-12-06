@@ -52,6 +52,8 @@ final class PhonePocket {
         var lastWordAt: TimeInterval?
         var firstVoiceAt: TimeInterval?
         var here = false
+        var screenMs: Double?
+        var screenLate: Bool?
     }
 
     private init() {
@@ -137,6 +139,13 @@ final class PhonePocket {
     /// Her mind dropped this Watch turn because Delete All came while it waited (PhoneModel.answerOnIPhone): the Watch is
     /// told no reply is coming now (talk_timeout), as for an idle turn, not after PocketWake.idleLimit.
     func dropped(_ id: String) { apply(wake.dropped(turn: id, at: now)) }
+
+    /// phone-turn: the phone's own crisis screen on this Talk took `ms`, and its verdict came after the 2 s the turn
+    /// waits (`late`). Into the pocket day's record of the Talk (Device day: pocket.screen.*).
+    func screened(_ id: String, ms: Double?, late: Bool) {
+        open[id]?.screenMs = ms
+        open[id]?.screenLate = late
+    }
 
     /// The iPhone's own mind answered this turn (PhoneModel.answerOnIPhone), not the Mac.
     func answeredHere(_ id: String) { open[id]?.here = true }
@@ -234,7 +243,7 @@ final class PhonePocket {
     }
 
     /// The app's footprint now and its peak (task_vm_info phys_footprint, ledger_phys_footprint_peak), MB.
-    static func footprintMB() -> (now: Double, peak: Double)? {
+    nonisolated static func footprintMB() -> (now: Double, peak: Double)? {
         var info = task_vm_info_data_t()
         var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
         let result = withUnsafeMutablePointer(to: &info) {
@@ -372,7 +381,7 @@ final class PhonePocket {
             locked: turn.locked, background: turn.background, relaunched: turn.relaunched, engine: engine,
             answered: answered, taskEnd: taskEnd ?? (turn.background ? .finished : nil), tokensPerSecond: nil,
             thermal: c.thermal, battery: c.battery, charging: c.charging, peakFootprintMB: Self.footprintMB()?.peak,
-            miss: miss))
+            miss: miss).with(screenMs: turn.screenMs, screenLate: turn.screenLate))
         recorded[id] = serial
         if recorded.count > 32, let oldest = recorded.min(by: { $0.value < $1.value })?.key { recorded[oldest] = nil }
         day = current

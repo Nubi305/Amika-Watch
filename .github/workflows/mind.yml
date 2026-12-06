@@ -140,7 +140,7 @@ jobs:
           swift --version
       - name: MindBench (the engine, CPU only), release
         run: cd AmikaCore/MindLlama && swift build -c release --product MindBench 2>&1 | tail -5
-      - name: The learn call in a second sequence; three runs (today, side, side with learn calls), 900 s limit each
+      - name: The learn call beside her conversation; four runs (today, side, side with learn calls, a side context of 512 with learn calls), 900 s limit each
         shell: bash
         run: |
           sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
@@ -150,14 +150,16 @@ jobs:
           # (reusecost, the 14-turn chat without and with reuse) are in runs 47528450478 and 47532186464.
           # One process per run (each peak RSS its own); her prefix file is built once, by the first, and shared.
           state="$RUNNER_TEMP/her-prefix"; mkdir -p "$state"
-          for run in today:0:0 side:1:0 side-learn:1:1; do
-            name=${run%%:*}; rest=${run#*:}; side=${rest%%:*}; learn=${rest#*:}
+          # side-ctx-learn: the learn call in a 512-token context of its own, her context left with one sequence
+          # (llama.cpp b13004 cannot size one sequence apart from another; the lead, after run 47581414656).
+          for run in today:0:0:0 side:1:0:0 side-learn:1:1:0 side-ctx-learn:1:1:512; do
+            IFS=: read -r name side learn sidectx <<< "$run"
             log="$RUNNER_TEMP/chat-learn-$name.log"
             set +e
             perl -e 'alarm shift; exec @ARGV' 900 .build/release/MindBench chat --model .models/gemma-3-4b-it-Q4_K_M.gguf \
               --sha 882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863 \
               --turns Tests/MindLlamaTests/Fixtures/eval_turns.json --chat-turns 8 --max 32 --threads 2 --reuse 1 \
-              --side $side --learn $learn --state "$state" \
+              --side $side --learn $learn --side-ctx $sidectx --state "$state" \
               --out "$RUNNER_TEMP/chat-learn-$name.json" 2>&1 >/dev/null | while IFS= read -r line; do
                 echo "$line" >> "$log"
                 case "$line" in "turn "*|"learn "*|system_info*) echo "$name $(date -u +%H:%M:%S): $line" | tee -a "$GITHUB_STEP_SUMMARY";; esac
@@ -167,7 +169,7 @@ jobs:
             [ "$code" = 0 ] || echo "$name: stopped with exit $code after the 900 s limit or an error; not measured. Last line printed: $(grep -Ev '^(llama|load|print_info)' "$log" | tail -1)" | tee -a "$GITHUB_STEP_SUMMARY"
           done
           python3 ../../tools/mind/learn_side_report.py "$RUNNER_TEMP/chat-learn-today.json" "$RUNNER_TEMP/chat-learn-side.json" \
-            "$RUNNER_TEMP/chat-learn-side-learn.json" | tee -a "$GITHUB_STEP_SUMMARY"
+            "$RUNNER_TEMP/chat-learn-side-learn.json" "$RUNNER_TEMP/chat-learn-side-ctx-learn.json" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

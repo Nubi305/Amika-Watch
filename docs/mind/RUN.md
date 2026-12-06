@@ -4,7 +4,8 @@
 (`ollama-ids`, `linux`, `proxy`, `app`). A change to this file alone does not start ci.yml (its paths-ignore
 skips docs). At most one macOS job (`proxy`, `app`) at a time (R-010, R-011).
 
-jobs: sim
+jobs: proxy
 
-Run: sim, MindBench built for the iOS simulator and run in it (simctl spawn): reusecost, reuse on vs off alternating
-in one process, with medians. app follows.
+Run: proxy, the learn call in a second sequence on the M1 runner (CPU, 2 threads): three runs (today, side, side with
+learn calls), 8 chat turns each, her prefix restored; read tokens, peak RSS, the learn call's time and her next turn's
+first token. A proxy for the iPhone, not the iPhone.
