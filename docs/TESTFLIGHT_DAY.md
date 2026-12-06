@@ -44,8 +44,11 @@ in step 9 with what it keeps.
    - `problem: …` (appstore_check): a rule App Store Connect would refuse; it names the rule.
    - `Uploaded build N.`: done. Nothing is ever printed of the key.
 9. **Answer the export question.** App Store Connect > Apps > Amika > **TestFlight**. When the build shows
-   **Missing Compliance** (after processing; Apple doesn't say how long processing takes), click Manage and answer:
-   Amika uses only Apple's own encryption (HTTPS through the system), which Apple calls "typically" exempt.
+   **Missing Compliance** (after processing; Apple doesn't say how long processing takes), click Manage and answer.
+   Amika's only encryption is Apple's own (HTTPS, and CryptoKit for her memory file), which Apple calls "typically"
+   exempt; the answer, and whether a yearly US self-classification report applies, are yours to decide
+   ([TESTFLIGHT_RULES.md](TESTFLIGHT_RULES.md#export-compliance-itsappusesnonexemptencryption)). Once decided, ask
+   for `ITSAppUsesNonExemptEncryption = NO` in the app, and later uploads stop asking.
 10. **Add yourself as a tester.** TestFlight > Internal Testing > **+**: a group name, then add yourself (you are an
     App Store Connect user already). Up to 100 internal testers.
 11. **Install on the iPhone.** Delete the free Amika (press and hold its icon > Remove App > Delete App). Install
