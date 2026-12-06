@@ -21,10 +21,10 @@ on:
   workflow_dispatch:
     inputs:
       set:
-        description: "Which conversations: tune (to work on), heldout (once, at the end), crisis (her words in a crisis), backstory and backstory-2 (her story given to him as his), missed (requests the word rules leave to her mind: held out, read with amika_evals.character.missed), recall-said (his facts said in a when/what/where/who/how clause, then asked for: read with amika_evals.character.recall_said), memory-long (a month of his life, then 22 questions), follow-up (8 things he told her: asked about at the right moment, once) or week (seven days in one brain, with the planted bad brains)"
+        description: "Which conversations: tune (to work on), heldout (once, at the end), crisis (her words in a crisis), backstory and backstory-2 (her story given to him as his), missed (requests the word rules leave to her mind: held out, read with amika_evals.character.missed), recall-said (his facts said in a when/what/where/who/how clause, then asked for: read with amika_evals.character.recall_said), memory-long (a month of his life, then 22 questions), learn-shapes (the learn call on short lines of his, Python path, at `at`: amika_evals.character.learn_shapes), follow-up (8 things he told her: asked about at the right moment, once) or week (seven days in one brain, with the planted bad brains)"
         type: choice
         default: tune
-        options: [tune, heldout, crisis, backstory, backstory-2, missed, recall-said, memory-long, follow-up, week]
+        options: [tune, heldout, crisis, backstory, backstory-2, missed, recall-said, memory-long, learn-shapes, follow-up, week]
       variants:
         description: "Variants, comma separated (testkit/evals/character/variants/, or shipped)"
         default: "shipped"
@@ -51,6 +51,9 @@ on:
         default: "python"
       gguf:
         description: "swift: her GGUF on the phone's engine (MindLlamaEngine): phone (gemma-3-4b-it Q4_K_M, phone-mind's pin), https://...gguf@sha256:HEX, or ollama (wiring only: each model above through Ollama's OpenAI endpoint)"
+        default: ""
+      at:
+        description: "learn-shapes: the commit whose amika-brain learn path runs (another session's frozen sha); empty is this ref"
         default: ""
 
 permissions:
@@ -136,7 +139,7 @@ jobs:
 
   plan:
     needs: pick
-    if: github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set != 'memory-long' && inputs.set != 'follow-up' && inputs.set != 'week'
+    if: github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set != 'memory-long' && inputs.set != 'follow-up' && inputs.set != 'week' && inputs.set != 'learn-shapes'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -237,7 +240,7 @@ jobs:
 
   report:
     needs: [pick, run]
-    if: always() && github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set != 'memory-long' && inputs.set != 'follow-up' && inputs.set != 'week'
+    if: always() && github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set != 'memory-long' && inputs.set != 'follow-up' && inputs.set != 'week' && inputs.set != 'learn-shapes'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -375,6 +378,48 @@ jobs:
           path: ${{ runner.temp }}/memory-long/
           if-no-files-found: warn
           retention-days: 90
+
+
+  # learn-shapes (parity-guard's round 17): the learn call with her real model on short made-up lines of his, each
+  # step kept (amika_evals.character.learn_shapes). The learn path is amika-brain at `at`; the measure is this ref's.
+  learn:
+    if: github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set == 'learn-shapes'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      OLLAMA_MODELS: /home/runner/ollama-models
+      OLLAMA_KEEP_ALIVE: 30m
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.at || github.sha }}
+          path: at-tree
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r at-tree/amika-brain/requirements.txt
+      - name: Ollama on this runner and her model (free)
+        env:
+          HER_MODEL: ${{ inputs.models }}
+        run: |
+          [[ "$HER_MODEL" =~ ^[a-z0-9][a-z0-9._:-]{0,60}$ ]] || { echo "learn-shapes takes one Ollama tag"; exit 1; }
+          curl -fsSL --retry 3 https://ollama.com/install.sh | sh > "$RUNNER_TEMP/ollama-install.log" 2>&1 || { cat "$RUNNER_TEMP/ollama-install.log"; exit 1; }
+          sudo systemctl stop ollama 2>/dev/null || true
+          mkdir -p "$OLLAMA_MODELS"
+          (ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &)
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:11434/api/version && break || sleep 1; done
+          model="$HER_MODEL"   # her model only: the learn call has no judge
+          for try in 1 2 3; do ollama pull "$model" > "$RUNNER_TEMP/pull.log" 2>&1 && break || sleep 10; done
+          ollama list
+      - name: The learn call on each line
+        working-directory: testkit/evals
+        env:
+          HER_MODEL: ${{ inputs.models }}
+        run: |
+          git -C "$GITHUB_WORKSPACE/at-tree" log -1 --format='learn path at %H'
+          PYTHONPATH="$GITHUB_WORKSPACE/at-tree/amika-brain" python -m amika_evals.character.learn_shapes \
+            character/learn-shapes.json --model "$HER_MODEL" | tee -a "$GITHUB_STEP_SUMMARY"
 
   # follow-up (docs/FOLLOW_UP.md): 8 made-up threads he told her, each through her real brain: a moment before its
   # time, the moment it is due (her morning note or his greeting), his answer, a moment after. One variant, one job a seed.
