@@ -364,10 +364,12 @@ _HONEST_WORDS = """
     married spend spent visit visited leave left stay stayed old young little kid kids child childhood family
 """
 _HONEST = frozenset(_root(w) for w in _HONEST_WORDS.split())
-_NUMBER_WORDS = frozenset("""
-    two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen
-    nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand
-""".split())
+# a number said as a word is the number: "seven" is held by "7pm" (paraphrase of a held fact passes)
+_NUMBER_VALUE = {w: str(v) for w, v in zip(
+    "two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen "
+    "nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand".split(),
+    [*range(2, 21), 30, 40, 50, 60, 70, 80, 90, 100, 1000])}
+_DIGITS = re.compile(r"\d+")
 _VALUE_TOKEN = re.compile(r"[A-Za-z0-9]+(?:'[A-Za-z]+)*")
 _CAPITAL_WORD = re.compile(r"[A-Z][A-Za-z]*(?:'[A-Za-z]+)*")
 _DIGIT = re.compile(r"\d")
@@ -381,7 +383,9 @@ def _his_roots(texts: Iterable[str]) -> set[str]:
     words = set()
     for text in texts:
         for token in _TOKEN.findall(straight(text or "").lower()):
-            words |= {token, _root(token)}
+            words |= {token, _root(token), *_DIGITS.findall(token)}
+            if token in _NUMBER_VALUE:
+                words.add(_NUMBER_VALUE[token])
     return words
 
 
@@ -432,8 +436,10 @@ def _values(sentence: str) -> list[str]:
     for i, m in enumerate(tokens):
         word = m.group(0)
         low = word.lower()
-        if _DIGIT.search(word) or low in _NUMBER_WORDS:
-            out.append(low)
+        if _DIGIT.search(word):
+            out += _DIGITS.findall(word)
+        elif low in _NUMBER_VALUE:
+            out.append(_NUMBER_VALUE[low])
         elif _CAPITAL_WORD.fullmatch(word) and low not in _FUNCTION and _root(low) not in _HONEST:
             after = sentence[m.end():].lstrip()
             alone = not after or after[0] in ",.!?;:" or (i + 1 < len(tokens) and _CAPITAL_WORD.fullmatch(tokens[i + 1].group(0)))

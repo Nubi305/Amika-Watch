@@ -258,7 +258,10 @@ public enum BrainRecallCare {
     static func hisRoots(_ texts: [String]) -> Set<String> {
         var words = Set<String>()
         for text in texts {
-            for token in BrainRules.recallToken.findall(MemoryRules.straight(text).pyLower) { words.formUnion([token, root(token)]) }
+            for token in BrainRules.recallToken.findall(MemoryRules.straight(text).pyLower) {
+                words.formUnion([token, root(token)] + BrainRules.recallDigits.findall(token))
+                if let n = BrainRules.recallNumberValue[token] { words.insert(n) }
+            }
         }
         return words
     }
@@ -313,8 +316,10 @@ public enum BrainRecallCare {
         var out: [String] = []
         for (i, m) in tokens.enumerated() {
             let word = m.group(0)!, low = word.pyLower
-            if BrainRules.recallDigit.found(word) || BrainRules.recallNumberWords.contains(low) {
-                out.append(low)
+            if BrainRules.recallDigit.found(word) {
+                out += BrainRules.recallDigits.findall(word)
+            } else if let n = BrainRules.recallNumberValue[low] {
+                out.append(n)
             } else if capital(word) && !BrainRules.recallFunction.contains(low) && !honest.contains(root(low)) {
                 let after = sentence.u16(m.end()).pyLStrip()
                 let alone = after.isEmpty || ",.!?;:".unicodeScalars.contains(after.unicodeScalars.first!)

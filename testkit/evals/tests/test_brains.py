@@ -94,7 +94,8 @@ def test_the_sets_give_the_same_replies_through_the_channel(fake_ollama, tmp_pat
     assert piped["meta"]["brain"]["pieces"]["turn"] == "AmikaBrain (Python)"
     assert _strip(local) == _strip(piped)
     turns = [t for c in local["conversations"] for t in c["turns"]]
-    assert len(turns) >= 3 and all("Code " in t["spoken"] for t in turns)
+    # round 5 (D-435): on a held recall question (mem-t3) the stand-in's made-up "Code <digest>." is trimmed
+    assert len(turns) >= 3 and all("Code " in t["raw"] for t in turns) and sum("Code " in t["spoken"] for t in turns) >= 2
     # the prompt is in the artifacts, beside context, recalled, raw and spoken
     assert all(t["prompt"] and t["prompt"][0]["role"] == "system" and t["prompt"][-1]["content"].endswith(t["user"])
                for t in turns)
