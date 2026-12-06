@@ -49,7 +49,7 @@ final class PhoneSetup {
         let download = MindDownload.shared
         return SetupMind.of(gate: download.gate, ready: download.ready, running: download.running,
                             done: download.done.map(Int64.init), total: Int64(download.total),
-                            failed: download.failure != nil)
+                            failed: download.failure)
     }
 
     var mac: SetupMac {
@@ -62,7 +62,12 @@ final class PhoneSetup {
 
     var inputs: SetupInputs {
         var short: Int64?
-        if case .notAsked(let bytes) = mind { short = MindSpace.shortBy(fileBytes: bytes, freeBytes: freeBytes) }
+        switch mind {
+        case .notAsked(let bytes): short = MindSpace.shortBy(fileBytes: bytes, freeBytes: freeBytes)
+        // A full disk stopped the download: how much to free before Try again can work (review E2).
+        case .failed(.disk): short = MindSpace.shortBy(fileBytes: Int64(MindDownload.shared.total), freeBytes: freeBytes)
+        default: break
+        }
         return SetupInputs(mind: mind, spaceShortBy: short, watch: link, hello: hello.state, mac: mac,
                            expiry: SideloadExpiry.status(expiresAt: InstallProfile.expiresAt, now: Date()))
     }
@@ -141,16 +146,21 @@ final class PhoneSetup {
     private func pushStage() {
         let defaults = UserDefaults.standard
         let firstRunDone = !PhoneOnboarding.shared.isOnScreen
-        let probe = SetupStage.of(firstRunDone: firstRunDone, mind: mind, macPaired: mac != .notPaired, readySince: 0)
+        let talks = model?.liteAvailability.isAvailable ?? false
+        let probe = SetupStage.of(firstRunDone: firstRunDone, mind: mind, macPaired: mac != .notPaired, readySince: 0,
+                                  answersOnPhone: talks)
         var since = defaults.double(forKey: Keys.readySince)
         if case .ready = probe, since == 0 {
             since = Date().timeIntervalSince1970
             defaults.set(since, forKey: Keys.readySince)
         }
-        let stage = SetupStage.of(firstRunDone: firstRunDone, mind: mind, macPaired: mac != .notPaired, readySince: since)
+        let stage = SetupStage.of(firstRunDone: firstRunDone, mind: mind, macPaired: mac != .notPaired, readySince: since,
+                                  answersOnPhone: talks)
         guard stage != lastStage else { return }
-        lastStage = stage
-        PhoneConnectivityManager.shared.pushSetup(.status(stage, timestamp: Date().timeIntervalSince1970))
+        // Remembered only once it went: with no Watch app yet nothing is sent, and it goes when the app appears (E3).
+        if PhoneConnectivityManager.shared.pushSetup(.status(stage, timestamp: Date().timeIntervalSince1970)) {
+            lastStage = stage
+        }
     }
 
     // MARK: - "Her mind is ready"

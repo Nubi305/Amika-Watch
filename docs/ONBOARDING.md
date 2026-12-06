@@ -49,10 +49,13 @@ hidden. Settings > Setup always has it.
 on your iPhone", "Her mind is downloading on your iPhone: 43%", then "Ready" for an hour. The iPhone sends the stage
 under the `setup` key of the application context (`SetupWire`), merged with the settings that already use it.
 
-**What `AppMode` means now**: `.live` means she really answers, either through a Mac whose test passed or because her
-mind was chosen for this iPhone (`OnboardingFlow.isLive`). `.demo` means neither: the user tapped Later on her mind
-and added no Mac, or took "Skip Setup, Use Demo Mode". Finishing with no Mac is not Demo Mode once her mind is chosen
-(`DemoMode.shouldUse(mindChosen:)`), on the iPhone and the Watch. Look anywhere with her mind and no Mac paired
+**What `AppMode` means now**: `.live` means the iPhone answers: through a Mac whose test passed, her mind chosen for
+this iPhone, or Later (she answers as Lite on the iPhone), or "Just my iPhone and Watch" on a flow saved before her
+mind's step existed (`OnboardingFlow.isLive`). `.demo` means "Skip Setup, Use Demo Mode" was taken. In the app, Demo
+Mode (spec 16.2's banner, "Connect Bridge in Settings") shows only when nothing answers: no Mac, her mind not chosen
+and Lite not available (`DemoMode.shouldUse(mindChosen:answersOnPhone:)`). The Watch follows the iPhone's stage:
+after the first run it is "Ready" unless her mind is downloading, or nothing on the phone answers ("Finish setup").
+A download that stopped says why (checksum, no connection, refused, disk full with how much to free). Look anywhere with her mind and no Mac paired
 answers `LookWithMe.needsMac` instead of a Bridge error: on the iPhone, and from the Watch's Look button or "Amika,
 look" (no photo is taken; the Watch shows the line). The Digest still shows the labelled made-up digest
 with no Mac, because mail comes through the Mac.

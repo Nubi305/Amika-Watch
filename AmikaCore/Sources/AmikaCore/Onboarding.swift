@@ -284,9 +284,10 @@ public struct OnboardingFlow: Sendable, Equatable, Codable {
         }
     }
 
-    /// The app is live when her mind was chosen (downloading or ready) or a Mac answered. Finishing with neither is
-    /// Demo Mode.
-    public var isLive: Bool { connection?.bridgeOK == true || mindChoice == .download }
+    /// The app is live when a Mac answered or the iPhone answers by itself: her mind chosen, or Later (she answers as
+    /// Lite on this iPhone), or "Just my iPhone and Watch" on a flow saved before her mind's step existed. Only "Use
+    /// Demo Mode" finishes as Demo Mode.
+    public var isLive: Bool { connection?.bridgeOK == true || mindChoice != nil || macChoice == .phoneOnly }
 
     public var canSkip: Bool {
         if case .permission(let permission) = step { return permission.canSkip }
@@ -306,7 +307,7 @@ public struct OnboardingFlow: Sendable, Equatable, Codable {
         case .checks, .welcome, .disclaimer, .done: false
         // Her mind's step has its own way on (Later), so "Demo" is never read before she is chosen.
         case .mind: false
-        case .permission, .watch, .mac, .bridgeSetup, .demo, .defaults: !isLive
+        case .permission, .watch, .mac, .bridgeSetup, .demo, .defaults: !(connection?.bridgeOK == true || mindChoice == .download)
         }
     }
 
@@ -432,9 +433,11 @@ public enum DemoMode {
     /// are never mixed with the user's own. `bridgeReachable` nil = not checked yet (not Demo Mode for that moment).
     /// `mindChosen`: her mind is downloading or ready on this iPhone (SetupMind.chosen): she is live without a Mac
     /// (docs/briefs/easy-setup.md), so it is not Demo Mode. The digest keeps its Demo label (mail lives on the Mac).
+    /// `answersOnPhone`: Lite answers on this iPhone (Apple Intelligence), so after Later she is live too, and Demo
+    /// Mode's "Connect Bridge" (spec 16.2's words) never shows on a phone that talks without a Mac.
     public static func shouldUse(bridgeConfigured: Bool, bridgeReachable: Bool?, hasRealDigest: Bool,
-                                 mindChosen: Bool = false) -> Bool {
-        if mindChosen { return false }
+                                 mindChosen: Bool = false, answersOnPhone: Bool = false) -> Bool {
+        if mindChosen || answersOnPhone { return false }
         return !bridgeConfigured || (bridgeReachable == false && !hasRealDigest)
     }
 

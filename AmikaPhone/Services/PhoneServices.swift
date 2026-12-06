@@ -70,11 +70,14 @@ final class PhoneConnectivityManager: NSObject {
     }
 
     /// Easy setup: the Watch's one status line (SetupStage), in the application context beside the settings.
-    func pushSetup(_ wire: SetupWire) {
+    /// False when there was no Watch app to send it to (the caller sends it again later).
+    @discardableResult
+    func pushSetup(_ wire: SetupWire) -> Bool {
         guard WCSession.isSupported(), WCSession.default.activationState == .activated, WCSession.default.isPaired,
-              WCSession.default.isWatchAppInstalled else { return }
+              WCSession.default.isWatchAppInstalled else { return false }
         let previous = WCSession.default.applicationContext
         try? WCSession.default.updateApplicationContext(SetupWire.context(previous: previous, settings: nil, setup: wire))
+        return true
     }
 
     /// Easy setup's hello: sendMessage with a reply handler, so "connected" means the Watch app answered (a round

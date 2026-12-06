@@ -297,9 +297,8 @@ final class PhoneOnboarding {
         case .talk where !live:
             // No Mac: the path that is real now, on this iPhone (her mind when ready, else Lite), labelled. Never a
             // canned line shown as her mind. The turn speaks for itself as any typed turn does.
-            let herMind = MindDownload.shared.ready
             if let line = await model.firstRunPhoneTurn(DemoMode.sayHi) {
-                let label = OnboardingText.tryLabel(herMind: herMind && line.mode != .lite)
+                let label = OnboardingText.tryLabel(herMind: line.mode == .phone)  // her mind only when she answered (E10)
                 tryResults[.talk] = "\(label): \(line.text)"
             } else {
                 tryResults[.talk] = "\(OnboardingText.tryLabel(herMind: false)): \(BridgeError.unreachable("").userMessage)"

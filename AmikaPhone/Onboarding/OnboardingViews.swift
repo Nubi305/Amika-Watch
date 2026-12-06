@@ -175,9 +175,9 @@ struct MindProgressLine: View {
         if download.ready, PhoneSetup.shared.mindReadyNotice {
             StatusChip(OnboardingText.mindReadyNotice, symbol: AmikaSymbol.done, tone: .success)
                 .accessibilityIdentifier("mindReadyNotice")
-        } else if download.failure != nil, download.mind != nil {
+        } else if let failure = download.failure, download.mind != nil {
             VStack(alignment: .leading, spacing: AmikaSpacing.s) {
-                Text(MindDownloadText.checksum)
+                Text(SetupMind.failedLine(failure, shortBy: nil))  // why it stopped, not always the checksum (E2)
                     .amikaFont(AmikaType.phoneCaption)
                     .foregroundStyle(palette.colors.text)
                     .fixedSize(horizontal: false, vertical: true)

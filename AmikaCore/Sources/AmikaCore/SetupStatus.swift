@@ -65,6 +65,9 @@ public struct SetupHello: Sendable, Equatable {
     }
 
     public private(set) var state: State = .idle
+    /// The id of the last hello sent: its answer counts even after the timeout (the round trip happened). A newer
+    /// hello (Try again) replaces it, so an older answer is ignored.
+    public private(set) var lastId: String?
 
     public init(state: State = .idle) {
         self.state = state
@@ -94,14 +97,19 @@ public struct SetupHello: Sendable, Equatable {
         if connected, !again { return nil }
         if case .waiting(_, let since) = state, now.timeIntervalSince(since) < Self.timeout { return nil }
         state = .waiting(id: id, since: now)
+        lastId = id
         return .hello(id: id, timestamp: now.timeIntervalSince1970)
     }
 
-    /// An answer came back. Only the hello that is waiting counts; true when it did.
+    /// An answer came back. Only the last hello sent counts, waiting or timed out (a late answer is still a round
+    /// trip); true when it did.
     @discardableResult
     public mutating func received(ackFor id: String, now: Date) -> Bool {
-        guard case .waiting(let waiting, _) = state, waiting == id else { return false }
-        state = .answered(at: now)
+        guard id == lastId else { return false }
+        switch state {
+        case .waiting, .timedOut: state = .answered(at: now)
+        case .idle, .answered, .appMissing: return false
+        }
         return true
     }
 
@@ -130,8 +138,8 @@ public enum SetupMind: Sendable, Equatable {
     /// Chosen, on cellular without permission for it.
     case waitingForWiFi(done: Int64, total: Int64)
     case offline(done: Int64, total: Int64)
-    /// The checksum failed twice: Try again.
-    case failed
+    /// The download stopped for good: the checksum failed twice, the network or the server refused, or the disk filled.
+    case failed(ModelFetchFailure)
     case ready
 
     /// Chosen: downloading, paused, waiting or ready. Not Demo Mode.
@@ -142,11 +150,23 @@ public enum SetupMind: Sendable, Equatable {
         }
     }
 
+    /// What a stopped download says, by why it stopped. `shortBy`: for a full disk, how much to free (when known).
+    public static func failedLine(_ failure: ModelFetchFailure, shortBy: Int64?) -> String {
+        switch failure {
+        case .checksum: "The download failed its check. Nothing was kept."
+        case .network: "The download stopped: no connection. Try again when this iPhone is online."
+        case .notAllowed: "The download was refused by the server. Try again later."
+        case .disk:
+            shortBy.map { "This iPhone ran out of space. Free \(SetupBytes.text($0)), then tap Check again." }
+                ?? "This iPhone ran out of space. Free some space, then try again."
+        }
+    }
+
     /// Where it stands from AmikaCore's gate and the app's download state.
     public static func of(gate: MindDownloadGate, ready: Bool, running: Bool, done: Int64?, total: Int64,
-                          failed: Bool) -> SetupMind {
+                          failed: ModelFetchFailure?) -> SetupMind {
         if ready { return .ready }
-        if failed { return .failed }
+        if let failed { return .failed(failed) }
         let soFar = done ?? 0
         switch gate {
         case .notChosen: return .unavailable
@@ -321,8 +341,11 @@ public struct SetupStatus: Sendable, Equatable {
         case .offline(let done, let total):
             return row("Offline. It goes on when this iPhone is back online (\(SetupBytes.percent(done: done, of: total))%).",
                        .waiting, nil)
-        case .failed:
-            return row("The download failed its check. Nothing was kept.", .needsAction, .retryMind)
+        case .failed(let failure):
+            if failure == .disk, let short = inputs.spaceShortBy {
+                return row(SetupMind.failedLine(failure, shortBy: short), .needsAction, .checkSpace)
+            }
+            return row(SetupMind.failedLine(failure, shortBy: nil), .needsAction, .retryMind)
         case .ready:
             return row("Ready, on this iPhone.", .done, nil)
         }
@@ -334,7 +357,7 @@ public struct SetupStatus: Sendable, Equatable {
         }
         let link = inputs.watch
         if !link.supported { return row("This device can't connect to an Apple Watch.", .notApplicable, nil) }
-        if !link.activated { return row("Looking for your Watch...", .waiting, .helloAgain) }
+        if !link.activated { return row("Looking for your Watch...", .waiting, nil) }  // nothing to say hello to yet
         if !link.paired { return row("No Apple Watch is paired with this iPhone.", .needsAction, .pairWatch) }
         if !link.appInstalled {
             return row("Amika is not on your Watch yet. In the Watch app, find Amika under Available Apps and tap Install.",
@@ -343,9 +366,9 @@ public struct SetupStatus: Sendable, Equatable {
         switch inputs.hello {
         case .answered:
             return row("Connected.", .done, nil)
-        case .waiting:
+        case .waiting, .idle:  // idle: the first hello goes out on the next tick
             return row("Saying hello to your Watch...", .inProgress, nil)
-        case .idle, .timedOut, .appMissing:
+        case .timedOut, .appMissing:
             return row("Amika is on your Watch but not answering now. Open Amika on your Watch.", .needsAction, .helloAgain)
         }
     }
@@ -386,16 +409,20 @@ public enum SetupStage: Sendable, Equatable {
     /// `since`: when the iPhone first saw setup done (seconds since 1970); the Watch says "Ready" for a while after.
     case ready(since: TimeInterval)
 
-    /// Where the iPhone stands. `firstRunDone`: the iPhone's first run was finished.
-    public static func of(firstRunDone: Bool, mind: SetupMind, macPaired: Bool, readySince: TimeInterval) -> SetupStage {
+    /// Where the iPhone stands. `firstRunDone`: the iPhone's first run was finished. `answersOnPhone`: Lite answers
+    /// on this iPhone, so without her mind or a Mac she still talks; without it, setup is not done.
+    public static func of(firstRunDone: Bool, mind: SetupMind, macPaired: Bool, readySince: TimeInterval,
+                          answersOnPhone: Bool = true) -> SetupStage {
         guard firstRunDone else { return .finishOnPhone }
         switch mind {
         case .downloading(let done, let total), .paused(let done, let total), .waitingForWiFi(let done, let total),
              .offline(let done, let total):
             return macPaired ? .ready(since: readySince) : .mindDownloading(percent: SetupBytes.percent(done: done, of: total))
-        case .notAsked, .failed:
-            return macPaired ? .ready(since: readySince) : .finishOnPhone
-        case .ready, .unavailable:
+        case .notAsked, .failed, .unavailable:
+            // Later, or a stopped download: she answers as Lite on the iPhone, so the Watch is ready; the iPhone's
+            // Setup card offers her mind. "Finish setup" after the first run only when nothing on the phone answers.
+            return macPaired || answersOnPhone ? .ready(since: readySince) : .finishOnPhone
+        case .ready:
             return .ready(since: readySince)
         }
     }

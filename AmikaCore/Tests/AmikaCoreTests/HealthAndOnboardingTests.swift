@@ -159,7 +159,8 @@ struct OnboardingFlowTests {
         for (i, _) in reached.enumerated() {
             var flow = OnboardingFlow()
             for event in events.prefix(i) { flow.handle(event) }
-            let before = flow.step, live = flow.isLive
+            // Live here: a Mac answered or her mind is coming (Later is live too, as Lite, but Demo Mode stays offered).
+            let before = flow.step, live = flow.connection?.bridgeOK == true || flow.mindChoice == .download
             let accepted = flow.handle(.useDemoMode)
             // Once the Bridge answered there is nothing to skip (review of v15-onboarding): the flow ends live.
             // Her mind's step has Later instead (easy setup: "Demo" is not read before she is chosen).

@@ -1048,7 +1048,8 @@ extension PhoneModel {
     var isDemoMode: Bool {
         let reachable: Bool? = bridgeStatus == "Not checked" ? nil : bridgeStatus.hasPrefix("Connected")
         return DemoMode.shouldUse(bridgeConfigured: !apiKey.isEmpty, bridgeReachable: reachable, hasRealDigest: digest != nil,
-                                  mindChosen: PhoneSetup.shared.mind.chosen)  // easy setup: her mind chosen is live
+                                  mindChosen: PhoneSetup.shared.mind.chosen,  // easy setup: her mind chosen is live
+                                  answersOnPhone: liteAvailability.isAvailable)  // and Lite after Later
     }
 
     /// Demo Mode's "say hi" in Chat: a mock exchange from AmikaCore's Demo data. Returns her line (spoken by the view).

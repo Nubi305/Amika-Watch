@@ -68,13 +68,15 @@ struct EasySetupFlowTests {
             let handled = flow.handle(event)
             #expect(handled, "\(event) at \(at)")
         }
-        #expect(flow.step == .done && flow.mode == .demo, "no mind, no Mac: Demo Mode, labelled")
+        // Review E1: Later with no Mac ends live: she answers as Lite on this iPhone (the app's Demo Mode then
+        // depends on Lite being there, DemoMode.shouldUse answersOnPhone). "Use Demo Mode" is still offered.
+        #expect(flow.step == .done && flow.mode == .live, "Later, no Mac: live (Lite on the iPhone)")
 
-        // No mind in this build: she is Lite, the flow still ends (Demo Mode without a Mac, as before).
+        // No mind in this build: she is Lite, the flow still ends, live.
         var none = OnboardingFlow()
         none.skipChecksScreen()
         for event in [OnboardingEvent.next, .next, .chooseMind(.none)] { none.handle(event) }
-        #expect(none.step == .permission(.notifications) && !none.isLive)
+        #expect(none.step == .permission(.notifications) && none.isLive && none.canUseDemoMode)
     }
 
     @Test func herMindIsAskedAndNothingGoesOnWithoutAChoice() {
@@ -228,8 +230,6 @@ struct SetupStatusTests {
         #expect(silent.state == .waiting(id: "t1", since: now))
         silent.tick(now: now.addingTimeInterval(SetupHello.timeout))
         #expect(silent.state == .timedOut && !silent.connected)
-        let late = silent.received(ackFor: "t1", now: now.addingTimeInterval(9))
-        #expect(!late, "a late answer to a timed-out hello")
         // The row then says what to do, with Try again; Try again sends a fresh hello with a new id, and an answer to
         // the old id is ignored.
         let timedOutRow = SetupStatus(SetupInputs(mind: .ready, watch: Self.connected, hello: silent.state), now: now).row(.watch)
@@ -267,7 +267,7 @@ struct SetupStatusTests {
 
     static let minds: [SetupMind] = [.unavailable, .notAsked(bytes: mindBytes), .downloading(done: 1_000, total: mindBytes),
                                      .paused(done: 1_000, total: mindBytes), .waitingForWiFi(done: 0, total: mindBytes),
-                                     .offline(done: 0, total: mindBytes), .failed, .ready]
+                                     .offline(done: 0, total: mindBytes), .failed(.checksum), .ready]
     static var links: [WatchLink] {
         var all: [WatchLink] = []
         for bits in 0..<32 {
@@ -348,7 +348,9 @@ struct SetupStatusTests {
         noApp.appInstalled = false
         #expect(row(noApp)?.action == .installOnWatch && row(noApp)?.line.contains("Available Apps") == true)
         // Reachable is not proof: without the hello's answer it is "not answering now".
-        #expect(row(Self.connected)?.action == .helloAgain && row(Self.connected)?.state == .needsAction)
+        #expect(row(Self.connected, .timedOut)?.action == .helloAgain && row(Self.connected, .timedOut)?.state == .needsAction)
+        #expect(row(Self.connected)?.line == "Saying hello to your Watch..." && row(Self.connected)?.action == nil,
+                "before the first hello: it is about to go (review E7)")
         #expect(row(Self.connected, .answered(at: now))?.line == "Connected." && row(Self.connected, .answered(at: now))?.action == nil)
         #expect(row(Self.connected, .waiting(id: "a", since: now))?.state == .inProgress)
         #expect(row(Self.connected, .timedOut)?.line == "Amika is on your Watch but not answering now. Open Amika on your Watch.")
@@ -364,22 +366,22 @@ struct SetupStatusTests {
         #expect(mind(.notAsked(bytes: Self.mindBytes), short: 10)?.action == .checkSpace)
         #expect(mind(.downloading(done: 1_075_000_000, total: Self.mindBytes))?.line == "Downloading: 43% of 2.5 GB")
         #expect(mind(.waitingForWiFi(done: 0, total: Self.mindBytes))?.action == .allowCellular)
-        #expect(mind(.failed)?.action == .retryMind && mind(.paused(done: 1, total: 2))?.action == .resumeMind)
+        #expect(mind(.failed(.checksum))?.action == .retryMind && mind(.paused(done: 1, total: 2))?.action == .resumeMind)
         #expect(mind(.ready)?.state == .done)
         // From the app's state: AmikaCore's gate plus running / ready / failed.
         #expect(SetupMind.of(gate: .ask(bytes: 10, licence: "x"), ready: false, running: false, done: nil, total: 10,
-                             failed: false) == .notAsked(bytes: 10))
+                             failed: nil) == .notAsked(bytes: 10))
         #expect(SetupMind.of(gate: .go(allowCellular: false), ready: false, running: true, done: 4, total: 10,
-                             failed: false) == .downloading(done: 4, total: 10))
+                             failed: nil) == .downloading(done: 4, total: 10))
         #expect(SetupMind.of(gate: .go(allowCellular: false), ready: false, running: false, done: 4, total: 10,
-                             failed: false) == .paused(done: 4, total: 10))
-        #expect(SetupMind.of(gate: .waitForWiFi, ready: false, running: false, done: nil, total: 10, failed: false)
+                             failed: nil) == .paused(done: 4, total: 10))
+        #expect(SetupMind.of(gate: .waitForWiFi, ready: false, running: false, done: nil, total: 10, failed: nil)
                 == .waitingForWiFi(done: 0, total: 10))
-        #expect(SetupMind.of(gate: .notChosen, ready: false, running: false, done: nil, total: 0, failed: false) == .unavailable)
+        #expect(SetupMind.of(gate: .notChosen, ready: false, running: false, done: nil, total: 0, failed: nil) == .unavailable)
         #expect(SetupMind.of(gate: .go(allowCellular: true), ready: true, running: false, done: nil, total: 10,
-                             failed: false) == .ready)
+                             failed: nil) == .ready)
         #expect(SetupMind.of(gate: .go(allowCellular: true), ready: false, running: false, done: nil, total: 10,
-                             failed: true) == .failed)
+                             failed: .disk) == .failed(.disk))
         #expect(!SetupMind.notAsked(bytes: 1).chosen && SetupMind.downloading(done: 0, total: 1).chosen && SetupMind.ready.chosen)
     }
 
@@ -388,7 +390,10 @@ struct SetupStatusTests {
         #expect(SetupStage.of(firstRunDone: false, mind: .ready, macPaired: false, readySince: ready) == .finishOnPhone)
         #expect(SetupStage.of(firstRunDone: true, mind: .downloading(done: 1_075_000_000, total: Self.mindBytes),
                               macPaired: false, readySince: ready) == .mindDownloading(percent: 43))
-        #expect(SetupStage.of(firstRunDone: true, mind: .notAsked(bytes: 1), macPaired: false, readySince: ready) == .finishOnPhone)
+        // Later: Lite answers on the iPhone, so the Watch is ready (review E4); with nothing that answers, finish setup.
+        #expect(SetupStage.of(firstRunDone: true, mind: .notAsked(bytes: 1), macPaired: false, readySince: ready) == .ready(since: ready))
+        #expect(SetupStage.of(firstRunDone: true, mind: .notAsked(bytes: 1), macPaired: false, readySince: ready,
+                              answersOnPhone: false) == .finishOnPhone)
         #expect(SetupStage.of(firstRunDone: true, mind: .notAsked(bytes: 1), macPaired: true, readySince: ready) == .ready(since: ready))
         #expect(SetupStage.of(firstRunDone: true, mind: .ready, macPaired: false, readySince: ready) == .ready(since: ready))
 
@@ -601,4 +606,115 @@ struct EasySetupSourceTests {
         let downloads = Self.source("AmikaPhone/Services/ModelDownloads.swift")
         #expect(downloads.contains("#else\n    static let seed: String? = nil\n    #endif"), "release: no seed, the real manifest")
     }
+}
+
+/// The review of d281946 (docs/reviews/fable-app.md "Easy setup", E1-E10 on claude/v15-fable-review-app). Made-up
+/// inputs only. Three of the reviewer's four probes are here as they were written; E1's is answered differently
+/// (spec 16.2 fixes Demo Mode's banner words): a phone that answers by itself is never in Demo Mode.
+@Suite("Easy setup: the review's findings")
+struct EasySetupReviewTests {
+    private let link = WatchLink(supported: true, activated: true, paired: true, appInstalled: true, reachable: true)
+    private let now = Date(timeIntervalSince1970: 1_764_979_050)
+
+    /// E1/E6: Later, or a flow saved before her mind's step with "Just my iPhone and Watch", finishes live: the iPhone
+    /// answers (Lite). Only "Use Demo Mode" finishes as Demo Mode, and the app is not in Demo Mode while Lite answers.
+    @Test func laterAndOldPhoneOnlyFlowsFinishLive() throws {
+        var later = OnboardingFlow()
+        later.skipChecksScreen()
+        for event in [OnboardingEvent.next, .next, .chooseMind(.later)] { later.handle(event) }
+        #expect(later.mindChoice == .later && later.isLive)
+        #expect(!DemoMode.shouldUse(bridgeConfigured: false, bridgeReachable: nil, hasRealDigest: false, answersOnPhone: true))
+        #expect(DemoMode.shouldUse(bridgeConfigured: false, bridgeReachable: nil, hasRealDigest: false),
+                "no mind, no Lite, no Mac: Demo Mode, in spec 16.2's words")
+        #expect(DemoMode.banner == "Demo Mode - Connect Bridge in Settings")
+        let fresh = OnboardingFlow()
+        #expect(!fresh.isLive)
+        let phone = Self.source("AmikaPhone/Models/PhoneModel.swift")
+        #expect(phone.contains("answersOnPhone: liteAvailability.isAvailable)"))
+    }
+
+    /// E4 (the reviewer's probe): after Later the Watch does not keep saying "Finish setup on your iPhone".
+    @Test func afterLaterTheWatchDoesNotKeepSayingFinishSetup() {
+        let stage = SetupStage.of(firstRunDone: true, mind: .notAsked(bytes: 2_489_757_856), macPaired: false, readySince: 0)
+        let aMonthOn = Date(timeIntervalSince1970: 86_400 * 30)
+        #expect(SetupWatchLine.text(stage, now: aMonthOn) != SetupWatchLine.finish)
+        for failure in [ModelFetchFailure.checksum, .network, .notAllowed, .disk] {
+            #expect(SetupStage.of(firstRunDone: true, mind: .failed(failure), macPaired: false, readySince: 5) == .ready(since: 5))
+        }
+        // Nothing on the phone answers (no Lite, no mind, no Mac): setup is not done, and the Watch says so.
+        #expect(SetupStage.of(firstRunDone: true, mind: .notAsked(bytes: 1), macPaired: false, readySince: 0,
+                              answersOnPhone: false) == .finishOnPhone)
+        #expect(SetupStage.of(firstRunDone: false, mind: .ready, macPaired: true, readySince: 0) == .finishOnPhone)
+    }
+
+    /// E5 (the reviewer's probe): the Watch's answer after the 8 seconds still counts; an older hello's does not.
+    @Test func aLateAnswerStillCounts() {
+        var hello = SetupHello()
+        let start = Date(timeIntervalSince1970: 1_000)
+        #expect(hello.send(link: link, id: "h1", now: start) != nil)
+        hello.tick(now: start.addingTimeInterval(SetupHello.timeout + 1))
+        #expect(hello.state == .timedOut)
+        hello.received(ackFor: "h1", now: start.addingTimeInterval(SetupHello.timeout + 2))
+        #expect(hello.connected)
+        // Try again sends a new id; the first hello's answer after that is ignored.
+        var again = SetupHello()
+        _ = again.send(link: link, id: "h1", now: start)
+        again.tick(now: start.addingTimeInterval(SetupHello.timeout + 1))
+        _ = again.send(link: link, id: "h2", now: start.addingTimeInterval(SetupHello.timeout + 3))
+        #expect(!again.received(ackFor: "h1", now: start.addingTimeInterval(SetupHello.timeout + 4)) && !again.connected)
+        #expect(again.received(ackFor: "h2", now: start.addingTimeInterval(SetupHello.timeout + 5)) && again.connected)
+    }
+
+    /// E7 (the reviewer's probe): before the first hello nothing says the Watch is "not answering".
+    @Test func beforeTheFirstHelloNothingSaysNotAnswering() {
+        let status = SetupStatus(SetupInputs(mind: .ready, watch: link, hello: .idle, mac: .notPaired, expiry: .unknown), now: now)
+        #expect(status.row(.watch)?.line.contains("not answering") == false)
+        #expect(status.row(.watch)?.action == nil)
+    }
+
+    /// E9: "Looking for your Watch..." offers no Try again (there is nothing to say hello to yet).
+    @Test func lookingForTheWatchOffersNothingThatDoesNothing() {
+        let off = WatchLink(supported: true, activated: false, paired: false, appInstalled: false, reachable: false)
+        let row = SetupStatus(SetupInputs(mind: .ready, watch: off, mac: .notPaired, expiry: .unknown), now: now).row(.watch)
+        #expect(row?.line == "Looking for your Watch..." && row?.action == nil)
+    }
+
+    /// E2: each way a download stops says its own why; only the checksum says "Nothing was kept"; a full disk says how
+    /// much to free and offers Check again (not a Try again that fills the disk again).
+    @Test func eachStoppedDownloadSaysWhy() {
+        func row(_ failure: ModelFetchFailure, short: Int64? = nil) -> SetupRow? {
+            SetupStatus(SetupInputs(mind: .failed(failure), spaceShortBy: short, watch: link, hello: .answered(at: now),
+                                    mac: .notPaired, expiry: .unknown), now: now).row(.mind)
+        }
+        let lines = [ModelFetchFailure.checksum, .network, .notAllowed, .disk].compactMap { row($0)?.line }
+        #expect(Set(lines).count == 4)
+        #expect(lines.filter { $0.contains("Nothing was kept") } == [row(.checksum)?.line])
+        #expect(row(.network)?.action == .retryMind && row(.notAllowed)?.action == .retryMind)
+        let full = row(.disk, short: 300_000_000)
+        #expect(full?.action == .checkSpace && full?.line.contains("Free") == true && full?.line.contains("300") == true)
+        #expect(row(.disk)?.action == .retryMind, "room again (or not known): Try again")
+        let setup = Self.source("AmikaPhone/Onboarding/PhoneSetup.swift")
+        #expect(setup.contains("case .failed(.disk): short = MindSpace.shortBy("))
+        #expect(Self.source("AmikaPhone/Onboarding/OnboardingViews.swift").contains("Text(SetupMind.failedLine(failure, shortBy: nil))"))
+    }
+
+    /// E3: the Watch's stage is remembered as sent only once it went, so it goes when the Watch app appears.
+    @Test func theStageIsSentAgainOnceTheWatchAppAppears() {
+        let setup = Self.source("AmikaPhone/Onboarding/PhoneSetup.swift")
+        #expect(setup.contains("""
+                if PhoneConnectivityManager.shared.pushSetup(.status(stage, timestamp: Date().timeIntervalSince1970)) {
+                    lastStage = stage
+                }
+        """))
+        let services = Self.source("AmikaPhone/Services/PhoneServices.swift")
+        #expect(services.contains("WCSession.default.isWatchAppInstalled else { return false }"))
+    }
+
+    /// E10: Say hi's "Her mind" label only when her mind answered (mode .phone).
+    @Test func sayHiSaysHerMindOnlyWhenSheAnswered() {
+        #expect(Self.source("AmikaPhone/Onboarding/PhoneOnboarding.swift")
+            .contains("OnboardingText.tryLabel(herMind: line.mode == .phone)"))
+    }
+
+    static func source(_ path: String) -> String { EasySetupSourceTests.source(path) }
 }
