@@ -335,7 +335,62 @@ public final class MemoryStore: @unchecked Sendable {
         try db.script(MemoryStore.takeBackLog)
         self.db = db
         index = nil
+        try rekeyMarks()
         try backfill()
+    }
+
+    /// memory.py `_rekey_marks`: once per store, the facts, history and threads filed under a key from before
+    /// cc219285 move to the key their words have now (MemoryRules.straightKey). Where two rows meet, the newer fact is
+    /// kept and the older one's words go to its history (not when they are the same words in another mark); of two
+    /// threads the older is kept, at the further of the two states, so she does not ask twice. The take-back record
+    /// follows the keys it names (a write still inside CrisisScreen.pairWindow can be taken back after the move).
+    private func rekeyMarks() throws {
+        if !(try read("SELECT 1 FROM meta WHERE name = 'straight_keys'")).isEmpty { return }
+        try atomically {
+            var moves: [(String, String)] = []
+            var seen: Set<String> = []
+            for row in try read("SELECT key, text FROM facts UNION ALL SELECT key, text FROM threads") {
+                guard let key = row[0].text, let text = row[1].text, !seen.contains(key),
+                      let new = MemoryRules.straightKey(key, text) else { continue }
+                seen.insert(key)
+                moves.append((key, new))
+            }
+            for (old, new) in moves {
+                let mine = try read("SELECT id, kind, text, at FROM facts WHERE key = ?", [.text(old)]).first
+                let there = try read("SELECT id, kind, text, at FROM facts WHERE key = ?", [.text(new)]).first
+                if let mine, let there {
+                    let (newer, older) = (mine[3].real ?? 0) > (there[3].real ?? 0) ? (mine, there) : (there, mine)
+                    if MemoryRules.straight(older[2].text ?? "") != MemoryRules.straight(newer[2].text ?? "") {
+                        try write("INSERT INTO fact_history (key, kind, text, at, replaced_at) VALUES (?, ?, ?, ?, ?)",
+                                  [.text(new), older[1], older[2], older[3], newer[3]])
+                    }
+                    try write("DELETE FROM facts WHERE id = ?", [older[0]])
+                    try write("UPDATE facts SET key = ? WHERE id = ?", [.text(new), newer[0]])
+                } else if let mine {
+                    try write("UPDATE facts SET key = ? WHERE id = ?", [.text(new), mine[0]])
+                }
+                try write("UPDATE fact_history SET key = ? WHERE key = ?", [.text(new), .text(old)])
+                let mineT = try read("SELECT id, said_at, state, asked_at, settled_at FROM threads WHERE key = ?", [.text(old)]).first
+                let thereT = try read("SELECT id, said_at, state, asked_at, settled_at FROM threads WHERE key = ?", [.text(new)]).first
+                if let mineT, let thereT {
+                    let order = { (t: [MemoryValue]) in (t[1].real ?? 0, t[0].int ?? 0) }
+                    let (first, second) = order(mineT) <= order(thereT) ? (mineT, thereT) : (thereT, mineT)
+                    let step = { (t: [MemoryValue]) in ["open": 0, "asked": 1, "settled": 2][t[2].text ?? ""] ?? 0 }
+                    let on = step(second) > step(first) ? second : first
+                    let state = on[2].text ?? "open"
+                    let asked = [first[3].real, second[3].real].compactMap { $0 }.min()
+                    try write("DELETE FROM threads WHERE id = ?", [second[0]])
+                    try write("UPDATE threads SET key = ?, state = ?, asked_at = ?, settled_at = ? WHERE id = ?",
+                              [.text(new), .text(state), state != "open" ? asked.map(MemoryValue.real) ?? .null : .null,
+                               state == "settled" ? on[4] : .null, first[0]])
+                } else if let mineT {
+                    try write("UPDATE threads SET key = ? WHERE id = ?", [.text(new), mineT[0]])
+                }
+                try write("UPDATE OR IGNORE takeback SET key = ? WHERE key = ? AND tbl IN ('facts', 'threads')", [.text(new), .text(old)])
+                try write("DELETE FROM takeback WHERE key = ? AND tbl IN ('facts', 'threads')", [.text(old)])
+            }
+            try write("INSERT OR REPLACE INTO meta (name, value) VALUES ('straight_keys', '1')")
+        }
     }
 
     /// The protection her memory's files get on the iPhone and Watch: readable once he has unlocked the phone after
@@ -1595,6 +1650,11 @@ public final class MemoryStore: @unchecked Sendable {
         }
     }
 
+    #if DEBUG
+    /// Tests only: thrown inside the import's transaction once the re-key is done, to show it all comes back out.
+    var importFaultAfterRekey: (any Error)?
+    #endif
+
     /// Her memory's tables from another file of the same schema (an older file without the newer columns too), in one
     /// transaction: what she held before is gone only if all of it comes in.
     private func importTables(from source: URL, clearing extra: [String] = []) throws -> (turns: Int, facts: Int) {
@@ -1628,6 +1688,14 @@ public final class MemoryStore: @unchecked Sendable {
                 try write("DELETE FROM main.sqlite_sequence")
                 try write("INSERT INTO main.sqlite_sequence (name, seq) SELECT name, seq FROM mac.sqlite_sequence")
             }
+            // A file from before cc219285 holds its keys as memory.py filed them then: re-keyed by the store's own
+            // entry point, in this same transaction (fable-review-core's re-key items 1 and 2). The flag it reads is the
+            // file's, as meta came in above; a re-key that fails takes the import back with it, and nothing has read
+            // or written the rows in between (backfill and recall come after).
+            try rekeyMarks()
+            #if DEBUG
+            if let fault = importFaultAfterRekey { throw fault }  // the tests' abort after the re-key (KeepMemoryReKeyTests)
+            #endif
         }
         try db.query("DETACH DATABASE mac")
         forgetWords()  // what she kept in RAM of the memory that was here
