@@ -204,6 +204,11 @@ final class EasySetupUITests: XCTestCase {
         }
     }
 
+    private func waitGone(_ target: XCUIElement, timeout: TimeInterval = 5) -> Bool {
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: target)
+        return XCTWaiter().wait(for: [gone], timeout: timeout) == .completed
+    }
+
     private func reveal(_ app: XCUIApplication, _ target: XCUIElement) -> Bool {
         _ = target.waitForExistence(timeout: 10)
         for i in 0..<10 where !(target.exists && target.isHittable) { scrollUp(app, i) }
@@ -425,8 +430,15 @@ final class EasySetupUITests: XCTestCase {
         for id in ["setupLine-mind", "setupLine-watch", "setupLine-mac"] {
             XCTAssertTrue(app.staticTexts[id].firstMatch.waitForExistence(timeout: 5), "\(id) in Show all")
         }
-        app.buttons["setupSheetDone"].tap()
+        // A row's action inside Show all swaps the sheet for its own (review, 453d68d: not checked until now).
+        let addMac = app.buttons["setupAction-mac"].firstMatch
+        XCTAssertTrue(reveal(app, addMac), "Add my Mac inside Show all")
+        addMac.tap()
+        XCTAssertTrue(app.staticTexts["macCommand"].firstMatch.waitForExistence(timeout: 10), "the Mac's sheet replaces Show all")
+        app.buttons["setupSheetDone"].firstMatch.tap()
         XCTAssertTrue(showAll.waitForExistence(timeout: 5), "back on Home")
+        XCTAssertTrue(waitGone(app.staticTexts["macCommand"].firstMatch), "the Mac's sheet closed")
+        XCTAssertFalse(app.staticTexts["setupLine-watch"].firstMatch.exists, "Show all's sheet not left open: one row on Home")
     }
 
     func testNewScreensPassTheAuditLight() throws { try auditNewScreens(scheme: "light", largest: false) }
