@@ -244,6 +244,68 @@ struct DeleteAllDuringLearnTests {
         #expect(asked.count == 2 && asked[1].contains("Velmorra"))
     }
 
+    @Test("A Watch turn her mind dropped at Delete All is released at once (talk_timeout), as an idle turn is, not after 30 s")
+    func droppedWatchTurnReleased() {
+        var wake = PocketWake()
+        #expect(wake.activity(turn: "w1", at: 0) == [.begin(turn: "w1")])
+        #expect(wake.dropped(turn: "w1", at: 2) == [.tellWatch(turn: "w1"), .end(reason: .idle)], "told and released now")
+        #expect(wake.tick(at: PocketWake.idleLimit + 1, remaining: 100).isEmpty, "nothing waits for the idle limit")
+        #expect(wake.dropped(turn: "w1", at: 3).isEmpty, "once")
+
+        // The idle path gives the Watch the same: talk_timeout, then the task ends (idle).
+        var idle = PocketWake()
+        _ = idle.activity(turn: "w2", at: 0)
+        #expect(idle.tick(at: PocketWake.idleLimit, remaining: 100) == [.tellWatch(turn: "w2"), .end(reason: .idle)])
+
+        // Another turn still open keeps the task: only the dropped one is told.
+        var two = PocketWake()
+        _ = two.activity(turn: "a", at: 0)
+        _ = two.activity(turn: "b", at: 1)
+        #expect(two.dropped(turn: "a", at: 2) == [.tellWatch(turn: "a")])
+        #expect(two.isHolding)
+        // A turn whose last chunk already went out is not told again.
+        _ = two.finished(turn: "b", at: 3)
+        #expect(two.dropped(turn: "b", at: 4).isEmpty)
+    }
+
+    @Test("The app releases a dropped Watch turn: no word sent, Delete All's fence, PhonePocket.dropped")
+    func appReleasesDroppedWatchTurn() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let model = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
+        #expect(model.contains("if !brain.current(id), fromWatch, !relay.hasSentAnything { PhonePocket.shared.dropped(id) }\n        guard brain.current(id) else { return true }"))
+        let pocket = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Services/PhonePocket.swift"), encoding: .utf8)
+        #expect(pocket.contains("func dropped(_ id: String) { apply(wake.dropped(turn: id, at: now)) }"))
+    }
+
+    /// Review fable-core round 8: MemoryRules.turnEpoch is a TaskLocal, so a stem of his words made off the turn's task
+    /// (a detached task, a Thread, a dispatch queue) would be kept. These are the places in AmikaCore that leave the
+    /// task, each read for that: none stems his words. A new one fails here until it is read and listed.
+    @Test("No stem of his words is made off her turn's task: every place that leaves the task is known")
+    func noStemOffTheTurnsTask() throws {
+        let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Sources/AmikaCore")
+        let leaves = try NSRegularExpression(pattern: #"Task\.detached|\bThread \{|\bThread\(|DispatchQueue\.[a-z]+\.async|DispatchQueue\(label|detachNewThread"#)
+        var found: Set<String> = []
+        for name in try FileManager.default.contentsOfDirectory(atPath: sources.path) where name.hasSuffix(".swift") {
+            let text = try String(contentsOf: sources.appendingPathComponent(name), encoding: .utf8)
+                .split(separator: "\n").filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
+            if leaves.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil { found.insert(name) }
+        }
+        let known: [String: String] = [
+            "BrainLearn.swift": "the learn call and its cut on their own threads; the reply is parsed and stored on the actor",
+            "BrainMindModel.swift": "her model's tokens on a thread; the gates read them on the turn's task",
+            "OnceLookup.swift": "a slow value made once (the Watch's system voice)",
+            "PocketMindAdapter.swift": "governor calls for the pocket (thermal, load)",
+            "PocketTurn.swift": "the crisis screen's model loaded off the main thread",
+            "TurnVerdicts.swift": "the crisis screen run off main, before her turn is asked (no turn epoch then)",
+        ]
+        #expect(found == Set(known.keys), "a new place leaves the turn's task: read it for stems of his words, then list it")
+        // The stems are made in these files only; none is in the list above.
+        let stemming = ["BrainCare.swift", "MemoryRules.swift", "MemoryStore.swift"]
+        #expect(Set(stemming).isDisjoint(with: found))
+    }
+
     @Test("The app's Delete All keeps this order: the governor forgets, then her mind's wipe drops the learner first")
     func appOrder() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()

@@ -134,6 +134,10 @@ final class PhonePocket {
     /// the turn's background task (PocketWake.progress). Never opens one.
     func progress(_ id: String) { wake.progress(turn: id, at: now) }
 
+    /// Her mind dropped this Watch turn because Delete All came while it waited (PhoneModel.answerOnIPhone): the Watch is
+    /// told no reply is coming now (talk_timeout), as for an idle turn, not after PocketWake.idleLimit.
+    func dropped(_ id: String) { apply(wake.dropped(turn: id, at: now)) }
+
     /// The iPhone's own mind answered this turn (PhoneModel.answerOnIPhone), not the Mac.
     func answeredHere(_ id: String) { open[id]?.here = true }
 
