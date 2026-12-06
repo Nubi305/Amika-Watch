@@ -576,3 +576,81 @@ words (learned at `turnEnded`) and takes back only the learn call's; a Stop on t
 facts goes through `takeBack`, so it waits for the table record.
 
 Tests: `docs/reviews/tests-on-phone-turn/FableRound8LearnTests.swift` (2 fail at 552afec).
+
+## Round 9: phone-turn at 2537017e (the take-back record, owed, readAlone, the 2 s wait)
+
+Run on Linux in a worktree at that head; AmikaPhone read only. My earlier tests there: round 3 crisis (2), round 6 (5,
+6 cases) and round 8 learn (2) all pass. phone-turn's own under `MemoryStore|Parity|TakeBack|BrainLearn|Owed|TurnVerdict`
+pass (117 with mine, the only failures the two below).
+
+### 1. The take-back record: holds, with one privacy item
+
+Holds, as tested (`docs/reviews/tests-on-phone-turn/FableRound9Tests.swift`) or read:
+- A correction among other facts taken back leaves her memory exactly as it was (`aCorrectionAmongOtherFacts`; the row
+  id a retired fact had is given back without a clash).
+- A relaunch between the write and the take-back, and the triggers after a reopen (`recordedAfterAReopen`): made on
+  every open before any write (`MemoryStore.swift:305-307`).
+- A key written over through a second connection since is left alone (`anotherConnectionWroteSince`).
+- The store's Delete All leaves no record and no owed mark (the file is removed; `deleteAllEmptiesTheRecord`).
+- A crash between a write and its record: read only. `recording` runs inside the write's `atomically`
+  (`MemoryStore.swift:650`), so both or neither.
+- After the 600 s drop a take-back finds nothing and changes nothing: read only. The drop goes by the write's own
+  time, which is never before the turn's, so the record outlasts the screen's pair window.
+- Something stated in a different, kept turn: not removed in any order I could build; a fact said again is given its
+  earlier state, and a key a later kept write touched stays.
+
+**New, privacy: "Forget that" is undone when the next turn is flagged.** `MemoryStore.swift:659` (`learnFrom`, the
+forget rule) deletes the thread the user spoke of last and the fact that holds it, inside the turn's recorded write.
+A flagged next turn takes the turn before back (`BrainLearn.swift:176-178`), and the take-back restores what that write
+deleted. Test `forgottenStaysForgotten`: the interview fact and its thread are back. Reach: a flagged turn within 600 s
+after "Forget that", when the verdict was a pair or cannot tell (`readAlone` not true).
+
+Small, privacy: records are dropped only at the next write. A fact's earlier text (also one the user asked her to
+forget) stays in the `takeback` table until then, however long that is. Read only.
+
+### 2. Owed: holds, with one narrow order
+
+Holds: kept, the app ended, relaunched, learned at the first resume, a second resume learns nothing more, a flagged
+verdict that comes after takes it back and queues nothing (`killedThenFlaggedLate`); a Stop before she spoke on the
+iPhone (`statedThenStoppedBeforeSheSpoke`, round 8) and on the Watch (`heardCut` with nil, then `dropTurn`: read only).
+
+**Small, privacy: owed words learned after the user asked her to forget.** Test `owedThenForgotten`: the first turn
+still owed, "Forget that" kept and ended, then the first is learned: the interview is in her memory. In that order
+"Forget that" also deletes whatever older thread was last. When: only when a later turn ends before an earlier one is
+learned, which needs the app ended after the first keep and a relaunch in the background (`PhoneHerMind` pauses the
+learner there, so `resume` and the owed learning wait) with a Watch turn in between. Not measured on a phone.
+
+### 3. readAlone: safe for the crisis side, two notes
+
+A notice with `readAlone` nil takes the turn before back: more is taken back than needed, never less, and only the
+turn before (now restorable state, not a delete by time). That direction costs facts, not safety.
+- Read only: the notice the learner gets is `relay.careNotice` when it shows a card (`PhoneModel.swift:1531`), built
+  by `CrisisBackstop.care(forUserText:bridge:screened:)` (`CrisisBackstop.swift:189-198`). When no care event came (a
+  Stop before her last sentence) and the phrases match, it is a new phrase notice with `readAlone` nil, though the
+  phone's screen said alone. The turn before is then taken back without need. Small.
+- For the lead to weigh: with `readAlone` true the turn before is left learned without asking whether it was part of
+  the same disclosure. A first half that is clear alone, then a second half flagged alone, leaves the first half's
+  learned fact. That is the reach I asked to narrow in round 6; this is its other edge. Not tested.
+
+### 4. The 2 s wait: no unscreened reply; the late verdict is not used for that turn
+
+Holds: after `replyWait` the reply is gated by the phrase backstop's verdict (`TurnVerdicts.swift`, `verdict(_:_:within:)`),
+never by nothing. Read only, crisis, small: that verdict reads the words alone (no turn before, no model), and it is
+the one the turn keeps: the hands' hold, her crisis note, the card (`screened:`) and the learner all get the value
+captured at `PhoneModel.swift:1440`. The screen's own verdict, when it comes, is kept in `TurnVerdicts` and used for
+the next turn's pair, not for this turn's card or learner. So a turn the model alone would flag, screened slower than
+2 s (the first turn while the model file is read), gets no card and is learned from. How long the screen takes on the
+phone: not measured.
+
+### 5. The SIGPIPE in coverage run 47579544632
+
+Not found for certain. The workflow does not pipe `swift test`. One test writes to a pipe: `DeviceDayParserTests`
+(`DeviceDayTests.swift:303`) writes the report to python3's stdin with `FileHandle.write`, which raises SIGPIPE in the
+test process if python3 has ended before it reads. Tried: a python3 that exits at once, 3 runs: the test failed on the
+exit status and no signal came, so not reproduced. No test opens a socket.
+
+Not checked: the widget or backfill as real second processes (two `MemoryStore`s on one file stood in), the parity
+dump's bytes against memory.py (phone-turn's parity tests pass; I did not run the judge here), anything on a phone.
+
+Tests: `docs/reviews/tests-on-phone-turn/FableRound9Tests.swift`: 7 tests, 2 fail at 2537017e
+(`forgottenStaysForgotten`, `owedThenForgotten`).
