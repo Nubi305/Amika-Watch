@@ -42,8 +42,10 @@ struct MemoryRound18Tests {
 
     @Test func theGivenNamesListIsReadAndHoldsNamesOnly() {
         #expect(MemoryRules.givenNames.count > 4000)
-        #expect(["alex", "zoe", "sam", "john", "mike", "grace"].allSatisfy(MemoryRules.givenNames.contains))
-        #expect(!["crazy", "lucky", "june", "may", "monday", "frank", "honey", "angel", "baby", "maybe"].contains(where: MemoryRules.givenNames.contains))
+        #expect(["alex", "zoe", "sam", "james", "lawrence", "eugene", "sarah"].allSatisfy(MemoryRules.givenNames.contains))
+        // round 19: a name that is also a common English word is out (tools/given_names.py has the test)
+        #expect(!["crazy", "lucky", "june", "may", "monday", "frank", "honey", "angel", "baby", "maybe",
+                  "grace", "bill", "love", "my", "see", "america", "china"].contains(where: MemoryRules.givenNames.contains))
         #expect(MemoryRules.folded("Zoë") == "zoe" && MemoryRules.folded("ÉLISE") == "elise")
     }
 

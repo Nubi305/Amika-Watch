@@ -35,12 +35,14 @@ def _count(cls, side, ok):
 def test_the_given_names_list_is_read_and_holds_names_only():
     names = M._given_names()
     assert len(names) > 4000
-    assert {"alex", "zoe", "sam", "john", "mike", "grace"} <= names
-    assert not names & {"crazy", "lucky", "june", "may", "monday", "frank", "honey", "angel", "baby", "maybe"}
+    assert {"alex", "zoe", "sam", "james", "lawrence", "eugene", "sarah"} <= names
+    # round 19: a name that is also a common English word is out (tools/given_names.py has the test)
+    assert not names & {"crazy", "lucky", "june", "may", "monday", "frank", "honey", "angel", "baby", "maybe",
+                        "grace", "bill", "love", "my", "see", "america", "china"}
 
 
 def test_a_given_name_in_lower_case_after_call_me_is_his_name_and_talk_is_not():
-    assert _count("callme", "true", lambda i: i["got"]["name"] == i["expect"])[0] >= 24  # 28 of 30 when recorded
+    assert _count("callme", "true", lambda i: i["got"]["name"] == i["expect"])[0] >= 24  # 28 of 30 at round 18, 27 at round 19 (grace, bill: common words)
     assert _count("callme", "talk", lambda i: i["got"]["name"])[0] == 0
 
 

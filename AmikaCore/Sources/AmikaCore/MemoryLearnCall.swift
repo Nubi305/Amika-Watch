@@ -26,9 +26,12 @@ public enum MemoryLearnCall {
     public static let format = "json"
 
     /// ollama.py LEARN_EMPTY: a "fact" saying the exchange did not tell ("His job is unknown.") is not one, nor one that
-    /// only echoes the prompt's own words ("His close friend would remember his name."; round 18).
+    /// only echoes the prompt's own words ("His close friend would remember his name."; round 18), nor one that reports the exchange ("The
+    /// user said ...", "He mentioned that ..."; round 19).
     public static let emptyPhrases = ["not mentioned", "not specified", "not known", "not stated", "unknown", "unspecified", "not provided",
-                                      "would remember", "close friend", "still be true"]
+                                      "would remember", "close friend", "still be true",
+                                      "the user", "user:", "he said", "he mentioned that", "he told you", "he told her", "he stated that",
+                                      "he asked you", "he talked about", "in this conversation", "in the chat"]
 
     /// ollama.py `learn_empty`: one of `emptyPhrases` is in the fact, with A-Z read as a-z and nothing else folded.
     public static func empty(_ fact: String) -> Bool {

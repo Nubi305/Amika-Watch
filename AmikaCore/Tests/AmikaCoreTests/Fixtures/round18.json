@@ -293,8 +293,14 @@
     "said": "call me matt.",
     "expect": "Matt",
     "got": {
-     "facts": [],
-     "name": ""
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Matt."
+      ]
+     ],
+     "name": "Matt"
     }
    },
    {
@@ -357,28 +363,16 @@
     "said": "call me grace",
     "expect": "Grace",
     "got": {
-     "facts": [
-      [
-       "name",
-       "core",
-       "His name is Grace."
-      ]
-     ],
-     "name": "Grace"
+     "facts": [],
+     "name": ""
     }
    },
    {
     "said": "call me bill",
     "expect": "Bill",
     "got": {
-     "facts": [
-      [
-       "name",
-       "core",
-       "His name is Bill."
-      ]
-     ],
-     "name": "Bill"
+     "facts": [],
+     "name": ""
     }
    },
    {

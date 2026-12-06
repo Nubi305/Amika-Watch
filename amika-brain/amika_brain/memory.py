@@ -468,21 +468,60 @@ class Thread:
     settled_at: Optional[float] = None
 
 
-_NAME = _Rule(r"\b(?:my name is|my name\s?'?s|call me|i am called|i\s?'?m called)\s+(?:((?-i:[A-Z])[\w'\-]{1,30})(?:\s+(?-i:[A-Z])[\w'\-]{1,30})?|([A-Z][\w'\-]{1,30}))(?=\s*(?:[^\w\s'\-]|$)|\s+(?:and|but|so|because|though|if|by the way|btw|please|too|now|from now on|ok|okay|instead|for short)\b)", re.I)
+_NAME = _Rule(r"\b(?:my name is|my name\s?'?s|calls? me|i am called|i\s?'?m called)\s+(?:((?-i:[A-Z])[\w'\-]{1,30})(?:\s+(?-i:[A-Z])[\w'\-]{1,30})?|([A-Z][\w'\-]{1,30}))(?=\s*(?:[^\w\s'\-]|$)|\s+(?:and|but|so|because|though|if|by the way|btw|please|too|now|from now on|ok|okay|instead|for short)\b)", re.I)
 
 
 def _his_name(sentence: str, names: Optional[frozenset[str]] = None) -> str:
     """The name this sentence gives him, capitalised, or "". A name is one or two capitalised words, or one word typed in
     lower case, and the clause ends after it ("My name's mud around here", "I'm called every name under the sun" give
-    none; round 15). After "call me" the name is only one he typed with a capital: "call me" is said of anything ("Call
-    me surprised."), so a name typed in lower case files only when it is in the closed list of given names and ends the
-    clause (D-431; review 17b-2, round 18)."""
-    if not (m := _NAME.search(sentence)) or (name := m.group(1) or m.group(2)).lower() in _NOT_NAMES:
-        return ""
-    if m.group(1) is None and m.group(0)[:7].lower() == "call me" and not (
-            _folded(name) in (_given_names() if names is None else names) and _CALL_ME_TAIL.match(sentence[m.end():])):
-        return ""
-    return name[:1].upper() + name[1:]
+    none; round 15). The frame must be his own (`_own_frame`, round 19): "Don't call me Alex.", "My boss said call me
+    Alex." and "tell her to call me alex" give none. After "call me" or "I'm called" a name typed in lower case files only
+    when it is one of the given names (D-431; review 17b-2, rounds 18 and 19); after "call me" it must also end the
+    clause. "My name is Robert but call me Bob" gives Bob. A refusal files nothing and leaves a name already filed as it
+    is (the learn call may still change it)."""
+    found = ""
+    for m in _NAME.finditer(sentence):
+        name = m.group(1) or m.group(2)
+        frame = sentence[m.start():m.start(1 if m.group(1) is not None else 2)].strip()
+        if name.lower() in _NOT_NAMES or not _own_frame(sentence[:m.start()], frame):
+            continue
+        listed = _folded(name) in (_given_names() if names is None else names)
+        calls = frame.lower().endswith(" me")
+        if m.group(1) is None and (calls or frame.lower().endswith("called")) and not listed:
+            continue
+        if calls and (_PHONE_AFTER.match(sentence[m.end():]) or (m.group(1) is None and not _CALL_ME_TAIL.match(sentence[m.end():]))):
+            continue
+        name = name[:1].upper() + name[1:]
+        if found and not (calls and _BUT_HEAD.match(sentence[:m.start()])):
+            continue  # the first name stands, but "<name> but call me <name>" gives the second
+        found = name
+    return found
+
+
+# Round 19: whose words a name frame is. "call me X" is his own instruction only at the start of the clause, after a
+# closed list of openers ("so", "please", "just", "actually", "ok", "you can", "hi,", ...), or after "my name is X but"; "calls me" and
+# "call me" after a closed list of subjects ("everyone calls me X", "they call me X") give the name others use for him.
+# Anything else before it (a refusal: "don't", "never", "they used to"; someone else's words: "my boss said", "tell her
+# to") is not his own, so gives nothing. Another frame ("my name is X", "I'm called X") is his own unless a negation or
+# a reporting word comes before it in the sentence.
+_OPENERS = r"(?:(?:so|please|just|actually|ok|okay|oh|and|well|hi|hey|hello|hi\s+there|hello\s+there|good\s+(?:morning|afternoon|evening)|from\s+now\s+on|you\s+can|you\s+may|go\s+ahead\s+and|feel\s+free\s+to|i\s?'?d\s+like\s+you\s+to|i\s+want\s+you\s+to)\b[\s,]*)*"
+_CALL_ME_HEAD = _Rule(r"\s*" + _OPENERS + r"$", re.I)
+_SUBJECTS = r"(?:everyone|everybody|people|folks|they|friends|my\s+friends|most\s+(?:people|folks))"
+_CALLS_ME_HEAD = _Rule(r"\s*" + _OPENERS + _SUBJECTS + r"\s+$", re.I)
+_BUT_HEAD = _Rule(r"\s*" + _OPENERS + r"(?:my\s+(?:given\s+|first\s+|real\s+|full\s+)?name\s+is|(?:my|the)\s+name\s?'?s|it\s?'?s|i\s?'?m|i\s+am)\s+[\w'\-]+(?:\s+[\w'\-]+)?(?:,?\s+but\s+|,\s*)"
+                  + _OPENERS + r"(?:" + _SUBJECTS + r"\s+)?$", re.I)
+_NOT_HIS_OWN = _Rule(r"\b(?:don'?t|do\s+not|never|nobody|no\s+one|stop|quit|used\s+to|would|said|says|say|told|tells|tell|"
+                     r"asked|asks|ask|wrote|writes|goes|went|not)\b", re.I)
+
+
+def _own_frame(head: str, frame: str) -> bool:
+    """Whether a name frame preceded by `head` (the sentence before it) is his own (round 19)."""
+    f = frame.lower()
+    if f.endswith("calls me"):
+        return bool(_CALLS_ME_HEAD.match(head) or _BUT_HEAD.match(head))
+    if f.endswith("call me"):
+        return bool(_CALL_ME_HEAD.match(head) or _CALLS_ME_HEAD.match(head) or _BUT_HEAD.match(head))
+    return not _NOT_HIS_OWN.search(head)
 
 
 # A name typed in lower case after "call me" files only when it is one of these given names (D-431; review 17b-2):
@@ -492,6 +531,10 @@ _GIVEN_NAMES_FILE = Path(__file__).resolve().parents[2] / "AmikaCore" / "Sources
 # ...and only when the name ends the clause, or a closed tail follows it then a comma, a stop or the end ("call me alex
 # please", "call me alex for short."; "call me alex when you land" files nothing).
 _CALL_ME_TAIL = _Rule(r"\s*(?:(?:please|ok|okay|instead|for short|from now on)\s*)*(?:[,.!;]|$)", re.I)
+# ...and a call on the telephone is not a name, in either case: "call me alex, would you", "Call me Sam, when you land"
+# (round 19); "call me alex, please" still is
+_PHONE_AFTER = _Rule(r"\s*,\s*(?:would|will|can|could|won'?t|wouldn'?t|yeah|yes|alright|right|when|if|after|before|"
+                     r"tonight|tomorrow|later|now|soon|asap)\b", re.I)
 
 
 def _load_given_names(path: Path) -> frozenset[str]:
@@ -917,16 +960,28 @@ def _one_name(text: str) -> bool:
 # A learned line that names him ("His name is March.", learn-shapes run 47677249332, round 18), and the word it names.
 _LEARNED_NAME = _Rule(r"\b(?:his name is|his name\s?'?s|he is called|he\s?'?s called|he is named|he\s?'?s named|he goes by)\s+([^\s.,!?;:]+)", re.I)
 # His own name frames: the name follows one of them in his words ("my name is Tobin", "I'm called Tobin").
-_NAME_FRAME = r"\b(?:my name is|(?:my\s+)?name\s?'?s|call me|i go by|this is|(?:i am|i\s?'?m)(?:\s+(?:called|named))?)\s+"
+_NAME_FRAME = r"\b(?:my name is|(?:my\s+)?name\s?'?s|calls?\s+me|i go by|this is|(?:i am|i\s?'?m)(?:\s+(?:called|named))?)\s+"
 
 
 def unframed_name(text: str, said: str) -> bool:
-    """Whether a learned line names him with a word that his own words do not give in a name frame (my name is / I'm /
-    I am / call me / name's / I go by / they call me / this is): a capitalised word outside one (a place, a month, a
-    weekday: "I moved to March.") is never his name (round 18). A line that names no one is not unframed."""
+    """Whether a learned line names him with a word that his own words do not give in a name frame of his own (my name
+    is / I'm / I am / call me / name's / I go by / they call me / everyone calls me / this is): a capitalised word outside
+    one (a place, a month, a weekday: "I moved to March.") is never his name (round 18), nor a name in someone else's
+    words or one he refuses ("My boss said call me Dave.", "Don't call me Al."; `_own_frame`, round 19). After "I'm
+    called" the word must be capitalised or one of the given names ("I'm called upon a lot"). A line that names no one
+    is not unframed."""
     if not (m := _LEARNED_NAME.search(text)):
         return False
-    return not _Rule(_NAME_FRAME + re.escape(straight(m.group(1))) + r"(?![\w'\-])", re.I).search(said)
+    rule = _Rule(_NAME_FRAME + "(" + re.escape(straight(m.group(1))) + r")(?![\w'\-])", re.I)
+    for sentence in _sentences(said):
+        for f in rule.finditer(sentence):
+            frame, typed = sentence[f.start():f.start(1)].strip(), f.group(1)
+            if not _own_frame(sentence[:f.start()], frame):
+                continue
+            if frame.lower().endswith(("called", "named")) and not (typed[:1].isupper() or _folded(typed) in _given_names()):
+                continue
+            return False
+    return True
 
 
 def unsaid(text: str, said: str, initial: bool = False) -> list[str]:

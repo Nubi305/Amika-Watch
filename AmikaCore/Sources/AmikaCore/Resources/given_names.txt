@@ -1,9 +1,9 @@
 # Given names that file after "call me" in lower case ("call me alex"): memory.py and MemoryRules.swift read
 # this file. Built by tools/given_names.py; do not edit by hand.
 # Source: US Census 1990 given names (male and female first names; public domain), via PyPI `names` 0.3.0.
-# Taken out when built: WordNet 3.1's adjectives and adverbs and the nouns whose first sense is a person in lower case
-# (npm `wordnet-db` 3.1.14), the months, the weekdays and memory.py _NOT_NAMES. Lower case, one a line; a name he
-# types is matched with its accents taken off.
+# Taken out when built: every word WordNet 3.1 (npm `wordnet-db` 3.1.14) writes in lower case and tags 3 times or more
+# in its sense-tagged corpus, its places and groups tagged as often and never a person, a closed list of function words, the months, the weekdays and memory.py _NOT_NAMES (the
+# test is in tools/given_names.py). Lower case, one a line; a name he types is matched with its accents taken off.
 aaron
 abbey
 abbie
@@ -151,6 +151,7 @@ almeta
 alona
 alonso
 alonzo
+alpha
 alphonse
 alphonso
 alta
@@ -181,7 +182,6 @@ amberly
 ambrose
 amee
 amelia
-america
 ami
 amie
 amiee
@@ -214,6 +214,7 @@ angele
 angelena
 angeles
 angelia
+angelic
 angelica
 angelika
 angelina
@@ -226,7 +227,6 @@ angelyn
 angie
 angila
 angla
-angle
 anglea
 anh
 anibal
@@ -332,7 +332,6 @@ arnoldo
 arnulfo
 aron
 arron
-art
 arthur
 artie
 arturo
@@ -376,7 +375,6 @@ aurelio
 aurora
 aurore
 austin
-autumn
 ava
 avelina
 avery
@@ -416,18 +414,18 @@ beata
 beatrice
 beatris
 beatriz
+beau
 beaulah
 bebe
 becki
 beckie
 becky
-bee
 belen
 belia
 belinda
 belkis
-bell
 bella
+belle
 belva
 ben
 benedict
@@ -453,7 +451,6 @@ bernice
 bernie
 berniece
 bernita
-berry
 bert
 berta
 bertha
@@ -483,12 +480,10 @@ beverley
 beverly
 bianca
 bibi
-bill
 billi
 billie
 billy
 billye
-birdie
 birgit
 blaine
 blair
@@ -497,17 +492,19 @@ blanca
 blanch
 blanche
 blondell
-blossom
 blythe
 bo
-bob
 bobbi
 bobbie
+bobby
 bobbye
 bobette
 bok
 bong
 bonita
+bonnie
+bonny
+booker
 boris
 boyce
 boyd
@@ -516,7 +513,6 @@ bradford
 bradley
 bradly
 brady
-brain
 branda
 brande
 brandee
@@ -524,7 +520,6 @@ branden
 brandi
 brandie
 brandon
-brandy
 brant
 breana
 breann
@@ -568,7 +563,6 @@ brittny
 brock
 broderick
 bronwyn
-brook
 brooke
 brooks
 bruce
@@ -581,17 +575,16 @@ bryant
 bryce
 brynn
 bryon
-buck
-bud
 buena
 buffy
 buford
 bula
 bulah
+bunny
 burl
-burma
 burt
 burton
+buster
 byron
 caitlin
 caitlyn
@@ -663,6 +656,7 @@ carmella
 carmelo
 carmen
 carmina
+carmine
 carmon
 carol
 carola
@@ -671,6 +665,7 @@ carole
 carolee
 carolin
 carolina
+caroline
 caroll
 carolyn
 carolyne
@@ -681,7 +676,6 @@ carri
 carrie
 carrol
 carroll
-carry
 carson
 carter
 cary
@@ -764,7 +758,6 @@ charise
 charissa
 charisse
 charita
-charity
 charla
 charleen
 charlena
@@ -783,7 +776,6 @@ charmain
 charmaine
 charolette
 chas
-chase
 chasidy
 chasity
 chassidy
@@ -802,11 +794,11 @@ cheri
 cherie
 cherilyn
 cherise
-cherish
 cherly
 cherlyn
 cherri
 cherrie
+cherry
 cherryl
 chery
 cheryl
@@ -818,8 +810,6 @@ cheyenne
 chi
 chia
 chieko
-chin
-china
 ching
 chiquita
 chloe
@@ -835,6 +825,7 @@ christena
 christene
 christi
 christia
+christian
 christiana
 christiane
 christie
@@ -847,7 +838,6 @@ christopher
 christy
 chrystal
 chu
-chuck
 chun
 chung
 ciara
@@ -885,10 +875,10 @@ claudia
 claudie
 claudine
 claudio
-clay
 clayton
 clelia
 clemencia
+clement
 clemente
 clementina
 clementine
@@ -900,7 +890,6 @@ cleotilde
 cleta
 cletus
 cleveland
-cliff
 clifford
 clifton
 clint
@@ -919,6 +908,7 @@ colene
 coletta
 colette
 colin
+colleen
 collen
 collene
 collette
@@ -926,7 +916,6 @@ collin
 colton
 columbus
 concepcion
-conception
 concetta
 concha
 conchita
@@ -937,6 +926,7 @@ consuela
 consuelo
 contessa
 cora
+coral
 coralee
 coralie
 corazon
@@ -967,6 +957,7 @@ cortez
 cortney
 cory
 courtney
+coy
 craig
 creola
 cris
@@ -985,9 +976,9 @@ cristopher
 cristy
 cruz
 crysta
-crystal
 crystle
 cuc
+curt
 curtis
 cyndi
 cyndy
@@ -1009,7 +1000,6 @@ dale
 dalene
 dalia
 dalila
-dallas
 dalton
 damaris
 damian
@@ -1083,13 +1073,13 @@ david
 davida
 davina
 davis
-dawn
 dawna
 dawne
 dayle
 dayna
 daysi
 deadra
+dean
 deana
 deandra
 deandre
@@ -1099,6 +1089,7 @@ deangelo
 deann
 deanna
 deanne
+deb
 debbi
 debbie
 debbra
@@ -1173,7 +1164,6 @@ denna
 dennis
 dennise
 denny
-denver
 denyse
 deon
 deonna
@@ -1182,12 +1172,10 @@ derick
 derrick
 deshawn
 desirae
-desire
 desiree
 desmond
 despina
 dessie
-destiny
 detra
 devin
 devon
@@ -1197,14 +1185,15 @@ devorah
 dewayne
 dewey
 dewitt
+dexter
 dia
-diamond
 dian
 diana
 diane
 diann
 dianna
 dianne
+dick
 diedra
 diedre
 diego
@@ -1239,7 +1228,6 @@ dominique
 dominque
 domitila
 domonique
-don
 dona
 donald
 donella
@@ -1248,6 +1236,7 @@ donette
 dong
 donita
 donn
+donna
 donnell
 donnetta
 donnette
@@ -1267,6 +1256,7 @@ dorethea
 doretta
 dori
 doria
+dorian
 dorie
 dorinda
 dorine
@@ -1281,8 +1271,8 @@ dortha
 dorthea
 dorthey
 dorthy
-dot
 dottie
+dotty
 doug
 douglas
 douglass
@@ -1301,12 +1291,14 @@ duncan
 dung
 dusti
 dustin
+dusty
 dwain
 dwana
 dwayne
 dwight
 dyan
 dylan
+earl
 earle
 earlean
 earleen
@@ -1318,7 +1310,7 @@ eartha
 easter
 eboni
 ebonie
-echo
+ebony
 ed
 eda
 edda
@@ -1433,7 +1425,6 @@ elouise
 eloy
 elroy
 elsa
-else
 elsie
 elsy
 elton
@@ -1487,7 +1478,6 @@ enola
 enrique
 enriqueta
 epifania
-era
 erasmo
 eric
 erica
@@ -1578,9 +1568,10 @@ exie
 ezekiel
 ezequiel
 ezra
+fabian
 fabiola
 fae
-faith
+fairy
 fallon
 fannie
 fanny
@@ -1593,6 +1584,7 @@ faustino
 fausto
 faviola
 fawn
+fay
 faye
 fe
 federico
@@ -1638,7 +1630,6 @@ florentina
 florentino
 floretta
 floria
-florida
 florinda
 florine
 florrie
@@ -1646,7 +1637,6 @@ flossie
 floy
 floyd
 fonda
-forest
 forrest
 fran
 france
@@ -1680,6 +1670,7 @@ fredric
 fredrick
 fredricka
 freeda
+freeman
 freida
 frida
 frieda
@@ -1719,12 +1710,12 @@ gemma
 gena
 genaro
 gene
-genesis
 geneva
 genevie
 genevieve
 genevive
 genia
+genie
 genna
 gennie
 genny
@@ -1737,7 +1728,6 @@ georgeanna
 georgene
 georgetta
 georgette
-georgia
 georgiana
 georgiann
 georgianna
@@ -1754,6 +1744,7 @@ gerardo
 gerda
 geri
 germaine
+german
 gerri
 gerry
 gertha
@@ -1776,6 +1767,7 @@ gillian
 gilma
 gina
 ginette
+ginger
 ginny
 gino
 giovanna
@@ -1799,21 +1791,18 @@ glennie
 glennis
 glinda
 gloria
-glory
 glynda
 glynis
 golda
 goldie
 gonzalo
 gordon
-grace
 gracia
 gracie
 graciela
 grady
 graham
 graig
-grant
 granville
 grayce
 grazyna
@@ -1853,7 +1842,6 @@ halley
 hallie
 han
 hana
-hang
 hanh
 hank
 hanna
@@ -1863,7 +1851,6 @@ hans
 harlan
 harland
 harley
-harmony
 harold
 harriet
 harriett
@@ -1879,6 +1866,7 @@ haydee
 hayden
 hayley
 haywood
+hazel
 heath
 heather
 hector
@@ -1939,9 +1927,7 @@ holli
 hollie
 hollis
 holly
-homer
 hong
-hope
 horace
 horacio
 hortencia
@@ -1953,7 +1939,6 @@ howard
 hoyt
 hsiu
 hubert
-hue
 huey
 hugh
 hugo
@@ -1993,7 +1978,6 @@ ima
 imelda
 imogene
 ina
-india
 indira
 inell
 ines
@@ -2013,6 +1997,7 @@ irena
 irene
 irina
 iris
+irish
 irma
 irmgard
 irvin
@@ -2045,7 +2030,6 @@ ivelisse
 ivette
 ivey
 ivonne
-ivory
 ivy
 izetta
 izola
@@ -2080,6 +2064,7 @@ jacquiline
 jacquline
 jacqulyn
 jada
+jade
 jadwiga
 jae
 jaime
@@ -2348,7 +2333,6 @@ josphine
 josue
 jovan
 jovita
-joy
 joya
 joyce
 joycelyn
@@ -2368,6 +2352,7 @@ julene
 jules
 juli
 julia
+julian
 juliana
 juliane
 juliann
@@ -2683,7 +2668,6 @@ lan
 lana
 lance
 landon
-lane
 lanell
 lanelle
 lanette
@@ -2800,6 +2784,7 @@ leatha
 leatrice
 lecia
 leda
+lee
 leeann
 leeanna
 leeanne
@@ -2874,13 +2859,13 @@ levi
 lewis
 lexie
 lezlie
+li
 lia
 liana
 liane
 lianne
 libbie
 libby
-liberty
 librada
 lida
 lidia
@@ -2939,7 +2924,6 @@ lizette
 lizzette
 lizzie
 lloyd
-loan
 logan
 loida
 lois
@@ -2957,7 +2941,6 @@ lonny
 lora
 loraine
 loralee
-lore
 lorean
 loree
 loreen
@@ -3002,7 +2985,6 @@ loura
 lourdes
 lourie
 louvenia
-love
 lovella
 lovetta
 lovie
@@ -3045,6 +3027,7 @@ luisa
 luise
 luke
 lula
+lulu
 luna
 lupe
 lupita
@@ -3106,6 +3089,7 @@ magaly
 magan
 magaret
 magda
+magdalen
 magdalena
 magdalene
 magen
@@ -3126,6 +3110,7 @@ malcolm
 malcom
 malena
 malia
+malik
 malika
 malinda
 malisa
@@ -3143,10 +3128,10 @@ mandi
 mandie
 mandy
 manie
+manual
 manuel
 manuela
 mao
-maple
 mara
 maragaret
 maragret
@@ -3208,6 +3193,7 @@ mari
 maria
 mariah
 mariam
+marian
 mariana
 marianela
 mariann
@@ -3235,6 +3221,7 @@ marilynn
 marin
 marina
 marinda
+marine
 mario
 marion
 maris
@@ -3248,7 +3235,6 @@ maritza
 marivel
 marjorie
 marjory
-mark
 marketta
 markita
 markus
@@ -3272,7 +3258,6 @@ marquetta
 marquis
 marquita
 marquitta
-marry
 marsha
 marshall
 marta
@@ -3284,7 +3269,6 @@ martina
 martine
 marty
 marva
-marvel
 marvella
 marvin
 marvis
@@ -3319,6 +3303,7 @@ mathilda
 mathilde
 matilda
 matilde
+matt
 matthew
 mattie
 maud
@@ -3383,7 +3368,6 @@ mellissa
 melodee
 melodi
 melodie
-melody
 melonie
 melony
 melva
@@ -3393,7 +3377,6 @@ melynda
 mendy
 mercedes
 mercedez
-mercy
 meredith
 meri
 merideth
@@ -3462,7 +3445,6 @@ milly
 milo
 milton
 mimi
-min
 mina
 minda
 mindi
@@ -3485,8 +3467,10 @@ mirna
 mirta
 mirtha
 misha
+missy
 misti
 mistie
+misty
 mitch
 mitchel
 mitchell
@@ -3515,7 +3499,6 @@ monroe
 monserrate
 monte
 monty
-moon
 mora
 morgan
 moriah
@@ -3531,7 +3514,6 @@ mui
 muoi
 muriel
 murray
-my
 myesha
 myles
 myong
@@ -3558,6 +3540,7 @@ nakia
 nakisha
 nakita
 nam
+nan
 nana
 nancee
 nancey
@@ -3678,6 +3661,7 @@ norene
 noriko
 norine
 norma
+norman
 normand
 norris
 nova
@@ -3709,6 +3693,7 @@ olimpia
 olin
 olinda
 oliva
+olive
 oliver
 olivia
 ollie
@@ -3747,7 +3732,6 @@ ozell
 ozella
 ozie
 pablo
-page
 paige
 palma
 palmer
@@ -3760,20 +3744,20 @@ pamella
 pamila
 pamula
 pandora
-pansy
 paola
 paris
 parker
 parthenia
 particia
 pasquale
-patience
+pasty
 patria
 patrica
 patrice
 patricia
 patrick
 patrina
+patsy
 patti
 pattie
 patty
@@ -3783,6 +3767,7 @@ paulene
 pauletta
 paulette
 paulina
+pauline
 paulita
 paz
 pearl
@@ -3790,6 +3775,7 @@ pearle
 pearlene
 pearlie
 pearline
+pearly
 pedro
 peg
 peggie
@@ -3799,7 +3785,6 @@ penelope
 penney
 penni
 pennie
-penny
 percy
 perla
 perry
@@ -3824,23 +3809,27 @@ phyllis
 pia
 piedad
 pierre
+pilar
 ping
 pinkie
+piper
 pok
 polly
 porfirio
 porsche
 porsha
+porter
 portia
 preston
 pricilla
+prince
+princess
 priscila
 priscilla
 providencia
 prudence
 pura
 qiana
-queen
 queenie
 quentin
 quiana
@@ -3880,6 +3869,8 @@ randee
 randell
 randi
 randolph
+randy
+ranee
 raphael
 raquel
 rashad
@@ -3887,7 +3878,6 @@ rasheeda
 rashida
 raul
 raven
-ray
 raye
 rayford
 raylene
@@ -3982,7 +3972,6 @@ risa
 rita
 riva
 rivka
-rob
 robbi
 robbie
 robbin
@@ -4017,6 +4006,7 @@ rolf
 rolland
 roma
 romaine
+roman
 romana
 romelia
 romeo
@@ -4094,6 +4084,7 @@ ruben
 rubi
 rubie
 rubin
+ruby
 rubye
 rudolf
 rudolph
@@ -4114,12 +4105,15 @@ ruthie
 ryan
 ryann
 sabina
+sabine
+sabra
 sabrina
 sacha
 sachiko
 sade
 sadie
 sadye
+sage
 sal
 salena
 salina
@@ -4145,6 +4139,7 @@ sandee
 sandi
 sandie
 sandra
+sandy
 sanford
 sang
 sanjuana
@@ -4169,17 +4164,15 @@ sau
 saul
 saundra
 savanna
-savannah
+scarlet
 scarlett
 scot
 scott
 scottie
 scotty
 sean
-season
 sebastian
 sebrina
-see
 seema
 selena
 selene
@@ -4330,7 +4323,6 @@ sherrie
 sherril
 sherrill
 sherron
-sherry
 sherryl
 sherwood
 shery
@@ -4351,6 +4343,7 @@ shirly
 shizue
 shizuko
 shon
+shona
 shonda
 shondra
 shonna
@@ -4358,6 +4351,7 @@ shonta
 shoshana
 shu
 shyla
+sibyl
 sid
 sidney
 sierra
@@ -4391,7 +4385,6 @@ somer
 sommer
 sona
 sondra
-song
 sonia
 sonja
 sonya
@@ -4400,9 +4393,7 @@ sook
 sophia
 sophie
 soraya
-sparkle
 spencer
-spring
 stacee
 stacey
 staci
@@ -4435,6 +4426,7 @@ stephen
 stephenie
 stephine
 stephnie
+sterling
 steve
 steven
 stevie
@@ -4443,16 +4435,14 @@ stuart
 su
 suanne
 sudie
-sue
 sueann
 suellen
 suk
 sulema
 sumiko
-summer
-sun
 sung
 sunni
+sunny
 sunshine
 susan
 susana
@@ -4484,6 +4474,7 @@ tabatha
 tabetha
 tabitha
 tad
+tai
 taina
 taisha
 tajuana
@@ -4549,6 +4540,7 @@ tawana
 tawanda
 tawanna
 tawna
+tawny
 tawnya
 taylor
 tayna
@@ -4561,7 +4553,6 @@ telma
 temeka
 temika
 tempie
-temple
 tena
 tenesha
 tenisha
@@ -4656,6 +4647,7 @@ tobias
 tobie
 toby
 toccara
+tod
 todd
 toi
 tom
@@ -4763,6 +4755,7 @@ valencia
 valene
 valentin
 valentina
+valentine
 valeri
 valeria
 valerie
@@ -4790,6 +4783,7 @@ velia
 vella
 velma
 velva
+velvet
 vena
 venessa
 venetta
@@ -4825,12 +4819,14 @@ versie
 vertie
 vesta
 veta
+vi
 vicenta
 vicente
 vickey
 vicki
 vickie
 vicky
+victor
 victoria
 victorina
 vida
@@ -4845,6 +4841,7 @@ vincenzo
 vinita
 vinnie
 viola
+violet
 violeta
 violette
 virgen
@@ -4852,7 +4849,6 @@ virgie
 virgil
 virgilio
 virgina
-virginia
 vita
 vito
 viva
@@ -4865,14 +4861,15 @@ von
 voncile
 vonda
 vonnie
-wade
 wai
 waldo
 walker
 wallace
+wally
 walter
 walton
 waltraud
+wan
 wanda
 waneta
 wanetta
@@ -4908,7 +4905,6 @@ wilfred
 wilfredo
 wilhelmina
 wilhemina
-will
 willa
 willard
 willena
@@ -4923,12 +4919,12 @@ willie
 williemae
 willis
 willodean
-willow
 willy
 wilma
 wilmer
 wilson
 wilton
+windy
 winford
 winfred
 winifred
@@ -4936,7 +4932,6 @@ winnie
 winnifred
 winona
 winston
-winter
 wm
 wonda
 woodrow
@@ -4975,6 +4970,7 @@ yolanda
 yolande
 yolando
 yolonda
+yon
 yong
 yoshie
 yoshiko

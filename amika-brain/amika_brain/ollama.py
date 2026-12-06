@@ -32,9 +32,13 @@ LOOPBACK = ("127.0.0.1", "localhost", "::1")
 # before the five are kept. AmikaCore MemoryLearnCall.empty is the same list; the match is a substring with A-Z read as
 # a-z only, so both agree exactly.
 # A line that only echoes the learn prompt's own words ("His close friend would remember his name.", learn-shapes run
-# 47677249332, round 18) says nothing about him either: the prompt's phrases about itself are on the same list.
+# 47677249332, round 18) says nothing about him either: the prompt's phrases about itself are on the same list, and so
+# are the words of a line that reports the exchange ("The user said ...", "He mentioned that ..."; round 19).
 LEARN_EMPTY = ("not mentioned", "not specified", "not known", "not stated", "unknown", "unspecified", "not provided",
-               "would remember", "close friend", "still be true")
+               "would remember", "close friend", "still be true",
+               # a line that reports the exchange rather than states a fact (fable-review-core round 19)
+               "the user", "user:", "he said", "he mentioned that", "he told you", "he told her", "he stated that",
+               "he asked you", "he talked about", "in this conversation", "in the chat")
 
 
 def learn_empty(fact: str) -> bool:

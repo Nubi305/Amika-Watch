@@ -93,9 +93,7 @@
   {
    "raw": "{\"facts\": [\"He said \\\"hi\\\" \\u00e9.\"]}",
    "said": "He said.",
-   "facts": [
-    "He said \"hi\" é."
-   ]
+   "facts": []
   },
   {
    "raw": "{\"nope\": [\"x\"]}",
@@ -144,7 +142,18 @@
    "not provided",
    "would remember",
    "close friend",
-   "still be true"
+   "still be true",
+   "the user",
+   "user:",
+   "he said",
+   "he mentioned that",
+   "he told you",
+   "he told her",
+   "he stated that",
+   "he asked you",
+   "he talked about",
+   "in this conversation",
+   "in the chat"
   ],
   "cases": [
    {
