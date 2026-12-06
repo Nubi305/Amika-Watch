@@ -106,7 +106,12 @@ public enum DeedCare {
     /// or nil. His own talk that only holds those verbs opens nothing.
     public static func gate(_ his: String) -> String? {
         let text = norm(his)
-        if R.notAsked.found(text) || (R.hisOwn.found(text) && !R.requestMark.found(text)) { return nil }
+        if R.notAsked.found(text) { return nil }
+        if R.hisOwn.found(text) && !R.requestMark.found(text) {  // his own doing first: what follows it may still ask
+            guard let end = R.hisRest.search(text) else { return nil }
+            let rest = text.u16(end.end())
+            return rest.pyStrip().isEmpty ? nil : gate(rest)
+        }
         if let found = ask(his) { return found }
         return R.request.first { $0.1.found(text) }?.0
     }

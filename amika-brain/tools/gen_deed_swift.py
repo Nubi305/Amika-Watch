@@ -110,6 +110,7 @@ def render() -> str:
     let("generalQ", pat(d._GENERAL_Q))
     let("hisOwn", pat(d._HIS_OWN))
     let("requestMark", pat(d._REQUEST_MARK))
+    let("hisRest", pat(d._HIS_REST))
     let("camera", pat(d._CAMERA))
     let("function", "Set<String>(" + strings(sorted(d.FUNCTION)) + ")")
     let("honest", "Set<String>(" + strings(sorted(d.HONEST)) + ")")

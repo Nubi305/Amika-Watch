@@ -54325,11 +54325,11 @@
    "held": [
     false
    ],
-   "fired": false,
+   "fired": true,
    "out": [
     [
-     "I let them know you're stuck.",
-     "casual_neutral"
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
     ]
    ]
   },
@@ -54355,11 +54355,11 @@
    "held": [
     false
    ],
-   "fired": false,
+   "fired": true,
    "out": [
     [
-     "I let them know you're stuck.",
-     "casual_neutral"
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
     ]
    ]
   },

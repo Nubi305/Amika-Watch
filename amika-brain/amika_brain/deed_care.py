@@ -1136,14 +1136,18 @@ HIS_OWN = r"^\W*(?:(?:um+|uh+|so|well|oh|ok|okay)\W+)*(?:i|we|i'?ve|we'?ve|i'?m|
           r"(?!need\b|want\b|would\b|'?d\b|wish\b|wonder\b|was wondering\b|have to ask\b|can'?t\b)"
 REQUEST_MARK = r"\b(?:can|could|would|will) (?:you|u)\b|\bplease\b|\bfor me\b|\bremind me\b|\bwake me\b|\?"
 _HIS_OWN, _REQUEST_MARK = re.compile(HIS_OWN, _I), re.compile(REQUEST_MARK, _I)
+_HIS_REST = re.compile(r"[.,;!]\s+|\s+(?:and then|then|so)\s+", _I)  # the end of his own first clause
 
 
 def gate(his: str) -> Optional[str]:
     """Round 2b (D-435): the class of deed his message asks her for (`ask`, or a request over the closed verb list),
     or None. The gate is where precision lives: his own talk that only holds those verbs must not open it."""
     text = normalise(his)
-    if _NOT_ASKED.search(text) or _HIS_OWN.search(text) and not _REQUEST_MARK.search(text):
+    if _NOT_ASKED.search(text):
         return None
+    if _HIS_OWN.search(text) and not _REQUEST_MARK.search(text):  # his own doing first: what follows it may still ask
+        rest = _HIS_REST.split(text, maxsplit=1)
+        return gate(rest[1]) if len(rest) == 2 and rest[1].strip() else None
     found = ask(his)
     if found is not None:
         return found
