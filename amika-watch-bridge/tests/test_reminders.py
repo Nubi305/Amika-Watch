@@ -224,3 +224,16 @@ def test_in_minutes_is_real_time_on_the_nights_the_clocks_change():
     assert skipped.reminder.fire_at == "2027-03-14T03:30:00-04:00"
     repeated = reminders.answer("remind me tomorrow at 1:30am to stretch", "2026-10-31T12:00:00-04:00", zone)
     assert repeated.reminder.fire_at == "2026-11-01T01:30:00-04:00"
+
+
+def test_spelled_numbers_and_clock_times():
+    # Round 4: speech to text may write numbers as words (HandsRound4Tests reads the same in Swift).
+    for said, fire_at in (("remind me in twenty-five minutes to check the bread", "2026-12-01T13:30:00-05:00"),
+                          ("remind me in seventeen minutes to call back", "2026-12-01T13:22:00-05:00"),
+                          ("remind me at half past five to call the vet", "2026-12-01T17:30:00-05:00"),
+                          ("remind me at a quarter to seven to leave", "2026-12-01T18:45:00-05:00"),
+                          ("remind me at seven forty-five pm to take the bins out", "2026-12-01T19:45:00-05:00")):
+        got = reminders.answer(said, CONTEXT["time"], CONTEXT["timezone"])
+        assert got and got.reminder and got.reminder.fire_at == fire_at, (said, got)
+    assert (reminders.clock_words("at nine oh five, for two twenty-somethings, by half past caring")
+            == "at 9:05, for two twenty-somethings, by half past caring")
