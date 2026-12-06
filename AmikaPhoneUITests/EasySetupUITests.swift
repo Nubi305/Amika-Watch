@@ -44,18 +44,28 @@ final class EasySetupUITests: XCTestCase {
     private func audit(_ app: XCUIApplication, _ screen: String) throws {
         for (pass, types) in [("contrast", XCUIAccessibilityAuditType.contrast),
                               ("other", XCUIAccessibilityAuditType.all.subtracting(.contrast))] {
-            // One retry when the audit itself runs out of time: "Audit failed to complete in time" (code -56, probe
-            // 47675668588, both largest sizes, on the notice's other pass) is the audit not finishing, not an issue on
-            // the screen, like the -902 retry in PairingUITests. A second -56 fails the test.
-            do {
-                try AuditRules.steadyAudit(app, for: types, prefix: "AUDIT-EASYSETUP", screen: "\(screen)-\(pass)",
-                                           tabBar: AuditRules.tabBarFrame(app), in: self,
-                                           evidence: "easy-setup-\(screen)-\(pass)")
-            } catch let error as NSError where error.domain == "com.apple.xcode.xctest.accessibilityAudit" && error.code == -56 {
-                print("AUDIT-EASYSETUP-RETRY [\(screen)-\(pass)] -56: \(error.localizedDescription)")
-                try AuditRules.steadyAudit(app, for: types, prefix: "AUDIT-EASYSETUP", screen: "\(screen)-\(pass)",
-                                           tabBar: AuditRules.tabBarFrame(app), in: self,
-                                           evidence: "easy-setup-\(screen)-\(pass)-retry")
+            // Up to two retries when the audit itself runs out of time: "Audit failed to complete in time" (code -56)
+            // is the audit not finishing, not an issue on the screen, like PairingUITests' -902 retry. Onboarding's
+            // -56 passed on a retry (F-ci-93); here it came twice in a row with no wait between (probe 47680948323, the
+            // notice's contrast pass at both largest sizes, 0 failures each time, 24 then 22 labels). So each retry
+            // first lets the screen settle, and each -56 lists what was on screen and how long the audit ran.
+            var attempt: Int = 0
+            while true {
+                let started = Date()
+                let suffix: String = attempt == 0 ? "" : "-retry\(attempt)"
+                let evidence: String = "easy-setup-\(screen)-\(pass)\(suffix)"
+                do {
+                    try AuditRules.steadyAudit(app, for: types, prefix: "AUDIT-EASYSETUP", screen: "\(screen)-\(pass)",
+                                               tabBar: AuditRules.tabBarFrame(app), in: self, evidence: evidence)
+                    break
+                } catch let error as NSError where error.domain == "com.apple.xcode.xctest.accessibilityAudit" && error.code == -56 && attempt < 2 {
+                    attempt += 1
+                    let seconds: Int = Int(Date().timeIntervalSince(started).rounded())
+                    print("AUDIT-EASYSETUP-RETRY [\(screen)-\(pass)] -56 after \(seconds) s, retry \(attempt) of 2: \(error.localizedDescription)")
+                    add(AuditRules.onScreen(app, prefix: "EASYSETUP", screen: "\(screen)-\(pass)-timeout\(attempt)"))
+                    AuditRules.settle(app)
+                    waitStill(app, [])
+                }
             }
         }
     }
