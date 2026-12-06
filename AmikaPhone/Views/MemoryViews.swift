@@ -35,6 +35,9 @@ enum PhoneMemoryAccess {
         } else {
             LearnQueueFile(folder: PhoneMemoryFiles.folder()).drop(turnIds: gone.turnIds)
         }
+        // HOOK(speaks-first): a follow-up line booked for this thread (a local notification, its words in
+        // UserDefaults) goes too, by the thread key `gone.key`, through speaks-first's single call once it is named.
+        // Until then the store's test for it is disabled with this reason (MemoryStoreForgetTests.speaksFirstLinesGo).
     }
 }
 
@@ -80,6 +83,12 @@ final class MemoryScreenModel {
             guard !Task.isCancelled, let self else { return }
             self.undo.expire(now: self.now)
         }
+    }
+
+    /// The confirm's words, counted before anything is deleted (the lines of talk beyond the fact's own turns).
+    func forgetMessage(_ entry: MemoryEntry) -> String {
+        let mentions = (try? PhoneMemoryAccess.store()?.forgetPreview(key: entry.key)) ?? 0
+        return MemoryScreenText.forgetMessage(mentions: mentions)
     }
 
     func undoForget() {
@@ -167,6 +176,11 @@ struct MemoryView: View {
                     }
                     .frame(minHeight: 44)
                     .listRowBackground(Color(palette.surface))
+                } footer: {
+                    Text(MemoryScreenText.undoNote)
+                        .amikaFont(AmikaType.phoneCaption)
+                        .foregroundStyle(colors.textSecondary)
+                        .accessibilityIdentifier("memoryUndoNote")
                 }
             }
             if let limits = memory.limits, let line = MemoryScreenText.limitsLine(limits) {
@@ -223,8 +237,8 @@ struct MemoryView: View {
                             titleVisibility: .visible, presenting: confirming) { entry in
             Button(MemoryScreenText.forget, role: .destructive) { memory.forget(entry) }
                 .accessibilityIdentifier("memoryForgetConfirm")
-        } message: { _ in
-            Text(MemoryScreenText.forgetMessage)
+        } message: { entry in
+            Text(memory.forgetMessage(entry))
         }
     }
 }
@@ -329,7 +343,7 @@ struct MemoryFactView: View {
             }
             .accessibilityIdentifier("memoryForgetConfirm")
         } message: {
-            Text(MemoryScreenText.forgetMessage)
+            Text(memory.forgetMessage(entry))
         }
     }
 }

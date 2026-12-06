@@ -34,6 +34,16 @@ public enum MemoryScreenText {
     public static let forget = "Forget"
     public static let forgetTitle = "Forget this?"
     public static let forgetMessage = "She won't remember it, and the words you said it in are deleted too. You can undo for 10 seconds."
+    /// The confirm's words, with how many other lines of talk go (MemoryStore.forgetPreview), said before anything goes.
+    public static func forgetMessage(mentions: Int) -> String {
+        switch mentions {
+        case 0: forgetMessage
+        case 1: forgetMessage + " This also removes 1 line of your talk that mentions it."
+        default: forgetMessage + " This also removes \(mentions) lines of your talk that mention it."
+        }
+    }
+    /// Under Undo: the window is in memory only.
+    public static let undoNote = "If Amika closes before then, it stays forgotten."
     public static let forgotten = "Forgotten."
     public static let undo = "Undo"
     public static let undoSeconds = 10.0

@@ -269,19 +269,45 @@ extension MemoryStore {
         forgetWords()
     }
 
-    /// The words a forgotten fact leaves in a turn or another fact: each sentence of it of 12 characters or more,
-    /// compared with white space folded and case ignored.
+    /// The words a forgotten fact leaves in another turn or fact: each sentence of it, and its whole words, compared
+    /// with case ignored, white space folded and end marks dropped, on word boundaries. Only distinctive ones
+    /// (`distinctive`): a short or common value never reaches a turn that is not one of the fact's source turns.
     static func forgetNeedles(_ words: [String]) -> [String] {
         var out: [String] = []
         for w in words {
-            let parts = MemoryRules.sentences(w) + [w]
-            for p in parts {
+            for p in MemoryRules.sentences(w) + [w] {
                 let n = fold(p)
-                if n.count >= 12, !out.contains(n) { out.append(n) }
+                if distinctive(n), !out.contains(n) { out.append(n) }
             }
         }
         return out
     }
+
+    /// The lead's rule (memory-see): at least two words of which one is neither a common word nor a number, or one
+    /// word of five letters or more, all letters, that is not a common word. A bare number never is.
+    static func distinctive(_ folded: String) -> Bool {
+        let words = folded.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init)
+        guard let first = words.first else { return false }
+        if words.count == 1 {
+            return first.count >= 5 && first.allSatisfy(\.isLetter) && !commonWords.contains(first)
+        }
+        return words.contains { !commonWords.contains($0) && !$0.allSatisfy(\.isNumber) }
+    }
+
+    /// Words too common to say what a line of talk is about (the distinctive rule's list).
+    static let commonWords: Set<String> = Set("""
+        a about after again all also always am an and any anyone anything are around as at away back be because been
+        before being best better big but by can cant could day days did didnt do does dont done down each even ever
+        every everyone everything feel few first for friend friends from get gets getting go going gone good got great
+        had has have he hello her here hers him his home house how i im if in into is it its just keep know last
+        later least left let life like little long look lot lots made make many may maybe me mine more morning most
+        much must my myself need never new next nice night no not nothing now of off oh ok okay old on once one only
+        or other our out over people place really right said same say school see she should since so some someone
+        something sometimes soon sorry still such sure take tell than thank thanks that the their them then there these
+        they thing things think this those though time to today told tomorrow tonight too two up us very want was
+        way we week weekend well went were what when where which while who why will with work would yeah year years
+        yes yesterday yet you your yours
+        """.split(whereSeparator: { $0.isWhitespace }).map(String.init))
 
     static func fold(_ text: String) -> String {
         var t = text.lowercased().split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
@@ -289,9 +315,46 @@ extension MemoryStore {
         return t
     }
 
+    /// Whether `text` holds one of `needles` as whole words (not inside a longer word).
     static func holds(_ text: String, _ needles: [String]) -> Bool {
         let t = fold(text)
-        return needles.contains { t.contains($0) }
+        for n in needles {
+            var from = t.startIndex
+            while let r = t.range(of: n, range: from..<t.endIndex) {
+                let before = r.lowerBound == t.startIndex || !(t[t.index(before: r.lowerBound)].isLetter || t[t.index(before: r.lowerBound)].isNumber)
+                let after = r.upperBound == t.endIndex || !(t[r.upperBound].isLetter || t[r.upperBound].isNumber)
+                if before && after { return true }
+                from = t.index(after: r.lowerBound)
+            }
+        }
+        return false
+    }
+
+    /// The turns a Forget of `key` takes: its source turns (by id: the source and take-back records) and the other
+    /// turns that mention its distinctive words.
+    func forgetTurnIds(key: String, words: [String]) throws -> (source: Set<String>, mentions: Set<String>) {
+        var source = Set(try read("SELECT turn_id FROM fact_source WHERE key = ?", [.text(key)]).compactMap { $0[0].text })
+        source.formUnion(try read("SELECT turn_id FROM takeback WHERE key = ? AND tbl IN ('facts', 'threads') AND turn_id IS NOT NULL",
+                                  [.text(key)]).compactMap { $0[0].text })
+        var mentions = Set<String>()
+        let needles = Self.forgetNeedles(words)
+        if !needles.isEmpty {
+            for row in try read("SELECT turn_id, user_text, reply_text, reply_raw FROM turns") {
+                guard let id = row[0].text, !source.contains(id) else { continue }
+                if row[1...3].contains(where: { Self.holds($0.text ?? "", needles) }) { mentions.insert(id) }
+            }
+        }
+        // a source turn id that names no kept turn is not counted as a line of talk
+        return (source, mentions)
+    }
+
+    /// For the confirm, before anything is deleted: how many lines of talk beyond the fact's own turns go with it.
+    public func forgetPreview(key: String) throws -> Int {
+        lock.lock(); defer { lock.unlock() }
+        let words = try read("SELECT text FROM facts WHERE key = ? UNION ALL SELECT text FROM threads WHERE key = ? "
+                             + "UNION ALL SELECT text FROM fact_history WHERE key = ?", [.text(key), .text(key), .text(key)])
+            .compactMap { $0[0].text }
+        return try forgetTurnIds(key: key, words: words).mentions.count
     }
 
     /// Inside a transaction, with nothing recorded: removes and returns the rows. `turnsOnly`: the turns (and the
@@ -306,17 +369,9 @@ extension MemoryStore {
             rows[table, default: []] += found
             try write("DELETE FROM \(table) WHERE \(condition)", params)
         }
-        // The turns it came from, by the source record and by the take-back record (a write still in the pair window).
-        var turnIds = Set(try read("SELECT turn_id FROM fact_source WHERE key = ?", [.text(key)]).compactMap { $0[0].text })
-        turnIds.formUnion(try read("SELECT turn_id FROM takeback WHERE key = ? AND tbl IN ('facts', 'threads') AND turn_id IS NOT NULL",
-                                   [.text(key)]).compactMap { $0[0].text })
-        // ... and every turn whose words hold it.
-        if !needles.isEmpty {
-            for row in try read("SELECT turn_id, user_text, reply_text, reply_raw FROM turns") {
-                guard let id = row[0].text else { continue }
-                if row[1...3].contains(where: { Self.holds($0.text ?? "", needles) }) { turnIds.insert(id) }
-            }
-        }
+        // The turns it came from (by id), and the other turns that mention its distinctive words.
+        let found = try forgetTurnIds(key: key, words: words)
+        let turnIds = found.source.union(found.mentions)
         let ids = turnIds.sorted()
         for id in ids {
             try write("INSERT OR IGNORE INTO forgotten_turns (turn_id) VALUES (?)", [.text(id)])

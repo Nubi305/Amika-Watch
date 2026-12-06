@@ -311,4 +311,67 @@ struct MemoryStoreForgetTests {
         try store.restore(gone)
         #expect(!store.wasForgotten(turnId: "c1"))
     }
+
+    // MARK: the lead's rule: only distinctive words reach other turns
+
+    @Test("A short or common value takes no turn but its own: 20 made-up turns holding the word, 0 removed")
+    func commonValueTakesNoOtherTurn() throws {
+        for value in ["Tea.", "Today.", "38", "Max", "the house"] {
+            let clock = Clock(Self.noon - 9000)
+            let store = try Self.store(clock)
+            for i in 0..<20 {
+                try store.addTurn(turnId: "m\(i)", userText: "Made-up line \(i): \(value.lowercased()) came up again \(value)",
+                                  replyText: "Mm.", replyRaw: "Mm.", at: Self.noon - 9000 + Double(i) * 60)
+            }
+            try store.addTurn(turnId: "src", userText: "Made-up source line about \(value)", replyText: "Ok.", replyRaw: "Ok.",
+                              at: Self.noon - 100)
+            try store.learn(key: "test:value", kind: "said", text: value, at: Self.noon - 100)
+            try store.write("INSERT INTO fact_source (key, turn_id, source) VALUES ('test:value', 'src', 'rules')")
+            #expect(try store.forgetPreview(key: "test:value") == 0, "\(value)")
+            let gone = try #require(try store.forget(key: "test:value"))
+            #expect(gone.turnIds == ["src"], "\(value): \(gone.turnIds)")
+            #expect(try store.counts().turns == 20, "\(value)")
+        }
+    }
+
+    @Test("The distinctive rule, closed: two words with one uncommon, or one uncommon word of five letters or more")
+    func distinctiveRule() {
+        let yes = ["ottoline", "lighthouse", "my cousin ottoline", "bus 38", "pottery exam"]
+        let no = ["tea", "max", "today", "38", "2026", "the house", "my home", "at work today", "", "café1"]
+        for w in yes { #expect(MemoryStore.distinctive(w), "\(w)") }
+        for w in no { #expect(!MemoryStore.distinctive(w), "\(w)") }
+        #expect(MemoryStore.holds("Ottoline came by.", ["ottoline"]))
+        #expect(!MemoryStore.holds("Ottolines came by.", ["ottoline"]), "whole words only")
+    }
+
+    @Test("The confirm counts the other lines that go, before anything is deleted")
+    func previewCounts() throws {
+        let clock = Clock(Self.noon - 5000)
+        let store = try Self.store(clock)
+        try Self.say(store, "c1", Self.cello, at: Self.noon - 5000)
+        let fact = try #require(try store.facts().first { $0.text.contains(Self.needle) })
+        for i in 0..<3 {
+            try store.addTurn(turnId: "x\(i)", userText: "Honestly. \(fact.text). Still.",
+                              replyText: "Ha.", replyRaw: "Ha.", at: Self.noon - 4000 + Double(i))
+        }
+        try store.addTurn(turnId: "y", userText: "She keeps a cello somewhere, nothing more.", replyText: "Ok.", replyRaw: "Ok.",
+                          at: Self.noon - 3000)
+        let key = fact.key
+        let before = try Self.allRows(store)
+        let n = try store.forgetPreview(key: key)
+        #expect(try Self.allRows(store) == before, "the preview deletes nothing")
+        #expect(n == 3)
+        #expect(MemoryScreenText.forgetMessage(mentions: n).hasSuffix("This also removes 3 lines of your talk that mention it."))
+        #expect(MemoryScreenText.forgetMessage(mentions: 1).hasSuffix("1 line of your talk that mentions it."))
+        #expect(MemoryScreenText.forgetMessage(mentions: 0) == MemoryScreenText.forgetMessage)
+        let gone = try #require(try store.forget(key: key))
+        #expect(gone.turns == 4)
+        #expect(try store.counts().turns == 1)
+    }
+
+    // MARK: speaks-first's booked lines (their call does not exist yet)
+
+    @Test("After Forget, the words are in no defaults key and no pending or delivered notification",
+          .disabled("speaks-first's call that drops a booked line by thread key is not there yet; the app's hook is PhoneMemoryAccess.forgot (MemoryViews.swift, HOOK(speaks-first))"))
+    func speaksFirstLinesGo() {}
 }

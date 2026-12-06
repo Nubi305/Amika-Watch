@@ -1011,7 +1011,7 @@ public final class MemoryStore: @unchecked Sendable {
         }
         // Forgotten for good (fable-review-core round 9): the deletes are not recorded, and what the record held of
         // each key it touches goes too, so no take-back (the next turn flagged) brings it back.
-        var movedWords: [String] = []  // his sentences since that moved or called it off (their turns go too)
+        var movedWords: [String] = []  // their sentences since that moved or called it off (their turns go too)
         try unrecorded {
             try forgetKey(last.key)
             for (key, text, saidAt) in try read("SELECT key, text, at FROM facts WHERE kind = 'said' AND at >= ? AND at <= ?",
