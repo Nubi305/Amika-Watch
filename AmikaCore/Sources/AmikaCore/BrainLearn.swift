@@ -99,6 +99,9 @@ public actor BrainLearner {
     private var stop = LearnStop()
     private var epoch = 0
     public private(set) var counts = BrainLearnCounts()
+    /// Told after each learn call whose turn kept something (the Chat's "She learned" card). Never his words in a log.
+    private var onKept: (@Sendable (MemoryLearnedCard) -> Void)?
+    public func setOnKept(_ tell: (@Sendable (MemoryLearnedCard) -> Void)?) { onKept = tell }
     /// The last few learn calls' own times (BrainLearnReply.seconds).
     private var callSeconds: [Double] = []
 
@@ -111,7 +114,7 @@ public actor BrainLearner {
                 learnsHisWords: Bool = false) {
         (self.mind, self.store, self.idle, self.now, self.zone, self.file) = (mind, store, idle, now, zone, file)
         self.learnsHisWords = learnsHisWords
-        queue = file?.load() ?? []
+        queue = (file?.load() ?? []).filter { !store.wasForgotten(turnId: $0.turnId) }
     }
 
     /// Her mind is loaded and the app is in front (a launch, a return from the background): what waits is asked
@@ -178,12 +181,14 @@ public actor BrainLearner {
             // turns, plain words last, would otherwise leave the first turn's words as a fact; the record restores
             // what was there before, so a fact known before the pair keeps its first time and text.
             if let kept {
+                try? store.markFlagged(turnId: kept.turnId)  // its words are shown on no screen (memory-see)
                 try? store.clearOwed(turnId: kept.turnId)  // flagged: owed no more, nothing learned
                 counts.takenBack += (try? store.takeBack(turnId: kept.turnId)) ?? 0
             }
             if let before {
                 // Round 11 (fable-review-core 11-1): the turn before may still be owed (kept, its own end not yet
                 // come): owed no more, and never queued when its end comes later.
+                try? store.markFlagged(turnId: before.turnId)
                 try? store.clearOwed(turnId: before.turnId)
                 counts.takenBack += (try? store.takeBack(turnId: before.turnId)) ?? 0
                 pairedOut = Array((pairedOut + [before.turnId]).suffix(16))
@@ -210,6 +215,19 @@ public actor BrainLearner {
             counts.droppedOverCap += queue.count - LearnQueueFile.cap
             queue.removeFirst(queue.count - LearnQueueFile.cap)
         }
+    }
+
+    /// The person forgot a fact on the memory screen (MemoryStore.forget): its turns are gone from her memory, and
+    /// an exchange still waiting for her learn call on one of them goes too (its words are in the queue file). A call
+    /// in flight on one stops and stores nothing.
+    public func forgot(turnIds: [String]) async {
+        let ids = Set(turnIds)
+        guard !ids.isEmpty else { return }
+        if running != nil, let first = queue.first?.turnId, ids.contains(first) {
+            await stopLearning(spendsRetry: false)
+        }
+        queue.removeAll { ids.contains($0.turnId) }
+        if !queue.isEmpty { learnLater() }
     }
 
     /// Round 10: a Stop on the Watch came after her turn had ended here (the Watch still played her reply), and her
@@ -387,9 +405,14 @@ public actor BrainLearner {
             guard let parsed = MemoryLearnCall.parseChecked(reply.text) else { counts.malformed += 1; continue }
             let found = MemoryLearnCall.his(parsed, said: first.user)  // another's fact is filed under them or dropped
             let at = store.clock()
+            if store.wasForgotten(turnId: first.turnId) { continue }  // forgotten on the memory screen meanwhile
             if !found.isEmpty, let stored = try? store.learnInferred(found.map(MemoryJSON.string), at: at, said: first.user,
                                                                          turnId: first.turnId) {
                 counts.factsStored += stored
+            }
+            // The "She learned" card (memory-see): what this turn kept, its rules' and this call's, if anything.
+            if let onKept, let kept = try? store.keptBy(turnId: first.turnId), !kept.isEmpty {
+                onKept(MemoryLearnedCard(turnId: first.turnId, entries: kept))
             }
         }
     }

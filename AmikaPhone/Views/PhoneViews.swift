@@ -139,6 +139,7 @@ struct HomeView: View {
             if !HomeBisect.hides("journal") {
                 JournalHomeRow(model: model)  // Our Story (JournalView.swift, docs/STORY.md)
             }
+            MemoryHomeRow()  // what she remembers (MemoryViews.swift, docs/briefs/memory-see.md)
         }
         .accessibilitySortPriority(PhoneHomeOrder.more.priority)
     }
@@ -189,6 +190,7 @@ struct ChatView: View {
                     if !model.liteDraft.isEmpty {
                         HStack(alignment: .top) { LiteBadge(); Text(model.liteDraft) }
                     }
+                    MemoryLearnedCardsView()  // "She learned": Keep or Forget (MemoryViews.swift, memory-see)
                     StreamingDraftRow(model: model)  // v1.5 streaming: her words as they arrive
                     if model.showsLite, let reason = model.liteSwitch.reason {
                         Text(reason.banner).font(.footnote).fixedSize(horizontal: false, vertical: true)

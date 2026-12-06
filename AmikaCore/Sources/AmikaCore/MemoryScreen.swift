@@ -1,0 +1,183 @@
+import Foundation
+
+// "What she remembers" on the iPhone (docs/briefs/memory-see.md): the words and the order of the screen, tested here
+// on Linux; the view (AmikaPhone/Views/MemoryViews.swift) only lays them out. Unknown stays unknown: a line is shown
+// only for what the store holds (a fact's own time, the turn it came from when that turn is kept and not flagged).
+
+public enum MemoryScreenText {
+    public static let title = "What she remembers"
+    public static let homeRow = "What she remembers"
+    public static let homeHint = "Opens what Amika remembers about you"
+    public static let searchPrompt = "Search what she remembers"
+    public static let emptyTitle = "Nothing kept yet"
+    public static let emptyMessage = "Tell me about your day and I'll hold on to the little things. They'll show up here, "
+        + "and you can fix or forget any of them."
+    public static func noMatch(_ query: String) -> String { "Nothing she remembers matches \u{201C}\(query)\u{201D}." }
+
+    public static func groupTitle(_ group: MemoryEntry.Group) -> String {
+        switch group {
+        case .toldHer: "You told her"
+        case .workedOut: "She worked out"
+        case .people: "People"
+        case .comingUp: "Coming up"
+        }
+    }
+
+    /// The person's own words, quoted, when the turn is kept (shortened past 160 characters).
+    public static func saidLine(_ said: String) -> String {
+        "You said: \u{201C}\(MemoryRules.oneLine(said, limit: 160))\u{201D}"
+    }
+    public static let workedOutLine = "She worked this out from what you said."
+    public static let workedOutBadge = "Worked out"
+
+    // Forget
+    public static let forget = "Forget"
+    public static let forgetTitle = "Forget this?"
+    public static let forgetMessage = "She won't remember it, and the words you said it in are deleted too. You can undo for 10 seconds."
+    public static let forgotten = "Forgotten."
+    public static let undo = "Undo"
+    public static let undoSeconds = 10.0
+
+    // Fix
+    public static let fix = "Fix"
+    public static let fixTitle = "Fix what she remembers"
+    public static let fixSave = "Save"
+    public static let fixFooter = "She'll use the new words from your next message. The old ones are not kept."
+
+    /// Her limits, said out loud when near one (MemoryLimits.near); nil otherwise.
+    public static func limitsLine(_ l: MemoryLimits) -> String? {
+        var parts: [String] = []
+        if l.factsNear {
+            parts.append("She holds \(l.facts) of \(l.maxFacts) things about you. "
+                         + "When she's full, the oldest go first.")
+        }
+        if l.turnsNear {
+            parts.append("She keeps your last \(l.keepTurns) messages; the oldest go first.")
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " ")
+    }
+
+    /// One row, read whole by VoiceOver. `date`: the fact's day as the app formats it.
+    public static func accessibilityLabel(_ e: MemoryEntry, group: MemoryEntry.Group, date: String) -> String {
+        var parts = [e.text, groupTitle(group) + ", " + date]
+        if let said = e.said { parts.append(saidLine(said)) } else if group == .workedOut { parts.append(workedOutLine) }
+        return parts.joined(separator: ". ")
+    }
+}
+
+/// One group of the screen, with its facts in screen order.
+public struct MemorySection: Sendable, Identifiable, Equatable {
+    public let group: MemoryEntry.Group
+    public let entries: [MemoryEntry]
+    public var id: String { group.rawValue }
+}
+
+public enum MemoryScreen {
+    /// The groups in screen order, each with its facts: Coming up soonest first, the rest newest first. `query`
+    /// keeps the facts whose words, person or source words hold it (case and accents ignored).
+    public static func sections(_ entries: [MemoryEntry], today: String, query: String = "") -> [MemorySection] {
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let shown = q.isEmpty ? entries : entries.filter { matches($0, q) }
+        var out: [MemorySection] = []
+        for group in [MemoryEntry.Group.comingUp, .toldHer, .people, .workedOut] {
+            var list = shown.filter { $0.group(today: today) == group }
+            if group == .comingUp {
+                list.sort { ($0.eventOn ?? "", $0.at) < ($1.eventOn ?? "", $1.at) }
+            } else {
+                list.sort { $0.at != $1.at ? $0.at > $1.at : $0.key < $1.key }
+            }
+            if !list.isEmpty { out.append(MemorySection(group: group, entries: list)) }
+        }
+        return out
+    }
+
+    static func matches(_ e: MemoryEntry, _ q: String) -> Bool {
+        [e.text, e.person ?? "", e.said ?? ""].contains {
+            $0.range(of: q, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+        }
+    }
+}
+
+/// The screen's Undo: what one Forget removed, held in memory for `MemoryScreenText.undoSeconds`, then dropped.
+/// A newer Forget replaces it (the older one is final then).
+public struct MemoryUndo: Sendable {
+    public private(set) var held: MemoryForgotten?
+    public private(set) var until: Double = 0
+
+    public init() {}
+
+    public mutating func hold(_ forgotten: MemoryForgotten, now: Double) {
+        held = forgotten
+        until = now + MemoryScreenText.undoSeconds
+    }
+
+    /// What Undo puts back now, or nil when the window has passed (it is dropped then).
+    public mutating func take(now: Double) -> MemoryForgotten? {
+        defer { held = nil }
+        return now <= until ? held : nil
+    }
+
+    /// The window passed (or the screen went away): the rows are dropped for good.
+    public mutating func expire(now: Double, force: Bool = false) {
+        if force || now > until { held = nil }
+    }
+}
+
+/// The UI tests' memory (`-AmikaUITest -AmikaSeedMemory`): 12 made-up facts across the four groups, three with the
+/// made-up words they came from. Nothing here is anyone's.
+public enum MemoryScreenSeed {
+    public static let count = 12
+
+    public static func seed(_ store: MemoryStore, now: Double) throws {
+        let day = 86_400.0
+        let today = MemoryDay.from(timestamp: now, zone: store.zone)
+        let said: [(String, String)] = [
+            ("I restore old radios in the garage.", "seed-t1"),
+            ("My bus to work is the 38.", "seed-t2"),
+            ("I bake rye bread on Sundays.", "seed-t3"),
+        ]
+        for (i, (text, turn)) in said.enumerated() {
+            let at = now - Double(10 - i) * day
+            try store.addTurn(turnId: turn, userText: text, replyText: "Oh, I like that.", replyRaw: "Oh, I like that.", at: at)
+            try store.learn(key: "seed:said:\(i)", kind: "said", text: text, at: at)
+            try store.write("INSERT INTO fact_source (key, turn_id, source) VALUES (?, ?, 'rules')", [.text("seed:said:\(i)"), .text(turn)])
+        }
+        try store.learn(key: "seed:said:3", kind: "said", text: "He keeps a fern called Doris on the stairs.", at: now - 6 * day)
+        try store.learn(key: "seed:said:4", kind: "said", text: "He swims at the lido before work.", at: now - 5 * day)
+        try store.learn(key: "person:wren", kind: "person", text: "Wren is his sister.", at: now - 9 * day, person: "Wren")
+        try store.learn(key: "person:tobin", kind: "person", text: "Tobin is his neighbour.", at: now - 4 * day, person: "Tobin")
+        for (i, text) in ["He likes fixing things with his hands.", "He is an early riser.", "He misses the sea."].enumerated() {
+            try store.learn(key: "seed:learned:\(i)", kind: "learned", text: text, at: now - Double(3 - i) * day)
+            try store.write("INSERT INTO fact_source (key, turn_id, source) VALUES (?, ?, 'mind')",
+                            [.text("seed:learned:\(i)"), .text("seed-t\(i + 1)")])
+        }
+        try store.learn(key: "seed:soon:0", kind: "said", text: "He has a pottery exam at the old granary.", at: now - day,
+                        eventOn: today.adding(days: 3).iso)
+        try store.learn(key: "seed:soon:1", kind: "said", text: "His sister Wren visits for the weekend.", at: now - day,
+                        eventOn: today.adding(days: 10).iso)
+    }
+}
+
+/// One "She learned" card in Chat: what one turn kept, with Keep and Forget per fact. No answer means keep. Never a
+/// notification, never a sound.
+public struct MemoryLearnedCard: Sendable, Equatable, Identifiable {
+    public let turnId: String
+    public var entries: [MemoryEntry]
+    public var id: String { turnId }
+    public init(turnId: String, entries: [MemoryEntry]) { (self.turnId, self.entries) = (turnId, entries) }
+
+    public static let title = "She learned"
+    public static let keep = "Keep"
+    public static let forget = "Forget"
+    /// The words shown for one fact: the person's own where it came from them, else hers, marked.
+    public static func line(_ e: MemoryEntry) -> String { e.text }
+    public static func mark(_ e: MemoryEntry) -> String? {
+        e.source == "mind" || e.kind == "learned" ? MemoryScreenText.workedOutBadge : nil
+    }
+    public static func accessibilityLabel(_ e: MemoryEntry) -> String {
+        [title + ": " + e.text, mark(e)].compactMap { $0 }.joined(separator: ". ")
+    }
+
+    /// Keep or Forget on one fact: it leaves the card (the card goes once empty).
+    public mutating func answered(_ key: String) { entries.removeAll { $0.key == key } }
+}

@@ -227,7 +227,7 @@ public final class MemoryStore: @unchecked Sendable {
     public let budgetTokens: Int
     /// The day boundaries her memory goes by (Python: the process's local time).
     public let zone: TimeZone
-    private let lock = NSRecursiveLock()
+    let lock = NSRecursiveLock()
     private var clockFunction: () -> Double
     private var db: MemoryDB?
     private var deleted = false
@@ -335,6 +335,7 @@ public final class MemoryStore: @unchecked Sendable {
         try db.script(MemoryStore.takeBackLog)
         self.db = db
         index = nil
+        try installForget()  // MemoryStoreForget.swift: where each fact came from, and the flagged turns
         try rekeyMarks()
         try backfill()
     }
@@ -438,7 +439,7 @@ public final class MemoryStore: @unchecked Sendable {
         #endif
     }
 
-    private func conn() throws -> MemoryDB {
+    func conn() throws -> MemoryDB {
         if pendingProtection { retryProtection() }
         if db == nil && deleted {
             deleted = false
@@ -449,32 +450,49 @@ public final class MemoryStore: @unchecked Sendable {
     }
 
     @discardableResult
-    private func read(_ sql: String, _ params: [MemoryValue] = []) throws -> [[MemoryValue]] {
+    func read(_ sql: String, _ params: [MemoryValue] = []) throws -> [[MemoryValue]] {
         try conn().query(sql, params)
     }
 
     @discardableResult
-    private func write(_ sql: String, _ params: [MemoryValue] = []) throws -> [[MemoryValue]] {
+    func write(_ sql: String, _ params: [MemoryValue] = []) throws -> [[MemoryValue]] {
         try conn().query(sql, params)
     }
 
-    /// Runs `body` in one transaction: what it writes is the same rows, kept together or not at all.
-    private func atomically<T>(_ body: () throws -> T) throws -> T {
+    /// Runs `body` in one transaction: what it writes is the same rows, kept together or not at all. When the
+    /// outermost one has committed a forget, the write-ahead log is folded into the file and emptied
+    /// (MemoryStoreForget.swift `settleForget`), so the forgotten words' old pages leave the -wal file.
+    func atomically<T>(_ body: () throws -> T) throws -> T {
         let db = try conn()
         try db.query("SAVEPOINT amika_memory")
+        depth += 1
         do {
             let out = try body()
+            depth -= 1
             try db.query("RELEASE amika_memory")
+            if depth == 0 { settleForget() }
             return out
         } catch {
+            depth -= 1
             index = nil  // what it had read inside is undone: read every fact again
             _ = try? db.query("ROLLBACK TO amika_memory")
             _ = try? db.query("RELEASE amika_memory")
             throw error
         }
     }
+    /// How many `atomically` calls are open (0: none, the connection is in autocommit).
+    private var depth = 0
+    /// A forget was written inside the open transaction: the log is emptied once it commits.
+    var forgetOwed = false
+    /// "Forget that" also deletes the turns that held the thread's words (MemoryStoreForget.swift). Off where the
+    /// rows must stay memory.py's row for row (MemoryParityTests' replay) until its Python twin lands.
+    public var forgetsTranscript: Bool {
+        get { lock.withLock { transcriptForget } }
+        set { lock.withLock { transcriptForget = newValue } }
+    }
+    private var transcriptForget = true
 
-    private func day(_ timestamp: Double) -> MemoryDay { MemoryDay.from(timestamp: timestamp, zone: zone) }
+    func day(_ timestamp: Double) -> MemoryDay { MemoryDay.from(timestamp: timestamp, zone: zone) }
 
     /// A memory from before her life memory (only rule facts): what he said in the turns it holds becomes what she
     /// knows, once, in the order he said it.
@@ -874,7 +892,7 @@ public final class MemoryStore: @unchecked Sendable {
     }
 
     /// Runs `body` with no write recorded, inside a recorded write too (its row in `recording` is put back after).
-    private func unrecorded<T>(_ body: () throws -> T) throws -> T {
+    func unrecorded<T>(_ body: () throws -> T) throws -> T {
         let held = try read("SELECT wid, written_at, turn_id, source, recorded_at FROM recording")
         try write("DELETE FROM recording")
         defer {
@@ -993,6 +1011,7 @@ public final class MemoryStore: @unchecked Sendable {
         }
         // Forgotten for good (fable-review-core round 9): the deletes are not recorded, and what the record held of
         // each key it touches goes too, so no take-back (the next turn flagged) brings it back.
+        var movedWords: [String] = []  // his sentences since that moved or called it off (their turns go too)
         try unrecorded {
             try forgetKey(last.key)
             for (key, text, saidAt) in try read("SELECT key, text, at FROM facts WHERE kind = 'said' AND at >= ? AND at <= ?",
@@ -1000,6 +1019,7 @@ public final class MemoryStore: @unchecked Sendable {
                 let sentences = MemoryRules.sentences(text)
                 let kept = sentences.filter { !movesIt($0) }
                 if kept.count == sentences.count { continue }
+                movedWords += sentences.filter(movesIt)
                 try dropHistory("key = ?", [.text(key)])
                 try write("DELETE FROM takeback WHERE key = ? AND tbl IN ('facts', 'threads')", [.text(key)])
                 if kept.isEmpty {
@@ -1018,7 +1038,10 @@ public final class MemoryStore: @unchecked Sendable {
                 }
             }
             for (key, text) in derived { try unlearnChange(key: key, text: text, since: last.saidAt, until: at) }
+            // The turns that held its words go too (MemoryStoreForget.swift); the log is emptied once this commits.
+            if transcriptForget { try forgetTurns(ofKey: last.key, words: words + movedWords) }
         }
+        if depth == 0 { settleForget() }
         return true
     }
 
@@ -1539,7 +1562,7 @@ public final class MemoryStore: @unchecked Sendable {
     }
 
     /// What she keeps of his words in memory to be quick (each fact's words, his turns' words): gone with the file.
-    private func forgetWords() {
+    func forgetWords() {
         MemoryRules.forgetCachedText()
         index = nil
         meaningCache = [:]

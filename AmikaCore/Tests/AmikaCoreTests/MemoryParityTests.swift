@@ -311,6 +311,9 @@ struct MemoryParityTests {
                 do {
                     let store = try MemoryStore(path: file, keepTurns: op.keep_turns ?? 5000, maxFacts: op.max_facts ?? 2000,
                                                 clock: { now }, budgetTokens: op.budget_tokens ?? 140, zone: zone)
+                    // memory.py's forget_thread keeps the turns; the Swift-only delete (MemoryStoreForget.swift) is off
+                    // here until its Python twin lands (parity-guard; docs/KNOWN_ISSUES.md).
+                    store.forgetsTranscript = false
                     if op.raises != nil { tally.fail("\(at): Python raised \(op.raises!), Swift opened"); broken.insert(op.store!); continue }
                     stores[op.store!] = store
                     if let dump = op.dump {

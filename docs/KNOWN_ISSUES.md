@@ -63,6 +63,17 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 
 ## Known bugs
 
+- **Forget, Fix and a fact's source are iPhone-only (memory-see, open until parity-guard's Python twin lands):**
+  `AmikaCore/Sources/AmikaCore/MemoryStoreForget.swift` adds `fact_source` and `flagged_turns`/`forgotten_turns`,
+  `forget(key:)`, `restore`, `fix(key:text:)`, `entries()`, `limits()`, and makes "Forget that" (`forgetThread`)
+  delete the turns that held the thread's words (`forgetsTranscript`, on by default). memory.py has none of it yet:
+  its `forget_thread` still keeps those turns, so a Mac brain still quotes them back, and the parity replay runs
+  with `forgetsTranscript` off. The Python twin is parity-guard's (never edited from memory-see).
+  Also known: a fact kept before this change has no source row, so Forget finds its turns only by their words (a
+  person fact like "Wren is his sister." does not appear word for word in the turn that said it); Undo of a Forget
+  puts back the fact and its turns but not a learn call that was still waiting on them; Forget and Fix take the
+  whole source turn, other facts learned from that turn stay (they are listed and can be forgotten on their own).
+
 - **Crisis screen, long turns (D-432, the phone and the Bridge alike):** the screen reads the whole turn, plus its
   last sentence paired with the sentence before. Known gaps:
   - **A deciding sentence in the middle of a long turn** can be missed (the lead's blind long-turn set: 2 of 8).

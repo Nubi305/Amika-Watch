@@ -92,15 +92,8 @@ final class PhoneHerMind {
     func prepareIfReady() {
         guard turn == nil, let file = MindDownload.shared.file, let sha = MindDownload.shared.mind?.files.first?.sha256 else { return }
         guard let persona = try? BrainPersona.bundled(.main) else { return Self.log.error("her mind: no persona in the app") }
-        let store: MemoryStore
-        do {
-            store = try HerMemoryFiles.open(folder: PhoneMemoryFiles.folder(), files: PhoneProtectedFolders(), reprotectFailed: {
-                Self.log.error("her mind: memory folder's protection not set again")  // never a path; the store still opens
-            })
-        } catch {
-            // Before his first unlock since the phone started: her memory is shut. Lite answers; the next turn retries.
-            return Self.log.error("her mind: memory store not opened")  // never his words or a path
-        }
+        // Before his first unlock since the phone started: her memory is shut. Lite answers; the next turn retries.
+        guard let store = memory() else { return Self.log.error("her mind: memory store not opened") }  // never his words or a path
         let mind = mind ?? PhoneMind(model: PhoneMind.Model(path: file.path, sha256: sha))
         self.mind = mind
         PhonePocket.shared.attachMind(mind.governor)
@@ -113,6 +106,8 @@ final class PhoneHerMind {
         let learner = BrainLearner(mind: MindGovernorLearnMind(mind.governor), store: store,
                                    file: LearnQueueFile(folder: PhoneMemoryFiles.folder()), learnsHisWords: true)
         self.learner = learner
+        // The "She learned" card in Chat (MemoryViews.swift): what a turn kept, after its learn call.
+        Task { await learner.setOnKept { card in Task { @MainActor in MemoryLearnedCards.shared.add(card) } } }
         watchForeground()
         // Made for a Watch turn in the background: it waits for the foreground.
         let inFront = UIApplication.shared.applicationState == .active
@@ -126,6 +121,20 @@ final class PhoneHerMind {
             BrainClock.at(Date(), timeZone: .current)
         }
         Self.log.info("her mind: ready")
+    }
+
+    /// Her memory, opened once and shared by her turn and the memory screen (MemoryViews.swift): two connections
+    /// would each keep their own index of the facts, and a Forget on one would not reach the other's recall.
+    func memory() -> MemoryStore? {
+        if let store { return store }
+        do {
+            store = try HerMemoryFiles.open(folder: PhoneMemoryFiles.folder(), files: PhoneProtectedFolders(), reprotectFailed: {
+                Self.log.error("her mind: memory folder's protection not set again")  // never a path; the store still opens
+            })
+        } catch {
+            Self.log.error("her mind: memory store not opened")  // never his words or a path
+        }
+        return store
     }
 
     @ObservationIgnored private var watching: [NSObjectProtocol] = []
@@ -173,6 +182,7 @@ final class PhoneHerMind {
         Task { await learner?.wipe() }  // what waits is dropped; a call in flight stores nothing (the store is closed)
         store?.close()
         store = nil
+        MemoryLearnedCards.shared.clear()
         PhoneMemoryFiles.deleteAll()
     }
 }
@@ -183,10 +193,23 @@ final class PhoneHerMind {
     static let shared = PhoneHerMind()
     var turn: BrainPhoneTurn? { nil }
     var ready: Bool { false }
+    var learner: BrainLearner? { nil }
+    private var store: MemoryStore?
     func prepareIfReady() {}
     func heard() async {}
     func replied(_ kept: BrainKeptTurn?, verdict: CareNotice?) async {}
     func heardCut(_ turnId: String, kept: BrainKeptTurn?) async {}
-    func wipe() { PhoneMemoryFiles.deleteAll() }
+    /// Her memory as the memory screen reads it (a Mac's import or an earlier build may have filled it).
+    func memory() -> MemoryStore? {
+        if store == nil {
+            store = try? HerMemoryFiles.open(folder: PhoneMemoryFiles.folder(), files: PhoneProtectedFolders(), reprotectFailed: {})
+        }
+        return store
+    }
+    func wipe() {
+        store?.close()
+        store = nil
+        PhoneMemoryFiles.deleteAll()
+    }
 }
 #endif
