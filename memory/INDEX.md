@@ -38,7 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
   - R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
   - R-013 Use the Opus model; Fable 5.2 is also available, to review work or for anything else it's needed for
-- `decisions.md`: 437 decisions
+- `decisions.md`: 439 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -476,6 +476,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-421 Hands.intent reads who does the verb: talk that mentions an alarm, a timer or a meeting goes to her brain
   - D-422 Word rules are precision-first: talk taken outranks a request missed; missed requests go to her mind; a learned intent h
   - D-423 The intent head on the crisis screen's vector (option A) does not ship; one offline diagnostic round decides the next st
+  - D-97200 Her mind's download card and the helpline country each get a screen of their own in Settings
+  - D-97201 DT XXXL: Settings' key text is its first row, so its audit runs unscrolled; the last row is checked whole without an aud
 - `findings/apps.md`: 35 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -717,7 +719,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-78 ollama.version() raises when Ollama is not running
   - F-character-79 Run 47490543858: python and python-pipe prompts match wherever their histories match
   - F-character-80 Phone-engine smoke test on stories260K overflows the 4,096-token context with the harness prompt; gemma3's tokenizer cou
-- `findings/ci.md`: 119 findings
+- `findings/ci.md`: 120 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -837,6 +839,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-80406 A merge pushed as the head commit carries no [skip ci]
   - F-ci-113 A test's wait must end on the event and be bounded at 600 s: CI runners leave a task unscheduled for over a minute
   - F-ci-17700 After a merge that changes MindGovernor, an incremental AmikaCore build crashes swift test (signal 11); a clean .build p
+  - F-ci-95700 compile.yml runs on a push that changes docs/compile/REQUEST.md; ci.yml ignores docs and memory pushes
 - `findings/crisis.md`: 18 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
