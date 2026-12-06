@@ -928,3 +928,35 @@ done, so her mind's row leads over an expiring install. Reproduced: `swift test 
 77b6d1f, 66 tests in 5 suites pass, the new F1 case and the whole-file-after-a-wipe test among them. The other
 changes are test-only (the Show-all sheet swap in the UI test, 24 pt slack in the audit): not run here; the probe
 run decides them.
+
+## Round 15: a blind set for the hands' round 5 (phone-hands 2004f69f): the time first, and turning off
+
+Reproduced: `docs/reviews/tests-on-lead/FableAppReviewRound15BlindTests.swift`, written before reading that head's
+code, tests or sets, run once on 2004f69f, then committed (no longer blind). 30 lines of talk (15 with a time first
+and a remind / wake / alarm / timer clause that is no order; 15 with turn / switch / shut … off that is not her alarm
+or timer) and 20 requests (10 time-first, 10 turning off), a third as speech-to-text writes them, a third run-on.
+
+| | Hands.intent | MacNeed.of |
+|---|---|---|
+| Talk taken (of 30) | **0** | 0 |
+| Requests not taken (of 20) | 3, all turning off | n/a |
+| Requests claimed for the Mac (of 20) | n/a | 1 ("Switch off the six thirty alarm") |
+
+**The bar is met: 0 of 30.** Time-first: 10 of 10 taken. Turning off: 7 of 10; not taken: "Turn off my seven a.m.
+alarm", "Switch off the six thirty alarm" (a time in words before the noun), "turn the morning alarm off i'm awake".
+
+Bookings, by a scratch probe through `Hands.reply` (clock: a Sunday 14:00; not committed): **no request was booked at
+a time he did not say.** All ten time-first requests book the time said with the right text, the run-on "in forty
+five minutes set a timer no wait remind me to leave" included (a reminder in 45 minutes, "leave").
+
+- **15-a (bug, low; reproduced in the probe)** "At six thirty wake me up" and "At a quarter past seven, wake me.",
+  asked at 14:00, book 6:30pm and 7:15pm today. The time is as said and her line says "pm", but a wake-up with no
+  am or pm asked in the afternoon most likely means the morning.
+- Cancel, with alarms at 6:30pm, 7pm, 5am, 7am: "turn off my 7am alarm" cancels 7am only; "Shut off the alarm for
+  five." cancels 5am; "turn the 6:30 alarm off" cancels 6:30pm; "turn off my 9am alarm" cancels nothing and lists
+  them; "Turn off the seven alarm" (7am and 7pm both match) cancels nothing and asks which.
+- **Two alarms that match** (7am tomorrow and 7am Tuesday): "turn off my 7am alarm" cancels nothing and asks "Which
+  one should I cancel?" with both listed. What her next turn does with the answer was not checked.
+- **15-b (nit)** A name is not kept: "Set an alarm for 6:30 for the gym" is stored as "Alarm" and a pasta timer as
+  its duration, so "Turn the gym alarm off" and "switch the pasta timer off" ask which among several, and with one
+  alarm set would cancel it whatever its name (`HandsTimer.swift:180`, as read).
