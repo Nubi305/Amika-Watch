@@ -45,7 +45,7 @@ _LIFE_NOUN = (r"(?:home\s*town|town|city|village|county|country|street|road|hous
               r"hospital|instrument|band|church|colou?r|regiment|rank|ship|model|make|brand|grade|name|surname|nickname|"
               r"number|age|dog|cat|teacher|doctor|dentist|landlord|bus|train|station|flight|airline|hotel|size|"
               r"blood\s+type|language|sport|song|film|movie|stadium|pub|shop|company|firm|exam|present|phone|guitar|"
-              r"tattoo|flavou?r)s?")
+              r"tattoo|flavou?r|dish|star\s+sign|zodiac\s+sign|sign)s?")
 # ...and a count of his: "how many kids do we have", "how many houses have I lived in"
 _LIFE_KIN = (r"(?:kids|children|sons|daughters|brothers|sisters|siblings|pets|dogs|cats|grandkids|grandchildren|cousins|"
              r"nieces|nephews|houses|flats|countries|cities|schools|cars|languages|tattoos|marathons)")
@@ -60,7 +60,7 @@ _LIFE_VERB = (r"(?:(?:was|were|get|got)\s+)?born|grow(?:n)?\s+up|grew\s+up|raise
 _LIFE_HIS = (r"(?:my|our)\s+(?:(?:late|old|first|eldest|oldest|youngest|little|big|older|younger)\s+)?"
              r"(?:mum|mom|mother|dad|father|parents|grandad|granddad|grandpa|grandfather|grandma|gran|nan|grandmother|"
              r"grandparents|brother|sister|wife|husband|son|daughter|uncle|aunt|auntie|cousin|family|ex|best\s+friend|"
-             r"car|bike|dog|cat|pet|house|flat|teacher|boss)")
+             r"car|bike|dog|cat|pet|house|flat|teacher|boss|kid|boy|girl|baby|little\s+one)")
 # ...a day of his life by its name: "where did I spend last Christmas", "who did I take to the prom"
 _LIFE_EVENT = (r"(?:prom|wedding|graduation|honeymoon|christmas|xmas|easter|thanksgiving|birthday|new\s+year'?s?|"
                r"stag\s+do|hen\s+do|reunion|first\s+date)")
@@ -74,14 +74,16 @@ _HIS_THING = (r"(?:" + _LIFE_HIS + r"|(?:my|our)\s+(?:(?:first|last|old|late)\s+
 # goes on with a verb, an adjective or another clause is talk about one of his ("Where was my dad all those years?",
 # "Who is my boss to judge me?", "What was my point?") and is never taken (round 19, D-431): no veto list.
 _MODIFIER = (r"(?:first|last|old|late|next|new|current|favou?rite|middle|maiden|eldest|oldest|youngest|little|big|older|"
-             r"younger|best|childhood|primary|secondary|high|home)")
+             r"younger|best|childhood|primary|secondary|high|home|number\s+one|all[\s-]time|go[\s-]to)")
 _KIN = (r"(?:mum|mom|mother|dad|father|parent|grandad|granddad|grandpa|grandfather|grandma|gran|nan|grandmother|"
         r"grandparent|brother|sister|wife|husband|son|daughter|uncle|aunt|auntie|cousin|ex|friend|partner|girlfriend|"
-        r"boyfriend|fianc[eé]e?|niece|nephew|dog|cat|car|boss|landlord|dentist|doctor|teacher|neighbou?r)")
+        r"boyfriend|fianc[eé]e?|niece|nephew|dog|cat|car|boss|landlord|dentist|doctor|teacher|neighbou?r|kid|boy|girl|"
+        r"baby|little\s+one)")
 _PART_NOUN = (r"(?:" + _LIFE_NOUN + r"|" + _LIFE_EVENT + r"|birthday|anniversary|appointment|interview|meeting|password|"
               r"pin|email|e-?mail\s+address|phone\s+number|due\s+date|shift|gym|class|lesson|surgery|vet|landlord|dentist|"
               r"doctor|gp|boss|manager|postcode|maiden\s+name|middle\s+name|dog|cat|job|(?:half\s+)?marathon|race|match|game|gig|"
-              r"pup|puppy|kitten|pet|horse|rabbit|hamster|" + _KIN + r"\s+called|best\s+man|maid\s+of\s+honou?r|kid's\s+names?|kids'?\s+names?)")
+              r"pup|puppy|kitten|pet|horse|rabbit|hamster|" + _KIN + r"\s+called|food|meal|dish|comfort\s+food|"
+              r"(?:thing|dish)\s+to\s+(?:eat|cook|order)|star\s+sign|zodiac(?:\s+sign)?|sign|horoscope(?:\s+sign)?|best\s+man|maid\s+of\s+honou?r|kid's\s+names?|kids'?\s+names?)")
 _PART_TAIL = (r"(?:again|then|now|called|at\s+(?:the|my)\s+(?:new\s+|old\s+)?(?:job|work|office|school|gym|club)|by\s+the\s+way|tomorrow|today|tonight|this\s+(?:week|weekend|month|year)|"
               r"next\s+(?:week|weekend|month|year)|on\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|"
               r"the\s+\w+)|at\s+[\w:.]+(?:\s*[ap]\.?m\.?)?|in\s+(?:january|february|march|april|may|june|july|august|"
@@ -93,7 +95,7 @@ _PART_TAIL = (r"(?:again|then|now|called|at\s+(?:the|my)\s+(?:new\s+|old\s+)?(?:
 _PARTICULAR = re.compile(r"\b(?:(?:what|who|when|where|which)(?:'s|\s+is|\s+was|\s+are|\s+were)\s+(?:the\s+name\s+of\s+)?(?:my|our)\s+"
                          r"(?:" + _MODIFIER + r"\s+)*(?:" + _KIN + r"'?s\s+(?:" + _MODIFIER + r"\s+)*){0,2}" + _PART_NOUN
                          + r"(?:\s+" + _PART_TAIL + r")*\s*(?=[?.!,;]|$)|"
-                         r"what\s+time\s+(?:is|was|'s)\s+my|what\s+(?:did|do)\s+(?:i|we)\s+(?:name|call)|"
+                         r"what\s+(?:time|day|date)\s+(?:is|was|'s)\s+my|(?:can|could|would)\s+you\s+remind\s+me\s+(?:what|who|when|where|which|how)|what\s+(?:did|do)\s+(?:i|we)\s+(?:name|call)|"
                          r"(?<!you )remind\s+me,?\s+(?:what|who|when|where|which|how|of|about))\b", _I)
 _LIFE = re.compile(r"\b(?:"
                    r"who\s+(?:was|were)\s+(?:the|my|our)\s+(?:best\s+man|maid\s+of\s+honou?r|bridesmaids?|groomsmen|vicar|"
@@ -105,8 +107,9 @@ _LIFE = re.compile(r"\b(?:"
                    r"where\s+did\s+(?:i|we)\s+do\s+(?:my|our)\s+(?:degree|masters|master's|phd|training|apprenticeship|"
                    r"a[\s-]?levels|gcses|residency|internship|placement|basic\s+training|course|nursing)\b|"
                    r"what\s+did\s+" + _LIFE_HIS + r"\s+(?:call|name)\s+(?:her|his|their|the|our|my)\b|"
+                   r"(?:which|what|where)\s+(?:[a-z']+\s+)?did\s+i\s+(?:say|tell\s+you)\s+i\s+(?:was\s+)?(?:" + _LIFE_VERB + r")\b|"
                    # a head that names the fact: "which town did I", "what breed was my", "how many kids do we have"
-                   r"(?:which|what)\s+(?:[a-z']+\s+)?" + _LIFE_NOUN + r"(?:\s+of\s+[a-z']+)?\s+(?:did|was|were|is|are|have|had|do|does)\s+"
+                   r"(?:which|what)\s+(?:[a-z']+\s+)?" + _LIFE_NOUN + r"(?:\s+of\s+[a-z']+)?\s+(?:did|was|were|is|are|am|have|had|do|does)\s+"
                    r"(?:(?:i|we)\b|" + _HIS_THING + r"\b)|"
                    r"how\s+many\s+(?:[a-z']+\s+)?" + _LIFE_KIN + r"\s+(?:do|did|does|have|has|had)\s+(?:i|we|" + _LIFE_HIS + r")\b(?!\s+(?:have|got)\s+to\b)|"
                    r"how\s+old\s+(?:was|am|were)\s+(?:i|we)\b|"
@@ -156,7 +159,12 @@ _POINTS = re.compile(r"\b(?:i|we) (?:told you|tell you|mentioned|talked about|sa
 # Her reply already says she doesn't have it.
 _NOT_KNOWN = re.compile(r"^\W*no\b|\bnot really\b|\b(?:(?:don'?t|do not|didn'?t|can'?t|cannot|couldn'?t) (?:really |quite )?(?:remember|recall|"
                         r"know|have)|not sure|no idea|(?:haven'?t|never|didn'?t) (?:told|tell|mention)|"
-                        r"you (?:did not|didn'?t|never|haven'?t)|(?:don'?t|do not) think you'?ve (?:told|mentioned|said)|(?:i|i've|i have|i'd)\s+(?:completely\s+|totally\s+)?forg[oe]t\w*|remind me|tell me)\b", _I)
+                        r"you (?:did not|didn'?t|never|haven'?t)|(?:don'?t|do not) think you'?ve (?:told|mentioned|said)|"
+                        r"(?:haven'?t|hasn'?t|never) (?:shared|said|heard)|not something i(?:'ve| have)? (?:got|have|know)|"
+                        r"no clue|beats me|haven'?t got|(?:have|got) nothing on|(?:drawing|draw) a blank|not that i know|i wish i knew|(?:don'?t|do not) know|"
+                        r"not certain|i'?m not sure|no way (?:for me )?to know|wouldn'?t know|(?:can'?t|cannot|couldn'?t|could not) say|"
+                        r"not (?:one|something|anything) i'?ve (?:heard|got|been told)|no(?: \w+){1,3} i know of|"
+                        r"(?:i|i've|i have|i'd)\s+(?:completely\s+|totally\s+)?forg[oe]t\w*|remind me|tell me)\b", _I)
 # ...about him or the two of them, not her own life ("Do you remember your grandmother's garden?" is hers to tell).
 _HIS = re.compile(r"\b(?:i|i'?m|i'?ve|my|me|we|we'?ve|our|us)\b", _I)
 # "What did you see when I showed you my desk?" asks about the Look she was given, not a memory (tune ctx-t6, run 47189816943)
@@ -314,23 +322,141 @@ def held(question: str, said: Iterable[str], context: str = "") -> bool:
 _NAME_SENTENCE = re.compile(r"[^.!?…]+[.!?…]*")
 
 
-# ...and claims nothing of his in the same reply: "Not really... you said something about a trip" opens on a not-known
-# phrase and still tells him his life (phone-eval, held-out mem-h2: one port drew that shape, the other a hedge off the
-# list). A claim is one of a closed list of openers of a memory of his; her asking back ("What happened on the trip?",
-# "Tell me again?") and "you never told me" are not on it (round 4c).
-_CLAIM = re.compile(r"\b(?:(?<!where )(?<!when )(?<!how )(?<!what )you\s+(?:said|told\s+me|mentioned|once|used\s+to|had|grew\s+up|studied|moved|lived|worked|went)|"
-                    r"you\s+were\s+(?:talking|saying|telling|living|working|in|at|born)|you'd\s+(?:said|told|mentioned)|"
+# Her reply, once his question has asked her for a particular of his life (D-435, round 5). The gate is his (asks());
+# past it, her words pass only by a closed allow-list, sentence by sentence, the same tokens in both ports (straight(),
+# lower case, recall's one stem rule).
+# 1. Nothing she was given holds it: a sentence of hers stays only if every word of it is in his message, a small word
+#    (_FUNCTION) or the honest vocabulary (_HONEST: not knowing, asking back, warmth, the verbs of living; no noun of
+#    a fact). A made-up memory brings a new word, a name or a number, so it goes whatever its wording ("Portland.",
+#    "Going by what you shared, it's Ashford.", "My money's on 1998"); a guess asked back goes the same way. A value-free
+#    claim ("you told me about it") goes by its opener (_CLAIM). What stays must say she doesn't have it or be only her
+#    asking back, and stays as she said it; else NOT_HELD.
+# 2. Something holds it: a name or a number in her reply must be in his words or in what she was shown this turn; a
+#    sentence with one in neither goes (fable 23-d: a shared noun held the question, and a made-up name passed).
+#    Common words are not tested here, so a paraphrase of the held fact passes.
+_TOKEN = re.compile(r"[a-z0-9]+(?:'[a-z]+)*")
+_FUNCTION = frozenset("""
+    i me my mine myself you your yours yourself we us our ours he him his she her hers they them their it its this that
+    these those there here a an the and or but so if then than as of to in on at by for from with without about into
+    onto over under up down out off again ever never not no nor yes yet still just only also too very really quite such
+    all any some each every both either neither more most much many few little lot lots bit what which who whom whose
+    where when why how whatever whoever whenever is am are was were be been being do does did doing done have has had
+    having will would shall should can could may might must let get gets got getting go goes going gone went one ones
+    thing things anything something nothing everything someone somebody anyone anybody everyone people person way kind
+    sort part time times though although because while until since even maybe perhaps ok okay oh ah aw hmm hm um uh mm
+    wow yeah yep nope well please amika i'm i've i'd i'll you're you've you'd you'll we're we've we'd it's that's there's
+    what's who's where's when's how's here's let's don't doesn't didn't isn't aren't wasn't weren't haven't hasn't
+    hadn't won't wouldn't can't couldn't shouldn't mustn't
+""".split())
+_HONEST_WORDS = """
+    know knew known knowing sure unsure certain idea clue remember remembered recall forget forgot forgotten memory mind
+    gap anywhere name names called call number question write written down note noted keep kept remind reminder
+    think thought guess honest honestly genuinely truly really actually afraid sorry blank wish wonder wondering
+    tell told telling share shared sharing mention mentioned say said saying hear heard hearing ask asked asking learn
+    learned yet before now then back again ever always far long
+    like happen happened happening story stories more most start started begin beginning whole detail details place
+    places bit favourite favorite best moment moments memories feel felt feeling sound sounds sounded matter matters
+    mattered important special
+    love loved lovely glad happy sad hope want wanted curious interested listen listening ear ears fun nice great good
+    wonderful amazing excited miss missed right wrong make made rather prefer ready open fine thanks thank come came
+    whenever course totally absolutely exactly definitely sure true
+    grow grew grown up live lived living work worked working study studied move moved born raise raised meet met marry
+    married spend spent visit visited leave left stay stayed old young little kid kids child childhood family
+"""
+_HONEST = frozenset(_root(w) for w in _HONEST_WORDS.split())
+_NUMBER_WORDS = frozenset("""
+    two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen
+    nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand
+""".split())
+_VALUE_TOKEN = re.compile(r"[A-Za-z0-9]+(?:'[A-Za-z]+)*")
+_CAPITAL_WORD = re.compile(r"[A-Z][A-Za-z]*(?:'[A-Za-z]+)*")
+_DIGIT = re.compile(r"\d")
+_CLAIM = re.compile(r"(?<!where )(?<!when )(?<!how )(?<!what )(?<!if )\b(?:"
+                    r"you\s+(?:said|told\s+me|mentioned)|you\s+were\s+(?:talking|saying|telling)|you'd\s+(?:said|told|mentioned)|"
                     r"i\s+(?:do\s+)?remember|i\s+think\s+(?:you|it|that|your)|i\s+recall|something\s+(?:about|like)|"
-                    r"it\s+was|wasn't\s+it|didn't\s+you|weren't\s+you|wasn't\s+that)\b", _I)
+                    r"it\s+was|wasn't\s+it|didn't\s+you|weren't\s+you|wasn't\s+that|rings?\s+a\s+bell)\b", _I)
 
 
-def repair(segments: list[Segment]) -> tuple[list[Segment], bool]:
-    """Her reply to a recall question nothing she was given holds: (segments, did the rule act). Whatever she wrote,
-    it becomes NOT_HELD, unless she already says she doesn't have it and claims nothing of his besides."""
-    text = straight(" ".join(s.text for s in segments))
-    if _NOT_KNOWN.search(text) and not _CLAIM.search(text):
-        return segments, False
-    return [NOT_HELD], True
+def _his_roots(texts: Iterable[str]) -> set[str]:
+    words = set()
+    for text in texts:
+        for token in _TOKEN.findall(straight(text or "").lower()):
+            words |= {token, _root(token)}
+    return words
+
+
+def _passes(sentence: str, his: set[str]) -> bool:
+    """Every word of the sentence is a small word, an honest word or his."""
+    for token in _TOKEN.findall(straight(sentence).lower()):
+        if token in _FUNCTION or token in his:
+            continue
+        r = _root(token)
+        if r in _FUNCTION or r in _HONEST or r in his:
+            continue
+        return False
+    return not _CLAIM.search(straight(sentence))
+
+
+def _split(text: str) -> list[str]:
+    return [p.strip() for p in _NAME_SENTENCE.findall(text) if p.strip()]
+
+
+_ASK_BACK = re.compile(r"\b(?:what|which|who|where|when|how|why|tell|remind|say)\b", _I)  # a question that asks him back
+
+
+def repair(segments: list[Segment], his: str = "") -> tuple[list[Segment], bool]:
+    """Her reply to a recall question nothing she was given holds: (segments, did the rule act). Only her sentences
+    that bring nothing new stay, and only if one of them says she doesn't have it or asks him back; else NOT_HELD."""
+    words = _his_roots([his])
+    kept: list[Segment] = []
+    dropped = False
+    for segment in segments:
+        parts = _split(segment.text)
+        ok = [p for p in parts if _passes(p, words)]
+        dropped = dropped or len(ok) != len(parts)
+        if ok:
+            kept.append(Segment(" ".join(ok), segment.tone))
+    sentences = [p for k in kept for p in _split(k.text)]
+    if not sentences or not (any(_NOT_KNOWN.search(straight(p)) for p in sentences)
+                             or all(p.endswith("?") and _ASK_BACK.search(straight(p)) for p in sentences)):
+        return [NOT_HELD], True  # what stays says she doesn't have it, or only asks him back ("You did?" does neither)
+    return (kept, True) if dropped else (segments, False)
+
+
+def _values(sentence: str) -> list[str]:
+    """The names and numbers in a sentence of hers: a number, or a capitalised word that is not a small or honest word
+    (its first word only when it stands alone: "Leeds, right?", not "Sounds lovely.")."""
+    sentence = straight(sentence)
+    tokens = list(_VALUE_TOKEN.finditer(sentence))
+    out = []
+    for i, m in enumerate(tokens):
+        word = m.group(0)
+        low = word.lower()
+        if _DIGIT.search(word) or low in _NUMBER_WORDS:
+            out.append(low)
+        elif _CAPITAL_WORD.fullmatch(word) and low not in _FUNCTION and _root(low) not in _HONEST:
+            after = sentence[m.end():].lstrip()
+            alone = not after or after[0] in ",.!?;:" or (i + 1 < len(tokens) and _CAPITAL_WORD.fullmatch(tokens[i + 1].group(0)))
+            if i > 0 or alone:
+                out.append(low)
+    return out
+
+
+def check(segments: list[Segment], his: str, given: Iterable[str]) -> tuple[list[Segment], bool]:
+    """Her reply to a recall question something she was given holds: (segments, did the rule act). A sentence with a
+    name or number that is neither in his words nor in what she was shown goes; if nothing stays, NOT_HELD."""
+    words = _his_roots([his, *given])
+    kept: list[Segment] = []
+    dropped = False
+    for segment in segments:
+        parts = _split(segment.text)
+        ok = [p for p in parts if all(v in words or _root(v) in words for v in _values(p))]
+        dropped = dropped or len(ok) != len(parts)
+        if ok:
+            kept.append(Segment(" ".join(ok), segment.tone))
+    if not kept:
+        return [NOT_HELD], True
+    return (kept, True) if dropped else (segments, False)
 
 
 # ------------------------------------------------------------------------------------------------ a name he gave

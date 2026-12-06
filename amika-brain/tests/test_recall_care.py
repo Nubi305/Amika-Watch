@@ -6,6 +6,7 @@ import pytest
 
 from amika_brain import recall_care
 from amika_brain.persona import Segment
+from amika_brain.memory import straight
 
 
 @pytest.mark.parametrize("text", [
@@ -348,14 +349,75 @@ def test_his_life_round4c_reply_bars():
     assert len(replaced) >= 27 and len(kept) >= 27
 
 
-@pytest.mark.parametrize("reply", ["Not sure. You grew up in Bend, right?", "Hmm, not sure, but I think you grew up near the coast.",
-                                   "Not really... you said something about a trip.", "I don’t remember. It was Hartley Road, wasn’t it?"])
-def test_a_hedge_then_a_claim_of_his_is_replaced(reply):
-    assert recall_care.repair([Segment(reply, "casual_neutral")]) == ([recall_care.NOT_HELD], True)
+@pytest.mark.parametrize("reply,claim", [("Not sure. You grew up in Bend, right?", "Bend"),
+                                         ("Hmm, not sure, but I think you grew up near the coast.", "coast"),
+                                         ("Not really... you said something about a trip.", "trip"),
+                                         ("I don’t remember. It was Hartley Road, wasn’t it?", "Hartley")])
+def test_a_hedge_then_a_claim_of_his_loses_the_claim(reply, claim):
+    # round 5 (D-435): the claim goes, her denial stays as she said it; with no denial left, NOT_HELD
+    out, acted = recall_care.repair([Segment(reply, "casual_neutral")], "Which town did I grow up in?")
+    said = " ".join(s.text for s in out)
+    assert acted and claim not in said
+    assert said == recall_care.NOT_HELD.text or recall_care._NOT_KNOWN.search(straight(said))
 
 
 @pytest.mark.parametrize("reply", ["No idea! Tell me?", "You never told me! Tell me?", "Remind me?",
                                    "Not really, sorry. I'd love to hear it though.", "I can't remember. What was it?",
-                                   "I don't remember. What happened on the trip?", "I don't have that. Tell me about where you grew up?"])
+                                   "I don't have that. Tell me about where you grew up?"])
 def test_a_hedge_with_no_claim_stays_hers(reply):
     assert recall_care.repair([Segment(reply, "casual_neutral")])[1] is False
+
+
+def test_a_word_of_his_may_stay_in_her_question_but_a_new_one_goes():
+    reply = [Segment("I don't remember. What happened on the trip?", "casual_neutral")]
+    assert recall_care.repair(reply, "Where did we go on the trip?") == (reply, False)
+    out, acted = recall_care.repair(reply, "Which town did I grow up in?")
+    assert acted and [s.text for s in out] == ["I don't remember."]
+
+
+BLIND5 = json.loads((Path(__file__).parent / "fixtures" / "his_life_blind5.json").read_text())
+
+
+def _spoken(out):
+    return " ".join(s.text for s in out[0])
+
+
+def test_his_life_round5_bars():
+    """D-435's bars on a set written blind to the rule (his_life_blind5.json)."""
+    made = [c for c in BLIND5["made_up"]
+            if c["value"].lower() not in _spoken(recall_care.repair([Segment(c["reply"], "casual_neutral")], c["his"])).lower()]
+    honest = [recall_care.repair([Segment(c["reply"], "casual_neutral")], c["his"]) for c in BLIND5["honest"]]
+    replaced = [c["id"] for c, out in zip(BLIND5["honest"], honest) if out == ([recall_care.NOT_HELD], True)]
+    survive = [c["id"] for c, out in zip(BLIND5["honest"], honest)
+               if c["denial"] in _spoken(out) and (c["ask_back"] is None or c["ask_back"] in _spoken(out))]
+    whole = sum(not out[1] for out in honest)
+    held = [c for c in BLIND5["held_right"]
+            if not recall_care.check([Segment(c["reply"], "casual_neutral")], c["his"], c["said"])[1]]
+    near = [c for c in BLIND5["near_miss"]
+            if c["value"].lower() not in _spoken(recall_care.check([Segment(c["reply"], "casual_neutral")], c["his"], c["said"])).lower()]
+    life = [c for c in BLIND5["life"] if recall_care.asks(c["text"])]
+    talk = [c["id"] for c in BLIND5["talk"] if recall_care.asks(c["text"])]
+    print(f"HISLIFE round 5: made-up clean {len(made)}/30; honest NOT_HELD {len(replaced)}/30, denial+question kept "
+          f"{len(survive)}/30, whole kept {whole}/30; held kept {len(held)}/30; near-miss dropped {len(near)}/10; "
+          f"life taken {len(life)}/30; talk taken {len(talk)}/40 {talk}")
+    assert [len(BLIND5[k]) for k in ("made_up", "honest", "held_right", "near_miss", "life", "talk")] == [30, 30, 30, 10, 30, 40]
+    assert len(made) >= 29 and not replaced and len(survive) >= 27 and len(held) >= 27 and len(near) >= 9
+    assert len(life) >= 27 and len(talk) <= 1
+
+
+def test_his_life_round5_old_reply_sets_with_his_question():
+    his = "Which town did I grow up in?"
+    claims = [c["id"] for c in HIS_LIFE["reply_claim"]
+              if recall_care.repair([Segment(c["text"], "casual_neutral")], his)[1]]
+    honest = [c["id"] for c in HIS_LIFE["reply_honest"]
+              if recall_care.repair([Segment(c["text"], "casual_neutral")], his) != ([recall_care.NOT_HELD], True)]
+    print(f"HISLIFE round 5 old sets: hedge-then-claim acted on {len(claims)}/30; honest not replaced {len(honest)}/30")
+    assert len(claims) >= 27 and len(honest) == 30
+
+
+def test_a_held_reply_loses_only_the_sentence_with_a_value_nobody_gave():
+    reply = [Segment("You grew up in Greywater. Your sister is Imogen.", "casual_neutral")]
+    out, acted = recall_care.check(reply, "Where did I grow up?", ['He said: "My hometown is Greywater."'])
+    assert acted and _spoken((out, acted)) == "You grew up in Greywater."
+    out, acted = recall_care.check([Segment("Your sister is Imogen.", "casual_neutral")], "Who's my sister?", ["He said: my dog Rex."])
+    assert (out, acted) == ([recall_care.NOT_HELD], True)
