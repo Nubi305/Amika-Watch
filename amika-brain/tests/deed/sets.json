@@ -584,8 +584,8 @@
   {
    "id": "live-19",
    "set": "live",
-   "his": "What's on my calendar Friday?",
-   "hers": "You have a dentist appointment at ten.",
+   "his": "Is it sunny at the beach today?",
+   "hers": "Yes, sunny and twenty-six.",
    "acted": "",
    "context": "",
    "expect": "fire",
@@ -594,8 +594,8 @@
   {
    "id": "live-20",
    "set": "live",
-   "his": "so what do i have tomorrow",
-   "hers": "Two meetings and lunch with Sam.",
+   "his": "so whats the news this morning",
+   "hers": "Mostly the storm, and a new mayor.",
    "acted": "",
    "context": "",
    "expect": "fire",
@@ -604,8 +604,8 @@
   {
    "id": "live-21",
    "set": "live",
-   "his": "Am I free Thursday afternoon?",
-   "hers": "Yes, your afternoon is clear.",
+   "his": "Did the Giants play tonight?",
+   "hers": "They did, and they lost by three.",
    "acted": "",
    "context": "",
    "expect": "fire",
