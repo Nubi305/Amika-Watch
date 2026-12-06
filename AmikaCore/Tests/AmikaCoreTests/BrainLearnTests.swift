@@ -23,8 +23,10 @@ struct BrainLearnTests {
 
         var prompts: [String] { lock.lock(); defer { lock.unlock() }; return _prompts }
 
-        /// Waits without holding a thread (a blocked thread can starve the pool the learner runs on, under load).
-        func waitStarted(within seconds: Double = 60) async -> Bool {
+        /// Waits without holding a thread (a blocked thread can starve the pool the learner runs on, under load). It
+        /// returns the moment the call starts; the bound only keeps a broken test from hanging (60 s ran out on a slow
+        /// CI runner while the call was still to come: Swift coverage 47597904829).
+        func waitStarted(within seconds: Double = 600) async -> Bool {
             let end = Date().addingTimeInterval(seconds)
             while prompts.isEmpty, Date() < end { try? await Task.sleep(for: .milliseconds(10)) }
             return !prompts.isEmpty
@@ -37,7 +39,7 @@ struct BrainLearnTests {
         func learn(prompt: String, maxTokens: Int, keepGoing: @escaping @Sendable () -> Bool) throws -> BrainLearnReply {
             lock.lock(); _prompts.append(prompt); _maxTokens.append(maxTokens); let first = _prompts.count == 1; lock.unlock()
             if holds || (holdsFirst && first) {
-                let end = Date().addingTimeInterval(30)
+                let end = Date().addingTimeInterval(600)
                 while keepGoing(), Date() < end { usleep(2000) }
             }
             return BrainLearnReply(text: try answer(prompt), promptTokens: 300, cachedTokens: 0, seconds: 0.5)

@@ -105,7 +105,7 @@ def settled(store: MemoryStore, counts: dict) -> bool:
     """The Bridge sends speech_done after it has answered the app: give it a moment."""
     import time
 
-    deadline = time.monotonic() + 5
+    deadline = time.monotonic() + 60  # ends the moment the counts match; 5 s ran out once under load (phone-ship, check_all)
     while store.counts() != counts and time.monotonic() < deadline:
         time.sleep(0.02)
     return store.counts() == counts
