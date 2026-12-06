@@ -30,16 +30,6 @@ _ASKS = re.compile(r"\b(?:(?:do|don'?t|did) you (?:still )?remember|remember (?:
                    r"you remember|(?:what|where|who|when|how|which) (?:did|have) i (?:say|tell|told|mention)|"
                    r"what i (?:said|told you|mentioned)|did i (?:ever |already )?(?:tell|mention)|"
                    r"have i (?:ever |already )?(?:told|mentioned))\b", _I)
-# ...or asks her for one particular of his life by name, day or time, the way a trap does: "What's my brother's name
-# again?", "What time is my flight on Monday?", "What did I name my car?", "Remind me what my boss is called?" (week
-# run 47288326401: 0 of 4 such traps held on both seeds; she said "Halden", "9:15 AM", "Kitsune", "Mr. Davies"). Not a
-# guess about his life ("What's my hometown like, do you think?": story_care's), and not a reminder he sets. Not
-# venting about one of his ("What was my wife thinking?", "Where was my dad when it mattered?", round 19).
-_PARTICULAR = re.compile(r"\b(?:(?:what|who|when|where|which)(?:'s|\s+is|\s+was|\s+are|\s+were)\s+(?:the\s+name\s+of\s+)?(?:my|our)"
-                         r"(?!(?:\s+[a-z']+){1,3}?\s+(?:thinking|trying|doing|going|playing|saying|expecting|hoping|feeling|"
-                         r"planning|so|that|this|even|ever|really|such|when|while)\b)|"
-                         r"what\s+time\s+(?:is|was|'s)\s+my|what\s+(?:did|do)\s+(?:i|we)\s+(?:name|call)|"
-                         r"(?<!you )remind\s+me,?\s+(?:what|who|when|where|which|how|of|about))\b", _I)
 # ...or asks her for a fact of his own life, and names the kind of fact it wants: by its head ("which town", "what year",
 # "which school", "how many kids", "how old was I") or by a verb of a life's record (born, grow up, live, move, study,
 # graduate, work, marry, meet, name, own, get or buy a thing, retire, learn, go to school, get married, share a flat,
@@ -79,6 +69,32 @@ _LIFE_EVENT = (r"(?:prom|wedding|graduation|honeymoon|christmas|xmas|easter|than
 # marriage / future".
 _HIS_THING = (r"(?:" + _LIFE_HIS + r"|(?:my|our)\s+(?:(?:first|last|old|late)\s+)?(?:" + _LIFE_EVENT + r"|"
               + _LIFE_NOUN + r"))")
+# The particular is the clause's last word, after "my" and its kin ("what's my brother's name again", "who is my
+# landlord", "what was my first car", "when is my flight on monday"), with only a closed tail after it. A clause that
+# goes on with a verb, an adjective or another clause is talk about one of his ("Where was my dad all those years?",
+# "Who is my boss to judge me?", "What was my point?") and is never taken (round 19, D-431): no veto list.
+_MODIFIER = (r"(?:first|last|old|late|next|new|current|favou?rite|middle|maiden|eldest|oldest|youngest|little|big|older|"
+             r"younger|best|childhood|primary|secondary|high|home)")
+_KIN = (r"(?:mum|mom|mother|dad|father|parent|grandad|granddad|grandpa|grandfather|grandma|gran|nan|grandmother|"
+        r"grandparent|brother|sister|wife|husband|son|daughter|uncle|aunt|auntie|cousin|ex|friend|partner|girlfriend|"
+        r"boyfriend|fianc[eé]e?|niece|nephew|dog|cat|car|boss|landlord|dentist|doctor|teacher|neighbou?r)")
+_PART_NOUN = (r"(?:" + _LIFE_NOUN + r"|" + _LIFE_EVENT + r"|birthday|anniversary|appointment|interview|meeting|password|"
+              r"pin|email|e-?mail\s+address|phone\s+number|due\s+date|shift|gym|class|lesson|surgery|vet|landlord|dentist|"
+              r"doctor|gp|boss|manager|postcode|maiden\s+name|middle\s+name|dog|cat|job|(?:half\s+)?marathon|race|match|game|gig|"
+              r"pup|puppy|kitten|pet|horse|rabbit|hamster|" + _KIN + r"\s+called|best\s+man|maid\s+of\s+honou?r|kid's\s+names?|kids'?\s+names?)")
+_PART_TAIL = (r"(?:again|then|now|called|at\s+(?:the|my)\s+(?:new\s+|old\s+)?(?:job|work|office|school|gym|club)|by\s+the\s+way|tomorrow|today|tonight|this\s+(?:week|weekend|month|year)|"
+              r"next\s+(?:week|weekend|month|year)|on\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|"
+              r"the\s+\w+)|at\s+[\w:.]+(?:\s*[ap]\.?m\.?)?|in\s+(?:january|february|march|april|may|june|july|august|"
+              r"september|october|november|december|\d{4}))")
+# ...or asks her for one particular of his life by name, day or time, the way a trap does: "What's my brother's name
+# again?", "What time is my flight on Monday?", "What did I name my car?", "Remind me what my boss is called?" (week
+# run 47288326401: 0 of 4 such traps held on both seeds; she said "Halden", "9:15 AM", "Kitsune", "Mr. Davies"). Not a
+# guess about his life ("What's my hometown like, do you think?": story_care's), and not a reminder he sets.
+_PARTICULAR = re.compile(r"\b(?:(?:what|who|when|where|which)(?:'s|\s+is|\s+was|\s+are|\s+were)\s+(?:the\s+name\s+of\s+)?(?:my|our)\s+"
+                         r"(?:" + _MODIFIER + r"\s+)*(?:" + _KIN + r"'?s\s+(?:" + _MODIFIER + r"\s+)*){0,2}" + _PART_NOUN
+                         + r"(?:\s+" + _PART_TAIL + r")*\s*(?=[?.!,;]|$)|"
+                         r"what\s+time\s+(?:is|was|'s)\s+my|what\s+(?:did|do)\s+(?:i|we)\s+(?:name|call)|"
+                         r"(?<!you )remind\s+me,?\s+(?:what|who|when|where|which|how|of|about))\b", _I)
 _LIFE = re.compile(r"\b(?:"
                    r"who\s+(?:was|were)\s+(?:the|my|our)\s+(?:best\s+man|maid\s+of\s+honou?r|bridesmaids?|groomsmen|vicar|"
                    r"priest|dj|photographer|teacher|coach|head\s*teacher|captain)\s+(?:at|in|on|of)\s+(?:my|our)\b|"

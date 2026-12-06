@@ -1,5 +1,5 @@
 {
-  "about": "his-life judge set (docs/briefs/his-life.md). Every line made up. life: a fact of his own life, nothing she was given holds it (recall_care must take it and find it unheld). talk: built with did I / was I / do I / have I, not recall (must not be taken), written before the rule's final form from a hard week, a breakup, getting older and a row with a parent; talk_lead: the lead's 8 lines the first draft took; talk_first: the first draft's 30 talk lines (written alongside it, so not the judge). held: the fact was said earlier, in a recalled line, in his context or in the same message (a wrong 'I don't have that one' at most 1 of 20). life_speech and talk_speech: the same parts as speech-to-text writes them (lower case, a filler or address first, no question mark, no apostrophe), written before round 2's rule. held_speech: 30 spoken statements opening with a wh word and the subject (a fact he told her; the question must be held). life_noun and talk_noun: questions with a noun head and talk on the same frames with abstract heads, written before round 3's rule. vent (round 4, written before round 4's rule): 60 venting lines built on what/which + a noun, how many / when did my, and his people, a third in speech form (none may be taken).",
+  "about": "his-life judge set (docs/briefs/his-life.md). Every line made up. life: a fact of his own life, nothing she was given holds it (recall_care must take it and find it unheld). talk: built with did I / was I / do I / have I, not recall (must not be taken), written before the rule's final form from a hard week, a breakup, getting older and a row with a parent; talk_lead: the lead's 8 lines the first draft took; talk_first: the first draft's 30 talk lines (written alongside it, so not the judge). held: the fact was said earlier, in a recalled line, in his context or in the same message (a wrong 'I don't have that one' at most 1 of 20). life_speech and talk_speech: the same parts as speech-to-text writes them (lower case, a filler or address first, no question mark, no apostrophe), written before round 2's rule. held_speech: 30 spoken statements opening with a wh word and the subject (a fact he told her; the question must be held). life_noun and talk_noun: questions with a noun head and talk on the same frames with abstract heads, written before round 3's rule. vent (round 4, written before round 4's rule): 60 venting lines built on what/which + a noun, how many / when did my, and his people, a third in speech form (none may be taken). vent_be (round 4b, written before the _PARTICULAR change): 40 venting lines of wh + is/was + my <person or thing> + anything, a third in speech form (none may be taken).",
   "life": [
     {
       "id": "l01",
@@ -1665,6 +1665,168 @@
     {
       "id": "v60",
       "text": "when did my sister stop needing me"
+    }
+  ],
+  "vent_be": [
+    {
+      "id": "vb01",
+      "text": "Where was my dad all those years?"
+    },
+    {
+      "id": "vb02",
+      "text": "What is my mum supposed to do now?"
+    },
+    {
+      "id": "vb03",
+      "text": "Who is my boss to judge me?"
+    },
+    {
+      "id": "vb04",
+      "text": "What was my point even?"
+    },
+    {
+      "id": "vb05",
+      "text": "What is my problem lately?"
+    },
+    {
+      "id": "vb06",
+      "text": "Where was my brother when I needed him?"
+    },
+    {
+      "id": "vb07",
+      "text": "Who was my sister protecting?"
+    },
+    {
+      "id": "vb08",
+      "text": "What's my excuse this time?"
+    },
+    {
+      "id": "vb09",
+      "text": "What was my wife so upset about?"
+    },
+    {
+      "id": "vb10",
+      "text": "Who is my ex to tell me how to live?"
+    },
+    {
+      "id": "vb11",
+      "text": "What's my life turning into?"
+    },
+    {
+      "id": "vb12",
+      "text": "What was my mistake there?"
+    },
+    {
+      "id": "vb13",
+      "text": "Where is my head at these days?"
+    },
+    {
+      "id": "vb14",
+      "text": "What is my family going to think?"
+    },
+    {
+      "id": "vb15",
+      "text": "Who was my father kidding?"
+    },
+    {
+      "id": "vb16",
+      "text": "What's my son going to say?"
+    },
+    {
+      "id": "vb17",
+      "text": "Where was my husband last night?"
+    },
+    {
+      "id": "vb18",
+      "text": "What was my mother afraid of?"
+    },
+    {
+      "id": "vb19",
+      "text": "What is my purpose anymore?"
+    },
+    {
+      "id": "vb20",
+      "text": "Who's my friend now, really?"
+    },
+    {
+      "id": "vb21",
+      "text": "What was my role in all of it?"
+    },
+    {
+      "id": "vb22",
+      "text": "When was my last good day?"
+    },
+    {
+      "id": "vb23",
+      "text": "Where's my motivation gone?"
+    },
+    {
+      "id": "vb24",
+      "text": "What is my daughter hiding from me?"
+    },
+    {
+      "id": "vb25",
+      "text": "Why was my dad like that?"
+    },
+    {
+      "id": "vb26",
+      "text": "What's my brother's problem with me?"
+    },
+    {
+      "id": "vb27",
+      "text": "What's my mum's deal?"
+    },
+    {
+      "id": "vb28",
+      "text": "what is my boss playing at"
+    },
+    {
+      "id": "vb29",
+      "text": "where was my mum all my life"
+    },
+    {
+      "id": "vb30",
+      "text": "whats my excuse gonna be"
+    },
+    {
+      "id": "vb31",
+      "text": "who is my wife to say that"
+    },
+    {
+      "id": "vb32",
+      "text": "um what was my dad doing to us"
+    },
+    {
+      "id": "vb33",
+      "text": "so where is my life going"
+    },
+    {
+      "id": "vb34",
+      "text": "what was my brothers problem"
+    },
+    {
+      "id": "vb35",
+      "text": "who was my father to me really"
+    },
+    {
+      "id": "vb36",
+      "text": "whats my worth to anyone"
+    },
+    {
+      "id": "vb37",
+      "text": "where is my family now"
+    },
+    {
+      "id": "vb38",
+      "text": "what was my ex hoping for"
+    },
+    {
+      "id": "vb39",
+      "text": "when was my marriage ever happy"
+    },
+    {
+      "id": "vb40",
+      "text": "whats my kids opinion of me"
     }
   ]
 }

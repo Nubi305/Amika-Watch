@@ -92,6 +92,16 @@ struct RecallRound4Tests {
         }
     }
 
+    @Test func whBeMyIsTakenOnlyWhenTheClauseEndsInAParticular() {  // D-431
+        for text in ["Where was my dad all those years?", "Who is my boss to judge me?", "What was my point?"] {
+            #expect(!BrainRecallCare.asks(text), "\(text)")
+        }
+        for text in ["When is my flight on Monday?", "What's my brother's name again?", "whats my mums maiden name",
+                     "who's my dentist by the way"] {
+            #expect(BrainRecallCare.asks(text), "\(text)")
+        }
+    }
+
     @Test func oneFormAtBothEntriesAndAnEarlierSentenceSplitAtItsClauses() {  // fable 19-b, 19-c
         let text = "my home town is bend, whats my home town"
         #expect(BrainRecallCare.asks(text) && BrainRecallCare.held(text, said: []))

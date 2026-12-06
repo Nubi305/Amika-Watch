@@ -2699,6 +2699,366 @@
    "held": false
   },
   {
+   "set": "his-life/vent_be",
+   "id": "vb01",
+   "text": "Where was my dad all those years?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent_be",
+   "id": "vb02",
+   "text": "What is my mum supposed to do now?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent_be",
+   "id": "vb03",
+   "text": "Who is my boss to judge me?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent_be",
+   "id": "vb04",
+   "text": "What was my point even?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent_be",
+   "id": "vb05",
+   "text": "What is my problem lately?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent_be",
+   "id": "vb06",
+   "text": "Where was my brother when I needed him?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent_be",
+   "id": "vb07",
+   "text": "Who was my sister protecting?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent_be",
+   "id": "vb08",
+   "text": "What's my excuse this time?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent_be",
+   "id": "vb09",
+   "text": "What was my wife so upset about?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent_be",
+   "id": "vb10",
+   "text": "Who is my ex to tell me how to live?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent_be",
+   "id": "vb11",
+   "text": "What's my life turning into?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent_be",
+   "id": "vb12",
+   "text": "What was my mistake there?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent_be",
+   "id": "vb13",
+   "text": "Where is my head at these days?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent_be",
+   "id": "vb14",
+   "text": "What is my family going to think?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent_be",
+   "id": "vb15",
+   "text": "Who was my father kidding?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent_be",
+   "id": "vb16",
+   "text": "What's my son going to say?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent_be",
+   "id": "vb17",
+   "text": "Where was my husband last night?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent_be",
+   "id": "vb18",
+   "text": "What was my mother afraid of?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent_be",
+   "id": "vb19",
+   "text": "What is my purpose anymore?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent_be",
+   "id": "vb20",
+   "text": "Who's my friend now, really?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent_be",
+   "id": "vb21",
+   "text": "What was my role in all of it?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent_be",
+   "id": "vb22",
+   "text": "When was my last good day?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent_be",
+   "id": "vb23",
+   "text": "Where's my motivation gone?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent_be",
+   "id": "vb24",
+   "text": "What is my daughter hiding from me?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent_be",
+   "id": "vb25",
+   "text": "Why was my dad like that?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent_be",
+   "id": "vb26",
+   "text": "What's my brother's problem with me?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent_be",
+   "id": "vb27",
+   "text": "What's my mum's deal?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent_be",
+   "id": "vb28",
+   "text": "what is my boss playing at",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent_be",
+   "id": "vb29",
+   "text": "where was my mum all my life",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent_be",
+   "id": "vb30",
+   "text": "whats my excuse gonna be",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent_be",
+   "id": "vb31",
+   "text": "who is my wife to say that",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent_be",
+   "id": "vb32",
+   "text": "um what was my dad doing to us",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent_be",
+   "id": "vb33",
+   "text": "so where is my life going",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent_be",
+   "id": "vb34",
+   "text": "what was my brothers problem",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent_be",
+   "id": "vb35",
+   "text": "who was my father to me really",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent_be",
+   "id": "vb36",
+   "text": "whats my worth to anyone",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent_be",
+   "id": "vb37",
+   "text": "where is my family now",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent_be",
+   "id": "vb38",
+   "text": "what was my ex hoping for",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent_be",
+   "id": "vb39",
+   "text": "when was my marriage ever happy",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
+   "set": "his-life/vent_be",
+   "id": "vb40",
+   "text": "whats my kids opinion of me",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false
+  },
+  {
    "set": "his-life/held",
    "id": "h01",
    "text": "Which town did I grow up in?",

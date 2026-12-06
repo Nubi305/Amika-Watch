@@ -312,3 +312,25 @@ def test_whats_is_one_form_at_both_entries():  # fable 19-b
 def test_an_earlier_sentence_that_opens_on_a_question_still_says_its_fact():  # fable 19-c
     assert recall_care.held("Which town did I grow up in?", ["what can i say, i grew up in bend"])
     assert not recall_care.held("Which town did I grow up in?", ["what can i say, it was a long day"])
+
+
+# round 4b (D-431): "wh + is/was + my ..." is taken only when the clause ends in a particular, with a closed tail;
+# the set's vent_be part (40 lines) was written before the change
+def test_his_life_round4_vent_be_bar():
+    taken = [c["id"] for c in HIS_LIFE["vent_be"] if recall_care.asks(c["text"])]
+    print(f"HISLIFE round 4b: wh + be + my venting taken {len(taken)} of {len(HIS_LIFE['vent_be'])} {taken}")
+    assert len(HIS_LIFE["vent_be"]) == 40
+    assert taken == []
+
+
+@pytest.mark.parametrize("text", ["Where was my dad all those years?", "What is my mum supposed to do now?",
+                                  "Who is my boss to judge me?", "What was my point?", "whats my excuse gonna be"])
+def test_a_clause_that_goes_on_past_his_person_is_talk(text):
+    assert not recall_care.asks(text)
+
+
+@pytest.mark.parametrize("text", ["When is my flight on Monday?", "What's my brother's name again?", "Who is my landlord?",
+                                  "What was my first car?", "whats my mums maiden name", "who's my dentist by the way",
+                                  "What was the name of my first teacher?"])
+def test_a_clause_that_ends_in_a_particular_is_asked(text):
+    assert recall_care.asks(text)
