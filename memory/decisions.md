@@ -2987,3 +2987,9 @@ Hands.intent and MacNeed.of take a turn from her mind only on a clear order. Bar
 Why: app review rounds 9 and 10: each widening bought requests and cost talk on the next fresh set
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-423 The intent head on the crisis screen's vector (option A) does not ship; one offline diagnostic round decides the next st
+intent-head (branch claude/v15-intent-head) built a 32-unit head on the crisis screen's pooled vector (the turn read alone) from made-up data (train 1,604, dev 406, written and relabelled by separate agents). On dev the rules alone take 9 of 141 talk lines and 107 of 265 requests. The veto: no threshold reaches both talk still taken <= 1 and requests lost <= 1 (0.50: 1 and 6; 0.96: 3 and 1). The flag at <= 1 false flag catches 72 of 158 missed requests (46%, bar 50%). So it does not ship, and its Swift code and the read-only accessor in CrisisScreen are not pushed (dead code on a privacy path). Approved next: Python only, each scored on dev once: V1 plain bge vectors (diagnostic: did the crisis tuning remove the signal), V2 several layers of the crisis encoder plus the first token (ships at about no cost if it passes), V3 its own rank-8 adapter offline (not approved for the app: about +45 MB held, one more encoder read a turn, both estimated). Dev is no longer untouched; the reviewer's blind set is the judge that counts. The flag matters less once her mind's prompt carries the fixed can't-do line (phone-turn) and phone-eval's missed-requests judge counts what she says; the veto is what would add something. In a made-up 200-turn mix the screen read 91 turns alone, 105 as a pair (an extra read would be needed) and 4 in windows.
+Why: It missed its own dev gate on both sides; D-422's bar is talk taken first
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
