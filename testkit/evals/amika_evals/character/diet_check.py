@@ -27,10 +27,10 @@ def check(case: dict, work: Path) -> dict:
     from amika_brain.memory import MemoryStore
 
     home = Path(tempfile.mkdtemp(prefix="diet-", dir=work))
-    store = MemoryStore(home / "memory.sqlite3")
+    now = datetime.fromisoformat(harness.DEFAULT_NOW)
+    store = MemoryStore(home / "memory.sqlite3", clock=now.timestamp)  # the case's clock, not the day the check runs
     try:
-        harness.seed_memory(store, {"memory": {"said": [[case["fact"], "Noted.", 90]], "filler": 15}},
-                            datetime.fromisoformat(harness.DEFAULT_NOW))
+        harness.seed_memory(store, {"memory": {"said": [[case["fact"], "Noted.", 90]], "filler": 15}}, now)
         block = store.recall(case["ask"], 12).block()
     finally:
         store.close()
