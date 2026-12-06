@@ -71,7 +71,7 @@ enum HandsNames {
         "thirty", "fifteen", "forty", "forty-five", "twenty", "ten", "five", "fifty", "forty five", "and"]
         + HandsReminder.hourWords + weekdays)
     static func wakeOrder(_ text: String) -> String? {
-        let flat = text.replacingOccurrences(of: "\u{2019}", with: "'")
+        let flat = MemoryRules.straight(text)
         guard let m = wakeOpen.search(flat) else { return nil }
         let rest = (flat as NSString).substring(from: m.range.location + m.range.length)
         let atWord = (flat as NSString).substring(with: m.range).lowercased()
@@ -87,7 +87,7 @@ enum HandsNames {
 
     /// The name he gave a timer or an alarm, or nil.
     static func name(in text: String) -> String? {
-        let flat = spelledBeforeNoun(text.replacingOccurrences(of: "\u{2019}", with: "'"))
+        let flat = spelledBeforeNoun(MemoryRules.straight(text))
         for pattern in [called, forAfterTime, afterDuration, before, forWhat] {
             if let m = pattern.search(flat), let phrase = m.group(1), let name = isName(phrase) { return name }
         }
@@ -150,14 +150,14 @@ enum HandsNames {
 
     /// On the answer turn: his words keep, leave or except one and point at one (round 20-a): not a selection.
     static func notASelection(_ text: String) -> Bool {
-        let flat = text.lowercased().replacingOccurrences(of: "\u{2019}", with: "'")
+        let flat = MemoryRules.straight(text.lowercased())
         return keeping.matches(flat) && pointing.matches(flat)
     }
 
     /// Outside the answer turn: a cancel that keeps some ("cancel all my alarms except the Thursday one", "cancel the
     /// alarms but leave the gym one"). She cancels nothing and asks which (round 20-a).
     static let keepsSomePattern = HandsPattern(#"\b(?:except|excepting|apart from|other than|besides|excluding|but (?:not|keep|leave|the|my)|keep|leave|leaving|save|spare|not (?:the|my)|don'?t (?:cancel|delete|touch|turn)|instead)\b"#)
-    static func keepsSome(_ text: String) -> Bool { keepsSomePattern.matches(text.lowercased().replacingOccurrences(of: "\u{2019}", with: "'")) }
+    static func keepsSome(_ text: String) -> Bool { keepsSomePattern.matches(MemoryRules.straight(text.lowercased())) }
 
     /// His answer to "Which one should I cancel?" (round 20-a, D-431): a selection only when the whole answer is
     /// [a lead-in from a closed list] selector [a tail from a closed list]; the selector is both / all / an ordinal /
@@ -165,7 +165,7 @@ enum HandsNames {
     /// An answer that keeps, leaves or excepts one, or that points at one but is not a selection: `askAgain`.
     /// "never mind" and anything else: nil (she cancels nothing; the slot empties).
     static func which(_ said: String, kind: HandsBooking.Kind) -> String? {
-        var flat = said.replacingOccurrences(of: "\u{2019}", with: "'").lowercased()
+        var flat = MemoryRules.straight(said).lowercased()
             .trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
         flat = flat.replacingOccurrences(of: #"[,;!?]"#, with: " ", options: .regularExpression)
             .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression).trimmingCharacters(in: .whitespaces)

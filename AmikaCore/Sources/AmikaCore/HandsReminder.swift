@@ -161,7 +161,7 @@ public enum HandsReminder {
     /// tonight, it was so bad" (a time is the object, not the when), "remind me that it gets better" are talk. Judged
     /// with the Bridge on one set (Fixtures/hands_talk_sets.json).
     public static func asks(_ text: String) -> Bool {
-        let flat = text.replacingOccurrences(of: "\u{2019}", with: "'")
+        let flat = MemoryRules.straight(text)
         let parts = Hands.clauses(flat)
         for (i, clause) in parts.enumerated() {
             guard let c = Hands.orderClause(clause) else { continue }

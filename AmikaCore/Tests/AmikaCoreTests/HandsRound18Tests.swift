@@ -119,3 +119,27 @@ struct HandsRound18Tests {
         #expect(cancelled(reply("cancel my friday afternoon reminder", ledger: l)).isEmpty)
     }
 }
+
+/// The hands read every apostrophe mark as ' through the one shared entry (MemoryRules.straight, parity-guard's).
+@Suite struct HandsApostropheTests {
+    @Test func everyMarkReadsTheSame() {
+        var l = HandsLedger()
+        l.add(HandsBooking(id: "d", kind: .alarm, fireAt: Date(timeIntervalSince1970: 1_796_148_300 + 86_400).timeIntervalSince1970,
+                           text: "dad's pills", name: "dad's pills"), now: Date(timeIntervalSince1970: 1_796_148_300))
+        let clock = HandsClock(now: Date(timeIntervalSince1970: 1_796_148_300), timeZone: TimeZone(identifier: "America/New_York")!)
+        for mark in MemoryRules.marks {
+            let said = "cancel the dad\(Character(mark))s pills alarm"
+            #expect(Hands.intent(said) == .cancelAlarm, "\(said)")
+            let r = Hands.intent(said).flatMap { Hands.reply(to: said, intent: $0, clock: clock, ledger: l, id: "x") }
+            var ids: [String] = []
+            for a in r?.actions ?? [] { if case .cancel(let b) = a { ids += b.map(\.id) } }
+            #expect(ids == ["d"], "\(said)")
+        }
+        // No private replace left in the hands' sources.
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        for file in ["Hands", "HandsNames", "HandsReminder", "HandsSlot", "HandsTimer"] {
+            let src = (try? String(contentsOf: root.appendingPathComponent("Sources/AmikaCore/\(file).swift"), encoding: .utf8)) ?? ""
+            #expect(!src.contains(#"replacingOccurrences(of: "\u{2019}""#), "\(file)")
+        }
+    }
+}

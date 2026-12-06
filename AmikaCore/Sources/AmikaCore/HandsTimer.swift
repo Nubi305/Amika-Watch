@@ -201,7 +201,7 @@ public enum HandsTimer {
         guard !pending.isEmpty else {
             return HandsReply(text: answering ? "Those are gone already, so I cancelled nothing." : none(kind))
         }
-        let text = HandsNames.spelledBeforeNoun(said.replacingOccurrences(of: "\u{2019}", with: "'"))
+        let text = HandsNames.spelledBeforeNoun(MemoryRules.straight(said))
         if asksAbout(text) && !Hands.cancel.matches(text) { return HandsReply(text: list(pending, clock: clock)) }
         if let spoken {
             if text == HandsNames.askAgain || HandsNames.notASelection(text) {

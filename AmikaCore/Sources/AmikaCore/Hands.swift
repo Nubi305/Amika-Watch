@@ -101,7 +101,7 @@ public enum Hands {
     public static func intent(_ text: String) -> HandsIntent? {
         // A clock time in words before the noun reads as digits first (round 6): the stop in "my seven a.m. alarm"
         // does not end a clause.
-        let straight = text.replacingOccurrences(of: "\u{2019}", with: "'")
+        let straight = MemoryRules.straight(text)
         let flat = HandsNames.spelledBeforeNoun(HandsNames.wakeOrder(straight) ?? straight)
         if HandsReminder.asks(flat) { return .reminder }
         let parts = clauses(flat)

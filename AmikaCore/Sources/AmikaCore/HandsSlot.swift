@@ -109,7 +109,7 @@ public struct HandsSlot: Sendable, Equatable {
     static var allPatternsCompile: Bool { patterns.allSatisfy(HandsPattern.compiles) }
 
     static func bareOrder(_ said: String) -> HandsAsked.Kind? {
-        let flat = said.replacingOccurrences(of: "\u{2019}", with: "'")
+        let flat = MemoryRules.straight(said)
         guard let m = bare.search(flat) else { return nil }
         if m.group(2) != nil { return .reminder }
         if m.group(3) != nil { return .alarm }
@@ -124,7 +124,7 @@ public struct HandsSlot: Sendable, Equatable {
     /// The order his answer completes, or nil when it is not only a time or a duration. A reminder may also say what
     /// ("to call the bank at 5"), read as "remind me to call the bank at 5".
     static func answer(_ said: String, to kind: HandsAsked.Kind) -> String? {
-        let flat = said.replacingOccurrences(of: "\u{2019}", with: "'").trimmingCharacters(in: .whitespacesAndNewlines)
+        let flat = MemoryRules.straight(said).trimmingCharacters(in: .whitespacesAndNewlines)
         switch kind {
         case .timer:
             return onlyTime.matches(flat) && HandsTimer.seconds(in: flat) != nil ? "set a timer for \(flat)" : nil
