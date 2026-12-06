@@ -20,8 +20,13 @@ import Foundation
         let verdicts = await TurnVerdicts { _ in try? await Task.sleep(for: .milliseconds(600)); return card }
         let early = await verdicts.verdict("t1", "made-up words the phrase list does not hold", within: 0.1)
         #expect(early?.showsCard != true)
-        try? await Task.sleep(for: .milliseconds(900))
-        let late = await verdicts.verdict("t1", "made-up words the phrase list does not hold", within: 0.1)
+        // phone-turn: polled up to 20 s, not one read after 900 ms. Under check_all's full parallel run (check35) the
+        // 600 ms screen had not finished by then, and the one read saw nil; the claim tested is unchanged.
+        var late: CareNotice?
+        for _ in 0..<200 where late?.showsCard != true {
+            try? await Task.sleep(for: .milliseconds(100))
+            late = await verdicts.verdict("t1", "made-up words the phrase list does not hold", within: 0.1)
+        }
         #expect(late?.showsCard == true)
     }
 
