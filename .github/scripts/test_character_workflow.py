@@ -30,6 +30,13 @@ def test_the_measure_is_started_by_hand_only_and_a_push_runs_only_the_tests():
     assert "follow-up" in load()["on"]["workflow_dispatch"]["inputs"]["set"]["options"]
     assert jobs["learn"]["if"] == "github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set == 'learn-shapes'"
     assert "learn-shapes" in load()["on"]["workflow_dispatch"]["inputs"]["set"]["options"]
+    # learn-shapes: one job a brain (pick's), the Swift brain built from the frozen tree's own script, not this checkout's
+    learn = jobs["learn"]
+    assert learn["needs"] == "pick" and learn["strategy"]["matrix"]["mind"] == "${{ fromJson(needs.pick.outputs.models) }}"
+    steps = {s.get("name", ""): s for s in learn["steps"]}
+    swift = steps["The Swift brain from the frozen tree (its own learn call and store) and its mind"]
+    assert swift["if"] == "env.BRAIN == 'swift'" and '"$GITHUB_WORKSPACE/at-tree/.github/scripts/swift_brain.sh"' in swift["run"]
+    assert '--brain "$BRAIN" ${BRAIN_EXE:+--brain-exe "$BRAIN_EXE"}' in steps["The learn call on each line"]["run"]
     assert "paths" in load()["on"]["push"] and "testkit/evals/**" in load()["on"]["push"]["paths"]
     assert set(load()["on"]["workflow_dispatch"]["inputs"]) == {"set", "variants", "seeds", "shards", "cost", "models", "week_plants",
                                                                        "brains", "gguf", "at"}

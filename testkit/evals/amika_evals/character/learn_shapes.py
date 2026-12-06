@@ -5,9 +5,14 @@ ollama.py `facts` makes it, kept stage by stage so a fact that is not filed says
 (learn_empty), `five` (past the first five), `about_him` (about_him.py gave None), `unsaid/floor` (memory.py
 `learn_inferred` on a fresh store with said=his line did not keep it). Each line gets its own store. The facts the model
 wrote, and the filed ones, are printed for a count by hand; `expect` (a regex per line) is the rule's count beside it.
-Python is the reference; the Swift path is not run here.
+Python is the reference. `--brain swift` runs the Swift brain (amika-phone-turn-mind, over the channel) instead: per
+line a brain of its own on a fresh store, her reply from its own mind, the exchange archived, its learn call made
+(`wait_learning`) and the learned facts its store holds read back. The Swift brain's steps are its own (MemoryLearnCall
+and MemoryStore.learnInferred); Python's steps are run on its raw answer beside them, and a line where the two file
+different facts is marked (`parity`).
 
     python -m amika_evals.character.learn_shapes character/learn-shapes.json --model gemma3:4b [--brain-dir DIR] [--url URL]
+        [--brain swift --brain-exe "amika-phone-turn-mind --gguf ..."]
 """
 from __future__ import annotations
 
@@ -117,15 +122,75 @@ def run(cases: list[dict], model: str, url: str, out=print) -> dict:
     return {"model": model, "rows": rows, "rule_filed": filed}
 
 
+def run_swift(cases: list[dict], model: str, choice, out=print) -> dict:
+    """The same lines through the Swift brain: its reply, its archive, its learn call and what its store files."""
+    from amika_brain.about_him import about_him
+    from amika_brain.memory import MemoryStore
+    from amika_brain.ollama import learn_empty
+
+    from . import brains
+
+    rows = []
+    for case in cases:
+        line = case["line"]
+        with tempfile.TemporaryDirectory() as home:
+            opened = brains.open_brain(choice, None, model, harness.Variant("shipped", None), 4096,
+                                       Path(home) / "memory.sqlite3")
+            try:
+                opened.mind.clock_now = datetime.fromisoformat(harness.DEFAULT_NOW)
+                opened.pipe.call("start", max_turns=12, learn=True, learn_idle_s=0.0, preread=False, splice=False)
+                got = opened.pipe.call("turn", text=line, context=CONTEXT, note=False)
+                reply = " ".join(str(s.get("text") or "") for s in got.get("segments") or []).strip()
+                archived = opened.pipe.call("archive", turn_id=f"learn-{case['n']}", user=line, reply=reply,
+                                            raw=str(got.get("raw") or reply))
+                told = opened.pipe.call("wait_learning") if archived.get("learning") else {}
+                held = [f["text"] for f in opened.pipe.call("facts")["facts"] if f.get("kind") == "learned"]
+            finally:
+                await_close(opened)
+            raws = [str(r) for r in told.get("raw") or []]
+            py = stages(raws[0] if raws else "", line, learn_empty, about_him)
+        with tempfile.TemporaryDirectory() as home:
+            store = MemoryStore(Path(home) / "memory.sqlite3")
+            py_held, floor = filed_and_floor(py["his"], line, store)
+            store.close()
+        expect = re.compile(case["expect"], re.I) if case.get("expect") else None
+        row = {"n": case["n"], "line": line, "reply": reply, "error": str(got.get("error") or told.get("error") or ""),
+               "calls": int(told.get("calls") or 0), "parsed": py["parsed"], "written": py["written"], "filed": held,
+               "dropped": py["dropped"] + floor, "parity": sorted(held) == sorted(py_held),
+               "rule_match": bool(expect and any(expect.search(f) for f in held))}
+        rows.append(row)
+        out("LEARN " + json.dumps(row))
+    filed = sum(r["rule_match"] for r in rows)
+    out(f"learn-shapes: {model} (Swift brain, its own learn call and store): the rule's count, a filed fact matching "
+        f"the line's meaning, {filed} of {len(rows)}; Python's steps on its answers filed the same on "
+        f"{sum(r['parity'] for r in rows)} of {len(rows)}; the hand count decides")
+    return {"model": model, "rows": rows, "rule_filed": filed}
+
+
+def await_close(opened) -> None:
+    import asyncio
+
+    asyncio.run(opened.close())
+
+
 def main(argv: Optional[list[str]] = None) -> None:
     ap = argparse.ArgumentParser(prog="amika_evals.character.learn_shapes")
     ap.add_argument("cases", type=Path)
     ap.add_argument("--model", default=harness.HER_MODEL)
     ap.add_argument("--url", default="http://127.0.0.1:11434")
     ap.add_argument("--brain-dir", type=Path, help="the amika-brain folder whose learn path runs (default this checkout's)")
+    ap.add_argument("--brain", choices=("python", "swift"), default="python")
+    ap.add_argument("--brain-exe", default="", help="swift: the brain's command line, binary first")
     args = ap.parse_args(argv)
     print(f"learn path: amika_brain from {use_brain(args.brain_dir)}")
-    run(json.loads(args.cases.read_text(encoding="utf-8")), args.model, args.url)
+    cases = json.loads(args.cases.read_text(encoding="utf-8"))
+    if args.brain == "swift":
+        from . import brains
+
+        print(f"learn path: the Swift brain, {args.brain_exe or brains.DEFAULT_SWIFT}")
+        run_swift(cases, args.model, brains.Choice("swift", args.brain_exe), out=print)
+    else:
+        run(cases, args.model, args.url)
 
 
 if __name__ == "__main__":
