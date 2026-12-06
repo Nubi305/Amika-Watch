@@ -3062,3 +3062,9 @@ The short card + Show all is the design at accessibility sizes; the Lite banner 
 Why: phone-amika measured Home at the largest size after the one-line notice: notice to Hide 1057 pt (was 2117), the card end
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-431 A word rule takes a class by a closed positive list, never an open class minus an exclusion list
+Extends D-422 (precision first). Applies to every rule that acts on his words or her reply (recall care, deed care, the hands, memory rules): what the rule takes is enumerated; anything not enumerated passes untouched. The lead gives workers classes to enumerate, not open frames.
+Why: his-life round 3: an open noun head minus a list of abstract nouns took 14 of 30 talk lines on the blind set; a list of
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->

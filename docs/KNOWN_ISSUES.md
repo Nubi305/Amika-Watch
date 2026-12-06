@@ -103,6 +103,13 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   `PairingUITests.testSettingsPairBridgeOpensTheScanner` and `PhoneLabUITests.testLabPassesTheAccessibilityAudit`
   (Dynamic Type, contrast and clipped text on Home, Camera, Settings, Pair Bridge and Lab); 22 other UI tests
   passed. Until this is fixed, `main` cannot move (D-19).
+- **Apple's audit says the Presence footer's text does not scale, and it does.** In Settings > Voice & Listening,
+  the footer under "While she thinks" (AmikaPhone/Views/PresenceSettingsSection.swift) is named "Dynamic Type font
+  sizes are unsupported" in every run of the named sweep (probes 47591465151, 47601551918, 47605813639), the only
+  named failure that repeats. Measured in 47605813639, it grows from 77 pt at the default size to 566 pt at
+  accessibilityXXXL, as the other Voice footers do (45 to 316, 171 to 1486, 225 to 1902). Its code has the same form
+  as the footers that pass, with no fixed or capped size. Why the audit names it is not known (a guess, not checked:
+  the audit changes the size while the app runs; the measurement relaunches at each size). Left as it is.
 - **The API key can move to a new phone.** The Keychain item is "after first unlock", not "this device only", so it
   travels in encrypted backups. Rotate the key if a phone is lost (docs/SECURITY.md RT-12).
 - **Plain HTTP at home.** On home Wi-Fi the iPhone may use plain HTTP (with a warning), so anyone on that network can

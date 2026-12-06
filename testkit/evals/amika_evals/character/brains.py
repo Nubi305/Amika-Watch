@@ -42,7 +42,9 @@ PROTOCOL = {
     "open": "persona {user_name, city, folder|null, shipped}, variant {name, options, mind}, model, num_ctx, mind_url, store "
             "(path) -> {}",
     "start": "max_turns, learn, learn_idle_s, preread, splice|null -> {max_turns}",
-    "turn": "text, context, note -> {segments [{text, tone}], error, raw, prompt [{role, content}], stats {...}}",
+    "turn": "text, context, note -> {segments [{text, tone}], error, raw, prompt [{role, content}], stats {...}, "
+            "path, acted, acted_by, actions [...]}",
+    "route": "text, mac|null, reset -> {path, acted, acted_by, actions [...], line|null} (the app's route, no model)",
     "recall": "text, max_turns, note, mark -> {block}",
     "fired": "-> {honesty, crisis, recall, story, canon, day, name}",
     "archive": "turn_id, user, reply, raw -> {learning}",
