@@ -1280,3 +1280,85 @@ did not fire). `brain.py:645` builds the signal without `booked`, so on that pat
 her mind would be replaced with "I didn't set that yet"; whether that path ever holds bookings: not checked.
 Not checked: the Swift turn (nothing outside BrainDeedCare.swift uses the rule on this branch), streaming sentence
 by sentence, Apple's ICU, anything on a device.
+
+## Round 22: the fix for 20-a/b/c (phone-hands 6597610f): the old sets again, and a fresh attack on the closed grammar
+
+Tree: `claude/v15-phone-hands` at `6597610f`. Harness: `tests-on-lead/fable_round22_probe.swift.txt` (follows
+`PhoneHands.line`: `slot.began`, `slot.turn`, `Hands.reply(among:)`, the actions on a ledger, `askedWhich` with
+`reply.listed`), AmikaCore on Linux, clock Sunday 2026-12-06 14:00 UTC. The attack file
+(`fable_round22_hands_grammar_attack.json`, 170 tries) was committed at `e7f7a2ce` before the run and run once.
+A follow-up (`fable_round22_talk_on_answer_turn.json`, 45 tries) was written **after** the run and after reading the
+code: not blind, it only measures 22-e. Not in the harness: the crisis verdict, AlarmKit, notifications, the app.
+
+**Verdict: BLOCKER.** 18-a still holds and 20-a/b/c are fixed, but "he never loses a booking he did not clearly
+select" fails in 24 of 130 fresh tries (four classes), and the fix brought a regression on the answer turn (22-e).
+
+### The old sets, same scoring
+
+| | d12ad4c4 | 6597610f |
+|---|---|---|
+| Round-18 set: talk taken (of 30) | 0 | 0 |
+| Round-18 set: wrong time or kind | 0 | 0 |
+| Cancelled outside her list (all old tries) | 0 | 0 from the slot (1 is an explicit full order after a relaunch) |
+| Round-18 requests (right / asked / not taken) | 19 / 7 / 4 | 19 / 7 / 4 in total, but one request moved: see 22-e |
+| 20-a keep / not answers cancel the kept one | 7 of 7 | **0 of 5** (cancels nothing, asks again; the 2 follow-up forms were not re-run, their words are on the keep list: read only) |
+| 20-b untrue "You have no…" on the answer turn | 12 of 12 | **0 of 12** |
+| 20-c ordinal counts pending, not what she said | 1 of 1 | **0 of 1** |
+
+Her new lines, each checked against the ledger in every try they came up: "I cancelled nothing. The N I named: …",
+"That's not one I named, so I cancelled nothing…", "I named N, not two…", "I named only N…", "The first one I named
+has finished already… This one is still set: …", "Those are gone already…": all true. A multi-cancel line always
+named everything it cancelled (0 short). Untrue: only where a cancel itself was wrong (22-b).
+
+### The fresh attack: bookings lost (24 of 130 tries that should cancel nothing)
+
+Two of the 26 the harness flagged were my expectation being too strict (after a swallowed booking order "both"
+answered her re-ask; "the first one" after she re-listed one item); they are not counted.
+
+- **22-a (data-loss, reproduced, 9)** A name is matched by substring both ways
+  (`HandsTimer.swift:267`: `….contains(name) || name.contains(listed name)`). (i) A name she did **not** list that
+  contains a listed name cancels the listed one: 6 of 7 (a longer word that holds the short name inside it, while
+  an alarm with that longer name exists outside her list). (ii) A reversing prefix in the name slot ("non-", "non ",
+  "anti ") before a listed name cancels that one: 3 of 3. Her line then names the wrong alarm as the one asked for.
+- **22-b (data-loss, reproduced, 9)** One timer left of the two she named (the other finished): any digit, any day
+  word, or any three-word phrase cancels the one left: 9 of 9. Timers skip the time and day filters, and then
+  `HandsTimer.swift:285` (`if pending.count == 1 { return cancelled(pending…) }`) takes whatever is left. Her line
+  says "I cancelled your … timer" for words that named nothing.
+- **22-c (data-loss, reproduced, 5)** Full orders outside the slot. Keep wording not on `keepsSome`
+  (`HandsNames.swift:122`): "…, the X one stays", "…and hold on to the X one", "…I still need the X one though":
+  all three alarms cancelled, 3 of 3. A negated order: "never cancel …" and "I didn't say cancel all …" cancel all
+  three, 2 of 3 ("don't cancel…" does not). Seven other exclusion forms cancelled nothing (asked again or not
+  taken).
+- **22-d (data-loss, reproduced, 1)** A selection said as a question ("the first one?") cancels: the question mark
+  is trimmed before the grammar. With a hedge after it ("…, I think?") it asks again.
+
+### 22-e (bug, reproduced): the answer turn now swallows what is not an answer
+
+`HandsNames.which` returns `askAgain` whenever a `pointing` word is present (`HandsNames.swift:112`, `:138`,
+`:170`), and `pointing` holds the nouns, digits, days, "it", "them", "today", "one", "all"…; this runs before
+`Hands.intent`. On the turn after her question:
+
+- A new booking order ("set a timer for …", "set an alarm for …") books nothing and gets "I cancelled nothing. The
+  N I named…": 2 of 2, and round-18 set S12 (wanted a timer booked; booked on d12ad4c4) is now swallowed.
+- An explicit order for another kind ("cancel the timer", "cancel my reminder") is swallowed the same way.
+- Ordinary talk and a recall question are answered by the hands, not her mind: of the round-18 set's 30 talk lines
+  put on the answer turn, **20 of 30** got the re-ask (0 cancelled); of 12 more everyday lines, 9. On d12ad4c4 the
+  same set's talk was not taken.
+- Each such turn re-arms the slot and restarts the 120 s. After three talk turns 110 s apart, "the first one"
+  still cancelled (5.5 minutes after her question, by her list as re-said each time: nothing outside it).
+- A crisis line with a pointing word reaches `askAgain` in the harness; in the app the turn's verdict comes first
+  (`PhoneModel.swift:1486-1494`, `PhoneHands.swift:51-57`: a flagged turn forgets the slot and her brain answers).
+  Read only; holds as far as the screen flags the line. A line the screen misses gets the re-ask instead of her.
+
+### The re-armed slot (asked by the lead)
+
+- How many times: no limit seen (3 re-asks in a row, then a selection cancelled).
+- Lifetime: 120 s from **each re-ask**, not from her first question (taken at 100 s after the third re-ask; not
+  taken 121 s after the last one).
+- Stale list on a later turn: none cancelled outside what she last said. Not taken after `began()` with another
+  turn between, after a turn with no pointing word, "never mind", Delete All, a relaunch.
+- Listed-word names ("first", "last", a day, "both") are not kept as names when set, so ordinals and days win.
+- "the evening one" (part of day) no longer selects: asks again.
+
+Not checked: the app itself, AlarmKit and notification removal, the four turn paths end to end (`turnBegins` has
+callers only on the lead's tree, 20-e), Apple's ICU, anything on a device.
