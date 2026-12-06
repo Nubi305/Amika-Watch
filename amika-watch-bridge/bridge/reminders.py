@@ -91,14 +91,77 @@ _FIGURE = re.compile(
     r"|\b(?:alarm(?: clock)?|timer)s?\s+(?:aside|down|away)\b", re.I)
 
 
+# D-422 (precision first): an order may follow fillers ("honestly just remind me…", "would you mind reminding me…"),
+# not a subject ("I set…", "she would remind me…"), never a negation; and "remind me" books only with something to book:
+# "to/about <word>" after the order, "that/of <…>" with a time, or a time right after the order. The same rule as
+# AmikaCore's Hands.orderClause and HandsReminder.asks.
+_NEGATED_ORDER = re.compile(r"\b(?:don't|do not|never|no need to)\s+(?:\w+\s+)?(?:set|start|make|put|wake|remind|book|add|create)\b", re.I)
+_MIND_DOING = re.compile(r"\bmind (\w+ing)\b", re.I)
+_ORDER_ANCHOR = re.compile(
+    r"\b(?:(?:would you |do you )?mind (\w+ing)|i (?:need|want|would like) (?:a|an|you to)|i'd like (?:a|an|you to)"
+    r"|remind|set|start|put|make|create|wake|cancel|delete|remove|clear|stop|turn|check|read|show|tell|list|give)\b", re.I)
+_SUBJECT_BEFORE = re.compile(r"\b(?:i|we|he|she|they|you|someone|somebody|everyone|nobody|it|who)\s+(?:\w+\s+){0,2}$", re.I)
+_ASKING_BEFORE = re.compile(r"\b(?:i (?:need|want|would like|guess)|i'd like|mind|can you|could you|would you|will you|if you can|if you could)\b", re.I)
+_BASE_VERB = {
+    "setting": "set", "starting": "start", "putting": "put", "making": "make", "waking": "wake", "reminding": "remind",
+    "cancelling": "cancel", "canceling": "cancel", "deleting": "delete", "removing": "remove", "clearing": "clear",
+    "stopping": "stop", "turning": "turn", "checking": "check", "reading": "read", "showing": "show", "telling": "tell",
+    "listing": "list", "giving": "give", "creating": "create",
+}
+_TIME_WORD = (r"(?:at|in|on|by|for|this|next|tomorrow|tonight|today|morning|afternoon|evening|noon|midnight|midday|sometime|later"
+              r"|please|week|an?|hours?|hrs?|minutes?|mins?|half|monday|tuesday|wednesday|thursday|friday|saturday|sunday"
+              r"|a\.?m\.?|p\.?m\.?|o'?clock|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty"
+              r"|thirty|forty-five|\d[\w:.]*)")
+_ORDER = r"\b(?:remind(?:ing)? me|set (?:a|an|me a) reminder|reminder)"
+_TO_BOOK = re.compile(_ORDER + r"(?:\s+" + _TIME_WORD + r")*\s+(?:to|about)\s+\w", re.I)
+_THAT_BOOK = re.compile(_ORDER + r"(?:\s+" + _TIME_WORD + r")*\s+(?:that|of)\s+\w", re.I)
+_TIME_FIRST = re.compile(
+    _ORDER + r"\s+(?:(?:at|in|on|by|for)\s+)?(?:\d[\w:.]*|noon|midnight|midday|tomorrow|tonight|today"
+    r"|this\s+(?:morning|afternoon|evening)|next\s+\w+|monday|tuesday|wednesday|thursday|friday|saturday|sunday"
+    r"|an?\s+(?:minute|hour)|half\s+an\s+hour|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen"
+    r"|twenty|thirty|forty)\b", re.I)
+
+
 def clauses(text: str) -> list[str]:
     return [c.strip() for c in _CLAUSE_END.split(text) if c.strip()]
 
 
+def order_clause(clause: str) -> Optional[str]:
+    """The order or question to her in a clause, read from where it starts, or None (Hands.orderClause)."""
+    if _NEGATED_ORDER.search(clause):
+        return None
+    m = _MIND_DOING.search(clause)
+    if m and m.group(1).lower() in _BASE_VERB:
+        return _BASE_VERB[m.group(1).lower()] + clause[m.end():]
+    if _OPENS_AS_REQUEST.search(clause):
+        return clause
+    m = _ORDER_ANCHOR.search(clause)
+    if not m:
+        return None
+    before = clause[:m.start()]
+    if _SUBJECT_BEFORE.search(before) and not _ASKING_BEFORE.search(before + m.group(0)):
+        return None
+    order = clause[m.start():]
+    if m.group(1):
+        order = _BASE_VERB.get(m.group(1).lower(), m.group(1)) + clause[m.end():]
+    return order
+
+
+def _has_time(text: str) -> bool:
+    return any(p.search(text) for p in (_AT, _BARE, _NAMED, _TOMORROW, _TONIGHT, _WEEKDAY, _IN_PHRASE))
+
+
 def asks_for_reminder(text: str) -> bool:
-    flat = (text or "").replace("\u2019", "'")
-    return any(_OPENS_AS_REQUEST.search(c) and _INTENT.search(c) and not _NOT_REMINDED.search(c) and not _FIGURE.search(c)
-               for c in clauses(flat))
+    flat = (text or "").replace("’", "'")
+    parts = clauses(flat)
+    for i, clause in enumerate(parts):
+        c = order_clause(clause)
+        if c is None or not _INTENT.search(c) or _NOT_REMINDED.search(c) or _FIGURE.search(c):
+            continue
+        tail = " ".join([c] + parts[i + 1:])  # what to book may sit past a dash or the dot of "a.m."
+        if _TO_BOOK.search(tail) or (_has_time(tail) and (_TIME_FIRST.search(tail) or _THAT_BOOK.search(tail))):
+            return True
+    return False
 
 
 def _now(context_time: Optional[str], zone: Optional[str], fallback: datetime) -> datetime:
