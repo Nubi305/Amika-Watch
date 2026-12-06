@@ -128,6 +128,21 @@ public enum OnboardingText {
         ["Mac", "Bridge", "PC is on"].contains { text.contains($0) }
     }
 
+    /// The helpline country screen (the lead's gap check, problem 7 (c)): one screen, skippable.
+    public static let crisisCountryTitle = "Your helpline country"
+    public static let crisisCountryText = "If things ever get hard, Amika shows free helplines you can call or text. "
+        + "Pick your country so the numbers are right from day one. You can change it in Settings."
+    public static let crisisCountrySkipped = "Skip, and she shows the United States' numbers until you choose."
+
+    /// The country the screen suggests: the device's region when the helpline table has it, "Another country" (the
+    /// international list) for a region it doesn't, the United States when there is no region. Read on the device,
+    /// passed in; never saved until Continue.
+    public static func crisisCountrySuggestion(region: String?) -> String {
+        let code = CrisisCountry.sanitized(region ?? "")
+        guard !code.isEmpty else { return CrisisCountry.defaultCode }
+        return HelplineTable.entries.contains { $0.code == code } ? code : HelplineTable.internationalCode
+    }
+
     public static let tryLiteNote = "Until her mind is ready she answers as \"lite\": shorter, on this iPhone."
     public static let mindReadyNotice = "Her mind is ready"
     public static let mindReadyBody = "Amika now thinks with her own mind, on this iPhone."
@@ -153,6 +168,7 @@ public enum OnboardingText {
         case .mac: macTitle
         case .bridgeSetup: bridgeTitle
         case .demo: demoTitle
+        case .crisisCountry: crisisCountryTitle
         case .defaults: defaultsTitle
         case .done: ""
         }
@@ -182,7 +198,7 @@ extension OnboardingFlow {
             .map(OnboardingStep.permission) + (mailHere && !withMac ? [.permission(.mail)] : [])
         let mac: [OnboardingStep] = withMac ? [.bridgeSetup] + (mailHere ? [.permission(.mail)] : []) : []
         let screens: [OnboardingStep] = reason == .firstRun
-            ? [.welcome, .disclaimer, .mind] + permissions + [.watch, .mac] + mac + [.demo, .defaults] : [.bridgeSetup]
+            ? [.welcome, .disclaimer, .mind] + permissions + [.watch, .mac] + mac + [.demo, .crisisCountry, .defaults] : [.bridgeSetup]
         guard let index = screens.firstIndex(of: step) else { return nil }
         return (index + 1, screens.count)
     }

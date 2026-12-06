@@ -98,6 +98,9 @@ private struct OnboardingStepView: View {
         case .demo:
             TryStep(onboarding: onboarding, flow: flow)
             MindProgressLine()
+        case .crisisCountry:
+            CrisisCountryStep(onboarding: onboarding)
+            MindProgressLine()
         case .defaults:
             DefaultsStep(onboarding: onboarding)
             MindProgressLine()
@@ -554,6 +557,41 @@ private struct TryStep: View {
         case .look: AmikaSymbol.look
         case .digest: AmikaSymbol.digest
         }
+    }
+}
+
+// MARK: - The helpline country (the lead's gap check, problem 7 (c)): one screen, skippable, after Try
+
+/// The crisis card's country, suggested from this iPhone's region (read here, saved only on Continue, never logged),
+/// so the card's numbers are right from the first day. Skip keeps the card's stated default (the United States).
+private struct CrisisCountryStep: View {
+    let onboarding: PhoneOnboarding
+    @State private var choice = OnboardingText.crisisCountrySuggestion(region: Locale.current.region?.identifier)
+    @Environment(\.amikaPalette) private var palette
+
+    var body: some View {
+        EmptyStateSymbol(name: "phone.circle")
+        StepTitle(text: OnboardingText.crisisCountryTitle)
+        StepText(OnboardingText.crisisCountryText)
+        // Its own screen of rows, as in Settings: a menu's value never wraps and the audit flagged it clipped.
+        NavigationLink { HelplineCountryList(selection: $choice) } label: {
+            VStack(alignment: .leading, spacing: AmikaSpacing.xxs) {
+                Text("Helpline country").amikaFont(AmikaType.phoneCaption)
+                    .foregroundStyle(palette.colors.textSecondary)
+                Text(CrisisCountry.settingsName(choice)).amikaFont(AmikaType.phoneHeadline)
+                    .foregroundStyle(palette.colors.text)
+                    .accessibilityIdentifier("onboardingCrisisCountryValue")
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, minHeight: AmikaSpacing.minTap, alignment: .leading)
+        }
+        .buttonStyle(AmikaCardButtonStyle())
+        .accessibilityIdentifier("onboardingCrisisCountry")
+        AmikaButton(OnboardingText.next) { onboarding.send(.chooseCrisisCountry(choice)) }
+            .accessibilityIdentifier("onboardingNext")
+        SecondaryButton(OnboardingText.skip) { onboarding.send(.skip) }
+            .accessibilityIdentifier("onboardingSkip")
+        StepText(OnboardingText.crisisCountrySkipped, token: AmikaType.phoneCaption)
     }
 }
 

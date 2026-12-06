@@ -25,13 +25,14 @@ struct EasySetupFlowTests {
         .next,  // Your Mac (optional): Just my iPhone and Watch
         .tried(.talk),  // Try her out: Say hi
         .next,  // Try her out: Continue
+        .chooseCrisisCountry("GB"),  // Your helpline country: Continue, with the suggested country (made up here)
         .next,  // Pick your defaults: Finish
     ]
 
     /// Taps from first launch to her first real reply (Say hi) on the default path, and to Home.
     /// Health and Camera are asked at first use (OnboardingPermission.inFirstRun), so not counted here.
     static let tapsToFirstReply = 8
-    static let tapsToHome = 10
+    static let tapsToHome = 11  // 10 before the helpline country screen (after Try, so the first reply stays at 8)
 
     @Test func theDefaultPathNeedsNoMacAndCountsItsTaps() {
         var flow = OnboardingFlow()
@@ -44,7 +45,8 @@ struct EasySetupFlowTests {
             steps.append(flow.step)
         }
         #expect(steps == [.welcome, .disclaimer, .mind, .permission(.notifications), .permission(.microphone),
-                          .watch, .mac, .demo, .demo, .defaults, .done])
+                          .watch, .mac, .demo, .demo, .crisisCountry, .defaults, .done])
+        #expect(flow.settings.crisisCountry == "GB", "the country shown is saved on Continue")
         #expect(!steps.contains(.bridgeSetup) && !steps.contains(.permission(.mail)), "no Mac, no Bridge, no mail screen")
         #expect(!steps.contains(.permission(.health)) && !steps.contains(.permission(.camera)), "asked at first use")
         #expect(flow.answers[.health] == nil && flow.answers[.camera] == nil && !flow.settings.healthContext,
@@ -56,14 +58,14 @@ struct EasySetupFlowTests {
         // Every screen on the way says where it is; the count matches the screens shown.
         var counted = OnboardingFlow()
         counted.skipChecksScreen()
-        #expect(counted.position?.count == 9 && counted.position?.index == 1)
+        #expect(counted.position?.count == 10 && counted.position?.index == 1)
     }
 
     @Test func laterAndNoMacIsDemoModeAndNothingDeadEnds() {
         var flow = OnboardingFlow()
         flow.skipChecksScreen()
         for event in [OnboardingEvent.next, .next, .chooseMind(.later), .answered(granted: false), .next,
-                      .next, .next, .next, .next] {
+                      .next, .next, .next, .skip, .next] {  // Try, the helpline country (Skip), defaults
             let at = flow.step
             let handled = flow.handle(event)
             #expect(handled, "\(event) at \(at)")
@@ -121,6 +123,7 @@ struct EasySetupFlowTests {
         flow.handle(.skip)
         #expect(flow.step == .demo)
         flow.handle(.next)
+        flow.handle(.next)  // the helpline country
         flow.handle(.next)
         #expect(flow.mode == .live)
     }
@@ -153,6 +156,7 @@ struct EasySetupFlowTests {
         demo.handle(.chooseMind(.later))
         #expect(demo.step == .demo && demo.connection?.bridgeOK == true)
         demo.handle(.next)
+        demo.handle(.next)  // the helpline country
         demo.handle(.next)
         #expect(demo.mode == .live)
 
@@ -959,10 +963,12 @@ struct EasySetupReviewTests {
         #expect(services.contains("WCSession.default.isWatchAppInstalled else { return false }"))
     }
 
-    /// E10: Say hi's "Her mind" label only when her mind answered (mode .phone).
+    /// E10: Say hi's "Her mind" label only when her mind answered (mode .phone): the app passes the line's mode to
+    /// OnboardingText.firstReplyWithNoMac, which labels "Her mind" for .phone only (FirstReplyWithNoMacTests).
     @Test func sayHiSaysHerMindOnlyWhenSheAnswered() {
         #expect(Self.source("AmikaPhone/Onboarding/PhoneOnboarding.swift")
-            .contains("OnboardingText.tryLabel(herMind: line.mode == .phone)"))
+            .contains("OnboardingText.firstReplyWithNoMac(reply: line.map { ($0.text, $0.mode) }"))
+        #expect(OnboardingText.firstReplyWithNoMac(reply: ("Hi.", .lite), mind: .ready) == "Lite: Hi.")
     }
 
     static func source(_ path: String) -> String { EasySetupSourceTests.source(path) }
@@ -990,6 +996,28 @@ struct SetupReadyNoticeContrastTests {
                         let ratio = Contrast.ratio(text, ground)
                         #expect(ratio >= 4.5, "\(theme) \(scheme) \(textName) on \(groundName): \(ratio)")
                     }
+                }
+            }
+        }
+    }
+}
+
+/// Home's Setup card (SetupViews: palette text on the card's surface, AmikaCardButtonStyle's text on the surface,
+/// AmikaButton's onAccent on accentFill) measured from its tokens in every phone theme and both appearances. At the
+/// accessibility sizes Apple's contrast audit did not complete on the card either (probe 47693731443, light, -56 three
+/// times, 0 failures each time), so this and the pixel measure in EasySetupUITests are its contrast check there.
+@Suite("Easy setup: Home's Setup card passes 4.5:1 from its tokens")
+struct SetupCardContrastTests {
+    @Test func setupCardTextsAndButtonsPassAAInEveryPhoneTheme() {
+        for theme in AmikaTheme.allCases {
+            for scheme in [Scheme.light, .dark] {
+                let p = AmikaPalette.phone(theme, scheme)
+                let pairs: [(String, RGB, RGB)] = [("row title and line (text) on the card", p.text, p.surface),
+                                                   ("Show all, Hide (card button text) on the card", p.text, p.surface),
+                                                   ("the row's action (onAccent) on accentFill", p.onAccent, p.accentFill)]
+                for (name, text, ground) in pairs {
+                    let ratio = Contrast.ratio(text, ground)
+                    #expect(ratio >= 4.5, "\(theme) \(scheme) \(name): \(ratio)")
                 }
             }
         }
@@ -1031,5 +1059,66 @@ struct FirstReplyWithNoMacTests {
             == "Her mind is still downloading (40%). She'll answer here as soon as it's ready.")
         #expect(OnboardingText.firstReplyWithNoMac(reply: reply, mind: .notDownloaded)
             == "Her mind isn't on this iPhone yet. Download it in Setup and she'll answer here.")
+    }
+}
+
+/// The lead's gap check, problem 7 (c): the crisis card's helpline country is asked in first run, one screen, skippable,
+/// suggested from the device's region, so the card's numbers are right from the first day. Codes only; no person's
+/// detail.
+@Suite("Easy setup: the helpline country in first run")
+struct CrisisCountryStepTests {
+    static func atCountryStep() -> OnboardingFlow {
+        var flow = OnboardingFlow()
+        flow.skipChecksScreen()
+        for event in [OnboardingEvent.next, .next, .chooseMind(.download), .answered(granted: true), .next, .next, .next,
+                      .next] {
+            flow.handle(event)
+        }
+        return flow
+    }
+
+    @Test func itComesAfterTryAndBeforeTheDefaults() {
+        let flow = Self.atCountryStep()
+        #expect(flow.step == .crisisCountry)
+        #expect(flow.canGoNext && flow.canSkip)
+        #expect(OnboardingText.title(.crisisCountry) == "Your helpline country")
+        #expect(flow.position?.index == 9 && flow.position?.count == 10)
+    }
+
+    @Test func continueSavesTheCountryShown() {
+        var flow = Self.atCountryStep()
+        let handled = flow.handle(.chooseCrisisCountry("ca"))
+        #expect(handled)
+        #expect(flow.settings.crisisCountry == "CA" && flow.step == .defaults)
+        #expect(CrisisCountry.resolve(setting: flow.settings.crisisCountry).source == .chosen)
+    }
+
+    @Test func skipLeavesNothingChosenAndTheCardsStatedDefault() {
+        var flow = Self.atCountryStep()
+        let handled = flow.handle(.skip)
+        #expect(handled)
+        #expect(flow.settings.crisisCountry == "" && flow.step == .defaults)
+        #expect(CrisisCountry.resolve(setting: flow.settings.crisisCountry).source == .unitedStatesDefault)
+    }
+
+    @Test func theSuggestionFollowsTheRegion() {
+        #expect(OnboardingText.crisisCountrySuggestion(region: "GB") == "GB")
+        #expect(OnboardingText.crisisCountrySuggestion(region: "uk") == "GB")
+        #expect(OnboardingText.crisisCountrySuggestion(region: "AQ") == HelplineTable.internationalCode)  // not in the table
+        #expect(OnboardingText.crisisCountrySuggestion(region: nil) == CrisisCountry.defaultCode)
+        #expect(OnboardingText.crisisCountrySuggestion(region: "001") == CrisisCountry.defaultCode)  // not a country
+    }
+
+    @Test func aFlowSavedBeforeTheStepStillDecodesAndGoesOn() throws {
+        var flow = OnboardingFlow()
+        flow.skipChecksScreen()
+        for event in [OnboardingEvent.next, .next, .chooseMind(.later), .answered(granted: true), .next, .next, .next] {
+            flow.handle(event)
+        }
+        #expect(flow.step == .demo)
+        let decoded = try JSONDecoder().decode(OnboardingFlow.self, from: JSONEncoder().encode(flow))
+        var resumed = decoded
+        let handled = resumed.handle(.next)
+        #expect(handled && resumed.step == .crisisCountry)
     }
 }

@@ -15,10 +15,10 @@ final class EasySetupUITests: XCTestCase {
     private static func speaksOfAMac(_ text: String) -> Bool {
         ["Mac", "Bridge", "PC is on"].contains { text.contains($0) }
     }
-    /// The default path's Continue-style taps (AmikaCore EasySetupTests: tapsToFirstReply 8, tapsToHome 10; Health
+    /// The default path's Continue-style taps (AmikaCore EasySetupTests: tapsToFirstReply 8, tapsToHome 11; Health
     /// and Camera are asked at first use).
     private static let tapsToFirstReply = 8
-    private static let tapsToHome = 10
+    private static let tapsToHome = 11  // the helpline country screen added one, after the first reply
 
     private var taps = 0
 
@@ -129,7 +129,10 @@ final class EasySetupUITests: XCTestCase {
     /// check cannot see. Suspected: the tab bar (.onScrollDown) growing back after our drags; the bar's frame is printed.
     private func waitStill(_ app: XCUIApplication, _ elements: [XCUIElement], quiet: TimeInterval = 6,
                            timeout: TimeInterval = 20) {
-        let watched = elements + [app.tabBars.firstMatch]
+        // First run has no tab bar: reading a missing element's frame fails the test (probe 47693731443, the
+        // mind step's -56 retry), so the bar is watched only when it is there.
+        let bar = app.tabBars.firstMatch
+        let watched = elements + (bar.exists ? [bar] : [])
         var last = watched.map { $0.frame }
         var stillSince = Date()
         let deadline = Date().addingTimeInterval(timeout)
@@ -247,8 +250,37 @@ final class EasySetupUITests: XCTestCase {
 
     /// Audits from `anchors[0]` through `end` in consecutive groups that each fit the clear zone, each cut at an
     /// anchor's top (a section's start), the last ending at `end`'s bottom; one group when it all fits.
+    /// Where Apple's contrast audit does not complete (-56) at the largest size (the lead's call, probes 47686809951 and
+    /// 47693731443): a tool that does not finish, not a finding waived. Each text and button is measured from this
+    /// screen's own pixels instead (ContrastMeter, 4.5:1, as AuditRules does for element-less issues) and its tokens in
+    /// AmikaCore; the caller still runs every other audit check.
+    private func measureInstead(_ app: XCUIApplication, _ screen: String, _ elements: [XCUIElement], why: String) {
+        print("AUDIT-IGNORED (Apple's contrast audit does not complete on this screen at this size: \(why)) AUDIT-EASYSETUP [\(screen)-contrast]")
+        for element in elements where element.exists {
+            let f: CGRect = element.frame
+            guard let m = AuditRules.measure(element) else {
+                XCTFail("\(screen): '\(element.label)' at \(f) could not be measured")
+                continue
+            }
+            let line: String = String(format: "%.2f:1 over %d line(s), text L=%.3f on L=%.3f", m.ratio, m.lines, m.text, m.background)
+            print("AUDIT-MEASURED AUDIT-EASYSETUP [\(screen)-contrast] \(line): '\(element.label)' at \(f)")
+            XCTAssertGreaterThanOrEqual(m.ratio, ContrastMeter.required, "\(screen): '\(element.label)' \(line)")
+        }
+    }
+
+    /// The texts and buttons wholly inside the clear zone, which is what the audit judges.
+    private func inZone(_ app: XCUIApplication) -> [XCUIElement] {
+        let zone = clearZone(app)
+        let all: [XCUIElement] = app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex
+        return all.filter { e in
+            guard e.exists, !e.label.isEmpty else { return false }
+            let f: CGRect = e.frame
+            return f.width > 0 && f.minY >= zone.top - 0.5 && f.maxY <= zone.bottom + 0.5
+        }
+    }
+
     private func auditInGroups(_ app: XCUIApplication, _ anchors: [XCUIElement], through end: XCUIElement,
-                               _ name: String) throws {
+                               _ name: String, measuredContrast: String? = nil) throws {
         guard !anchors.isEmpty else { return XCTFail("\(name): nothing to audit") }
         waitStill(app, anchors + [end])
         let zone = clearZone(app)
@@ -329,7 +361,12 @@ final class EasySetupUITests: XCTestCase {
             let last = group.to < anchors.count ? anchors[group.to] : end
             place(app, group.lead, last, screen, upToLastsTop: group.to < anchors.count)
             shot(app, screen)
-            try audit(app, screen)
+            if let why = measuredContrast {
+                measureInstead(app, screen, inZone(app), why: why)
+                try audit(app, screen, contrast: false)
+            } else {
+                try audit(app, screen)
+            }
             print("AUDIT-EASYSETUP-PLACE [\(screen)] after the audit: first \(anchors[group.from].frame), tab bar \(AuditRules.tabBarFrame(app))")
         }
     }
@@ -441,6 +478,11 @@ final class EasySetupUITests: XCTestCase {
         shot(app, "try")
         tap(app, "onboardingNext")
 
+        // The helpline country (the lead's gap check, 7 (c)): suggested from the region, kept on Continue.
+        waitForTitle(app, "Your helpline country")
+        XCTAssertTrue(element(app, "onboardingCrisisCountryValue").waitForExistence(timeout: 5), "the suggested country")
+        tap(app, "onboardingNext")
+
         waitForTitle(app, "Pick your defaults")
         // Counted here, where the host's log is read reliably (on Home, run 47595983857 could not confirm "requests 1").
         XCTAssertTrue(hostRequests(app, are: 1), "one request in all, through Say hi: '\(element(app, "fakeModelHostLog").value ?? "none")'")
@@ -517,6 +559,9 @@ final class EasySetupUITests: XCTestCase {
         print("EASY-SETUP first reply after Later: '\(reply.label)'")
         XCTAssertFalse(Self.speaksOfAMac(reply.label), "no Mac wording with no Mac paired: '\(reply.label)'")
         tap(app, "onboardingNext")
+        // The helpline country can be skipped (7 (c)): the card keeps its stated default.
+        waitForTitle(app, "Your helpline country")
+        tap(app, "onboardingSkip", counts: false)
         waitForTitle(app, "Pick your defaults")
         tap(app, "onboardingFinish")
         XCTAssertTrue(app.tabBars.buttons["Amika"].waitForExistence(timeout: 10), "Finish lands on Home")
@@ -652,6 +697,9 @@ final class EasySetupUITests: XCTestCase {
         tap(app, "onboardingMacNotNow")
         waitForTitle(app, "Try her out")
         tap(app, "onboardingNext")
+        waitForTitle(app, "Your helpline country")
+        try check("crisis-country")
+        tap(app, "onboardingNext")
         waitForTitle(app, "Pick your defaults")
         tap(app, "onboardingFinish")
         XCTAssertTrue(app.tabBars.buttons["Amika"].waitForExistence(timeout: 10))
@@ -682,19 +730,10 @@ final class EasySetupUITests: XCTestCase {
                 // 4.5:1, as AuditRules does for element-less issues) and from their tokens in AmikaCore's
                 // SetupReadyNoticeContrastTests; every other audit check still runs on it, and the contrast audit still
                 // runs on it at the default size.
-                print("AUDIT-IGNORED (Apple's contrast audit does not complete on this screen at this size: -56, 7 of 7; measured below and in SetupReadyNoticeContrastTests) AUDIT-EASYSETUP [\(tag)-home-notice-contrast]")
-                let measured: [XCUIElement] = [app.staticTexts.matching(identifier: "mindReadyNoticeHome").firstMatch,
-                                               app.buttons.matching(identifier: "mindReadyNoticeHome").firstMatch]
-                for element in measured where element.exists {
-                    let f: CGRect = element.frame
-                    guard let m = AuditRules.measure(element) else {
-                        XCTFail("\(tag)-home-notice: '\(element.label)' at \(f) could not be measured")
-                        continue
-                    }
-                    let line: String = String(format: "%.2f:1 over %d line(s), text L=%.3f on L=%.3f", m.ratio, m.lines, m.text, m.background)
-                    print("AUDIT-MEASURED AUDIT-EASYSETUP [\(tag)-home-notice-contrast] \(line): '\(element.label)' at \(f)")
-                    XCTAssertGreaterThanOrEqual(m.ratio, ContrastMeter.required, "\(tag)-home-notice: '\(element.label)' \(line)")
-                }
+                measureInstead(app, "\(tag)-home-notice",
+                               [app.staticTexts.matching(identifier: "mindReadyNoticeHome").firstMatch,
+                                app.buttons.matching(identifier: "mindReadyNoticeHome").firstMatch],
+                               why: "-56, 7 of 7; measured below and in SetupReadyNoticeContrastTests")
                 try audit(app, "\(tag)-home-notice", contrast: false)
             } else {
                 try audit(app, "\(tag)-home-notice")
@@ -711,7 +750,10 @@ final class EasySetupUITests: XCTestCase {
         if largest {
             XCTAssertTrue(app.buttons["setupCardShowAll"].firstMatch.exists, "the short card at the largest size")
         }
-        try auditInGroups(app, anchors, through: hide, "\(tag)-home-setup")
+        // At the largest size Apple's contrast audit did not complete on the card either (probe 47693731443, light:
+        // -56 three times, 0 failures each time): measured instead, and in AmikaCore's SetupCardContrastTests.
+        try auditInGroups(app, anchors, through: hide, "\(tag)-home-setup",
+                          measuredContrast: largest ? "-56, 3 of 3 in probe 47693731443; measured below and in SetupCardContrastTests" : nil)
 
         SettingsNav.root(in: app)
         let row = app.buttons["settingsSetup"].firstMatch
