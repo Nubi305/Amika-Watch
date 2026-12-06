@@ -278,6 +278,14 @@ final class EasySetupUITests: XCTestCase {
         }
     }
 
+    /// The frames of the navigation bars' own texts and buttons (a back button, the inline title): fixed, not content.
+    private static func barFrames(_ app: XCUIApplication) -> [CGRect] {
+        let bars = app.navigationBars.allElementsBoundByIndex
+        return bars.flatMap { bar in
+            (bar.buttons.allElementsBoundByIndex + bar.staticTexts.allElementsBoundByIndex).map { $0.frame }
+        }
+    }
+
     /// The texts and buttons wholly inside the clear zone, which is what the audit judges.
     private func inZone(_ app: XCUIApplication) -> [XCUIElement] {
         let zone = clearZone(app)
@@ -321,8 +329,11 @@ final class EasySetupUITests: XCTestCase {
         // group starts at it instead, so it is wholly in the zone; again from there while one crosses. Only one that
         // crosses that line counts: run 47668832631 counted every text ending in the band, climbed from 304 to 89 at
         // the default size, and gave two groups the same start.
+        // The navigation bar's own back button and title never scroll, so they can't lead a group: probe 47698889678
+        // led Settings > Setup's first group from the back button at y 62, which no drag moves into the zone.
+        let fixed: [CGRect] = Self.barFrames(app)
         let elements: [XCUIElement] = (app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex)
-            .filter { $0.frame.height > 0 }
+            .filter { e in e.frame.height > 0 && !fixed.contains(e.frame) }
         let frames: [CGRect] = elements.map { $0.frame }
         let band: CGFloat = zone.top - app.windows.firstMatch.frame.minY
         func leadIn(_ anchor: XCUIElement) -> (element: XCUIElement, top: CGFloat) {
