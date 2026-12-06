@@ -19,10 +19,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-phone-48004 Other-person filter (about_him) on memory-long run 47594943555: other-person 2/2 swift, 2/1 python; all five bars met (finding, phone, 2026-12-06)
 - F-phone-48003 Held-out baseline on the fixed clock harness (run 47591315479): swift 0.689/0.683, python 0.685/0.675; the leak moved on (finding, phone, 2026-12-06)
 - F-phone-48002 Learn call: starting a fact with the other person's name did not stop other people's facts being filed as his (run 47579 (finding, phone, 2026-12-06)
+- F-memory-05 Apostrophe marks change stored keys: an older memory gets a second copy, and Forget that leaves the old one; re-key on o (finding, memory, 2026-12-06)
 - F-memory-04 Keep her memory review (round 15, f003add7): format and ciphers hold; pin, traces and the import event to fix before mer (finding, memory, 2026-12-06)
 - F-memory-03 Core review re-check at parity-guard 8d311b82: 14-4, 14-2, 14-1 hold; names filed from talk are left (finding, memory, 2026-12-06)
 - F-memory-02 Core review round 14: the place capture cuts names that hold 'and' or 'on the' (on the lead since c3ed22e2); two take-ba (finding, memory, 2026-12-06)
-- F-intent-1702 Intent gauge and the two error classes: talk the rules take that reads as an action; asks she can do herself that a can' (finding, intent, 2026-12-06)
 
 ## Every entry
 
@@ -38,7 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
   - R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
   - R-013 Use the Opus model; Fable 5.2 is also available, to review work or for anything else it's needed for
-- `decisions.md`: 448 decisions
+- `decisions.md`: 450 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -487,6 +487,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-429 A hands round that cancels or deletes gets its blind round before the lead merges it
   - D-430 Home at accessibility text sizes: Talk and Look stay first; the Setup card need not be within 1.5 screens
   - D-431 A word rule takes a class by a closed positive list, never an open class minus an exclusion list
+  - D-432 Crisis screen reads the last sentence with the one before (pair), default on in both ports
+  - D-433 Deed care interface: DeedSignal with awayLineSaid; weather stays a MacNeed; climate questions are talk
 - `findings/apps.md`: 35 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -728,7 +730,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-78 ollama.version() raises when Ollama is not running
   - F-character-79 Run 47490543858: python and python-pipe prompts match wherever their histories match
   - F-character-80 Phone-engine smoke test on stories260K overflows the 4,096-token context with the harness prompt; gemma3's tokenizer cou
-- `findings/ci.md`: 126 findings
+- `findings/ci.md`: 127 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -855,7 +857,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-116 Lead probe on e7f221ee: 5 of 6, the short Setup card test red (test-side); IPA 47636350888 green with four privacy manif
   - F-ci-117 Lead probe on cc021874: 6 of 6 green (Compile 47643475533); a Watch Talk's crisis screen p95 209.2 ms on the simulator
   - F-ci-118 Compile 47645876730 on f820d8de: green, probe 6 of 6; every steady audit still on the first attempt
-- `findings/crisis.md`: 21 findings
+  - F-ci-119 Compile 47651313945 on 1f010530: build succeeded; probe red on a launch timeout of the run's first test, not an assertio
+- `findings/crisis.md`: 22 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
   - F-crisis-04 A leftover training loop can run a second copy and halve the speed
@@ -877,6 +880,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-crisis-23601 Crisis screen round 6: fine-tuning the shipped adapter on long-turn copies (c1, c2) fails the bars
   - F-crisis-20 Blind long-turn crisis set: today's screen catches 24 of 30, the 6 missed are all carded alone
   - F-crisis-21 Long turns: no tail reading meets the bars; PAIR for sentences is ported; run-on text stays open
+  - F-crisis-22 The screen cards 'I don't want to <ordinary>' one-line turns 20 of 40: it learned the frame; the fix is hard negatives i
 - `findings/device.md`: 3 findings
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)
@@ -975,11 +979,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-brain-10 barge_check think rounds: a fast reply is not cut while thinking
   - F-mac-brain-11 Intel run 47284581160 (225380c): think-round cuts dropped 3 of 3 but model idle within 1 s 0 of 3
   - F-mac-brain-12 Ollama has no built-in speculative decoding for Intel
-- `findings/memory.md`: 4 findings
+- `findings/memory.md`: 5 findings
   - F-memory-01 memory-long q20 (boss at the new job) misses on both brains: nothing calls Marco his boss
   - F-memory-02 Core review round 14: the place capture cuts names that hold 'and' or 'on the' (on the lead since c3ed22e2); two take-ba
   - F-memory-03 Core review re-check at parity-guard 8d311b82: 14-4, 14-2, 14-1 hold; names filed from talk are left
   - F-memory-04 Keep her memory review (round 15, f003add7): format and ciphers hold; pin, traces and the import event to fix before mer
+  - F-memory-05 Apostrophe marks change stored keys: an older memory gets a second copy, and Forget that leaves the old one; re-key on o
 - `findings/memory-eval.md`: 7 findings
   - F-memory-eval-02 memory-long learn on drops the same three answers on one seed
   - F-memory-eval-03 The 'NOT IN HER PROMPT' test assertion never prints with learn off

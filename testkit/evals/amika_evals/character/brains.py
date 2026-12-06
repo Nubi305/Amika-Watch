@@ -277,7 +277,16 @@ class PipeTalk:
         self.mind.record = {"raw": got.get("raw") or "", "stats": got.get("stats") or {}, "prompt": got.get("prompt") or []}
         return {"segments": [{"text": str(s.get("text") or ""), "tone": str(s.get("tone") or "")}
                              for s in got.get("segments") or []], "error": str(got.get("error") or ""),
-                "spliced": str(got.get("spliced") or "")}
+                "spliced": str(got.get("spliced") or ""), "route": route_of(got)}
+
+
+def route_of(got: dict) -> Optional[dict]:
+    """The app's route for a turn, when the brain ran it (Swift's mirror: path, acted, acted_by, actions); None when
+    it did not (the Python brain, or a Swift brain from before the mirror), so a report says "not measured"."""
+    if "path" not in got:
+        return None
+    return {"path": str(got.get("path") or ""), "acted": bool(got.get("acted")),
+            "acted_by": str(got.get("acted_by") or ""), "actions": [str(a) for a in got.get("actions") or []]}
 
 
 # ------------------------------------------------------------------------------------------------ what a flow opens

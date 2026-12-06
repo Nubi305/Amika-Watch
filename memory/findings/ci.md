@@ -690,3 +690,8 @@ Batch 4 (phone-turn ed429352, hands round 6, the Device day report fields): all 
 Lead batch 5 at f820d8de. The six named tests passed: EasySetup short Setup card at the largest size (100.9 s) and the default path to Home, Onboarding fresh install with every step audited, Home dark with the camera window, Settings groups in dark, AuditEvidence Home span. 40 AUDIT-STEADY lines: every audit was still after attempt 1 with 0 failures (onboarding 11 steps, home-dark, home-dark-look-window, Settings bridge/hourly/voice/mind/privacy/appearance). AUDIT-HOME-SPAN at accessibilityXXXL: ready notice to Hide 1057 pt, Home 3252 pt, screen 874 pt, notice 249 pt tall. CI simulator only; a real phone: not measured.
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-ci-119 Compile 47651313945 on 1f010530: build succeeded; probe red on a launch timeout of the run's first test, not an assertio
+Lead batch 7. Six tests passed (PhoneHands reminder with no Bridge, EasySetup Later-on-Lite and the default path, both DeviceDay tests, DeleteAll wrong word); FirstEvening testHerFirstEvening started and skipped (by design without its switch); DeleteAllUITests testABusyAmikaOffersDeleteAnywayWithAWarning failed at app.launch() with 'Failed to launch ... Timed out while launching' (77.8 s), the first test of the run: the runner, the same class as easy-setup's 'Failed to get launch progress'. The new step printed 'probe: every named test started (6 name(s))'. Re-run as Compile 47654370905 on 3a8f5fd5 (batch 8, same probe line).
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->

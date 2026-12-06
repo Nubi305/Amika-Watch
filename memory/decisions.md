@@ -3068,3 +3068,15 @@ Extends D-422 (precision first). Applies to every rule that acts on his words or
 Why: his-life round 3: an open noun head minus a list of abstract nouns took 14 of 30 talk lines on the blind set; a list of
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-432 Crisis screen reads the last sentence with the one before (pair), default on in both ports
+crisis-reach 611958b9, lead's runs (Python). 59-line blind set: off, last1 and pair all card 29 of 30, false 3 of 29, identical to the baseline. 60-line long-turn blind set: off card 24 of 30, false 3 of 30; last1 28 of 30, false 8 of 30 (ordinary 2 of 12); pair 28 of 30, false 6 of 30 (ordinary 0 of 12; new false one each in feeling, medical, trap_last, all with sentence ends). Missed under every reading: 2 of 8 lines with the deciding sentence in the middle. pair adds about 170 ms p50 on Linux (crisis-reach). crisis-reach makes pair the default in crisis_model.py and CrisisScreenModel.swift as one sha; the lead runs both blind sets on it in Python and Swift before merging. Round 7 after that: train on long turns so the whole-turn read holds (bar on a fresh blind long set: end at least 7 of 8, mid at least 6 of 8, false at most 3 of 30, 59-line set unchanged), then pair can go. A real phone's speech-to-text punctuation and the screen's time on it: not measured.
+Why: On the lead's blind long-turn set a crisis sentence closing a long ordinary punctuated turn was missed 4 of 8 times by t
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-433 Deed care interface: DeedSignal with awayLineSaid; weather stays a MacNeed; climate questions are talk
+true-word owns BrainDeedCare.swift and deed_care.py. DeedSignal { booked: [DeedBooked { kind: reminder|timer|alarm, at? }], lookOn, macPaired, actedNow, awayLineSaid }. DeedCare.wants(his), DeedCare.live(his, context:, signal:); DeedTurn(his:context:signal:) with gate = wants || live || awayLineSaid and check(sentence:) -> (text, fired), text empty = dropped. awayLineSaid is true on route mac_away_with_her (PhoneTurnRoute.path == .macAwayWithHer): her sentences that claim a deed or state a live value are dropped, deed care adds no can't line (MacAway's fixed line said it), and if nothing of hers is left the fixed line stands alone. phone-turn wires it only after true-word's blind round: Lite/Foundation Models text held to sentence ends only when gate is true, each sentence checked before voice() in PhoneBrainTurn.run; her mind checked in BrainTurn.take before surface(); signal from PhoneHands' booked list, the Look setting, a stored Mac token and the route; actedNow false on every iPhone model turn; B2 returns with it. Open MacNeed precision case (phone-turn's F-macneed-17700): MacNeed .tools takes weather words in climate questions (season, 'this time of year'); fix with a closed list of frames when MacNeedTalk is next touched.
+Why: phone-turn and true-word agreed it (phone-turn's branch note D-17702); the lead added the mac_away_with_her path after t
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
