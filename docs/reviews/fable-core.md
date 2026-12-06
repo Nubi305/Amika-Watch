@@ -981,3 +981,26 @@ On the lead's tree 180 tests pass in `FableRound|ForgetThat|TakeBack|CrisisScree
   `BrainLearn.swift` does.
 - The "mind" source of take-back with a forget between.
 - b330410's re-recorded `brain.json` and the eval replay were not re-run.
+
+### Re-check at parity-guard 8d311b82 (before the lead merges)
+
+233 tests pass on that tree in `FableRound|ForgetThat|TakeBack|PlaceEnds|Memory|Brain`, my round 14 tests included.
+71 made-up lines (`docs/reviews/tests-on-parity-guard/round14-lines.txt`) through `facts_from` and
+`MemoryRules.factsFrom`: the two outputs are the same on every line.
+
+- 14-4 holds. Name holds the word: 18 of 19 that file a fact are whole; "I live in bosnia and herzegovina." (lower
+  case) is cut at "bosnia". Clause follows the name: 16 of 19 end at the place; the 3 that run on have a capital
+  after "and" ("Cardiff and Nora helped", the commit's stated limit; "Leeds and Work is close"; "Dover and The flat
+  is tiny"), and all three ran on before b330410 too.
+- 14-2 holds in both ports (Swift test; memory.py run directly: old job and "Priya is his boss." back, history empty).
+- 14-1 holds: Halden does not return. Left over, low: after the take-back the old job is both the fact and a
+  history row, and "Priya is his old boss." stays beside it (MemoryStore.swift, the `prior` branch of `unlearnChange`).
+- 8637dd83 holds for ’ and a space before it. Missed, both ports: no apostrophe ("Im from Leeds.", "Ive moved to
+  Porto.", "my names Tobin.", "Im starting at Halden next Monday.") and other marks (` ´ ‘). Talk taken as a fact,
+  all of it there before this commit with the straight apostrophe, now also with ’: "I'm from the future,
+  apparently." files home "the future"; "I'm from money." / "a broken home." / "here." file a home; "I'm called every
+  name under the sun." files `His name is Every.`; "My name's mud around here." files `His name is Mud.`; "I've moved
+  to Plan B." files a home; "I'm starting at Square One again." files a job; "I am from time to time a bit sad."
+  files a home. "I'm done.", "I've had it.", "I've moved on." file nothing.
+- Not checked: `planToday`, `cancel`, `ongoing`, `feelsRule` with the new spellings beyond the lines above (none of
+  them is reached through `factsFrom`); the phone targets.
