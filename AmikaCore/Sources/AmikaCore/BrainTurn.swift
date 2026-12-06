@@ -131,6 +131,8 @@ public final class BrainSession {
     public private(set) var fired = BrainFired()
     /// Deed care's rotation (brain.py `_deed_turn`, `_deed_last`): her lines rotate on the turn, never said twice running.
     private var deedTurn = 0
+    /// True-word's deed care, on by default: off only for phone-eval's "note only" arm (D-437; mind.json `deed_care`).
+    public var deedCare = true
     private var deedLast = ""
     let canonValues: BrainCanonCare.Values
     let storyWords: [String]
@@ -238,7 +240,7 @@ public final class BrainSession {
         deedTurn += 1
         var signal = signalIn
         (signal.turn, signal.last) = (deedTurn, deedLast)
-        let taken = proactive || asked || crisis || unheld || story || canon != nil
+        let taken = proactive || asked || crisis || unheld || story || canon != nil || !deedCare
         let deed = taken ? nil : DeedTurn(his: text, context: fullContext, signal: signal)
         var deedCounted = false
         func deedFired() {

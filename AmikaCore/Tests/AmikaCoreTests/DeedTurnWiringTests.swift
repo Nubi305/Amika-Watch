@@ -55,6 +55,15 @@ struct DeedTurnWiringTests {
         #expect(r.segments.map(\.text).joined(separator: " ") == "12 minutes.", "\(r.segments)")
     }
 
+    @Test func deedCareIsOnByDefaultAndOffOnlyByItsSwitch() async throws {  // D-437: phone-eval's "note only" arm
+        let (s, _) = try session("[casual_happy]\"Done! Your alarm is set for seven.\"")
+        #expect(s.deedCare)
+        s.deedCare = false
+        let r = await s.turn("Can you set an alarm for 7 tomorrow?", context: "")
+        #expect(r.fired.deed == 0)
+        #expect(r.segments.map(\.text).joined(separator: " ").contains("alarm is set"), "\(r.segments)")
+    }
+
     @Test func herLineRotatesAndIsNeverSaidTwiceRunning() async throws {
         let (s, model) = try session("[casual_happy]\"Done! Your alarm is set for seven.\"")
         var lines: [String] = []
