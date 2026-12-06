@@ -49,6 +49,6 @@ struct HandsHistoryTests {
         #expect(s.contains("screened: CareNotice?,\n              turnId: String? = nil) async -> String? {"))
         #expect(s.contains("if let turnId { histories.answered(turnId, reply) }\n        return reply.text"))
         #expect(s.contains("func history(turnId: String) -> String? { histories.take(turnId) }"))
-        #expect(s.contains("slot.forget()\n        histories = HandsHistory()"))
+        #expect(s.contains("slot.forget()\n        after.forget()\n        histories = HandsHistory()"))
     }
 }

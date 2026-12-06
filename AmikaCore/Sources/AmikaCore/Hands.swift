@@ -421,10 +421,17 @@ public struct HandsReply: Sendable, Equatable {
     /// quotation marks). nil: `text`. The app's turn path files `historyLine` (phone-turn wires it).
     public var history: String?
     public var historyLine: String { history ?? text }
+    /// Round 29: she asked him to confirm a cancel of these (more than one): his next turn's yes cancels them
+    /// (HandsAfter.asksConfirm). Nothing is cancelled on this turn.
+    public var confirms: [HandsBooking]
+    /// Round 29: what this reply books or cancels can be undone on the next turn (HandsAfter.did). An undo cannot.
+    public var undoable: Bool
 
     public init(text: String, actions: [Action] = [], ifBookingFails: String? = nil, asksWhich: HandsBooking.Kind? = nil,
-                listed: [String] = [], history: String? = nil) {
+                listed: [String] = [], history: String? = nil, confirms: [HandsBooking] = [], undoable: Bool = true) {
         self.text = text
+        self.confirms = confirms
+        self.undoable = undoable
         self.history = history
         self.actions = actions
         self.ifBookingFails = ifBookingFails

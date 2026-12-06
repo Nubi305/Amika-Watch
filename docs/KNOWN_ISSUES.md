@@ -101,6 +101,15 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   booked on iOS's own answer, waited for up to 10 s. With no answer in time it is withdrawn (and withdrawn again if
   iOS answers later), and she says nothing is set. AmikaPhone is not compiled in the Linux container: these paths are
   checked by source-step tests and CI's macOS compile only; a refused cancel or a slow answer is not measured.
+- **Confirm and Undo (round 29, on the iPhone's hands only):** a cancel that takes more than one asks first ("Should
+  I cancel both timers: …? Say yes to cancel them, or no to keep them."); only a whole yes or no from closed lists on
+  the very next turn, inside 2 minutes, answers it. The last booking or cancel can be undone on the next turn inside
+  10 s ("undo that", or the Undo button, PhoneHands.undo()); right after a booking, a whole "cancel" / "never mind" /
+  "scratch that" takes it back (next turn, 2 minutes). A cancelled booking whose time has passed is not put back, and
+  she says so. An undo cannot itself be undone. The Mac's path (bridge/reminders.py) is not changed by this round. The Undo button needs the chat view's owner to show it (not wired here); a real
+  re-book on a phone is not measured.
+- **"that's all" on the answer turn (round 29, measured for talk-flow):** it used to cancel every one she listed (read
+  as "all"); it, "that's it" and a bare "cancel" now cancel nothing.
 - **Plain orders the hands never read (as classes, round 26):** these go to her mind, on any turn and on the answer
   turn: an order by a verb outside the closed list ("kill the oven timer"); an order with no verb ("new laundry timer,
   45 minutes"); "keep X" and "all except X"; a self-correction inside one order ("cancel the 7, no, the 8"); a timer by

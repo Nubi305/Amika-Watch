@@ -238,12 +238,13 @@ public enum HandsTimer {
         if !p.unknown.isEmpty { return HandsReply(text: "You have no \(([thing] + when).joined(separator: " ")). " + listed) }
         let chosen = p.filters ? pending.filter { p.keeps($0, clock: clock) } : pending
         if p.filters, chosen.isEmpty { return HandsReply(text: "You have no \(([thing] + when).joined(separator: " ")). " + listed) }
-        if p.all { return cancelled(chosen, kind: kind, clock: clock, among: pending) }
+        // Round 29 (the lead): an order that takes more than one asks him first; his yes on the next turn cancels them.
+        if p.all { return chosen.count > 1 ? confirm(chosen, kind: kind, clock: clock) : cancelled(chosen, kind: kind, clock: clock, among: pending) }
         if p.both {
             guard chosen.count == 2 else {
                 return askWhich(chosen, kind: kind, clock: clock, lead: "I cancelled nothing. You have \(chosen.count) \(noun(kind, chosen.count))\(p.filters ? " like that" : "")")
             }
-            return cancelled(chosen, kind: kind, clock: clock, among: pending)
+            return confirm(chosen, kind: kind, clock: clock)
         }
         if chosen.count == 1 { return cancelled(chosen, kind: kind, clock: clock, among: pending) }
         return askWhich(chosen, kind: kind, clock: clock,
@@ -280,6 +281,13 @@ public enum HandsTimer {
         case .again(let why): return again("\(why), so I cancelled nothing.")
         case .unclear: return again("I cancelled nothing.")
         }
+    }
+
+    /// Round 29: "Should I cancel both timers: …? Say yes to cancel them, or no to keep them." Nothing is cancelled yet.
+    static func confirm(_ chosen: [HandsBooking], kind: HandsBooking.Kind, clock: HandsClock) -> HandsReply {
+        let which = chosen.count == 2 ? "both \(noun(kind, 2))" : "all \(chosen.count) \(noun(kind, chosen.count))"
+        return HandsReply(text: "Should I cancel \(which): \(joined(chosen.map { item($0, clock: clock) }))? Say yes to cancel them, or no to keep them.",
+                          confirms: chosen)
     }
 
     /// "<lead>: <the ones she lists>. Which one should I cancel?", with the ids of exactly the ones she said (her list

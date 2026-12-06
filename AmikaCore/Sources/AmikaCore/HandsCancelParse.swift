@@ -339,7 +339,13 @@ enum HandsCancelParse {
 
     static let nothingSaid: [[String]] = [["never", "mind"], ["nevermind"], ["none"], ["neither"], ["neither", "of", "them"],
                                           ["nothing"], ["forget", "it"], ["no"], ["nope"], ["no", "thanks"], ["leave", "it"],
-                                          ["leave", "them"], ["none", "of", "them"]]
+                                          ["leave", "them"], ["none", "of", "them"],
+                                          // Round 29: a bare "cancel" on the answer turn is the lead's ruling: hers, nothing.
+                                          ["cancel"], ["cancel", "nothing"], ["cancel", "none"], ["cancel", "none", "of", "them"]]
+    /// Round 29 (talk-flow's stop phrases, measured): "that's all" is done, never "all of them".
+    static let doneSaid: [[String]] = [["that's", "all"], ["thats", "all"], ["that", "is", "all"], ["that'll", "be", "all"],
+                                       ["that", "will", "be", "all"], ["that's", "it"], ["thats", "it"], ["that", "is", "it"],
+                                       ["that's", "all", "thanks"], ["that's", "all", "thank", "you"], ["thats", "all", "thanks"]]
     static let lengthWords: Set<String> = ["minute", "minutes", "min", "mins", "hour", "hours", "second", "seconds", "sec", "secs",
                                            "half", "an", "a", "and", "quarter", "of"]
     /// NUM (round 26): a whole number, in digits or words, from the reader the order path uses for a timer's length
@@ -400,6 +406,8 @@ enum HandsCancelParse {
     static func answer(_ said: String, kind: HandsBooking.Kind, spoken: [String], listed: [HandsBooking], clock: HandsClock) -> Answer {
         if isQuestion(said) { return .notMine }
         var w = words(said)
+        // Round 29: "that's all" / "that's it" is done, read before "that's" is trimmed as a lead ("that's the tea one").
+        if doneSaid.contains(w) { return .nothing }
         // On the answer turn only (round 24-c): a hedge before or after a selection ("go with the second one", "the
         // first one I guess") is a filler. Closed lists.
         var trimmed = true

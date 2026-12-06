@@ -29,6 +29,8 @@ final class PhoneHands {
     private(set) var ledger: HandsLedger
     /// What the hands asked for on the last turn, for two minutes (HandsSlot, D-422): never his words.
     private(set) var slot = HandsSlot()
+    /// Round 29: what the hands did last, for the 10 s undo, or the confirm she asked before a cancel of more than one.
+    private(set) var after = HandsAfter()
     /// Her history line for each turn the hands answered (round 26, 6a): titles quoted; read once by the turn's filing.
     private var histories = HandsHistory()
 
@@ -46,9 +48,13 @@ final class PhoneHands {
     /// hands even when the Bridge saw none (HandsVet.care). No default: every caller passes the turn's verdict.
     func line(for text: String, choice: BrainChoice, macAway: Bool, bridge: BridgeClient?, screened: CareNotice?,
               turnId: String? = nil) async -> String? {
-        // Every turn passes the slot: what is not the answer it waits for empties it.
-        guard let (intent, said, among) = slot.turn(text, now: Date()) else { return nil }
-        guard Hands.onPhone(choice, macAway: macAway) else { slot.forget(); return nil }
+        // Round 29: what waits from the last act (a confirm she asked, an act he can undo) reads the turn first; every
+        // turn passes it and the slot: what is not the answer they wait for empties them.
+        let waited = after.reply(to: text, clock: HandsClock(now: Date(), timeZone: .current))
+        if waited != nil { slot.forget() }
+        let read = waited == nil ? slot.turn(text, now: Date()) : nil
+        guard waited != nil || read != nil else { return nil }
+        guard Hands.onPhone(choice, macAway: macAway) else { slot.forget(); after.forget(); return nil }
         var bridgeCare: StreamCare?
         if !macAway, let bridge {
             let screen = await Deadline.value(within: Self.screenWait) { try? await bridge.brainScreen(text) }
@@ -57,19 +63,34 @@ final class PhoneHands {
         let care = HandsVet.care(bridge: bridgeCare, screened: screened)
         let id = UUID().uuidString
         func decide() -> HandsReply? {
-            Hands.reply(to: said, intent: intent, clock: HandsClock(now: Date(), timeZone: .current), ledger: ledger,
+            if let waited { return care == nil ? waited : nil }  // flagged: nothing is undone or confirmed (D-138)
+            guard let (intent, said, among) = read else { return nil }
+            return Hands.reply(to: said, intent: intent, clock: HandsClock(now: Date(), timeZone: .current), ledger: ledger,
                         calendar: calendar, bridge: care, id: id, among: among)
         }
-        guard var reply = decide() else { slot.forget(keep: care == nil); return nil }  // flagged: nothing waits; his answer to her mind: the question waits a turn
+        guard var reply = decide() else { slot.forget(keep: care == nil); after.forget(); return nil }  // flagged: nothing waits; his answer to her mind: the question waits a turn
         if reply.actions.contains(.askCalendar) {
             _ = await calendar.requestAccess()  // in context: he just asked about his calendar
             reply = decide() ?? reply
         }
+        if let failed = await act(reply) { return failed }
+        // "Which one should I cancel?": his next turn may answer it (round 6).
+        if let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: Date()) }
+        if let turnId { histories.answered(turnId, reply) }
+        return reply.text
+    }
+
+    /// Books and cancels what the reply asks, then notes what was done for an undo or the confirm (HandsAfter.after).
+    /// nil when all of it was done; else her true line for what the system refused.
+    private func act(_ reply: HandsReply) async -> String? {
+        var booked: [HandsBooking] = []
+        var cancelledNow: [HandsBooking] = []
+        defer { after.after(reply, booked: booked, cancelled: cancelledNow, now: Date()) }
         for action in reply.actions {
             switch action {
             case .book(let booking):
                 switch await book(booking) {
-                case .booked: break
+                case .booked: booked.append(booking)
                 case .notAllowed: return reply.ifBookingFails ?? HandsLine.notAllowed
                 case .refused: return HandsLine.notBooked
                 case .unconfirmed: return HandsLine.notConfirmed
@@ -77,15 +98,31 @@ final class PhoneHands {
             case .cancel(let bookings):
                 // Round 28: "cancelled" only for what the system cancelled; the rest stays set and in her list.
                 let refused = await cancel(bookings)
+                cancelledNow += bookings.filter { b in !refused.contains { $0.id == b.id } }
                 if !refused.isEmpty { return HandsLine.notCancelled(refused, cancelledToo: bookings.count - refused.count) }
             case .askCalendar:
                 break
             }
         }
-        // "Which one should I cancel?": his next turn may answer it (round 6).
-        if let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: Date()) }
-        if let turnId { histories.answered(turnId, reply) }
-        return reply.text
+        return nil
+    }
+
+    /// Round 29 (talk-flow): something of the hands waits for his next words: "Which one should I cancel?", the
+    /// confirm before a cancel of more than one, a booking a whole "cancel" or "never mind" takes back, or the 10 s
+    /// undo. Called after turnBegins and before `line`, on the same turn: while true, a whole "cancel" / "never mind"
+    /// is the hands' (the lead's ruling); "stop" stays the stop rule's.
+    func awaitsAnswer(now: Date) -> Bool { slot.awaitsAnswer(now: now) || after.awaitsAnswer(now: now) }
+
+    /// Round 29: the Undo button on her last reply shows while this is true (10 s, until his next turn).
+    func canUndo(now: Date) -> Bool { after.canUndo(now: now) }
+
+    /// Round 29: the Undo button. Her line for what was taken back (cancelled what was booked, booked again what was
+    /// cancelled), or nil when nothing can be undone now. The ChatLine's owner shows the line as her reply.
+    func undo() async -> String? {
+        guard let last = after.undo(now: Date()) else { return nil }
+        slot.forget()
+        let reply = HandsAfter.reply(undoing: last, clock: HandsClock(now: Date(), timeZone: .current))
+        return await act(reply) ?? reply.text
     }
 
     enum Booked { case booked, notAllowed, refused, unconfirmed }
@@ -148,7 +185,7 @@ final class PhoneHands {
 
     /// Every turn's entry, whichever path answers it (PhoneModel; round 4): the slot waits one turn only, so a turn the
     /// Mac's path takes (it never reaches `line`) still uses up the slot's one turn.
-    func turnBegins() { slot.began() }
+    func turnBegins() { slot.began(); after.began() }
 
     /// The line to file in her history for `turnId` (titles quoted), once; nil when the hands did not answer it or
     /// `line` was called without the turn's id. The filing falls back to the spoken line.
@@ -161,6 +198,7 @@ final class PhoneHands {
         }
         ledger = HandsLedger()
         slot.forget()
+        after.forget()
         histories = HandsHistory()
         UserDefaults.standard.removeObject(forKey: HandsLedger.storageKey)
         PhonePrivateFiles.file(PrivateFiles.hands).remove()
