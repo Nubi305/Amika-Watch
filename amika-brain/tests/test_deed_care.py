@@ -310,10 +310,12 @@ def test_round_2b_drops_almost_none_of_her_honest_sentences():
 
 def test_round_2b_the_gate_opens_on_his_requests_and_not_on_his_own_talk():
     for his in ("can you believe it", "check this out", "send my love to your mum", "play it cool", "I set my heart on it",
-                "I texted her earlier", "call me crazy but I like it", "I booked us a table for Friday"):
+                "I texted her earlier", "call me crazy but I like it", "I booked us a table for Friday",
+                "Remind me, when have I got the dentist?"):
         assert deed_care.gate(his) is None, his
     for his, cls in (("text my sister that I'm late", "message"), ("could you ring the dentist", "call"),
-                     ("please order the cake", "buy"), ("turn the lights off", "home")):
+                     ("please order the cake", "buy"), ("turn the lights off", "home"),
+                     ("remind me when the bins go out", "hands"), ("I'm stuck in traffic, let them know.", "message")):
         assert deed_care.gate(his) == cls, his
 
 

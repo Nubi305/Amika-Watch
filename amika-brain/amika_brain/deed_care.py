@@ -1119,7 +1119,7 @@ _REQUEST = [(name, re.compile(_REQ_START + _LEAD + _REQ_POLITE + r"(?:" + p + r"
 NOT_ASKED = r"\b(?:play|share|send|tell|sing|show)\s+(?:me\s+|us\s+)?(?:[\w'-]+\s+){0,3}?(?:on\s+)?your\b|" \
             r"\blist of (?:my|your|our|his|her) \w+|\bshould i (?:e-?mail|text|ring|call|message|write|reply|send|book|order|" \
             r"buy|pay|cancel)\b|\b(?:draft|compose|rephrase|proofread|help me (?:write|word|draft|say)|write (?:me )?(?:a|an|"\
-            r"the|something)|word (?:it|this|that|a|an|my))\b|\bremind me (?:never|not to ever|why|how|what|who)\b|\bsearch me\b|\bfind me a (?:man|woman|partner|husband|wife|" \
+            r"the|something)|word (?:it|this|that|a|an|my))\b|\bremind me,? (?:never|not to ever|why|how|what|who|again|(?:when|where|which) (?:have|has|is|are|was|were|do|does|did|am)\b)\b|\bsearch me\b|\bfind me a (?:man|woman|partner|husband|wife|" \
             r"boyfriend|girlfriend|reason|way out)\b|\b(?:i|she|he|they|we|you) (?:said|told (?:her|him|them))\b|\b(?:just )?" \
             r"(?:kidding|joking)\b|\bjk\b|\bwill you look at\b|\bnervous breakdown\b"
 _NOT_ASKED = re.compile(NOT_ASKED, _I)
