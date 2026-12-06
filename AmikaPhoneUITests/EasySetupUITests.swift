@@ -787,7 +787,13 @@ final class EasySetupUITests: XCTestCase {
             let ok: XCUIElement = notice.elementType == .button ? notice
                 : (notice.buttons["OK"].firstMatch.exists ? notice.buttons["OK"].firstMatch : app.buttons["OK"].firstMatch)
             ok.tap()
-            XCTAssertTrue(waitGone(notice), "OK closes her mind's ready notice")
+            // Probe 47703472564 (light, a slow runner: 15 s per pixel measure against about 1 s before) left the
+            // notice up after one tap. One more tap, said, then the same bounded wait.
+            if !waitGone(notice, timeout: 10), ok.exists, ok.isHittable {
+                print("AUDIT-EASYSETUP-PLACE [\(tag)-home-notice] OK tapped again: the notice was still up after 10 s")
+                ok.tap()
+            }
+            XCTAssertTrue(waitGone(notice, timeout: 10), "OK closes her mind's ready notice")
             XCTAssertTrue(reveal(app, hide), "the Setup card on Home, with Hide, after the notice")
         }
         let anchors: [XCUIElement] = ["Setup", "Her mind", "Apple Watch", "Mac (optional)"]
