@@ -344,7 +344,7 @@ public final class MemoryStore: @unchecked Sendable {
     /// threads the older is kept, at the further of the two states, so she does not ask twice. The take-back record
     /// follows the keys it names (a write still inside CrisisScreen.pairWindow can be taken back after the move).
     private func rekeyMarks() throws {
-        if !(try read("SELECT 1 FROM meta WHERE name = 'straight_keys'")).isEmpty { return }
+        if !(try read("SELECT 1 FROM meta WHERE name = 'straight_keys' AND value = '2'")).isEmpty { return }  // 2: and people
         try atomically {
             var moves: [(String, String)] = []
             var seen: Set<String> = []
@@ -388,7 +388,7 @@ public final class MemoryStore: @unchecked Sendable {
                 try write("UPDATE OR IGNORE takeback SET key = ? WHERE key = ? AND tbl IN ('facts', 'threads')", [.text(new), .text(old)])
                 try write("DELETE FROM takeback WHERE key = ? AND tbl IN ('facts', 'threads')", [.text(old)])
             }
-            try write("INSERT OR REPLACE INTO meta (name, value) VALUES ('straight_keys', '1')")
+            try write("INSERT OR REPLACE INTO meta (name, value) VALUES ('straight_keys', '2')")
         }
     }
 
@@ -663,7 +663,7 @@ public final class MemoryStore: @unchecked Sendable {
         for id in index.persons.sorted() {
             let f = index.entries[id]!.fact
             guard let name = f.person else { continue }
-            out[name.lowercased()] = MemoryStore.relation(of: name, in: f.text)
+            out[MemoryRules.straight(name).lowercased()] = MemoryStore.relation(of: name, in: f.text)  // one person whatever the mark (round 17)
         }
         index.peopleMap = out
         return out
@@ -752,10 +752,10 @@ public final class MemoryStore: @unchecked Sendable {
             let settled = try settleFrom(userText, at: at)
             var known = try peopleMap()
             for (name, relation) in MemoryRules.peopleFrom(userText, known: Dictionary(uniqueKeysWithValues: known.items)) {
-                let key = "person:\(name.lowercased())"
+                let key = "person:\(MemoryRules.straight(name).lowercased())"
                 count += try learn(key: key, kind: "person", text: MemoryRules.personLine(name, relation), at: at, person: name) ? 1 : 0
                 keys.insert(key)
-                known[name.lowercased()] = relation
+                known[MemoryRules.straight(name).lowercased()] = relation
             }
             for (key, kind, text) in MemoryRules.factsFrom(userText) {
                 count += try learn(key: key, kind: kind, text: text, at: at) ? 1 : 0
@@ -1130,7 +1130,7 @@ public final class MemoryStore: @unchecked Sendable {
                 default: continue
                 }
                 let text = MemoryRules.oneLine(item["text"]?.string ?? "")
-                if Py.len(text) < 8 || MemoryRules.words(text).count < 2 { continue }
+                if Py.len(text) < 8 || (MemoryRules.words(text).count < 2 && !(said != nil && MemoryRules.oneName(text))) { continue }
                 if let said {
                     if !MemoryRules.unsaid(text, said: said).isEmpty { continue }
                     if let person = item["person"]?.string, !MemoryRules.unsaid(person, said: said, initial: true).isEmpty { continue }
@@ -1142,8 +1142,8 @@ public final class MemoryStore: @unchecked Sendable {
                     let clean = Py.strip(name)
                     if MemoryStore.personName.fullmatch(clean) != nil, Py.len(relation) > 0, Py.len(relation) <= 40,
                        let lastWord = Py.split(name).last, !MemoryRules.notAName.contains(lastWord),
-                       !(try peopleMap()).contains(clean.lowercased()) {
-                        count += try learn(key: "person:\(clean.lowercased())", kind: "person",
+                       !(try peopleMap()).contains(MemoryRules.straight(clean).lowercased()) {
+                        count += try learn(key: "person:\(MemoryRules.straight(clean).lowercased())", kind: "person",
                                            text: MemoryRules.personLine(clean, MemoryRules.oneLine(relation, limit: 40).lowercased()),
                                            at: at, person: clean) ? 1 : 0
                     }

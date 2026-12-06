@@ -71,6 +71,12 @@ def _name_at(t: list[str], i: int) -> tuple[str, int]:
     return " ".join(out), i
 
 
+def _his_own_name(low: list[str], i: int) -> bool:
+    """"called" or "named" right after his own I'm, I am or me: the name is his ("I'm called Tobin by everyone."), not
+    someone else's he brings in (round 17)."""
+    return i > 0 and (low[i - 1] in ("i'm", "im", "me") or (i > 1 and low[i - 2:i] == ["i", "am"]))
+
+
 def _sentences(said: str) -> list[str]:
     return [s.strip() for s in _SENTENCE.split(said) if s.strip()]
 
@@ -85,7 +91,7 @@ def _analyse(said: str) -> list[tuple[str, str | None, list[str]]]:
         names: list[str] = []
         label = None
         for i, w in enumerate(low):
-            if w in ("called", "named") and i + 1 < len(t) and _cap(t[i + 1]):
+            if w in ("called", "named") and i + 1 < len(t) and _cap(t[i + 1]) and not _his_own_name(low, i):
                 names.append(_name_at(t, i + 1)[0])
             if w == "my":
                 r, j = _rel_at(t, i + 1)
