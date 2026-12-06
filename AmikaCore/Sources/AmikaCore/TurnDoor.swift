@@ -78,6 +78,22 @@ public enum TurnDoor {
     /// or `queueWait` has passed, else `wait`.
     public enum WaitStep: Sendable, Equatable { case go, wait, giveUp }
 
+    /// Turns that hold the door while they run (the Watch's, round 32-4), by id. `end` on every exit; `clear` at Delete
+    /// All (an `end` after it is harmless); a hold older than `limit` is not waited on, so a turn that hung on an await
+    /// can never hold the door for good.
+    public struct Holds: Sendable {
+        /// Longer than any Watch turn runs (her longest reply streamed and spoken), far past the Watch's own 30 s wait.
+        public static let limit: TimeInterval = 300
+        private var started: [String: Date] = [:]
+
+        public init() {}
+        public mutating func begin(_ id: String, now: Date) { started[id] = now }
+        public mutating func end(_ id: String) { started[id] = nil }
+        public mutating func clear() { started = [:] }
+        public func busy(now: Date) -> Bool { started.values.contains { now.timeIntervalSince($0) < Self.limit } }
+        public var count: Int { started.count }
+    }
+
     public static func waitStep(busy: Bool, cancelled: Bool, now: Date, givesUp: Date) -> WaitStep {
         if cancelled { return .giveUp }
         if !busy { return .go }

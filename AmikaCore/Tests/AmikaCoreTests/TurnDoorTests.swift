@@ -96,7 +96,7 @@ struct TurnDoorTests {
         let body = String(model[door.lowerBound...].prefix(2600))
         // queued behind a running turn as Send is, never dropped; the person's draft is not this door's
         #expect(body.contains("guard TurnDoor.accepts(text: text, pcm: pcm) else { return nil }"))  // 32-8: before any wait
-        #expect(body.contains("let busy = phoneTurnActive || streaming.isBusy || watchTurns > 0 || doorWaiters.first != ticket"))
+        #expect(body.contains("let busy = phoneTurnActive || streaming.isBusy || watchTurns.busy(now: Date()) || doorWaiters.first != ticket"))
         #expect(body.contains("let givesUp = Date().addingTimeInterval(TurnDoor.queueWait)"))
         #expect(body.contains("TurnDoor.waitStep(busy: busy, cancelled: Task.isCancelled, now: Date(), givesUp: givesUp)"))
         #expect(body.contains("case .giveUp: return nil"))  // bounded or cancelled: nothing told, no turn began
@@ -105,7 +105,8 @@ struct TurnDoorTests {
         #expect(model.components(separatedBy: "phoneTurnActive = true; Task { await phoneTurns(text: nil, pcm: nil) }").count == 3)
         #expect(!model.contains("streaming.queue.count > 0 { Task { await phoneTurns"))
         // 32-4: a Watch turn holds the door while it runs, typed and spoken
-        #expect(model.components(separatedBy: "watchTurns += 1\n        defer { watchTurns -= 1 }").count == 3)
+        #expect(model.components(separatedBy: "watchTurns.begin(id, now: Date())\n        defer { watchTurns.end(id) }").count == 3)
+        #expect(model.contains("watchTurns.clear()"))  // Delete All
         #expect(!body.contains("streaming.input"))
         // the screen first: the turn's one verdict (TurnVerdicts, once per id), told once before her mind answers
         #expect(body.contains("await self.phoneTurn(text: text, pcm: pcm, id: id, source: source)"))
@@ -347,5 +348,34 @@ struct TurnDoorTests {
                                 encoding: .utf8)
         #expect(wiring.contains("mode: cached.mode, turnId: cached.turnId)"))
         #expect(wiring.contains("phone: mode == .phone ? true : nil,\n                       turnId: turnId)"))
+    }
+
+    /// 32-4 (the lead's check): a Watch turn's hold ends on every exit. The app ends it in a `defer` right after it
+    /// begins (pinned above), so returns and throws end it, and a cancelled task too (its sleeps return at once and
+    /// the function returns: a cancelled turn is not run here, Swift's `defer` rule is relied on); Delete All clears every hold; and a
+    /// turn hung on an await stops holding the door after `limit`. Run here on the type, with each exit modelled.
+    @Test func aWatchTurnsHoldNeverStaysUp() {
+        let now = Date(timeIntervalSince1970: 5_000)
+        var holds = TurnDoor.Holds()
+        // every exit of a function that ends its hold in a defer: return, early return, throw, cancelled task
+        func turn(_ id: String, exit: Int) throws {
+            holds.begin(id, now: now)
+            defer { holds.end(id) }
+            if exit == 1 { return }
+            if exit == 2 { throw CancellationError() }
+        }
+        for exit in 0...2 { try? turn("w\(exit)", exit: exit) }
+        #expect(holds.count == 0 && !holds.busy(now: now))
+        // Delete All mid-turn: cleared, and the turn's own later `end` is harmless
+        holds.begin("w9", now: now)
+        #expect(holds.busy(now: now))
+        holds.clear()
+        #expect(!holds.busy(now: now))
+        holds.end("w9")
+        #expect(holds.count == 0)
+        // a turn hung for good: no longer waited on past the limit
+        holds.begin("hung", now: now)
+        #expect(holds.busy(now: now.addingTimeInterval(TurnDoor.Holds.limit - 1)))
+        #expect(!holds.busy(now: now.addingTimeInterval(TurnDoor.Holds.limit)))
     }
 }

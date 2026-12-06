@@ -76,8 +76,9 @@ final class PhoneModel {
     @ObservationIgnored private var door: DoorTurn?
     /// Door callers waiting, in the order they came (round 32-9): the first goes when nothing is busy.
     @ObservationIgnored private var doorWaiters: [String] = []
-    /// Watch turns under way (round 32-4): the door waits for them as for the iPhone's own.
-    @ObservationIgnored private var watchTurns = 0
+    /// Watch turns under way (round 32-4), by id: the door waits for them as for the iPhone's own. Every exit of a
+    /// Watch turn ends its hold (a `defer`); Delete All clears them; a hold past TurnDoor.Holds.limit is not waited on.
+    @ObservationIgnored private var watchTurns = TurnDoor.Holds()
 
     /// Every person's turn tells its screen once (TurnDoor.Reports): begun where the turn starts (phoneTurn, the
     /// Watch's answerText and answerAudio), told by the first screen that ran, ended with the turn.
@@ -568,8 +569,8 @@ final class PhoneModel {
     /// A Watch turn spoken: its crisis screen told once (TurnDoor.Reports, source .watch), as the iPhone's own turns.
     private func answerAudio(id: String, sessionId: String, pcm: Data, sampleRate: Int = AudioFormat.uploadSampleRate) async {
         reports.begin(id, .watch)
-        watchTurns += 1
-        defer { watchTurns -= 1 }
+        watchTurns.begin(id, now: Date())
+        defer { watchTurns.end(id) }
         await answerAudioSteps(id: id, sessionId: sessionId, pcm: pcm, sampleRate: sampleRate)
         await screenEnds(id)
     }
@@ -638,8 +639,8 @@ final class PhoneModel {
     /// A Watch turn typed or dictated there: its crisis screen told once, as soon as it ran (source .watch).
     private func answerText(id: String, sessionId: String, text: String) async {
         reports.begin(id, .watch)
-        watchTurns += 1
-        defer { watchTurns -= 1 }
+        watchTurns.begin(id, now: Date())
+        defer { watchTurns.end(id) }
         await screenFirst(id, text).value  // told before her first word (round 32-5)
         await answerTextSteps(id: id, sessionId: sessionId, text: text)
         await screenEnds(id)
@@ -1043,6 +1044,7 @@ extension PhoneModel {
         // 13, 13-2); the running stream ends (the Bridge's too), her voice here and the typed messages waiting (13-1).
         connectivity.wipeReplies()
         watchStops = WatchStops()  // how far the Watch played each turn: no turn from before now is cut after it (13-c)
+        watchTurns.clear()  // no Watch turn from before now holds the door (a late `end` of one is harmless)
         turnStops.values.forEach { $0() }  // her replies still being made stop
         turnStops = [:]
         streaming.stopForDeleteAll()
@@ -1396,7 +1398,7 @@ extension PhoneModel {
         defer { doorWaiters.removeAll { $0 == ticket } }
         let givesUp = Date().addingTimeInterval(TurnDoor.queueWait)
         waiting: while true {
-            let busy = phoneTurnActive || streaming.isBusy || watchTurns > 0 || doorWaiters.first != ticket
+            let busy = phoneTurnActive || streaming.isBusy || watchTurns.busy(now: Date()) || doorWaiters.first != ticket
             switch TurnDoor.waitStep(busy: busy, cancelled: Task.isCancelled, now: Date(), givesUp: givesUp) {
             case .go: break waiting
             case .giveUp: return nil  // cancelled, or the turn before never ended: this one never began, nothing is told
