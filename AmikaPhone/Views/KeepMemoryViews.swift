@@ -216,9 +216,10 @@ struct KeepMemoryImportScreen: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Passphrase").font(.subheadline).foregroundStyle(.amikaText)
                             .fixedSize(horizontal: false, vertical: true).accessibilityHidden(true)
-                        SecureField("Passphrase", text: $passphrase, prompt: Text(""))
+                        SecureField(text: $passphrase, prompt: nil) { EmptyView() }
                             .textContentType(.password).foregroundStyle(.amikaText)
                             .frame(minHeight: AmikaSpacing.minTap)
+                            .accessibilityLabel("Passphrase")
                             .accessibilityIdentifier("keepMemoryImportPassphrase")
                     }
                     Button("Bring her memory") { bring(replacing: false) }
@@ -380,9 +381,12 @@ struct KeepMemoryExportSheet: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(name).font(.subheadline).foregroundStyle(.amikaText).fixedSize(horizontal: false, vertical: true)
                 .accessibilityHidden(true)  // the field says its own name
-            SecureField(name, text: text, prompt: Text(""))
+            // No placeholder at all (an empty prompt was an empty text node the audit could not measure, Compile
+            // 47668466235), and the field's name said to VoiceOver outright (it had none there).
+            SecureField(text: text, prompt: nil) { EmptyView() }
                 .textContentType(.newPassword).foregroundStyle(.amikaText)
                 .frame(minHeight: AmikaSpacing.minTap)
+                .accessibilityLabel(name)
                 .accessibilityIdentifier(id)
         }
     }
