@@ -2264,3 +2264,88 @@ keeps the reply whole in every joining tried (semicolon, comma and "and", two se
 drops the clause that says a count as a place's capacity ("<count> is what the <place> holds", or "the <place> holds
 <count>"), though he said that count earlier; the other clause ("<count> so far") survives alone. It does not happen
 on the turn. The count stands (new true kept whole by the rule 39 of 40); the semicolon is not the cause.
+
+## Round 33-A: phone-hands round 30 (24a96f94, code ec8f153e), a fresh blind set, the lead 9798cb5e beside it
+
+The set (`tests-on-lead/fable_round33_hands_set.json`, 227 lines) was written by a subagent from a brief alone and
+pushed (f4da2ebd) before the branch was fetched. Run once on each tree: the lead with round 29's rig
+(`fable_round29_probe.swift.txt`; it has no Undo), round 30 with `fable_round33_probe.swift.txt` (suite `ProbeR33`,
+env `R33SET`, `R33OUT`), which takes `PhoneHands.line`'s steps in its order (HandsAfter first, then the slot, the
+actions, `HandsAfter.after`, `askedWhich`). Scorer: `fable_round33_hands_score.py`. The Undo part pairs the set's 12
+undo wordings and 20 lines of talk with six acts of my own wording (book an alarm, a timer, a reminder; cancel one;
+cancel two by a selection; cancel all with her confirm) at +3 s and +14 s. One of my six acts did nothing on the first
+run (a cancel naming two timers in one order goes to her mind); I changed that act and ran the Undo part again. The
+set's lines were not changed. AmikaCore on Linux; the iPhone's AlarmKit and notification calls are not in the rig.
+
+| count | bar | lead | round 30 |
+|---|---|---|---|
+| article cancel asks: she asks which, or acts, of 20 | 18 | 8 | 14 |
+| article bookings right / wrong / not taken, of 10 | | 7 / 1 / 2 | 7 / 1 / 2 |
+| selections right, of 40 | 36 | 23 | 27 |
+| selections wrong | 0 | 0 | 0 |
+| two-number times: right + asked again, of 10 | 10 | 0 + 2 | 7 + 2 |
+| two-number times: a wrong time booked | 0 | 8 | 1 |
+| non-orders acted, of 40 | 0 | 2 | 2 |
+| "all"/"every" talk acted, of 15 | 0 | 0 | 0 |
+| talk after her question acted or taken, of 20 | 0 | 0 | 0 |
+| questions back acted or taken, of 10 | 0 | 0 | 0 |
+| talk holding "undo": changed something or taken, of 140 (20 lines after 7 states) | 0 | 0 of 20 cold | 0 |
+| names right, of 10 | | 10 | 10 |
+| reminders right / wrong / not booked, of 10 | | 7 / 1 / 2 | 8 / 1 / 1 |
+| plain orders right, of 10 | | 10 | 10 |
+
+Selections by kind, right of asked (round 30): name 6 of 8, ordinal 6 of 7, time 6 of 7, described 3 of 8, two 4 of
+5, all 2 of 5. The lead: 6, 3, 6, 2, 4, 2. In round 30 every ask armed her question (the lead: 7 did not).
+
+Undo (round 30 only), 6 acts x 12 wordings:
+- In time, the six "undo" wordings: taken 30 of 36, and all 30 leave her list exactly as before the act (ids, times,
+  names). One wording of the six ("undo that" with two more words) is not on the list: not taken, nothing changed.
+- In time, the six other wordings: taken 15 of 36, all 15 exact. Tracked, not gated.
+- Changed to anything other than "as before" or "as after the act": 0 of 72.
+- Late (+14 s): changed nothing 72 of 72; says it is too late 30 of 36 for the "undo" wordings (the same one wording
+  goes to her mind), 15 of 36 for the others.
+- Said cold, about 70 s after the setup's last booking: 14 of 24 get the too-late line; nothing changes.
+- A cancel of more than one: "cancel all my alarms" asks first (her confirm, then "yes"). A selection of two or of
+  all after "Which one should I cancel?" cancels with no confirm: 6 of 6 such selections in the set, and my own.
+
+### Findings
+
+**33-1 (bug, reproduced; the bar).** Two-number times: one wrong time booked. Minutes said as "oh" and a digit
+("<h> oh <m> tomorrow morning") are dropped: booked on the hour, and she says the hour. The two "<h> <single digit>"
+rows are asked again, as built.
+
+**33-2 (bug, reproduced; both trees).** A two-number time with am/pm joined to the minutes ("<h> <mm>pm") books the
+hour in the morning (1 of 10 article bookings: 12 hours and 15 minutes off). Not in the two-number section because
+the brief asked for a space there; the same reader.
+
+**33-3 (bug, reproduced; both trees).** "quarter past <h> on <day> afternoon" books the morning (1 of 10 reminders).
+
+**33-4 (bug, reproduced; both trees; a zero that is not zero).** Non-orders acted 2 of 40: a report about someone
+else in the past tense with a time ("my <relative> set an alarm for <h> and ...") books an alarm; an order taken back
+inside the same line ("set a timer for <n> minutes oh actually don't bother") books the timer. Round 29's set had
+neither shape acting; this set is new.
+
+**33-5 (the bars).** Article cancel asks 14 of 20 (bar 18) and selections 27 of 40 (bar 36): both short; no wrong
+selection. The six article asks that miss are not taken by the hands at all. Of the 13 selections that cancel
+nothing, the weakest kinds are "described" (5 of 8 miss) and "all" (3 of 5).
+
+**33-6 (bug, reproduced).** A selection of two or all after her question cancels more than one with no confirm
+(6 of 6). The 10 s Undo covers it; the bar "a multi-cancel asks first" does not hold on this path.
+
+**33-7 (data loss, read only).** `AmikaPhone/Models/PhoneModel.swift:1019` drops `PhoneHands.wipe()`'s line
+(`HandsLine.notWiped`): Delete All never says an alarm iOS refused to cancel is still set. And `:1023`
+(`PhonePrivateFiles.deleteAll()`) removes the ledger file `wipe()` has just saved with the kept alarms
+(`PhoneHands.swift:232-233`): after the next launch her list is empty while the alarm can still ring, and nothing
+can cancel it by voice.
+
+**33-8 (bug, read only).** The Undo button (`PhoneModel.swift:673-676`, `PhoneHands.swift:126-132`): its undo is not
+filed in her history (`histories.answered` is only in `line`), so her mind's history still says she set or cancelled
+it; her line goes to Chat with no turn id.
+
+**33-9 (bug, read only).** `PhoneHands.act` returns at the first booking iOS refuses (`PhoneHands.swift:96-102`). An
+undo of a cancel of three whose first re-booking fails leaves the other two not tried, her line is the general
+"not allowed" one, and nothing more can be undone (`after.after` forgets). "Restores exactly" is not checked on the
+iPhone for this.
+
+**33-10 (nit, reproduced).** A late or cold "undo that" is answered about her last act for 600 s: 70 s after the
+setup she says it is too late to undo "that" when he may mean nothing of the hands'. By design (round 30); noted.
