@@ -67,6 +67,7 @@ CREATE TABLE IF NOT EXISTS fact_history (   -- facts a correction replaced: neve
     at REAL NOT NULL,
     replaced_at REAL NOT NULL
 );
+CREATE INDEX IF NOT EXISTS fact_history_key ON fact_history (key);  -- the re-key and forget read it by key (round 17)
 CREATE TABLE IF NOT EXISTS meta (name TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS threads (        -- what a friend would ask about later (docs/FOLLOW_UP.md); Delete All removes them
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -234,7 +235,9 @@ _RELATIONS = ("sister", "brother", "mum", "mom", "mother", "dad", "father", "wif
               "flatmate", "roommate", "housemate", "stepdad", "stepfather", "stepmum", "stepmom", "stepmother",
               "granddad", "grandad", "gran", "nan", "doctor", "therapist", "coach", "teacher", "landlord", "ex")
 _RELATION = "|".join(sorted((re.escape(r) for r in _RELATIONS), key=len, reverse=True))
-_NAME_WORD = r"(?:(?:Mrs|Mr|Ms|Dr|Miss)\.?\s+)?[A-Z][a-z'\-]+"
+# A name: a capital, then letters; one apostrophe inside only before a capital, after at most three letters (O'Neil,
+# D'Angelo, Ta'Shawn, Mc'Kay): "Tom's" is Tom, "O'clock" is none (round 17; it was cut to "O'").
+_NAME_WORD = r"(?:(?:Mrs|Mr|Ms|Dr|Miss)\.?\s+)?[A-Z](?:[a-z]{0,2}'[A-Z])?[a-z\-]+"
 _NOT_A_NAME = frozenset("I I'm I've Im The A An He She It We They This That There My Your Our Their Monday Tuesday Wednesday "
                         "Thursday Friday Saturday Sunday January February March April May June July August September October "
                         "November December Big Long First Good Back Night Mum Mom Dad Okay Oh Yes No And But So Just "
@@ -283,12 +286,14 @@ _REKEYED = ("life", "diet", "asked", "likes", "learned")
 _KEPT_WORDS = _Rule(r'(?:He said|He asked you to remember): "(.*)"')
 
 
-def _straight_key(key: str, text: str) -> Optional[str]:
-    """The key a fact (or thread) filed before cc219285 has now, when it moves: only a key made by a rule from the
-    words it keeps, under the old reading, and only when the marks in them change it. None: it stays where it is (a
-    correction keeps its key over new words; those are not moved)."""
+def _key_now(key: str, text: str) -> Optional[str]:
+    """The key `text` gives today when it is the words `key` was made from before cc219285 (the old reading: each mark
+    a space), which may be `key` itself; None when `key` was not made from these words (a correction keeps its key
+    over new words) or is not a rule's key. A person's key is the name in lower case, straightened (round 17)."""
     prefix = key.partition(":")[0]
-    if prefix not in _REKEYED or straight(text) == text:
+    if prefix == "person":
+        return straight(key)
+    if prefix not in _REKEYED:
         return None
     if prefix in ("life", "learned"):
         words: Optional[str] = text
@@ -297,8 +302,13 @@ def _straight_key(key: str, text: str) -> Optional[str]:
         words = m.group(1) if m else None
     if words is None or _key_for(words.translate(_AS_SPACES), prefix) != key:
         return None
-    new = _key_for(words, prefix)
-    return new if new != key else None
+    return _key_for(words, prefix)
+
+
+def _straight_key(key: str, text: str) -> Optional[str]:
+    """The key a fact (or thread) filed before cc219285 moves to by these words, or None: it stays where it is."""
+    new = _key_now(key, text)
+    return new if new and new != key else None
 
 
 def tokens(text: str) -> int:
@@ -472,8 +482,11 @@ def _his_name(sentence: str) -> str:
 _FAVORITE = _Rule(r"\bmy (?:favou?rite|fave)\s+([\w ]{2,30}?)\s+is\s+([^.!?]{1,60})", re.I)
 _WORD = r"(?!(?:my|is|and|name)\b)[A-Za-z][\w\-]*"
 _NAMED = _Rule(rf"\bmy\s+({_WORD}(?:\s{_WORD}){{0,2}})(?:'s name is| is called| is named)\s+([A-Z][\w'\-]{{0,30}}(?:\s(?!(?:and|but|who|she|he|is|was|because|so)\b)[\w'\-]{{1,30}})?)", re.I)
-_HOME = _Rule(r"\bi(?: live in| am from|\s?'?m from| come from)\s+((?:the\s+)?(?-i:[A-Z])[^.!?,]{1,40})", re.I)
-_MOVED = _Rule(r"\b(?i:i)(?:\s?'?ve| have)?\s+(?:just\s+)?moved\s+(?:house\s+)?to\s+([A-Z][^.!?,]{1,40})")
+# A compass or "central" word before the place is part of it ("I live in north London", "I've moved to central Oslo";
+# round 17): a closed list, and only before a capitalised word ("north of here", "north mode" are not places).
+_COMPASS = r"(?i:(?:north-east|north-west|south-east|south-west|north|south|east|west|central|northern|southern|eastern|western|greater|inner|outer)\s+)?"
+_HOME = _Rule(r"\bi(?: live in| am from|\s?'?m from| come from)\s+((?:the\s+)?" + _COMPASS + r"(?-i:[A-Z])[^.!?,]{1,40})", re.I)
+_MOVED = _Rule(r"\b(?i:i)(?:\s?'?ve| have)?\s+(?:just\s+)?moved\s+(?:house\s+)?to\s+(" + _COMPASS + r"[A-Z][^.!?,]{1,40})")
 _BIRTHDAY = _Rule(r"\bmy birthday is\s+(?:on\s+)?([^.!?,]{3,30})", re.I)
 _WORK = _Rule(r"\bi (?:work as|work at|work for|work in)\s+([^.!?]{2,60})", re.I)
 # A place or an employer a rule captures ends at the place: a time word, a clause start or a time after it ends it
@@ -486,6 +499,15 @@ _PLACE = _Rule(r"^(.+?)(?=\s+(?:(?:and|on\s+the)\b(?!\s+(?!(?-i:I)\b)(?-i:[A-Z])
 # ("the Before Times", "Nowhere"), a time ("Tuesdays", "Easter") or a label ending in a letter or a number word
 # ("Plan B", "Square One"; round 15).
 _NOT_A_PLACE = _Rule(r"^(?:the\s+)?(?:about|after|before|here|there|now|then|never|nowhere|somewhere|everywhere|anywhere|this|that|it|me|you|us|them|up|down|out|off|away|back|(?:mon|tues|wednes|thurs|fri|satur|sun)days?|january|february|march|april|june|july|august|september|october|november|december|easter|christmas|xmas|halloween|lent|ramadan|diwali|hanukkah|new year)\b|^(?:the|a|an)$|\s(?:(?-i:[A-Z])|one|two|three|four|five|six|seven|eight|nine|ten|zero)(?:\s+(?-i:[a-z])|$)", re.I)
+
+
+# After "I live in", "I'm from", "I come from" or "moved to", a holiday word with a capitalised word after it that is not a
+# time is a place ("Easter Island", "Christmas Common"; "Easter Monday", "Christmas Day" stay times; round 17).
+_HOLIDAY_PLACE = _Rule(r"^(?:the\s+)?(?:easter|christmas|xmas|halloween|lent|ramadan|diwali|hanukkah|new year)\s+(?!(?:(?:mon|tues|wednes|thurs|fri|satur|sun)days?|days?|eve|nights?|morning|evening|afternoon|weekends?|weeks?|break|holidays?|time|season|period|term|vacation)\b)(?-i:[A-Z])", re.I)
+
+
+def _not_a_home(where: str) -> bool:
+    return bool(_NOT_A_PLACE.search(where)) and not _HOLIDAY_PLACE.search(where)
 
 
 def _place(captured: str) -> str:
@@ -543,7 +565,11 @@ def _bare(text: str) -> str:
 
 def asks_about_food(message: str) -> bool:
     return bool(_FOOD_ASK.search(message or ""))
-_NOT_NAMES = frozenset("called named a an the not so very really just here there fine good okay ok sorry tired happy sad going sometime later back anytime tomorrow tonight soon again now".split())
+_NOT_NAMES = frozenset("called named a an the not so very really just here there fine good okay ok sorry tired happy sad going sometime later back anytime tomorrow tonight soon again now".split()
+                       # "Call me crazy": the words that follow "call me" as a saying, and the days (round 17)
+                       + "maybe crazy old-fashioned biased sentimental lucky silly mad naive paranoid picky cautious cynical "
+                         "whenever please first after daft weird stupid lazy soft selfish boring strange odd old-school".split()
+                       + list(_WEEKDAYS))
 _PERSON = _Rule(rf"(?i:\bmy\s+(?:(?:little|big|older|younger|old|new|lovely)\s+)?({_RELATION}))"
                      rf"(?:\s+(?i:there|here|at work|now))?(?:\s+(?i:is called|is named|'s name is|is|called|named),?)?\s+({_NAME_WORD})")
 _PERSON_IS = _Rule(rf"\b({_NAME_WORD})\s+(?i:is|'s)\s+my\s+(?i:(?:little|big|older|younger|new)\s+)?({_RELATION})\b")
@@ -605,9 +631,43 @@ _FEELS = _Rule(r"\bi(?:\s?'?m| am| feel| felt)\s+(?:so\s+|a bit\s+|really\s+|ver
                           r"happy|sad|tired|stressed|excited|anxious|lonely|angry|upset|proud|exhausted)", re.I)
 
 
+_QUOTES = "\"“”"  # and ' (‘ ’ ` read straightened), which opens only after a space or the start
+
+
+def _unquoted(text: str) -> str:
+    """His words with what he quotes inside quotation marks blanked, the same length (round 17: "My sister said ‘I live
+    in Oslo’" filed Oslo as his home). Double quotes pair with the next one; a single quote opens after a space, a
+    bracket or the start and before a letter, and closes at the next one that is not between two letters or digits
+    ("I'm", "it's" are apostrophes). A quote that does not close blanks nothing."""
+    s, out, i = straight(text), list(text), 0
+    while i < len(s):
+        if s[i] in _QUOTES:
+            j = next((k for k in range(i + 1, len(s)) if s[k] in _QUOTES), -1)
+        elif s[i] == "'" and (i == 0 or s[i - 1].isspace() or s[i - 1] in "([{") and i + 1 < len(s) and not s[i + 1].isspace():  # straightened above
+            j = next((k for k in range(i + 1, len(s)) if s[k] == "'" and not s[k - 1].isspace()  # straightened above
+                      and not (s[k - 1].isalnum() and k + 1 < len(s) and s[k + 1].isalnum())), -1)
+        else:
+            j = -1
+        if j > i:
+            out[i + 1:j] = " " * (j - i - 1)
+            i = j
+        i += 1
+    return "".join(out)
+
+
 def facts_from(user_text: str) -> list[tuple[str, str, str]]:
     """(key, kind, text) for what he plainly said about himself, by rule. Rules only, English only, and deliberately
-    few: a wrong fact is repeated back to him for a long time. Questions are skipped ("What's my name?")."""
+    few: a wrong fact is repeated back to him for a long time. Questions are skipped ("What's my name?"). What he
+    quotes someone else saying is not his: a fact is kept only when his words with the quotes blanked give one of the
+    same kind (round 17)."""
+    found = _facts_read(user_text)
+    if found and (unquoted := _unquoted(user_text)) != user_text:
+        kinds = {key.partition(":")[0] for key, _kind, _text in _facts_read(unquoted)}
+        found = [f for f in found if f[0].partition(":")[0] in kinds]
+    return found
+
+
+def _facts_read(user_text: str) -> list[tuple[str, str, str]]:
     out: list[tuple[str, str, str]] = []
     for sentence in _sentences(user_text[:600]):
         s = sentence.strip()
@@ -621,9 +681,9 @@ def facts_from(user_text: str) -> list[tuple[str, str, str]]:
         elif m := _NAMED.search(s):
             thing = m.group(1).strip().lower()
             out.append((f"named:{thing}", "said", f"His {thing} is called {m.group(2).strip()}."))
-        if (m := _MOVED.search(s)) and not _NOT_A_PLACE.search(where := _place(m.group(1))):
+        if (m := _MOVED.search(s)) and not _not_a_home(where := _place(m.group(1))):
             out.append(("home", "core", f"He lives in {where} (he moved there)."))
-        elif (m := _HOME.search(s)) and not _NOT_A_PLACE.search(where := _place(m.group(1))):
+        elif (m := _HOME.search(s)) and not _not_a_home(where := _place(m.group(1))):
             out.append(("home", "core", f"He said he lives in or comes from {where}."))
         if m := _BIRTHDAY.search(s):
             out.append(("birthday", "core", f"His birthday is {m.group(1).strip()}."))
@@ -772,7 +832,7 @@ def people_from(user_text: str, known: dict[str, str]) -> list[tuple[str, str]]:
             found.append((m.group(1), m.group(2).lower()))
     for m in _CHILD.finditer(text):
         parent, kind, child = m.group(1), m.group(2).lower(), m.group(3)
-        relation = (known.get(parent.lower()) or "").split()[-1:] or [""]
+        relation = (known.get(straight(parent).lower()) or "").split()[-1:] or [""]
         if relation[0] in ("sister", "brother"):
             found.append((child, "nephew" if kind in ("boy", "son") else "niece"))
         elif parent.split()[-1] not in _NOT_A_NAME and child.split()[-1] not in _NOT_A_NAME:
@@ -811,6 +871,14 @@ _ISO = _Rule(r"\b20\d\d-\d\d-\d\d\b")
 _WORD_IN = _Rule(r"[A-Za-z0-9][A-Za-z0-9'\-]*")
 
 
+def _one_name(text: str) -> bool:
+    """A learned fact whose one meaningful word is a name, capitalised after its first word ("He is from Leeds.", "He is
+    from New York."): it carries something, where "He is tired." does not (round 17; the learn call's floor is two)."""
+    meaning = words(text)
+    return len(meaning) == 1 and any(i > 0 and w[:1].isupper() and straight(w).lower() in meaning
+                                     for i, w in enumerate(m.group(0) for m in _WORD_IN.finditer(text)))
+
+
 def unsaid(text: str, said: str, initial: bool = False) -> list[str]:
     """The names, numbers and days in `text` that `said` does not have (a name: a capitalised word not at the start of
     a sentence, or anywhere with `initial`; an ISO day is the learn call's own way of writing a day)."""
@@ -828,7 +896,15 @@ def unsaid(text: str, said: str, initial: bool = False) -> list[str]:
 
 # ------------------------------------------------------------------------------------------------ the store
 def stated_name(user_text: str) -> str:
-    """His own name when this message states it ("My name is Sam", "call me Sam"), else "". Questions don't count."""
+    """His own name when this message states it ("My name is Sam", "call me Sam"), else "". Questions don't count, nor
+    a name he quotes someone else saying (round 17)."""
+    name = _stated(user_text)
+    if name and (unquoted := _unquoted(user_text)) != user_text and _stated(unquoted) != name:
+        return ""
+    return name
+
+
+def _stated(user_text: str) -> str:
     for s in _sentences(user_text):
         if s.rstrip().endswith("?"):
             continue
@@ -878,13 +954,13 @@ class MemoryStore:
 
     def _rekey_marks(self) -> None:
         """Once per store: the facts, history and threads filed under a key from before cc219285 move to the key
-        their words have now (see _straight_key). Where two rows meet, the newer fact is kept and the older one's
+        their words have now (see _key_now, _move_keys). Where two rows meet, the newer fact is kept and the older one's
         words go to its history; of two threads the older is kept, at the further of the two states (asked or
         settled), so she does not ask twice."""
         with self.lock:
             assert self.db is not None
             db = self.db
-            if db.execute("SELECT 1 FROM meta WHERE name = 'straight_keys'").fetchone():
+            if db.execute("SELECT 1 FROM meta WHERE name = 'straight_keys' AND value = '2'").fetchone():  # 2: and people
                 return
             db.execute("SAVEPOINT straight_keys")
             try:
@@ -893,16 +969,31 @@ class MemoryStore:
                 db.execute("ROLLBACK TO straight_keys")
                 db.execute("RELEASE straight_keys")
                 raise
-            db.execute("INSERT OR REPLACE INTO meta (name, value) VALUES ('straight_keys', '1')")
+            db.execute("INSERT OR REPLACE INTO meta (name, value) VALUES ('straight_keys', '2')")
             db.execute("RELEASE straight_keys")
 
     def _move_keys(self, db: sqlite3.Connection) -> None:
-        moves: dict[str, str] = {}
-        for key, text in db.execute("SELECT key, text FROM facts UNION ALL SELECT key, text FROM threads").fetchall():
-            new = _straight_key(key, text)
-            if new:
-                moves[key] = new
-        for old, new in moves.items():
+        """Each key's rows (fact, history, thread) move together, to the key read from the first of them whose words
+        made that key: the fact, then the thread, then the history from the oldest (a corrected thread's first words
+        are there, round 17-1; a fact said again without the mark keeps its key, 17-4; both ports read in this order,
+        17-5). Every moving key goes to a key of its own first, so a key one row leaves is free for another (17-3)."""
+        moves: list[tuple[str, str]] = []
+        keys = sorted({k for (k,) in db.execute("SELECT key FROM facts UNION SELECT key FROM threads")})
+        for key in keys:
+            texts = [r[0] for r in db.execute("SELECT text FROM facts WHERE key = ? ORDER BY id", (key,))]
+            texts += [r[0] for r in db.execute("SELECT text FROM threads WHERE key = ? ORDER BY id", (key,))]
+            new = next((n for t in texts if isinstance(t, str) and (n := _key_now(key, t))), None)
+            if new is None and key.partition(":")[0] in _REKEYED:
+                for (t,) in db.execute("SELECT text FROM fact_history WHERE key = ? ORDER BY at, id", (key,)):
+                    if isinstance(t, str) and (new := _key_now(key, t)):
+                        break
+            if new and new != key:
+                moves.append((key, new))
+        for i, (old, _new) in enumerate(moves):
+            for table in ("facts", "fact_history", "threads"):
+                db.execute(f"UPDATE {table} SET key = ? WHERE key = ?", (f"\x00rekey:{i}", old))
+        for i, (_old, new) in enumerate(moves):
+            old = f"\x00rekey:{i}"
             mine = db.execute("SELECT id, kind, text, at FROM facts WHERE key = ?", (old,)).fetchone()
             there = db.execute("SELECT id, kind, text, at FROM facts WHERE key = ?", (new,)).fetchone()
             if mine and there:
@@ -1045,7 +1136,7 @@ class MemoryStore:
         out = {}
         for name, text in rows:
             m = re.match(rf"{re.escape(name)} is (?:his )?(.+)\.$", text)
-            out[name.lower()] = m.group(1) if m else ""
+            out[straight(name).lower()] = m.group(1) if m else ""  # O’Neil and O'Neil are one person (round 17)
         return out
 
     def _corrects(self, text: str, before: float, keep: set[str], day: Optional[date] = None) -> bool:
@@ -1121,10 +1212,10 @@ class MemoryStore:
         settled = self._settle_from(user_text, at)
         known = self.people()
         for name, relation in people_from(user_text, known):
-            key = f"person:{name.lower()}"
+            key = f"person:{straight(name).lower()}"
             count += self.learn(key, "person", _person_line(name, relation), at=at, person=name)
             keys.add(key)
-            known[name.lower()] = relation
+            known[straight(name).lower()] = relation
         for key, kind, text in facts_from(user_text):
             count += self.learn(key, kind, text, at=at)
             keys.add(key)
@@ -1308,7 +1399,7 @@ class MemoryStore:
             if not isinstance(item, dict):
                 continue
             text = one_line(item.get("text") if isinstance(item.get("text"), str) else "")
-            if len(text) < 8 or len(words(text)) < 2:
+            if len(text) < 8 or (len(words(text)) < 2 and not (said is not None and _one_name(text))):
                 continue
             if said is not None and (unsaid(text, said) or (isinstance(item.get("person"), str)
                                                             and unsaid(item["person"], said, initial=True))):
@@ -1324,8 +1415,8 @@ class MemoryStore:
             name, relation = item.get("person"), item.get("relation")
             if isinstance(name, str) and isinstance(relation, str) and re.fullmatch(_NAME_WORD + r"(?:\s[A-Z][a-z'\-]+)?", straight(name.strip())) \
                     and 0 < len(relation) <= 40 and name.split()[-1] not in _NOT_A_NAME \
-                    and name.strip().lower() not in self.people():  # who someone is in his own words stays
-                count += self.learn(f"person:{name.strip().lower()}", "person", _person_line(name.strip(), one_line(relation, 40).lower()),
+                    and straight(name.strip()).lower() not in self.people():  # who someone is in his own words stays
+                count += self.learn(f"person:{straight(name.strip()).lower()}", "person", _person_line(name.strip(), one_line(relation, 40).lower()),
                                     at=at, person=name.strip())
             key = _key_for(text, "learned")
             if item.get("corrects") is True:

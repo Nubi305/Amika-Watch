@@ -95,7 +95,7 @@ struct MemoryStraightKeysTests {
         let before = try first.facts().map { [$0.key, $0.text] }
         first.close()
         let db = try MemoryDB(path: path.path)
-        #expect(try db.query("SELECT value FROM meta WHERE name = 'straight_keys'").first?.first?.text == "1")
+        #expect(try db.query("SELECT value FROM meta WHERE name = 'straight_keys'").first?.first?.text == "2")
         db.close()
         let again = try MemoryStore(path: path, clock: { Self.start }, zone: TimeZone(identifier: "UTC")!)
         defer { again.close() }
@@ -130,5 +130,32 @@ struct MemoryStraightKeysTests {
         #expect(try phone.facts().count == 7)
         #expect(try phone.threads().count == 3)
         #expect(try phone.facts().contains { $0.key == MemoryRules.keyFor("You’re allergic, I remember now.", "diet") })
+    }
+
+    @Test func aPersonTypedWithTwoMarksIsOnePerson() throws {
+        let path = try Self.copy { db in
+            try db.query("INSERT INTO facts (key, kind, text, at, person) VALUES ('person:o’neil', 'person', 'O’Neil is his boss.', ?, 'O’Neil')",
+                         [.real(Self.start)])
+            try db.query("INSERT INTO facts (key, kind, text, at, person) VALUES ('person:o''neil', 'person', 'O''Neil is his old boss.', ?, 'O''Neil')",
+                         [.real(Self.start + 60)])
+        }
+        let store = try Self.open(path)
+        defer { store.close() }
+        #expect(try store.facts().filter { $0.kind == "person" }.map { [$0.key, $0.text] } == [["person:o'neil", "O'Neil is his old boss."]])
+        #expect(try store.history().map { [$0.key, $0.text] } == [["person:o'neil", "O’Neil is his boss."]])
+        #expect(try store.people().map { [$0.name, $0.relation] } == [["o'neil", "old boss"]])
+        _ = try store.learnFrom("My boss O’Neil is strict.", at: Self.start + Self.day)
+        #expect(try store.facts().filter { $0.kind == "person" }.map(\.key) == ["person:o'neil"])
+    }
+
+    @Test func aStoreReKeyedByTheFirstPassGetsThePeoplePass() throws {
+        let path = try Self.copy { db in
+            try db.query("INSERT INTO meta (name, value) VALUES ('straight_keys', '1')")
+            try db.query("INSERT INTO facts (key, kind, text, at, person) VALUES ('person:d’angelo', 'person', 'D’Angelo is his friend.', ?, 'D’Angelo')",
+                         [.real(Self.start)])
+        }
+        let store = try Self.open(path)
+        defer { store.close() }
+        #expect(try store.facts().filter { $0.kind == "person" }.map(\.key) == ["person:d'angelo"])
     }
 }
