@@ -110,6 +110,8 @@ public struct LookWithMe: Equatable, Sendable {
     /// The simulator, or an iPhone whose camera cannot be opened: said in the window, no permission asked.
     public static let noCamera = "No camera here"
     /// Demo Mode (no Bridge): no photo is taken, and she says why.
+    /// Her mind chosen, no Mac: looking needs the Mac; no photo is taken.
+    public static let needsMac = "I can't see yet: looking needs your Mac. Add it in Settings, Setup, then Look and I'll tell you what I see."
     public static let demoAnswer = "Demo Mode: I can't see yet. Connect the Bridge in Settings, then Look and I'll tell you what I see."
 
     public var isOpen: Bool { phase != .closed }

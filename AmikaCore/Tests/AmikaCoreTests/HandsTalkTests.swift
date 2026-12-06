@@ -59,11 +59,11 @@ struct HandsTalkTests {
     }
 
     /// Round 3's held-out set (D-422, precision first): at most 1 of 30 talk taken, at most 3 of 20 requests lost.
-    /// The one known: "Remind me to breathe, I can't" (KNOWN_ISSUES.md).
+    /// Round 4: a reminder books only with a time, so round 3's one known ("Remind me to breathe, I can't") is talk.
     @Test func heldOut3() {
         let taken = HandsTalkSets.taken(sets.held_out_3.talk), lost = HandsTalkSets.lost(sets.held_out_3.requests)
-        #expect(taken.count <= 1, "taken \(taken.count) of 30: \(taken)")
-        #expect(lost.count <= 3, "lost \(lost.count) of 20: \(lost)")
+        #expect(taken.isEmpty, "taken \(taken.count) of 30: \(taken)")  // round 4: 0 (bar 1)
+        #expect(lost.count <= 1, "lost \(lost.count) of 20: \(lost)")  // round 4: 1 (bar 3)
     }
 
     /// Round 1's held-out set, seen since round 1: nothing taken, nothing lost.
@@ -94,7 +94,7 @@ struct HandsTalkTests {
         }
         #expect(got == ["reviewer_talk_taken": 0, "reviewer_mac_requests_as_reminders": 0, "held_out_1_talk_taken": 0,
                         "held_out_1_requests_wrong": 0, "held_out_2_talk_taken": 0, "held_out_2_requests_wrong": 0,
-                        "held_out_3_talk_taken": 1, "held_out_3_requests_wrong": 0])  // the one known: KNOWN_ISSUES.md
+                        "held_out_3_talk_taken": 0, "held_out_3_requests_wrong": 0])
     }
 
     @Test func whoDoesTheVerb() {

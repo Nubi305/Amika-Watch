@@ -1014,6 +1014,7 @@ extension WatchViewModel {
         health.settings = { [weak self] in self?.settings ?? AmikaSettings() }
         health.settingsKnown = { UserDefaults.standard.dictionary(forKey: Keys.settings) != nil }
         health.onStressPattern = { MomentsWatch.shared.stressPatternSeen() }
+        health.onWillAsk = { [weak self] in self?.banner = WatchFirstRun.healthReason }  // easy setup: her reason first
         health.launch()
         MomentsWatch.shared.planBedtime(settingsKnown: UserDefaults.standard.dictionary(forKey: Keys.settings) != nil)  // D-62
     }
