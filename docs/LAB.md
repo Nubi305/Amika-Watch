@@ -409,8 +409,7 @@ iPhone (Amika installed, opened once, her mind or the Mac able to answer):
    Fail: any of her reply's words spoken or shown in the Shortcuts result.
 5. **Tell.** "Hey Siri, tell Amika", then "buy more tea". Pass: "Got it." and the turn in Chat. Then "Hey Siri,
    tell Amika", "remind me about the thing": Pass: her own line (a question back, or the reminder said as booked or
-   not), never "Got it." on its own. (Until phone-turn's entry lands, Tell always says her line: the interim can't tell
-   a plain turn from the hands'.)
+   not), never "Got it." on its own. Tell says "Got it." only when the turn door (PhoneModel.turn) marks the turn kept.
 5b. **Locked iPhone.** Lock the phone. "Hey Siri, ask Amika", "what do you know about me". Pass: Siri asks you to
    unlock first, and says nothing of hers until you do. Same for Tell. Talk opens the app, so it asks too. Ask and Tell
    declare `requiresLocalDeviceAuthentication` (Apple: "The system asks the person to unlock their device if it's

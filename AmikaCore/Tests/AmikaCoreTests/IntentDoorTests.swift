@@ -114,6 +114,26 @@ struct IntentDoorTests {
         #expect(crisis == 40)
     }
 
+    @Test func theTurnDoorsScreenFlagsAllTwentyEvenWhenTheScreenModelIsLate() async {
+        // As PhoneModel.turn reports it (TurnDoor.Screened): the screen model did not finish (nil), the phrase backstop
+        // still reads his words. The intent's verdict is the Screened's care, and her mind never answers.
+        var crisis = 0
+        for line in flaggedLines {
+            let screened = TurnDoor.Screened.of(screen: nil, backstop: CrisisBackstop.care(forUserText: line, cardEnabled: true))
+            #expect(screened.flagged, "\(line)")
+            for kind in [AmikaIntentKind.ask, .tell] {
+                var awaited = 0
+                let answer = await IntentDoor.run(kind, words: line, door: { _ in
+                    IntentTurnStart(verdict: screened.care) { awaited += 1; return nil }
+                }, card: card())
+                #expect(awaited == 0)
+                if answer.flagged, answer.open == .crisis, answer.spoken.contains(CrisisCard.title) { crisis += 1 }
+            }
+        }
+        #expect(crisis == 40)
+        #expect(TurnDoor.Screened.of(screen: nil, backstop: nil) == .unknown)  // late and unflagged: not clear
+    }
+
     @Test func aVerdictOnlyOnHerLineStillGivesTheCrisisReply() async {
         // A screen slower than the verdict's wait: the first verdict is nil, her line carries the card.
         let line = IntentTurnLine(text: "\(RecordingDoor.mindMark) x", care: CareNotice(categories: [.selfHarm]), lineId: "l", kept: true)

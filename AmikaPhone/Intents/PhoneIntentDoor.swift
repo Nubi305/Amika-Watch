@@ -37,34 +37,55 @@ enum PhoneIntentDoor {
 // MARK: - The turn entry
 
 extension PhoneModel {
-    /// How long an intent waits for her line. NOT MEASURED: how long Siri waits for an intent on a real iPhone.
+    /// How long an intent waits for her line once the screen was clear. NOT MEASURED: how long Siri waits for an
+    /// intent on a real iPhone.
     static let intentTurnWait: Duration = .seconds(25)
 
-    /// INTERIM, not for the freeze: phone-turn is building the public entry (`turn(text:pcm:source:)`) that gives the
-    /// turn's own verdict first and this turn's own line after, with whether it was kept as a plain turn. Until then:
-    /// the verdict from the turn screen (turnVerdict, the screen every turn asks), then Send (sendTyped, the one door
-    /// Send and the Talk button share: phoneTurns) and her first line after this turn's own line in Chat. `kept` is
-    /// false here (Chat can't tell), so Tell says her line, never "Got it.".
+    /// One turn through the iPhone's one door (phone-turn's `turn(text:pcm:source:onScreened:)`: the steps the Talk
+    /// button and Send take), source `.intent`. The turn's crisis screen comes back as soon as it has run, before her
+    /// mind answers; her line (this turn's own, by ChatLine.turnId) and its kind come after. `unknown` is not clear:
+    /// IntentDoor then waits for her line, whose care still flags.
     func intentTurn(_ text: String) async -> IntentTurnStart? {
         guard let words = ChatQueue.clean(text) else { return nil }
-        let verdict = await turnVerdict("intent-" + UUID().uuidString, words)
-        let draft = streaming.input
-        let before = Set(chat.map(\.id))
-        streaming.input = words
-        sendTyped()
-        streaming.input = draft
-        return IntentTurnStart(verdict: verdict) { [weak self] in
-            let clock = ContinuousClock(), deadline = clock.now + Self.intentTurnWait
-            while clock.now < deadline {
-                guard let self else { return nil }
-                let newer = self.chat.filter { !before.contains($0.id) }
-                if let mine = newer.firstIndex(where: { !$0.fromAmika && $0.text == words }),
-                   let hers = newer[newer.index(after: mine)...].first(where: \.fromAmika) {
-                    return IntentTurnLine(text: hers.text, care: hers.care, lineId: hers.id.uuidString, kept: false)
-                }
-                try? await Task.sleep(for: .milliseconds(100))
-            }
-            return nil
+        let box = IntentTurnBox()
+        Task { @MainActor [weak self] in
+            let done = await self?.turn(text: words, pcm: nil, source: .intent, onScreened: { box.screened($0) })
+            box.finished(done.map { IntentTurnLine(text: $0.line.text, care: $0.line.care, lineId: $0.line.turnId,
+                                                   kept: $0.kind == .kept) })
         }
+        let screened = await box.firstScreen()
+        return IntentTurnStart(verdict: screened.care) {
+            let clock = ContinuousClock(), deadline = clock.now + Self.intentTurnWait
+            while !box.done, clock.now < deadline { try? await Task.sleep(for: .milliseconds(100)) }
+            return box.line
+        }
+    }
+}
+
+/// One intent turn's results as the door hands them over: its screen once (or `unknown` if the turn ended without
+/// one), then its line.
+@MainActor
+final class IntentTurnBox {
+    private var screen: TurnDoor.Screened?
+    private var waiting: CheckedContinuation<TurnDoor.Screened, Never>?
+    private(set) var done = false
+    private(set) var line: IntentTurnLine?
+
+    func screened(_ result: TurnDoor.Screened) {
+        guard screen == nil else { return }  // told once
+        screen = result
+        waiting?.resume(returning: result)
+        waiting = nil
+    }
+
+    func finished(_ line: IntentTurnLine?) {
+        self.line = line
+        done = true
+        screened(.unknown)  // a turn that never reported its screen: not clear
+    }
+
+    func firstScreen() async -> TurnDoor.Screened {
+        if let screen { return screen }
+        return await withCheckedContinuation { waiting = $0 }
     }
 }
