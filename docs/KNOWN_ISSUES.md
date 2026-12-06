@@ -168,4 +168,4 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   "I live in bosnia and herzegovina" (no capitals) files no home; "My name is Sam taylor" and "My name is O'Neil-Smith
   the third" file no name; "I'm starting at Channel Four" or "Formula One" files no job (a name ending in a number word
   reads as a label like "Square One"). Talk with a capitalised word still files: "I've moved to Decaf after lunch." is
-  filed as a home (1 of the 30 lines in AmikaCore/Tests/AmikaCoreTests/Fixtures/memory/talk.json).
+  filed as a home (1 of the 30 lines in AmikaCore/Tests/AmikaCoreTests/Fixtures/talk.json).

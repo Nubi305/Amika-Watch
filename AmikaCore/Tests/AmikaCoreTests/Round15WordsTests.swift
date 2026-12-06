@@ -12,7 +12,7 @@ struct Round15WordsTests {
 
     /// The fresh talk set, written before the rule changed (27 of 30 were filed then): at most 1 of 30 now.
     @Test func theTalkSetIsAlmostNeverFiled() throws {
-        let url = try #require(Bundle.module.url(forResource: "Fixtures/memory/talk", withExtension: "json"))
+        let url = try #require(Bundle.module.url(forResource: "Fixtures/talk", withExtension: "json"))
         let lines = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])["lines"] as? [String]
         let filed = (lines ?? []).filter { !Self.filed($0).isEmpty }
         #expect(lines?.count == 30 && filed.count <= 1, "\(filed)")

@@ -633,7 +633,7 @@ def test_an_earlier_rules_move_written_at_another_time_is_not_taken(life):
 
 # ---- round 15 (lead, 2026-12-06): talk is not filed as his name, home or job; each way of writing "I'm" is read; a
 # place joined by "and" keeps a name only when the name runs to the end of the clause. Round15WordsTests in Swift.
-_TALK = Path(__file__).resolve().parents[2] / "AmikaCore/Tests/AmikaCoreTests/Fixtures/memory/talk.json"
+_TALK = Path(__file__).resolve().parents[2] / "AmikaCore/Tests/AmikaCoreTests/Fixtures/talk.json"
 
 
 def _filed(said):
