@@ -243,3 +243,57 @@ def test_a_private_catalog_does_not_count_as_the_icon(tmp_path):
     shutil.rmtree(tmp_path / "AmikaPhone/Assets.xcassets")
     (tmp_path / "AmikaPhone/PrivateAssets.xcassets/AppIcon.appiconset").mkdir(parents=True)
     assert "no Assets.xcassets" in preflight.icon_problem(tmp_path, "AmikaPhone")
+
+
+# --- the paid team's own checks before the archive (TESTFLIGHT_DAY.md step 8) -----------------------------------
+
+def upload_step(name):
+    return next(s for s in load()["jobs"]["upload"]["steps"] if s.get("name") == name)
+
+
+def run_key_step(tmp_path, secret):
+    env = {k: v for k, v in os.environ.items() if k not in SECRETS}
+    env.update(ASC_KEY_P8_BASE64=secret, RUNNER_TEMP=str(tmp_path))
+    step = upload_step("API key (written to the runner's temp folder, removed at the end)")
+    return subprocess.run(["bash", "-e", "-c", step["run"]], env=env, capture_output=True, text=True, timeout=60)
+
+
+def made_up_key(tmp_path) -> str:
+    path = tmp_path / "made_up.p8"
+    subprocess.run(["openssl", "genpkey", "-algorithm", "EC", "-pkeyopt", "ec_paramgen_curve:P-256", "-out",
+                    str(path)], check=True, capture_output=True, timeout=60)
+    return path.read_text()
+
+
+def test_the_key_secret_takes_the_p8_text_or_its_base64(tmp_path):
+    import base64
+    pem = made_up_key(tmp_path)
+    for secret in (pem, pem.strip(), base64.b64encode(pem.encode()).decode()):
+        result = run_key_step(tmp_path, secret)
+        assert result.returncode == 0, result.stderr + result.stdout
+        assert (tmp_path / "AuthKey.p8").read_text().strip() == pem.strip()
+        assert oct((tmp_path / "AuthKey.p8").stat().st_mode & 0o777) == "0o600"
+        assert pem.strip().splitlines()[1] not in result.stdout + result.stderr
+
+
+def test_a_key_secret_that_is_no_key_stops_with_words(tmp_path):
+    result = run_key_step(tmp_path, "made-up words, not a key")
+    assert result.returncode != 0 and "ASC_KEY_P8_BASE64" in result.stdout
+
+
+def test_the_bundle_id_is_asked_about_before_any_mac_minute_goes_to_the_archive():
+    steps = load()["jobs"]["upload"]["steps"]
+    names = [s.get("name", s.get("uses", "")) for s in steps]
+    key = names.index("API key (written to the runner's temp folder, removed at the end)")
+    ask = names.index("Does this team hold the bundle ID and the app record?")
+    assert names.index("TestFlight preflight (app icons, privacy manifests, purpose strings, export compliance)") \
+        < key < ask < names.index("Toolchain (the newest Xcode 26, unless one is named)")
+    run = steps[ask]["run"]
+    assert 'asc_check.py "$PREFIX.amikawatch" "$ASC_KEY_ID" "$ASC_ISSUER_ID" "$RUNNER_TEMP/AuthKey.p8"' in run
+    assert run.startswith("set -o pipefail")
+
+
+def test_an_id_held_by_another_team_at_archive_time_says_to_pick_a_new_prefix():
+    run = upload_step("Archive, sign in the cloud, upload to App Store Connect")["run"]
+    assert "is not available" in run and "set AMIKA_BUNDLE_PREFIX to a new prefix" in run
+    assert run.index("ARCHIVE SUCCEEDED") < run.index("xcodebuild -exportArchive")
