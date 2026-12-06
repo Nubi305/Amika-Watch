@@ -47,7 +47,7 @@ private struct App {
         guard let (intent, text, among) = slot.turn(said, now: now) else { return nil }
         let clock = HandsClock(now: now, timeZone: tz)
         guard let reply = Hands.reply(to: text, intent: intent, clock: clock, ledger: ledger, id: "n\(Int(now.timeIntervalSince1970))", among: among) else {
-            slot.forget()
+            slot.forget(keep: true)  // PhoneHands: not flagged
             return nil
         }
         for action in reply.actions {
@@ -232,7 +232,10 @@ struct HandsRound24Tests {
         #expect(app.say("ugh my knee hurts today") == nil)
         #expect(app.slot.notPicked == .alarm)
         #expect(HandsLine.notPickedNote(.alarm) == "she asked him which alarm to cancel; he has not picked one, and nothing is cancelled")
+        // Round 26: the question waits one more turn; that turn picks nothing either, so the note is still true.
         _ = app.say("how are you")
+        #expect(app.slot.notPicked == .alarm && app.slot.asked == nil)
+        _ = app.say("what a day")
         #expect(app.slot.notPicked == nil)
         // A question on the answer turn: her mind's, with the note.
         var q = App([alarm("A", 1, 6, name: "gym"), alarm("B", 2, 6, name: "gym")])

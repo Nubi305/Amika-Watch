@@ -52,10 +52,17 @@ public enum HandsCalendar {
     }
 
     /// Her line about the next events (CalendarContext.next: not over, within 24 hours, timed ones first).
-    public static func line(_ events: [CalendarEvent], clock: HandsClock) -> String {
+    /// `quoted` (round 26): each title in double quotation marks, for the line as it goes into her history, so her mind
+    /// reads it as a title, not as words of hers. The spoken line is the same with no marks. A withheld title and
+    /// "busy" are her words, never quoted; a title's own double quotes are already single ones (`title`).
+    public static func line(_ events: [CalendarEvent], clock: HandsClock, quoted: Bool = false) -> String {
         let next = CalendarContext.next(events, now: clock.now, limit: limit)
         guard !next.isEmpty else { return HandsLine.calendarEmpty }
-        let items = next.map { "\(title($0.title)), \(when($0, clock: clock))" }
+        func shown(_ raw: String) -> String {
+            let t = title(raw)
+            return quoted && t != HandsLine.calendarWithheld && t != "busy" ? "\"\(t)\"" : t
+        }
+        let items = next.map { "\(shown($0.title)), \(when($0, clock: clock))" }
         if items.count == 1 { return "Next on your calendar: \(items[0])." }
         return "On your calendar: \(items.joined(separator: "; "))."
     }
@@ -69,7 +76,7 @@ public enum HandsCalendar {
         case .granted:
             let events = source.events(from: clock.now.addingTimeInterval(-CalendarContext.horizon),
                                        to: clock.now.addingTimeInterval(CalendarContext.horizon))
-            return HandsReply(text: line(events, clock: clock))
+            return HandsReply(text: line(events, clock: clock), history: line(events, clock: clock, quoted: true))
         }
     }
 }

@@ -17,6 +17,9 @@ public struct HandsAsked: Sendable, Equatable {
     public var among: [String] = []
     /// She has asked again once already (round 22): she asks again at most once per question.
     public var askedAgain = false
+    /// Round 26: his answer picked nothing and went to her mind; the question waits one more turn (inside the same 2
+    /// minutes), and on that turn only a whole selection or "never mind" acts. Kept once only.
+    public var kept = false
     /// How long the slot waits for his answer.
     public static let lasts: TimeInterval = 120
 }
@@ -26,9 +29,13 @@ public struct HandsAsked: Sendable, Equatable {
 public struct HandsListed: Sendable, Equatable, ExpressibleByArrayLiteral {
     public let ids: [String]
     public let mayAskAgain: Bool
-    public init(ids: [String], mayAskAgain: Bool = true) {
+    /// Round 26: the question was kept a turn after an answer that picked nothing: only a whole selection or "never
+    /// mind" acts; anything else is her mind's, with no question back.
+    public let onlyPick: Bool
+    public init(ids: [String], mayAskAgain: Bool = true, onlyPick: Bool = false) {
         self.ids = ids
-        self.mayAskAgain = mayAskAgain
+        self.mayAskAgain = mayAskAgain && !onlyPick
+        self.onlyPick = onlyPick
     }
     public init(arrayLiteral ids: String...) { self.init(ids: ids) }
 }
@@ -61,9 +68,12 @@ public struct HandsSlot: Sendable, Equatable {
             let intent = Hands.intent(said)
             if !HandsCancelParse.isQuestion(said), intent == nil || intent == cancel {
                 answered = waiting
-                return (cancel, said, HandsListed(ids: waiting.among, mayAskAgain: !waiting.askedAgain))
+                return (cancel, said, HandsListed(ids: waiting.among, mayAskAgain: !waiting.askedAgain, onlyPick: waiting.kept))
             }
-            if intent == nil { notPicked = Self.booked(waiting.kind) }
+            if intent == nil {
+                notPicked = Self.booked(waiting.kind)
+                keep(waiting)
+            }
             return intent.map { ($0, said, nil) }
         }
         if let waiting, let order = Self.answer(said, to: waiting.kind), let intent = Hands.intent(order) {
@@ -121,11 +131,26 @@ public struct HandsSlot: Sendable, Equatable {
         begun = 0
     }
 
-    /// The turn booked nothing because it was flagged, or the Mac does it: nothing waits.
-    public mutating func forget() {
-        if let last = answered { notPicked = Self.booked(last.kind) }
+    /// The turn booked nothing because it was flagged, or the Mac does it, or Delete All: nothing waits. `keep`: the
+    /// hands declined the turn and it was not flagged (PhoneHands passes `care == nil`): when it was his answer to "Which
+    /// one should I cancel?" and her mind takes it (nothing picked), the question waits one more turn (round 26).
+    public mutating func forget(keep: Bool = false) {
+        let last = answered
         asked = nil
         answered = nil
+        begun = 0
+        if let last {
+            notPicked = Self.booked(last.kind)
+            if keep { self.keep(last) }
+        }
+    }
+
+    /// Round 26: keep the question she asked for one more turn, timed from her first question, once only.
+    mutating func keep(_ question: HandsAsked) {
+        guard !question.kept, !question.among.isEmpty else { return }
+        var kept = question
+        kept.kept = true
+        asked = kept
         begun = 0
     }
 
