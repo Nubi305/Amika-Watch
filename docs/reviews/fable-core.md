@@ -743,3 +743,11 @@ same, so this is the same in both and older than this head. A fix has to be made
   Needs a screen stalled across two turns; not tested.
 - Whether 11-1's second case failed at 2537017e (read only).
 - `TakeBackRecordTests` and the rest of phone-turn's own tests beyond the filter above; check_all was not run here.
+
+### Round 11, re-check at phone-turn 4b91932
+
+11-1 is closed. On a crisis verdict the turn before is cleared from owed and remembered (`pairedOut`, the last 16, in
+memory, emptied by wipe); its own `turnEnded` coming later learns and queues nothing. Run at 4b91932 with the same
+filter: 82 tests pass, among them `owedWhenTheVerdictCame` (both verdicts) and `endedAfterTheVerdict` in phone-turn's
+copy of my round 11 file. Their copy leaves out `forgetAfterAMove` (11-2), which waits on the lead and still fails on
+my branch's copy. Not checked: the `MacNeed` clause change in the same range (fable-review-app's), check_all.
