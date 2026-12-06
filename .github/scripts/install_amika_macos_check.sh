@@ -34,6 +34,7 @@ done
 PORT=8765
 (cd "$WORK/web" && exec python3 -m http.server "$PORT" --bind 127.0.0.1 >/dev/null 2>&1) &
 SERVER=$!
+disown "$SERVER" 2>/dev/null || true  # killed by the EXIT trap: no "Terminated" job line after the pass line
 # Wait for the server, bounded at 600 s (F-ci-113); it usually answers within a second.
 up=0
 for _ in $(seq 600); do curl -s -o /dev/null "http://127.0.0.1:$PORT/" && { up=1; break; }; sleep 1; done

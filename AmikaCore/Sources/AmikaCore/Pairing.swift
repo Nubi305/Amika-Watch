@@ -269,7 +269,17 @@ public struct BonjourBridge: Equatable, Hashable, Sendable, Identifiable {
 public enum BridgeDiscovery: Equatable, Sendable {
     /// Seconds to wait before saying nothing was found.
     public static let patience: TimeInterval = 6
-    public static let blockedHelp = "Bonjour blocked? Some routers and guest Wi-Fi hide other devices. Check the iPhone is on the same Wi-Fi as the Mac and Local Network is allowed for Amika in iPhone Settings > Privacy, or scan the QR code, or enter the address by hand."
+    /// One short text each: as one text it was taller than the space between the bars at the largest size (1333 pt,
+    /// probe runs 47538123209 and 47550242118), and Apple's audit called it clipped. Each stays under `maxParagraph`.
+    public static let blockedHelpParagraphs = [
+        "Bonjour blocked? Some routers and guest Wi-Fi hide other devices.",
+        "Check the iPhone is on the same Wi-Fi as the Mac.",
+        "Allow Local Network for Amika in iPhone Settings > Privacy.",
+        "Or scan the QR code, or enter the address by hand.",
+    ]
+    public static var blockedHelp: String { blockedHelpParagraphs.joined(separator: " ") }
+    /// The longest paragraph a screen shows as one text (about six lines at the largest accessibility size).
+    public static let maxParagraph = 66
 
     case searching
     case found([BonjourBridge])
