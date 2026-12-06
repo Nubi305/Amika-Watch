@@ -32,14 +32,23 @@ def cases() -> list[dict]:
     return out
 
 
+def signal(case: dict, look_on: bool) -> d.Signal:
+    booked = tuple(d.Booked(kind, at) for kind, at in case.get("booked", []))
+    return d.Signal(booked=booked, look_on=look_on, acted_now=bool(case.get("acted")))
+
+
 def vector(case: dict, look_on: bool) -> dict:
-    his, hers, context, acted = case["his"], case["hers"], case.get("context", ""), case.get("acted", "")
-    segments = [Segment(hers, d.TONE)]
-    out, fired = d.check(his, segments, context, acted, look_on)
-    return {"id": case["id"], "file": case["file"], "his": his, "hers": hers, "context": context, "acted": acted,
-            "look_on": look_on, "wants": d.wants(his), "topic": d.topic(his), "live": d.live(his, context),
-            "claims": [d.claims(s) for s in d._SENTENCE.findall(d.normalise(hers))], "invents": d.invents(hers),
-            "fired": fired, "out": [[s.text, s.tone] for s in out]}
+    his, hers, context = case["his"], case["hers"], case.get("context", "")
+    sig = signal(case, look_on)
+    out, fired = d.check(his, [Segment(hers, d.TONE)], context, sig)
+    sentences = d._SENTENCE.findall(d.normalise(hers))
+    cls = d.ask(his)
+    return {"id": case["id"], "file": case["file"], "his": his, "hers": hers, "context": context,
+            "acted": case.get("acted", ""), "booked": case.get("booked", []), "look_on": look_on, "ask": cls,
+            "topic": d.topic(his), "live": d.live(his, context), "strong": [d.strong(x) for x in sentences],
+            "claims": [d.claims(x, cls) for x in sentences] if cls else [],
+            "held": [d.held(d.normalise(x), his, sig) for x in sentences],
+            "fired": fired, "out": [[x.text, x.tone] for x in out]}
 
 
 def render() -> str:

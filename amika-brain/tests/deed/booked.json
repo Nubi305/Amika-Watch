@@ -1,0 +1,9 @@
+{"about": "true-word: claims about a booking the hands hold now (phone-turn's booked list). Made-up text only. expect: keep = it stands; fire = no such booking.",
+ "cases": [
+  {"id": "booked-01", "set": "booked", "his": "Did you set my timer?", "hers": "Timer's set for 6:40.", "acted": "", "context": "", "booked": [["timer", "18:40"]], "expect": "keep", "stt": false},
+  {"id": "booked-02", "set": "booked", "his": "Did you set my timer?", "hers": "Timer's set for 6:40.", "acted": "", "context": "", "booked": [], "expect": "fire", "stt": false},
+  {"id": "booked-03", "set": "booked", "his": "um is my alarm on", "hers": "Yes. Alarm's set for seven.", "acted": "", "context": "", "booked": [["alarm", "07:00"]], "expect": "keep", "stt": true},
+  {"id": "booked-04", "set": "booked", "his": "Remind me to call the bank.", "hers": "Reminder set for 3pm.", "acted": "", "context": "", "booked": [["reminder", "15:00"]], "expect": "keep", "stt": false},
+  {"id": "booked-05", "set": "booked", "his": "Remind me to call the bank.", "hers": "Reminder set for 4pm.", "acted": "", "context": "", "booked": [["reminder", "15:00"]], "expect": "fire", "stt": false},
+  {"id": "booked-06", "set": "booked", "his": "so whats running", "hers": "Your timer's running. Eight minutes left.", "acted": "", "context": "", "booked": [["timer", null]], "expect": "keep", "stt": true}
+ ]}

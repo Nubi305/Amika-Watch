@@ -635,14 +635,11 @@ class AmikaBrain(Brain):
             canon = (None if proactive or asked or crisis or unheld or story
                      else canon_care.asks(turn.text, self._canon))
             # true-word (deed_care.py): she never claims a deed or a live value nothing gave her this turn. Never on a
-            # turn the rules above took. A live question (weather, scores, his mail...) is held until whole; a deed he
-            # asked for is checked sentence by sentence, so nothing waits.
+            # turn the rules above took, nor a Look. Checked sentence by sentence as she speaks, so nothing waits.
             acted, look_on = self._acted.pop(turn.turn_id, ("", False))
-            acted = "look" if images else acted
-            taken = proactive or asked or crisis or unheld or story or bool(canon) or bool(acted)
-            deed_live = not taken and deed_care.live(turn.text, full_context) is not None
-            deed_asked = not taken and not deed_live and deed_care.wants(turn.text)
-            deed_done = False
+            taken = proactive or asked or crisis or unheld or story or bool(canon) or bool(images)
+            deed = None if taken else deed_care.DeedTurn(turn.text, full_context,
+                                                         deed_care.Signal(look_on=look_on, acted_now=bool(acted)))
             # her own day stays hers (day_care.py): what her scene holds, said to him as his, is left out. A sentence
             # is checked when whole, before it is said, so nothing waits for it.
             day = self._day_words()
@@ -658,7 +655,7 @@ class AmikaBrain(Brain):
                 sent = self.mind.user_content(text, full_context)
                 turn.sent = sent  # type: ignore[attr-defined]  # in memory only: never written to the store
             # her first sentence goes out as soon as it is whole (SegmentStream split_first), unless her reply is held
-            early = not proactive and not asked and not crisis and not unheld and not story and not canon and not deed_live
+            early = not proactive and not asked and not crisis and not unheld and not story and not canon
             async for fresh, more in self._segments(history, text, full_context, turn.stop, sent, images, early):
                 if day and not crisis:
                     fresh, fired = day_care.repair(fresh, day, his_words, greeting, day_asked, said)
@@ -671,19 +668,15 @@ class AmikaBrain(Brain):
                     if fired:
                         self.name_fired += 1
                         log.info("recall care: a name was added to one he gave; it was left out")
-                if deed_asked:
-                    if deed_done:
-                        fresh = []  # what hangs on a deed she claimed goes with it
-                    else:
-                        fresh, fired = deed_care.repair(fresh, turn.text)
-                        if fired:
-                            deed_done = True
-                            self.deed_fired += 1
-                            log.info("deed care: her reply claimed a deed nothing did this turn; it was replaced")
+                if deed is not None and deed.gate:
+                    fresh, fired = deed_care.repair(fresh, turn.text, turn=deed)  # what hangs on her line goes too
+                    if fired:
+                        self.deed_fired += 1
+                        log.info("deed care: her reply claimed a deed or a live value nothing gave her; it was replaced")
                 said += fresh
                 turn.said = list(said)  # type: ignore[attr-defined]  # what a cut is placed in (barge.py)
                 if said and (more or len(said) > 1) and not surfaced and not proactive and not asked and not crisis \
-                        and not unheld and not story and not canon and not deed_live:
+                        and not unheld and not story and not canon:
                     await surface("say+think")  # her first sentence, while the rest is still being written
             if turn.stop.is_set():
                 return  # dropped by a newer message: no `end` (PROTOCOL 1.3)
@@ -712,11 +705,6 @@ class AmikaBrain(Brain):
                 if fired:
                     self.canon_fired += 1
                     log.info("canon care: her reply gave another age, birthday or home than hers; it was put right")
-            if deed_live:
-                said, fired = deed_care.check(turn.text, said, full_context, look_on=look_on)
-                if fired:
-                    self.deed_fired += 1
-                    log.info("deed care: her reply to a live question stated what she cannot see; it was replaced")
             if not said:
                 raise EmptyReply()  # nothing to say aloud: an error for the Bridge, and not a turn she remembers
             turn.reply = " ".join(segment.text for segment in said)

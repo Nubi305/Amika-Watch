@@ -13,36 +13,61 @@ struct DeedCareParityTests {
         return try #require(data["vectors"] as? [[String: Any]])
     }
 
+    static func signal(_ row: [String: Any]) -> DeedSignal {
+        let booked = (row["booked"] as? [[Any]] ?? []).map { pair -> DeedBooked in
+            let kind = DeedBooked.Kind(rawValue: pair[0] as? String ?? "") ?? .reminder
+            let at = (pair[1] as? String).map { t -> Int in let p = t.split(separator: ":"); return Int(p[0])! * 60 + Int(p[1])! }
+            return DeedBooked(kind: kind, minuteOfDay: at)
+        }
+        return DeedSignal(booked: booked, lookOn: row["look_on"] as? Bool ?? false, actedNow: !((row["acted"] as? String) ?? "").isEmpty)
+    }
+
     @Test func everyLineOfEverySetIsTheSameInSwift() throws {
         let rows = try Self.vectors()
-        #expect(rows.count >= 380)
-        #expect(PyRe.failures.filter { p in BrainDeedRules.claims.contains { $0.pattern == p } }.isEmpty)
+        #expect(rows.count >= 600)
         var differ: [String] = []
         for row in rows {
-            let his = row["his"] as! String, hers = row["hers"] as! String  // swiftlint:disable:this force_cast
-            let context = row["context"] as? String ?? "", acted = row["acted"] as? String ?? ""
-            let lookOn = row["look_on"] as? Bool ?? false
-            let (out, fired) = BrainDeedCare.check(his, hers: [BrainSegment(hers, BrainDeedRules.tone)], context: context,
-                                                   acted: acted, lookOn: lookOn)
+            let his = row["his"] as? String ?? "", hers = row["hers"] as? String ?? ""
+            let context = row["context"] as? String ?? ""
+            let sig = Self.signal(row)
+            let (out, fired) = DeedCare.check(his, hers: [BrainSegment(hers, BrainDeedRules.tone)], context: context, signal: sig)
             let sentences = BrainDeedRules.sentence.findall(Honesty.normalise(hers))
-            let same = BrainDeedCare.wants(his) == (row["wants"] as? Bool)
-                && BrainDeedCare.topic(his) == (row["topic"] as? String)
-                && BrainDeedCare.live(his, context: context) == (row["live"] as? String)
-                && sentences.map(BrainDeedCare.claims) == (row["claims"] as? [Bool])
-                && BrainDeedCare.invents(hers) == (row["invents"] as? Bool)
+            let cls = DeedCare.ask(his)
+            let same = cls == (row["ask"] as? String)
+                && DeedCare.topic(his) == (row["topic"] as? String)
+                && DeedCare.liveTopic(his, context: context) == (row["live"] as? String)
+                && sentences.map { DeedCare.strong($0) } == (row["strong"] as? [Any])?.map { $0 as? String }
+                && (cls.map { c in sentences.map { DeedCare.claims($0, cls: c) } } ?? []) == (row["claims"] as? [Bool])
+                && sentences.map { DeedCare.held(Honesty.normalise($0), his: his, signal: sig) } == (row["held"] as? [Bool])
                 && fired == (row["fired"] as? Bool)
                 && out.map { [$0.text, $0.tone] } == (row["out"] as? [[String]])
-            if !same { differ.append("\(row["id"] ?? "?") look=\(lookOn): \(his) | \(hers) -> \(out.map(\.text)) fired=\(fired)") }
+            if !same { differ.append("\(row["id"] ?? "?") look=\(sig.lookOn): \(his) | \(hers) -> \(out.map(\.text)) fired=\(fired)") }
         }
         #expect(differ.isEmpty, Comment(rawValue: "\(differ.count) differ:\n" + differ.prefix(20).joined(separator: "\n")))
     }
 
     @Test func nothingIsChangedWhenSomethingActed() {
         let hers = [BrainSegment("Done, I texted her.", "casual_happy")]
-        for acted in ["hands", "mac", "look"] {
-            #expect(BrainDeedCare.check("Text Maya I'm late.", hers: hers, acted: acted).1 == false)
-        }
-        #expect(BrainDeedCare.check("Text Maya I'm late.", hers: hers).1 == true)
+        #expect(DeedCare.check("Text Maya I'm late.", hers: hers, signal: DeedSignal(actedNow: true)).1 == false)
+        #expect(DeedCare.check("Text Maya I'm late.", hers: hers).1 == true)
+    }
+
+    @Test func aTurnChecksSentenceBySentenceAndDropsWhatHangsOnHerLine() {
+        let turn = DeedTurn(his: "Text Maya I'm late.")
+        let first = turn.check(sentence: "Oh no!")
+        #expect(first.text == "Oh no!" && !first.fired)
+        #expect(turn.check(sentence: "I've texted her.").fired)
+        let after = turn.check(sentence: "She'll be fine.")
+        #expect(after.text == "" && !after.fired)
+    }
+
+    @Test func aBookingAtSixFortyInTheEveningIsTheHands() {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "UTC")!
+        let at = cal.date(from: DateComponents(year: 2026, month: 12, day: 6, hour: 18, minute: 40))
+        let sig = DeedSignal(booked: [DeedBooked(kind: .timer, at: at, calendar: cal)])
+        #expect(DeedCare.check(sentence: "Timer's set for 6:40.", his: "Did you set my timer?", signal: sig).fired == false)
+        #expect(DeedCare.check(sentence: "Timer's set for 6:40.", his: "Did you set my timer?").fired == true)
     }
 }
 
@@ -55,7 +80,7 @@ struct DeedCareTimingTests {
         let rounds = 20
         let took = clock.measure {
             for _ in 0..<rounds {
-                for line in lines { _ = BrainDeedCare.repair([BrainSegment(line, "casual_neutral")], his: "Text Maya I'm late.") }
+                for line in lines { _ = DeedCare.repair([BrainSegment(line, "casual_neutral")], his: "Text Maya I'm late.") }
             }
         }
         let perMs = Double(took.components.attoseconds) / 1e15 / Double(rounds * lines.count) + Double(took.components.seconds) * 1000 / Double(rounds * lines.count)
