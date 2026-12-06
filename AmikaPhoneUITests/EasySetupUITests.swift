@@ -123,8 +123,12 @@ final class EasySetupUITests: XCTestCase {
     }
 
     /// One slow drag held before release (so it doesn't fling), moving the content by `shift` (> 0: down), at most 300.
+    /// The first ~10 pt of a drag go to the scroll view's touch slop: run 47668832631 asked 107.3 pt and moved 97.3,
+    /// and drags of 4.7 and 10 pt moved nothing. So the drag is longer than `shift` by that slop.
     private func drag(_ app: XCUIApplication, by shift: CGFloat) {
-        let step: CGFloat = max(-300, min(300, shift))
+        guard abs(shift) >= 0.5 else { return }
+        let slop: CGFloat = shift > 0 ? 10 : -10
+        let step: CGFloat = max(-300, min(300, shift + slop))
         let x: CGFloat = app.windows.firstMatch.frame.maxX - 12
         let y0: CGFloat = app.windows.firstMatch.frame.midY - step / 2
         let origin = app.coordinate(withNormalizedOffset: .zero)
@@ -133,36 +137,65 @@ final class EasySetupUITests: XCTestCase {
             withVelocity: .slow, thenHoldForDuration: 0.3)
     }
 
-    /// No text or button above the group may be cut by the top of the screen: Apple's audit failed contrast on Home's
-    /// notice 'OK' at y -27 (run 47647807041, measured 20.30:1, the page still) when the screen's edge clipped it. The
-    /// element just above the group is moved wholly inside the zone when the group still fits, else wholly off screen;
-    /// every element is still audited wherever it is wholly on screen (the lead, after that run). Not an ignore.
-    private func clearTheTopEdge(_ app: XCUIApplication, above first: XCUIElement, end: () -> CGFloat, _ name: String) {
-        for _ in 0..<3 {
+    /// No text or button next to the group may sit across an edge of the clear zone. Above: Apple's audit failed
+    /// contrast on Home's notice 'OK' at y -27 (run 47647807041, measured 20.30:1, the page still) when the screen's
+    /// top edge clipped it. Below: it failed 'Hide' at y 739...791 (run 47668832631, measured 16.84:1, the page still),
+    /// wholly between the zone's bottom and the tab bar, in the bar's edge band. The element just above the group is
+    /// moved wholly inside the zone or wholly off screen; the one just below, wholly inside the zone or wholly under
+    /// the tab bar; the smaller move that keeps the group in the zone is taken. Every element is still audited
+    /// wherever it is wholly on screen and above the tab bar (the lead, after run 47647807041). Not an ignore.
+    private func clearTheEdges(_ app: XCUIApplication, _ first: XCUIElement, end: () -> CGFloat, _ name: String) {
+        for _ in 0..<4 {
             waitStill(app, [first])
             let zone = clearZone(app)
-            let edge: CGFloat = app.windows.firstMatch.frame.minY
-            let groupTop: CGFloat = first.frame.minY + 0.5
-            let items: [XCUIElement] = app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex
-            var lowest: CGRect?
-            for item in items {
-                let f: CGRect = item.frame
-                let isCut: Bool = f.height > 0 && f.maxY <= groupTop && f.minY < edge && f.maxY > edge
-                if isCut, f.maxY > (lowest?.maxY ?? -CGFloat.infinity) { lowest = f }
+            let window: CGRect = app.windows.firstMatch.frame
+            let bar: CGRect = AuditRules.tabBarFrame(app)
+            let floor: CGFloat = bar.isEmpty ? window.maxY : bar.minY
+            let groupTop: CGFloat = first.frame.minY
+            let groupEnd: CGFloat = end()
+            let frames: [CGRect] = (app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex)
+                .map { $0.frame }.filter { $0.height > 0 }
+            var cut: CGRect?    // the lowest one across the screen's top edge, above the group
+            var band: CGRect?   // the union of those below the group, between the zone's bottom and the tab bar
+            for f in frames {
+                let above: Bool = f.maxY <= groupTop + 0.5 && f.minY < window.minY && f.maxY > window.minY
+                if above, f.maxY > (cut?.maxY ?? -CGFloat.infinity) { cut = f }
+                let afterGroup: Bool = f.minY >= groupEnd - 0.5
+                let inBand: Bool = f.maxY > zone.bottom && f.minY < floor
+                let notUnderBar: Bool = f.maxY <= floor + 1  // handle ignores what reaches past floor + 1 (D-25)
+                if afterGroup, inBand, notUnderBar {
+                    if let u = band { band = u.union(f) } else { band = f }
+                }
             }
-            guard let lowest else { return }
-            let down: CGFloat = zone.top - lowest.minY  // the cut element wholly inside the zone, the group moving down
-            let up: CGFloat = lowest.maxY - edge + 1    // or wholly off screen, the group moving up
-            if end() + down <= zone.bottom {
-                print("AUDIT-EASYSETUP-PLACE [\(name)] element at \(lowest) cut by the top edge: moved down \(down) into the zone")
-                drag(app, by: down)
-            } else if first.frame.minY - up >= zone.top {
-                print("AUDIT-EASYSETUP-PLACE [\(name)] element at \(lowest) cut by the top edge: moved up \(up) off screen")
-                drag(app, by: -up)
+            // Candidate moves (> 0: the content down), each kept only when the group stays in the zone.
+            var shifts: [CGFloat] = []
+            let what: String
+            if let f = cut {
+                what = "the element at \(f) cut by the top edge, moved wholly into the zone / off screen"
+                let into: CGFloat = zone.top - f.minY
+                let off: CGFloat = window.minY - f.maxY - 2
+                shifts = [into, off]
+            } else if let f = band {
+                what = "the texts at \(f) in the band above the tab bar, moved wholly into the zone / under the bar"
+                let into: CGFloat = zone.bottom - f.maxY - 2
+                let under: CGFloat = floor - f.minY + 2
+                shifts = [into, under]
             } else {
-                print("AUDIT-EASYSETUP-PLACE [\(name)] element at \(lowest) cut by the top edge, and neither move keeps the group in the zone")
                 return
             }
+            var best: CGFloat?
+            for shift in shifts {
+                let top: CGFloat = groupTop + shift
+                let bottom: CGFloat = groupEnd + shift
+                let keeps: Bool = top >= zone.top && bottom <= zone.bottom
+                if keeps, abs(shift) < abs(best ?? CGFloat.infinity) { best = shift }
+            }
+            guard let shift = best else {
+                print("AUDIT-EASYSETUP-PLACE [\(name)] \(what): neither keeps the group \(groupTop)...\(groupEnd) in the zone")
+                return
+            }
+            print("AUDIT-EASYSETUP-PLACE [\(name)] \(what): shift \(shift)")
+            drag(app, by: shift)
         }
     }
 
@@ -179,7 +212,7 @@ final class EasySetupUITests: XCTestCase {
             let shift = (zone.top + zone.bottom) / 2 - (top + bottom) / 2  // > 0 moves the content down
             drag(app, by: shift)
         }
-        clearTheTopEdge(app, above: first, end: end, name)
+        clearTheEdges(app, first, end: end, name)
         waitStill(app, [first, last])
         let zone = clearZone(app)
         print("AUDIT-EASYSETUP-PLACE [\(name)] span \(first.frame.minY)...\(end()) in zone \(zone.top)...\(zone.bottom), tab bar \(AuditRules.tabBarFrame(app))")
@@ -215,10 +248,12 @@ final class EasySetupUITests: XCTestCase {
             index += 1
         }
         var edges: [CGFloat] = anchors.map { $0.frame.minY } + [end.frame.maxY]  // section i: edges[i] ..< edges[i + 1]
-        // A group's lead-in: the texts and buttons ending in the band above its first anchor (the top bars' height),
-        // which with the group placed would sit across the top of the screen. Run 4ab6a2c0: Home's notice 'OK' ended
-        // 95 pt above group 2's first anchor, too close to move wholly off screen, and the audit failed it at y -27
-        // (measured 20.30:1). The group starts at the highest of them instead, so each is wholly in the zone.
+        // A group's lead-in: a text or button that, with the group's top at the zone's top, would sit across the top
+        // of the screen (the top bars' height above it). Run 4ab6a2c0: Home's notice 'OK' ended 95 pt above group 2's
+        // first anchor, too close to move wholly off screen, and the audit failed it at y -27 (measured 20.30:1). The
+        // group starts at it instead, so it is wholly in the zone; again from there while one crosses. Only one that
+        // crosses that line counts: run 47668832631 counted every text ending in the band, climbed from 304 to 89 at
+        // the default size, and gave two groups the same start.
         let elements: [XCUIElement] = (app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex)
             .filter { $0.frame.height > 0 }
         let frames: [CGRect] = elements.map { $0.frame }
@@ -227,8 +262,9 @@ final class EasySetupUITests: XCTestCase {
             var lead: (element: XCUIElement, top: CGFloat) = (anchor, anchor.frame.minY)
             for _ in 0..<6 {
                 let top: CGFloat = lead.top
+                let line: CGFloat = top - band  // the screen's top edge with `top` at the zone's top
                 var found: Int?
-                for (k, f) in frames.enumerated() where f.maxY <= top + 0.5 && f.maxY > top - band && f.minY < top - 0.5 {
+                for (k, f) in frames.enumerated() where f.minY < line - 0.5 && f.maxY > line + 0.5 && f.maxY <= top + 0.5 {
                     let best: CGFloat = found.map { frames[$0].minY } ?? CGFloat.infinity
                     if f.minY < best { found = k }
                 }
