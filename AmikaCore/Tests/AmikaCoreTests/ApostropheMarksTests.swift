@@ -68,3 +68,21 @@ struct ApostropheMarksOffsetsTests {
                 && (straight as NSString).length == (text as NSString).length)
     }
 }
+
+/// The judge's rule vectors found BrainWords (her turn's copy of memory.py's stem and words) still read the marks as
+/// letters: it straightens at the same entry now, and says what MemoryRules says.
+struct ApostropheMarksBrainWordsTests {
+    @Test(arguments: ["\u{2019}ca\u{2060}ts", "\u{3002}glass\u{2019}", "I\u{2019}'?m", "Stoppe\u{2018}d", "Leo\u{2019}s", "dogs\u{00B4}"])
+    func herTurnsStemIsMemorysStem(word: String) {
+        #expect(BrainWords.stem(word) == MemoryRules.stem(word))
+        #expect(BrainWords.stem(word) == BrainWords.stem(MemoryRules.straight(word)))
+    }
+
+    @Test func herTurnsStemsAreMemorysStemsWhateverMarkHeTypes() {
+        for mark in MemoryRules.marks.map(String.init) {
+            let said = "\u{1F600}Stoppe\(mark)d water well, Leo\(mark)s dog\(mark)s not still!?"
+            #expect(BrainWords.stems(said) == MemoryRules.stems(said), "mark \(mark)")
+            #expect(BrainWords.stems(said) == BrainWords.stems(said.replacingOccurrences(of: mark, with: "'")), "mark \(mark)")
+        }
+    }
+}
