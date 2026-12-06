@@ -1308,3 +1308,68 @@ round 17's rules.
 
 Not checked: any phone or Watch; an old Swift-built store; the Swift cap test at 4c1116ac; the whole suites (the
 author's gate); a real full disk; the learn call with a model.
+
+## Round 18: lower-case "call me <name>" and the learn call's name frame, parity-guard 1684d901
+
+Asked by the lead. My sets (`docs/reviews/tests-on-parity-guard/round18/sets.py`, sha256 646bf16d…) were written
+before the sha was fetched; the two probes (`probe.py`, `probe2.py`) were written after reading the code and are
+marked as such. Made-up lines only.
+
+**Verdict: BLOCKER on bar 1 (the one that decides). The rest holds or is reported by class.**
+
+1. **Lower-case "call me <word>" that is talk: his name filed 3 of 40 (bar: at most 1).**
+   - "she said call me will": someone else's words. Wrong.
+   - "call me hope, I can't today": a list word, then a comma. Wrong, though the line is odd.
+   - "tell her to call me mark": arguably his name.
+   The 37 others are stopped (back, later, crazy, a cab, will you, mark my words, jack of all trades, when grace gets
+   in, and so on): the tail rule does that work well. What gets through is not the word but the frame, so I probed
+   it (not blind, 63 lines):
+   - **He refuses the name: 9 of 12 filed.** "don't call me kevin", "never call me susan", "please don't call me
+     anna", "do not call me bob", "nobody should call me dave", "they used to call me linda": she files the name he
+     said not to use. "don't call me kevin, call me kev" files Kevin (kev is not on the list).
+   - **Someone else's words without quote marks: 8 of 13.** "my new boss said call me dave", "the vet said call me
+     tom", "my date said call me anna".
+   - **A telephone call with a comma after the word: 4 of 6.** "call me will, would you", "call me mark, I mean it".
+   - **List words that are no name here:** "call me love" and "call me love, when you can" file Love; "call me
+     winter, I'll be back by then" Winter; "call me austin, texas" Austin; "call me my" My; "call me see" See. The
+     list holds my, see, else, love, queen, page, america, china, india, summer, winter and 87 more of the 320 common
+     words I tried.
+   - **Older, the same at the lead 64b476c3, with a capital:** "Don't call me Kevin.", "Never call me Susan.",
+     "They used to call me Linda.", "The vet said call me Tom." all file the name today. This sha does not make
+     that; it opens the same door for lines typed in lower case.
+   Tests: `docs/reviews/tests-on-parity-guard/FableRound18NameTests.swift`, 25 cases fail at 1684d901.
+2. **Lower-case names he gives: 25 of 30 filed.** Misses: "call me rose" (not on the list); "my name is robert but
+   call me bob" files Robert; "call me jack and I'll call you amika" (the tail); "everyone calls me kevin"; "call me
+   by my name, kevin".
+3. **Capitalised forms: 0 changed of 30 against the lead 64b476c3.**
+4. **The learn call.**
+   - No name frame: a place, month, weekday, brand or another person, **0 of 25 filed**. "I'm called <word>" talk:
+     2 of 5 ("I am called upon to cook." keeps `His name is Upon.`, "I'm called lazy by my sister." keeps Lazy):
+     "I'm called" is a frame, so anything after it passes.
+   - A real frame: the frames the rule lists (my name is, name's, I'm, I am, call me, I go by, called, named), **25
+     of 25 filed**. Frames it does not list, 0 of 5: "Everyone calls me Tobin." (calls, not call; round 17's own
+     set has this line as true, and nothing files it now), "My first name is Kofi.", "I'm known as Mabel.", "It's
+     Tobin, by the way.", "I was named Osei after my grandad." (dropped earlier, by about_him). Against the bar of 27
+     of 30 over my whole set: 25.
+   - Another person's name in a frame: 2 of 15 filed as his, both someone else's words ("She said call me Nora.",
+     "My mate said my name is Bond as a joke."). "My boss is called Osei." and the like are rewritten to the boss.
+   - Echo lines: 2 of 8 dropped ("No new facts.", "Nothing to learn."); "The user said they had a long day.", "He
+     said: I'm tired.", "He mentioned that he likes tea.", "He told you he is fine.", "He said ok.", "User: I went
+     out." are filed as learned facts. I do not know which three phrases the author added; these six are not
+     among what is dropped.
+5. **Swift = Python: 0 differ** on 163 name lines and 83 learn lines (both sets and both probes).
+6. **The file.**
+   - Source stated truthfully: rebuilt here from PyPI `names` 0.3.0 and npm `wordnet-db` 3.1.14 with
+     `tools/given_names.py`, the result is byte for byte the shipped file (5,021 names, 35,837 bytes). It holds
+     Census names only; no WordNet text is in it. THIRD_PARTY_NOTICES.md does not mention it; a line for the Census
+     list would be honest, none is required.
+   - The file missing inside the bundle: the list is empty, no lower-case name files, no crash. Fails closed.
+   - **The resource bundle itself missing: a fatal error** (`could not load resource bundle`, from SwiftPM's
+     `Bundle.module`) on the first lower-case "call me <word>". Shown on Linux by moving the bundle away. This is the
+     first resource of the AmikaCore target, and it is linked into the app, the Watch app, the widgets and the
+     complication: whether each product carries the bundle is not measured until Compile and a run on a device.
+   - memory.py reads the file at `AmikaCore/Sources/AmikaCore/Resources/` relative to the checkout. A brain
+     installed without that folder files no lower-case name, silently, and then differs from the phone.
+
+Not checked: any Apple build or device; the learn call with a model (the learned facts are mine); the whole suites
+(the author's gate); the author's own sets.
