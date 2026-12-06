@@ -689,3 +689,14 @@ def test_tier_two_keeps_a_value_he_gave_and_a_fragment_only_as_her_first():
     assert not fired and seen == 1
     kept, fired, seen = recall_care.cut([Segment("Level 4, maybe.", "x")], ground, seen)
     assert not fired and seen == 2  # a later fragment is not cut (C7 is left out)
+
+
+def test_tier_two_a_greeting_alone_is_not_her_first_sentence():
+    # day care puts "Morning." in place of a sentence it leaves out; the fragment after it is still her first
+    ground = recall_care.Ground(["How often do I visit my mum each month?"])
+    kept, fired, seen = recall_care.cut([Segment("Morning.", "x"), Segment("Three times, I think.", "y")], ground)
+    assert fired and [x.text for x in kept] == ["Morning."] and seen == 1
+    kept, fired, seen = recall_care.cut([Segment("Hey! Hmm. Three times, I think.", "x")], ground)
+    assert fired and [x.text for x in kept] == ["Hey! Hmm."] and seen == 1
+    kept, fired, seen = recall_care.cut([Segment("Good to see you. Three times, I think.", "x")], ground)
+    assert not fired and seen == 2  # a sentence that says something is her first

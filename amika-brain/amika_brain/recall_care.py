@@ -906,6 +906,10 @@ _C_HEDGED = re.compile(r"^\W*" + _C_INTERJ + _C_NOT_SURE + _HEDGE + r"\b[\s,:]*(
 _C_THIRD = re.compile(r"^\W*" + _C_INTERJ + r"(?:he|she|they)(?:'s|\s+is|\s+was|'re|\s+are|\s+were|\s+lives?|\s+lived|\s+works?|"
                       r"\s+worked|\s+turned|\s+turns|\s+moved|\s+went|\s+studied|\s+got|\s+goes|\s+plays?|\s+played|"
                       r"\s+drives?|\s+drove|\s+married|\s+called)\b", _I)
+# a sentence that is only a greeting or an interjection ("Morning.", "Hey!", "Hmm.") is not her answer: the one after it
+# can still be her first (day care puts its greeting in place of a sentence it leaves out)
+_C_GREETING = re.compile(r"^\W*(?:(?:good\s+)?(?:morning|evening|afternoon|night)|hey|hi|hello|oh|ah|aw|hmm+|um+|uh+|erm|well|"
+                         r"ok(?:ay)?|ooh|so)\W*$", _I)
 _C_YESNO = re.compile(r"\b(?:was|is|were|are|isn't|wasn't|aren't|weren't)\s+(?:it|he|she|that|they)\b|\bwas\s+(?:he|she|it)\s+called\b", _I)
 _C_DASH = re.compile(r"^(\W*[A-Z][A-Za-z']*)\s*[\u2014\u2013]\s*")  # C8: a dash where the confirm frame takes a comma
 
@@ -949,7 +953,7 @@ def _claims(sentence: str, ground: Ground, first: bool) -> bool:
 
 def cut(segments: list[Segment], ground: Ground, seen: int = 0) -> tuple[list[Segment], bool, int]:
     """Tier 2: one piece of her streamed reply, sentence by sentence; a sentence in a claim shape goes. `seen` is how
-    many sentences of hers came before (an answer fragment is only her first). Returns (kept, fired, seen after)."""
+    many sentences of hers came before, a greeting alone not counted (an answer fragment is only her first). Returns (kept, fired, seen after)."""
     kept: list[Segment] = []
     fired = False
     for segment in segments:
@@ -959,7 +963,8 @@ def cut(segments: list[Segment], ground: Ground, seen: int = 0) -> tuple[list[Se
                 fired = True
             else:
                 good.append(part)
-            seen += 1
+            if not _C_GREETING.match(part):
+                seen += 1
         if good:
             kept.append(Segment(" ".join(good), segment.tone))
     return (kept if fired else segments), fired, seen

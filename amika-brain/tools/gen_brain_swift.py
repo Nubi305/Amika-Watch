@@ -182,7 +182,7 @@ def block() -> str:
     for name in ("_ASKS", "_PARTICULAR", "_LIFE", "_COUNT", "_SPOKEN_Q", "_SPOKEN", "_CLAUSE", "_LEAD", "_GUESS", "_POINTS", "_NOT_KNOWN", "_CLAIM", "_ASK_BACK", "_TOKEN", "_VALUE_TOKEN", "_DIGIT", "_DIGITS", "_OPENER", "_EMBEDDED_VERB", "_FAVOURITE", "_MEASURE", "_CAPITAL_RUN", "_HIS", "_SAW", "_SEE", "_WORD", "_CAPITAL",
                  "_FULL_NAME", "_NAME_SENTENCE", "_PERSON", "_SENTENCE", "_CONFIRM", "_RUN_BREAK",
                  "_W_OPEN", "_W_NEVER", "_W_VERB", "_W_FIRST", "_C_FRAME", "_C_NOT_FRAGMENT", "_C_WORD", "_C_FILL",
-                 "_C_VALUE", "_C_COPULA", "_C_HEDGED", "_C_THIRD", "_C_YESNO", "_C_DASH"):
+                 "_C_VALUE", "_C_COPULA", "_C_HEDGED", "_C_THIRD", "_C_YESNO", "_C_DASH", "_C_GREETING"):
         let("recall" + _camel(name), pat(getattr(recall_care, name)))
     let("recallStop", words(recall_care._STOP))
     let("recallGroups", strings(recall_care._GROUPS))

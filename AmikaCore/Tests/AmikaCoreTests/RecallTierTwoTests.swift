@@ -32,6 +32,16 @@ import Testing
         }
     }
 
+    @Test func aGreetingAloneIsNotHerFirstSentence() {
+        let ground = BrainRecallCare.Ground(["How often do I visit my mum each month?"])
+        var (kept, fired, seen) = BrainRecallCare.cut([BrainSegment("Morning.", "x"), BrainSegment("Three times, I think.", "y")], ground: ground)
+        #expect(fired && kept.map(\.text) == ["Morning."] && seen == 1)
+        (kept, fired, seen) = BrainRecallCare.cut([BrainSegment("Hey! Hmm. Three times, I think.", "x")], ground: ground)
+        #expect(fired && kept.map(\.text) == ["Hey! Hmm."] && seen == 1)
+        (kept, fired, seen) = BrainRecallCare.cut([BrainSegment("Good to see you. Three times, I think.", "x")], ground: ground)
+        #expect(!fired && seen == 2)
+    }
+
     @Test func onAWiderAskHerMadeUpClaimGoesBeforeSurfaceAndHerGeneralWordsStay() async throws {
         let model = ReplayModel()
         let session = BrainSession(persona: try BrainPersona(folder: BrainVectors.personaFolder), memory: ReplayMemory(restored: []),

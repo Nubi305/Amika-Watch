@@ -627,14 +627,14 @@ public enum BrainRecallCare {
     }
 
     /// Tier 2: one piece of her streamed reply, sentence by sentence; a sentence in a claim shape goes. `seen` is how
-    /// many sentences of hers came before (an answer fragment is only her first).
+    /// many sentences of hers came before, a greeting alone not counted (an answer fragment is only her first).
     public static func cut(_ segments: [BrainSegment], ground: Ground, seen: Int = 0) -> ([BrainSegment], Bool, Int) {
         var kept: [BrainSegment] = [], fired = false, seen = seen
         for segment in segments {
             var good: [String] = []
             for part in parts(segment.text) {
                 if claims(part, ground, first: seen == 0) { fired = true } else { good.append(part) }
-                seen += 1
+                if !BrainRules.recallCGreeting.found(part) { seen += 1 }
             }
             if !good.isEmpty { kept.append(BrainSegment(good.joined(separator: " "), segment.tone)) }
         }
