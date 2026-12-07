@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import re
 
-from .persona import Segment
+from .persona import NOT_AN_END, Segment
 
 NOT_HIS = Segment("I don't know that about you yet. Tell me?", "casual_neutral")
 STORY_SECTIONS = ("WHO YOU ARE", "YOUR DAYS HERE")
@@ -26,7 +26,7 @@ STORY_WORDS = {"kyoto": r"kyoto", "kitayama": r"kitayama", "sakurai": r"sakurai"
                "main house": r"main house"}
 
 _I = re.IGNORECASE
-_SENTENCE = re.compile(r"[^.!?…]+[.!?…]*")
+_SENTENCE = re.compile(rf"(?:{NOT_AN_END}|[^.!?…])+[.!?…]*")
 _HERS = re.compile(r"\b(?:i|i'm|i've|i'd|i'll|my|me|mine)\b", _I)
 # A question about him: his own words in it...
 _HIS = re.compile(r"\b(?:i|i'm|i'd|i've|my|me|mine)\b", _I)

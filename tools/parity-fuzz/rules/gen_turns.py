@@ -46,6 +46,10 @@ FRAGS = ["Seriously.", "Calm down.", "It'll be fine.", "Haha.", "Relax.", "You'r
          "You said you won the match.", "I don't remember that one.", "Ines Ishikawa, right?", "Her full name is Ines Ishikawa.",
          "You're boiling water, want me to help?", "Dango?", "Sunburnt, I see.", "You're making tea.", "I made dango.",
          "Want some dango?", "Tea?", "Morning.", "The kettle's on.", "Tell me about the dango.", "You walked around the block, didn't you?"]
+# a full stop mid-sentence: a title, e.g., a.m., St., No. (her first sentence and the care rules' sentences go on past it)
+FRAGS += ["You're working under Dr. Okafor.", "Dr. Okafor. Okafor.", "Mr. and Mrs. Hale say hi.", "Prof. Lindqvist said so.",
+          "Bring snacks, e.g. dango.", "Rest, i.e. sleep.", "Tea vs. coffee?", "I woke at 6 a.m. today.", "Lunch at 1 p.m. Then tea.",
+          "Meet me on St. Brigid's Road.", "It's No. 4, the blue door.", "Bread, milk, etc. and dango.", "MR. Hale. You know him."]
 TAGS = ["[casual_smile]", "[casual_caring]", "[Casual-Happy]", "[happy]", "[casual_excited 0.4]", "[intimate_worried]",
         "[nonsense]", "[casual_", "[", "[]", "[casual smile]", "", "", "[whisper]", "[casual_worried]"]
 QO = ['"', '"', '"', '"', "“", "「", ""]

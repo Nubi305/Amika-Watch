@@ -20,7 +20,7 @@ import re
 from typing import Iterable
 
 from .memory import SYNONYMS, stem
-from .persona import Segment
+from .persona import NOT_AN_END, Segment
 
 NOT_HELD = Segment("I don't have that one. Tell me?", "casual_neutral")
 
@@ -164,7 +164,7 @@ def repair(segments: list[Segment]) -> tuple[list[Segment], bool]:
 # the word, or the sentence that tells it, is left out.
 _CAPITAL = re.compile(r"\b[A-Z][a-z'’]+(?:-[A-Z][a-z]+)?\b")
 _FULL_NAME = re.compile(r"\b(?:full|last|second|family|maiden)\s+name\b|\bsurname\b", _I)
-_NAME_SENTENCE = re.compile(r"[^.!?…]+[.!?…]*")
+_NAME_SENTENCE = re.compile(rf"(?:{NOT_AN_END}|[^.!?…])+[.!?…]*")
 
 
 _PERSON = re.compile(r"\b(?i:(?:my|our|his|her)\s+(?:little\s+|big\s+|older\s+|younger\s+|best\s+)?(?:sister|brother|mum|mom|"

@@ -218,7 +218,9 @@ public final class BrainSegmentStream {
     /// Where her first sentence ends in an open quote, once the next one has started; nil while it may go on.
     static func firstSentence(_ inner: String, clause: Bool) -> Int? {
         let ends = #"[.!?…]+(?=\s+\S)|[。！？]+(?=\S)"# + (clause ? #"|[,;:—–]+(?=\s+\S)|[、，]+(?=\S)"# : "")
+        let stops = Set(BrainRules.personaNotAnEnd.finditer(inner).map { $0.end() })
         for m in PyRe(ends).finditer(inner) {
+            if m.group() == ".", stops.contains(m.end()) { continue }  // "Dr." before a name, "e.g.": her sentence goes on
             let head = inner.u16(0, m.end())
             // by code point, as Python's str.count: "(" with a combining mark after it is still "("
             let count = { (c: Unicode.Scalar) in head.unicodeScalars.filter { $0 == c }.count }

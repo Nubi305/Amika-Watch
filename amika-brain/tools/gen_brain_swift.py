@@ -151,6 +151,7 @@ def block() -> str:
         let("persona" + _camel(name), pat(getattr(persona, name)))
     let("personaOpen", literal(persona._OPEN))
     let("personaClose", literal(persona._CLOSE))
+    let("personaNotAnEnd", pat(re.compile(persona.NOT_AN_END)))
     # emotion.py
     let("registers", strings(emotion.REGISTERS))
     let("emotionSets", "[" + ", ".join(f"{literal(k)}: {strings(v)}" for k, v in emotion.EMOTION_SETS.items()) + "]",
