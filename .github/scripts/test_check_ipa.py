@@ -34,6 +34,8 @@ def good():
     bundle(files, f"{WATCH}/PlugIns/AmikaComplication.appex", "AmikaComplication", f"{PHONE_ID}.watchkitapp.complication",
            NSExtension={"NSExtensionPointIdentifier": "com.apple.widgetkit-extension"})
     files[f"{APP}/Assets.car"] = b"car"
+    files[f"{APP}/THIRD_PARTY_NOTICES.md"] = b"# Third-party notices"
+    files[f"{WATCH}/LICENSE-silero-vad.txt"] = b"MIT License"
     return files
 
 
@@ -129,6 +131,8 @@ def test_a_build_with_the_placeholder_prefix_is_refused(tmp_path):
     bundle(files, WATCH, "Amika", f"{wrong}.watchkitapp", WKApplication=True, WKCompanionAppBundleIdentifier=wrong)
     bundle(files, f"{WATCH}/PlugIns/AmikaComplication.appex", "AmikaComplication", f"{wrong}.watchkitapp.complication",
            NSExtension={"NSExtensionPointIdentifier": "com.apple.widgetkit-extension"})
+    files[f"{APP}/THIRD_PARTY_NOTICES.md"] = b"# Third-party notices"
+    files[f"{WATCH}/LICENSE-silero-vad.txt"] = b"MIT License"
     found = problems(tmp_path, files)
     assert len(found) == 1 and "placeholder prefix" in found[0] and "com.yourname" in found[0]
     assert problems(tmp_path, good()) == []  # any other prefix passes
@@ -369,3 +373,20 @@ def test_this_repos_mind_and_space_numbers_are_the_ones_quickstart_gives():
     numbers += [check_ipa.gb(bars["memory"])] if "memory" in bars else []
     for number in numbers:
         assert number in text, number
+
+
+# The lead: the licences' notices go with the apps (MIT, Apache-2.0). The iPhone app shows THIRD_PARTY_NOTICES.md at
+# Settings > About > Licenses; the Watch app, its own bundle, carries Silero VAD's licence. Missing either fails.
+def test_an_iphone_app_without_the_notices_file_fails(tmp_path):
+    files = good()
+    del files[f"{APP}/THIRD_PARTY_NOTICES.md"]
+    assert problems(tmp_path, files) == [
+        "iPhone app: no THIRD_PARTY_NOTICES.md at Payload/Amika.app (Settings > About > Licenses shows it; the "
+        "MIT and Apache-2.0 notices must go with the app)"]
+
+
+def test_a_watch_app_without_silero_s_licence_fails(tmp_path):
+    files = good()
+    del files[f"{WATCH}/LICENSE-silero-vad.txt"]
+    assert problems(tmp_path, files) == [
+        "Watch app: no LICENSE-silero-vad.txt at Payload/Amika.app/Watch/Amika.app (it ships Silero VAD, MIT)"]

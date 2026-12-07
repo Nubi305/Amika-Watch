@@ -234,6 +234,9 @@ def check_ipa(path: str, manifest: dict | None = None, limit: int = LIMIT_BYTES)
                             "iPhone takes it for a different app than the one installed")
         if info is not None:
             check_icon(info, app, "iPhone app", problems)
+            if f"{app}/THIRD_PARTY_NOTICES.md" not in names:
+                problems.append(f"iPhone app: no THIRD_PARTY_NOTICES.md at {app} (Settings > About > Licenses shows it; "
+                                "the MIT and Apache-2.0 notices must go with the app)")
             packed, unpacked = sizes(archive, app, exclude=f"{app}/Watch")
             summary.append(f"iPhone app  {app}  {phone_id}  without the Watch app: {mb(packed)} compressed, "
                            f"{mb(unpacked)} installed")
@@ -247,6 +250,8 @@ def check_ipa(path: str, manifest: dict | None = None, limit: int = LIMIT_BYTES)
             winfo = check_bundle(archive, names, watch, "Watch app", problems, phone_id)
             if winfo is not None:
                 check_icon(winfo, watch, "Watch app", problems)
+                if f"{watch}/LICENSE-silero-vad.txt" not in names:
+                    problems.append(f"Watch app: no LICENSE-silero-vad.txt at {watch} (it ships Silero VAD, MIT)")
             if winfo is not None and winfo.get("WKApplication") is not True:
                 problems.append(f"Watch app: {watch}/Info.plist does not say WKApplication = true")
             if winfo is not None and phone_id and winfo.get("WKCompanionAppBundleIdentifier") != phone_id:

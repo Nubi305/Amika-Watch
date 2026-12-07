@@ -47,6 +47,8 @@ targets:
       - path: PhoneModels
         type: folder
         buildPhase: resources
+      - path: THIRD_PARTY_NOTICES.md  # Settings > About > Licenses (check_ipa.py fails a build without it)
+        buildPhase: resources
     dependencies:
       - package: AmikaCore
       - package: AmikaCore
