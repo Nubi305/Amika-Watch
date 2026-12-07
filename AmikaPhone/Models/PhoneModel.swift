@@ -715,12 +715,14 @@ final class PhoneModel {
     }
 
     /// Round 30: the Undo button's one call (HandsUndoButton): her hands take back their last act; her line is shown.
-    func undoHands() async {
+    /// `undoing`: the turn id of the line the button sat on (round 30b, the turn door): the undo's own id is that id
+    /// with ".undo", on its Chat line and as filed; a line with no turn id gets an id of its own.
+    func undoHands(undoing turnId: String? = nil) async {
         guard let said = await PhoneHands.shared.undo() else { return }
-        chat.append(ChatLine(fromAmika: true, text: said, at: Date(), mode: .lite))
+        let id = turnId.map { "\($0).undo" } ?? UUID().uuidString
+        chat.append(ChatLine(fromAmika: true, text: said, at: Date(), mode: .lite, turnId: id))
         // Round 30b (33-8): filed in her brain the way a spoken undo is (brain.file, as each turn here is), his part
-        // the button's word. It is no turn of the turn door, so its id is its own (the door's id when it is on the lead).
-        let id = UUID().uuidString
+        // the button's word.
         brain.file(PhoneTurn(turnId: id, sessionId: TurnOrigin.phoneSessionId(turnId: id), user: HandsAfter.buttonSaid, amika: said,
                              at: ISO8601.string(Date(), timeZone: .current)))
     }
@@ -911,7 +913,7 @@ extension PhoneModel {
         let screened = await turnVerdict(id, text)
         await Self.recordScreenTiming(id, verdicts)  // the Mac away, her mind not ready: the phone's screen timed this Talk
         if let line = await PhoneHands.shared.line(for: text, choice: BrainChoice(brain: .iPhone, reason: .macAway), macAway: true, bridge: nil,
-                                                   screened: screened) {
+                                                   screened: screened, turnId: id) {
             doorMark(id, .hands)
             await relayLite(line, id: id, sessionId: sessionId, userText: text, original: original)
             return
@@ -1400,7 +1402,7 @@ extension PhoneModel {
     /// Returns this turn's own line in Chat (its `care` the card beside it) and what kind of turn it was
     /// (TurnDoor.Kind), or nil when she said nothing for it or Delete All emptied Chat meanwhile.
     func turn(text: String?, pcm: Data?, source: TurnDoor.Source,
-              onScreened: @escaping @MainActor (TurnDoor.Screened) -> Void = { _ in }) async -> (line: ChatLine, kind: TurnDoor.Kind)? {
+              onScreened: @escaping @MainActor (TurnDoor.Screened) -> Void = { _ in }) async -> (line: ChatLine, kind: TurnDoor.Kind, hands: HandsOutcome?)? {
         let givesUp = Date().addingTimeInterval(TurnDoor.queueWait)
         while phoneTurnActive || streaming.isBusy {
             guard Date() < givesUp else { return nil }  // the turn before never ended: this one never began, nothing is told
@@ -1412,13 +1414,15 @@ extension PhoneModel {
         await phoneTurn(text: text, pcm: pcm, id: id, source: source)
         let line = TurnDoor.reply(chat, turn: id, turnId: \.turnId, hers: \.fromAmika)
         let kind = door?.kind ?? .fallback
+        // Round 30b (the lead): what the hands did with this turn (acted, asked, refused, nothing), read once here.
+        let hands = kind == .hands ? PhoneHands.shared.outcome(turnId: id) : nil
         door = nil
         phoneTurnActive = false
         if streaming.queue.count > 0 {  // what Send queued meanwhile goes next, as after a Talk turn
             phoneTurnActive = true
             Task { await phoneTurns(text: nil, pcm: nil) }
         }
-        return line.map { ($0, kind) }
+        return line.map { ($0, kind, hands) }
     }
 
     /// What answered turn `id`, for the door (TurnDoor.Kind): marked where her line goes to Chat.
@@ -1500,7 +1504,7 @@ extension PhoneModel {
         if ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {
             // No Bridge in a UI test: her hands answer as with the Mac away (PhoneHandsUITests).
             if let text, let line = await PhoneHands.shared.line(for: text, choice: BrainChoice(brain: .iPhone, reason: .macAway), macAway: true, bridge: nil,
-                                                                 screened: await turnVerdict(id, text)) {
+                                                                 screened: await turnVerdict(id, text), turnId: id) {
                 relay(await onPhone(.lite(line), id: id, userText: text, original: nil), id: id, sessionId: sessionId, mode: .lite)
                 return
             }

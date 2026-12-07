@@ -132,13 +132,26 @@ struct HandsRound30bTests {
     @Test func theButtonsUndoIsFiled() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let s = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
-        let start = try #require(s.range(of: "func undoHands() async {"))
+        let start = try #require(s.range(of: "func undoHands(undoing turnId: String? = nil) async {"))
         let end = try #require(s.range(of: "\n    }\n", range: start.upperBound..<s.endIndex))
         let body = String(s[start.upperBound..<end.lowerBound])
         #expect(body.contains("brain.file(PhoneTurn(turnId: id, sessionId: TurnOrigin.phoneSessionId(turnId: id), user: HandsAfter.buttonSaid, amika: said,"))
-        #expect(s.contains("brain.file(PhoneTurn(turnId: id, sessionId: sessionId, user: heard, amika: line.text,"))  // the spoken path, the same call
+        // Round 30b (the lead): with the turn door, the undo carries the undone turn's id (".undo") on its line and as filed.
+        #expect(body.contains("let id = turnId.map { \"\\($0).undo\" } ?? UUID().uuidString"))
+        #expect(body.contains("chat.append(ChatLine(fromAmika: true, text: said, at: Date(), mode: .lite, turnId: id))"))
+        let views = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Views/PhoneViews.swift"), encoding: .utf8)
+        #expect(views.contains("HandsUndoButton(model: model, line: line.text, turnId: line.turnId)"))
+        // The door reads the hands' outcome for its turn; every hands line gets the turn's id.
+        #expect(s.contains("let hands = kind == .hands ? PhoneHands.shared.outcome(turnId: id) : nil"))
+        #expect(s.contains("return line.map { ($0, kind, hands) }"))
+        #expect(s.components(separatedBy: "PhoneHands.shared.line(for:").count - 1 == 3)
+        for call in ["screened: await turnVerdict(id, text), turnId: id) {", "screened: screened, turnId: id) {", "screened: verdict, turnId: id)"] {
+            #expect(s.contains(call), "\(call)")
+        }
+        #expect(s.contains("brain.file(PhoneTurn(turnId: id, sessionId: sessionId, user: heard, amika: PhoneHands.shared.history(turnId: id) ?? line.text,"))  // the spoken path, the same call
         let button = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Views/HandsUndoButton.swift"), encoding: .utf8)
         #expect(button.contains("Button(\"\(HandsAfter.buttonSaid)\")") || button.contains("Button(\"Undo\")"))
+        #expect(button.contains("Task { await model.undoHands(undoing: turnId) }"))
         #expect(HandsAfter.buttonSaid == "Undo")
     }
 

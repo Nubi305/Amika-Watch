@@ -8,11 +8,13 @@ import AmikaCore
 struct HandsUndoButton: View {
     let model: PhoneModel
     let line: String
+    /// Round 30b: the turn id of her line (the turn door), so the undo is filed as that turn's.
+    var turnId: String? = nil
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             if PhoneHands.shared.undoableLine == line, PhoneHands.shared.canUndo(now: context.date) {
-                Button("Undo") { Task { await model.undoHands() } }
+                Button("Undo") { Task { await model.undoHands(undoing: turnId) } }
                     .buttonStyle(.bordered)
                     .frame(minHeight: AmikaSpacing.minTap)
                     .frame(maxWidth: .infinity, alignment: .leading)
