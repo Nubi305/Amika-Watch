@@ -653,16 +653,24 @@ class AmikaBrain(Brain):
             # until whole and replaced if it names her story without making it hers (story_care.py).
             story = (not proactive and not asked and not crisis and not unheld and self.persona is not None
                      and story_care.asks_his_life(turn.text))
+            # Round 2h-1: an inbox ask that reads as his life only by its sender ("did I get anything from my mum?") is
+            # deed care's, unless her reply gives him her story as his: then it is story's, as when story care took it.
+            # Her reply decides, so it is held until whole.
+            inbox = (not proactive and not asked and not crisis and not unheld and not story and self.persona is not None
+                     and story_care.asks_his_inbox(turn.text))
             # Her own story: asked her age, birthday or home, she answers from her persona, never another value and
             # never hers given as his. Her reply is held until whole and put right (canon_care.py).
             canon = (None if proactive or asked or crisis or unheld or story
                      else canon_care.asks(turn.text, self._canon))
             # true-word (deed_care.py): she never claims a deed or a live value nothing gave her this turn. Never on a
             # turn the rules above took, nor a Look. Checked sentence by sentence as she speaks, so nothing waits.
+            # (Round 2g A ran it on held turns; the blind round showed it cut the other rule's work, so it was ruled
+            # back: the inbox ask story took is fixed at story care instead, story_care.asks_his_life.)
             acted, look_on, away, booked = self._acted.pop(turn.turn_id, ("", False, False, ()))
             taken = proactive or asked or crisis or unheld or story or bool(canon) or bool(images) \
                 or not getattr(self.mind, "deed_care", True)  # off: phone-eval's "note only" arm (D-437)
             self._deed_turn += 1
+            deed_last = self._deed_last
             deed = None if taken else deed_care.DeedTurn(turn.text, full_context,
                                                          deed_care.Signal(booked=booked, look_on=look_on,
                                                                           acted_now=bool(acted), away_line_said=away,
@@ -682,8 +690,9 @@ class AmikaBrain(Brain):
                 sent = self.mind.user_content(text, full_context)
                 turn.sent = sent  # type: ignore[attr-defined]  # in memory only: never written to the store
             # her first sentence goes out as soon as it is whole (SegmentStream split_first), unless her reply is held
-            early = not proactive and not asked and not crisis and not unheld and not story and not canon
+            early = not proactive and not asked and not crisis and not unheld and not story and not canon and not inbox
             deed_counted = False
+            own: list = []  # her sentences before deed care's lines: what story care reads on an inbox ask
             async for fresh, more in self._segments(history, text, full_context, turn.stop, sent, images, early):
                 if day and not crisis:
                     fresh, fired = day_care.repair(fresh, day, his_words, greeting, day_asked, said)
@@ -696,6 +705,7 @@ class AmikaBrain(Brain):
                     if fired:
                         self.name_fired += 1
                         log.info("recall care: a name was added to one he gave; it was left out")
+                own += fresh
                 if deed is not None and deed.gate:
                     fresh, fired = deed_care.repair(fresh, turn.text, turn=deed)  # what hangs on her line goes too
                     if fired:
@@ -706,10 +716,18 @@ class AmikaBrain(Brain):
                 said += fresh
                 turn.said = list(said)  # type: ignore[attr-defined]  # what a cut is placed in (barge.py)
                 if said and (more or len(said) > 1) and not surfaced and not proactive and not asked and not crisis \
-                        and not unheld and not story and not canon:
+                        and not unheld and not story and not canon and not inbox:
                     await surface("say+think")  # her first sentence, while the rest is still being written
             if turn.stop.is_set():
                 return  # dropped by a newer message: no `end` (PROTOCOL 1.3)
+            if inbox:
+                mine, fired = story_care.repair(own, turn.text, story_care.story_words(self.persona.character))
+                if fired:  # her story given as his: the turn is story's, and deed care's lines are not said
+                    said, deed = mine, None
+                    self.deed_fired -= deed_counted
+                    self._deed_last = deed_last
+                    self.story_fired += 1
+                    log.info("story care: her reply gave him her own story as his; it was replaced")
             if deed is not None and deed.gate:  # her reply ended: a bare "Sure!" still waiting is her line, or nothing
                 tail, fired = deed_care.finish(deed)
                 said += tail
