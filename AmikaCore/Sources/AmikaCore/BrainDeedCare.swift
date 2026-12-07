@@ -86,7 +86,7 @@ public enum DeedCare {
     /// deed_care.py `topic`: the live thing his question asks about, or nil.
     public static func topic(_ his: String) -> String? {
         let text = norm(his)
-        guard R.asked.found(text) else { return nil }
+        guard R.asked.found(text), !R.hisPayment.found(text) else { return nil }
         if let t = R.topics.first(where: { $0.1.found(text) }) { return t.0 }
         if R.climate.found(text) { return nil }
         if let t = R.liveMore.first(where: { $0.1.found(text) }) { return t.0 }

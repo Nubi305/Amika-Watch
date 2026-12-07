@@ -43,6 +43,19 @@ _GUESSING = re.compile(r"\b(?:(?:do|would|did|could|can) you (?:think|reckon|ima
                        r"you (?:think|reckon|imagine|guess)|in your head|if you had to guess|can you guess|"
                        r"bet you can'?t guess)\b", _I)
 _ABOUT_HER = re.compile(r"\b(?:you|your|yours|you'?re|you'?ve|you'?d)\b", _I)
+# ...and not an ask about his inbox: a yes-or-no question that opens its sentence asking whether word came from
+# someone ("Did I get anything from Sam?", "Any mail from my mum?", "Has my sister texted?"). The sender is not his
+# life, so the rest of that sentence is set aside before his life is looked for; a wh-question ("What did I get from
+# my dad's side?", "Where am I from?") never opens this way and stays his.
+_INBOX = re.compile(r"(?:^|[.!?]\s*)(?:(?:hey|so|and|oh|um|ok|okay|quick one|amika),? )*"
+                    r"(?:(?:did|have|has) (?:i|we) (?:get|got|gotten|receive|received|had) "
+                    r"(?:anything|something|any(?: new| more)? \w+|an? (?:new )?\w+|word|news|mail|post)(?: back)? from|"
+                    r"(?:did|have|has) (?:i|we) (?:hear|heard)(?: back| anything| something| any \w+)? from|"
+                    r"any(?:thing)?(?: new)?(?: \w+)? from|"
+                    r"is there (?:anything|something|any(?: new)? \w+|an? (?:new )?\w+)(?: new)? from|"
+                    r"(?:did|has|have) (?:my |the |our )?[\w']+(?: [\w']+)? (?:texted|text|emailed|email|messaged|message|"
+                    r"replied|reply|written back|wrote back|write back|got back to me|gotten back to me|get back to me))"
+                    r"[^.!?]*", _I)
 
 
 def _sections(character: str) -> str:
@@ -59,7 +72,7 @@ def story_words(character: str) -> list[str]:
 def asks_his_life(text: str) -> bool:
     """Does he ask her about his own life (not hers)?"""
     text = text or ""
-    if not (_HIS.search(text) and _ASKED.search(text) and _LIFE.search(text)):
+    if not (_HIS.search(text) and _ASKED.search(text) and _LIFE.search(_INBOX.sub(" ", text))):
         return False
     return not _ABOUT_HER.search(_GUESSING.sub(" ", text))
 

@@ -263,7 +263,8 @@ public enum BrainStoryCare {
     }
 
     public static func asksHisLife(_ text: String) -> Bool {
-        guard BrainRules.storyHis.found(text), BrainRules.storyAsked.found(text), BrainRules.storyLife.found(text) else { return false }
+        guard BrainRules.storyHis.found(text), BrainRules.storyAsked.found(text),
+              BrainRules.storyLife.found(BrainRules.storyInbox.sub(text, " ")) else { return false }
         return !BrainRules.storyAboutHer.found(BrainRules.storyGuessing.sub(text, " "))
     }
 

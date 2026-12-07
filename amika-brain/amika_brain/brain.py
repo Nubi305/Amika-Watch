@@ -657,14 +657,12 @@ class AmikaBrain(Brain):
             # never hers given as his. Her reply is held until whole and put right (canon_care.py).
             canon = (None if proactive or asked or crisis or unheld or story
                      else canon_care.asks(turn.text, self._canon))
-            # true-word (deed_care.py): she never claims a deed or a live value nothing gave her this turn. Checked
-            # sentence by sentence as she speaks, so nothing waits. Round 2g A: it runs on the turns honesty, recall,
-            # story and canon hold too (their repair reads her whole reply after it; another rule taking the turn is
-            # no reason by itself). Not on a crisis turn (crisis care alone shapes it), nor her own note (his words
-            # are not there: the gate has nothing to read, and "Just checking in!" would be read as a call), nor a
-            # Look (the camera did look: "Let me take a look." is true).
+            # true-word (deed_care.py): she never claims a deed or a live value nothing gave her this turn. Never on a
+            # turn the rules above took, nor a Look. Checked sentence by sentence as she speaks, so nothing waits.
+            # (Round 2g A ran it on held turns; the blind round showed it cut the other rule's work, so it was ruled
+            # back: the inbox ask story took is fixed at story care instead, story_care.asks_his_life.)
             acted, look_on, away, booked = self._acted.pop(turn.turn_id, ("", False, False, ()))
-            taken = proactive or crisis or bool(images) \
+            taken = proactive or asked or crisis or unheld or story or bool(canon) or bool(images) \
                 or not getattr(self.mind, "deed_care", True)  # off: phone-eval's "note only" arm (D-437)
             self._deed_turn += 1
             deed = None if taken else deed_care.DeedTurn(turn.text, full_context,

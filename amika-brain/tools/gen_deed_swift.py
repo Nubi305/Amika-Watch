@@ -70,6 +70,7 @@ def render() -> str:
     let("topics", named(d._TOPICS))
     let("liveMore", named(d._LIVE_MORE))
     let("climate", pat(d._CLIMATE))
+    let("hisPayment", pat(d._HIS_PAYMENT))
     let("nowQ", pat(d._NOW_Q))
     let("aboutHer", pat(d._ABOUT_HER))
     let("advice", pat(d._ADVICE))

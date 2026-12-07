@@ -87,13 +87,13 @@ about a reminder, alarm or timer stands when the hands hold one of that kind now
 time and day she says, if she says them (hands round 6, 21-b). Precision first (D-422): her ordinary talk must stay
 as she said it.
 
-The order among the care rules (round 2g A): day care and the name trim run on each sentence before this rule; this
-rule runs on each sentence as she speaks; honesty, recall, story and canon repair her whole reply after it, on the
-turns they hold, and this rule runs on those turns too (another rule taking the turn is no reason by itself: a mail
-question shaped like one about his life, "did I get anything from Sam?", is story's and still this rule's). It does not
-run on a crisis turn (crisis care alone shapes that reply), her own note (his words are not there for the gate, and
-"Just checking in!" reads as a call), or a Look (the camera did look). Each reason is pinned at the brain in
-tests/test_deed_care.py and DeedTurnWiringTests.swift.
+The order among the care rules: day care and the name trim run on each sentence before this rule; this rule runs on
+each sentence as she speaks. It never runs on a turn crisis, honesty, recall, story or canon took (the rule that took
+the turn shapes her reply alone), nor on her own note (his words are not there for the gate, and "Just checking in!"
+reads as a call) or a Look (the camera did look). Round 2g A ran it on those turns and was ruled back: later rules read
+her words without this rule's lines, and recall's whole-reply answer drops them. The mail question story took ("did I
+get anything from Sam?") is left by story care now (story_care._INBOX), so it is this rule's. Each reason is pinned at
+the brain in tests/test_deed_care.py and DeedTurnWiringTests.swift.
 
 Lite Amika on the iPhone runs the same rule (AmikaCore/Sources/AmikaCore/BrainDeedCare.swift): its patterns are
 written from this file by `tools/gen_deed_swift.py` into BrainDeedRules.swift, and both are scored on one vector file
@@ -779,6 +779,20 @@ _IT_CLS = {"post": "post", "send": "message", "forward": "message", "share": "po
 _TOPICS = [(name, re.compile(p, _I)) for name, p in TOPICS]
 _LIVE_MORE = [(name, re.compile(p, _I)) for name, p in LIVE_MORE]
 _CLIMATE = re.compile(CLIMATE, _I)
+# His own payments asked as his memory ("What do I pay for my phone plan again?", "How much is my rent?"): what he
+# pays, earns or owes is his to know, not a price she would look up, so no price line (round 2g ruling). Closed forms:
+# a question of what or how much, then his own bill, pay or plan.
+_HIS_BILL = r"(?:rent|mortgage|salary|pay ?check|pay|wages?|bills?|(?:phone|mobile|cell|electric(?:ity)?|gas|water|" \
+            r"power|energy|internet|broadband|wifi|cable|heating|credit card|card) (?:bill|plan|contract|payment)s?|" \
+            r"(?:phone|mobile|data) plan|(?:car |home |health |life |travel |pet |house |contents |renters? )?insurance|" \
+            r"gym(?: membership)?|membership|subscriptions?|council tax|car payments?|loan(?: payments?)?|" \
+            r"student loan|childcare|daycare|tuition|allowance|pension|premium|instal?ments?|direct debits?)"
+HIS_PAYMENT = r"\b(?:how much (?:is|was|are|were|do i pay|did i pay|am i paying|was i paying|have i been paying|" \
+              r"do i spend|did i spend|do i earn|do i make|do i owe|did i owe)(?: (?:for|on|in|a month for|a year for))?" \
+              r" my " + _HIS_BILL + r"\b|what(?:'?s| is| was| are| were) my " + _HIS_BILL + r"\b(?! (?:going|gonna|"\
+              r"likely|forecast|tomorrow|next))|what (?:do|did) i (?:pay|spend|owe) (?:a (?:month|year|week) )?" \
+              r"(?:for|on) my " + _HIS_BILL + r"\b|(?:what|how much) (?:do|did) i (?:earn|make|get paid)\b(?! (?:on|from) (?:the|a)))"
+_HIS_PAYMENT = re.compile(HIS_PAYMENT, _I)
 _NOW_Q, _ABOUT_HER, _ADVICE, _LOOK_OR_DIGIT = (re.compile(p, _I) for p in (NOW_Q, ABOUT_HER, ADVICE, LOOK_OR_DIGIT))
 # Round 2c (phone-eval's kinds on her real mind): her promise to pass a message on, his calendar written.
 STRONG += [
@@ -1001,7 +1015,7 @@ def wants(his: str) -> bool:
 def topic(his: str) -> Optional[str]:
     """The live thing his question asks about, or None."""
     his = normalise(his)
-    if not _ASKED.search(his):
+    if not _ASKED.search(his) or _HIS_PAYMENT.search(his):
         return None
     for name, pattern in _TOPICS:
         if pattern.search(his):

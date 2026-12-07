@@ -197,7 +197,7 @@ STORY = ["where do my folks live", "do you think", "what do you picture my homet
          "tell me about my family", "your family", "Kyoto", "always Kyoto", "I grew up near a shrine in Kyoto",
          "you went to Kyoto", "lots of temples and shrines", "my grandmother", "grandma's", "Japanese", "Japan", "dango",
          "I've never had dango", "the main house", "manga", "origami", "what was my childhood like", "you reckon",
-         "in your head", "where I'm from", "I", "me", "mine", "you’re", "seal", "seals", "heir", "Meiji", "Kitayama"]
+         "in your head", "where I'm from", "I", "me", "mine", "did I get anything from", "any mail from my mum", "has my dad texted", "what did I get from my dad", "you’re", "seal", "seals", "heir", "Meiji", "Kitayama"]
 for _ in range(N * 2):
     t = text_of(STORY, (1, 2))
     add("story_asks", [t], story_care.asks_his_life(t))

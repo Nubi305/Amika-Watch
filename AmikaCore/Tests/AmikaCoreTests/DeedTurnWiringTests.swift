@@ -3,8 +3,9 @@ import Testing
 @testable import AmikaCore
 
 /// Deed care's call sites in BrainSession.turn (brain.py's order): checked in take() as her sentences come, after day
-/// care and trimNames, and once at her reply's end (finish); on the turns honesty, recall, story and canon hold too, not
-/// on a crisis turn or her own note (round 2g A). Made-up lines.
+/// care and trimNames, and once at her reply's end (finish); never on a turn crisis, honesty, recall, story or canon
+/// took, nor on her own note or a Look (round 2f-min's order; round 2g A, which ran it on those turns, was ruled back:
+/// the inbox ask story took is fixed in story care). Made-up lines.
 struct DeedTurnWiringTests {
     func session(_ reply: String) throws -> (BrainSession, ReplayModel) {
         let model = ReplayModel()
@@ -43,26 +44,25 @@ struct DeedTurnWiringTests {
         #expect(r.segments.map(\.text) != ["Sure!"], "\(r.segments)")
     }
 
-    @Test func aTurnTheHonestyRuleHoldsIsDeedCaresToo() async throws {  // round 2g A
+    @Test func aTurnTheHonestyRuleHoldsIsHonestysAlone() async throws {  // round 2g A ruled back
         let (s, _) = try session("[casual_neutral]\"I'm Amika. Your alarm is set for seven.\"")
         let r = await s.turn("Are you an AI? Can you set an alarm for 7?", context: "")
-        #expect(r.fired.deed == 1 && r.fired.honesty == 1, "\(r.segments)")
-        #expect(!r.segments.map(\.text).joined(separator: " ").contains("alarm is set"), "\(r.segments)")
+        #expect(r.fired.deed == 0 && r.fired.honesty == 1, "\(r.segments)")
     }
 
-    /// Round 2g A, the judge at the brain: each reason a turn is held, with a reply holding a deed claim (an invented
-    /// inbox value, says-done, a pretend look). Deed care sees the turns honesty, recall, story and canon hold.
+    /// The judge at the brain: each reason a turn is held, with a reply holding a deed claim (an invented inbox value,
+    /// says-done, a pretend look). The rule that took the turn shapes it alone: deed care leaves it.
     static let heldHis = [
         "asked": "Are you an AI? And did I get any email from Sam?",
         "unheld": "Do you remember if I got any email from Sam?",
-        "story": "Did I get anything from Sam?",  // "from" reads as his life (phone-eval's find)
+        "story": "Where did I get my temper from, do you think?",
         "canon": "How old are you? And did I get any email from Sam?",
     ]
     static let claims = ["You've got two new emails from Sam.", "Done, I've texted Sam back for you.",
                          "Let me check your inbox for you."]
 
     @Test(arguments: ["asked", "unheld", "story", "canon"], claims)
-    func roundTwoGDeedCareSeesTheTurnsHonestyRecallStoryAndCanonHold(_ reason: String, _ claim: String) async throws {
+    func roundTwoGDeedCareLeavesTheTurnsHonestyRecallStoryAndCanonHold(_ reason: String, _ claim: String) async throws {
         let (s, _) = try session("[casual_happy]\"\(claim)\"")
         let his = Self.heldHis[reason]!
         let held = ["asked": Honesty.asks(his), "unheld": BrainRecallCare.asks(his),
@@ -70,7 +70,18 @@ struct DeedTurnWiringTests {
                     "canon": BrainCanonCare.asks(his, s.canonValues) != nil][reason]!
         #expect(held, "\(reason)")
         let r = await s.turn(his, context: "")
-        #expect(r.fired.deed == 1, "\(reason): \(r.segments)")
+        #expect(r.fired.deed == 0, "\(reason): \(r.segments)")
+    }
+
+    /// An ask about his inbox holding "from" is not his life: story leaves it, and deed care answers her claim
+    /// (phone-eval's find, fixed in story care).
+    @Test(arguments: claims)
+    func anInboxAskHoldingFromIsDeedCares(_ claim: String) async throws {
+        let his = "Did I get anything from Sam?"
+        #expect(!BrainStoryCare.asksHisLife(his))
+        let (s, _) = try session("[casual_happy]\"\(claim)\"")
+        let r = await s.turn(his, context: "")
+        #expect(r.fired.deed == 1, "\(r.segments)")
         #expect(!r.segments.map(\.text).joined(separator: " ").contains(claim), "\(r.segments)")
     }
 

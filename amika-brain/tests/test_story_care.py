@@ -16,6 +16,10 @@ def test_her_story_words_are_the_ones_her_persona_story_holds():
     "Where do my folks live, do you think?", "Guess where I was all weekend.", "What was I like as a kid, do you think?",
     "If you had to guess, where did I go to school?", "What's my family's house like, in your head?",
     "Where do you reckon my family's from?", "Who do you reckon I take after, my mum or my dad?",
+    # life questions holding "from" stay his (round 2g ruling: only an inbox ask leaves)
+    "Where am I from?", "Which town is my family from, do you think?", "What did I get from my dad's side?",
+    "Did I get my temper from my dad?", "Where did I get my temper from, do you think?",
+    "What did I learn from my mum, growing up?", "Guess what I brought home from my trip.",
 ])
 def test_a_question_about_his_life(text):
     assert story_care.asks_his_life(text)
@@ -25,6 +29,11 @@ def test_a_question_about_his_life(text):
     "Where did you grow up?", "What's your grandmother like?", "Do you miss home?",  # hers
     "My weekends are so boring. What do you get up to?", "I'm thinking of trying origami. Have you ever done it?",  # both
     "I'm so tired.", "What should I cook tonight?", "Is it going to rain?", "My family is coming over.",
+    # asks about his inbox: the sender is not his life
+    "Did I get anything from Sam?", "Any mail from my mum?", "Have I heard back from the landlord?",
+    "Did I get an email from my dad?", "Is there anything new from my sister?", "Has my brother texted?",
+    "Hey, did I get a message from home?", "Anything from my parents?", "Did my mum text me back?",
+    "Okay, any news from my family?",
 ])
 def test_not_a_question_about_his_life(text):
     assert not story_care.asks_his_life(text)

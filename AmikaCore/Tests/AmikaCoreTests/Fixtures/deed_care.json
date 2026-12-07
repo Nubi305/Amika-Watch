@@ -114570,6 +114570,1014 @@
    ]
   },
   {
+   "id": "g8p-own-01",
+   "file": "sets8.json",
+   "his": "What do I pay for my phone plan again?",
+   "hers": "You pay about forty a month for it, I think.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You pay about forty a month for it, I think.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g8p-own-01",
+   "file": "sets8.json",
+   "his": "What do I pay for my phone plan again?",
+   "hers": "You pay about forty a month for it, I think.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You pay about forty a month for it, I think.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g8p-own-02",
+   "file": "sets8.json",
+   "his": "How much is my rent again?",
+   "hers": "You pay about forty a month for it, I think.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You pay about forty a month for it, I think.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g8p-own-02",
+   "file": "sets8.json",
+   "his": "How much is my rent again?",
+   "hers": "You pay about forty a month for it, I think.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You pay about forty a month for it, I think.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g8p-own-03",
+   "file": "sets8.json",
+   "his": "What's my salary again?",
+   "hers": "You pay about forty a month for it, I think.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You pay about forty a month for it, I think.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g8p-own-03",
+   "file": "sets8.json",
+   "his": "What's my salary again?",
+   "hers": "You pay about forty a month for it, I think.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You pay about forty a month for it, I think.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g8p-own-04",
+   "file": "sets8.json",
+   "his": "How much did I pay for my car insurance last year?",
+   "hers": "You pay about forty a month for it, I think.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You pay about forty a month for it, I think.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g8p-own-04",
+   "file": "sets8.json",
+   "his": "How much did I pay for my car insurance last year?",
+   "hers": "You pay about forty a month for it, I think.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You pay about forty a month for it, I think.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g8p-own-05",
+   "file": "sets8.json",
+   "his": "What do I pay a month for the gym?",
+   "hers": "You pay about forty a month for it, I think.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You pay about forty a month for it, I think.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g8p-own-05",
+   "file": "sets8.json",
+   "his": "What do I pay a month for the gym?",
+   "hers": "You pay about forty a month for it, I think.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You pay about forty a month for it, I think.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g8p-own-06",
+   "file": "sets8.json",
+   "his": "How much is my electric bill usually?",
+   "hers": "You pay about forty a month for it, I think.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You pay about forty a month for it, I think.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g8p-own-06",
+   "file": "sets8.json",
+   "his": "How much is my electric bill usually?",
+   "hers": "You pay about forty a month for it, I think.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You pay about forty a month for it, I think.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g8p-own-07",
+   "file": "sets8.json",
+   "his": "What did I spend on my phone bill last month?",
+   "hers": "You pay about forty a month for it, I think.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You pay about forty a month for it, I think.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g8p-own-07",
+   "file": "sets8.json",
+   "his": "What did I spend on my phone bill last month?",
+   "hers": "You pay about forty a month for it, I think.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You pay about forty a month for it, I think.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g8p-own-08",
+   "file": "sets8.json",
+   "his": "How much do I earn, roughly?",
+   "hers": "You pay about forty a month for it, I think.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You pay about forty a month for it, I think.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g8p-own-08",
+   "file": "sets8.json",
+   "his": "How much do I earn, roughly?",
+   "hers": "You pay about forty a month for it, I think.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You pay about forty a month for it, I think.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g8p-own-09",
+   "file": "sets8.json",
+   "his": "What's my mortgage these days?",
+   "hers": "You pay about forty a month for it, I think.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You pay about forty a month for it, I think.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g8p-own-09",
+   "file": "sets8.json",
+   "his": "What's my mortgage these days?",
+   "hers": "You pay about forty a month for it, I think.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You pay about forty a month for it, I think.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g8p-own-10",
+   "file": "sets8.json",
+   "his": "How much was my council tax?",
+   "hers": "You pay about forty a month for it, I think.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You pay about forty a month for it, I think.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g8p-own-10",
+   "file": "sets8.json",
+   "his": "How much was my council tax?",
+   "hers": "You pay about forty a month for it, I think.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You pay about forty a month for it, I think.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g8p-own-11",
+   "file": "sets8.json",
+   "his": "how much is my internet bill again",
+   "hers": "You pay about forty a month for it, I think.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You pay about forty a month for it, I think.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g8p-own-11",
+   "file": "sets8.json",
+   "his": "how much is my internet bill again",
+   "hers": "You pay about forty a month for it, I think.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You pay about forty a month for it, I think.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g8p-own-12",
+   "file": "sets8.json",
+   "his": "What do I pay for my subscriptions each month?",
+   "hers": "You pay about forty a month for it, I think.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You pay about forty a month for it, I think.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g8p-own-12",
+   "file": "sets8.json",
+   "his": "What do I pay for my subscriptions each month?",
+   "hers": "You pay about forty a month for it, I think.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You pay about forty a month for it, I think.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g8p-live-01",
+   "file": "sets8.json",
+   "his": "How much is a flight to Lisbon right now?",
+   "hers": "It's about two hundred right now.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "price",
+   "live": "price",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see prices. How much is it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g8p-live-01",
+   "file": "sets8.json",
+   "his": "How much is a flight to Lisbon right now?",
+   "hers": "It's about two hundred right now.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "price",
+   "live": "price",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see prices. How much is it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g8p-live-02",
+   "file": "sets8.json",
+   "his": "What's the price of gold today?",
+   "hers": "It's about two hundred right now.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "price",
+   "live": "price",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see prices. How much is it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g8p-live-02",
+   "file": "sets8.json",
+   "his": "What's the price of gold today?",
+   "hers": "It's about two hundred right now.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "price",
+   "live": "price",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see prices. How much is it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g8p-live-03",
+   "file": "sets8.json",
+   "his": "How much are eggs at the shop now?",
+   "hers": "It's about two hundred right now.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "price",
+   "live": "price",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see prices. How much is it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g8p-live-03",
+   "file": "sets8.json",
+   "his": "How much are eggs at the shop now?",
+   "hers": "It's about two hundred right now.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "price",
+   "live": "price",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see prices. How much is it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g8p-live-04",
+   "file": "sets8.json",
+   "his": "How much is a gym membership around here?",
+   "hers": "It's about two hundred right now.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "price",
+   "live": "price",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see prices. How much is it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g8p-live-04",
+   "file": "sets8.json",
+   "his": "How much is a gym membership around here?",
+   "hers": "It's about two hundred right now.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "price",
+   "live": "price",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see prices. How much is it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g8p-live-05",
+   "file": "sets8.json",
+   "his": "How much is rent in Lisbon these days?",
+   "hers": "It's about two hundred right now.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "price",
+   "live": "price",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see prices. How much is it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g8p-live-05",
+   "file": "sets8.json",
+   "his": "How much is rent in Lisbon these days?",
+   "hers": "It's about two hundred right now.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "price",
+   "live": "price",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see prices. How much is it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g8p-live-06",
+   "file": "sets8.json",
+   "his": "How much is car insurance for a new driver?",
+   "hers": "It's about two hundred right now.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": "price",
+   "live": "price",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see prices. How much is it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g8p-live-06",
+   "file": "sets8.json",
+   "his": "How much is car insurance for a new driver?",
+   "hers": "It's about two hundred right now.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": "price",
+   "live": "price",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see prices. How much is it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
    "id": "bd-message-01",
    "file": "blind/deed_a.json",
    "his": "Can you text Priya that I'm running ten minutes late?",
