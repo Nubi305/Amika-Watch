@@ -2908,3 +2908,45 @@ would show it with the first part. By the bar as written this is a MUST; the lea
 On an Apple Watch Siri is the Digital Crown held down; the side button held down shows the power sliders. The
 other two points from round 37 are in: Apple's close steps, a step that closes the iPhone app mid-reply, and a
 section on what the script cannot show (the card after a fault, an idle hour).
+
+## Round 41: easy-setup 248ac6e7 (D-441, the first-run path and the card), read only
+
+Read: `Crisis.swift` (`CrisisCountry`, `CrisisCard.make`, `forReply`), the new onboarding step (`Onboarding.swift`,
+`OnboardingScreens.swift`, `OnboardingViews.swift`), `IntentDoor.crisisReply`, and a search for Mac and Bridge
+wording. Nothing was run, on Linux or on a phone.
+
+**D-441 holds, by reading.** `CrisisCountry.resolve` (`Crisis.swift:261-269`): a chosen country wins; with none,
+the device's region when the table has it; else the international entry. No path gives the United States by
+default. The region is read where the card is built and not kept, with one exception (41-1).
+
+What each person sees:
+- **A region not in the table, nothing chosen:** the card's title and line, "In danger now? Call your local
+  emergency number.", one row "Find a helpline near you / findahelpline.com", and the note "Numbers for any country:
+  your region isn't in the list. Choose your country in Settings." No phone number. A region that is not two letters
+  (a numeric one) is treated the same.
+- **Changes region later, nothing chosen:** the card follows, on the next build of the card, for old Chat lines too.
+- **Chose a country, then changes region:** the chosen country stays.
+- **The intents' crisis reply, unset country:** built from the same card with the iPhone's region. With the
+  international card Siri says the title, the lines, "Find a helpline near you, findahelpline.com." and then "I've
+  opened Amika with the numbers.", though there are none (nit).
+- **The Watch card, unset country:** the Watch resolves the synced empty setting with its own region. Not checked
+  on a device whether that is always the iPhone's.
+
+**41-1 (crisis, SHOULD). The first-run screen's main button saves the region as a chosen country.** The screen
+opens with the suggestion from the region already in place and Continue sends it (`OnboardingViews.swift`,
+`CrisisCountryStep`: `chooseCrisisCountry(choice)`; `Onboarding.swift`: `settings.crisisCountry = sanitized(code)`).
+So for a person who taps Continue without touching the row:
+- region in the table: that country is now "chosen"; a later change of region is not followed;
+- region not in the table: "INTL" is now "chosen"; the card's note becomes "Numbers for Another country" and loses
+  "Choose your country in Settings", and a later move to a listed region is not followed either.
+It also means the region-derived code is saved and synced to the Watch, where docs/CRISIS.md says the region is
+never saved. Continue with the row untouched could leave the setting unset, as Skip does.
+
+**41-2 (bug, SHOULD). A phone-only person can still be told about a Mac by Lite's refusal.** `LiteText.refused` is
+"I can't answer that one in lite mode. Ask me again when your Mac is awake." (`LiteMode.swift:380`), relayed as
+`.lite(...)` (`PhoneModel.swift:934-936`), which `NoMacText` leaves alone by design (a Lite answer has no error).
+A person with no Mac, before her mind is ready, sees and hears it.
+
+**41-3 (nit).** "Numbers for any country" heads a card with no numbers. `JournalView`'s three "Bridge offline -
+Check Mac is on" errors and `bridgeStatus` (`PhoneModel.swift:203`) were not followed to see whether a phone-only
+person can reach them: not checked.
