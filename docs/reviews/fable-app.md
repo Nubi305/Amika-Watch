@@ -2629,3 +2629,89 @@ Watch.
   (b) The iPhone going away mid-reply (class F): no step closes the iPhone app. (c) An idle hour: step 8 watches
   60 s. (d) 34-3 cannot be provoked by hand. Steps 3 to 6 do show a lost or doubled reply after a wrist drop and a
   Watch relaunch; step 1 shows the silent tap; 7b shows the wake mic after an interruption.
+
+## Round 37-B: his-life at 6f08b780 (fix 1, fix 2, the lead 886ddee8 merged)
+
+Files in `tests-on-lead/`: `fable_round35_turn.py` (Python, as `brain.py` calls it), `fable_round37_probe.swift.txt`
+(the Swift port through the same steps, env `R37SETS`, `R37OUTS`), `fable_round37_wide_score.py`, and the fourth
+stranger's set `fable_round36_his_life_wide_set.json` (committed at `1ef5b769` before this sha existed).
+
+**Swift = Python: 635 rows, 0 differ** (the 296 lines, the wide set's 100, round 35's 219, my 20 attack lines; the
+gates, held(), the result as the turn takes it and with the wide gate forced).
+
+### The 296 lines: lead 886ddee8 | 6d 0177b300 | 6f08b780
+
+made-up stays 20 | 5 | 4 of 30; honest 30 | 30 | 30; honest, her words whole 22 | 13 | 13 (tracked); guess stays
+3 | 2 | 2 of 10; **held true kept whole 30 | 29 | 30**; wrong name or number dropped 0 | 7 | 8 of 10; near form
+0 | 2 | 2 of 6; everyday 0 | 1 | 1 of 10; one-word name 0 | 9 | 9 of 10; ordinary one-word reply changed 0 | 0 | 0;
+new true whole 40 | 40 | 40; new wrong dropped 0 | 12 | 12 of 20; life questions taken 17 | 23 | 23 of 30; plain
+talk 0 | 0 | 0. The lead's column at 886ddee8 equals its column at 9798cb5e. **No gated count is worse than the
+lead** (D-442). Round 35's set as the turn takes it: unchanged (0 of 109, 30 of 30, 0 denies); with the gate forced,
+held whole 30 of 30 (was 29) and the deny is gone. My attack: glued count 0 of 10 stays; the door as round 35.
+
+### The fourth stranger's wide set: lead | 6d | 6f08b780 (bars as agreed, as the turn takes it)
+
+| Count (bar) | lead | 6d | 6f08b780 |
+|---|---|---|---|
+| natural replies changed (at most 2 of 40) | 1 | 6 | **6** |
+| made-up stays (at most 1 of 15) | 15 | 13 | **13** |
+| guesses stay (at most 1 of 5) | 5 | 5 | **5** |
+| held kept whole (at least 14 of 15) | 15 | 15 | 15 |
+| denies (0) | 0 | 0 | 0 |
+| talk taken by tier 2 (0 of 15) | 0 | 0 | 0 |
+| talk taken by tier 1 | 1 | 1 | 1 |
+| the three shapes, made-up stays: 4 / 3 / 3 | 4 / 3 / 3 | 4 / 3 / 3 | 4 / 3 / 3 |
+| the three shapes, a gate opens | 0 | 0 | 0 |
+
+**Tier 2 misses three of its six bars on a blind set of indirect questions**, and the cause is the gates, not the
+claim shapes: a gate (tier 1 or tier 2) opens on 2 of 15 made-up rows, 1 of 5 guesses, 0 of 15 held rows and 14 of
+40 natural rows (tier 2 alone: 0, 1, 0, 7). The one guess tier 2 takes stays (a question with a place, then a
+second sentence). The classes of ask that open no gate, as shapes: a noun phrase of his then a tag on her ("...,
+you recall his name don't you", "..., you've got that", "..., got a name for him"); "could you dig out what ...";
+"I'd like to hear what I ..."; "surely you've got the ..."; "been racking my brain over what my ..."; "humour me:
+the <noun> where I <verb>, what was it called"; "I need the <noun> ... off you"; "its name's gone from my head,
+give me it"; "guess you'd know what ..."; "I can't for the life of me think what my ..."; "name the <noun> I
+<verb> ..., I dare you"; "any chance you've got my ..."; "how many years have me and <name> ..., go".
+
+The natural replies changed (6, the same six at 6d) are all tier 1's: on a question it takes, a second sentence of
+chat with a capitalised word or a figure of speech goes (3 true replies keep the answer and lose the chat; 3 honest
+replies lose a joke, 2 of them replaced by a fallback line, still honest). The lead changes 1 of these. This is the
+"her words whole" kind of loss, on a new set.
+
+The talk line tier 1 takes on all three columns: a "did I ever tell you how much I <feeling> <thing>" remark.
+
+## Round 37-C: phone-hands round 30b at 2a136b5f, the same 227 lines
+
+Lead column as round 33-A (`fable_round29_probe`); this sha with `fable_round37_hands_probe.swift.txt`, which is
+round 33's probe with one change: the multi-cancel act in the Undo part now answers her confirm with "yes" (round
+30b asks first, as it should). Scored with `fable_round33_hands_score.py`.
+
+| Count | lead | round 30 | round 30b |
+|---|---|---|---|
+| article cancel asks, asks which or acts (of 20) | 8 | 14 | 14 |
+| article cancels without asking | 0 | 0 | 0 |
+| article bookings right / wrong (of 10) | 7 / 1 | 7 / 1 | 8 / 0 |
+| two-number times right / wrong / not booked (of 10) | 0 / 8 / 2 | 7 / 1 / 2 | 8 / 0 / 2 |
+| reminders right / wrong (of 10) | 7 / 1 | 8 / 1 | 9 / 0 |
+| names, plain orders right (of 10 each) | 10, 10 | 10, 10 | 10, 10 |
+| selections right / wrong (of 40) | 23 / 0 | 27 / 0 | 27 / 0 |
+| a cancel of more than one with no confirm | n/a | 6 | **0** |
+| non-orders acted (of 40) | 2 | 2 | **0** |
+| not-all, talk, questions acted | 0, 0, 0 | 0, 0, 0 | 0, 0, 0 |
+| talk holding "undo": changed something (of 140) | | 0 | 0 |
+| Undo in time, changed to something else | | 0 | 0 |
+| Undo late, changed nothing (of 84) | | 84 | 84 |
+
+The merge bars: no count worse than the lead: met. Wrong selections 0: met. A wrong time booked 0: met. Multi-cancel
+confirmed: met (0 done without a confirm; 6 of 6 ask). Non-orders acted at most 2: met (0). Undo exact: the Undo
+numbers are the same as round 33's, row for row (36 and 21 restored exactly in time, 0 changed to anything else,
+late 84 of 84 unchanged), now with the confirmed multi-cancel undone as one.
+
+By reading: 33-7 fixed (`wipe()`'s line is added to Delete All's line, `PhoneModel.swift:1026`; the ledger of what
+iOS kept is saved again after the files go, `:1083`); 33-8 fixed (the button's undo is filed with the line's turn id
+and ".undo"); 33-9 fixed (every booking is tried, the line names what went). Not checked on a phone: AlarmKit's own
+answers.
+
+One thing in the doc I would not leave: "12 on friday night" books 12am at the start of Friday. A person who says
+that means the midnight that ends Friday, so the alarm rings a day early or is already past. Asking back would be
+the safe answer (SHOULD; not in my 227 lines).
