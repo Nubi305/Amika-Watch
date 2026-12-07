@@ -37,6 +37,7 @@ struct NextEventComplicationView: View {
             .containerBackground(.clear, for: .widget)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(entry.next.spoken)
+            .widgetURL(AmikaLinks.watchNextEvent.url)  // ways in (AmikaCore AmikaLink)
     }
 
     @ViewBuilder
