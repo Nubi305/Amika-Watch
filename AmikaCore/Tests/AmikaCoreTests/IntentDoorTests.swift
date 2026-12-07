@@ -175,6 +175,21 @@ struct IntentDoorTests {
         #expect(answer.spoken.contains("116 123"))
     }
 
+    @Test func theInternationalCardHasNoNumberSoTheReplyNamesItsLinkNotNumbers() {
+        // A country not in the helpline table: the card holds a link and the local-emergency line, no phone number.
+        var settings = AmikaSettings()
+        settings.crisisCountry = HelplineTable.internationalCode
+        let care = CareNotice(categories: [.selfHarm])
+        let spoken = IntentDoor.answer(.ask, verdict: care, line: nil, card: CrisisCard.forReply(care, settings: settings)).spoken
+        #expect(spoken.hasSuffix(IntentDoor.linkOnly), "\(spoken)")
+        #expect(!spoken.localizedCaseInsensitiveContains("numbers"), "\(spoken)")
+        #expect(spoken.contains(CrisisCard.localEmergency))
+        // A country with numbers still names its first one and says the numbers are in Amika.
+        settings.crisisCountry = "US"
+        let us = IntentDoor.answer(.ask, verdict: care, line: nil, card: CrisisCard.forReply(care, settings: settings)).spoken
+        #expect(us.contains("988") && us.hasSuffix("The numbers are in Amika too.") && !us.contains(IntentDoor.linkOnly))
+    }
+
     @Test func emptyOrWhitespaceAskAsksBackAndRunsNoTurn() async {
         for words in [nil, "", "   ", "\n\t ", "\u{3000}"] as [String?] {
             let door = RecordingDoor()

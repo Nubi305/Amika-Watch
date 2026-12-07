@@ -154,13 +154,22 @@ public enum IntentDoor {
     /// the card is in Amika too. Nothing is said about opening the app: a flagged intent does not bring it to the
     /// front (`IntentAnswer.foreground`), so the numbers come first and never wait behind a prompt.
     /// Without a card (the person turned it off): the card's fixed title and line, no numbers.
+    /// The international card (a country not in the helpline table) has no number to say, only a link: the reply
+    /// says what the card has (`linkOnly`), never "the numbers".
     public static func crisisReply(_ card: CrisisCard?) -> String {
         guard let card else { return [CrisisCard.title + ".", CrisisCard.line].joined(separator: " ") }
         var parts = [card.title + "."] + card.lines
-        if let first = card.compactRows.first { parts.append("\(first.title), \(first.detail).") }
-        parts.append("The numbers are in Amika too.")
+        if let first = card.compactRows.first(where: { !$0.opensWebPage }) {
+            parts.append("\(first.title), \(first.detail).")
+            parts.append("The numbers are in Amika too.")
+        } else {
+            parts.append(linkOnly)
+        }
         return parts.joined(separator: " ")
     }
+
+    /// The end of the crisis reply when the card has no phone number.
+    public static let linkOnly = "Amika has a link to find a helpline near you."
 
     /// Whether the app itself may speak her reply on a turn (reviewer round 38-5), given Voice and quiet hours already
     /// allow it. Every turn but an intent's: yes, as before. An intent's turn, by its screen's first tell: `clear`, no
