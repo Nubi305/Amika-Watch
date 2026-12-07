@@ -137,7 +137,14 @@ final class PhoneModel {
         wiring.attach(self)
         injectWatchRepliesForUITest()
         PhonePocket.shared.injectTalkForUITest()  // phone-pocket's simulator test (DEBUG, simulator only)
+        // 42-1: the app was killed in a Delete All: it finishes now. Until it has, no turn is taken (refusesTurns) and
+        // her memory is not opened (PhoneHerMind.prepareIfReady reads the same marker).
+        if DeleteAll.Unfinished.pending(.standard) { Task { _ = await self.deleteAllMyData() } }
     }
+
+    /// 42-1: while Delete All runs (or one the app was killed in waits to finish at launch), no turn is taken, from
+    /// any source: nothing is shown, sent to her mind or filed, and her memory is not opened again under the wipe.
+    private var refusesTurns: Bool { wipingAll || DeleteAll.Unfinished.pending(.standard) }
 
     // MARK: - Bridge
 
@@ -412,7 +419,7 @@ final class PhoneModel {
             checkAssemblers()
         case .textRequest(let request):
             // Typed before Delete All, arriving after it: gone with everything else, never a turn (review 13-a).
-            guard !DeleteAll.saidBefore(request.timestamp, wipeStartedAt: wipeStartedAt) else { break }
+            guard !DeleteAll.saidBefore(request.timestamp, wipeStartedAt: wipeStartedAt), !refusesTurns else { break }  // 42-1
             PhoneTalkVoice.shared.noteTurn(id: request.id, charging: request.context.charging)
             chat.append(ChatLine(fromAmika: false, text: request.text, at: Date(), turnId: request.id))
             if request.streams { streamingIds.insert(request.id) }  // v1.5 streaming
@@ -430,7 +437,7 @@ final class PhoneModel {
             }
         case .talkStart(let id, let sessionId, let startedAt):
             // Begun before Delete All: its chunks are gone with everything else (review 13-a).
-            guard !DeleteAll.saidBefore(startedAt, wipeStartedAt: wipeStartedAt) else { finishedTalks.insert(id); break }
+            guard !DeleteAll.saidBefore(startedAt, wipeStartedAt: wipeStartedAt), !refusesTurns else { finishedTalks.insert(id); break }  // 42-1
             // The 5 s "no chunk" clock starts now, so a turn whose chunks are all lost times out (spec 22.3; audit 22.3-u6).
             if assemblers[id] == nil, !finishedTalks.contains(id) {
                 assemblers[id] = (ChunkAssembler.iPhone(startedAt: Date().timeIntervalSince1970), sessionId)
@@ -473,6 +480,7 @@ final class PhoneModel {
         case .replyRequest(let ask):
             Task { await answerWatchReply(ask) }
         case .lookRequest(let ask):
+            guard !refusesTurns else { break }  // 42-1: no Look while Delete All runs
             Task {
                 // Spec 2.3: the camera only works while this app is in front. Locked or in the background: ask the user (M2b).
                 guard UIApplication.shared.applicationState == .active else {
@@ -580,6 +588,7 @@ final class PhoneModel {
 
     /// A Watch turn spoken: its crisis screen told once (TurnDoor.Reports, source .watch), as the iPhone's own turns.
     private func answerAudio(id: String, sessionId: String, pcm: Data, sampleRate: Int = AudioFormat.uploadSampleRate) async {
+        guard !refusesTurns else { return }  // 42-1: a Watch Talk while Delete All runs is not answered
         reports.begin(id, .watch)
         watchTurns.begin(id, now: Date())
         defer { watchTurns.end(id) }
@@ -654,6 +663,7 @@ final class PhoneModel {
 
     /// A Watch turn typed or dictated there: its crisis screen told once, as soon as it ran (source .watch).
     private func answerText(id: String, sessionId: String, text: String) async {
+        guard !refusesTurns else { return }  // 42-1: a Watch Text while Delete All runs is not answered
         reports.begin(id, .watch)
         watchTurns.begin(id, now: Date())
         defer { watchTurns.end(id) }
@@ -767,6 +777,7 @@ final class PhoneModel {
 
     /// Her Look answer goes back as the Talk turn's reply, so the Watch shows and speaks it like any answer.
     private func answerWithLook(id: String, sessionId: String, camera side: CameraSide) async {
+        guard !refusesTurns else { return }  // 42-1: no Look while Delete All runs
         PhonePresence.shared.becameLook()  // presence: no clip over a Look
         // Spec 2.3: the camera only works while this app is in front.
         guard UIApplication.shared.applicationState == .active else {
@@ -1011,11 +1022,13 @@ extension PhoneModel {
     /// store here is wiped and the Watch told (now and queued: review N6); then, only when a Mac is paired, the Bridge
     /// is asked to delete (its stores, OpenAmika's memory and its backups). `force` is "Delete anyway" (review N4).
     func deleteAllMyData(force: Bool = false) async -> DeleteAll.Outcome {
+        DeleteAll.Unfinished.begin(.standard)  // 42-1: before the first await; cleared last (a kill: finished at launch)
         wipeStartedAt = Date()
         wipingAll = true
         let background = DeleteAllBackgroundTask()
         defer {
             wipingAll = false
+            DeleteAll.Unfinished.end(.standard)
             let held = heldIdeas
             heldIdeas = []
             held.forEach(acceptIdea)
@@ -1339,7 +1352,11 @@ extension PhoneModel {
     func sendTyped() {
         guard let text = ChatQueue.clean(streaming.input) else { return }
         if streaming.isBusy || phoneTurnActive {
-            if streaming.enqueue(text) { streaming.input = "" }
+            // Round 42-2: his words are read by the phrase backstop as they enter Send's queue; a flag shows the card
+            // now (ChatStatusBar, over the queue) and is told to the global onScreened as a typed turn's screen.
+            let care = ChatQueue.screen(text, cardEnabled: settings.crisisCard)
+            if streaming.enqueue(text, care: care) { streaming.input = "" }
+            if let care { onScreened?(UUID().uuidString, .typed, .flagged(care)) }
             return
         }
         streaming.input = ""
@@ -1407,16 +1424,20 @@ extension PhoneModel {
         // 38-1: crisis words are read before the queue, whatever the source: a flag gives the card now (the caller's
         // first tell; an intent says the fixed crisis reply), though a turn ahead keeps this one waiting past
         // queueWait or its caller cancels. An ordinary line is told by its turn's own screen once it runs.
-        if let told = reports.beforeQueue(id, source, text: text) {
+        if let told = reports.beforeQueue(id, source, text: text, cardEnabled: settings.crisisCard) {
             onScreened(told.result)
             self.onScreened?(id, told.source, told.result)
+        }
+        guard !refusesTurns else {  // 42-1: no turn while Delete All runs; a flag above was still told, once
+            reports.dropped(id)
+            return nil
         }
         let ticket = UUID().uuidString
         doorWaiters.append(ticket)
         defer { doorWaiters.removeAll { $0 == ticket } }
         let givesUp = Date().addingTimeInterval(TurnDoor.queueWait)
         waiting: while true {
-            if gone(id) {  // 39-1: Delete All came while it waited: never begun, nothing shown, sent or filed
+            if gone(id) || refusesTurns {  // 39-1: Delete All came while it waited: never begun, nothing shown, sent or filed
                 reports.dropped(id)
                 return nil
             }
@@ -1513,6 +1534,7 @@ extension PhoneModel {
     /// One turn on the iPhone, its crisis screen told once (TurnDoor.Reports): a typed turn's as soon as it ran, a
     /// spoken one's once his words are heard (answerOnIPhone), else from its line at the end.
     private func phoneTurn(text: String?, pcm: Data?, id: String = UUID().uuidString, source: TurnDoor.Source? = nil) async {
+        guard !refusesTurns else { return }  // 42-1: Send's queue, the Talk button, the door: none while Delete All runs
         reports.begin(id, source ?? (text != nil ? .typed : .talk))
         connectivity.began(id)  // the turn begins before its first await: a Delete All from now on fences all of it (36-1)
         // 39-3: a streamed turn still being answered (a Watch turn that started meanwhile) finishes first, so his line

@@ -317,7 +317,7 @@ struct DeleteAllDuringLearnTests {
         let herMind = try #require(model.range(of: "await PhoneHerMind.shared.wipe()"))
         #expect(mindFiles.lowerBound < herMind.lowerBound)
         let her = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Services/PhoneHerMind.swift"), encoding: .utf8)
-        let wipe = try #require(her.range(of: "func wipe() async {\n        turn = nil"))
+        let wipe = try #require(her.range(of: "func wipe() async {"))
         let body = String(her[wipe.lowerBound...].prefix(600))
         let order = ["self.learner = nil", "await learner?.wipe()", "store?.close()", "PhoneMemoryFiles.deleteAll()"]
         let at = order.compactMap { body.range(of: $0)?.lowerBound }

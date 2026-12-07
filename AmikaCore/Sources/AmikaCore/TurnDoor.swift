@@ -159,8 +159,11 @@ extension TurnDoor {
         /// source. A flag is told at once (the turn's first tell: the door's caller shows the card, an intent says the
         /// fixed crisis reply), whatever later happens to the queued turn (dropped after queueWait, or its caller
         /// cancelled); nothing else is told here, so an ordinary line waits for its turn's own screen as before.
-        public mutating func beforeQueue(_ id: String, _ source: Source, text: String?) -> Tell? {
-            guard let care = CrisisBackstop.care(forUserText: text, cardEnabled: true), care.showsCard else { return nil }
+        /// Round 42-4: `cardEnabled` is the user's Crisis card switch, as every other read of the phrase backstop
+        /// (CrisisBackstop.care, MacReply.forFailure): with it off, nothing is told early and the turn's own screen
+        /// runs as before.
+        public mutating func beforeQueue(_ id: String, _ source: Source, text: String?, cardEnabled: Bool) -> Tell? {
+            guard let care = CrisisBackstop.care(forUserText: text, cardEnabled: cardEnabled), care.showsCard else { return nil }
             begin(id, source)
             return tell(id, .flagged(care))
         }

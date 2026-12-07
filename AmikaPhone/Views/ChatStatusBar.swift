@@ -61,6 +61,11 @@ struct ChatComposer: View {
             if let message = streaming.interruption.message {
                 Banner(.warning, title: message, actionTitle: TalkInterruption.resumeTitle) { streaming.resumeAfterInterruption() }
             }
+            // Round 42-2: words typed while she was busy and flagged by the phrase backstop: the card now, not when
+            // their turn starts.
+            if let card = CrisisCard.forReply(streaming.queue.care, settings: model.settings) {
+                CrisisCardView(card: card)
+            }
             ForEach(streaming.queue.items) { item in
                 HStack(spacing: AmikaSpacing.s) {
                     Text(item.text).font(.footnote).lineLimit(2).foregroundStyle(palette.colors.text)

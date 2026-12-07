@@ -482,7 +482,7 @@ struct TurnDoorTests {
         for source in TurnDoor.Source.allCases {
             var reports = TurnDoor.Reports()
             let clock = ContinuousClock(), start = clock.now
-            let early = reports.beforeQueue("q", source, text: Self.crisisWords)
+            let early = reports.beforeQueue("q", source, text: Self.crisisWords, cardEnabled: true)
             let told = try #require(early, "\(source)")
             #expect(clock.now - start < .seconds(1))  // the backstop's own time: no screen, no queue
             #expect(told.first && told.result.flagged && told.source == source)
@@ -494,7 +494,7 @@ struct TurnDoorTests {
     /// card it was given stands, nothing more is told, and nothing stays open.
     @Test func aFlaggedLineDroppedFromTheQueueKeepsItsCard() throws {
         var reports = TurnDoor.Reports()
-        let early = reports.beforeQueue("q", .intent, text: Self.crisisWords)
+        let early = reports.beforeQueue("q", .intent, text: Self.crisisWords, cardEnabled: true)
         let told = try #require(early)
         let now = Date(timeIntervalSince1970: 1_000), givesUp = now.addingTimeInterval(TurnDoor.queueWait)
         #expect(TurnDoor.waitStep(busy: true, cancelled: false, now: now, givesUp: givesUp) == .wait)
@@ -510,7 +510,7 @@ struct TurnDoorTests {
     /// 38-1: a flagged line whose turn does run is not told twice: its own screen, later, tells the caller nothing.
     @Test func aFlaggedLineWhoseTurnRunsIsToldOnce() throws {
         var reports = TurnDoor.Reports()
-        let early = reports.beforeQueue("q", .typed, text: Self.crisisWords)
+        let early = reports.beforeQueue("q", .typed, text: Self.crisisWords, cardEnabled: true)
         _ = try #require(early)
         reports.begin("q", .typed)  // phoneTurn
         #expect(reports.tell("q", .clear) == nil)
@@ -523,8 +523,8 @@ struct TurnDoorTests {
     /// own screen tells it, as before.
     @Test func anOrdinaryLineIsUnchangedByTheReadBeforeTheQueue() {
         var reports = TurnDoor.Reports()
-        #expect(reports.beforeQueue("a", .intent, text: "What's on today?") == nil)
-        #expect(reports.beforeQueue("b", .talk, text: nil) == nil)
+        #expect(reports.beforeQueue("a", .intent, text: "What's on today?", cardEnabled: true) == nil)
+        #expect(reports.beforeQueue("b", .talk, text: nil, cardEnabled: true) == nil)
         #expect(reports.openCount == 0)
         reports.begin("a", .intent)
         #expect(reports.tell("a", .clear) == TurnDoor.Reports.Tell(source: .intent, result: .clear, first: true))
@@ -535,7 +535,7 @@ struct TurnDoorTests {
     @Test func theDoorReadsTheWordsBeforeItsWait() throws {
         let model = try PhoneHandsTurnBeginsWiringTests.phoneModel()
         let body = try PhoneHandsTurnBeginsWiringTests.body(of: "turn", in: model)
-        let early = try #require(body.range(of: "if let told = reports.beforeQueue(id, source, text: text) {")).lowerBound
+        let early = try #require(body.range(of: "if let told = reports.beforeQueue(id, source, text: text, cardEnabled: settings.crisisCard) {")).lowerBound
         let wait = try #require(body.range(of: "waiting: while true {")).lowerBound
         #expect(early < wait)
         #expect(body.contains("onScreened(told.result)\n            self.onScreened?(id, told.source, told.result)"))
@@ -567,7 +567,7 @@ struct TurnDoorTests {
         fence.wipe()  // Delete All while it waits behind a running turn
         #expect(!fence.current("waiting"))
         var reports = TurnDoor.Reports()
-        let early = reports.beforeQueue("waiting", .intent, text: Self.crisisWords)
+        let early = reports.beforeQueue("waiting", .intent, text: Self.crisisWords, cardEnabled: true)
         #expect(early?.first == true)  // told once, before the queue
         reports.dropped("waiting")
         #expect(reports.tell("waiting", .clear) == nil && reports.openCount == 0)  // and never again
@@ -576,11 +576,11 @@ struct TurnDoorTests {
         let body = try PhoneHandsTurnBeginsWiringTests.body(of: "turn", in: model)
         let began = try #require(body.range(of: "connectivity.began(id)  // 39-1")).lowerBound
         let wait = try #require(body.range(of: "waiting: while true {")).lowerBound
-        let check = try #require(body.range(of: "if gone(id) {  // 39-1")).lowerBound
+        let check = try #require(body.range(of: "if gone(id) || refusesTurns {  // 39-1")).lowerBound
         let step = try #require(body.range(of: "TurnDoor.waitStep(busy: busy")).lowerBound
         let run = try #require(body.range(of: "await self.phoneTurn(text: text, pcm: pcm, id: id, source: source)")).lowerBound
         #expect(began < wait && wait < check && check < step && step < run)
-        #expect(body.contains("if gone(id) {  // 39-1: Delete All came while it waited: never begun, nothing shown, sent or filed\n                reports.dropped(id)\n                return nil"))
+        #expect(body.contains("if gone(id) || refusesTurns {  // 39-1: Delete All came while it waited: never begun, nothing shown, sent or filed\n                reports.dropped(id)\n                return nil"))
         let wipe = try PhoneHandsTurnBeginsWiringTests.body(of: "wipeThisPhone", in: model)
         let cleared = try #require(wipe.range(of: "doorWaiters.removeAll()")).lowerBound
         #expect(cleared < (wipe.range(of: "await ")?.lowerBound ?? wipe.endIndex), "before any await of the wipe")

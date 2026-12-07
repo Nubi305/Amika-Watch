@@ -17,7 +17,18 @@ public enum DeleteAll {
     /// Delete All the Watch already did (so the queued copy of the same one does not wipe again), and whether to keep
     /// the downloaded model files (ModelKeep: the wipe must do what that setting says). None is Amika's data.
     public static let keptKeys: Set<String> = ["amika.bridgeURL", "amika.faceIDLock", handledKey, handledAtKey, ModelKeep.key,
-                                               DiagnosticPayloadReader.deletedAtKey]
+                                               DiagnosticPayloadReader.deletedAtKey, Unfinished.key]
+
+    /// Round 42: a Delete All this iPhone began and has not finished. Set before its first await and cleared last
+    /// (the wipe's own sweep of UserDefaults keeps it: keptKeys). While it is set no turn is taken and her memory is
+    /// not opened; an app killed mid-wipe finds it at its next launch and finishes the wipe first. Not measured: how
+    /// soon UserDefaults reaches the disk before iOS kills the app.
+    public enum Unfinished {
+        public static let key = "amika.deleteAllUnfinished"
+        public static func begin(_ defaults: UserDefaults) { defaults.set(true, forKey: key) }
+        public static func end(_ defaults: UserDefaults) { defaults.removeObject(forKey: key) }
+        public static func pending(_ defaults: UserDefaults) -> Bool { defaults.bool(forKey: key) }
+    }
     /// The Watch keeps the id of the last `delete_all` it carried out. The iPhone sends it twice (now and queued:
     /// review N6), and a copy that arrives later must not wipe what came after.
     public static let handledKey = "amika.watchDeleteAllID"

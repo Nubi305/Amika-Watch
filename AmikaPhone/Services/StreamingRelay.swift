@@ -484,8 +484,9 @@ final class StreamingRelay {
     // MARK: - typed messages while she is busy
 
     /// False when the queue is full or the text is empty (the field keeps the text).
-    func enqueue(_ text: String) -> Bool {
-        let added = queue.add(text, id: UUID().uuidString)
+    /// `care`: the phrase backstop's flag on the words (round 42-2), shown as the card above the queue at once.
+    func enqueue(_ text: String, care: CareNotice? = nil) -> Bool {
+        let added = queue.add(text, id: UUID().uuidString, care: care)
         status.queued = queue.count
         if !added, queue.isFull { note = "\(ChatQueue.limit) messages are waiting - wait for Amika or cancel one" }
         return added
