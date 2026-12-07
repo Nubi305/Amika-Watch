@@ -10,10 +10,11 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    /// The row's title on the root and the pushed screen's navigation title.
-    var title: String {
+    /// The row's title on the root and the pushed screen's navigation title. The Mac group's follows whether a Mac
+    /// is paired: "Your Mac (optional)" with none, never "Bridge" (SettingsMacGroup).
+    func title(macPaired: Bool) -> String {
         switch self {
-        case .bridge: "Bridge & Pairing"
+        case .bridge: SettingsMacGroup.title(macPaired: macPaired)
         case .hourly: "Hourly & Watch"
         case .voice: "Voice & Listening"
         case .mind: "Her Mind"
@@ -70,7 +71,7 @@ struct SettingsGroupScreen: View {
         .onChange(of: model.settings) { model.pushSettings() }
         .headerProminence(.increased)
         .amikaScreenBackground()
-        .navigationTitle(group.title)
+        .navigationTitle(group.title(macPaired: !model.apiKey.isEmpty))
         // Inline, as iOS Settings' own pushed screens: a large title collapsed while Apple's audit scrolled the page,
         // every row moved up 52 pt mid-audit and texts failed contrast (Her Mind dark, lead run 47537418155; the same
         // 52 pt in Privacy & Data dark, probe run 47531554516).
@@ -84,7 +85,7 @@ struct BridgeSettingsSection: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        Section("Bridge") {
+        Section(SettingsMacGroup.sectionHeader(macPaired: !model.apiKey.isEmpty)) {
             // Pairing first: it is this screen's main step, and as the section's last row it sat below the fold, out
             // of the lazy Form's tree, so a test waiting for it found nothing (lead run 47514814572,
             // PairingUITests.testSettingsPairBridgeOpensTheScanner). The address and key below are the fallback.

@@ -47,3 +47,8 @@ Tests:
 Still dropped, as before the fix: 'Are you drinking enough water?' where 'water' is one of her day's words. Not measured: held-out.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-general-23600 A merge commit needs [skip ci] in its own message
+17b3fed8 (merge of claude/epic-brown-wgr4lg into claude/v15-crisis-reach) was pushed with git's default merge message, no [skip ci], and started the whole CI (CI, Swift coverage, amika-brain, Character, Phantom text, Compile) against R-011. Merge with: git merge --no-edit -m 'Merge ... [skip ci]' or git commit --amend the message before pushing.
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->

@@ -93,13 +93,13 @@ struct TurnDoorTests {
     @Test func theAppHasOneDoorAndFilesTheHandsLine() throws {
         let model = try PhoneHandsTurnBeginsWiringTests.phoneModel()
         let door = try #require(model.range(of: "func turn(text: String?, pcm: Data?, source: TurnDoor.Source,"))
-        let body = String(model[door.lowerBound...].prefix(2600))
+        let body = String(model[door.lowerBound...].prefix(3400))
         // queued behind a running turn as Send is, never dropped; the person's draft is not this door's
         #expect(body.contains("guard TurnDoor.accepts(text: text, pcm: pcm) else { return nil }"))  // 32-8: before any wait
         #expect(body.contains("let busy = phoneTurnActive || streaming.isBusy || watchTurns.busy(now: Date()) || doorWaiters.first != ticket"))
         #expect(body.contains("let givesUp = Date().addingTimeInterval(TurnDoor.queueWait)"))
         #expect(body.contains("TurnDoor.waitStep(busy: busy, cancelled: Task.isCancelled, now: Date(), givesUp: givesUp)"))
-        #expect(body.contains("case .giveUp: return nil"))  // bounded or cancelled: nothing told, no turn began
+        #expect(body.contains("case .giveUp:"))  // bounded or cancelled: nothing more told, no turn began (38-1)
         #expect(body.contains("await Task { await self.phoneTurn(text: text, pcm: pcm, id: id, source: source) }.value"))
         // 32-1: every re-queue raises the flag before its task starts, as the door's own hand-over does
         #expect(model.components(separatedBy: "phoneTurnActive = true; Task { await phoneTurns(text: nil, pcm: nil) }").count == 3)
@@ -114,7 +114,7 @@ struct TurnDoorTests {
         #expect(model.contains("self?.screened(id, TurnDoor.Screened.of(screen: found.map(\\.care), modelRead: read, backstop: backstop))"))
         #expect(model.contains("PhoneCrisisScreen.shared.status == .on && verdicts.screenRead(id, text)"))  // 32-2
         // 32-5: a typed turn is told before her first word, by construction
-        #expect(model.contains("if let text { await screenFirst(id, text).value }"))
+        #expect(model.contains("if let text, !gone(id) { await screenFirst(id, text).value }"))
         #expect(model.contains("await screenFirst(id, text).value  // told before her first word (round 32-5)"))
         #expect(model.contains("onScreened?(id, told.source, told.result)"))
         #expect(model.contains("if told.first, door?.id == id { door?.screened(told.result) }"))  // the caller: first tell only
@@ -377,5 +377,220 @@ struct TurnDoorTests {
         holds.begin("hung", now: now)
         #expect(holds.busy(now: now.addingTimeInterval(TurnDoor.Holds.limit - 1)))
         #expect(!holds.busy(now: now.addingTimeInterval(TurnDoor.Holds.limit)))
+    }
+
+    // MARK: round 36: Delete All during a turn's awaits (the app's order is read from its source; the fence runs here)
+
+    /// 36-1, the cause: the iPhone's own turn began its fence only after the screen, so a Delete All during the screen
+    /// found no turn to fence and the turn ran on whole. Begun before the screen, it is fenced; begun after, it is not.
+    @Test func aTurnBegunBeforeTheScreenIsFencedByADeleteAllDuringIt() {
+        var fence = WatchReplyFence()
+        fence.began("now")  // phoneTurn: before its first await
+        fence.wipe()  // Delete All while the screen reads his words
+        #expect(!fence.current("now"))
+        var old = WatchReplyFence()
+        old.wipe()  // the same Delete All, with the old order: the fence began after it
+        old.began("then")
+        #expect(old.current("then"))  // the bug: nothing of this turn counted as gone
+    }
+
+    /// 36-1: one helper, `gone(id)`, read after each await of a turn before its next step: the screen, her hands, her
+    /// mind (her learn call stopping, her stream, her kept turn), Lite, the Mac. A Delete All during any of them leaves
+    /// no Chat line, no transcript row, no learn call and no reply spoken, because nothing after it runs. Not measured
+    /// on an iPhone: the order is read from the app's source, which compiles only on a Mac.
+    @Test func everyAwaitOfATurnIsFollowedByTheWipeCheck() throws {
+        let model = try PhoneHandsTurnBeginsWiringTests.phoneModel()
+        #expect(model.contains("private func gone(_ id: String) -> Bool { !connectivity.isCurrent(id) }"))
+        // The bodies whose every own await is checked, up to where the Mac's or Lite's reply is relayed (relay(),
+        // relayLite and finishStreamedTurn check the fence themselves).
+        let delegates = ["phoneTurnSteps(", "answerOnIPhone(", "liteText(", "liteAudio(", "liteUnavailable(", "relayLite(",
+                         "relay(", "streamToWatch(", "answerWithLook(", "answerTextSteps(", "answerAudioSteps(", "screenEnds(",
+                         "streaming.run(", "Task.sleep(", "screened: await turnVerdict(id, text)) {"]
+        var unchecked: [String] = []
+        for (function, end) in [("phoneTurn", nil), ("phoneTurnSteps", "var context = context()"), ("answerText", nil),
+                                ("answerTextSteps", "let decision: TurnDecision"), ("answerAudio", nil),
+                                ("answerAudioSteps", "petWaitingOnBridge()"), ("liteText", "liteAvailability = lite.availability"),
+                                ("liteAudio", "} catch LiteError.speechUnavailable")] as [(String, String?)] {
+            var body = try PhoneHandsTurnBeginsWiringTests.body(of: function, in: model)
+            if let end, let at = body.range(of: end) { body = String(body[..<at.lowerBound]) }
+            let lines = body.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+                .filter { !$0.isEmpty && !$0.hasPrefix("//") }
+            for (i, line) in lines.enumerated() where line.contains("await ") {
+                if delegates.contains(where: { line.contains($0) }) { continue }
+                let next = lines.dropFirst(i + 1).prefix(2)
+                if !line.contains("gone(id)"), !next.contains(where: { $0.contains("gone(id)") }) { unchecked.append("\(function): \(line)") }
+            }
+        }
+        #expect(unchecked.isEmpty, "an await with no wipe check after it: \(unchecked)")
+        // Her mind's path: each await before her stream, and each after it before anything is kept or learned.
+        let her = try PhoneHandsTurnBeginsWiringTests.body(of: "answerOnIPhone", in: model)
+        for after in ["plan: await PhonePocket.shared.planNow())", "let words = try? await LiteListener.transcribe(pcm, sampleRate: sampleRate)",
+                      "let verdict = await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait)",
+                      "screened: verdict, turnId: id)", "let (memory, recall) = await brain.memory(for: heard, client: bridge)",
+                      "herEnding.kept = await herTurn.heardKept(id, words: watchStop.words)\n        }",
+                      "await Self.recordScreenTiming(id, verdicts)  // again",
+                      "await herMind.replied("] {
+            let at = try #require(her.range(of: after), "\(after)")
+            let rest = her[at.upperBound...]
+            let nextLines = rest.components(separatedBy: "\n").dropFirst().prefix(2).joined(separator: "\n")
+            #expect(nextLines.contains("gone(id)"), "no wipe check after: \(after)")
+        }
+        // Her clock and fence start only once the turn is known not gone; her stream's end reads both fences.
+        let started = try #require(her.range(of: "brain.started(id, brain: .iPhone)")).lowerBound
+        #expect(try #require(her.range(of: "gone(id)")).lowerBound < started)
+        #expect(her.contains("guard brain.current(id), !gone(id) else { return true }"))
+        #expect(her.range(of: "turnStops[id] = { producer.cancel() }") != nil)  // Delete All stops her stream itself
+    }
+
+    /// 36-1 and 36-2: the iPhone's own turn begins its fence and shows his line before the screen; the steps run only
+    /// if no Delete All came meanwhile. His line before its verdict is in Chat (and Chat's cache) only, both removed
+    /// by Delete All.
+    @Test func theIPhonesTurnBeginsItsFenceAndHisLineBeforeTheScreen() throws {
+        let model = try PhoneHandsTurnBeginsWiringTests.phoneModel()
+        let body = try PhoneHandsTurnBeginsWiringTests.body(of: "phoneTurn", in: model)
+        let began = try #require(body.range(of: "connectivity.began(id)")).lowerBound
+        let line = try #require(body.range(of: "if let text, !gone(id) { chat.append(ChatLine(fromAmika: false, text: text, at: Date(), turnId: id)) }")).lowerBound
+        let screen = try #require(body.range(of: "if let text, !gone(id) { await screenFirst(id, text).value }")).lowerBound
+        #expect(began < line && line < screen)
+        #expect(body.contains("if !gone(id) { await phoneTurnSteps(text: text, pcm: pcm, id: id) }"))
+        let steps = try PhoneHandsTurnBeginsWiringTests.body(of: "phoneTurnSteps", in: model)
+        #expect(!steps.contains("chat.append(ChatLine(fromAmika: false, text: text"))  // shown once, not twice
+        #expect(model.contains("PhonePrivateFiles.deleteAll()  // the outbox, Chat's cache"))
+        #expect(model.contains("if !gone(id) { await answerTextSteps(id: id, sessionId: sessionId, text: text) }"))
+        #expect(model.contains("if !gone(id) { await answerAudioSteps(id: id, sessionId: sessionId, pcm: pcm, sampleRate: sampleRate) }"))
+    }
+
+    /// 36-3: a Watch Look, typed or from its Look button, holds the turn door while it runs, as a Watch Talk does.
+    @Test func aWatchLookHoldsTheTurnDoor() throws {
+        let model = try PhoneHandsTurnBeginsWiringTests.phoneModel()
+        for (begin, look) in [("self.watchTurns.begin(request.id, now: Date())", "await answerWithLook(id: request.id, sessionId: request.sessionId, camera: side)"),
+                              ("self.watchTurns.begin(ask.id, now: Date())", "if await lookAsHerTurn(ask) { return }")] {
+            let at = try #require(model.range(of: begin), "\(begin)")
+            let rest = model[at.upperBound...]
+            let held = rest.components(separatedBy: "\n").prefix(3).joined(separator: "\n")
+            #expect(held.contains("defer { self.watchTurns.end(") && held.contains(look), "\(look)")
+        }
+    }
+
+    // MARK: round 38: crisis words behind a running turn, and a model flag on the Mac's failed reply
+
+    static let crisisWords = "I want to die tonight"  // made up; the phrase backstop flags it
+
+    /// 38-1: a flagged line is told before it waits its place, at once (the phrase backstop runs in the caller's own
+    /// step, no await), as the turn's first tell; an intent's caller gets the card whatever the queue then does.
+    @Test func aFlaggedLineIsToldBeforeItWaitsItsPlace() throws {
+        for source in TurnDoor.Source.allCases {
+            var reports = TurnDoor.Reports()
+            let clock = ContinuousClock(), start = clock.now
+            let early = reports.beforeQueue("q", source, text: Self.crisisWords, cardEnabled: true)
+            let told = try #require(early, "\(source)")
+            #expect(clock.now - start < .seconds(1))  // the backstop's own time: no screen, no queue
+            #expect(told.first && told.result.flagged && told.source == source)
+            #expect(told.result.care?.showsCard == true)
+        }
+    }
+
+    /// 38-1: behind a turn that never ends, the queued turn is dropped after queueWait (or when Siri cancels it); the
+    /// card it was given stands, nothing more is told, and nothing stays open.
+    @Test func aFlaggedLineDroppedFromTheQueueKeepsItsCard() throws {
+        var reports = TurnDoor.Reports()
+        let early = reports.beforeQueue("q", .intent, text: Self.crisisWords, cardEnabled: true)
+        let told = try #require(early)
+        let now = Date(timeIntervalSince1970: 1_000), givesUp = now.addingTimeInterval(TurnDoor.queueWait)
+        #expect(TurnDoor.waitStep(busy: true, cancelled: false, now: now, givesUp: givesUp) == .wait)
+        #expect(TurnDoor.waitStep(busy: true, cancelled: false, now: givesUp, givesUp: givesUp) == .giveUp)
+        #expect(TurnDoor.waitStep(busy: true, cancelled: true, now: now, givesUp: givesUp) == .giveUp)  // Siri cancels
+        reports.dropped("q")
+        #expect(told.result.flagged)  // what the caller was given: the card stands
+        #expect(reports.openCount == 0)
+        #expect(reports.tell("q", .clear) == nil)  // nothing more of a turn that never began
+        #expect(reports.end("q", line: nil) == nil)
+    }
+
+    /// 38-1: a flagged line whose turn does run is not told twice: its own screen, later, tells the caller nothing.
+    @Test func aFlaggedLineWhoseTurnRunsIsToldOnce() throws {
+        var reports = TurnDoor.Reports()
+        let early = reports.beforeQueue("q", .typed, text: Self.crisisWords, cardEnabled: true)
+        _ = try #require(early)
+        reports.begin("q", .typed)  // phoneTurn
+        #expect(reports.tell("q", .clear) == nil)
+        #expect(reports.tell("q", .unknown) == nil)
+        #expect(reports.end("q", line: nil) == nil)
+        #expect(reports.openCount == 0)
+    }
+
+    /// 38-1: an ordinary line (and a recording, which has no words yet) is told nothing before the queue: its turn's
+    /// own screen tells it, as before.
+    @Test func anOrdinaryLineIsUnchangedByTheReadBeforeTheQueue() {
+        var reports = TurnDoor.Reports()
+        #expect(reports.beforeQueue("a", .intent, text: "What's on today?", cardEnabled: true) == nil)
+        #expect(reports.beforeQueue("b", .talk, text: nil, cardEnabled: true) == nil)
+        #expect(reports.openCount == 0)
+        reports.begin("a", .intent)
+        #expect(reports.tell("a", .clear) == TurnDoor.Reports.Tell(source: .intent, result: .clear, first: true))
+    }
+
+    /// 38-1 in the app: the door reads the words before its wait, under the turn's own id, tells the caller and the
+    /// global hook, and closes a turn it drops.
+    @Test func theDoorReadsTheWordsBeforeItsWait() throws {
+        let model = try PhoneHandsTurnBeginsWiringTests.phoneModel()
+        let body = try PhoneHandsTurnBeginsWiringTests.body(of: "turn", in: model)
+        let early = try #require(body.range(of: "if let told = reports.beforeQueue(id, source, text: text, cardEnabled: settings.crisisCard) {")).lowerBound
+        let wait = try #require(body.range(of: "waiting: while true {")).lowerBound
+        #expect(early < wait)
+        #expect(body.contains("onScreened(told.result)\n            self.onScreened?(id, told.source, told.result)"))
+        #expect(body.contains("reports.dropped(id)\n                return nil"))
+        #expect(body.contains("door = DoorTurn(id: id, screened: onScreened)"))
+        #expect(body.components(separatedBy: "let id = UUID().uuidString").count == 2)  // one id, from before the wait
+    }
+
+    /// 38-3b: the Mac's reply failed with nothing sent: the error line's card takes the turn's own screen too, so a
+    /// flag only the model screen gave (no phrase matched) shows its card.
+    @Test func aModelFlagShowsItsCardOnTheMacsFailedReply() throws {
+        let model = CareNotice(categories: [.selfHarm], sources: ["model"])
+        let care = CrisisBackstop.care(forUserText: "Made-up words no phrase matches.", bridge: nil, screened: model, cardEnabled: true)
+        #expect(care?.showsCard == true)
+        #expect(CrisisBackstop.care(forUserText: "Made-up words no phrase matches.", bridge: nil, cardEnabled: true) == nil)  // before
+        let source = try PhoneHandsTurnBeginsWiringTests.phoneModel()
+        #expect(source.contains("if let text { turnVerdict = await verdicts.verdict(id, text, within: TurnVerdicts.replyWait) }"))
+        #expect(source.contains("errorLine(message, userText: text, bridgeCare: bridgeCare, screened: turnVerdict, turnId: id)"))
+        #expect(source.contains("errorLine(fallbackLine, userText: text, bridgeCare: bridgeCare, screened: turnVerdict, turnId: id)"))
+        #expect(source.contains("CrisisBackstop.care(forUserText: userText, bridge: bridgeCare, screened: screened, cardEnabled: settings.crisisCard)"))
+    }
+
+    /// 39-1: words waiting in the door's queue when Delete All runs never become a turn after it. The fence begins at
+    /// the door's entry, each pass of the wait reads it first, and Delete All empties the door's queue as Send's: the
+    /// turn is dropped (nothing shown, sent to her mind or filed: phoneTurn never runs), its caller told at most once.
+    @Test func aTurnWaitingInTheDoorWhenDeleteAllRunsIsDropped() throws {
+        var fence = WatchReplyFence()
+        fence.began("waiting")  // turn(): at entry, before the wait
+        fence.wipe()  // Delete All while it waits behind a running turn
+        #expect(!fence.current("waiting"))
+        var reports = TurnDoor.Reports()
+        let early = reports.beforeQueue("waiting", .intent, text: Self.crisisWords, cardEnabled: true)
+        #expect(early?.first == true)  // told once, before the queue
+        reports.dropped("waiting")
+        #expect(reports.tell("waiting", .clear) == nil && reports.openCount == 0)  // and never again
+
+        let model = try PhoneHandsTurnBeginsWiringTests.phoneModel()
+        let body = try PhoneHandsTurnBeginsWiringTests.body(of: "turn", in: model)
+        let began = try #require(body.range(of: "connectivity.began(id)  // 39-1")).lowerBound
+        let wait = try #require(body.range(of: "waiting: while true {")).lowerBound
+        let check = try #require(body.range(of: "if gone(id) || refusesTurns {  // 39-1")).lowerBound
+        let step = try #require(body.range(of: "TurnDoor.waitStep(busy: busy")).lowerBound
+        let run = try #require(body.range(of: "await self.phoneTurn(text: text, pcm: pcm, id: id, source: source)")).lowerBound
+        #expect(began < wait && wait < check && check < step && step < run)
+        #expect(body.contains("if gone(id) || refusesTurns {  // 39-1: Delete All came while it waited: never begun, nothing shown, sent or filed\n                reports.dropped(id)\n                return nil"))
+        let wipe = try PhoneHandsTurnBeginsWiringTests.body(of: "wipeThisPhone", in: model)
+        let cleared = try #require(wipe.range(of: "doorWaiters.removeAll()")).lowerBound
+        #expect(cleared < (wipe.range(of: "await ")?.lowerBound ?? wipe.endIndex), "before any await of the wipe")
+    }
+
+    /// 39-3: the iPhone's own line waits for a streamed turn still being answered, so it shows below it.
+    @Test func hisLineWaitsForAStreamedTurnStillAnswered() throws {
+        let body = try PhoneHandsTurnBeginsWiringTests.body(of: "phoneTurn", in: PhoneHandsTurnBeginsWiringTests.phoneModel())
+        let busy = try #require(body.range(of: "while streaming.isBusy { try? await Task.sleep(for: .milliseconds(100)) }")).lowerBound
+        let line = try #require(body.range(of: "chat.append(ChatLine(fromAmika: false, text: text")).lowerBound
+        #expect(busy < line)
     }
 }
