@@ -208,6 +208,13 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
     only exact-zero buffers until 1.5 s after the engine's start now faults ("I can't hear the microphone"), even if
     its first sound would have come just after. Before, the 1.5 s ran from the first zero buffer (about one buffer,
     64 ms, later). Whether a real Watch mic ever reads exact zero that long in a quiet room: not measured.
+  - **A stop ending lost while the Watch is awake, with its transferUserInfo slow** (38-8, not measured): a stop
+    phrase ("that's all") ends a Watch turn with one message and nothing before it, so the Watch sees no gap and has
+    nothing to ask for. The iPhone sends it again by transferUserInfo (it is the turn's last part), but until that
+    arrives the Watch stays on Thinking, then shows "Amika is taking too long" after `TalkMachine.giveUpAfter`; Talk
+    works again either way. How soon a transferUserInfo reaches a running Watch app: not measured.
+    docs/WATCH_CHECK_16.md step 8 shows the nearest case a person can make (the link cut right after the stop
+    phrase); a send that fails while the Watch stays reachable cannot be made by hand.
   - **Still there since round 30 in the reviewer's owner runs** (371,293 five-call sequences): the category set under
     active playback (13,860), Talk held on the wake mic's mode (13,474), and holders on an inactive session after a
     system deactivation (38,132, until the next acquire). None of them deactivates an idle session or one under a

@@ -1063,6 +1063,14 @@ extension WatchViewModel {
             return
         }
         switch talk.state {
+        case .failed(.didNotHear) where !Self.isFailed(before):
+            // talk-flow: a listen that heard nothing. Voice Chat listens again, quietly; the second empty listen in a
+            // row (TalkModeController.emptyListensToEnd) ends it, and the Watch says so in one line. The turn already
+            // ended (finishTalk let go of Talk's hold; the owner deactivates only with no other holder in).
+            let wasTalking = talkModes.conversationActive
+            let bannerBefore = banner
+            talkInput(.heardNothing)
+            if wasTalking, !talkModes.conversationActive, banner == bannerBefore { banner = Self.voiceChatEndedOnSilence }
         case .failed where !Self.isFailed(before):
             talkInput(.turnFailed)
             if !WatchConnectivityManager.shared.isReachable { WatchResilience.shared.talkFailed() }  // resilience
@@ -1072,6 +1080,9 @@ extension WatchViewModel {
             break
         }
     }
+
+    /// The one line when two empty listens in a row end Voice Chat.
+    static let voiceChatEndedOnSilence = "Voice Chat ended - I didn't hear anything"
 
     private static func isFailed(_ state: TalkState) -> Bool {
         if case .failed = state { return true }
