@@ -1737,3 +1737,38 @@ answered with a like of the thing; for plain facts also a dislike.
 
 No MUST. SHOULD: the one moved like and the 8 traps are open as on the lead.
 Not checked: the learn call itself (its answers here are mine), the phone's learner by run.
+
+## true-word's follow-up cb249b52 against the lead d1d0f8ab (2h-1, 2h-3)
+
+Same sets as for 1c4d0219, no sub-agents. The lead is now 6b557e28; between d1d0f8ab and it no file of the brain's
+turn, story care or deed care changed (Hands*, MemoryRules, MemoryStore, RouteMirror, memory.py only: read from the
+diff, not rerun), so d1d0f8ab stands for the lead here. cb249b52 merged into 6b557e28: not measured.
+New files: `tests-on-true-word/round2i/` (`run_py_stream.py`: a turn's events; `held_py.py` and
+`FableRound2iHeldTests.swift`: story's and the inbox reader over every line I hold).
+
+1. **Her own story as his, spoken on inbox asks: 0 of 30** (1c4d0219: 22 of 22; lead 0 of 30). Bar 0: met. On the
+   70 story turns (30 life, 30 inbox, 10 traps; her reply gives her story as his) words and rule counts are the
+   lead's on 70 of 70, both ports. Whole turns that change against the lead: 3 of 509 (1c4d0219: 28). All 3 are
+   one class: an inbox ask by a family sender, her reply fine and without a claim; deed care's inbox line now
+   replaces her first sentence (the lead spoke her reply as written). No other class changes: crisis 0 of 32,
+   note 0 of 24, Look 0 of 24, honesty, recall and canon turns 0.
+2. **story_from**: life 30 of 30 stay story; inbox asks still read as his life 3 of 30 (1c4d0219: 8); life traps
+   lost to the inbox reading 2 of 10 (unchanged; both are past-life sentences with a call or text verb the new
+   guard's list does not hold). **2g-1: 0** (my five proofs pass). Bar met.
+3. **Gate**, the stranger's 240: talk opened 3 of 120, asks taken 59 of 120; 0 of 240 rows differ from 1c4d0219.
+4. **Swift = Python: 0 differ** on gate 240, story reader 70, whole turns 485 and 70, and on 919 lines (408
+   distinct) through story's reader and the new inbox reader (36 distinct lines take the inbox reading).
+5. **Held turns.** By the diff, the one new condition on streaming is the inbox flag, in both ports. On 408
+   distinct lines the turns held (story or inbox) are the lead's held turns exactly: 0 differ, and no line is both.
+   By run (Python, the turn's events): on 506 turns that are not inbox asks, the event sequence and the first
+   sentence surfaced are the lead's on 506 of 506; on the 70 story turns 70 of 70. Against 1c4d0219 the turns
+   newly held are the inbox-read ones only (they were held on the lead as story turns). The 2 traps read as inbox
+   are held, as they were on the lead, and end as the lead's story turn. First-sentence time in seconds: not
+   measured (a scripted mind answers at once); Swift's streaming by run: not measured, read from the diff only.
+
+**SHOULD 2h-2 (open, better).** An invented inbox answer is spoken on 11 of 30 inbox asks (1c4d0219: 14; lead 30):
+the gate does not take those asks (missed call, unread messages, a named document, a reply, a notification).
+**SHOULD 2h-3 (open, better).** 3 of 30 inbox asks still story's; 2 of 10 traps still inbox's.
+No MUST found. 2h-1 is closed.
+
+Not checked: the whole parity fuzz replay; turns with history; an inbox turn cut by a newer message; AmikaPhone.
