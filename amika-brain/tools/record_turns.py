@@ -257,7 +257,7 @@ def gate_cases() -> list[tuple[dict, str]]:
     return out
 
 
-COUNTERS = ("honesty", "crisis", "recall", "story", "canon", "day", "name")
+COUNTERS = ("honesty", "crisis", "recall", "story", "canon", "day", "name", "deed")
 
 
 def _iso(now: datetime) -> str:
