@@ -2568,3 +2568,64 @@ re-read above stands for 886ddee8. The point left unchecked in 32-2 is now read:
 at load (`CrisisScreen.swift:70-115`), and a read with status `.on` uses the loaded model with no per-read fallback
 to phrases, so `.on` plus `screenRead` does mean the model read the words. Crisis round 7's routing itself was not
 reviewed here.
+
+## Round 37-A: watch-real at 235bc5e8 (the fixes for round 34), the same 44 cases
+
+Nothing ran on a Watch. On Linux: `tests-on-lead/fable_round37_watch_real_link_probe.swift.txt` (suite
+`ProbeWRLink3`, env `R37OUT`): round 34's 44 cases, my hand copy of the glue brought up to this sha
+(`dropped(id:lastPart:reachable:)`, a whole text sent after a failed last part arrives while the Watch is awake, the
+card read from `ReplyReceiver.care` at text final, at an end and when care arrives late). One artefact of round 34
+is gone: a Watch relaunch after the turn settled no longer clears the text in my simulation. Round 30's owner and
+watchdog probe ran unchanged.
+
+| Bar | Result |
+|---|---|
+| Text whole 43 of 44 | **43 of 44** (the one: the iPhone relaunched before any part, by design) |
+| Card shown where due in every class | Shown in every case where her text ended whole, **except 1**: the iPhone relaunched after her text was complete and before the turn's last part (37-1). Classes A, B, C, D, E, G, H, I, J: every case |
+| Voice played twice | 0 of 44 |
+| Idle | 0 deactivations, 0 turn ends (64 mixes x 7,200 ticks) |
+| Owner | as round 34: active with no holder 0; deactivate under a holder 0 |
+| One zero buffer then silence within 1.5 s | **Not met by reading** (37-2): 1.75 s in my probe, 1.5 to 2.0 s in the app |
+
+By class (cases / text whole / card with a whole text): wrist down 7/7/7; a send fails awake 7/7/7; duplicate
+2/2/2; swapped 4/4/4; Watch relaunched 4/4/4; iPhone relaunched 4/3/1; ask lost 2/2/2; confirm lost 2/2/2; one part
+3/3/3; long away 2/2/2; slow last voice 2/2/2; gone turn 2/2/1; Delete All 2/2/1; both relaunched 1/1/0. In the
+classes below 100% the other cases ended with a prefix of her text and no card (see 37-1). The iPhone still keeps
+the turn in 4 (confirm lost 2, gone turn 2: KNOWN_ISSUES, 34-5).
+
+34-1, 34-3: fixed (reproduced: 4 of 4 and 1 of 1 now pass). 34-2: fixed when the last part was stamped before the
+relaunch. 34-6, 34-8, 34-9: fixed by reading. "error" riding only with the whole text and the kept text: no harm
+found by reading (the Watch reads it on a text-final chunk only).
+
+### SHOULD
+
+**37-1 (crisis, reproduced 1 of 44 with a whole text; 4 more with a cut text). A reply that ends before its last
+part still has no card.** The ledger learns the reply's care only from a part that carries it, and the stream puts
+care on the turn's last chunk alone (`StreamRelay.swift:238`, `final.care = careNotice`). So when the iPhone
+relaunches after her text is complete but before the last part, the kept text is restored whole with no card; and a
+reply cut by another turn, by `gone` or by both sides relaunching shows a prefix with no card. The verdict on his
+words is known before her first word (`screened`), so the first part could carry it (ReplyRelay already does, on
+index 0).
+
+**37-2 (bug, by reading and my probe). A few zero buffers and then nothing faults at 1.5 to 2.0 s, not within
+1.5 s.** The verdict itself is right at 1.5 s after the engine's start, but once buffers stop nothing asks for it
+except the one timer at 1.05 s (`AudioManager.swift:54`) and the Watch's 0.5 s tick (`WatchViewModel.swift:172`,
+`:536`). A second timer at `silentLimit` would close it. With zero buffers still coming the fault comes at the
+first buffer after 1.5 s (1.508 s in the probe); a mic whose first sound comes after 1.45 s of zeros now faults
+(it went live at up to 1.5 s before).
+
+### docs/WATCH_CHECK_16.md
+
+Every label the guide names exists in the app's text ("Amika at :00", "Mic loopback level", "Watch audio", the five
+Watch audio lines, "Session ... turns ended", "Paused - tap to resume", "Version"). By reading only; not tried on a
+Watch.
+
+- **Time.** The steps add up to 11.5 minutes plus the setup minute, and step 7a needs the clock to reach :00, so
+  the check can only be started in a few minutes of each hour. "About 10 minutes" holds only when nothing fails.
+- **Closing the app (steps 1 and 6): "press the side button, swipe the Amika card left, tap the X".** On watchOS 10
+  and later the side button opens Control Centre; the app switcher is a double-click of the Digital Crown. If that
+  is still so on this Watch, a person is stuck at step 1. Not checked on a Watch.
+- **Faults it would not show.** (a) The crisis card after a drop (34-1, 34-2, 34-4, 37-1): no step looks at a card.
+  (b) The iPhone going away mid-reply (class F): no step closes the iPhone app. (c) An idle hour: step 8 watches
+  60 s. (d) 34-3 cannot be provoked by hand. Steps 3 to 6 do show a lost or doubled reply after a wrist drop and a
+  Watch relaunch; step 1 shows the silent tap; 7b shows the wake mic after an interruption.

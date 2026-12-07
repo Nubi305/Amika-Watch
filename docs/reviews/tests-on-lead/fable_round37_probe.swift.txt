@@ -1,0 +1,35 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+// Round 37: the Swift port as fable_round35_turn.py runs the Python one (same keys), for a JSON diff.
+// env R37SETS (paths joined by ":"), R37OUTS (the same number of paths).
+@Test func probeR37() throws {
+    let env = ProcessInfo.processInfo.environment
+    guard let sets = env["R37SETS"]?.split(separator: ":").map(String.init), let outs = env["R37OUTS"]?.split(separator: ":").map(String.init) else { return }
+    func text(_ s: [BrainSegment]) -> String { s.map(\.text).joined(separator: " ") }
+    func row(_ x: [String: Any]) -> [String: Any] {
+        let ask = (x["ask"] as? String) ?? (x["say"] as! String), said = (x["said"] as? [String]) ?? [], context = (x["context"] as? String) ?? ""
+        let reply = x["reply"] as! String
+        let seg = [BrainSegment(reply, "casual_neutral")]
+        let asks = BrainRecallCare.asks(ask), held = BrainRecallCare.held(ask, said: said, context: context)
+        let wide = !asks && BrainRecallCare.asksWide(ask)
+        let ground = BrainRecallCare.Ground([ask] + said + [context])
+        let (line, _) = BrainRecallCare.fallback(ask, last: nil)
+        var res = reply
+        if asks { res = text(held ? BrainRecallCare.check(seg, ground: ground, line: line).0 : BrainRecallCare.repair(seg, ground: ground, line: line).0) }
+        let (kept, _, _) = BrainRecallCare.cut(seg, ground: ground, seen: 0)
+        let wf = kept.isEmpty ? line.text : text(kept)
+        if wide { res = wf }
+        return ["asks": asks, "held": held, "wide": wide, "out": res, "wide_forced": wf]
+    }
+    for (setPath, outPath) in zip(sets, outs) {
+        let d = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: setPath))) as! [String: Any]
+        var out: [String: Any] = [:]
+        for (k, v) in d {
+            if let rows = v as? [[String: Any]] { out[k] = rows.map(row) }
+            else if let lines = v as? [String] { out[k] = lines.map { [BrainRecallCare.asks($0), BrainRecallCare.asksWide($0)] } }
+        }
+        try JSONSerialization.data(withJSONObject: out, options: [.sortedKeys]).write(to: URL(fileURLWithPath: outPath))
+    }
+}

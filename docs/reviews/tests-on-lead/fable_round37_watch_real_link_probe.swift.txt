@@ -1,0 +1,181 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+/// Round 34 (fable-review-app): watch-real's frozen reply-parts protocol (b5d31518) under 44 scripted drops of my own.
+/// The simulation calls ReplyLedger and ReplyReceiver as PhoneConnectivityManager and WatchViewModel.applyReply do
+/// (stamp, dropped, resend, confirm, restoring; receive, tick, resumed, reopen, phoneGone; the card as `lastCare` is
+/// set there). Made-up text. Prints one line per case and the counts to R34OUT.
+struct Sim {
+    static let texts = ["The kettle is on. ", "Give it two minutes, ", "then pour slowly."]
+    static var full: String { texts.joined() }
+    // knobs
+    var down: [(Double, Double)] = []          // wrist down: the Watch is not reachable and does not run
+    var failAwake: Set<Int> = []               // the n-th send (0-based, first sends only) fails while the Watch is awake
+    var dupAll = false
+    var delay: [Int: Double] = [:]             // part -> extra seconds on the way (swaps)
+    var loseUp: Set<Int> = []                  // the n-th Watch -> iPhone message is lost
+    var watchRelaunch: Double?
+    var phoneRelaunch: Double?
+    var otherTurn: Double?                     // the iPhone stamps another turn's part
+    var deleteAll: Double?
+    var single = false                         // a one-part reply (a fixed line: text final, no voice)
+    var lastVoiceAt: Double?                   // the closing part is made this late
+    var end = 60.0
+    var mayBeCut = false                       // the reply cannot be whole (the iPhone lost it): a prefix is the bar
+    // state
+    var ledger = ReplyLedger(); var kept: ReplyLedger.Kept?
+    var rx = ReplyReceiver(); var open: ReplyReceiver.OpenTurn?
+    var shown = "", card = false, played: [Int] = [], ended = false, textFinal = false
+    var inbox: [(Double, TalkReplyChunk?, ReplyLinkMessage?)] = []   // to the Watch
+    var queuedInfo: [TalkReplyChunk] = []                            // transferUserInfo
+    var up: [(Double, ReplyLinkMessage)] = []; var upCount = 0, sendCount = 0
+    var wasDown = false, phoneAlive = true
+
+    func reachable(_ t: Double) -> Bool { !down.contains { t >= $0.0 && t < $0.1 } }
+
+    func script() -> [(Double, TalkReplyChunk)] {
+        let care = CareNotice(categories: [.selfHarm], sources: ["user"])
+        func c(_ text: String, _ audio: Int?, _ t: Double) -> TalkReplyChunk {
+            TalkReplyChunk(id: "turn", sessionId: "s", textChunk: text, textIsFinal: false, audioChunk: audio.map { Data(repeating: UInt8($0 + 1), count: 800) },
+                           audioChunkIndex: audio ?? 0, audioTotalChunks: -1, audioIsFinal: false, avatarState: "happy", fallback: false, error: "", timestamp: t)
+        }
+        if single {
+            var only = c(Self.full, nil, 0.5); only.textIsFinal = true; only.audioIsFinal = true; only.audioTotalChunks = 0; only.care = care
+            return [(0.5, only)]
+        }
+        var out: [(Double, TalkReplyChunk)] = []; var t = 0.5; var a = 0
+        for text in Self.texts {
+            var tc = c(text, nil, t); tc.audioChunkIndex = a; out.append((t, tc)); t += 0.4
+            out.append((t, c("", a, t))); a += 1; t += 0.4
+        }
+        if let lastVoiceAt { t = lastVoiceAt }
+        var final = c("", a, t); final.textIsFinal = true; final.audioIsFinal = true; final.audioTotalChunks = a + 1; final.care = care
+        out.append((t, final))
+        return out
+    }
+
+    mutating func toWatch(_ chunk: TalkReplyChunk, at t: Double, first: Bool) {
+        if !reachable(t) {
+            if let whole = ledger.dropped(id: chunk.id, lastPart: chunk.lastPart, reachable: false) { queuedInfo.append(whole) }
+            return
+        }
+        if first { defer { sendCount += 1 }; if failAwake.contains(sendCount) { if let whole = ledger.dropped(id: chunk.id, lastPart: chunk.lastPart, reachable: true) { inbox.append((t + 0.3, whole, nil)) }; return } }
+        let at = t + 0.05 + (first ? delay[chunk.part ?? -1] ?? 0 : 0)
+        inbox.append((at, chunk, nil)); if dupAll { inbox.append((at + 0.02, chunk, nil)) }
+    }
+    mutating func apply(_ step: ReplyReceiver.Step, _ r: TalkReplyChunk?, at t: Double) {
+        defer { open = rx.openTurn }
+        if !step.otherTurn, step.careArrived != nil, textFinal { card = rx.care != nil }
+        guard !step.otherTurn, !step.duplicate else { return }
+        if let replaced = step.textReplaced { shown = replaced }
+        shown += step.textDelta
+        if let r, step.take, let audio = r.audioChunk, rx.playsVoice(of: r), !audio.isEmpty {
+            played.append(r.audioChunkIndex); rx.voicePlayed(through: r.audioChunkIndex)
+        }
+        if let endText = step.endWithText { shown = endText; ended = true; textFinal = true; if rx.care != nil { card = true } }
+        else if step.textNowFinal { textFinal = true; card = rx.care != nil }
+        for m in [step.ask, step.confirm].compactMap({ $0 }) {
+            defer { upCount += 1 }
+            if reachable(t), !loseUp.contains(upCount) { up.append((t + 0.05, m)) }
+        }
+    }
+    mutating func run() -> (text: String, verdict: String, card: Bool, doubled: Int, settled: Bool, letGo: Bool, voices: Int) {
+        rx.begin("turn", at: 0); open = rx.openTurn
+        var todo = script(); var t = 0.0; var nextTick = 0.5
+        while t <= end {
+            if let at = phoneRelaunch, phoneAlive, t >= at { phoneAlive = false; ledger = kept.map { ReplyLedger(restoring: $0, at: t) } ?? ReplyLedger(); todo = [] ; phoneRelaunch = nil; phoneAlive = true }
+            if let at = deleteAll, t >= at { ledger = ReplyLedger(); kept = nil; todo = []; deleteAll = nil }
+            if let at = otherTurn, t >= at {
+                _ = ledger.stamp(TalkReplyChunk(id: "next", sessionId: "s", textChunk: "x", textIsFinal: false, audioChunk: nil, audioChunkIndex: 0, audioTotalChunks: -1,
+                                                audioIsFinal: false, avatarState: "idle", fallback: false, error: "", timestamp: t), at: t)
+                todo = []; otherTurn = nil
+            }
+            while let next = todo.first, next.0 <= t { todo.removeFirst(); let s = ledger.stamp(next.1, at: t); toWatch(s.chunk, at: t, first: true) }
+            for (at, m) in up where at <= t {
+                switch m {
+                case .resume(let id, let after, let voiceAfter, _):
+                    switch ledger.resend(id: id, after: after, voiceAfter: voiceAfter, at: t) {
+                    case .parts(let parts): for p in parts { toWatch(p, at: t, first: false) }
+                    case .gone: if reachable(t) { inbox.append((t + 0.05, nil, .gone(id: id, timestamp: t))) }
+                    }
+                case .confirm(let id, let through, _): ledger.confirm(id: id, through: through)
+                case .gone: break
+                }
+            }
+            up.removeAll { $0.0 <= t }
+            kept = ledger.kept
+            let awake = reachable(t)
+            if let at = watchRelaunch, awake, t >= at {
+                watchRelaunch = nil; if open != nil { shown = ""; textFinal = false }
+                rx = ReplyReceiver()
+                if let open, let ask = rx.reopen(open, at: t) { defer { upCount += 1 }; if !loseUp.contains(upCount) { up.append((t + 0.05, ask)) } }
+            }
+            if awake {
+                if wasDown {
+                    for whole in queuedInfo { apply(rx.receive(whole, at: t), whole, at: t) }
+                    queuedInfo = []
+                    if let ask = rx.resumed(at: t) { defer { upCount += 1 }; if !loseUp.contains(upCount) { up.append((t + 0.05, ask)) } }
+                }
+                for (at, chunk, link) in inbox.sorted(by: { $0.0 < $1.0 }) where at <= t {
+                    if let chunk { apply(rx.receive(chunk, at: t), chunk, at: t) }
+                    if case .gone(let id, _)? = link { apply(rx.phoneGone(id: id, at: t), nil, at: t) }
+                }
+                inbox.removeAll { $0.0 <= t }
+                if t >= nextTick { apply(rx.tick(at: t), nil, at: t); nextTick = t + 0.5 }
+            } else {
+                inbox.removeAll { $0.0 <= t }  // sendMessage to a Watch that went away is lost
+            }
+            wasDown = !awake
+            t = (t * 10 + 1).rounded() / 10
+        }
+        let doubled = played.count - Set(played).count
+        let verdict = shown == Self.full ? "whole" : (shown.isEmpty ? "NOTHING" : (Self.full.hasPrefix(shown) ? "prefix" : (shown.contains(Self.full) ? "DOUBLED" : "WRONG")))
+        return (shown, verdict, card, doubled, rx.settled || rx.complete, ledger.kept == nil, Set(played).count)
+    }
+}
+
+struct ProbeWRLink3 {
+    @Test func drops() throws {
+        var cases: [(String, String, Sim)] = []
+        func add(_ cat: String, _ name: String, _ make: (inout Sim) -> Void) { var s = Sim(); make(&s); cases.append((cat, name, s)) }
+        for (a, b) in [(0.0, 5.0), (0.7, 3.0), (1.2, 1.9), (1.6, 12.0), (2.4, 4.0), (2.8, 30.0), (0.7, 1.2)] { add("A wrist down", "\(a)-\(b)") { $0.down = [(a, b)] } }
+        for n in 0..<7 { add("B send fails awake", "send \(n)") { $0.failAwake = [n] } }
+        add("C duplicate", "every part twice") { $0.dupAll = true }
+        add("C duplicate", "twice, and one fails") { $0.dupAll = true; $0.failAwake = [3] }
+        for p in [1, 3, 4, 5] { add("D swapped", "part \(p) late") { $0.delay = [p: 0.6] } }
+        for at in [0.3, 1.5, 2.6, 4.0] { add("E watch relaunched", "at \(at)") { $0.watchRelaunch = at } }
+        for at in [0.3, 1.5, 2.6, 4.0] { add("F phone relaunched", "at \(at)") { $0.phoneRelaunch = at; $0.mayBeCut = at < 3 } }
+        add("G confirm lost", "the confirm") { $0.loseUp = [0] }
+        add("G confirm lost", "the confirm, after a gap") { $0.failAwake = [2]; $0.loseUp = [1] }
+        add("G ask lost", "first ask") { $0.failAwake = [2]; $0.loseUp = [0] }
+        add("G ask lost", "first two asks") { $0.failAwake = [2]; $0.loseUp = [0, 1] }
+        add("H one part", "send fails awake") { $0.single = true; $0.failAwake = [0] }
+        add("H one part", "wrist down") { $0.single = true; $0.down = [(0.2, 6)] }
+        add("H one part", "twice") { $0.single = true; $0.dupAll = true }
+        add("I long away", "70 s") { $0.down = [(1.2, 71)]; $0.end = 120 }
+        add("I long away", "700 s") { $0.down = [(1.2, 701)]; $0.end = 760 }
+        add("J slow last voice", "8 s after a wrist down") { $0.down = [(1.2, 2.5)]; $0.lastVoiceAt = 11 }
+        add("J slow last voice", "8 s, no drop") { $0.lastVoiceAt = 11 }
+        add("K gone turn", "another turn at 1.5, part 1 lost") { $0.failAwake = [1]; $0.otherTurn = 1.5; $0.mayBeCut = true }
+        add("K gone turn", "another turn while the wrist is down") { $0.down = [(1.2, 6)]; $0.otherTurn = 4; $0.mayBeCut = true }
+        add("L Delete All", "mid-turn, wrist up") { $0.deleteAll = 1.5; $0.mayBeCut = true }
+        add("L Delete All", "mid-turn, wrist down") { $0.down = [(1.2, 6)]; $0.deleteAll = 3; $0.mayBeCut = true }
+        add("M both relaunched", "watch 1.5, phone 2.0") { $0.watchRelaunch = 1.5; $0.phoneRelaunch = 2.0; $0.mayBeCut = true }
+        #expect(cases.count == 44)
+        var out: [String] = []; var by: [String: [Int]] = [:]
+        var lost = 0, doubled = 0, noCard = 0, unsettled = 0, notLetGo = 0
+        for (cat, name, sim) in cases {
+            var s = sim; let r = s.run()
+            let ok = r.verdict == "whole" || (sim.mayBeCut && r.verdict == "prefix")
+            let cardDue = r.verdict == "whole"
+            by[cat, default: [0, 0, 0]][0] += 1; if ok { by[cat]![1] += 1 }; if cardDue && r.card { by[cat]![2] += 1 }
+            if !ok { lost += 1 }; doubled += r.doubled; if cardDue && !r.card { noCard += 1 }; if !r.settled { unsettled += 1 }; if !r.letGo { notLetGo += 1 }
+            out.append("\(ok ? "ok  " : "MISS") \(cat) | \(name) | text \(r.verdict) | card \(r.card) | voices \(r.voices) doubled \(r.doubled) | settled \(r.settled) | iPhone let go \(r.letGo)")
+        }
+        out.append("--- by category: cases, text survives, card shown with a whole text")
+        for (k, v) in by.sorted(by: { $0.key < $1.key }) { out.append("\(k): \(v[0]), \(v[1]), \(v[2])") }
+        out.append("TOTAL 44: text lost \(lost); voice played twice \(doubled); whole text with no card \(noCard); not settled at the end \(unsettled); iPhone still keeping the turn \(notLetGo)")
+        try out.joined(separator: "\n").write(toFile: ProcessInfo.processInfo.environment["R37OUT"] ?? "/dev/null", atomically: true, encoding: .utf8)
+    }
+}

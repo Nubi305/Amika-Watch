@@ -1,0 +1,114 @@
+import Testing
+import Foundation
+@testable import AmikaCore
+
+/// Round 33 (fable-review-app): phone-hands round 30 on a blind set. The rig takes PhoneHands.line's steps in its order
+/// (HandsAfter first, then the slot; actions; HandsAfter.after; askedWhich). Env R33SET, R33OUT.
+struct R33Rig {
+    var ledger = HandsLedger()
+    var slot = HandsSlot()
+    var after = HandsAfter()
+    var now: Date
+    var n = 0
+    var log: [String] = []
+    var cancelled: [String] = [], booked: [String] = [], armed = false, lastText = "", lastTaken = "", confirming = false
+    var multiNoAsk = 0
+    static let tz = TimeZone(identifier: "UTC")!
+    func fmt(_ b: HandsBooking) -> String {
+        let f = DateFormatter(); f.timeZone = Self.tz; f.locale = Locale(identifier: "en_GB"); f.dateFormat = "EEE HH:mm"
+        return "\(b.kind.rawValue)[\(b.name ?? "-")] \(f.string(from: Date(timeIntervalSince1970: b.fireAt)))\(b.kind == .reminder ? " '\(b.text)'" : "")"
+    }
+    func state() -> [String] { ledger.pending(now: now).map { "\($0.id) \(fmt($0)) \($0.fireAt)" }.sorted() }
+    mutating func wait(_ s: Double) { now = now.addingTimeInterval(s) }
+    mutating func say(_ text: String) {
+        n += 1
+        now = now.addingTimeInterval(3)
+        slot.began(); after.began()
+        armed = false; lastText = ""; confirming = false
+        let clock = HandsClock(now: now, timeZone: Self.tz)
+        let waited = after.reply(to: text, clock: clock)
+        if waited != nil { slot.forget() }
+        let read = waited == nil ? slot.turn(text, now: now) : nil
+        guard waited != nil || read != nil else { lastTaken = "no"; log.append("   '\(text)' => NOT TAKEN"); return }
+        var reply = waited
+        if reply == nil, let (intent, said, among) = read {
+            reply = Hands.reply(to: said, intent: intent, clock: clock, ledger: ledger, id: "id\(n)", among: among)
+        }
+        guard let reply else { slot.forget(keep: true); after.forget(); lastTaken = "nil"; log.append("   '\(text)' => FLAGGED/nil"); return }
+        var acts: [String] = []; var b: [HandsBooking] = []; var c: [HandsBooking] = []
+        for a in reply.actions {
+            switch a {
+            case .book(let x): ledger.add(x, now: now); b.append(x); booked.append(fmt(x)); acts.append("BOOK " + fmt(x))
+            case .cancel(let bs):
+                if bs.count > 1, waited == nil { multiNoAsk += 1; acts.append("!!MULTI-NO-ASK!!") }
+                cancelled += bs.map { $0.name ?? ($0.kind == .timer ? "unnamed" : "-") }
+                ledger.remove(ids: Set(bs.map(\.id))); c += bs; acts.append("CANCEL " + bs.map(fmt).joined(separator: " + "))
+            case .askCalendar: acts.append("askCalendar")
+            }
+        }
+        after.after(reply, booked: b, cancelled: c, now: now)
+        lastTaken = "yes"; lastText = reply.text; confirming = !reply.confirms.isEmpty
+        if let kind = reply.asksWhich { armed = true; slot.askedWhich(kind, among: reply.listed, now: now) }
+        log.append("   '\(text)' => \(waited != nil ? "after" : read!.0.rawValue) | \(acts.isEmpty ? "no action" : acts.joined(separator: "; ")) | \(reply.text)\(confirming ? " {confirm \(reply.confirms.count)}" : "")")
+    }
+}
+
+@Suite struct ProbeR33 {
+    @Test func probe() throws {
+        let env = ProcessInfo.processInfo.environment
+        guard let setPath = env["R33SET"], let outPath = env["R33OUT"] else { return }
+        var c = DateComponents(); c.year = 2026; c.month = 12; c.day = 6; c.hour = 14; c.minute = 0
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = R33Rig.tz
+        let start = cal.date(from: c)!
+        let d = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: setPath))) as! [String: Any]
+        var base = R33Rig(now: start)
+        for s in ["set an alarm called work for 9pm", "set an alarm called gym for Thursday at 6am", "set an alarm called yoga for Friday at 8am",
+                  "set a pasta timer for 10 minutes", "set a timer for 20 minutes", "set a laundry timer for 45 minutes"] { base.say(s) }
+        base.wait(60); base.say("what a day")  // nothing waits from the setup
+        var out: [String: Any] = ["setup": base.log + base.state()]
+        // Rows as round 29; a confirm she asks is answered "yes" (counted), so a selection of two or all can be scored.
+        func run(_ r0: R33Rig, _ says: [String]) -> [String: Any] {
+            var r = r0; r.log = []; r.cancelled = []; r.booked = []; r.multiNoAsk = 0
+            var first = ""; var firstArmed = false; var confirms = 0
+            for (i, s) in says.enumerated() {
+                r.say(s); if i == 0 { first = r.lastText; firstArmed = r.armed }
+                if r.confirming, i == says.count - 1 { confirms += 1; r.say("yes") }
+            }
+            return ["cancelled": r.cancelled, "booked": r.booked, "armed": r.armed, "taken": r.lastTaken, "text": r.lastText, "first": first, "firstArmed": firstArmed,
+                    "confirms": confirms, "multiNoAsk": r.multiNoAsk, "log": r.log]
+        }
+        let fresh = R33Rig(now: start)
+        for (k, v) in d {
+            guard let rows = v as? [[String: Any]], !k.hasPrefix("u_") else { continue }
+            let isFresh = ["f_", "r_", "a2", "t_", "h_"].contains { k.hasPrefix($0) }
+            out[k] = rows.map { x -> [String: Any] in
+                let says = (x["ask"] as? String).map { [$0, x["say"] as! String] } ?? [x["say"] as! String]
+                return run(isFresh ? fresh : base, says)
+            }
+        }
+        // Undo. Six acts; after each, his next words at +3 s (in time) or +14 s (late).
+        let acts: [(String, [String])] = [
+            ("book alarm", ["set an alarm for 7am tomorrow"]), ("book timer", ["set a timer for 12 minutes"]),
+            ("book reminder", ["remind me tomorrow at 9am to post the parcel"]), ("cancel one", ["cancel the gym alarm"]),
+            ("cancel two", ["cancel a timer", "pasta and laundry", "yes"]), ("cancel all", ["cancel all my alarms", "yes"])]
+        func undo(_ line: String, _ act: [String], late: Bool) -> [String: Any] {
+            var r = base; r.log = []
+            let before = r.state()
+            for s in act { r.say(s) }
+            let did = r.state(); let multi = r.multiNoAsk
+            if late { r.wait(11) }
+            r.cancelled = []; r.booked = []
+            r.say(line)
+            let end = r.state()
+            return ["acted": did != before, "restored": end == before, "unchanged": end == did, "taken": r.lastTaken, "text": r.lastText,
+                    "multiNoAsk": multi, "moved": !r.cancelled.isEmpty || !r.booked.isEmpty, "log": r.log]
+        }
+        var uo: [[String: Any]] = [], ut: [[String: Any]] = []
+        for x in d["u_undo_orders"] as! [[String: Any]] { for (name, a) in acts + [("nothing", [])] { for late in [false, true] {
+            var o = undo(x["say"] as! String, a, late: late); o["act"] = name; o["late"] = late; o["k"] = x["k"]; uo.append(o) } } }
+        for x in d["u_undo_talk"] as! [[String: Any]] {
+            for (name, a) in acts + [("nothing", [])] { var o = undo(x["say"] as! String, a, late: false); o["act"] = name; ut.append(o) } }
+        out["u_undo_orders"] = uo; out["u_undo_talk"] = ut
+        try JSONSerialization.data(withJSONObject: out, options: [.sortedKeys, .prettyPrinted]).write(to: URL(fileURLWithPath: outPath))
+    }
+}
