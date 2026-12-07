@@ -2950,3 +2950,41 @@ A person with no Mac, before her mind is ready, sees and hears it.
 **41-3 (nit).** "Numbers for any country" heads a card with no numbers. `JournalView`'s three "Bridge offline -
 Check Mac is on" errors and `bridgeStatus` (`PhoneModel.swift:203`) were not followed to see whether a phone-only
 person can reach them: not checked.
+
+## Round 42: phone-turn 171a948b (rounds 38 and 39 on the door, the wipe's order), read only
+
+Read: the diff 2ec06f8c..171a948b in `TurnDoor.swift`, `PhoneModel.swift`, `PhoneHerMind.swift`, and
+`BrainLearn.swift`'s `wipe`. Nothing was run.
+
+**Fixed, by reading.** 38-1 for the door's callers: `reports.beforeQueue` reads typed words with the phrase backstop
+before the wait, under the turn's own id; a flag is told once (the turn's later screen tells nothing more:
+`tell` refuses a second flagged), and a dropped turn is closed. 38-3b: the Mac path's error lines take the turn's
+own verdict. 39-1: the fence begins at `turn()`'s entry, each pass of the wait reads `gone(id)`, and
+`wipeThisPhone` empties `doorWaiters` before its first await: a turn queued when Delete All runs is not shown,
+filed, sent or told again. 39-3: the early line waits for a busy stream.
+
+**42-1 (privacy / data-loss; read only; new with this sha). During Delete All her mind can be made again on the
+memory that is about to be deleted.** `PhoneHerMind.wipe()` is now async: it sets `turn = nil`, then awaits the
+learner's wipe, which waits for a learn call in flight to stop (`BrainLearn.swift:258-263`), and only then closes
+the store and deletes the files. `prepareIfReady()` runs at the start of every iPhone-answered turn and makes her
+mind whenever `turn == nil` and `lettingGo` is false (`PhoneHerMind.swift:136`); `wipe()` does not set `lettingGo`
+(the import path does, `:115`). So a turn that starts during that await (a Watch turn, an intent, a Send: nothing
+holds turns while `wipingAll` is true) opens the store on his old memory and makes a new turn and learner. The wipe
+then closes the old store it captured and deletes the files under the new, open one. Her answer to that turn can
+use the memory he just deleted, and the new store keeps an open handle on the deleted database. Before this sha
+there was no await between `turn = nil` and the files going. The fix is small: `lettingGo = true` for the length of
+`wipe()`, or the door and the Watch paths refuse a turn while `wipingAll`. By the lead's rule for 36-1 I would call
+this a MUST. Relaunch mid-wipe: I found no marker that resumes a Delete All the app was killed in; the new await
+lengthens the time her memory files are still on disk by the learner's stop. Not measured.
+
+**42-2 (crisis, SHOULD; read only). Typed words waiting in Send's own queue are not read before they wait.**
+`sendTapped` puts a message behind a running turn with `streaming.enqueue` (`PhoneModel.swift:1340`), not through
+`turn()`, so `beforeQueue` never sees it. The message is not dropped, but its card waits for the turn ahead to end.
+
+**42-3 (crisis, SHOULD; read only). A flagged turn that is then dropped leaves nothing on screen.** The flag goes
+to the caller and the global hook, which nothing in the app listens to yet. For an intent Siri says the crisis
+reply and opens Chat, where there is no line and no card. Typed and Watch turns do not wait at the door, so they
+cannot be dropped this way; a wake has no text to read before it is heard.
+
+**42-4 (nit).** `beforeQueue` reads with the card switch on whatever the setting; the intent's reply handles the
+card being off (no number), so nothing wrong is said.
