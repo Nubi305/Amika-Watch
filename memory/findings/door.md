@@ -1,0 +1,22 @@
+---
+title: Door
+type: findings
+---
+# Door
+
+## F-door-01 The turn door: a macOS-only compile error, a contaminated branch, and round 32
+1) phone-turn's door (9b597030, d2e028a8, 0c7dd355, a39f7ffb) passed the Linux gate and failed Compile 47707734792: stored properties in an extension of PhoneModel (onScreened, door). Linux cannot see app-target errors; phone-turn added a Linux test that reads PhoneModel.swift for a var or let with no body in an extension (2cc8e9b5). 2) phone-turn's branch carries true-word's deed rule (not cleared for the lead), so the door reaches the lead by cherry-pick only, in order: 9b597030, d2e028a8, 0c7dd355, a39f7ffb, a58c0a78, 156dce0d, 2cc8e9b5. ways-in merged that branch before the stop arrived (merge, revert, revert of the revert): its work comes over as a net diff of its own files, never a merge. 3) Reviewer round 32 on a39f7ffb (read, plus a model of the wait): 'clear' is reported when the model screen did not run (file missing or bad: the phrase screen's nil counts as clear); a Watch turn's re-queue raises phoneTurnActive only inside its Task so a door caller can get in first; a cancelled caller makes the wait a hot loop and its turn still runs; a Watch turn has no flag up until it streams; for a typed turn the report comes before her words by timing only; kind is 'kept' from the route alone; the door accepts neither, blank, or both of text and pcm. Held by reading: one report per typed turn on every path, every door line carries its turn id, Delete All gives nil.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-door-02 Door round 36 (re-read of round 32's fixes): no MUST; words typed before Delete All can return during the screen's wait
+32-1, 32-2, 32-3, 32-4, 32-7, 32-8 and 32-9 hold; TurnDoor.Holds keeps one entry per id, is cleared at Delete All before any await, and past 300 s counts as not busy. 36-1: round 32-5 awaits the screen before connectivity.began(id) and before their Chat line, so a Delete All during the screen (up to 2 s) is over when began runs and the turn counts as current: their words reach Chat and her brain after the wipe. Ruled must-fix before a build goes on a phone: a wipe check after every await in the turn, pinned (0 Chat lines, 0 transcript rows, 0 learn calls, no reply). 36-2: Chat shows nothing for the screen's time after Send. 36-3: a Look typed on the Watch holds no door. Sent to phone-turn as one sha.
+Why: fable-review-app Round 36 at phone-turn d0c79956, by reading only
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-door-03 Round 38-A (ways-in's intents on f2bd43ef): no path past the crisis screen by reading; a turn queued behind another is n
+Her line reaches Siri only on a model-read clear; flagged gives the fixed reply with the first number; unknown opens the app. 38-1 ruled MUST before the build the person installs: the door queues before any read, so crisis words to Ask/Tell behind a running turn get no screen and no card when the turn is dropped after 30 s or cancelled; the phrase backstop must read before the queue for every source (phone-turn). 38-2 the crisis dialog waits behind continueInForeground; 38-3 'opened with the numbers' said before the card is on screen, and the Mac path's failed reply shows no card on a model-only flag (phone-turn); 38-4 an amika://talk link from outside starts the mic; 38-5 an intent's turn is also spoken by the app when Voice is on; 38-6 with no model screen every Ask/Tell is unknown; 38-7 nits. Compile probe 47730681989 (1f899bdf): Ask ran once on the simulator, flagged line → the fixed crisis reply, plain line → the unknown line. Her reply reaching Siri on a clear: not measured (needs the model screen on a real iPhone).
+Why: Reviewer fable-review-app, read only; lead rulings
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->

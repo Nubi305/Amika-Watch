@@ -34,6 +34,8 @@ def good():
     bundle(files, f"{WATCH}/PlugIns/AmikaComplication.appex", "AmikaComplication", f"{PHONE_ID}.watchkitapp.complication",
            NSExtension={"NSExtensionPointIdentifier": "com.apple.widgetkit-extension"})
     files[f"{APP}/Assets.car"] = b"car"
+    files[f"{APP}/THIRD_PARTY_NOTICES.md"] = b"# Third-party notices"
+    files[f"{WATCH}/LICENSE-silero-vad.txt"] = b"MIT License"
     return files
 
 
@@ -129,6 +131,8 @@ def test_a_build_with_the_placeholder_prefix_is_refused(tmp_path):
     bundle(files, WATCH, "Amika", f"{wrong}.watchkitapp", WKApplication=True, WKCompanionAppBundleIdentifier=wrong)
     bundle(files, f"{WATCH}/PlugIns/AmikaComplication.appex", "AmikaComplication", f"{wrong}.watchkitapp.complication",
            NSExtension={"NSExtensionPointIdentifier": "com.apple.widgetkit-extension"})
+    files[f"{APP}/THIRD_PARTY_NOTICES.md"] = b"# Third-party notices"
+    files[f"{WATCH}/LICENSE-silero-vad.txt"] = b"MIT License"
     found = problems(tmp_path, files)
     assert len(found) == 1 and "placeholder prefix" in found[0] and "com.yourname" in found[0]
     assert problems(tmp_path, good()) == []  # any other prefix passes
@@ -316,3 +320,73 @@ def test_project_gives_both_apps_their_icon_set():
         assert project["targets"][target]["settings"]["base"]["ASSETCATALOG_COMPILER_APPICON_NAME"] == "AppIcon"
         assert target in project["targets"][target]["sources"]  # the folder, so its Assets.xcassets is a resource
         assert (ROOT / target / "Assets.xcassets/AppIcon.appiconset/Contents.json").is_file()
+
+
+# The lead (gap check, next 1): the IPA's size report and docs/QUICKSTART.md give the same numbers as the iPhone's
+# own checks before her mind is offered (easy-setup 2e684808: MindSpace, MindMemory in SetupStatus.swift).
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def numbers_tree(tmp_path, memory: bool) -> Path:
+    """A made-up tree with the two files setup_bars reads, the Swift lines as SetupStatus.swift writes them."""
+    swift = "public enum MindSpace {\n    public static let margin: Int64 = 1_000_000_000\n}\n"
+    if memory:
+        swift += "public enum MindMemory {\n    public static let needed: UInt64 = 3_012_100_096\n}\n"
+    (tmp_path / "AmikaCore/Sources/AmikaCore").mkdir(parents=True)
+    (tmp_path / "AmikaCore/Sources/AmikaCore/SetupStatus.swift").write_text(swift)
+    (tmp_path / "PhoneModels").mkdir()
+    (tmp_path / "PhoneModels/phone_models.json").write_text(check_ipa.json.dumps({"models": [
+        {"role": "voice", "files": [{"size": 5}]},
+        {"role": "mind", "files": [{"size": 2_489_757_856}]}]}))
+    return tmp_path
+
+
+def test_the_setup_numbers_are_read_from_the_apps_own_checks(tmp_path):
+    bars = check_ipa.setup_bars(numbers_tree(tmp_path, memory=True))
+    assert bars == {"mind": 2_489_757_856, "margin": 1_000_000_000, "memory": 3_012_100_096}
+    # SetupBytes.text's own format: one decimal in GB.
+    assert check_ipa.gb(bars["mind"]) == "2.5 GB"
+    assert check_ipa.gb(bars["mind"] + bars["margin"]) == "3.5 GB"
+    assert check_ipa.gb(bars["memory"]) == "3.0 GB"
+
+
+def test_the_size_report_names_her_mind_and_what_the_iphone_asks_for(tmp_path):
+    assert check_ipa.mind_lines(check_ipa.setup_bars(numbers_tree(tmp_path, memory=True))) == [
+        "her mind (downloaded in the app, not in this .ipa): 2.5 GB; the iPhone asks for 3.5 GB free before the "
+        "download, and warns under 3.0 GB of memory (SetupStatus.swift)"]
+
+
+def test_a_build_without_the_memory_check_says_so(tmp_path):
+    assert check_ipa.mind_lines(check_ipa.setup_bars(numbers_tree(tmp_path / "t", memory=False))) == [
+        "her mind (downloaded in the app, not in this .ipa): 2.5 GB; the iPhone asks for 3.5 GB free before the "
+        "download; no memory check in this build (SetupStatus.swift)"]
+
+
+def test_this_repos_mind_and_space_numbers_are_the_ones_quickstart_gives():
+    bars = check_ipa.setup_bars(ROOT)
+    mind = [m for m in check_ipa.json.loads((ROOT / "PhoneModels/phone_models.json").read_text())["models"]
+            if m["role"] == "mind"][0]
+    assert bars["mind"] == sum(f["size"] for f in mind["files"])
+    text = (ROOT / "docs/QUICKSTART.md").read_text()
+    numbers = [check_ipa.gb(bars["mind"]), check_ipa.gb(bars["mind"] + bars["margin"])]
+    # The memory line is easy-setup's measured bar; QUICKSTART gives it once the check is in the tree.
+    numbers += [check_ipa.gb(bars["memory"])] if "memory" in bars else []
+    for number in numbers:
+        assert number in text, number
+
+
+# The lead: the licences' notices go with the apps (MIT, Apache-2.0). The iPhone app shows THIRD_PARTY_NOTICES.md at
+# Settings > About > Licenses; the Watch app, its own bundle, carries Silero VAD's licence. Missing either fails.
+def test_an_iphone_app_without_the_notices_file_fails(tmp_path):
+    files = good()
+    del files[f"{APP}/THIRD_PARTY_NOTICES.md"]
+    assert problems(tmp_path, files) == [
+        "iPhone app: no THIRD_PARTY_NOTICES.md at Payload/Amika.app (Settings > About > Licenses shows it; the "
+        "MIT and Apache-2.0 notices must go with the app)"]
+
+
+def test_a_watch_app_without_silero_s_licence_fails(tmp_path):
+    files = good()
+    del files[f"{WATCH}/LICENSE-silero-vad.txt"]
+    assert problems(tmp_path, files) == [
+        "Watch app: no LICENSE-silero-vad.txt at Payload/Amika.app/Watch/Amika.app (it ships Silero VAD, MIT)"]

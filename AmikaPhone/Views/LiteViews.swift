@@ -29,9 +29,13 @@ struct LiteSettingsSection: View {
     var body: some View {
         Section {
             Text(model.liteAvailability.message).font(.footnote).fixedSize(horizontal: false, vertical: true)
-            LabeledContent("Persona", value: model.persona.source == "openamika" ? "OpenAmika" : "Neutral")
+            if PhoneOnlyWording.showsLiteMacRows(macPaired: model.macPaired) {
+                LabeledContent("Persona", value: model.persona.source == "openamika" ? "OpenAmika" : "Neutral")
+            }
             LabeledContent("Now", value: model.showsLite ? "Lite" : "Full")
-            LabeledContent("Lite turns queued", value: "\(model.liteHistory.pending.count)")
+            if PhoneOnlyWording.showsLiteMacRows(macPaired: model.macPaired) {
+                LabeledContent("Lite turns queued", value: "\(model.liteHistory.pending.count)")
+            }
             // The Kokoro voice and the barge-in VAD (LiteVoice): ~96 MB, in the app (phone-ship). A stock voice, not hers:
             // it is never called her voice (docs/briefs/own-voice.md).
             LabeledContent(LiteText.voiceRow, value: voice.status)
@@ -74,7 +78,7 @@ struct LiteSettingsSection: View {
         } header: {
             Text("Lite Amika")
         } footer: {
-            Text("When your Mac is asleep, a short on-device Amika answers on this iPhone. No memory, no tools. What you said goes to your Mac's chat history when it is back. Every lite reply is labelled \"lite\". \(LiteText.voiceFooter) While she speaks, this iPhone's mic listens only for when you start talking.").foregroundStyle(.amikaText)
+            Text("\(model.macPaired ? "When your Mac is asleep, a short on-device Amika answers on this iPhone. No memory, no tools. What you said goes to your Mac's chat history when it is back." : "Until her full mind is ready, a short on-device Amika answers on this iPhone. No memory, no tools.") Every lite reply is labelled \"lite\". \(LiteText.voiceFooter) While she speaks, this iPhone's mic listens only for when you start talking.").foregroundStyle(.amikaText)
         }
     }
 }

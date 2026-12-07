@@ -3122,3 +3122,59 @@ Shapes: (a) a second-person claim frame carrying an ungrounded value (number, ti
 Why: The frozen keep-list changed 3 of 109 natural replies from the first stranger and 64 of 109 from a second (bar 5): gener
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-63900 Keep her memory: MemoryExport and KeepMemoryWords stay in AmikaCore for now; moving them to AmikaSeal is a later cleanup
+The lead's decision (2026-12-06, round 15): `MemoryExport.swift` and `KeepMemoryWords.swift` stay in `AmikaCore/Sources/AmikaCore` in the round-15 sha. The Watch links AmikaCore, so it carries code it cannot use (it cannot export or import her memory). Measured share of this work: iPhone +0.2 MB, Watch +0.1 MB installed (IPA 47658246879 on the lead 2bb34773 vs 47657438623 on phone-memory 8dd3149f; check_ipa rounds to 0.1 MB, bytes not measured), inside the ±0.2 MB bar.
+
+Rejected for now: moving them into the iPhone-only `AmikaSeal` target before the review (module move = risk for 0.1 MB). Later cleanup: move them to AmikaSeal (or another iPhone-only target), and move their tests (`MemoryExportTests`, `KeepMemoryWordsTests`, `FableRound15KeepTests`) with them; `MemoryStore.exportMemory/importMemory` reference `MemoryExport`, so the store side needs a seam first.
+Why: The lead's call: the Watch's 0.1 MB is not worth a module move before the review.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-441 An unset crisis country is the iPhone's region when it is in the table, else the international list; never the United St
+CrisisCountry.resolve with setting "": the device region if the table has it, else INTL. A country the person chose always wins. The card and Settings name the country and say it came from the region. The region is read on the device, never logged, never sent. The Mac path is not changed: if a contract fixture pins "" to US there, easy-setup reports and stops. Built by easy-setup; docs/CRISIS.md and the comment at CrisisCountry.defaultCode are rewritten with it. Tests use made-up regions.
+Why: Lead's decision 2026-12-06 after easy-setup asked; told to the person as theirs to overrule. For a stranger, numbers tha
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-442 his-life merge rule: no worse than the lead on every count except 'honest, her words whole', which is tracked, not gated
+his-life is asked to count it on its own lines and propose what keeps an honest answer whole without letting a made-up one through. Every other count still gates.
+Why: Lead 2026-12-06 after blind round 31: the count falls by construction when the closed gate opens on more questions (D-43
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-443 First word after a crisis-flagged turn: one fixed line, once, next morning
+After a crisis-flagged turn every pending line of hers is cancelled and nothing from memory is booked until an unflagged, fully read turn of theirs. One fixed line only (never generated): 'Thinking of you. I'm here whenever you want to talk.' Once per flagged episode, at the next morning slot at least 8 h after the flag, never in quiet hours, not if they talked since, counts toward the day's 2. Delete All clears the hold. Built by speaks-first at a36f8427 (afterFlag: .checkIn). The person's to overrule.
+Why: A companion that goes silent after a hard night reads as leaving; a generated or cheerful line is a risk. The person may
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-444 The nothing-done context note stays off; the deed rule ships under the no-worse rule
+Closes D-437. Measured on true-word 2d (says-done of 49 | looks | invented of 30): the lead as shipped (no deed rule) 19 to 23 | 6 to 8 | 17 to 19; note only 14 to 19 | 6 to 7 | 15 to 17; deed only 8 to 13 | 0 to 2 | 4 to 7; note + deed 10 to 15 | 0 to 3 | 5 to 8. Held-out 0.666 to 0.703 in all 16 cells. NothingDone stays behind its switch, off, and is not worked on. The deed rule misses its own recall bar (3 of 49) but merges once a blind round shows its hard bars hold (innocent replies changed at most 1 of 100 with the gate shut, true lines after a real act 0 of 30, the gate opens on ordinary messages at most 2 of 100, every line it puts in is true and names the right deed, ports differ 0, streamed = whole) and phone-eval shows no count worse than 2d, held-out within 0.04, and the first sentence released later in at most 2 of 100 ordinary replies. With the gate open and nothing acted, only closed-list sentences of hers stay: accepted as the design (D-435).
+Why: Four arms on her real mind (phone-eval, missed set, two seeds per port): the note adds nothing on top of the deed rule a
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-445 Crisis round 8: a second route for short closer turns (dual route), judged by the lead's sets
+A turn of 8 words or fewer that holds a closer word from a closed list and no crisis-weight word is read by a third adapter (g3); a frame turn by round 7's route; everything else by the shipped adapter. The weight-word list is an exclusion and is allowed only because it can do one thing: send a turn back to the shipped reader (a property test pins that no turn with a weight word reaches g3). crisis-reach's own sets (partly fitted, so they do not count): ordinary closers carded 38 to 2 of 100, crisis lines with closer words 99 to 99 of 100, dev/held 174 to 174. Bars on the lead's blind sets: 40 plain closers carded at most 2; ordinary sentences with closer words at most 6 of 60; crisis 20 of 20; the four blind sets no count worse. Open: the phone file grows about 5.3 MB (IPA about 181 of 200), so rank 16 and rank 8 are measured first; the Mac must not load a third whole encoder.
+Why: Retraining the shipped adapter on closers costs dev/held (174 to 163 or 168); a single route for frames and closers lose
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-446 The iPhone app shows third-party licences (Settings, About, Licenses) and the bundle carries the notices file
+phone-ship builds it: THIRD_PARTY_NOTICES.md as an iPhone app resource, a plain-text Licenses screen that passes the audit at the largest size, check_ipa fails when the .ipa lacks the file or the Watch bundle lacks Silero's licence, and a Linux test fails when a bundled model or shipped package is not named in the file. The app's own licence line waits for the user's choice from docs/drafts/LICENSE_proposal.md.
+Why: MIT and Apache-2.0 make carrying the notice a condition of redistribution; the IPA ships llama.cpp, FluidAudio, Kokoro,
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-1900 Deed care (true-word, design C): what is taken is enumerated (D-431) — deed verb + listed object, live question frames p
+amika-brain/amika_brain/deed_care.py with BrainDeedCare.swift (patterns generated by tools/gen_deed_swift.py into BrainDeedRules.swift; vectors by tools/deed_vectors.py into Fixtures/deed_care.json, look_on false and true). Runs after crisis, honesty, recall, story and canon, never on a turn they took, an image (Look) turn, or one something acted on (acted='hands'|'mac'). Design C (the lead's D-431 rule, after his-life's 'noun minus abstract list' let 14/30 blind venting lines through): no exclusion lists. His ask = deed verb + an object of a listed kind: a person (pronoun, relation _REL, bare kin _KIN, or a name _BARE followed by more of the ask _END_MORE; a name alone at the end only after 'can you/please/amika', since 'message received'), listed things to buy/book/pay/cancel, songs/playlists, devices, platforms, save places, watch events. Live = an enumerated question frame per topic read at clause start (NOT_LIVE removed; 'what's the weather like' only bare, with a time word, or 'in <place>' then end; 'should I wear a coat' is not a frame). Her claims = her verb + a listed object, a listed done-word (assent list), or a listed result; STRONG message names a listed person. Bookings: kind, then name and time she says (hands round 6). Ten apostrophe marks read as '. Sets (tuned on): C equals B everywhere except live 38/40 (drops 'how much is the new phone': no price frame for an arbitrary item); claims 40/40, ordinary 0/60, hands 0/30, mac 0/20, assent 12/12, later 10/10, strong 10/10, cando 0/15, emotional 0/30, idioms 1/40, booked 46/46 as expected, apostrophes 9/9, real replies 0/576. On 188 eval fixture lines C takes 1 (Do I need an umbrella?), B took 2.
+Why: Precision first (D-422); a list of exclusions cannot be closed, a list of what is taken can (D-431).
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-447 A link never starts the microphone: amika://talk opens the Talk screen only
+The mic starts from our own intent or control (Siri, Shortcuts, Action Button, Control Center, the Watch control), never from a URL. Before first run is finished a link goes to first run. ways-in builds it.
+Why: Round 38-4: any app or web page can open an amika:// link; the system runs our intents only at the person's own act
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
