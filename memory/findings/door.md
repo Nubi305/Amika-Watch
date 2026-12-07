@@ -20,3 +20,9 @@ Her line reaches Siri only on a model-read clear; flagged gives the fixed reply 
 Why: Reviewer fable-review-app, read only; lead rulings
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-door-04 Round 39 (phone-turn 9d57259d): 36-1/2/3 fixed by reading; words waiting in the door's queue survive Delete All
+Delete All during the screen's 2 s leaves nothing for a turn already begun, any source. 39-1 ruled MUST before the build the person installs: turn() queues with no fence, Delete All clears Send's queue but not doorWaiters, so an Ask, a notification Reply or a wake waiting behind a running turn starts after the wipe and is shown, sent and filed. Goes into phone-turn's round 38 sha with 38-1 (phrase backstop before the queue), 38-3b and the Delete All order. The model screen before the queue is deferred: it would move TurnVerdicts' newest and weaken the running turn's late card; words dropped after 30 s in the queue are read by the phrase list only (KNOWN_ISSUES).
+Why: Reviewer fable-review-app, read only; lead ruling
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->

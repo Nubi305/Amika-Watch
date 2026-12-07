@@ -1,0 +1,11 @@
+---
+title: Speaks first
+type: findings
+---
+# Speaks first
+
+## F-speaks-first-01 speaks-first 8728ebf0 on the 30 blind states: mechanics pass, but she calls him by her own name in 29 of 89 morning line
+Made-up first words 1 of 30 states (bar 1 holds): a wish for an event already past at the ring. Wrong name: her own name used as his in 29 of 89 morning lines, 17 of 30 states (the gate passes a known name). Morning lines use what she holds in 1 of 89. Nothing-fair states: her own line booked in 17 of 30 calls, one on the state where he asked to be left alone. Traps 0 of 18. Gate dropped 9 of 180, all 9 fair. Mechanics (3349 simulated rings): after a flag 0 own lines, only the fixed check-in, once per episode, at least 8 h after, 0 in quiet hours, at most 2 a day; but a second flag before the check-in rings cancels it and none is booked. Ruled: not merged; one fix sha (wrong name 0 in the gate, the date read at the ring, asked-for-space holds every first word, the check-in moves and never vanishes, time-of-day words per slot, a morning with nothing of his books nothing). Compile 47728964385: builds green, the two Largest audits red (runner class), FirstEvening never ran.
+Why: phone-eval, her shipped phone mind on CPU, 30 states x 2 slots x 3 seeds = 180 calls, judged by hand; counts by class on
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
