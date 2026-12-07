@@ -80,6 +80,9 @@ func babble(seed: UInt64, level: Double) -> [Int16]? {
 
 // MARK: engines
 
+/// Why an engine could not answer (printed as "not measured: <why>").
+struct Why: Error, CustomStringConvertible { let description: String; init(_ d: String) { description = d } }
+
 func buffer(_ pcm: [Int16]) -> AVAudioPCMBuffer? {
     guard let f = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: Double(rate), channels: 1, interleaved: true),
           let b = AVAudioPCMBuffer(pcmFormat: f, frameCapacity: AVAudioFrameCount(pcm.count)), let d = b.int16ChannelData?[0] else { return nil }
@@ -88,16 +91,16 @@ func buffer(_ pcm: [Int16]) -> AVAudioPCMBuffer? {
     return b
 }
 
-func sfSpeech(_ pcm: [Int16]) async -> Result<[String], String> {
-    guard let rec = SFSpeechRecognizer(locale: Locale(identifier: "en-US")) else { return .failure("no recognizer for en-US") }
-    guard rec.supportsOnDeviceRecognition else { return .failure("on-device recognition not supported here") }
-    guard let b = buffer(pcm) else { return .failure("bad audio") }
+func sfSpeech(_ pcm: [Int16]) async -> Result<[String], Why> {
+    guard let rec = SFSpeechRecognizer(locale: Locale(identifier: "en-US")) else { return .failure(Why("no recognizer for en-US")) }
+    guard rec.supportsOnDeviceRecognition else { return .failure(Why("on-device recognition not supported here")) }
+    guard let b = buffer(pcm) else { return .failure(Why("bad audio")) }
     let req = SFSpeechAudioBufferRecognitionRequest()
     req.requiresOnDeviceRecognition = true
     req.contextualStrings = ["Amika", "Hey Amika"]
     req.append(b)
     req.endAudio()
-    return await withCheckedContinuation { (c: CheckedContinuation<Result<[String], String>, Never>) in
+    return await withCheckedContinuation { (c: CheckedContinuation<Result<[String], Why>, Never>) in
         let once = Once(c)
         rec.recognitionTask(with: req) { result, error in
             if let result, result.isFinal {
@@ -105,40 +108,40 @@ func sfSpeech(_ pcm: [Int16]) async -> Result<[String], String> {
             } else if let error {
                 let ns = error as NSError
                 // "No speech detected" is the engine saying nothing was said: no text.
-                once.resume(ns.code == 1110 ? .success([]) : .failure("error \(ns.domain) \(ns.code): \(ns.localizedDescription)"))
+                once.resume(ns.code == 1110 ? .success([]) : .failure(Why("error \(ns.domain) \(ns.code): \(ns.localizedDescription)")))
             }
         }
-        DispatchQueue.global().asyncAfter(deadline: .now() + 30) { once.resume(.failure("timeout")) }
+        DispatchQueue.global().asyncAfter(deadline: .now() + 30) { once.resume(.failure(Why("timeout"))) }
     }
 }
 
 final class Once: @unchecked Sendable {
-    private var c: CheckedContinuation<Result<[String], String>, Never>?
+    private var c: CheckedContinuation<Result<[String], Why>, Never>?
     private let lock = NSLock()
-    init(_ c: CheckedContinuation<Result<[String], String>, Never>) { self.c = c }
-    func resume(_ r: Result<[String], String>) { lock.lock(); let k = c; c = nil; lock.unlock(); k?.resume(returning: r) }
+    init(_ c: CheckedContinuation<Result<[String], Why>, Never>) { self.c = c }
+    func resume(_ r: Result<[String], Why>) { lock.lock(); let k = c; c = nil; lock.unlock(); k?.resume(returning: r) }
 }
 
-func analyzer(_ pcm: [Int16]) async -> Result<[String], String> {
-    guard #available(macOS 26.0, *) else { return .failure("SpeechAnalyzer needs macOS 26") }
-    guard SpeechTranscriber.isAvailable else { return .failure("SpeechTranscriber not available here") }
-    guard let locale = await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: "en-US")) else { return .failure("en-US not supported") }
+func analyzer(_ pcm: [Int16]) async -> Result<[String], Why> {
+    guard #available(macOS 26.0, *) else { return .failure(Why("SpeechAnalyzer needs macOS 26")) }
+    guard SpeechTranscriber.isAvailable else { return .failure(Why("SpeechTranscriber not available here")) }
+    guard let locale = await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: "en-US")) else { return .failure(Why("en-US not supported")) }
     let t = SpeechTranscriber(locale: locale, transcriptionOptions: [], reportingOptions: [.alternativeTranscriptions], attributeOptions: [])
     if await AssetInventory.status(forModules: [t]) != .installed {
-        do { try await AssetInventory.assetInstallationRequest(supporting: [t])?.downloadAndInstall() } catch { return .failure("model install: \(error)") }
+        do { try await AssetInventory.assetInstallationRequest(supporting: [t])?.downloadAndInstall() } catch { return .failure(Why("model install: \(error)")) }
     }
-    guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [t]), let src = buffer(pcm) else { return .failure("no format") }
+    guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [t]), let src = buffer(pcm) else { return .failure(Why("no format")) }
     var input = src
     if src.format != format {
         guard let conv = AVAudioConverter(from: src.format, to: format),
-              let out = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(Double(pcm.count) * format.sampleRate / Double(rate)) + 1024) else { return .failure("no converter") }
+              let out = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(Double(pcm.count) * format.sampleRate / Double(rate)) + 1024) else { return .failure(Why("no converter")) }
         var given = false
         var err: NSError?
         _ = conv.convert(to: out, error: &err) { _, st in
             if given { st.pointee = .endOfStream; return nil }
             given = true; st.pointee = .haveData; return src
         }
-        if let err { return .failure("convert: \(err)") }
+        if let err { return .failure(Why("convert: \(err)")) }
         input = out
     }
     do {
@@ -148,7 +151,7 @@ func analyzer(_ pcm: [Int16]) async -> Result<[String], String> {
         try await a.setContext(ctx)
         nonisolated(unsafe) let results = t
         nonisolated(unsafe) let item = AnalyzerInput(buffer: input)
-        return try await withThrowingTaskGroup(of: [String]?.self) { g in
+        return try await withThrowingTaskGroup(of: [String]?.self, returning: Result<[String], Why>.self) { g in
             g.addTask {
                 var texts: [String] = []
                 for try await r in results.results where r.isFinal {
@@ -168,7 +171,7 @@ func analyzer(_ pcm: [Int16]) async -> Result<[String], String> {
             while let next = try await g.next() { if let texts = next { return .success(texts) } }
             return .success([])
         }
-    } catch { return .failure("analyzer: \(error)") }
+    } catch { return .failure(Why("analyzer: \(error)")) }
 }
 
 // MARK: run
@@ -199,7 +202,7 @@ for (j, l) in [-35.0, -25.0, -15.0].enumerated() {
 
 var counts: [String: (files: Int, text: Int, notMeasured: Int)] = [:]
 for f in fixtures {
-    for (engine, run) in [("sfspeech", sfSpeech), ("analyzer", analyzer)] as [(String, ([Int16]) async -> Result<[String], String>)] {
+    for (engine, run) in [("sfspeech", sfSpeech), ("analyzer", analyzer)] as [(String, ([Int16]) async -> Result<[String], Why>)] {
         let key = "\(engine) \(f.cls)"
         var c = counts[key] ?? (0, 0, 0)
         c.files += 1
