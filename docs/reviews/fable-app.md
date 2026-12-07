@@ -2561,3 +2561,10 @@ for the same verdict (`:1674`), so nothing is added there. For a typed Watch tur
 commands. A spoken turn diverted to a Look (`:615`, `:1285`) is inside `answerAudio` and is covered.
 
 No MUST.
+
+**Round 36, on the lead's sha 886ddee8.** `TurnDoor.swift`, `TurnVerdicts.swift` and `PhoneWiring.swift` are
+byte-identical to d0c79956; `PhoneModel.swift` differs by 6 added lines (`macPaired`), none in the door. So the
+re-read above stands for 886ddee8. The point left unchecked in 32-2 is now read: `CrisisScreen`'s status is set only
+at load (`CrisisScreen.swift:70-115`), and a read with status `.on` uses the loaded model with no per-read fallback
+to phrases, so `.on` plus `screenRead` does mean the model read the words. Crisis round 7's routing itself was not
+reviewed here.
