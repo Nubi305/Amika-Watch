@@ -264,7 +264,10 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   (the Talk button, a Watch Talk) get the fixed line and no card: nothing is transcribed mid-wipe (lead's ruling on
   48-6). How long the window is: the idea relay waits at most 20 s, lite uploads at most 20 s, the Mac's delete up to
   its 130 s idle timeout when paired; the local wipes have no timer (their length is not measured). A launch that
-  finishes a wipe the app was killed in refuses turns until it ends.
+  finishes a wipe the app was killed in refuses turns until it ends. A crisis card on the Watch's refusal reply lasts
+  only until the Watch's own wipe lands (reviewer 48-4): the iPhone sends delete_all to the Watch at the end of its own
+  wipe, after any refusal reply, and wipeThisWatch empties the reply text; the iPhone keeps its own card. Refusals
+  during the Mac part come after that and stay.
 - **Ways in: a bare amika://crisis link shows the self-harm card** (by reading). A link typed or tapped from outside
   carries no verdict, so the card it shows (AppNavigator.crisisCard) is the self-harm one with the person's country. A
   flagged Ask or Tell carries its own verdict in-process and shows its own card (harm to others has its own).
