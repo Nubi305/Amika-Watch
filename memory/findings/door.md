@@ -26,3 +26,15 @@ Delete All during the screen's 2 s leaves nothing for a turn already begun, any 
 Why: Reviewer fable-review-app, read only; lead ruling
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-door-05 Round 42 (phone-turn 171a948b): 38-1, 38-3b, 39-1, 39-3 hold; 42-1 MUST: her mind can be remade during the now-async Del
+Making Delete All await the learner's wipe opened a window: prepareIfReady can remake her mind on the memory being deleted. Ordered as one sha: lettingGo set for the whole wipe, turns refused while wipingAll, a wipe marker so a relaunch mid-wipe finishes the wipe, 42-2 (typed Send's queue left unread), 42-4 nit. 42-3 (a flagged turn the door drops shows nothing: the door's global hook has no listener) is ways-in's once both are on the lead. Compile 47740572042 on 171a948b was green; the fix sha needs its own.
+Why: Reviewer fable-review-app round 42; lead ruling
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-door-06 Round 43: ways-in a16aa8ae confirmed by reading, no MUST; 43-3 the crisis sheet can wait behind another open sheet
+38-2, 38-3a, 38-4, 38-5 and the international reply hold. 43-3 (SHOULD, not measured): the crisis sheet is one of two sheets on the root, so with another sheet open amika://crisis may show the card only after that one closes. 43-4 (nit): a flagged intent's card sheet is in memory only. Both go to ways-in's next sha with 42-3, after phone-turn's door fixes are on the lead. The lead's Compile 47740230639 on 0b2b93a6 ran the WaysInUITests probe: both tests passed.
+Why: Reviewer fable-review-app round 43
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->

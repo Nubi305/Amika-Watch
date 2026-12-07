@@ -42,3 +42,9 @@ MS-1 MUST: after Forget a fact stating the same value stays in 10 of 30 stores (
 Why: fable-review-core, its own 30 made-up stores (370 turns, each fact said again 2 to 4 times)
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-memory-08 parity-guard round 20 (96e26cbd) merged at 6b557e28; round 21 plan approved
+Round 21: liking-word traps filed as theirs (bar 8 of 10), another person's like moved onto them (bar 1 of 13), the we/us frame only with its own traps first, item 4 never moves the like to the relation. parity-guard may not dispatch CI: the lead dispatches its Compile when it names a sha. compile_probe.py now takes AmikaPhoneTests names too.
+Why: Lead 2026-12-07
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->

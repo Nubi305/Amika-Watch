@@ -14,3 +14,9 @@ fable-review-app round 33-B at 0177b30 (the lead 9798cb5e | 6c | 6d): made-up st
 Why: Reviewer fable-review-app; lead ruling
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-his-life-03 Round 43 (his-life 9b65083): 43-1, a tier 2 turn skips deed care, so a deed claim goes out 7 of 10 where the lead lets o
+The four checks pass (rule files byte-identical to 6f08b780; held tier 1 deed case pinned in both languages). 43-1 comes from the lead's own 37-B line 'wide turns count as taken', now withdrawn: worse than the lead on a gated count (D-442). Ordered one more sha: deed care runs on a tier 2 turn after its cut; the 37-B price case is solved by what deed care is given on a wide turn (the ground he gave her counts as given for the live-value check), at the call site, without editing deed care's two files. Bars: the class no worse than the lead, the price case whole, 296-line and wide-set counts unchanged, Swift = Python 0 differ.
+Why: Reviewer fable-review-app round 43; lead ruling
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->

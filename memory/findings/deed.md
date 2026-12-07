@@ -48,3 +48,9 @@ Gate: talk opened 3 of 120 (lead 6), asks opened 59 of 120 (lead 41), none lost.
 Why: fable-review-core (stranger's 240-line gate set, 509 whole turns, story_from, both ports); phone-eval replay of 580 turn
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-deed-09 Round 43-2: on a story-care turn deed care does not run, so a deed claim goes out (2 of 2 on the lead)
+A question about his family is a story-care turn and story is in taken. Sent to true-word for its after-merge design: deed claims on asked, canon and story turns, same bars. The reviewer also holds one deed shape deed care does not know on a turn it did check; true-word gets its class from the reviewer, never the line.
+Why: Reviewer fable-review-app round 43, reproduced on the lead in Python and Swift
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->

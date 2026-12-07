@@ -3178,3 +3178,9 @@ The mic starts from our own intent or control (Siri, Shortcuts, Action Button, C
 Why: Round 38-4: any app or web page can open an amika:// link; the system runs our intents only at the person's own act
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## D-448 Crisis round 9 plan approved with five conditions
+Missed crisis after a short clear turn comes first; its five test lines are never trained on and no writer sees them; at most three writer subagents; the decision is made on the lead's sets alone; the phone file stays at or under today's size plus 1 MiB (78,315,264 bytes). Nothing starts until round 8 is reported and merged.
+Why: Lead 2026-12-07 after crisis-reach's plan
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
