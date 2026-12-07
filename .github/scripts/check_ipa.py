@@ -36,7 +36,7 @@ import plistlib
 import re
 import sys
 import zipfile
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 
 LIMIT_BYTES = 200 * 1000 * 1000
 
@@ -144,6 +144,34 @@ def mb(n: int) -> str:
     return f"{n / 1e6:.1f} MB"
 
 
+def gb(n: int) -> str:
+    """SetupBytes.text's format on the iPhone, for a size of 1 GB or more: one decimal."""
+    return f"{n / 1e9:.1f} GB"
+
+
+def setup_bars(root: Path) -> dict[str, int]:
+    """The iPhone's own checks before her mind is offered (AmikaCore SetupStatus.swift: MindSpace.margin,
+    MindMemory.needed) and her mind's size (phone_models.json, role mind), so this report says the app's numbers."""
+    swift = (root / "AmikaCore/Sources/AmikaCore/SetupStatus.swift").read_text()
+    margin = re.search(r"static let margin: Int64 = ([\d_]+)", swift)
+    memory = re.search(r"enum MindMemory \{.*?static let needed: UInt64 = ([\d_]+)", swift, re.S)
+    if not margin:
+        raise ValueError("SetupStatus.swift: MindSpace.margin not found")
+    models = json.loads((root / "PhoneModels/phone_models.json").read_text())["models"]
+    mind = sum(f["size"] for m in models if m.get("role") == "mind" for f in m["files"])
+    bars = {"mind": mind, "margin": int(margin.group(1).replace("_", ""))}
+    if memory:  # MindMemory (easy-setup 2e684808); a tree without it has no memory check yet
+        bars["memory"] = int(memory.group(1).replace("_", ""))
+    return bars
+
+
+def mind_lines(bars: dict[str, int]) -> list[str]:
+    memory = (f", and warns under {gb(bars['memory'])} of memory" if "memory" in bars
+              else "; no memory check in this build")
+    return [f"her mind (downloaded in the app, not in this .ipa): {gb(bars['mind'])}; the iPhone asks for "
+            f"{gb(bars['mind'] + bars['margin'])} free before the download{memory} (SetupStatus.swift)"]
+
+
 def sha256_member(archive: zipfile.ZipFile, info: zipfile.ZipInfo) -> str:
     digest = hashlib.sha256()
     with archive.open(info) as handle:
@@ -195,6 +223,9 @@ def check_ipa(path: str, manifest: dict | None = None, limit: int = LIMIT_BYTES)
         summary.append(f".ipa size {mb(total)} (limit {mb(limit)})")
         if manifest is not None:
             check_models(archive, app, manifest, problems)
+            root = Path(__file__).resolve().parents[2]
+            if (root / "AmikaCore/Sources/AmikaCore/SetupStatus.swift").exists():
+                summary.extend(mind_lines(setup_bars(root)))
         info = check_bundle(archive, names, app, "iPhone app", problems)
         phone_id = str(info.get("CFBundleIdentifier") or "") if info is not None else None
         if phone_id and phone_id.startswith(PLACEHOLDER_PREFIX):
@@ -203,6 +234,9 @@ def check_ipa(path: str, manifest: dict | None = None, limit: int = LIMIT_BYTES)
                             "iPhone takes it for a different app than the one installed")
         if info is not None:
             check_icon(info, app, "iPhone app", problems)
+            if f"{app}/THIRD_PARTY_NOTICES.md" not in names:
+                problems.append(f"iPhone app: no THIRD_PARTY_NOTICES.md at {app} (Settings > About > Licenses shows it; "
+                                "the MIT and Apache-2.0 notices must go with the app)")
             packed, unpacked = sizes(archive, app, exclude=f"{app}/Watch")
             summary.append(f"iPhone app  {app}  {phone_id}  without the Watch app: {mb(packed)} compressed, "
                            f"{mb(unpacked)} installed")
@@ -216,6 +250,8 @@ def check_ipa(path: str, manifest: dict | None = None, limit: int = LIMIT_BYTES)
             winfo = check_bundle(archive, names, watch, "Watch app", problems, phone_id)
             if winfo is not None:
                 check_icon(winfo, watch, "Watch app", problems)
+                if f"{watch}/LICENSE-silero-vad.txt" not in names:
+                    problems.append(f"Watch app: no LICENSE-silero-vad.txt at {watch} (it ships Silero VAD, MIT)")
             if winfo is not None and winfo.get("WKApplication") is not True:
                 problems.append(f"Watch app: {watch}/Info.plist does not say WKApplication = true")
             if winfo is not None and phone_id and winfo.get("WKCompanionAppBundleIdentifier") != phone_id:
