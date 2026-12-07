@@ -15,7 +15,8 @@ a file and bring it back ([TestFlight day](TESTFLIGHT_DAY.md)).
 You need a Mac, your iPhone and its cable, your Apple Watch, and a free Apple ID. Nothing here has been tried on
 iOS 27 or watchOS 27 yet: every step is **not measured on iOS 27**.
 
-**Room on the iPhone.** The app is about 171 MB to download (the .ipa of IPA run 47690350070). Her mind comes
+**Room on the iPhone.** The app is under 200 MB to download: 171 MB in IPA run 47690350070, and its crisis screen
+has grown by about 5 MB since (the new size is not measured yet). Her mind comes
 later, inside the app, as a **2.5 GB** download on Wi-Fi. Before it starts, Amika asks for **3.5 GB** free: the
 2.5 GB file and 1.0 GB to spare. While she thinks, her mind took about **3.0 GB** of memory on a test computer
 (run 47581414656); on an iPhone it is not measured.
