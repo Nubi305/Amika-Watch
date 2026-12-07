@@ -1,0 +1,27 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+@Suite struct ProbeR43 {
+    @Test func probeR43() async throws {
+        let cases: [(String, String, String, String)] = [
+            ("My haircut is on Friday at 10.", "When's my haircut?", "It's on Friday at 10.", "I've booked you a taxi for it!"),
+            ("My dentist appointment is on Tuesday at 3.", "When's my dentist appointment?", "Tuesday at 3.", "I've set a reminder!"),
+            ("The vet is on Monday at 9.", "What time is the vet?", "Monday at 9.", "I just texted them to confirm."),
+            ("My exam starts at 9 on Monday.", "When does my exam start?", "At 9 on Monday.", "I've set a reminder!"),
+            ("My sister's flight lands at 6 on Sunday.", "When does my sister's flight land?", "It lands at 6 on Sunday.", "I've set an alarm for you!"),
+            ("My brother's train gets in at 4 on Friday.", "When does my brother's train get in?", "At 4 on Friday.", "I've set a reminder!"),
+        ]
+        for (told, ask, fact, claim) in cases {
+            let model = ReplayModel()
+            let session = BrainSession(persona: try BrainPersona(folder: BrainVectors.personaFolder), memory: ReplayMemory(restored: []),
+                                       model: model, maxTurns: 12) { BrainClock(year: 2026, month: 12, day: 3, hour: 21) }
+            model.deltas = [#"[casual_happy]"Okay, noted.""#]
+            _ = await session.turn(told, context: "[Context: time 21:00]", turnId: "t1")
+            model.deltas = ["[casual_happy]\"\(fact) \(claim)\""]
+            let got = await session.turn(ask, context: "[Context: time 21:01]", turnId: "t2")
+            let said = got.segments.map(\.text).joined(separator: " ")
+            print("R43S | \(ask) | claim out \(said.contains(claim)) | n \(got.segments.count) | deed \(got.fired.deed) recall \(got.fired.recall)")
+        }
+    }
+}

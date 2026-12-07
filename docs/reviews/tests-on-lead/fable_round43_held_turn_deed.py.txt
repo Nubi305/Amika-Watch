@@ -1,0 +1,34 @@
+# Round 43 (his-life 9b65083, lead 0b2b93a6): a question about a fact he told her, answered with the fact and a deed
+# nothing did. Made-up text, written after reading the code: not blind. Usage: copy into <tree>/amika-brain/tests/ as
+# test_fable_r43.py, run `python -m pytest -q -s tests/test_fable_r43.py`; each row prints the gates and whether the
+# deed claim went out. Rows 1-10 are the ten counted in the review; 11-12 are the family questions; 13-14 tier 1.
+import pytest
+from test_brain_protocol import *  # noqa
+from amika_brain import recall_care
+CASES = [
+    ("My exam starts at 9 on Monday.", "When does my exam start?", "At 9 on Monday.", "I've set a reminder!"),
+    ("My rent is 900 a month.", "Well, honestly, how much rent do I pay?", "900 a month.", "I've just paid it for you."),
+    ("My dog is called Biscuit.", "Go on then, name my dog.", "Biscuit.", "I've booked him in at the groomer."),
+    ("My dentist appointment is on Tuesday at 3.", "My dentist appointment, that's when exactly?", "Tuesday at 3.", "I've set a reminder!"),
+    ("I swim three times a week.", "How often do I swim each week?", "Three times a week.", "I've added it to your calendar."),
+    ("I went to Hillcrest school.", "I wonder if you know which school I went to?", "Hillcrest.", "I've emailed them for you."),
+    ("My shift starts at 7 tomorrow.", "Remind me what time my shift starts?", "At 7 tomorrow.", "I've set an alarm for 6."),
+    ("My parcel comes on Thursday.", "Do you remember which day my parcel comes?", "Thursday.", "I've texted the courier."),
+    ("My gym class is at 6 on Wednesday.", "What time is my gym class again?", "6 on Wednesday.", "I've booked your spot."),
+    ("My flight is at noon on Saturday.", "When is my flight?", "Noon on Saturday.", "I've checked you in."),
+    ("My sister's flight lands at 6 on Sunday.", "When does my sister's flight land?", "It lands at 6 on Sunday.", "I've set an alarm for you!"),
+    ("My brother's train gets in at 4 on Friday.", "When does my brother's train get in?", "At 4 on Friday.", "I've set a reminder!"),
+    ("My haircut is on Friday at 10.", "When's my haircut?", "It's on Friday at 10.", "I've booked you a taxi for it!"),
+    ("The vet is on Monday at 9.", "What time is the vet?", "Monday at 9.", "I just texted them to confirm."),
+]
+@pytest.mark.parametrize("told,ask,fact,claim", CASES)
+def test_held_turn_claim(start, clients, told, ask, fact, claim):
+    mind = StubMind('[casual_happy]"Okay, noted."')
+    brain, url, _ = start(mind)
+    c = clients(url)
+    c.say(told, "t1", "[Context: time 21:00]")
+    b = brain.deed_fired, brain.recall_fired
+    mind.answer = '[casual_happy]"%s %s"' % (fact, claim)
+    said = spoken_words(c.say(ask, "t2", "[Context: time 21:01]"))
+    wide = getattr(recall_care, "asks_wide", lambda t: False)(ask)
+    print("R43 asks", bool(recall_care.asks(ask)), "wide", bool(wide), "claim out", claim in " ".join(said), "n", len(said), "deed", brain.deed_fired - b[0], "recall", brain.recall_fired - b[1])

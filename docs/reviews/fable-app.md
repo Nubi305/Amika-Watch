@@ -2988,3 +2988,80 @@ cannot be dropped this way; a wake has no text to read before it is heard.
 
 **42-4 (nit).** `beforeQueue` reads with the card switch on whatever the setting; the intent's reply handles the
 card being off (no number), so nothing wrong is said.
+
+## Round 43: three confirms (watch-real 1e9001d9, his-life 9b65083, ways-in a16aa8ae)
+
+Files in `tests-on-lead/`: `fable_round43_watch_real_link_probe.swift.txt` (round 40's probe; `R43NEW=1` uses the
+app's new card rule and it counts every receiver step), `fable_round43_held_turn_deed.py.txt` and
+`fable_round43_held_turn_probe.swift.txt` (a held question answered with the fact and a deed nothing did; made-up
+text, written after reading: not blind).
+
+### A. watch-real 1e9001d9 (40-1, 40-2): confirmed
+
+My 44 cases and 6 stop endings, care on every part as the stream sends it (`R39CAREALL=1`), run on this sha:
+
+| | old rule | new rule (the app's at 1e9001d9) |
+|---|---|---|
+| receiver steps applied | 6,160 | 6,160 |
+| steps with her text on screen and no card | 416, in 39 cases | **0** |
+| longest time text showed with no card | 700.4 s (the 700 s wrist-down case) | **0.0 s** |
+| text whole | 43 of 44 | 43 of 44 |
+| voice played twice | 0 | 0 |
+| any text at the end, no card | 0 | 0 |
+| stop ending reaches the Watch | 6 of 6 | 6 of 6 |
+
+The branch's own test ran here too: 142 cases, 8,087 moments, none with text and no card.
+By reading, `WatchViewModel.swift:1698-1703`: the rule sits in a `defer`, so it runs on every return of
+`applyReply` (a duplicate, the stopped ending, the whole text), in the same main-actor pass that shows the text.
+40-2: step 8 of `docs/WATCH_CHECK_16.md` now says press and hold the Digital Crown, and says it was not tried on a
+Watch. **No finding.** Not measured: anything on a real Watch.
+
+### B. his-life 9b65083: the four checks pass; one new count is worse than the lead
+
+- `recall_care.py` and `BrainRecallCare.swift` are byte-for-byte what they were at 6f08b780, and my four sets
+  (the 296 lines, the wide set, round 35's set, my attack lines) give output files identical to 6f08b780's. So
+  every count in round 37-B stands, and Swift = Python stands for the rule (not re-run: neither file changed).
+- `taken` is the lead's list plus `wide` (`brain.py:679`, `BrainTurn.swift:258`).
+- The pinned case, Python and Swift: the held fact stays, the reminder claim is replaced by deed care's line,
+  deed 1, recall 0. Three more held tier 1 cases of mine: the same, on both ports.
+
+**43-1 (bug: she says she did something she did not; reproduced, Python and Swift). On a tier 2 turn deed care
+does not run, so a deed claim goes out that the lead stops.** `wide` is in `taken`, so every turn tier 2's gate
+takes skips deed care, held or not, and tier 2's own cut does not look at deeds. "When does my exam start?" after he
+told her → "At 9 on Monday. I've set a reminder!" goes out whole on 9b65083 (deed 0, recall 0); on the lead
+0b2b93a6 deed care replaces the claim. Ten made-up lines of this kind (a fact he told her, asked back, answered
+with the fact and a deed): the claim goes out on **1 of 10 on the lead, 7 of 10 on 9b65083**. The six extra are
+exactly the six questions tier 2's gate takes; the three tier 1 questions behave as on the lead. This is the harm
+the lead pinned for a held tier 1 turn, one tier over, and it is a count worse than the lead (D-442). The lines are
+written after reading the code, so the size is not a blind measure. Smallest fix I can see: deed care runs on a
+tier 2 turn as well (after its cut), with the round 37-B case (a price he pays, taken for a live value) handled
+inside deed care rather than by skipping it.
+
+**43-2 (bug; reproduced on the lead 0b2b93a6, Python and Swift; not his-life's). A question about his family skips
+deed care on the lead too.** "When does my sister's flight land?" / "When does my brother's train get in?" are
+story-care turns (`story_care.asks_his_life`), `story` is in `taken`, and "I've set an alarm for you!" goes out
+(deed 0). 2 of 2 on both trees. Also on both: "When is my flight?" → "… I've checked you in." goes out on a held
+tier 1 turn where deed care did run (deed 0): a deed shape it does not know.
+
+### C. ways-in a16aa8ae: 38-2, 38-3a, 38-4, 38-5 confirmed by reading
+
+- 38-2: `IntentAnswer.foreground` is `open != nil && !flagged`; `openIfNeeded` returns before the intent's
+  `continueInForeground` when it is false. A flagged Ask or Tell says the crisis reply and sets the card
+  (`AppNavigator.open(.crisis, care:)`); with the card off it sets Chat and says no number. A flag that comes on her
+  line after a clear screen takes the same branch.
+- 38-3a: `AppNavigator.open` sets `crisisCard` for `amika://crisis` at once, first run or not, with the turn's
+  verdict when the intent gave one and the self-harm card for a bare link; the sheet hangs on the root view.
+- 38-4: `AmikaLink.startsTalk` is gone; `LinkAction` has no microphone field; the only writers of the Talk request
+  are `PhoneTalkIntent` and the Watch's `TalkToAmikaIntent`; the Watch's `onOpenURL` no longer asks for Talk.
+- 38-5: both places the app speaks a phone turn's reply (`PhoneModel.swift:1538-1539`, `:1780`) are gated by
+  `appSpeaks(id)`; an intent turn is spoken by the app only when its first screen was `unknown`.
+- The international card: `crisisReply` says "Amika has a link to find a helpline near you." when no row is a
+  phone number.
+
+**43-3 (crisis; read only; not measured). The crisis sheet is one of two sheets on the root, and may wait behind
+another.** `amika://crisis` while the memory-file sheet (or any other sheet in the app) is open: SwiftUI shows one
+sheet at a time, so the card would show only after the other is closed. I could not run this; it needs one LAB
+line on a simulator (open a sheet, then the link). SHOULD until someone sees it.
+
+**43-4 (nit; read only).** A flagged intent's card lives in memory (`AppNavigator.crisisCard`). If iOS ends the
+app before he opens it, the sheet is gone; the turn's line and card are still in Chat, where the door put them.
