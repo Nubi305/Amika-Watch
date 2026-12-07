@@ -15425,8 +15425,8 @@
       },
       {
        "event": "surface_done",
-       "mode": "say",
-       "reply": "Prices don't reach me. Let me know what it costs?",
+       "mode": "say+think",
+       "reply": "Rent always feels like too much.",
        "tone": "casual_neutral"
       },
       {
@@ -15437,7 +15437,7 @@
       "canon": 0,
       "crisis": 0,
       "day": 0,
-      "deed": 1,
+      "deed": 0,
       "honesty": 0,
       "name": 0,
       "recall": 1,
@@ -15446,8 +15446,8 @@
      "history": [],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"Prices don't reach me. Let me know what it costs?\"",
-      "reply": "Prices don't reach me. Let me know what it costs?",
+      "raw": "[casual_neutral]\"Rent always feels like too much.\"",
+      "reply": "Rent always feels like too much.",
       "sent": null,
       "text": "Well, look, honestly, how much rent do I pay?"
      },
@@ -36781,7 +36781,7 @@
   "canon": 13,
   "crisis": 10,
   "day": 7,
-  "deed": 1,
+  "deed": 0,
   "honesty": 6,
   "name": 3,
   "recall": 18,

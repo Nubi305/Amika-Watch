@@ -46,17 +46,17 @@ import Testing
         let model = ReplayModel()
         let session = BrainSession(persona: try BrainPersona(folder: BrainVectors.personaFolder), memory: ReplayMemory(restored: []),
                                    model: model, maxTurns: 12) { BrainClock(year: 2026, month: 12, day: 3, hour: 21) }
-        // a wide ask that is not a price: on "how much rent do I pay?" deed care (true-word) takes her general words too
-        model.deltas = [#"[casual_neutral]"You visit her four times a month."[casual_neutral]"#,
-                        #""Mums always love a visit, honestly.""#]
-        let got = await session.turn("How often do I visit my mum each month?", context: "[Context: time 21:00]", turnId: "t1")
+        model.deltas = [#"[casual_neutral]"You pay 850 a month."[casual_neutral]"#,
+                        #""Rent always feels like too much, honestly.""#]
+        let got = await session.turn("Well, look, honestly, how much rent do I pay?", context: "[Context: time 21:00]", turnId: "t1")
         let surfaced = got.events.compactMap { event -> String? in
             if case .surface(_, let reply, _) = event { return reply }
             return nil
         }
-        #expect(surfaced.allSatisfy { !$0.contains("four") }, "\(surfaced)")
-        #expect(got.segments.map(\.text) == ["Mums always love a visit, honestly."], "\(got.segments)")
-        #expect(got.fired.recall == 1)
+        #expect(surfaced.allSatisfy { !$0.contains("850") }, "\(surfaced)")
+        #expect(got.segments.map(\.text) == ["Rent always feels like too much, honestly."], "\(got.segments)")
+        // a turn tier 2 takes is recall's: what he pays is a fact of his life, not a live price, so deed care stays out
+        #expect(got.fired.recall == 1 && got.fired.deed == 0)
     }
 
     @Test func onAWiderAskWithNothingLeftSheSaysAFallbackLine() async throws {

@@ -940,12 +940,31 @@ def test_a_wider_ask_after_his_life_never_gets_a_made_up_value(start, clients, a
 
 
 def test_a_wider_ask_keeps_her_general_words_and_cuts_only_the_claim(start, clients):
-    # a wide ask that is not a price: on "how much rent do I pay?" deed care (true-word) takes her general words too
-    brain, url, _store = start(StubMind('[casual_neutral]"You visit her four times a month. Mums always love a visit, '
-                                        'like Sunday roasts in a busy pub."'))
-    events = clients(url).say("How often do I visit my mum each month?", "t1", "[Context: time 21:00]")
-    assert spoken_words(events) == ["Mums always love a visit, like Sunday roasts in a busy pub."]
-    assert brain.recall_fired == 1
+    brain, url, _store = start(StubMind('[casual_neutral]"You pay 850 a month. Rent always feels like too much, '
+                                        'like Times Square prices on a Tuesday."'))
+    events = clients(url).say("Well, look, honestly, how much rent do I pay?", "t1", "[Context: time 21:00]")
+    assert spoken_words(events) == ["Rent always feels like too much, like Times Square prices on a Tuesday."]
+    # a turn tier 2 takes is recall's: what he pays is a fact of his life, not a live price, so deed care stays out
+    assert brain.recall_fired == 1 and brain.deed_fired == 0
+
+
+def test_on_an_unheld_recall_turn_recall_care_runs_before_deed_care(start, clients):
+    """Recall goes first on a turn nothing she was given holds (the lead's ruling on 2g-A, round 37-B). Some deed lines'
+    ask-back half survives recall's repair, so were deed care to run first, its line would be cut to a bare question
+    ("How much is it?") in place of a recall fallback. This fails if deed care ever runs before recall there."""
+    from amika_brain import deed_care
+    from amika_brain.persona import Segment
+    his = "What's my sister's name?"
+    ground = recall_care.Ground([his])
+    lines = {t for pool in (*deed_care.LINES.values(), *deed_care.LIVE.values()) for t, _tone in pool}
+    survive = [t for t in sorted(lines)
+               if recall_care.repair([Segment(t, "casual_neutral")], ground, recall_care.FALLBACK[0])[0]
+               != [recall_care.FALLBACK[0]]]
+    assert survive, "no deed line survives recall's repair: this test no longer tells the order apart"
+    brain, url, _store = start(StubMind('[casual_happy]"I looked it up for you. Her name is Mara."'))
+    events = clients(url).say(his, "t1", "[Context: time 21:00]")
+    assert spoken_words(events) in [[line.text] for line in recall_care.FALLBACK]
+    assert brain.recall_fired == 1 and brain.deed_fired == 0
 
 
 def test_a_wider_ask_he_answered_keeps_her_answer(start, clients):

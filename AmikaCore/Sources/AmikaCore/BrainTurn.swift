@@ -254,7 +254,8 @@ public final class BrainSession {
         deedTurn += 1
         var signal = signalIn
         (signal.turn, signal.last) = (deedTurn, deedLast)
-        let taken = proactive || asked || crisis || unheld || story || canon != nil || !deedCare
+        // a turn recall care takes, tier 1 or tier 2, is recall's: deed care does not run on it (brain.py, round 37-B)
+        let taken = proactive || asked || crisis || recalled || wide || unheld || story || canon != nil || !deedCare
         let deed = taken ? nil : DeedTurn(his: text, context: fullContext, signal: signal)
         var deedCounted = false
         func deedFired() {
