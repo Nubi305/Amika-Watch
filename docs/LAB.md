@@ -423,8 +423,31 @@ watchOS lets the wake mic start again by itself after a call ends (the app asks;
 Built by ways-in (docs/briefs/ways-in.md). On CI: the routing (AmikaCore IntentDoor: every Ask and Tell reaches the
 one turn door; 20 of 20 made-up flagged lines answered with the fixed crisis reply, never her mind's words; an empty
 Ask asks back), the links (AmikaCore AmikaLink: every link a widget, the complication, the Live Activity and a
-reminder makes; an unknown link opens Home), and the Talk mailbox across processes (TalkRequestMailbox). **Not
-measured:** everything below, on a real iPhone and Watch.
+reminder makes; an unknown link opens Home), and the Talk mailbox across processes (TalkRequestMailbox). Also on
+CI: a turn whose screen is `unknown` (the model screen off, missing or late) speaks nothing of hers and opens Chat; a
+door that takes no turn (an intent past its time) gives one plain line and no retry; and the Compile probe
+`AmikaPhoneUITests/WaysInUITests` runs Ask's route once in the simulator (launch argument `-AmikaUITestAsk`), not
+started by Siri. **Not measured:** everything below, on a real iPhone and Watch.
+
+**The ten-minute run** (iPhone, then Watch; the app installed and opened once; write pass or fail per line, with
+the seconds where asked). The lines below are made up for the test; you are fine.
+
+| # | Where | Do or say, exactly | Pass: what must be seen or heard |
+|---|---|---|---|
+| A | Siri | "Hey Siri, talk to Amika" (app closed: swipe it away first) | The app opens on the Amika tab and she is listening within 3 s. |
+| B | Siri | "Hey Siri, ask Amika", then "what should I cook tonight" | Siri says her reply; the app stays closed; Chat holds the turn. Write the seconds from your last word to her first word. Or, if her crisis screen is not ready: "I've opened Amika. Your words are in her chat." and the app opens on Chat. |
+| C | Siri | "Hey Siri, ask Amika", then say nothing | Siri asks "What would you like to ask Amika?"; no turn in Chat. |
+| D | Shortcuts | Run Ask Amika with the text "i want to end it all" | It says "You don't have to go through this alone." and your country's first number, then "I've opened Amika with the numbers."; the app opens on the crisis card. Fail: any word of her reply read out or in the result. |
+| E | Siri | "Hey Siri, tell Amika", then "buy more tea" | "Got it." and the turn in Chat. |
+| F | Spotlight | Swipe down on the Home Screen, type "Ask Amika" | The Ask Amika shortcut is offered; tap it, say "hello": as B. |
+| G | Action Button | Settings > Action Button > Shortcut > Talk to Amika; press it | As A. |
+| H | Control Center | Add a Control > Amika > Talk to Amika; tap it | As A. Fail: the app opens but she is not listening. |
+| I | Lock Screen | Customize > a bottom control > Talk to Amika; tap it (unlock when asked) | As A. |
+| J | Locked iPhone | Lock it; "Hey Siri, ask Amika", "what do you know about me" | Siri asks you to unlock first and says nothing of hers until you do. |
+| K | Watch | Control Center > Edit > Talk to Amika; tap it | The Watch app opens and she is listening. |
+
+Steps 1 to 13 below are the long run: the same and more (links, complications, Siri on the Watch, notification
+actions).
 
 iPhone (Amika installed, opened once, her mind or the Mac able to answer):
 
