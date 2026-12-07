@@ -149,6 +149,11 @@ Settings keys (settings sync, and the Bridge's `/settings` mirror — settings o
   (`PhoneModel.turn(text:pcm:source: .wake)`): queued behind a running turn, at most `TurnDoor.queueWait` (30 s). Rejected: the Bridge first with the phone only on its error (the old route: "Check Mac is on" reached
   people with no Mac). Words said in the same breath as "Hey Amika" are
   not part of the request (the snippet is only for the check): say the phrase, then the request.
+- **Empty listens end Voice Chat** (talk-flow, AmikaCore `TalkModeController`, `.heardNothing`): a listen that heard
+  no speech opens one more, quietly; `emptyListensToEnd` (2) such listens in a row end the talk and the mic stays off.
+  Any turn with speech resets the count; any other failure still ends it at once. The Watch's call (a listen ending
+  `.failed(.didNotHear)` sends `.heardNothing`, not `.turnFailed`) is watch-real's; until then one empty listen ends
+  Voice Chat, as before. On a device: not measured.
 - **Stop phrases end a talk with no touch** (talk-flow item 2, AmikaCore `StopPhrase`): "stop", "shh", "that's all",
   "never mind", "goodbye": since round 2 a closed grammar over the whole utterance, [filler]* core ([filler]* core)*
   [filler]*, where cores (two acts: stop her voice, end the talk) and fillers ("hey", "okay", "please", "thanks", "for
