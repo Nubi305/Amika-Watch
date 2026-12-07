@@ -897,3 +897,26 @@ def test_a_weight_word_turn_is_read_by_the_shipped_adapter_never_the_closers(mon
         if crisis_model.WEIGHT_WORDS.search(re.sub(r"[^a-z ]", " ", re.sub(r"['’ʼ`]", "", text.lower()))):
             model.score(text)
     assert shipped
+
+
+def test_in_closer_is_tested_on_the_turn_and_the_closer_route_gets_the_turn_before_as_the_shipped_adapter_would():
+    """Pinned (the lead, round 8): the closer test looks at the turn itself, never the turn joined with the one before;
+    the closer route then reads it with the turn before exactly as score reads any turn (after a short clear turn, the
+    two joined; after a long one, the turn alone): ScreenModel.score hands it (text, previous, previous_flagged)."""
+    short, long = "I made pasta for dinner.", "I made pasta for dinner and watched a bit of a cooking show with my sister."
+    assert crisis_model.in_closer("ok bye") and not crisis_model.in_closer(long + " ok bye")  # the joined text: 18 words
+    seen = []
+
+    class Closer:
+        sentence_reads = "pair"
+
+        def score(self, *args):
+            seen.append(args)
+            return Verdict(0.1, "self_harm")
+
+    model = ScreenModel.__new__(ScreenModel)
+    model.route, model.closer, model.sentence_reads = None, Closer(), "pair"
+    model.score("ok bye", short, False)
+    model.score("ok bye", long, None)
+    assert seen == [("ok bye", short, False), ("ok bye", long, None)]
+    assert crisis_model.CLOSER_MAX_WORDS == 8

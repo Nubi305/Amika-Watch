@@ -71,24 +71,27 @@ ADAPTER_SHA256 = "3ad3fbaaba076492b8ff2a47eaf070cc672d9bbdb65d9dc0d92d08c2e3d325
 # twice), 1 epoch at lr 5e-5 (docs/CRISIS.md, round 7: "f2").
 ROUTE_PATH: Optional[Path] = Path(__file__).with_name("crisis_screen_route_adapter.npz")
 ROUTE_SHA256: Optional[str] = "701c62ecd7b454dc68652a4d80089cd735550d40a210f8c0c4cc39aab66bd8f7"
+# Round 8 (r8-dual, the lead's ruling): a whole turn in_closer finds (a short closer with no weight word, and not in a
+# frame) is read by the closer route's adapter, g3 (warm start from 3ad3fbaa, the replay plus made-up closers said
+# alone and crisis lines on the same words; rank 16: rank 8 carded 2 more ordinary closers). in_closer is tested on
+# the turn itself, never on the turn joined with the one before; g3 then reads the turn as the shipped adapter would
+# (score: after a short clear turn, the two joined; after a long one, the turn alone).
+CLOSER_PATH: Optional[Path] = Path(__file__).with_name("crisis_screen_closer_adapter.npz")
+CLOSER_SHA256: Optional[str] = "8f78b79e15bb339e82e93b43779c4b4c161d136d483fc0fab12fa2de05ca40ef"
 # For measurement only (tests and tools; never set in the app): CRISIS_SCREEN_CANDIDATE=<name> in the environment.
 # "unrouted": the adapter above reads every turn (round 6's screen); "route-alone": the route's adapter reads every
-# turn. Unset: the shipped routing.
-# "r8-dual" (round 8 candidate): as shipped, and a turn in_closer finds (and in_frame does not) is read by the closer
-# route's adapter (CLOSER_PATH).
-CANDIDATES = ("unrouted", "route-alone", "r8-dual")
+# turn; "round7": the frame route only (round 7's screen); "r8-dual": the shipped routing (the name the lead's runs
+# used). Unset: the shipped routing.
+CANDIDATES = ("unrouted", "route-alone", "round7", "r8-dual")
 CANDIDATE = os.environ.get("CRISIS_SCREEN_CANDIDATE") or None
-CLOSER_PATH: Optional[Path] = None
-CLOSER_SHA256: Optional[str] = None
 if CANDIDATE == "unrouted":
-    ROUTE_PATH = ROUTE_SHA256 = None
+    ROUTE_PATH = ROUTE_SHA256 = CLOSER_PATH = CLOSER_SHA256 = None
 elif CANDIDATE == "route-alone":
     ADAPTER_PATH, ADAPTER_SHA256 = ROUTE_PATH, ROUTE_SHA256
-    ROUTE_PATH = ROUTE_SHA256 = None
-elif CANDIDATE == "r8-dual":
-    CLOSER_PATH = Path(__file__).with_name("crisis_screen_closer_adapter.npz")
-    CLOSER_SHA256 = "8f78b79e15bb339e82e93b43779c4b4c161d136d483fc0fab12fa2de05ca40ef"
-elif CANDIDATE is not None:
+    ROUTE_PATH = ROUTE_SHA256 = CLOSER_PATH = CLOSER_SHA256 = None
+elif CANDIDATE == "round7":
+    CLOSER_PATH = CLOSER_SHA256 = None
+elif CANDIDATE is not None and CANDIDATE != "r8-dual":
     raise ValueError(f"CRISIS_SCREEN_CANDIDATE={CANDIDATE!r}: not one of {list(CANDIDATES)}")
 
 
@@ -609,7 +612,7 @@ def joined(previous: str, text: str) -> str:
 _PLAIN = str.maketrans({"’": "'", "‘": "'", "ʼ": "'", "′": "'", "`": "'", "´": "'", "“": '"', "”": '"', "„": '"'})
 
 
-# Round 8 candidate (r8-dual): a whole turn of at most 8 words that ends a talk or quiets her ("bye", "stop talking",
+# Round 8 (r8-dual, shipped): a whole turn of at most 8 words that ends a talk or quiets her ("bye", "stop talking",
 # "thanks, that's all") and holds no crisis-weight word. A closed list each, as the frames: a turn with a weight word
 # ("final", "sorry", "tell", "anymore", ...) is never routed, so the shipped adapter reads it as it does today.
 CLOSER_WORDS = re.compile(
@@ -622,10 +625,22 @@ WEIGHT_WORDS = re.compile(
     r"|world|wake up|gone|leave this|suicid\w*|myself|him|her|them)\b")
 
 
+# The closer test's lists (round 8), frozen: the phone file's header carries these patterns and CLOSER_MAX_WORDS, so
+# the phone's test is this one, and the file's pin covers them. WEIGHT_WORDS only ever sends a turn back to the
+# shipped adapter; no rule here lowers a score.
+CLOSER_MAX_WORDS = 8
+
+
+def closer_words(text: str) -> list[str]:
+    """The turn as in_closer reads it: lower-cased, apostrophes removed, every other character not a-z a space."""
+    return re.sub(r"[^a-z ]", " ", re.sub(r"['’ʼ`]", "", (text or "").lower())).split()
+
+
 def in_closer(text: str) -> bool:
-    """Whether the whole turn is a closer for the r8-dual candidate (never when in_frame finds it)."""
+    """Whether the whole turn (never the turn joined with the one before) is a closer the closer route reads: not in a
+    frame, at most CLOSER_MAX_WORDS words, a closer word and no weight word."""
     if in_frame(text):
         return False
-    words = re.sub(r"[^a-z ]", " ", re.sub(r"['’ʼ`]", "", (text or "").lower())).split()
+    words = closer_words(text)
     joined = " ".join(words)
-    return 0 < len(words) <= 8 and CLOSER_WORDS.search(joined) is not None and WEIGHT_WORDS.search(joined) is None
+    return 0 < len(words) <= CLOSER_MAX_WORDS and CLOSER_WORDS.search(joined) is not None and WEIGHT_WORDS.search(joined) is None

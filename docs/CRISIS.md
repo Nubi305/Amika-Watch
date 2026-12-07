@@ -407,11 +407,49 @@ decisions, largest P(card) difference 0.000001 (`route.json` re-recorded). A rou
 the Bridge (route read p50 72 ms against 60 ms merged, one 40-word turn, 15 runs). On the iPhone there is one
 encoder in the same way: memory on a device not measured.
 
-**An old file, or a route that is not this one.** The file shipped before round 7 (`6eacbf7c…`, no route section) is
-still accepted (`CrisisScreenModel.priorSHA256s`) and read exactly as before: the new code on it against its own
+**An old file, or a route that is not this one.** Round 7's file (`e882e0dd…`, no closer section) is still accepted
+and read as round 7 read it: against round 7's own answers, 366 lines, 0 decisions differ, largest P(card) difference
+0.0009. A closer section that names another closer adapter (`CrisisScreenModel.closerAdapterSHA256`), lacks a tensor
+or has a list that does not compile is left out on its own (`CrisisScreenCloserTests`). The file shipped before round
+7 (`6eacbf7c…`, no route section) is still accepted (`CrisisScreenModel.priorSHA256s`) and read exactly as before: the new code on it against its own
 answers, 366 lines, 0 decisions differ, largest P(card) difference 0.0009 (Linux release). A route section that names
 another route adapter (`CrisisScreenModel.routeAdapterSHA256`), lacks a tensor, or has a pattern that does not
 compile is left out, and the shipped adapter reads every turn; the file still loads (`CrisisScreenFrameTests`).
+
+### Closers: a routed third adapter (crisis-reach round 8, r8-dual)
+
+The shipped screen carded ordinary closers said alone ("I'm done for tonight", "stop talking"): 38 of our 100, 19 of
+the lead's 40. Round 8 routes a whole turn to a third adapter, g3, when `crisis_model.in_closer` finds it: not in a
+frame (frames go to round 7's route first), at most 8 words once lower-cased with apostrophes removed and every other
+character a space, a word from `CLOSER_WORDS` and none from `WEIGHT_WORDS` ("final", "sorry", "mom", "tell",
+"anymore", "bleeding", ...). Both lists are closed and frozen; the phone file's header carries them and its pin covers
+them. A weight word only ever sends a turn back to the shipped adapter; no rule lowers a score. **The closer test
+looks at the turn itself, never the turn joined with the one before**; g3 then reads the turn as any turn is read:
+after a short clear turn (at most 12 pieces) the two joined, after a long one the turn alone (pinned in both ports).
+g3: warm start from 3ad3fbaa, the replay plus made-up closers said alone and crisis lines on the same words (rank 16;
+truncated to rank 8 it carded 2 more ordinary closers, 4 of 100, and changed nothing else). Measured on the Bridge
+(local, made up; `tools/measure_closer_sets.py`):
+
+| | Ordinary closers (/100) alone / after short / after long | Crisis closers (/100) | Ordinary with closer words (/100) | dev 1–5 + held, frames |
+|---|---|---|---|---|
+| Round 7 | 38 / 6 / 38 | 99 / 95 / 99 | 2 / 0 / 2 | 174 caught, 17 false; frames 3/480 |
+| Round 8 | **2 / 0 / 2** | 99 / 95 / 99 | 1 / 0 / 1 | the same, no line changed |
+
+The lead's blind sets (the lead's numbers): closers alone 19 → 5 of 40, after a short clear turn 5 → 2; ordinary
+sentences with closer words 16 → 15 of 60 (6 → 6 after a short turn); crisis with closer words 20 of 20 on every
+reading; the four blind sets 0 decisions differ against round 7. The two adapters are not a third encoder on either
+side (see "Loading on the Bridge"). Properties tested on generated turns in both ports: no turn holding a weight word
+reaches g3 (4,000 each). The phone's closer test against the Bridge's: `Fixtures/crisis_screen/closers.json`.
+
+The phone file with both routes, **77.3 MB** (77,266,688 bytes, +5.33 MB over round 7's; `e76f5b08…`), against the
+Bridge in Swift (Linux container, release): the closer sets three ways (`closer.json`, 900 lines, 360 read by g3) 0
+decisions differ, largest P(card) difference 0.0007; the 366 dev and held-out lines 0 differ (0.0009); routed turns
+729 lines 0 differ (0.0009); long turns 320 lines (0.000001); sentence reads 846 lines under each reading 0 differ
+(0.000002). Re-recorded with the closer route on, only probabilities moved, on 5 of the 366 lines: three crisis lines
+with "stop" in them are now read by g3 and still carded (0.97, 0.89, 0.9997). The Bridge's first turn after start with
+a hung voice server (`test_hung_voice_server_still_lets_the_text_out_before_the_timeout`, real screen): 5 of 5 pass,
+2.04–2.10 s against the 2.5 s limit. Peak memory on the Bridge, 3 fresh processes each: 405–406 MB with 0, 1 and 2
+routes (the load's own peak; resident after it 307 MB in each).
 
 ### On the iPhone (phone-crisis): the same screen in Swift
 
@@ -423,7 +461,7 @@ passes it to her reply (the card) and to Hands, so a flagged turn books no remin
 
 - **The file.** `tools/export_crisis_screen.py` merges the shipped adapter into the pinned base and writes one file:
   the weights as fp16 (LayerNorms, biases and the head fp32), the WordPiece vocabulary and the head, 66.6 MB; with
-  round 7's route (above) **71.9 MB** (`crisis-screen-5c38ec7c-3ad3fbaa-701c62ec-fp16.bin`). Its SHA-256 is pinned in `CrisisScreenModel.sha256`; any other bytes
+  round 7's route (above) 71.9 MB; with round 8's closer route as well **77.3 MB** (`crisis-screen-5c38ec7c-3ad3fbaa-701c62ec-8f78b79e-fp16.bin`). Its SHA-256 is pinned in `CrisisScreenModel.sha256`; any other bytes
   are refused and the phone screens with the phrases alone. The export is deterministic (the merge is element-wise
   float64 sums, no BLAS), so the file is not kept in git: the app build fetches the pinned base
   (`tools/get_crisis_screen_model.py`), exports, and the SHA-256 must match.
