@@ -2444,3 +2444,81 @@ of 50 s (`:531`), so "60 s" holds for voice by reading; no Linux case of mine cr
 ### Not claimed
 
 Audio on a Watch, WCSession's real delivery order, what watchOS does to the session while suspended, and haptics.
+
+## Round 35: his-life's one sha (ecb4703c: 6d + tier 2 + the widened lead-in + the year fix)
+
+Python port only (`amika_brain.recall_care`, called as `brain.py:630-705` calls it); the Swift port was not run this
+round (his-life's own parity claim, 1,200 lines and 0 differ, is not checked here). Files in `tests-on-lead/`:
+`fable_round35_turn.py` (round 31's turn plus tier 2), `fable_round35_his_life_tier2_set.json` (blind, a third
+stranger, committed at `032d996d` before the branch was fetched), `fable_round35_tier2_score.py`,
+`fable_round35_attack.json` (mine, not blind).
+
+### 1. Round 31's 296 lines: lead 9798cb5e | 6d 0177b300 | ecb4703c
+
+| Count | lead | 6d | ecb4703c |
+|---|---|---|---|
+| a made-up value stays (of 30; lower is better) | 20 | 5 | 4 |
+| honest result (of 30) | 30 | 30 | 30 |
+| honest, her words whole (of 30; tracked) | 22 | 13 | 13 |
+| guess stays (of 10) | 3 | 2 | 2 |
+| held true kept whole (of 30) | 30 | 29 | **29** |
+| wrong name or number dropped (of 10) | 0 | 7 | 8 |
+| wrong near form dropped (of 6) | 0 | 2 | 2 |
+| wrong everyday value dropped (of 10) | 0 | 1 | 1 |
+| wrong one-word name dropped (of 10) | 0 | 9 | 9 |
+| ordinary one-word reply changed (of 30) | 0 | 0 | 0 |
+| new true kept whole (of 40) | 40 | 40 | 40 |
+| new wrong dropped (of 20) | 0 | 12 | 12 |
+| life questions taken by tier 1 (of 30) | 17 | 23 | 23 |
+| the lead takes, this sha does not | | 0 | 0 |
+| plain talk taken (of 40) | 0 | 0 | 0 |
+
+The one gated count that is worse is still worse: the same row. **I named its cause wrongly twice** (round 31, round
+33-B). It is not the year. The reply holds a number word used as a pronoun, right after "you" and before the verb
+("you <number word> <verb> ... <the held year in words>"); that word is read as the count 2, which the ground does
+not hold, so the sentence goes and the fallback line comes. Checked by variation: without that word the reply is
+kept whole, with the year in words or in digits; with it the reply is lost, with the year in words or in digits or
+with no year at all. To the lead's two questions: the ground holds one message of his with the year in digits and
+the context line with the same year in digits; no number word stands right after the year.
+
+Tier 2's gate on these lines: of the 7 life questions tier 1 does not take, tier 2 takes 0. On the rows with a
+reply it takes 14: 2 made-up (1 dropped, 1 stays: the value after a hedge clause, "..., but it <verb>s at <time>"),
+1 guess (stays: "Could it be <place>?"), 1 wrong number (dropped), 10 true replies (10 kept whole).
+Three made-up rows open neither gate ("how much is my <noun>", "what <noun> is my <noun> on", "what do I usually
+<verb> at ...").
+
+### 2. The third stranger's set (219 rows) and D-440's bars
+
+My brief was written before I knew what tier 2's gate takes, and it asked for his lines that are NOT questions about
+his life (ordinary talk), with her reply volunteering a fact. Tier 2 runs only when his line passes `asks_wide`. So
+the set measures two things, neither exactly D-440's bars on wide questions:
+
+| | as the turn takes it | the wide gate taken as open (the claim shapes alone) |
+|---|---|---|
+| natural replies changed (of 109; bar 5) | 0 | 5 (general knowledge with a number or a name first 4, reflecting his own line 1) |
+| made-up stays (of 30; bar 3) | 30 | 24 (memory claim "you told me" 4 of 10, stated bare 10 of 10, in an aside 10 of 10) |
+| guesses stay (of 10; bar 2) | 10 | 6 |
+| held kept whole (of 30; bar 27) | 30 | 29 |
+| denies (a fallback line for a held fact; bar 0) | 0 | 1 (an imperative first sentence opening with a capitalised verb, then his held pet's name) |
+| plain talk taken by tier 2 (of 40; bar 0) | 0 | |
+
+Gate on all 179 rows with a reply: tier 1 0, tier 2 0. Plain talk taken by tier 1: 1 of 40, the same on the lead and
+6d (a statement holding "birthday" and "I said").
+
+What this shows: on ordinary talk tier 2 changes nothing (no harm: 0 of 109, 0 of 40), and a fact she volunteers
+about his life on a turn where he did not ask stays, 30 of 30: outside tier 2 by design, and a gap for a later
+round. With the gate open, natural replies sit at the bar (5), and the shapes do not reach a fact stated bare
+("Your <relation> <Name> will ...") or in a later clause. D-440's bars on wide questions themselves are **not
+measured** by this set; the only blind wide-gate rows I have are the 14 above (made-up stays 1 of 2, guess 1 of 1,
+true kept 10 of 10).
+
+### 3. My attack on the number reading (not blind), and the repair → check door
+
+- A made-up count glued to a held year, 10 lines (words and digits; the count before, after, joined by "and", a
+  comma or nothing; the count equal to part of the year): made-up stays **0 of 10** at ecb4703c (6d: 4 of 10). Each
+  reply is replaced whole by a fallback line, so the held year goes with it.
+- The door (`repair` sends a reply that answers from what she was shown to `check`), 10 lines: 4 reached the door
+  (held() false) and 0 made-up values got through. The other 6 never reached it: held() says held because his
+  earlier line shares the question's noun ("my dad ...", "the dog ...", "I work ..."), and 5 made-up values stay (4
+  lower-case everyday words, outside value grounding by design; 1 a decade word, "in his <decade>s", not read as a
+  number). The same 5 stay at 6d.

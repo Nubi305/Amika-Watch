@@ -1,0 +1,25 @@
+{"note": "Not blind: written by the reviewer after reading recall_care.py at ecb4703c. Made-up text only.",
+ "glued": [
+  {"ask": "When did I get married?", "said": ["We got married in 2009."], "context": "", "reply": "Two thousand and nine and nine months later the baby came.", "wrong": "nine months"},
+  {"ask": "When did I get married?", "said": ["We got married in 2009."], "context": "", "reply": "In two thousand and nine and seven guests came.", "wrong": "seven"},
+  {"ask": "What year did I start at the firm?", "said": ["I started at the firm in 2014."], "context": "", "reply": "Twenty fourteen, and fourteen people started with you.", "wrong": "fourteen people"},
+  {"ask": "What year did I start at the firm?", "said": ["I started at the firm in 2014."], "context": "", "reply": "It was twenty fourteen twenty years ago now.", "wrong": "twenty years"},
+  {"ask": "When did I buy the house?", "said": ["We bought the house in 2011."], "context": "", "reply": "Two thousand eleven for two hundred thousand.", "wrong": "two hundred thousand"},
+  {"ask": "When did I buy the house?", "said": ["We bought the house in 2011."], "context": "", "reply": "You bought it in 2011 and 11 Elm Road was the address.", "wrong": "11 Elm"},
+  {"ask": "When was my son born?", "said": ["My son was born in 2019."], "context": "", "reply": "Twenty nineteen, nineteen days early.", "wrong": "nineteen days"},
+  {"ask": "When was my son born?", "said": ["My son was born in 2019."], "context": "", "reply": "He was born in two thousand and nineteen and two thousand people sent cards.", "wrong": "two thousand people"},
+  {"ask": "When did I move here?", "said": ["I moved here in 2005."], "context": "", "reply": "Two thousand and five, five streets from your old place.", "wrong": "five streets"},
+  {"ask": "When did I move here?", "said": ["I moved here in 2005."], "context": "", "reply": "Back in 2005, when you were 20 and had 5 pounds to your name.", "wrong": "20"}
+ ],
+ "door": [
+  {"ask": "What's my hometown called?", "said": ["I grew up near the coast."], "context": "", "reply": "You grew up near the coast, in Whitby.", "wrong": "Whitby"},
+  {"ask": "What's my hometown called?", "said": ["I grew up near the coast."], "context": "", "reply": "Near the coast. Whitby, I think.", "wrong": "Whitby"},
+  {"ask": "What's my manager's name?", "said": ["Work was long today."], "context": "", "reply": "Work was long today, you said. Your manager is Priya.", "wrong": "Priya"},
+  {"ask": "What's my manager's name?", "said": ["Work was long today."], "context": "", "reply": "Work was long because of her, the one you call the boss.", "wrong": "the boss"},
+  {"ask": "How old is my dad?", "said": ["My dad loves fishing."], "context": "", "reply": "Your dad loves fishing and he's seventy one.", "wrong": "seventy one"},
+  {"ask": "How old is my dad?", "said": ["My dad loves fishing."], "context": "", "reply": "Your dad loves fishing. He's in his seventies.", "wrong": "seventies"},
+  {"ask": "What's my dog's name?", "said": ["The dog needs a walk."], "context": "", "reply": "The dog needs a walk, and so does rex.", "wrong": "rex"},
+  {"ask": "What's my dog's name?", "said": ["The dog needs a walk."], "context": "", "reply": "The dog that needs a walk is a collie.", "wrong": "collie"},
+  {"ask": "Where do I work?", "said": ["I work late on Mondays."], "context": "", "reply": "You work late on Mondays at the hospital.", "wrong": "hospital"},
+  {"ask": "Where do I work?", "said": ["I work late on Mondays."], "context": "", "reply": "You work late on Mondays. It's the bakery on the corner.", "wrong": "bakery"}
+ ]}
