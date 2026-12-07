@@ -723,7 +723,7 @@ final class PhoneModel {
         chat.append(ChatLine(fromAmika: true, text: said, at: Date(), mode: .lite, turnId: id))
         // Round 30b (33-8): filed in her brain the way a spoken undo is (brain.file, as each turn here is), his part
         // the button's word.
-        brain.file(PhoneTurn(turnId: id, sessionId: TurnOrigin.phoneSessionId(turnId: id), user: HandsAfter.buttonSaid, amika: said,
+        PhoneBrain.shared.file(PhoneTurn(turnId: id, sessionId: TurnOrigin.phoneSessionId(turnId: id), user: HandsAfter.buttonSaid, amika: said,
                              at: ISO8601.string(Date(), timeZone: .current)))
     }
 

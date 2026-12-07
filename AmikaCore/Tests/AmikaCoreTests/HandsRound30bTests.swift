@@ -135,7 +135,7 @@ struct HandsRound30bTests {
         let start = try #require(s.range(of: "func undoHands(undoing turnId: String? = nil) async {"))
         let end = try #require(s.range(of: "\n    }\n", range: start.upperBound..<s.endIndex))
         let body = String(s[start.upperBound..<end.lowerBound])
-        #expect(body.contains("brain.file(PhoneTurn(turnId: id, sessionId: TurnOrigin.phoneSessionId(turnId: id), user: HandsAfter.buttonSaid, amika: said,"))
+        #expect(body.contains("PhoneBrain.shared.file(PhoneTurn(turnId: id, sessionId: TurnOrigin.phoneSessionId(turnId: id), user: HandsAfter.buttonSaid, amika: said,"))
         // Round 30b (the lead): with the turn door, the undo carries the undone turn's id (".undo") on its line and as filed.
         #expect(body.contains("let id = turnId.map { \"\\($0).undo\" } ?? UUID().uuidString"))
         #expect(body.contains("chat.append(ChatLine(fromAmika: true, text: said, at: Date(), mode: .lite, turnId: id))"))
