@@ -737,3 +737,9 @@ ways-in had merged phone-turn's branch (which carried the deed rule at 2d) and l
 Why: trial merge of ways-in a15d7fa0 into the lead 7bed3333
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-ci-127 The lead may not cancel another session's CI run: the permission check refused it
+Not retried and not routed through a worker. Cancelling a run the lead is about to replace with its own dispatch on the same ref worked before. An unintended worker run only costs free Mac runner time: tell the worker the fact (R-011) and wait.
+Why: Permission check 2026-12-07 on run 47740592010 (crisis-reach's merge commit without [skip ci])
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->

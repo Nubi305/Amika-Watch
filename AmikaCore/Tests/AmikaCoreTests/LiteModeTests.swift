@@ -298,7 +298,15 @@ struct LiteWordingTests {
         #expect(LiteText.badge == "lite" && LiteText.accessibilityBadge.contains("Lite Amika"))
         #expect(LiteText.didNotHear == "I didn't catch that - try again")  // same as the Bridge's DID_NOT_HEAR
         #expect(LiteText.speechOff != LiteText.didNotHear && LiteText.speechOff.contains("Settings"))
-        #expect(LiteText.refused.contains("lite") && LiteBudget.clip(LiteText.refused) == LiteText.refused)
+        for paired in [true, false] {
+            let refused = LiteText.refused(macPaired: paired)
+            #expect(refused.contains("lite") && LiteBudget.clip(refused) == refused)
+        }
+        // Review round 41-2: a person with no Mac is never told about one, and the net would not catch it (.lite).
+        #expect(!OnboardingText.speaksOfAMac(LiteText.refused(macPaired: false)), "\(LiteText.refused(macPaired: false))")
+        #expect(NoMacText.shown(.lite(LiteText.refused(macPaired: false)), original: nil, paired: false).text
+                == LiteText.refused(macPaired: false))
+        #expect(LiteText.refused(macPaired: true).contains("Mac"))
     }
 }
 

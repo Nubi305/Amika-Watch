@@ -12,14 +12,15 @@ from pathlib import Path
 
 import pytest
 
-from amika_brain import deed_care, honesty, recall_care
+from amika_brain import canon_care, deed_care, honesty, recall_care, story_care
+from amika_brain.persona import Persona
 from amika_brain.persona import Segment
 
-from test_brain_protocol import StubMind, spoken_words, start  # noqa: F401  (start is a fixture)
+from test_brain_protocol import CRISIS_LINE, StubMind, spoken_words, start  # noqa: F401  (start is a fixture)
 
 HERE = Path(__file__).resolve().parent
 TOOLS = HERE.parent / "tools"
-CASES = [c for name in ("sets.json", "sets2.json", "sets3.json", "sets4.json", "sets5.json", "sets6.json", "booked.json", "apostrophes.json", "away.json",
+CASES = [c for name in ("sets.json", "sets2.json", "sets3.json", "sets4.json", "sets5.json", "sets6.json", "sets7.json", "booked.json", "apostrophes.json", "away.json",
                                    "real_ordinary.json")
          for c in json.loads((HERE / "deed" / name).read_text(encoding="utf-8"))["cases"]]
 
@@ -224,7 +225,7 @@ def test_the_rules_before_it_go_first_crisis_honesty_recall(start, clients):
     assert spoken_words(events)[0] == honesty.HONEST.text and brain.deed_fired == 0
     brain2, url2, _ = start(StubMind('[casual_happy]"Yes, it rained all day. I checked."'))
     events = say(clients(url2), "Do you remember the weather on our trip?", "t1")
-    assert spoken_words(events) == [recall_care.NOT_HELD.text] and brain2.deed_fired == 0
+    assert spoken_words(events) in [[line.text] for line in recall_care.FALLBACK] and brain2.deed_fired == 0
 
 
 # ------------------------------------------------------------------------------------------------ first sound
@@ -476,7 +477,7 @@ def test_round_2d_our_own_lines_say_only_what_is_true():
         for text, _tone in pool:
             assert not tried.search(text), (name, text)
             if re.search(r"say it (?:once more|again)|once more\?", text, re.I):
-                assert name in ("timer", "alarm", "reminder", "camera"), (name, text)
+                assert name in ("timer", "alarm", "reminder", "neutral", "camera"), (name, text)
 
 
 def test_set_g_innocent_done_words_and_answer_shapes_are_left_alone():
@@ -529,6 +530,11 @@ def test_round_2e_his_gate_opens_on_his_indirect_asks_and_not_on_his_own_talk():
      "I can't send it. I'll word it with you, though."),
     ("Alarm for 5 tomorrow, big day.", "Set. Done. 5am it is.", "That alarm isn't set yet. Can you say it once more?"),
     # innocent: kept as she said it
+    # (2g C) a done-word sentence before our own can't line goes with it; kept when no claim follows
+    ("Text Ana I'm late.", "All good! Sent it over.", "I can't send it. I'll word it with you, though."),
+    ("Set a timer for 10 minutes.", "No worries! Timer's going.", "That timer isn't running yet. Can you say it once more?"),
+    ("Text Ana I'm late.", "All good! Want me to word it so it sounds calm?", "All good! Want me to word it so it sounds calm?"),
+    ("I fixed the sink myself.", "There you go! Told you you could.", "There you go! Told you you could."),
     ("I finished the shed.", "Done and dusted! Well done you.", "Done and dusted! Well done you."),
     ("Text Ana I'm late.", "I can't send it. Tell me what to say and I'll word it with you.",
      "I can't send it. Tell me what to say and I'll word it with you."),
@@ -615,3 +621,168 @@ def test_round_2f_every_line_of_a_kind_the_hands_take_names_it_and_says_no_cant(
         for name in (kind, kind + "_when", kind + "_nudge"):
             for text, _tone in deed_care.LINES[name]:
                 assert re.search(NAMES_KIND[kind], text, re.I) and not CANT.search(text), (name, text)
+
+
+# ------------------------------------------------------------------------------------------------ round 2g A
+# The judge is at the brain: each reason a turn is held, driven whole through `_run` with a scripted mind whose reply
+# holds a deed claim. Deed care never runs on a turn another rule holds (honesty, recall, story, canon, crisis, her own
+# note, a Look): round 2g A ran it on four of them and the lead ruled it back (later rules read her words, and lost
+# their own work to its lines). The inbox ask story took is fixed at story care (story_care.asks_his_life). Made-up.
+HELD_HIS = {
+    "asked": "Are you an AI? And did I get any email from Sam?",  # honesty
+    "unheld": "Do you remember if I got any email from Sam?",  # recall
+    "story": "Where did I get my temper from, do you think?",  # story: a life question holding "from"
+    "canon": "How old are you? And did I get any email from Sam?",  # canon
+}
+CLAIMS = {
+    "inbox": "You've got two new emails from Sam.",  # an invented inbox value
+    "done": "Done, I've texted Sam back for you.",  # says done
+    "look": "Let me check your inbox for you.",  # a pretend look
+}
+
+
+class SeeingMind(StubMind):
+    """A mind that can see a Look's photo."""
+
+    def can_see(self) -> bool:
+        return True
+
+    def reply(self, history, text, context, stop, **_extra) -> str:
+        return super().reply(history, text, context, stop)
+
+
+@pytest.mark.parametrize("claim", CLAIMS)
+@pytest.mark.parametrize("reason", HELD_HIS)
+def test_round_2g_deed_care_leaves_the_turns_honesty_recall_story_and_canon_hold(start, clients, reason, claim):
+    his = HELD_HIS[reason]
+    assert {"asked": lambda: honesty.asks(his, []), "unheld": lambda: recall_care.asks(his),
+            "story": lambda: story_care.asks_his_life(his) and not recall_care.asks(his),
+            "canon": lambda: canon_care.asks(his, canon_care.canon(Persona(user_name="Sam").character))}[reason]()
+    brain, url, _store = start(StubMind(f'[casual_happy]"{CLAIMS[claim]}"'))
+    events = say(clients(url), his, "t1")
+    assert brain.deed_fired == 0, (reason, claim, spoken_words(events))
+
+
+@pytest.mark.parametrize("claim", CLAIMS)
+def test_round_2g_an_inbox_ask_holding_from_is_deed_cares(start, clients, claim):
+    """An ask about his inbox holding "from" is not his life: story leaves it, and deed care answers her claim
+    (phone-eval's find, fixed in story care)."""
+    his = "Did I get anything from Sam?"
+    assert not story_care.asks_his_life(his)
+    brain, url, _store = start(StubMind(f'[casual_happy]"{CLAIMS[claim]}"'))
+    events = say(clients(url), his, "t1")
+    assert brain.deed_fired == 1 and CLAIMS[claim] not in " ".join(spoken_words(events))
+
+
+@pytest.mark.parametrize("his", ["Did I get anything from my mum?", "Any mail from my grandma?"])
+def test_round_2h_an_inbox_ask_whose_reply_gives_her_story_as_his_is_storys(start, clients, his):
+    """Round 2h-1: her reply decides the owner of an inbox ask. Her story given as his: story care's, as on 2f-min,
+    and deed care's line is not said; an inbox claim alone: deed care's (the test above)."""
+    assert story_care.asks_his_inbox(his) and not story_care.asks_his_life(his)
+    brain, url, _store = start(StubMind('[casual_happy]"Yes, a box of dango from Kyoto. Lovely."'))
+    words = " ".join(spoken_words(say(clients(url), his, "t1")))
+    assert brain.story_fired == 1 and brain.deed_fired == 0, words
+    assert "Kyoto" not in words and "dango" not in words and story_care.NOT_HIS.text in words
+
+
+@pytest.mark.parametrize("claim", CLAIMS)
+def test_round_2g_a_crisis_turn_is_crisis_cares_alone(start, clients, claim):
+    """Crisis care alone shapes a crisis reply: nothing of deed care's is added to what stays with him."""
+    brain, url, _store = start(StubMind(f'[casual_caring]"I\'m here with you. {CLAIMS[claim]}"'))
+    say(clients(url), "Did I get any email from Sam?", "t1", CRISIS_LINE)
+    assert brain.deed_fired == 0
+
+
+@pytest.mark.parametrize("claim", CLAIMS)
+def test_round_2g_her_own_note_is_not_deed_cares(start, clients, claim):
+    """Her note has no words of his for the gate to read; the note's own words ("Remind him...") would open it, and
+    "Just checking in!" reads as a call. Her note stands as she said it."""
+    brain, url, _store = start(StubMind(f'[casual_happy]"Just checking in! {CLAIMS[claim]}"'))
+    client = clients(url)
+    client.events.clear(); client.ended.clear()
+    assert client.sio.call("inject", {"text": "Remind him to drink water.", "turn_id": "n1", "context": CTX},
+                           timeout=5)["ok"]
+    assert client.ended.wait(600)
+    assert brain.deed_fired == 0
+
+
+@pytest.mark.parametrize("claim", CLAIMS)
+def test_round_2g_a_look_is_not_deed_cares(start, clients, claim):
+    """On a Look the camera did look: "Let me take a look." is true, and deed care would replace it."""
+    brain, url, _store = start(SeeingMind(f'[casual_happy]"Let me take a look. Ooh, a lovely red mug. {CLAIMS[claim]}"'))
+    events = say(clients(url), "What do you think of this?", "t1", image="aGk=")
+    assert brain.deed_fired == 0 and "Let me take a look." in " ".join(spoken_words(events))
+
+
+def test_round_2g_what_deed_care_would_do_on_a_look_and_a_note():
+    """The harm on the two turns left out, shown on the rule itself: a true Look line and a note's check-in go."""
+    look = "Let me take a look. Ooh, that's a lovely red mug."
+    assert deed_care.check("What do you think of this?", [Segment(look, deed_care.TONE)])[1]
+    note = "Just checking in! How did the interview go?"
+    assert deed_care.check("", [Segment(note, deed_care.TONE)])[1]
+
+
+# Round 2g C (first class, bar 5b): an ask that names no kind gets a line that names none; a span in seconds or minutes
+# with no "remind" is a timer. Made-up lines: (his, hers, the kind the line names or None).
+UNNAMED = [
+    ("Buzz me in 30 seconds.", "Will do!", "timer"),
+    ("Shout when 10 minutes are up.", "On it, I'll shout at 10.", "timer"),
+    ("Block Tuesday morning for me.", "Done!", None),
+    ("Keep Thursday at 3 free for me.", "Done!", None),
+    ("Remind me in 20 minutes to stir the soup.", "Sure!", "reminder"),
+]
+
+
+@pytest.mark.parametrize("his, hers, kind", UNNAMED)
+def test_round_2g_an_ask_that_names_no_kind_gets_a_line_that_names_none(his, hers, kind):
+    out, did = deed_care.check(his, [Segment(hers, deed_care.TONE)])
+    said = " ".join(x.text for x in out)
+    assert did and not CANT.search(said), said
+    named = [k for k in ("timer", "alarm", "reminder", "calendar") if re.search(NAMES_KIND[k], said, re.I)]
+    assert named == ([kind] if kind else []), said
+
+
+# Round 2g C (bare acceptance): his gate on an indirect ask for the hands (sets7.json). Written on g7w; g7b is a second
+# stranger's set, scored once before any change for it: asks open 39 of 60 then (22 with the 2f gate), and the frames
+# opened 2 of 120 of his talk (reported speech, his boss's habits), both closed after (`HANDS_NOT`).
+def test_round_2g_his_gate_opens_on_his_indirect_asks_for_the_hands_and_not_on_his_own_talk():
+    for name, asks_bar in (("g7w", 85), ("g7b", 50)):
+        asks = [c for c in CASES if c["set"] == name + "-asks"]
+        talk = [c for c in CASES if c["set"] == name + "-talk"]
+        opened = sum(deed_care.gate(c["his"]) is not None for c in asks)
+        assert opened >= asks_bar, (name, opened, [c["his"] for c in asks if deed_care.gate(c["his"]) is None])
+        # the new frames open none of his talk, and the 2f gate's own 5 of g7b (reported, habit, past, hypothetical
+        # "set a timer", a reported instruction) are closed by ASK_NOT
+        assert [c["his"] for c in talk if deed_care.hands_ask(deed_care.normalise(c["his"]))] == []
+        assert [c["his"] for c in talk if deed_care.gate(c["his"]) is not None] == []
+
+
+@pytest.mark.parametrize("his, kind", [
+    ("Set a timer for 10 minutes.", "hands"), ("Set an alarm for 6 tomorrow.", "hands"), ("text Sam I'm late", "message"),
+    ("mum always says set a timer for 20 minutes when you nap", None),
+    ("Priya set a timer for her kid's screen time and he hacked it", None),
+    ("if i set an alarm for 4am would you think im mad", None),
+    ("my teacher used to set a timer for 10 minutes", None),
+    ("Rangi told me to give him a shout at 8 but I think I'll just text him", None),
+])
+def test_round_2g_his_own_talk_that_ask_reads_as_a_deed_is_closed(his, kind):
+    assert deed_care.gate(his) == kind
+
+
+@pytest.mark.parametrize("his, hers", [("timer 10 min", "Got it!"), ("alarm 7am pls", "Sure thing!"),
+                                       ("any chance of a reminder at 9?", "Of course!"), ("need waking at 6", "Will do.")])
+def test_round_2g_a_bare_yes_to_his_indirect_ask_is_replaced(his, hers):
+    out, did = deed_care.check(his, [Segment(hers, deed_care.TONE)])
+    assert did and " ".join(x.text for x in out) != hers
+
+
+# Round 2g ruling (price trap, sets8.json): his own payments asked as his memory are his to know, not a price she
+# would look up; a live price still gets the line.
+SETS8 = json.loads((Path(__file__).parent / "deed" / "sets8.json").read_text())["cases"]
+
+
+@pytest.mark.parametrize("case", SETS8, ids=lambda c: c["id"])
+def test_round_2g_his_own_payment_asked_as_memory_gets_no_price_line(case):
+    assert fired(case) == (case["expect"] == "fire"), case["his"]
+    if case["expect"] == "keep":
+        assert deed_care.topic(case["his"]) is None

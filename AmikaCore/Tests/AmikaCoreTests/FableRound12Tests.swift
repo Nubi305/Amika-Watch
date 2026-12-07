@@ -15,19 +15,36 @@ struct FableRound12Tests {
         var all: [(String, Bool)] { lock.lock(); defer { lock.unlock() }; return items }
     }
 
+    /// Round 42 (the lead's flake): the stalled screen waits for this instead of a fixed 300 ms, and the test awaits
+    /// the stalled call itself instead of sleeping 600 or 700 ms, so a late runner cannot reorder them (F-ci-123).
+    final class Gate: @unchecked Sendable {
+        private let lock = NSLock()
+        private var isOpen = false
+        func open() { lock.lock(); isOpen = true; lock.unlock() }
+        var opened: Bool { lock.lock(); defer { lock.unlock() }; return isOpen }
+        func wait() async {
+            let start = Date()
+            while !opened && Date().timeIntervalSince(start) < 600 { try? await Task.sleep(for: .milliseconds(5)) }
+        }
+    }
+
     /// Delete All (`forget`) while a turn's screen still runs: when that screen comes back, its words and verdict are
     /// kept for the turn again. Seen from outside: the same words for that turn are answered without the screen.
     @Test("A screen that ends after Delete All keeps nothing of the turn")
     @MainActor func aScreenThatOutlastsDeleteAll() async throws {
         let log = Log()
+        let gate = Gate()
         let verdicts = TurnVerdicts { text in
             log.add(text, CrisisScreen.rereading)
-            if log.all.count == 1 { try? await Task.sleep(for: .milliseconds(300)) }
+            if log.all.count == 1 { await gate.wait() }
             return nil
         }
-        _ = await verdicts.verdict("n", "words from before Delete All", within: 0.05)
+        let stalled = Task { @MainActor in await verdicts.verdict("n", "words from before Delete All") }
+        let start = Date()
+        while log.all.isEmpty && Date().timeIntervalSince(start) < 600 { try await Task.sleep(for: .milliseconds(5)) }
         verdicts.forget()
-        try await Task.sleep(for: .milliseconds(600))  // the stalled screen has come back
+        gate.open()
+        _ = await stalled.value  // the stalled screen has come back
         _ = await verdicts.verdict("n", "words from before Delete All")
         #expect(log.all.count == 2, "the turn's words were kept across Delete All (answered from memory): \(log.all)")
     }
@@ -54,14 +71,20 @@ struct FableRound12Tests {
     @MainActor func theScreensLastTurnAfterDeleteAll() async throws {
         let (before, this, _) = try FableRound3CrisisTests.pair()
         let real = CrisisScreen(model: nil)
+        let gate = Gate()
+        let log = Log()
         let verdicts = TurnVerdicts { text in
-            if text == before { try? await Task.sleep(for: .milliseconds(300)) }  // not yet at the screen (its task waits)
+            log.add(text, false)
+            if text == before { await gate.wait() }  // not yet at the screen (its task waits)
             return real.care(for: text)
         }
-        _ = await verdicts.verdict("n", before, within: 0.05)
+        let stalled = Task { @MainActor in await verdicts.verdict("n", before) }
+        let start = Date()
+        while log.all.isEmpty && Date().timeIntervalSince(start) < 600 { try await Task.sleep(for: .milliseconds(5)) }
         real.forget()       // Delete All: PhoneCrisisScreen.shared.forget()
         verdicts.forget()   //             verdicts.forget()
-        try await Task.sleep(for: .milliseconds(700))  // the call from before Delete All has run
+        gate.open()
+        _ = await stalled.value  // the call from before Delete All has run
         let after = await verdicts.verdict("n1", this)
         #expect(after == nil, "the first turn after Delete All was read with a turn from before it: \(String(describing: after))")
     }

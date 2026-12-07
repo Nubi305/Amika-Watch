@@ -15,3 +15,15 @@ fable-review-app read easy-setup 453d68d twice (its branch de1f01d, a17ae33; 47 
 Why: The reviewer's two reads before the merge at a2b3035b, and probe 47629769364.
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-setup-06 Round 41 (easy-setup 248ac6e7): D-441 holds by reading, but first run's Continue saves the region as a chosen country
+Chosen wins, else the region when the table has it, else the international list; no path gives the US by default. 41-1 ruled MUST: the first-run row opens pre-filled from the region and Continue saves it as chosen, so a later region change is not followed, an unlisted region becomes a chosen INTL, and the region-derived code is saved and synced to the Watch although docs/CRISIS.md says the region is never saved; Continue untouched must leave it unset. 41-2: a phone-only person can still be told to ask again when the Mac is awake (LiteText.refused). 41-3: 'Numbers for any country' over a card with no numbers; Siri's '…with the numbers' on the international card (ways-in).
+Why: Reviewer fable-review-app, read only; lead ruling
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-setup-07 Round 45: easy-setup 3a20670c clear (41-1, 41-2, 41-3 fixed by reading)
+First run's helpline row opens on the unset value and Continue untouched leaves the country unset (D-441); the Lite refusal names the Mac only with one paired; the international notes no longer say 'Numbers for'. Merges on Compile 47744152816. Not measured: the screen on a device.
+Why: Reviewer fable-review-app round 45
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->

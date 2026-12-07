@@ -92,10 +92,13 @@ struct TalkFlowWakeTests {
         #expect(!end.contains("chat.append") && !end.contains("herMind") && !end.contains("relay("))
     }
 
-    @Test("The Watch's end of a stopped turn: final, empty, interrupted")
+    @Test("The Watch's end of a stopped turn: final, empty, interrupted, naming the phrase")
     func watchEnding() {
-        let m = StopEnding.watchMessage(id: "t1", sessionId: "s1", timestamp: 5)
-        #expect(m.textIsFinal && m.audioIsFinal && m.textChunk.isEmpty && m.audioChunk == nil && m.error == "interrupted")
+        for stop in [StopPhrase.Outcome.stopVoice, .endTalk] {
+            let m = StopEnding.watchMessage(stop, id: "t1", sessionId: "s1", timestamp: 5)
+            #expect(m.textIsFinal && m.audioIsFinal && m.textChunk.isEmpty && m.audioChunk == nil && m.error == "interrupted")
+            #expect(m.stopPhrase == stop)
+        }
     }
 }
 
@@ -149,5 +152,92 @@ struct WakeDoorTests {
         let door = try SeamLitePathTests.body(of: "turn", in: model)
         #expect(door.contains("TurnDoor.queueWait") && door.contains("phoneTurn(text: text, pcm: pcm, id: id, source: source)"))
         #expect(TurnDoor.queueWait <= BridgeClient.turnTimeout)
+    }
+}
+
+// Reviewer 38-9: "stop" and "that's all" do as their names say on a Watch talk. The phrase rides the stopped turn's one
+// message (`stop_phrase`); StopEnding.talkInput tells the Watch's TalkModeController what follows.
+struct StopEndingTalkTests {
+    @Test("stop_phrase goes over the wire and back; absent on every other reply")
+    func wire() throws {
+        for stop in [StopPhrase.Outcome.stopVoice, .endTalk] {
+            let d = WCMessage.talkReply(StopEnding.watchMessage(stop, id: "t1", sessionId: "s1", timestamp: 5)).dictionary()
+            #expect(d["stop_phrase"] as? String == stop.rawValue)
+            guard case .talkReply(let back) = try #require(WCMessage(dictionary: d)) else { Issue.record("not a talk_reply"); return }
+            #expect(back.stopPhrase == stop)
+        }
+        let plain = TalkReplyChunk(id: "t2", sessionId: "s1", textChunk: "", textIsFinal: true, audioChunk: nil, audioChunkIndex: 0,
+                                   audioTotalChunks: 0, audioIsFinal: true, avatarState: "idle", fallback: false,
+                                   error: "interrupted", timestamp: 5)
+        let d = WCMessage.talkReply(plain).dictionary()
+        #expect(d["stop_phrase"] == nil)
+        guard case .talkReply(let back) = try #require(WCMessage(dictionary: d)) else { Issue.record("not a talk_reply"); return }
+        #expect(back.stopPhrase == nil)
+        #expect(StopEnding.talkInput(after: plain) == nil)  // a Watch Stop tap's end: nothing told, as before
+        var odd = d
+        odd["stop_phrase"] = "dance"
+        guard case .talkReply(let unknown) = try #require(WCMessage(dictionary: odd)) else { Issue.record("not a talk_reply"); return }
+        #expect(unknown.stopPhrase == nil)
+    }
+
+    @Test("\"Stop\" in Voice Chat: her voice stops and she listens again")
+    func stopVoiceListensAgain() throws {
+        var c = TalkFlowEmptyListenTests.started()
+        let input = try #require(StopEnding.talkInput(after: StopEnding.watchMessage(.stopVoice, id: "t", sessionId: "s", timestamp: 1)))
+        #expect(c.handle(input, talk: .idle, now: 10).action == .startListening)
+        #expect(c.conversationActive)
+    }
+
+    @Test("\"That's all\" in Voice Chat: the talk ends, the mic stays off")
+    func endTalkEnds() throws {
+        var c = TalkFlowEmptyListenTests.started()
+        let input = try #require(StopEnding.talkInput(after: StopEnding.watchMessage(.endTalk, id: "t", sessionId: "s", timestamp: 1)))
+        #expect(c.handle(input, talk: .idle, now: 10).action != .startListening)
+        #expect(!c.conversationActive)
+        #expect(c.handle(.replyFinished, talk: .idle, now: 11) == .nothing)  // nothing reopens it
+    }
+
+    @Test("Outside Voice Chat neither opens the mic")
+    func otherModes() throws {
+        for mode in [TalkMode.holdToTalk, .tapToTalk] {
+            for stop in [StopPhrase.Outcome.stopVoice, .endTalk] {
+                var c = TalkModeController(mode: mode)
+                let input = try #require(StopEnding.talkInput(after: StopEnding.watchMessage(stop, id: "t", sessionId: "s", timestamp: 1)))
+                #expect(c.handle(input, talk: .idle, now: 1).action != .startListening)
+            }
+        }
+    }
+}
+
+// Reviewer 38-10: words that may be a stop are not recorded as talk (the pocket's "answered here") or as a turn she
+// decided on (MailTurnMemory) until the stop rule has declined them; a stopped Watch turn's pocket record is a stop.
+struct StopNotATurnTests {
+    @Test("answerOnIPhone books the pocket and brain.decided only for words the stop rule did not take")
+    func order() throws {
+        let model = try TalkFlowWakeTests.source("AmikaPhone/Models/PhoneModel.swift")
+        let turn = try SeamLitePathTests.body(of: "answerOnIPhone", in: model)
+        let may = try #require(turn.range(of: "let mayStop = text == nil && StopPhrase.take(heard, verdict: nil) != nil"))
+        let pocket = try #require(turn.range(of: "if !mayStop { PhonePocket.shared.answeredHere(id) }"))
+        let decided = try #require(turn.range(of: "if !mayStop { brain.decided(heard) }"))
+        let stop = try #require(turn.range(of: "StopPhrase.take(heard, verdicts: verdicts"))
+        let later = try #require(turn.range(of: "if mayStop {", range: stop.upperBound..<turn.endIndex))
+        let mind = try #require(turn.range(of: "PhoneTurnRoute.of("))
+        #expect(may.lowerBound < pocket.lowerBound && pocket.lowerBound < decided.lowerBound)
+        #expect(decided.lowerBound < stop.lowerBound && stop.upperBound <= later.lowerBound && later.lowerBound < mind.lowerBound)
+        #expect(turn.components(separatedBy: "PhonePocket.shared.answeredHere(id)").count == 3)  // once each way
+        #expect(turn.components(separatedBy: "brain.decided(heard)").count == 3)
+    }
+
+    @Test("The pocket closes a stopped turn as interrupted, not as an error")
+    func pocketMiss() throws {
+        let pocket = try TalkFlowWakeTests.source("AmikaPhone/Services/PhonePocket.swift")
+        #expect(pocket.contains("chunk.error == \"interrupted\" ? .interrupted : .error"))
+    }
+
+    @Test("The grammar alone is the pre-check: a stop phrase parses, ordinary talk does not")
+    func preCheck() {
+        #expect(StopPhrase.take("that's all", verdict: nil) == .endTalk)
+        #expect(StopPhrase.take("stop", verdict: nil) == .stopVoice)
+        #expect(StopPhrase.take("stop reading my mail", verdict: nil) == nil)
     }
 }

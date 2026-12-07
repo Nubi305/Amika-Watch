@@ -36,3 +36,21 @@ wipe() starts Task { await learner?.wipe() }, closes the store and calls PhoneMe
 Why: phone-turn's read of the DeleteAllDuringLearnTests :113 flake under load; the lead read PhoneHerMind.swift:212
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-memory-07 memory-see fe54d8ba on 30 blind stores: Forget leaves the same value in 10 of 30, Fix leaves the old value recalled in 1
+MS-1 MUST: after Forget a fact stating the same value stays in 10 of 30 stores (14 later lines, each its own entry); in 5 the sheet lists nothing as staying; recall gives the forgotten value 3 of 20; bytes clean 20 of 30. Classes: a number or date is not a distinctive word; a reworded or inflected saying misses the second content word. MS-2 ruled MUST: Fix changes one entry, recall gives the old value in 10 of 19. MS-4 ruled MUST: a She learned card stays up after a crisis verdict takes its turn back. SHOULD: MS-3 forgetting one fact about a named person takes another (5 of 30), MS-5 a retired sentence in fact_history recalled (1 of 30), MS-6 restore after Delete All inside the Undo window. Holds: list = facts 30 of 30, forgetting every listed entry leaves 0 words 30 of 30, Undo exact 30 of 30, the tap against the sheet, an older import after, Delete All. One fix sha ordered.
+Why: fable-review-core, its own 30 made-up stores (370 turns, each fact said again 2 to 4 times)
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-memory-08 parity-guard round 20 (96e26cbd) merged at 6b557e28; round 21 plan approved
+Round 21: liking-word traps filed as theirs (bar 8 of 10), another person's like moved onto them (bar 1 of 13), the we/us frame only with its own traps first, item 4 never moves the like to the relation. parity-guard may not dispatch CI: the lead dispatches its Compile when it names a sha. compile_probe.py now takes AmikaPhoneTests names too.
+Why: Lead 2026-12-07
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-memory-09 parity-guard round 21 at 1e4d4215: a like files only from his own frame; traps filed as his 16 of 22 down to 0 on its ow
+liked_by_another: his words carry liking words but none in his own frame (I, me, we, us, my favourite and a few idioms; not inside quotes or a reporting, supposing or hedging sentence; after don't or never only a dislike; 'into' only after be or get); never moves the like to the relation. Own numbers: another's 5 of 10 to 0, not his 7 of 8 to 0, we-frame traps 4 of 4 to 0; kept 20 of 20 and 4 of 4; round 20 real likes 39 and 40 of 40 unchanged; wrong likes still filed 34 to 20. fable-review-core writes a fresh blind set (bars: real likes at least 38 of 40, traps at most 2 of 10, another's like onto him at most 1 of 13 and onto the relation 0). Compile 47749585409 dispatched by the lead.
+Why: parity-guard's report 2026-12-07
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->

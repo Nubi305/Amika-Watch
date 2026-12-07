@@ -226,11 +226,19 @@ public enum HelplineTable {
     }
 }
 
-/// Where the card's country comes from. The helplines are for the United States unless another country is chosen
-/// in Settings; the device's region is not read, so no country is guessed.
+/// Where the card's country comes from (the lead's decision, easy setup 2026-12-06): the country the person chose
+/// always wins; with none chosen, the device's region when the helpline table has it, else the international list
+/// (numbers that don't work where the person is are the worst failure the card has). The card and Settings say which
+/// it is and how to change it, never silently. The region is read on the device when the card is built; it is never
+/// saved, logged or sent anywhere.
 public enum CrisisCountry {
-    public enum Source: String, Sendable { case chosen, unitedStatesDefault }
-    public static let defaultCode = "US"
+    public enum Source: String, Sendable {
+        case chosen
+        /// Nothing chosen: the device's region, which the table has.
+        case fromRegion
+        /// Nothing chosen and the region is missing or not in the table: the international list.
+        case noRegionMatch
+    }
 
     /// "us" -> "US", "UK" -> "GB"; anything that is not two letters (or INTL) -> "".
     public static func sanitized(_ raw: String) -> String {
@@ -240,11 +248,21 @@ public enum CrisisCountry {
         return code.count == 2 && code.allSatisfy({ $0.isASCII && $0.isLetter }) ? code : ""
     }
 
-    /// The helplines to show and why. `setting`: AmikaSettings.crisisCountry ("" until the user chooses).
-    public static func resolve(setting: String) -> (helpline: Helpline, source: Source) {
+    /// The device's region (Locale), read where the card is built. Nothing stores or sends it.
+    public static func deviceRegion() -> String? {
+        Locale.current.region?.identifier
+    }
+
+    /// The helplines to show and why. `setting`: AmikaSettings.crisisCountry ("" until the user chooses); `region`:
+    /// the device's region (a parameter so tests use made-up values).
+    public static func resolve(setting: String, region: String? = deviceRegion()) -> (helpline: Helpline, source: Source) {
         let chosen = sanitized(setting)
         if !chosen.isEmpty { return (HelplineTable.lookup(chosen), .chosen) }
-        return (HelplineTable.lookup(defaultCode), .unitedStatesDefault)
+        let fromRegion = sanitized(region ?? "")
+        if fromRegion != HelplineTable.internationalCode, let entry = HelplineTable.entries.first(where: { $0.code == fromRegion }) {
+            return (entry, .fromRegion)
+        }
+        return (HelplineTable.international, .noRegionMatch)
     }
 
     /// The Settings and onboarding picker: every country in the table, then the international option.
@@ -252,20 +270,26 @@ public enum CrisisCountry {
         HelplineTable.entries.map { ($0.code, $0.country) } + [(HelplineTable.internationalCode, "Another country")]
     }
 
-    /// The picker's pre-selected value while nothing is chosen.
-    public static var suggested: String { defaultCode }
+    /// The picker's pre-selected value while nothing is chosen: what the unset setting shows now.
+    public static func suggested(region: String? = deviceRegion()) -> String { resolve(setting: "", region: region).helpline.code }
 
-    /// Settings' helpline country list: "United States (default)" first (the "" setting, nothing chosen yet), then
+    /// Settings' helpline country list: the unset row first ("" — named for what it shows now, from the region), then
     /// every choice. Its own screen of rows, not a menu: a menu's value is a UIKit label that never wraps, and the audit
     /// flagged it clipped (Settings > Privacy & Data, probe run 47531554516).
-    public static var settingsChoices: [(code: String, name: String)] {
-        [("", "\(HelplineTable.lookup(defaultCode).country) (default)")] + choices
+    public static func settingsChoices(region: String? = deviceRegion()) -> [(code: String, name: String)] {
+        [("", unsetName(region: region))] + choices
     }
 
     /// The name Settings' row shows for the current setting.
-    public static func settingsName(_ setting: String) -> String {
-        if let row = settingsChoices.first(where: { $0.code == setting }) { return row.name }
-        return resolve(setting: setting).helpline.country
+    public static func settingsName(_ setting: String, region: String? = deviceRegion()) -> String {
+        if let row = settingsChoices(region: region).first(where: { $0.code == setting }) { return row.name }
+        let resolved = resolve(setting: setting, region: region)
+        return resolved.source == .chosen ? resolved.helpline.country : unsetName(region: region)
+    }
+
+    static func unsetName(region: String?) -> String {
+        let (helpline, source) = resolve(setting: "", region: region)
+        return source == .fromRegion ? "\(helpline.country) (from your region)" : "Any country (your region isn't in the list)"
     }
 }
 
@@ -293,13 +317,16 @@ public struct CrisisCard: Sendable, Equatable {
     public static let othersLine = "If someone could get hurt, call the emergency number now."
     public static let findOnline = "Find a helpline near you"
     public static let localEmergency = "In danger now? Call your local emergency number."
+    /// The international card's notes: no country's numbers, so they say where to find a helpline.
+    public static let anyCountryNote = "For any country: find a helpline near you above."
+    public static let notInTheListNote = "Your region isn't in Amika's list: find a helpline near you above."
 
     public var title: String
     public var lines: [String]
     public var rows: [Row]
     /// The Watch's rows: call, text and emergency (or the international link), without the country's further rows.
     public var compactRows: [Row]
-    /// "Numbers for United States" + where that came from.
+    /// "Numbers for United States" + where that came from (chosen, from the region, or no match).
     public var countryNote: String
 
     public static func make(_ care: CareNotice, helpline: Helpline, source: CrisisCountry.Source) -> CrisisCard {
@@ -324,19 +351,26 @@ public struct CrisisCard: Sendable, Equatable {
                             url: URL(string: "tel:\(helpline.emergency)"),
                             accessibilityLabel: "In danger now? Call emergency, \(helpline.emergency)"))
         }
+        // The international card has no numbers of its own (a link and the local emergency line), so its note never
+        // says "Numbers for" (round 41-3).
+        let international = helpline.code == HelplineTable.internationalCode
         let note: String
         switch source {
+        case .chosen where international: note = Self.anyCountryNote
         case .chosen: note = "Numbers for \(helpline.country)"
-        case .unitedStatesDefault: note = "Numbers for the \(helpline.country). Change the country in Settings."
+        case .fromRegion: note = "Numbers for \(helpline.country), from your region. Change the country in Settings."
+        case .noRegionMatch: note = "\(Self.notInTheListNote) Choose your country in Settings."
         }
         let compact = Array(rows.prefix(main)) + [rows[rows.count - 1]]
         return CrisisCard(title: title, lines: lines, rows: rows, compactRows: compact, countryNote: note)
     }
 
     /// The card for a reply, or nil when there is none or the user turned the card off.
-    public static func forReply(_ care: CareNotice?, settings: AmikaSettings) -> CrisisCard? {
+    /// `region`: the device's region, read here and kept nowhere (CrisisCountry.resolve).
+    public static func forReply(_ care: CareNotice?, settings: AmikaSettings,
+                                region: String? = CrisisCountry.deviceRegion()) -> CrisisCard? {
         guard let care, care.showsCard, settings.crisisCard else { return nil }
-        let (helpline, source) = CrisisCountry.resolve(setting: settings.crisisCountry)
+        let (helpline, source) = CrisisCountry.resolve(setting: settings.crisisCountry, region: region)
         return make(care, helpline: helpline, source: source)
     }
 
