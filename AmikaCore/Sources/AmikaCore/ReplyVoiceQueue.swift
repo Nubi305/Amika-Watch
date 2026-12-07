@@ -42,6 +42,13 @@ public struct ReplyVoiceQueue: Sendable {
 
     public var isFinished: Bool { buffer.isFinished }
 
+    /// The highest voice index handed to the player so far; -1 before any.
+    public var playedThrough: Int { buffer.next - 1 }
+
+    /// watch-real: the Watch was suspended for `ReplyLedger.voiceServeWithin` or more: the voice still waiting here is
+    /// too old to play (her text still shows).
+    public mutating func silenceBuffered() { buffer.silenceBuffered() }
+
     /// A chunk of her voice arrived (`talk_reply`). `total`: the message's `audio_total_chunks` (-1 or 0 = unknown).
     /// `sentenceWords`: its `sentence_words` (round 10), on the chunk that begins one of her sentences.
     public mutating func receive(index: Int, data: Data, isFinal: Bool, sentenceWords: Int? = nil, total: Int,

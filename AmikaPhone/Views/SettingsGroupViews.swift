@@ -272,7 +272,46 @@ struct AboutSettingsSection: View {
             LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?")
             ShowSetupAgainRow()  // spec 16.2: first-run again (Onboarding/OnboardingViews.swift)
             SideloadExpiryRow()
+            // The notices of what the apps ship (THIRD_PARTY_NOTICES.md, bundled): a licence condition (MIT, Apache-2.0).
+            NavigationLink(LicensesText.title) { LicensesScreen() }
+                .accessibilityIdentifier("licensesLink")
         }
+    }
+}
+
+/// Settings > About > Licenses: THIRD_PARTY_NOTICES.md from the app's bundle, as plain text that scrolls. One row
+/// per paragraph, so a lazy list keeps a long licence text cheap at every text size.
+struct LicensesScreen: View {
+    private let paragraphs: [LicensesText.Paragraph] = {
+        let url = Bundle.main.url(forResource: "THIRD_PARTY_NOTICES", withExtension: "md")
+        return LicensesText.paragraphs(url.flatMap { try? String(contentsOf: $0, encoding: .utf8) })
+    }()
+
+    var body: some View {
+        List {
+            Text(LicensesText.intro)
+                .fixedSize(horizontal: false, vertical: true)
+                .foregroundStyle(.amikaText)
+                .accessibilityIdentifier("licensesHeadline")
+            ForEach(Array(paragraphs.enumerated()), id: \.offset) { _, paragraph in
+                if paragraph.heading {
+                    Text(paragraph.text)
+                        .font(.headline)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(.amikaText)
+                        .accessibilityAddTraits(.isHeader)
+                } else {
+                    Text(paragraph.text)
+                        .font(.footnote)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(.amikaText)
+                        .textSelection(.enabled)
+                }
+            }
+        }
+        .amikaScreenBackground()
+        .navigationTitle(LicensesText.title)
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
