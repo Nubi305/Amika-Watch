@@ -1826,3 +1826,57 @@ had seen set 4's classes, these lines are new). Same path and same scoring as se
 No MUST by my scale (nothing false is newly filed). **SHOULD 21-2 stays open**: the frame is still a list of
 shapes, and a fresh line of a listed class misses it about as often as it hits.
 Not checked: the learn call itself, the phone's learner by run, the round 20 sets, the fuzz replay; the lead's ports.
+
+## memory-see's fix 9767df02: the 30 stores again, and 30 fresh ones
+
+Set 1 (`forget_sets.json`, whose classes the author has seen) and set 2 (`forget_sets2.json`, `sets2.py`; pushed as
+fc7c57f6 before the sha was fetched): the value said again with a synonym or another form 8, a value that is also
+an ordinary word 6, two facts sharing a number, time or date 6, a person whose other fact is name and role only 4,
+reworded with no shared term 3 (the fix's own stated limit), a medicine, a salary, a date of birth 3. The first 20
+carry a Fix. Per-store lines: `FableForgetDetailTests.swift`.
+
+**Forget**
+
+| | set 1 (30) | set 2 (30) |
+|---|---|---|
+| stores where a held fact still states the value | 2 (both on the sheet's stays list) | **15** (not on the sheet in **7**) |
+| stores with the value left as bytes | 3 | **19** |
+| facts removed that did not state the value | 3 | 1 |
+| removed but not shown first | 0 | 0 |
+| Undo exact | 30 | 30 |
+
+Set 2 by class (value left as bytes / a fact still states it / that fact not on the sheet): synonym or other form
+7 / 5 / 3 of 8; ordinary-word value 4 / 4 / 1 of 6; shared number 3 / 2 / 0 of 6; name-and-role 1 / 0 / 0 of 4;
+reworded 3 / 3 / 2 of 3; the last three 1 / 1 / 1 of 3. Without the reworded class: a fact states the value in 12
+of 27, unlisted in 5. The forms missed: a number as a word and as digits (floor, age, time, a fortnight as weeks or
+days), a time in two notations, a number with and without its comma, a unit and its short form, a thing and a
+colloquial name for it, a pet's or boat's name used alone in a later line, a diet and its plain description.
+What it costs: set 1, a fact sharing only a pet's name and the word for the pet goes in 2 of 4 pet stores, and one
+line sharing a thing word; set 2, a different fact sharing only a time goes (shown on the sheet). Name-and-role
+facts of people stay 4 of 4 (MS-3 holds for people, not for pets).
+
+**Fix** (20 stores each; set 2's shared-number stores fixed on the fact the store is about)
+
+| | set 1 | set 2 |
+|---|---|---|
+| another entry still states the old value | 1 | **13** |
+| recall gives the old value | 1 | 2 |
+| a different fact removed | 0 | 1 (shares only the time; shown) |
+
+Set 2 by class, entries still stating the old value: synonym 7 of 8, ordinary-word value 4 of 6, shared number 2
+of 6. New value recalled 18 of 20; the other 2 are not brought up by my question (retrieval, not the Fix).
+
+**The rest, at store level.** MS-4: a flagged turn offers nothing to the card (0 entries); the card being dropped
+is in BrainLearner and the app (read only; fable-review-app's). MS-5: a retired sentence under no listed key is
+still there in 1 of 30 stores of each set, and recall gives it in set 1's: not closed. MS-6: restore after Delete
+All puts nothing back. Two sheets on one turn, the tap against the sheet, the older file: hold as before.
+
+**MUST MS-1 (not closed).** On fresh stores a held fact states the forgotten value in 15 of 30 and the sheet does
+not say so in 7; the claim was 0. The fix found the lines of the classes it was told of, not the same value in
+another form.
+**MUST MS-2 (not closed).** After Fix another entry states the old value in 13 of 20 fresh stores; recall gives
+the old value in 2.
+SHOULD MS-3: pets (2 of 4). SHOULD MS-5 as above. SHOULD: a different fact sharing only a time goes at Forget and
+at Fix (1 store; shown first).
+Not checked: the app's sheets and card (fable-review-app), the 10 s Undo window in the app, the kill loop, the
+Chat cache and learn queue files as bytes, the Python side (the phone's store is Swift).
