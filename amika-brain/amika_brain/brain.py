@@ -119,6 +119,7 @@ class AmikaBrain(Brain):
         self.honesty_fired = 0  # times the D-65 rule had to correct a reply (a count; no text is kept)
         self.crisis_fired = 0  # times crisis care (crisis_care.py) had to add to a reply on a flagged turn (a count)
         self.recall_fired = 0  # times recall care (recall_care.py) replaced a made-up memory (a count; no text is kept)
+        self._recall_last: int | None = None  # the fallback line said last (recall_care.fallback), in memory only
         self.story_fired = 0  # times story care (story_care.py) replaced her story given to him as his (a count)
         self.deed_fired = 0  # times deed care (deed_care.py) replaced a deed or a live value nothing gave her (a count)
         self.canon_fired = 0  # times canon care (canon_care.py) put her own age, birthday or home back (a count)
@@ -479,6 +480,7 @@ class AmikaBrain(Brain):
         self._to_learn.clear()
         self.reset()
         self._window_first = None
+        self._recall_last = None
         self.seen.clear()
         if self.persona is not None:
             self.persona.user_name = self.persona.city = ""
@@ -645,10 +647,22 @@ class AmikaBrain(Brain):
             crisis = not proactive and crisis_care.flagged(context)
             # mem-h2: asked to remember something of his that nothing she was given holds, she never makes it up:
             # her reply is held until whole and replaced if it claims the memory (recall_care.py).
+            # Round 6 (D-436): on a recall question her reply stands on one ground, his words and what she was shown
+            # this turn. Held, each sentence as it streams loses a name or number the ground does not hold
+            # (recall_care.trim); unheld, her reply is held until whole and only what is small, honest or grounded
+            # stays (recall_care.repair). Nothing left: a fallback line (recall_care.fallback).
             history = self._history_for(turn)
-            unheld = (not proactive and not asked and not crisis and recall_care.asks(turn.text)
-                      and not recall_care.held(turn.text, [his for his, _hers in history] + [recall.block()],
-                                               full_context))
+            given = [his for his, _hers in history] + [recall.block()]
+            recalled = not proactive and not asked and not crisis and recall_care.asks(turn.text)
+            unheld = recalled and not recall_care.held(turn.text, given, full_context)
+            # what she was shown this turn: the earlier turns of his in her prompt, her recall block, her context
+            # Tier 2 (round 7, D-440): a wider ask after his life that tier 1 does not take. Her reply streams; each
+            # sentence in a closed claim shape around a name or number nothing she was shown holds goes
+            # (recall_care.cut). Nothing left: a fallback line.
+            wide = not proactive and not asked and not crisis and not recalled and recall_care.asks_wide(turn.text)
+            ground = recall_care.Ground([turn.text, *given, full_context]) if recalled or wide else None
+            trimmed = False
+            seen = 0
             # The backstory leak: asked about his own life, she never gives him her story as his. Her reply is held
             # until whole and replaced if it names her story without making it hers (story_care.py).
             story = (not proactive and not asked and not crisis and not unheld and self.persona is not None
@@ -667,11 +681,15 @@ class AmikaBrain(Brain):
             # (Round 2g A ran it on held turns; the blind round showed it cut the other rule's work, so it was ruled
             # back: the inbox ask story took is fixed at story care instead, story_care.asks_his_life.)
             acted, look_on, away, booked = self._acted.pop(turn.turn_id, ("", False, False, ()))
+            # a turn tier 1 takes unheld is recall's: deed care does not run on it. Tier 2's turn is deed-checked after
+            # tier 2's cut (the lead's ruling on 43-1); what he gave her (his earlier turns and her recall block, the
+            # ground recall stands on) counts as given there, so a price he pays and told her is his, not a live value.
             taken = proactive or asked or crisis or unheld or story or bool(canon) or bool(images) \
                 or not getattr(self.mind, "deed_care", True)  # off: phone-eval's "note only" arm (D-437)
+            deed_context = "\n\n".join([full_context, *given]) if wide else full_context
             self._deed_turn += 1
             deed_last = self._deed_last
-            deed = None if taken else deed_care.DeedTurn(turn.text, full_context,
+            deed = None if taken else deed_care.DeedTurn(turn.text, deed_context,
                                                          deed_care.Signal(booked=booked, look_on=look_on,
                                                                           acted_now=bool(acted), away_line_said=away,
                                                                           turn=self._deed_turn, last=self._deed_last))
@@ -705,6 +723,12 @@ class AmikaBrain(Brain):
                     if fired:
                         self.name_fired += 1
                         log.info("recall care: a name was added to one he gave; it was left out")
+                if recalled and not unheld:
+                    fresh, fired = recall_care.trim(fresh, ground)
+                    trimmed = trimmed or fired
+                if wide:
+                    fresh, fired, seen = recall_care.cut(fresh, ground, seen)
+                    trimmed = trimmed or fired
                 own += fresh
                 if deed is not None and deed.gate:
                     fresh, fired = deed_care.repair(fresh, turn.text, turn=deed)  # what hangs on her line goes too
@@ -745,11 +769,18 @@ class AmikaBrain(Brain):
                 if fired:
                     self.crisis_fired += 1
                     log.info("crisis care: her reply on a flagged turn was made to stay with him and name help")
+            line, index = recall_care.fallback(turn.text, self._recall_last) if recalled or wide else (None, None)
+            fired = trimmed
             if unheld:
-                said, fired = recall_care.repair(said)
+                said, fired = recall_care.repair(said, ground, line)
+            elif (recalled or wide) and not said:  # every sentence went as it streamed: nothing of hers went out
+                said, fired = [line], True
+            if recalled or wide:
+                if said == [line]:
+                    self._recall_last = index
                 if fired:
                     self.recall_fired += 1
-                    log.info("recall care: her reply claimed a memory nothing she was given holds; it was replaced")
+                    log.info("recall care: her reply to a recall question said what nobody gave her; it was put right")
             if story:
                 said, fired = story_care.repair(said, turn.text, story_care.story_words(self.persona.character))
                 if fired:

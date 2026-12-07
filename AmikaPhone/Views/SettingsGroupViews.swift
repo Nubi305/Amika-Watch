@@ -10,10 +10,11 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    /// The row's title on the root and the pushed screen's navigation title.
-    var title: String {
+    /// The row's title on the root and the pushed screen's navigation title. The Mac group's follows whether a Mac
+    /// is paired: "Your Mac (optional)" with none, never "Bridge" (SettingsMacGroup).
+    func title(macPaired: Bool) -> String {
         switch self {
-        case .bridge: "Bridge & Pairing"
+        case .bridge: SettingsMacGroup.title(macPaired: macPaired)
         case .hourly: "Hourly & Watch"
         case .voice: "Voice & Listening"
         case .mind: "Her Mind"
@@ -70,7 +71,7 @@ struct SettingsGroupScreen: View {
         .onChange(of: model.settings) { model.pushSettings() }
         .headerProminence(.increased)
         .amikaScreenBackground()
-        .navigationTitle(group.title)
+        .navigationTitle(group.title(macPaired: !model.apiKey.isEmpty))
         // Inline, as iOS Settings' own pushed screens: a large title collapsed while Apple's audit scrolled the page,
         // every row moved up 52 pt mid-audit and texts failed contrast (Her Mind dark, lead run 47537418155; the same
         // 52 pt in Privacy & Data dark, probe run 47531554516).
@@ -84,7 +85,7 @@ struct BridgeSettingsSection: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        Section("Bridge") {
+        Section(SettingsMacGroup.sectionHeader(macPaired: !model.apiKey.isEmpty)) {
             // Pairing first: it is this screen's main step, and as the section's last row it sat below the fold, out
             // of the lazy Form's tree, so a test waiting for it found nothing (lead run 47514814572,
             // PairingUITests.testSettingsPairBridgeOpensTheScanner). The address and key below are the fallback.
@@ -271,7 +272,46 @@ struct AboutSettingsSection: View {
             LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?")
             ShowSetupAgainRow()  // spec 16.2: first-run again (Onboarding/OnboardingViews.swift)
             SideloadExpiryRow()
+            // The notices of what the apps ship (THIRD_PARTY_NOTICES.md, bundled): a licence condition (MIT, Apache-2.0).
+            NavigationLink(LicensesText.title) { LicensesScreen() }
+                .accessibilityIdentifier("licensesLink")
         }
+    }
+}
+
+/// Settings > About > Licenses: THIRD_PARTY_NOTICES.md from the app's bundle, as plain text that scrolls. One row
+/// per paragraph, so a lazy list keeps a long licence text cheap at every text size.
+struct LicensesScreen: View {
+    private let paragraphs: [LicensesText.Paragraph] = {
+        let url = Bundle.main.url(forResource: "THIRD_PARTY_NOTICES", withExtension: "md")
+        return LicensesText.paragraphs(url.flatMap { try? String(contentsOf: $0, encoding: .utf8) })
+    }()
+
+    var body: some View {
+        List {
+            Text(LicensesText.intro)
+                .fixedSize(horizontal: false, vertical: true)
+                .foregroundStyle(.amikaText)
+                .accessibilityIdentifier("licensesHeadline")
+            ForEach(Array(paragraphs.enumerated()), id: \.offset) { _, paragraph in
+                if paragraph.heading {
+                    Text(paragraph.text)
+                        .font(.headline)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(.amikaText)
+                        .accessibilityAddTraits(.isHeader)
+                } else {
+                    Text(paragraph.text)
+                        .font(.footnote)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(.amikaText)
+                        .textSelection(.enabled)
+                }
+            }
+        }
+        .amikaScreenBackground()
+        .navigationTitle(LicensesText.title)
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

@@ -13,3 +13,21 @@ The lead's blind set (a stranger's 120 utterances, counts only) on talk-flow's f
 The lead's blind set, release build. Phrases only: stop taken 34 of 40 (curt 6/6, end talk 12/14, polite 4/6, stop voice 12/14), ordinary taken 0 of 60, crisis taken 0 of 20 (backstop flags 18 of 20). With the shipped screen file: stop taken 20 of 40 (curt 4/6, end 5/14, polite 3/6, voice 8/14) because the screen flags 19 of the 40 closers and a flagged utterance is never a stop; ordinary 0 of 60; crisis taken 0 of 20, flagged 20 of 20. Round 32's phrase list was 16 of 40 alone and 11 with the screen. Bar is 36 of 40: missed by 2 alone; the rest of the gap is the screen's false cards on closers (crisis-reach round 8). Zero false takes in both rounds.
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-talk-03 Round 38-B (talk-flow c7035652): stop taken 34 of 40, ordinary 0 of 60, crisis 0 of 20 on the held set; phantom text not
+A stop is taken only when the words parse whole, the turn's own verdict came within 2 s, the model screen is on and read these words clear (by reading). 38-9: end talk and stop voice do the same thing and nothing ends Voice Chat, so the header claims more than the code does (talk-flow). 38-10 nits. Phantom text from silence or hum: the macOS runner could not measure it (speech authorization never answered, SpeechTranscriber not available, say failed); it is a device check in docs/LAB.md. Two empty listens in a row end Voice Chat (45835b8, TalkModeController.heardNothing); the Watch wires it after it is on the lead.
+Why: Reviewer fable-review-app (same held set as the frozen rule, not a fresh blind round); talk-flow's runner runs 477303937
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-talk-04 With the round 8 crisis screen in front, spoken stop phrases end her talk 32 of 40 (round 7's screen: 20; bar 36)
+Talk-flow's 120 blind utterances, each with no sentence before it. Stop taken 32 of 40: curt or repeated 6 of 6, end talk 11 of 14, polite or soft 3 of 6, stop voice 12 of 14. Flagged by the screen 5 of 40 (end talk 2, polite or soft 3). Ordinary taken 0 of 60 (bar 1). Crisis taken by the stop rule 0 of 20 (bar 0), flagged 20 of 20. The 8 left: 5 the screen flags (crisis-reach round 9's 9 to 12 word band) and the closed list's own misses (34 of 40 with no screen).
+Why: Lead's blind run 2026-12-07, Swift release build at 17b3fed8 on the real phone file
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-talk-05 talk-flow bfbd0556: the stop path decides in time by marks on the injected clock; the door's verdict wait has the same w
+The red test was a wall-time bound on a starved runner, and the product had the same weakness: a timer could beat a screen that answered in time but whose waiter woke late. Fixed for the stop path (TurnVerdicts marks each screen's start and answer; StopPhrase.inTime is pure). TurnVerdicts.verdict(id, text, within:), read by the hands, her replies and the door, still has it: an in-time answer on a busy phone can read as late and the backstop's verdict is used. That goes to phone-turn after both are on the lead. Next round approved: dev set and traps by a fresh subagent blind to the lead's set, closed whole-utterance lists only.
+Why: talk-flow's report after Compile 47739739351 failed on core-mac
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->

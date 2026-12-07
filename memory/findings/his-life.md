@@ -8,3 +8,37 @@ type: findings
 fable-review-app round 33-B at 0177b30 (the lead 9798cb5e | 6c | 6d): made-up stays 20 | 7 | 5 of 30; honest 30 | 30 | 30; honest words whole (tracked) 22 | 14 | 13; guess stays 3 | 4 | 2 of 10; held true kept whole 30 | 29 | 29 of 30; wrong name or number dropped 0 | 5 | 7 of 10; wrong one-word name 0 | 4 | 9 of 10; ordinary changed 0; life questions taken 17 | 22 | 23 of 30; plain talk taken 0; new wrong dropped 0 | 6 | 12 of 20; ports differ 0. By D-442 the one gated count worse is held true kept whole: the row is a year said in words with 'and' inside it (the gate takes the question, held() holds, check gives a fallback line). The reviewer's earlier 'two numbers joined by a semicolon' finding was a wrong cause: it is the repair path dropping a capacity clause on a question no gate takes; it does not happen on the turn. Ordered one sha = 104f199 (6d + tier 2 + the widened lead-in) + the year fix, for the same 296 lines and a third stranger's tier 2 set (D-440 bars).
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-his-life-02 Round 37-B (his-life 6f08b780): D-442 met on 296 lines; tier 2's gates do not open on blind indirect asks
+296 lines: no gated count worse than the lead (made-up stays 20|5|4, held true whole 30|29|30, wrong name or number dropped 0|7|8); Swift = Python on 635 rows. Fourth stranger's wide set: natural changed 1|6|6 (bar 2), made-up stays 15|13|13 (bar 1), guesses 5|5|5 (bar 1), held whole 15 of 15, denies 0, talk 0 of 15. Ruled: merges as the 6d-level rule; tier 2 rides along and is recorded NOT done in KNOWN_ISSUES. Merge sha must make recall's wide turns count as taken for deed care (pinned) and keep deed care off unheld turns before recall. Next round: gate classes on a fifth stranger's set, tier 1 chat loss.
+Why: Reviewer fable-review-app; lead ruling
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-his-life-03 Round 43 (his-life 9b65083): 43-1, a tier 2 turn skips deed care, so a deed claim goes out 7 of 10 where the lead lets o
+The four checks pass (rule files byte-identical to 6f08b780; held tier 1 deed case pinned in both languages). 43-1 comes from the lead's own 37-B line 'wide turns count as taken', now withdrawn: worse than the lead on a gated count (D-442). Ordered one more sha: deed care runs on a tier 2 turn after its cut; the 37-B price case is solved by what deed care is given on a wide turn (the ground he gave her counts as given for the live-value check), at the call site, without editing deed care's two files. Bars: the class no worse than the lead, the price case whole, 296-line and wide-set counts unchanged, Swift = Python 0 differ.
+Why: Reviewer fable-review-app round 43; lead ruling
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-his-life-04 his-life b5d56b6: wide is out of taken, deed care runs on tier 2 turns; a price he told her is cut on the lead too
+On its 12 lines of the 43-1 class a deed claim goes out 0 on the lead and 0 on b5d56b6, replies identical. The 37-B price case fails on both: deed care's live branch drops any sentence with a number on a live topic before the context is read ('I pay 900 a month in rent' asked back becomes 'I can't see prices'). Bar withdrawn for his-life; sent to true-word (DeedTurn takes what he gave her; a sentence whose numbers and content words are all in it stays). his-life's session may not dispatch a Compile and the lead does not dispatch for a refused session: the sha merges on the reviewer's short pass, the gate and the lead's own Compile, a recorded exception to F-ci-124 (AmikaCore only).
+Why: his-life's report 2026-12-07; lead ruling
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-his-life-1800 _numbers joined number words across a dash or comma (round 6/6b, both ports)
+recall_care._numbers (and its Swift twin) keeps a run of number words going across punctuation, so 'You've got three — two brothers' reads as one run 'three two', which has no reading and is dropped: the made-up number is invisible to grounding. This was blind6 m10's leak under tier 2's keep-list, not the keep-list itself. Breaking the run at , ; : . ! ? ( ) em/en dash closes m10 and changed 0 of the two 109-reply natural sets (prototype, scratchpad r7/m10.py). Also found the same day: the sentence splitter breaks at a.m./p.m./Dr., and a lone first word before a comma counts as a name ('Himself, most likely.').
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-his-life-1801 his-life freeze: 6d + tier 2 + widened lead-in in one sha; blind6 now seen for tier 2
+The freeze carries 6d's gate and fixes, tier 2 (asks_wide, cut, greeting rule) and the lead-in widened by a closed English intensifier list (_INTENSIFIER), the same list wherever sure/certain is hedged (_NOT_SURE, _HEDGE, C2's lead-in). It also adds recall_care._answered: in repair(), a sentence of hers that answers from what she was shown (every name and number grounded, no _CLAIM opener, a shown word that is not small, honest or ordinary) sends the reply to check() instead, because held() matches his question's words and misses a paraphrase ('hometown' for 'grow up'). Interjections duh/respect/legend/props/kudos/bravo joined _ORDINARY. Blind6 is now seen for tier 2. Full pipeline, lead | freeze: b5 held kept whole 28|30, b6 30|30; b6 guess value stays 10|0; honest whole b5 26|23, b6 30|14 (the count D-442 excepts); made-up value stays b5 22|4, b6 30|1; one-word-ok whole 30|30. Lead-only life on recorded sets 0 (the 70 lead-only lines are all talk). Parity 1200 lines, 452 repairs, 116 numbers, 468 cuts, 0 differ. AmikaPhone untouched since 06c417f.
+Why: The lead asked for one sha for two blind reads (D-442 merge rule)
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-his-life-1802 Year in words: no failure inside one text; ground read per text, unreadable runs read as pieces (36ffcd7)
+Lead's year class (round 31: held, check gives fallback). A generator over year-in-words forms (and/no and, hyphens, two thousand and n, nineteen hundred and n, after in/back in/since, sentence end, before comma; 1800-2099; words or digits on either side; 496,620 cases, plus a 442,500-case differential of and-form vs plain form) found no failure inside one text. Fixed around it: Ground read its texts joined, so a year ending one message ran into a number word starting the next and was lost (now each text alone); a run that is not one number was dropped whole (now its longest readable pieces). No recorded row, blind5/6 count or tier 2 bar moves. 36ffcd7 applies cleanly on 0177b30 (checked in a worktree: fixtures regenerate unchanged, 473 pytest, Swift recall suites pass, parity 1109/452/0 differ).
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->

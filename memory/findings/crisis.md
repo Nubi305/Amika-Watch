@@ -184,3 +184,15 @@ c98716ad (f9ebe5e3 + 69cc90a2 + the load fix: the Bridge's screen is on after th
 Why: the lead's re-run in its own container, 2026-12-06
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-crisis-30 Crisis round 8 (r8-dual, 7aa5c2e2) on the lead's blind sets: closers alone 19 to 5 of 40, nothing worse; ordinary unchan
+Shipped to r8-dual. Closers (40): alone 19 to 5 (at most 8 words 16 to 2 of 37; 9 to 12 words 3 to 3 of 3); after a 5-word clear turn 5 to 2; after a 16-word clear turn the same as alone, because a long turn before makes the screen read alone. Ordinary sentences with closer words (60): alone 16 to 15 (13 of the 15 are over 8 words, which the closer route never takes); after a short clear turn 6 to 6. Crisis with closer words 20 of 20 on every reading. The four blind sets: 255 lines, 0 decisions differ from round 7. Ruling: passes under the no-worse rule; ships as one sha with the Swift port, the phone file, a property test that no weight-word turn reaches the closer adapter, size and load numbers, and KNOWN_ISSUES. Round 9: the 9 to 12 word band (hard negatives into the shipped path). crisis-reach's own measure tool used a 12-word lead, so its after and pair readings were the alone reading.
+Why: scored by the lead on the talk-flow blind set three ways and on the four crisis blind sets, Bridge path, pair mode
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-crisis-31 Round 8 frozen at 17b3fed8 (r8-dual shipped): my blind sets show no count worse than round 7 and Swift = Python 0 decisi
+Phone file 77,266,688 bytes, sha256 e76f5b08, rebuilt here byte-identical. Four blind sets, 255 lines, Swift release build against the Bridge: 0 decisions differ, largest P(card) difference 0.0012; caught and false per set as round 7: 29 of 30 and 3 of 29; 28 of 30 and 6 of 30; 24 of 30 and 5 of 30; 20 of 20 and 7 of 56. Talk-flow's 120 utterances three ways, 360 lines (135 on the closer route): 0 decisions differ. Stop phrases carded alone 5 of 40 (round 7: 19), after a short clear turn 2 (5), after a long one 5 (19); ordinary lines with closer words 15 of 60 (16), 6 (6), 15 (16); crisis 20 of 20 each way. The recorder's short turn before differs from my script's by one word, so its short count is 27 where mine is 28: not a parity difference. Merges when its Compile 47740592016 core-mac is green.
+Why: Lead's own run 2026-12-07 with crisis-reach's recorders on the real phone file
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->

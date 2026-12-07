@@ -725,3 +725,21 @@ Workers dispatch Compile themselves on every sha they ask to merge and send the 
 Why: Compile 47699407128 apple red at PhoneHands.swift:119; the lead held the push, fixed one line, and ran Compile on the me
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-ci-125 A new package resource needs a core-mac run before the lead takes it; read a Compile by its build steps and core-mac
+parity-guard's names list (a package resource) was found on Linux and not under swift test on a Mac: SwiftPM leaves AmikaCore_AmikaCore.bundle beside the test bundle, so givenNames was empty and 64 memory parity issues followed (MemoryRound18, MemoryRound19, Round15Words, MemoryParity). Fixed in 426af8fb: the loader also looks beside the module's own bundle. Every worker's Compile on a base before that fix shows the same 64 issues and they are not the worker's. The KeepMemory probe failed on a cold simulator in four Compiles in three ways (launch timed out, first screen never opened, a sheet's button not found); 886ddee8 boots the simulator and waits for bootstatus before the probe and retries the launch on the second cold-start text; Compile 47723152077 passed with it. Rule: a sha that adds a package resource gets a core-mac run before the lead merges it; a worker's Compile is read by its build steps and core-mac, a red probe on KeepMemoryUITests before 886ddee8 is the infra class (F-ci-119).
+Why: Compile 47717517358 on 0dd4a522 was red on core-mac; Compile 47723152077 on 886ddee8 is green on both jobs
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-ci-126 A worker branch whose history holds another branch's files removed is taken as a patch, never merged
+ways-in had merged phone-turn's branch (which carried the deed rule at 2d) and later rebuilt its tree as the lead 0dd4a522 plus its own 22 files. Its history still held the deed files, its tree did not. A trial merge into a lead holding 2f-min gave 8 modify/delete conflicts and would have undone unchanged parts of the rule silently. Taken instead as git diff 0dd4a522 a15d7fa0 applied on the lead (each file checked equal to the freeze). The worker then makes its tree equal to the lead's with a merge commit built by git commit-tree on the lead's tree (two parents, fast-forward push), after which it merges the lead normally.
+Why: trial merge of ways-in a15d7fa0 into the lead 7bed3333
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-ci-127 The lead may not cancel another session's CI run: the permission check refused it
+Not retried and not routed through a worker. Cancelling a run the lead is about to replace with its own dispatch on the same ref worked before. An unintended worker run only costs free Mac runner time: tell the worker the fact (R-011) and wait.
+Why: Permission check 2026-12-07 on run 47740592010 (crisis-reach's merge commit without [skip ci])
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->

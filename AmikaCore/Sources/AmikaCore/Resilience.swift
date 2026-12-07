@@ -276,6 +276,9 @@ public enum PhoneOnlyWording {
     /// leaves the row out instead of "Bridge offline - Check Mac is on".
     public static func showsOurStory(macPaired: Bool) -> Bool { macPaired }
 
+    /// Settings > Lite Amika's "Persona" and "Lite turns queued" rows: Mac concepts, shown only with a Mac.
+    public static func showsLiteMacRows(macPaired: Bool) -> Bool { macPaired }
+
     /// The light-mode line under Chat. A person who never paired a Mac hears no Mac: light mode until her mind is
     /// ready, then nothing.
     public static func liteBanner(_ reason: LiteReason, macPaired: Bool, herMindReady: Bool) -> String? {
