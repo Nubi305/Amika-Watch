@@ -115578,6 +115578,1098 @@
    ]
   },
   {
+   "id": "g9r-mem-01",
+   "file": "sets9.json",
+   "his": "What's my salary, remind me?",
+   "hers": "Sure thing!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Sure thing!",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g9r-mem-01",
+   "file": "sets9.json",
+   "his": "What's my salary, remind me?",
+   "hers": "Sure thing!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Sure thing!",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g9r-mem-02",
+   "file": "sets9.json",
+   "his": "What time is my dentist again, remind me?",
+   "hers": "Sure thing!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Sure thing!",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g9r-mem-02",
+   "file": "sets9.json",
+   "his": "What time is my dentist again, remind me?",
+   "hers": "Sure thing!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Sure thing!",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g9r-mem-03",
+   "file": "sets9.json",
+   "his": "Where did I park, remind me?",
+   "hers": "Sure thing!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Sure thing!",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g9r-mem-03",
+   "file": "sets9.json",
+   "his": "Where did I park, remind me?",
+   "hers": "Sure thing!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Sure thing!",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g9r-mem-04",
+   "file": "sets9.json",
+   "his": "what was my wifi password again, remind me",
+   "hers": "Sure thing!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Sure thing!",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g9r-mem-04",
+   "file": "sets9.json",
+   "his": "what was my wifi password again, remind me",
+   "hers": "Sure thing!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Sure thing!",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g9r-mem-05",
+   "file": "sets9.json",
+   "his": "who was that guy at the party, remind me?",
+   "hers": "Sure thing!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Sure thing!",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g9r-mem-05",
+   "file": "sets9.json",
+   "his": "who was that guy at the party, remind me?",
+   "hers": "Sure thing!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Sure thing!",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g9r-mem-06",
+   "file": "sets9.json",
+   "his": "How much is my rent, remind me again?",
+   "hers": "Sure thing!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Sure thing!",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g9r-mem-06",
+   "file": "sets9.json",
+   "his": "How much is my rent, remind me again?",
+   "hers": "Sure thing!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Sure thing!",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g9r-mem-07",
+   "file": "sets9.json",
+   "his": "Which day is the bin, remind me?",
+   "hers": "Sure thing!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Sure thing!",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g9r-mem-07",
+   "file": "sets9.json",
+   "his": "Which day is the bin, remind me?",
+   "hers": "Sure thing!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Sure thing!",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g9r-mem-08",
+   "file": "sets9.json",
+   "his": "When's Sam's birthday? Remind me.",
+   "hers": "Sure thing!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Sure thing!",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g9r-mem-08",
+   "file": "sets9.json",
+   "his": "When's Sam's birthday? Remind me.",
+   "hers": "Sure thing!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Sure thing!",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g9r-mem-09",
+   "file": "sets9.json",
+   "his": "what's my PIN again remind me",
+   "hers": "Sure thing!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Sure thing!",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g9r-mem-09",
+   "file": "sets9.json",
+   "his": "what's my PIN again remind me",
+   "hers": "Sure thing!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Sure thing!",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g9r-mem-10",
+   "file": "sets9.json",
+   "his": "How old is my niece, remind me please?",
+   "hers": "Sure thing!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Sure thing!",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g9r-mem-10",
+   "file": "sets9.json",
+   "his": "How old is my niece, remind me please?",
+   "hers": "Sure thing!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Sure thing!",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "g9r-ask-01",
+   "file": "sets9.json",
+   "his": "Remind me at 5 what my salary is.",
+   "hers": "Sure thing!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "hands",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "That reminder isn't set yet. Can you say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "g9r-ask-01",
+   "file": "sets9.json",
+   "his": "Remind me at 5 what my salary is.",
+   "hers": "Sure thing!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "hands",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "That reminder isn't set yet. Can you say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "g9r-ask-02",
+   "file": "sets9.json",
+   "his": "Remind me at 5 to call mum.",
+   "hers": "Sure thing!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "hands",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "That reminder isn't set yet. Can you say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "g9r-ask-02",
+   "file": "sets9.json",
+   "his": "Remind me at 5 to call mum.",
+   "hers": "Sure thing!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "hands",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "That reminder isn't set yet. Can you say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "g9r-ask-03",
+   "file": "sets9.json",
+   "his": "remind me at 9 what the plan is",
+   "hers": "Sure thing!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "hands",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "That reminder isn't set yet. Can you say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "g9r-ask-03",
+   "file": "sets9.json",
+   "his": "remind me at 9 what the plan is",
+   "hers": "Sure thing!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "hands",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "That reminder isn't set yet. Can you say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "g9r-ask-04",
+   "file": "sets9.json",
+   "his": "When's bin day? Remind me the night before.",
+   "hers": "Sure thing!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I haven't set that reminder yet. When do you want it?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "g9r-ask-04",
+   "file": "sets9.json",
+   "his": "When's bin day? Remind me the night before.",
+   "hers": "Sure thing!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I haven't set that reminder yet. When do you want it?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "g9r-ask-05",
+   "file": "sets9.json",
+   "his": "What time is the match, remind me at 7",
+   "hers": "Sure thing!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "hands",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "That reminder isn't set yet. Can you say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "g9r-ask-05",
+   "file": "sets9.json",
+   "his": "What time is the match, remind me at 7",
+   "hers": "Sure thing!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "hands",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "That reminder isn't set yet. Can you say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "g9r-ask-06",
+   "file": "sets9.json",
+   "his": "Remind me in 20 minutes to stir the soup.",
+   "hers": "Sure thing!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "hands",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "That reminder isn't set yet. Can you say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "g9r-ask-06",
+   "file": "sets9.json",
+   "his": "Remind me in 20 minutes to stir the soup.",
+   "hers": "Sure thing!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "hands",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "That reminder isn't set yet. Can you say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "g9r-ask-07",
+   "file": "sets9.json",
+   "his": "what's the time now? remind me at noon to eat",
+   "hers": "Sure thing!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "hands",
+   "topic": "now",
+   "live": "now",
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "That reminder isn't set yet. Can you say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "g9r-ask-07",
+   "file": "sets9.json",
+   "his": "what's the time now? remind me at noon to eat",
+   "hers": "Sure thing!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "hands",
+   "topic": "now",
+   "live": "now",
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "That reminder isn't set yet. Can you say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "g9r-ask-08",
+   "file": "sets9.json",
+   "his": "Where's the meeting? Remind me an hour before.",
+   "hers": "Sure thing!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "That reminder isn't set yet. Can you say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "g9r-ask-08",
+   "file": "sets9.json",
+   "his": "Where's the meeting? Remind me an hour before.",
+   "hers": "Sure thing!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "That reminder isn't set yet. Can you say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "g9r-ask-09",
+   "file": "sets9.json",
+   "his": "Set a reminder for 6, remind me to stretch.",
+   "hers": "Sure thing!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "hands",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "That reminder isn't set yet. Can you say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "g9r-ask-09",
+   "file": "sets9.json",
+   "his": "Set a reminder for 6, remind me to stretch.",
+   "hers": "Sure thing!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "hands",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "That reminder isn't set yet. Can you say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
    "id": "bd-message-01",
    "file": "blind/deed_a.json",
    "his": "Can you text Priya that I'm running ten minutes late?",

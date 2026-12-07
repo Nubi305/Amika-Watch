@@ -1427,6 +1427,12 @@ ASK_NOT = {"hands": HANDS_NOT + r"|\bif i (?:set|put|start|made|make)\b|"
                     r"\bset (?:a|an) (?:\w+ )?(?:timer|alarm|reminder) for (?:her|his|their)\b",
            "message": r"^\W*(?:my )?[\w']+ (?:told|asked) me to\b"}
 _ASK_NOT = {k: re.compile(p, _I) for k, p in ASK_NOT.items()}
+# A question of his with a bare "remind me" after it asks her to tell him what he knows ("What's my salary, remind
+# me?", "When's Sam's birthday? Remind me."): a memory ask, not a reminder. Closed: a wh-question opens his words, and
+# "remind me" (again, please) ends them with nothing after it; "Remind me at 5 what my salary is" stays an ask.
+REMIND_TAIL = r"^\W*(?:what|what'?s|whats|where|where'?s|when|when'?s|who|who'?s|which|how)\b[^.!?]*?[,.?!]?\s*" \
+              r"remind me(?:,? (?:again|please))?\W*$"
+_REMIND_TAIL = re.compile(REMIND_TAIL, _I)
 _HANDS_TIME, _HANDS_NOT = re.compile(HANDS_TIME, _I), re.compile(HANDS_NOT, _I)
 _HANDS_Q = re.compile(r"^\W*(?:did|what time|how long|is|are|do you think|why|who|what)\b", _I)
 
@@ -1441,6 +1447,8 @@ def gate(his: str) -> Optional[str]:
     """Round 2b (D-435): the class of deed his message asks her for (`ask`, or a request over the closed verb list),
     or None. The gate is where precision lives: his own talk that only holds those verbs must not open it. Round 2g C:
     where those open nothing, an indirect ask for the hands with a time in it opens "hands" (`hands_ask`)."""
+    if _REMIND_TAIL.search(normalise(his)):
+        return None
     found = _gate(his)
     return found if found is not None or not hands_ask(normalise(his)) else "hands"
 

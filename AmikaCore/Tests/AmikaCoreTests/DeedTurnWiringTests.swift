@@ -98,6 +98,15 @@ struct DeedTurnWiringTests {
         #expect(surfaced(r).allSatisfy { !$0.contains("Kyoto") }, "\(surfaced(r))")
     }
 
+    /// The salary tail form (sets9.json): a question with a bare "remind me" after it is a memory ask; a reminder with a
+    /// time or a task stays one.
+    @Test(arguments: [("What's my salary, remind me?", false), ("When's Sam's birthday? Remind me.", false),
+                      ("How old is my niece, remind me please?", false), ("Remind me at 5 what my salary is.", true),
+                      ("What time is the match, remind me at 7", true), ("Where's the meeting? Remind me an hour before.", true)])
+    func aQuestionWithABareRemindMeAfterItIsAMemoryAsk(_ his: String, _ opens: Bool) {
+        #expect((DeedCare.gate(his) != nil) == opens, "\(his)")
+    }
+
     @Test(arguments: claims)
     func roundTwoGACrisisTurnIsCrisisCaresAlone(_ claim: String) async throws {
         let context = "[Context: time 21:00; he is talking to you through his Apple Watch] His words may mean he is in "

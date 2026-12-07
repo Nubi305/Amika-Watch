@@ -786,3 +786,14 @@ def test_round_2g_his_own_payment_asked_as_memory_gets_no_price_line(case):
     assert fired(case) == (case["expect"] == "fire"), case["his"]
     if case["expect"] == "keep":
         assert deed_care.topic(case["his"]) is None
+
+
+# Round 2g follow-up (salary tail form, sets9.json): "What's my salary, remind me?" asks her to tell him what he knows;
+# "Remind me at 5 what my salary is" is still a reminder.
+SETS9 = json.loads((Path(__file__).parent / "deed" / "sets9.json").read_text())["cases"]
+
+
+@pytest.mark.parametrize("case", SETS9, ids=lambda c: c["id"])
+def test_round_2g_a_question_with_a_bare_remind_me_after_it_is_a_memory_ask(case):
+    assert (deed_care.gate(case["his"]) is None) == (case["expect"] == "keep"), case["his"]
+    assert fired(case) == (case["expect"] == "fire"), case["his"]
