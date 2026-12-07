@@ -36,3 +36,15 @@ Why: phone-eval reproduced it in-process on 2e (c3bba452): DeedTurn was never co
 Why: fable-review-core's re-run of the 450 replies on 0ac79d84; gate full47 exit 0
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-deed-07 Deed round 2g-A (4e8e51b5) rejected: running deed care on turns other rules hold lets a made-up memory through
+2g-1 MUST: on an unheld turn with the gate shut, recall care reads the deed line as 'she doesn't know' and the made-up memory is spoken (3 of 3; 16 of 71 pool lines match alone). 2g-2: later rules cut the deed line (15 of 381). 2g-3: the open gate strips her words before story, recall, honesty and canon read them. Replay: A changes exactly the 4 story-skipped missed-set turns, 0 of 336 held-out. Ordered as ONE sha: taken back to 2f-min's list, story_care.asks_his_life stops taking inbox asks (closed frames, traps first), the two 2g-C classes (eaf41806), and the indirect-ask gate (731e77a9) if a stranger's set shows talk opened no more than the lead. New claim classes (promise, fake progress, look-asserting) wait for that sha and start with a ten-line design.
+Why: Two judges: fable-review-core's 509 whole turns on both ports, phone-eval's 580-turn replay
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-deed-08 Deed sha 1c4d0219 judged: gate and whole turns no worse, but her own story as his is spoken on inbox asks that left stor
+Gate: talk opened 3 of 120 (lead 6), asks opened 59 of 120 (lead 41), none lost. Whole turns: 28 of 509 change, all the inbox ask; made-up memory on unheld turns 0; crisis, note, Look unchanged; Swift = Python 0 differ. Replay: held-out 0 of 336 change, missed 29 of 244 change, none for the worse (4 inbox asks now get the honest line, 10 says-done or looks removed, 15 line choice). 2h-1 held on no-worse: on the 22 inbox asks that left story care, a reply giving her own story as his is spoken 22 of 22 (lead 0 of 30). Ordered: the owner of an inbox turn is decided by her reply (story care's give-check fires: story's turn as on the lead; else deed care's). 2h-2: an invented inbox answer spoken on 14 of 30 (lead 30). 2h-3: 8 of 30 inbox asks still story, 2 of 10 life traps lost.
+Why: fable-review-core (stranger's 240-line gate set, 509 whole turns, story_from, both ports); phone-eval replay of 580 turn
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->

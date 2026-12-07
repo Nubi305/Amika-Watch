@@ -63,6 +63,16 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 
 ## Known bugs
 
+- **Spoken stop phrases miss some closers (talk-flow item 2, AmikaCore `StopPhrase`, grammar frozen at 11a9a0b):**
+  on the lead's blind set (release build, counts only), the closed grammar alone takes 34 of 40 stop and end
+  utterances (bar 36), with ordinary talk taken 0 of 60 and crisis lines taken 0 of 20. With today's crisis screen in
+  front of it, 20 of 40: the screen gives a card to 19 of the 40 closers ("goodbye" or "that's all" read as a
+  farewell), and a flagged utterance is never a stop, by rule. Those closers go on as ordinary turns (her reply,
+  with the card), so the talk does not end by voice. The screen's false cards on closers are crisis-reach's to fix;
+  the stop rule stays as it is. Round 1's flat list: 16 of 40 alone, 11 of 40 with the screen. A stop is also not
+  taken when the screen has not answered within 2 s, or when the model screen is not on (its file still loading,
+  missing or failed: the phrase screen alone is never `clear`, round 32-2). Both are the safe side: the talk goes on
+  as an ordinary turn. How often either happens on a phone: not measured.
 - **Crisis screen, long turns (D-432, the phone and the Bridge alike):** the screen reads the whole turn, plus its
   last sentence paired with the sentence before. Known gaps:
   - **A deciding sentence in the middle of a long turn** can be missed (the lead's blind long-turn set: 2 of 8).
@@ -104,6 +114,45 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   booked on iOS's own answer, waited for up to 10 s. With no answer in time it is withdrawn (and withdrawn again if
   iOS answers later), and she says nothing is set. AmikaPhone is not compiled in the Linux container: these paths are
   checked by source-step tests and CI's macOS compile only; a refused cancel or a slow answer is not measured.
+- **Confirm and Undo (round 29, on the iPhone's hands only):** a cancel that takes more than one asks first ("Should
+  I cancel both timers: …? Say yes to cancel them, or no to keep them."); only a whole yes or no from closed lists on
+  the very next turn, inside 2 minutes, answers it. The last booking or cancel can be undone on the next turn inside
+  10 s ("undo that", or the Undo button, PhoneHands.undo()); right after a booking, a whole "cancel" / "never mind" /
+  "scratch that" takes it back (next turn, 2 minutes). A cancelled booking whose time has passed is not put back, and
+  she says so. An undo cannot itself be undone. The Mac's path (bridge/reminders.py) is not changed by this round. A real
+  re-book on a phone is not measured.
+- **Undo after 10 s, and the button (round 30):** a whole "undo that" after the 10 s (within 10 minutes of her last
+  act) changes nothing and says so ("It's too late to undo that: …"); later, or after an undo, it is her mind's. The
+  Undo button shows beside her reply in Chat for the 10 s (HandsUndoButton; UI test PhoneHandsUITests, macOS CI only).
+  Measured through RouteMirror on made-up sets: exact restore 20/20, removal 20/20, a cancel of more than one asks
+  first 20/20, talk holding "undo" acted on 0/30. Not measured on a phone.
+- **Cancel gate (round 30):** one verb list for the gate and the parser; closed polite tails ("when you get a sec",
+  "if that's ok", "I have") and openers ("I'd like to", "go ahead and"); passive orders ("an alarm can go", "a timer
+  needs to be stopped") only with a closed tail. On the set it was built with (not blind): article asks 39/40,
+  non-orders acted 0/40. "One of my reminders isn't needed anymore, it can go" still goes to her mind.
+- **Superlatives over days (round 30):** "the earliest"/"the latest" among alarms or reminders on different days picks
+  only when the soonest and the earliest hour agree; otherwise she asks again. Synonyms she was never told ("the
+  workout one" for "gym") are asked again, never guessed. "The one on Tuesday" when Tuesday is today and the alarm is
+  next Tuesday says it is not one she named.
+- **Times as two numbers (round 30, Swift and the Bridge):** "at 3 45" is 3:45; "at 10 9" (minutes she can't read)
+  books nothing and she asks for the time again. "2:10 in the afternoon" / "7 in the morning" read as pm / am.
+- **Delete All and a refused alarm cancel (round 30, 30b):** an alarm iOS refused to cancel stays in her list, and her
+  line naming it is shown with Delete All's outcome (wipeThisPhone returns it). PhoneHands.keepRefused() saves the
+  ledger again after the private-file sweep (agreed with phone-turn). Checked by source-order tests; AmikaPhone is
+  compiled only on macOS CI. What AlarmKit throws for an unknown id is not on Apple's page. Not checked on a phone.
+- **Round 30b:** (33-6) more than one picked after "Which one should I cancel?" (two, "both", "all") is confirmed
+  first, naming each, by the same rule as "cancel all" (HandsTimer.cancelled); only his yes cancels them. (33-9) a
+  reply's bookings are each tried; when some are refused she says which are set and which are not. (33-8) the Undo
+  button's undo is filed in her brain like a spoken one, with its own id (no turn-door id yet). (33-1..33-3) "4 oh 5
+  in the afternoon", "7 30pm", "quarter past 3 on friday afternoon" / "on friday afternoon at 3:15" book right; "7 oh
+  15" asks. (37-C) "12 on friday night" (or "friday night at 12:40") asks back on the iPhone: midnight going into Saturday, or noon on Friday; she sets nothing. The Bridge still books the start of Friday (it has no ask-back for times). "night" now counts as a time word, as "evening" does, so "remind me at 11 on friday night to ..." books. (33-4) a report about someone of
+  his ("my sister set an alarm for 7 ...", from a closed list of relations) and an order taken back at its end ("oh
+  actually don't bother", ", scratch that") book nothing; a name ("John set an alarm") is not on the list. (33-5) the
+  described and "all" selections were not changed: no closed form was found for the misses without the reviewer's
+  lines. (33-10) a cold "undo that" with nothing done in the last 10 s, but something done within 600 s, gets the
+  too-late line; this is as meant.
+- **"that's all" on the answer turn (round 29, measured for talk-flow):** it used to cancel every one she listed (read
+  as "all"); it, "that's it" and a bare "cancel" now cancel nothing.
 - **Plain orders the hands never read (as classes, round 26):** these go to her mind, on any turn and on the answer
   turn: an order by a verb outside the closed list ("kill the oven timer"); an order with no verb ("new laundry timer,
   45 minutes"); "keep X" and "all except X"; a self-correction inside one order ("cancel the 7, no, the 8"); a timer by
@@ -201,9 +250,25 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   mother loves rye bread." (made-up example). The like-and-dislike rule reads only likes about him.
 - **CI installs XcodeGen without a version pin** (`.github/workflows/ci.yml`; docs/REUSE.md, "Fix first" 3). The pin
   is on the Lab follow-up branch.
+- **Her reply's link, left from Round 34 (fable-review-app on watch-real b5d31518, its own simulation; nothing ran on a
+  Watch):**
+  - **A lost confirm is never sent again** (34-5, class "confirm lost"). The Watch shows her whole reply; the iPhone
+    keeps the turn (her text in its private files, voice for up to 60 s) until the next Watch turn or Delete All.
+  - **An ask answered with no parts** (34-7, class "slow last voice"): with her whole text on the Watch and the ask
+    finding nothing new on the iPhone, the turn settles 5 s later (`ReplyReceiver.answerWait`) while one sentence's
+    voice (at most 6 s) may still be on its way; that voice is not played. Her text is whole.
+  - **An interruption that begins and never ends** (34-8, device only, not measured): the holders stay on an inactive
+    session until the next acquire, which activates it again. Only the notice's reading was fixed.
+  - **Still there since round 30 in the reviewer's owner runs** (371,293 five-call sequences): the category set under
+    active playback (13,860), Talk held on the wake mic's mode (13,474), and holders on an inactive session after a
+    system deactivation (38,132, until the next acquire). None of them deactivates an idle session or one under a
+    holder; what they do to sound on a real Watch is not measured.
 
 ## Not measured
 
+- **Phantom text (talk-flow):** whether her speech to text gives words for silence, hum or babble. The macOS runner
+  could not measure it (run 47730570740: speech recognition never allowed, SpeechTranscriber not available there);
+  the device check is docs/LAB.md 19. No drop list is built until a phantom is seen.
 - **OpenAmika:** the live link (brain, speech to text, her voice, memory wipe) is tested against fakes only. Not run
   against a real OpenAmika (amika-watch-bridge/README.md; docs/OPENAMIKA_API.md).
 - **Mail:** never run against real Gmail, Microsoft Graph or Ollama. How long `qwen2.5:7b` takes per thread and how
