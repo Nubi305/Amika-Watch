@@ -18,10 +18,12 @@ private func r5Booked(_ r: HandsReply?) -> [HandsBooking] {
     (r?.actions ?? []).compactMap { if case .book(let b) = $0 { b } else { nil } }
 }
 
+/// What the order picks: cancelled now, or (round 29: more than one) what she asks him to confirm (HandsRound29Tests:
+/// nothing is cancelled before his yes).
 private func r5Cancelled(_ r: HandsReply?) -> [String] {
     var ids: [String] = []
     for action in r?.actions ?? [] { if case .cancel(let b) = action { ids += b.map(\.id) } }
-    return ids
+    return ids + (r?.confirms.map(\.id) ?? [])
 }
 
 private func at(_ hour: Int, _ minute: Int = 0, daysAhead: Int = 0) -> TimeInterval {

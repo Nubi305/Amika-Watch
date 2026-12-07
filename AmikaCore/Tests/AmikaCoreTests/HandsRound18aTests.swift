@@ -36,6 +36,7 @@ private func askThenAnswer(_ items: [HandsBooking], ask: String, answer: String)
     let reply = Hands.reply(to: next.text, intent: next.intent, clock: tue, ledger: l, id: "b", among: next.among)
     var ids: [String] = []
     for action in reply?.actions ?? [] { if case .cancel(let b) = action { ids += b.map(\.id) } }
+    ids += reply?.confirms.map(\.id) ?? []  // round 30b (33-6): more than one is named in her confirm first
     return (asked, asked.listed, ids, reply)
 }
 
@@ -63,7 +64,8 @@ struct HandsRound18aTests {
             let got = askThenAnswer(items, ask: ask, answer: answer)
             #expect(Set(got.listed) == want, "\(ask): listed \(got.listed)")
             #expect(Set(got.cancelled) == want, "\(ask) / \(answer): cancelled \(got.cancelled)")
-            #expect(got.reply?.text.hasPrefix("Okay. I cancelled 2 ") == true, "\(got.reply?.text ?? "")")
+            // Round 30b (33-6): two picked are confirmed first, nothing cancelled on this turn.
+            #expect(got.reply?.text.hasPrefix("Should I cancel both ") == true && got.reply?.actions.isEmpty == true, "\(got.reply?.text ?? "")")
         }
     }
 
@@ -74,11 +76,12 @@ struct HandsRound18aTests {
         #expect(got.reply?.text.hasSuffix("Which one should I cancel?") == true && got.reply?.listed == ["a", "b", "c"])
     }
 
-    /// Her line names each one cancelled.
+    /// Her line names each one: in the confirm (round 30b, 33-6), and again once his yes cancels them.
     @Test func herLineNamesEach() {
         let got = askThenAnswer([alarm("r1", 1, 6, name: "run"), alarm("r2", 2, 6, name: "run"), alarm("n9", 0, 21)],
                                 ask: "turn off the run alarm", answer: "both")
-        #expect(got.reply?.text == "Okay. I cancelled 2 alarms: run tomorrow at 6am; run on Thursday at 6am.")
+        #expect(got.reply?.text == "Should I cancel both alarms: run tomorrow at 6am; run on Thursday at 6am? Say yes to cancel them, or no to keep them.")
+        #expect(HandsAfter.reply(confirmed: got.reply?.confirms ?? [], clock: tue).text == "Okay. I cancelled 2 alarms: run tomorrow at 6am; run on Thursday at 6am.")
         #expect(askThenAnswer([alarm("a", 1, 6), alarm("b", 2, 7)], ask: "cancel my alarm", answer: "the second one").cancelled == ["b"])
     }
 

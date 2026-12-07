@@ -724,6 +724,19 @@ final class PhoneModel {
         }
     }
 
+    /// Round 30: the Undo button's one call (HandsUndoButton): her hands take back their last act; her line is shown.
+    /// `undoing`: the turn id of the line the button sat on (round 30b, the turn door): the undo's own id is that id
+    /// with ".undo", on its Chat line and as filed; a line with no turn id gets an id of its own.
+    func undoHands(undoing turnId: String? = nil) async {
+        guard let said = await PhoneHands.shared.undo() else { return }
+        let id = turnId.map { "\($0).undo" } ?? UUID().uuidString
+        chat.append(ChatLine(fromAmika: true, text: said, at: Date(), mode: .lite, turnId: id))
+        // Round 30b (33-8): filed in her brain the way a spoken undo is (brain.file, as each turn here is), his part
+        // the button's word.
+        PhoneBrain.shared.file(PhoneTurn(turnId: id, sessionId: TurnOrigin.phoneSessionId(turnId: id), user: HandsAfter.buttonSaid, amika: said,
+                             at: ISO8601.string(Date(), timeZone: .current)))
+    }
+
     /// AmikaCore ReplyRelay builds the messages and keeps them for one resend each.
     private func relay(_ reply: TalkResponse, id: String, sessionId: String, mode: ReplyMode = .full, mouth: LipSync? = nil) {
         // A turn from before Delete All: none of its reply is shown, booked, said or sent (review round 13, 13-2).
@@ -910,7 +923,7 @@ extension PhoneModel {
         let screened = await turnVerdict(id, text)
         await Self.recordScreenTiming(id, verdicts)  // the Mac away, her mind not ready: the phone's screen timed this Talk
         if let line = await PhoneHands.shared.line(for: text, choice: BrainChoice(brain: .iPhone, reason: .macAway), macAway: true, bridge: nil,
-                                                   screened: screened) {
+                                                   screened: screened, turnId: id) {
             doorMark(id, .hands)
             await relayLite(line, id: id, sessionId: sessionId, userText: text, original: original)
             return
@@ -1007,18 +1020,20 @@ extension PhoneModel {
         let uiTestBusy = ProcessInfo.processInfo.arguments.contains("-AmikaUITestDeleteBusy")
         let macPaired = DeleteAll.macPaired(savedBridgeURL: UserDefaults.standard.string(forKey: "amika.bridgeURL"), apiKey: apiKey,
                                             uiTestBridge: uiTestBusy || PhoneWiring.uiTestBridge != nil)
-        let outcome = await DeleteAll.run(macPaired: macPaired, wipeHere: {
+        var handsKept: String?  // round 30b (33-7): the alarms iOS refused to cancel, named (PhoneHands.wipe)
+        var outcome = await DeleteAll.run(macPaired: macPaired, wipeHere: {
             wipeLite()
             ideaRelay.wipe()
             await ideaRelay.waitUntilIdle()
             await waitForLiteUploads()
-            await wipeThisPhone()
+            handsKept = await wipeThisPhone()
             connectivity.sendDeleteAll(.deleteAll(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970))
         }, askMac: {
             if uiTestBusy { return Self.uiTestDeleteResponse(force: force) }  // UI tests: no Bridge; a busy OpenAmika, then forced
             return try await client().deleteAllData(force: force)
         })
         PhoneOnboarding.shared.deletedAll()  // spec 20.2: first-run starts again (Onboarding/PhoneOnboarding.swift)
+        if let handsKept { outcome.line += " " + handsKept }  // round 30b (33-7): shown, not dropped
         return outcome
     }
 
@@ -1047,7 +1062,10 @@ extension PhoneModel {
 
     /// Every store this app keeps (DeleteAll.Store; AmikaCore's DeleteAllTests fails when a new one is not listed).
     /// Only the Bridge address and its key in the Keychain stay, so deleting the data does not unpair the iPhone.
-    private func wipeThisPhone() async {
+    /// Round 30b (33-7): returns her line for the alarms iOS refused to cancel (they stay set and in her list), nil
+    /// when all went; deleteAllMyData shows it with the outcome.
+    @discardableResult
+    private func wipeThisPhone() async -> String? {
         // First, before any await: no reply of a turn from before now goes to the Watch, by any path (review round
         // 13, 13-2); the running stream ends (the Bridge's too), her voice here and the typed messages waiting (13-1).
         connectivity.wipeReplies()
@@ -1068,11 +1086,12 @@ extension PhoneModel {
         ArtPackSync.shared.deleteAll()  // her art from the PC, here and on the Watch (DeleteAll.Store.artPack)
         PhonePresence.shared.wipe()  // her acknowledgment clips, here and on the Watch (DeleteAll.Store.presenceClips)
         DeviceDiagnostics.shared.deleteAll()  // MetricKit crash and hang reports (DeleteAll.Store.diagnostics)
-        PhoneHands.shared.wipe()  // the alarms and timers she set (her reminders go with the notifications below)
+        let handsKept = PhoneHands.shared.wipe()  // the alarms and timers she set (her reminders go with the notifications below)
         PhonePocket.shared.deleteAll()  // the Lab's pocket day stops now, in memory too (its key goes with the sweep)
         PhoneMindFiles.deleteAll()  // her prefix state (DeleteAll.Store.mindState)
         PhoneHerMind.shared.wipe()  // her memory of him on this iPhone (DeleteAll.Store.memory) and her turn's history
         PhonePrivateFiles.deleteAll()  // the outbox, Chat's cache, the hands' ledger, his cached facts (DeleteAll.Store.privateFiles)
+        PhoneHands.shared.keepRefused()  // round 30b (33-7): after the files go, the ledger of what iOS kept is saved again
         PhoneCrisisScreen.shared.forget()  // the screen's last turn, kept in memory to read the next one with
         verdicts.forget()  // the turns' verdicts
         let center = UNUserNotificationCenter.current()
@@ -1103,6 +1122,7 @@ extension PhoneModel {
         // refresh under way keeps nothing (docs/CONTEXT.md).
         DayContextRelay.shared.wipe()
         BedtimePhone.planAfterDeleteAll()  // heart (D-62, review NB2): the defaults (bedtime on) take effect at once
+        return handsKept
     }
 
     /// Keep her memory: an import replaced her memory (PhoneMemoryKeeper.bring, after PhoneHerMind.letGo and before
@@ -1381,7 +1401,7 @@ extension PhoneModel {
     /// Returns this turn's own line in Chat (its `care` the card beside it) and what kind of turn it was
     /// (TurnDoor.Kind), or nil when she said nothing for it or Delete All emptied Chat meanwhile.
     func turn(text: String?, pcm: Data?, source: TurnDoor.Source,
-              onScreened: @escaping @MainActor (TurnDoor.Screened) -> Void = { _ in }) async -> (line: ChatLine, kind: TurnDoor.Kind)? {
+              onScreened: @escaping @MainActor (TurnDoor.Screened) -> Void = { _ in }) async -> (line: ChatLine, kind: TurnDoor.Kind, hands: HandsOutcome?)? {
         guard TurnDoor.accepts(text: text, pcm: pcm) else { return nil }
         let ticket = UUID().uuidString
         doorWaiters.append(ticket)
@@ -1402,13 +1422,15 @@ extension PhoneModel {
         await Task { await self.phoneTurn(text: text, pcm: pcm, id: id, source: source) }.value  // the caller's cancel does not cut it
         let line = TurnDoor.reply(chat, turn: id, turnId: \.turnId, hers: \.fromAmika)
         let kind = door?.kind ?? .fallback
+        // Round 30b (the lead): what the hands did with this turn (acted, asked, refused, nothing), read once here.
+        let hands = kind == .hands ? PhoneHands.shared.outcome(turnId: id) : nil
         door = nil
         phoneTurnActive = false
         if streaming.queue.count > 0 {  // what Send queued meanwhile goes next, as after a Talk turn
             phoneTurnActive = true
             Task { await phoneTurns(text: nil, pcm: nil) }
         }
-        return line.map { ($0, kind) }
+        return line.map { ($0, kind, hands) }
     }
 
     /// What answered turn `id`, for the door (TurnDoor.Kind): marked where her line goes to Chat.
@@ -1497,7 +1519,7 @@ extension PhoneModel {
         if ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {
             // No Bridge in a UI test: her hands answer as with the Mac away (PhoneHandsUITests).
             if let text, let line = await PhoneHands.shared.line(for: text, choice: BrainChoice(brain: .iPhone, reason: .macAway), macAway: true, bridge: nil,
-                                                                 screened: await turnVerdict(id, text)) {
+                                                                 screened: await turnVerdict(id, text), turnId: id) {
                 relay(await onPhone(.lite(line), id: id, userText: text, original: nil), id: id, sessionId: sessionId, mode: .lite)
                 return
             }

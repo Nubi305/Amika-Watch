@@ -122,6 +122,45 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   booked on iOS's own answer, waited for up to 10 s. With no answer in time it is withdrawn (and withdrawn again if
   iOS answers later), and she says nothing is set. AmikaPhone is not compiled in the Linux container: these paths are
   checked by source-step tests and CI's macOS compile only; a refused cancel or a slow answer is not measured.
+- **Confirm and Undo (round 29, on the iPhone's hands only):** a cancel that takes more than one asks first ("Should
+  I cancel both timers: …? Say yes to cancel them, or no to keep them."); only a whole yes or no from closed lists on
+  the very next turn, inside 2 minutes, answers it. The last booking or cancel can be undone on the next turn inside
+  10 s ("undo that", or the Undo button, PhoneHands.undo()); right after a booking, a whole "cancel" / "never mind" /
+  "scratch that" takes it back (next turn, 2 minutes). A cancelled booking whose time has passed is not put back, and
+  she says so. An undo cannot itself be undone. The Mac's path (bridge/reminders.py) is not changed by this round. A real
+  re-book on a phone is not measured.
+- **Undo after 10 s, and the button (round 30):** a whole "undo that" after the 10 s (within 10 minutes of her last
+  act) changes nothing and says so ("It's too late to undo that: …"); later, or after an undo, it is her mind's. The
+  Undo button shows beside her reply in Chat for the 10 s (HandsUndoButton; UI test PhoneHandsUITests, macOS CI only).
+  Measured through RouteMirror on made-up sets: exact restore 20/20, removal 20/20, a cancel of more than one asks
+  first 20/20, talk holding "undo" acted on 0/30. Not measured on a phone.
+- **Cancel gate (round 30):** one verb list for the gate and the parser; closed polite tails ("when you get a sec",
+  "if that's ok", "I have") and openers ("I'd like to", "go ahead and"); passive orders ("an alarm can go", "a timer
+  needs to be stopped") only with a closed tail. On the set it was built with (not blind): article asks 39/40,
+  non-orders acted 0/40. "One of my reminders isn't needed anymore, it can go" still goes to her mind.
+- **Superlatives over days (round 30):** "the earliest"/"the latest" among alarms or reminders on different days picks
+  only when the soonest and the earliest hour agree; otherwise she asks again. Synonyms she was never told ("the
+  workout one" for "gym") are asked again, never guessed. "The one on Tuesday" when Tuesday is today and the alarm is
+  next Tuesday says it is not one she named.
+- **Times as two numbers (round 30, Swift and the Bridge):** "at 3 45" is 3:45; "at 10 9" (minutes she can't read)
+  books nothing and she asks for the time again. "2:10 in the afternoon" / "7 in the morning" read as pm / am.
+- **Delete All and a refused alarm cancel (round 30, 30b):** an alarm iOS refused to cancel stays in her list, and her
+  line naming it is shown with Delete All's outcome (wipeThisPhone returns it). PhoneHands.keepRefused() saves the
+  ledger again after the private-file sweep (agreed with phone-turn). Checked by source-order tests; AmikaPhone is
+  compiled only on macOS CI. What AlarmKit throws for an unknown id is not on Apple's page. Not checked on a phone.
+- **Round 30b:** (33-6) more than one picked after "Which one should I cancel?" (two, "both", "all") is confirmed
+  first, naming each, by the same rule as "cancel all" (HandsTimer.cancelled); only his yes cancels them. (33-9) a
+  reply's bookings are each tried; when some are refused she says which are set and which are not. (33-8) the Undo
+  button's undo is filed in her brain like a spoken one, with its own id (no turn-door id yet). (33-1..33-3) "4 oh 5
+  in the afternoon", "7 30pm", "quarter past 3 on friday afternoon" / "on friday afternoon at 3:15" book right; "7 oh
+  15" asks. (37-C) "12 on friday night" (or "friday night at 12:40") asks back on the iPhone: midnight going into Saturday, or noon on Friday; she sets nothing. The Bridge still books the start of Friday (it has no ask-back for times). "night" now counts as a time word, as "evening" does, so "remind me at 11 on friday night to ..." books. (33-4) a report about someone of
+  his ("my sister set an alarm for 7 ...", from a closed list of relations) and an order taken back at its end ("oh
+  actually don't bother", ", scratch that") book nothing; a name ("John set an alarm") is not on the list. (33-5) the
+  described and "all" selections were not changed: no closed form was found for the misses without the reviewer's
+  lines. (33-10) a cold "undo that" with nothing done in the last 10 s, but something done within 600 s, gets the
+  too-late line; this is as meant.
+- **"that's all" on the answer turn (round 29, measured for talk-flow):** it used to cancel every one she listed (read
+  as "all"); it, "that's it" and a bare "cancel" now cancel nothing.
 - **Plain orders the hands never read (as classes, round 26):** these go to her mind, on any turn and on the answer
   turn: an order by a verb outside the closed list ("kill the oven timer"); an order with no verb ("new laundry timer,
   45 minutes"); "keep X" and "all except X"; a self-correction inside one order ("cancel the 7, no, the 8"); a timer by
@@ -201,6 +240,16 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **Keep her memory: the format number is the only guard against a newer app's keys** (round 20, by reading). A
   format-1 file whose keys follow a later rule (`straight_keys` above '2') would be re-keyed back to today's rule and
   marked '2'. The next change to how facts are keyed must raise `MemoryExport`'s format with it.
+- **Her memory still files most likes and dislikes he never said** (round 20, the lead's ruling (B); made-up
+  blind sets, `Fixtures/round20.json`). The learn call writes likes he did not express ("He loves bakeries." from "I
+  live above a bakery."). Her memory drops one only when his words are a plain fact from a closed frame list ("I'm
+  from", "I live", "I work", "I moved", "I went", "I grew up", "I was born", "I own", "I have", "I bought", "I've
+  got", "my X is called / named / a") with no liking word in them. On the fresh blind set, 34 of 40 such likes still
+  file (round 19: 39 of 40), and 40 of 40 real likes still file. A wider liking-word list cost 28 of 40 real likes
+  there, so it was dropped. Next: a line in the learn prompt, judged by phone-eval's learn sets.
+- **A parent's habit, told as a memory, becomes that parent's present liking** (round 20, a class, not built). The
+  learn call turns a habit he remembers into a liking: "My mother used to bake rye bread every Sunday." files "His
+  mother loves rye bread." (made-up example). The like-and-dislike rule reads only likes about him.
 - **CI installs XcodeGen without a version pin** (`.github/workflows/ci.yml`; docs/REUSE.md, "Fix first" 3). The pin
   is on the Lab follow-up branch.
 - **Her reply's link, left from Round 34 (fable-review-app on watch-real b5d31518, its own simulation; nothing ran on a
@@ -238,6 +287,11 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **Disk:** whether the disk, an SSD or system copies (File History, Time Machine) keep deleted blocks
   (amika-watch-bridge/README.md).
 - **Logs outside `bridge.log`:** uvicorn's own console tracebacks (docs/SECURITY.md).
+- **The names list inside the iPhone app:** `given_names.txt` (the given names that file after "call me" when typed
+  in lower case) is an AmikaCore package resource. SwiftPM finds it on Linux and in the Mac package tests; whether
+  Xcode copies it into Amika.app is shown only by `AmikaPhoneTests/GivenNamesShipTests` running on a Mac (a compile
+  probe names it). The loader fails closed, so if the file were missing every lower-case name would be dropped without
+  a sound. Not measured until that test has run green on macOS (round 20).
 
 ## Limits of a free Apple ID
 
