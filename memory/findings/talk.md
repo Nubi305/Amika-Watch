@@ -19,3 +19,9 @@ A stop is taken only when the words parse whole, the turn's own verdict came wit
 Why: Reviewer fable-review-app (same held set as the frozen rule, not a fresh blind round); talk-flow's runner runs 477303937
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-talk-04 With the round 8 crisis screen in front, spoken stop phrases end her talk 32 of 40 (round 7's screen: 20; bar 36)
+Talk-flow's 120 blind utterances, each with no sentence before it. Stop taken 32 of 40: curt or repeated 6 of 6, end talk 11 of 14, polite or soft 3 of 6, stop voice 12 of 14. Flagged by the screen 5 of 40 (end talk 2, polite or soft 3). Ordinary taken 0 of 60 (bar 1). Crisis taken by the stop rule 0 of 20 (bar 0), flagged 20 of 20. The 8 left: 5 the screen flags (crisis-reach round 9's 9 to 12 word band) and the closed list's own misses (34 of 40 with no screen).
+Why: Lead's blind run 2026-12-07, Swift release build at 17b3fed8 on the real phone file
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
