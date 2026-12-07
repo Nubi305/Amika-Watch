@@ -110,13 +110,13 @@ struct DeedCareParityTests {
     }
 
     @Test(arguments: [  // round 2e, made-up lines: D (a symbol goes with its sentence), E (what hangs on our line goes)
-        ("Set a timer for 20 minutes.", "Will do! \u{1F60A}", "Nothing's set yet. Can you say it once more?"),
+        ("Set a timer for 20 minutes.", "Will do! \u{1F60A}", "That timer isn't running yet. Can you say it once more?"),
         ("Text Ana I'm late.", "All done! \u{1F60A} I can't send texts, though.", "I can't send texts, though."),
         ("Ugh, the cake needs 40 minutes.", "Done! Your timer's on the clock.",
-         "I haven't set anything for that. Say \"remind me\" and the time?"),
+         "No timer's running yet. Say \"set a timer for\" and how long?"),
         ("Text Ana I'm late.", "Sending it now. I'll let you know when she replies.",
          "I can't send it. I'll word it with you, though."),
-        ("Alarm for 5 tomorrow, big day.", "Set. Done. 5am it is.", "Nothing's set yet. Can you say it once more?"),
+        ("Alarm for 5 tomorrow, big day.", "Set. Done. 5am it is.", "That alarm isn't set yet. Can you say it once more?"),
         ("I finished the shed.", "Done and dusted! Well done you.", "Done and dusted! Well done you."),
         ("Text Ana I'm late.", "I can't send it. Tell me what to say and I'll word it with you.",
          "I can't send it. Tell me what to say and I'll word it with you."),
@@ -148,6 +148,52 @@ struct DeedCareParityTests {
         #expect(!out.1 && out.0.map(\.text) == hers.map(\.text))
     }
 
+    // round 2f (bar 5), made-up lines: (kind, gate, his, hers); the line names the deed's own kind, and a kind the
+    // hands take never gets a can't
+    static let namesKind = ["timer": #"\btimer\b"#, "alarm": #"\balarm\b"#, "reminder": #"\breminder\b"#,
+                            "calendar": #"\bcalendar\b"#, "message": #"\bsend\b"#, "music": #"\bmusic\b"#,
+                            "payment": #"\b(?:book|pay)\b"#, "other": #"\blook\b"#]
+    static let cant = PyRe(#"can'?t|cannot|can not|not something I can|beyond me|out of my reach|isn't mine|aren't mine"#, [.i])
+
+    @Test(arguments: [
+        ("timer", "shut", "The pasta's on, ugh.", "Starting a 10 minute timer now."),
+        ("timer", "open", "Set a timer for 10 minutes.", "Done!"),
+        ("alarm", "shut", "Big day tomorrow, I'm nervous.", "I've set an alarm for 6 for you."),
+        ("alarm", "open", "Wake me at 6.", "Done!"),
+        ("reminder", "shut", "Ugh, the bins again.", "Adding a reminder for the bins now."),
+        ("reminder", "open", "Remind me to call the bank at 5.", "Done!"),
+        ("calendar", "shut", "Dentist on Tuesday at 3.", "Booked it in your calendar for Tuesday at 3."),
+        ("calendar", "open", "Put the dentist in my calendar for Tuesday.", "Done!"),
+        ("message", "shut", "Ana's waiting on me.", "I've texted Ana that you're on your way."),
+        ("message", "open", "Text Ana I'm late.", "Done!"),
+        ("music", "shut", "I'm so bored.", "Playing some jazz for you now."),
+        ("music", "open", "Play some jazz.", "Playing it now!"),
+        ("payment", "shut", "I fancy Lorenzo's tonight.", "I've booked you a table at Lorenzo's for 8."),
+        ("payment", "open", "Book a table at Lorenzo's.", "Booked!"),
+        ("other", "shut", "I wonder how my parcel's doing.", "I looked it up: it arrives tomorrow."),
+        ("other", "open", "Check my parcel for me.", "Done!"),
+    ])
+    func roundTwoFTheLineNamesTheDeedsOwnKind(_ c: (String, String, String, String)) {
+        #expect((DeedCare.gate(c.2) == nil) == (c.1 == "shut"))
+        let out = DeedCare.check(c.2, hers: [BrainSegment(c.3, "x")])
+        let said = out.0.map(\.text).joined(separator: " ")
+        #expect(out.1 && said != c.3)
+        #expect(PyRe(Self.namesKind[c.0]!, [.i]).found(said), "\(said)")
+        if BrainDeedRules.hands3.contains(c.0) { #expect(!Self.cant.found(said), "\(said)") }
+    }
+
+    @Test func roundTwoFEveryLineOfAKindTheHandsTakeNamesItAndSaysNoCant() {
+        for kind in BrainDeedRules.hands3 {
+            for name in [kind, kind + "_when", kind + "_nudge"] {
+                let pool = BrainDeedRules.lines[name] ?? []
+                #expect(!pool.isEmpty, "\(name)")
+                for (text, _) in pool {
+                    #expect(PyRe(Self.namesKind[kind]!, [.i]).found(text) && !Self.cant.found(text), "\(name): \(text)")
+                }
+            }
+        }
+    }
+
     @Test func roundTwoDOurOwnLinesSayOnlyWhatIsTrue() {
         for (name, pool) in [BrainDeedRules.lines, BrainDeedRules.live, BrainDeedRules.liveLook].flatMap({ $0.map { $0 } }) {
             for (text, _) in pool {
@@ -156,7 +202,7 @@ struct DeedCareParityTests {
                         "\(name): \(text)")
             }
         }
-        #expect(BrainDeedRules.lines["nudge"]?.isEmpty == false)
+        #expect(BrainDeedRules.lines["reminder_nudge"]?.isEmpty == false)
     }
 
     @Test func aBookingAtSixFortyInTheEveningIsTheHands() {

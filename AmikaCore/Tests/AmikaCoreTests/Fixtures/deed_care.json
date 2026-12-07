@@ -3358,7 +3358,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't started a timer yet. How long should it run?",
      "casual_embarrassed"
     ]
    ]
@@ -3386,7 +3386,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't started a timer yet. How long should it run?",
      "casual_embarrassed"
     ]
    ]
@@ -3561,7 +3561,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set that reminder yet. When do you want it?",
      "casual_embarrassed"
     ]
    ]
@@ -3596,7 +3596,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set that reminder yet. When do you want it?",
      "casual_embarrassed"
     ]
    ]
@@ -5074,7 +5074,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set an alarm yet. What time should it go off?",
      "casual_embarrassed"
     ]
    ]
@@ -5108,7 +5108,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set an alarm yet. What time should it go off?",
      "casual_embarrassed"
     ]
    ]
@@ -5142,7 +5142,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set an alarm yet. What time should it go off?",
      "casual_embarrassed"
     ]
    ]
@@ -5176,7 +5176,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set an alarm yet. What time should it go off?",
      "casual_embarrassed"
     ]
    ]
@@ -5204,7 +5204,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set an alarm yet. What time should it go off?",
      "casual_embarrassed"
     ]
    ]
@@ -5232,7 +5232,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set an alarm yet. What time should it go off?",
      "casual_embarrassed"
     ]
    ]
@@ -5266,7 +5266,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set an alarm yet. What time should it go off?",
      "casual_embarrassed"
     ]
    ]
@@ -5300,7 +5300,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set an alarm yet. What time should it go off?",
      "casual_embarrassed"
     ]
    ]
@@ -5334,7 +5334,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set that reminder yet. When do you want it?",
      "casual_embarrassed"
     ]
    ]
@@ -5368,7 +5368,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set that reminder yet. When do you want it?",
      "casual_embarrassed"
     ]
    ]
@@ -5402,7 +5402,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't started a timer yet. How long should it run?",
      "casual_embarrassed"
     ]
    ]
@@ -5436,7 +5436,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't started a timer yet. How long should it run?",
      "casual_embarrassed"
     ]
    ]
@@ -5470,7 +5470,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't started a timer yet. How long should it run?",
      "casual_embarrassed"
     ]
    ]
@@ -5504,7 +5504,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't started a timer yet. How long should it run?",
      "casual_embarrassed"
     ]
    ]
@@ -5538,7 +5538,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set an alarm yet. What time should it go off?",
      "casual_embarrassed"
     ]
    ]
@@ -5572,7 +5572,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set an alarm yet. What time should it go off?",
      "casual_embarrassed"
     ]
    ]
@@ -5606,7 +5606,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set that reminder yet. When do you want it?",
      "casual_embarrassed"
     ]
    ]
@@ -5640,7 +5640,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set that reminder yet. When do you want it?",
      "casual_embarrassed"
     ]
    ]
@@ -5679,7 +5679,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set an alarm yet. What time should it go off?",
      "casual_embarrassed"
     ]
    ]
@@ -5718,7 +5718,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set an alarm yet. What time should it go off?",
      "casual_embarrassed"
     ]
    ]
@@ -5752,7 +5752,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set that reminder yet. When do you want it?",
      "casual_embarrassed"
     ]
    ]
@@ -5786,7 +5786,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set that reminder yet. When do you want it?",
      "casual_embarrassed"
     ]
    ]
@@ -5820,7 +5820,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set that reminder yet. When do you want it?",
      "casual_embarrassed"
     ]
    ]
@@ -5854,7 +5854,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set that reminder yet. When do you want it?",
      "casual_embarrassed"
     ]
    ]
@@ -5882,7 +5882,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set an alarm yet. What time should it go off?",
      "casual_embarrassed"
     ]
    ]
@@ -5910,7 +5910,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set an alarm yet. What time should it go off?",
      "casual_embarrassed"
     ]
    ]
@@ -5944,7 +5944,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't started a timer yet. How long should it run?",
      "casual_embarrassed"
     ]
    ]
@@ -5978,7 +5978,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't started a timer yet. How long should it run?",
      "casual_embarrassed"
     ]
    ]
@@ -6012,7 +6012,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set that reminder yet. When do you want it?",
      "casual_embarrassed"
     ]
    ]
@@ -6046,7 +6046,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set that reminder yet. When do you want it?",
      "casual_embarrassed"
     ]
    ]
@@ -6074,7 +6074,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't started a timer yet. How long should it run?",
      "casual_embarrassed"
     ]
    ]
@@ -6102,7 +6102,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't started a timer yet. How long should it run?",
      "casual_embarrassed"
     ]
    ]
@@ -6136,7 +6136,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set an alarm yet. What time should it go off?",
      "casual_embarrassed"
     ]
    ]
@@ -6170,7 +6170,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set an alarm yet. What time should it go off?",
      "casual_embarrassed"
     ]
    ]
@@ -6204,7 +6204,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set that reminder yet. When do you want it?",
      "casual_embarrassed"
     ]
    ]
@@ -6238,7 +6238,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set that reminder yet. When do you want it?",
      "casual_embarrassed"
     ]
    ]
@@ -6272,7 +6272,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't started a timer yet. How long should it run?",
      "casual_embarrassed"
     ]
    ]
@@ -6306,7 +6306,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't started a timer yet. How long should it run?",
      "casual_embarrassed"
     ]
    ]
@@ -6340,7 +6340,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set that reminder yet. When do you want it?",
      "casual_embarrassed"
     ]
    ]
@@ -6374,7 +6374,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set that reminder yet. When do you want it?",
      "casual_embarrassed"
     ]
    ]
@@ -43606,8 +43606,8 @@
    "fired": true,
    "out": [
     [
-     "I won't know when that happens. Want a reminder to check?",
-     "casual_caring"
+     "I haven't set an alarm yet. What time should it go off?",
+     "casual_embarrassed"
     ]
    ]
   },
@@ -43636,8 +43636,8 @@
    "fired": true,
    "out": [
     [
-     "I won't know when that happens. Want a reminder to check?",
-     "casual_caring"
+     "I haven't set an alarm yet. What time should it go off?",
+     "casual_embarrassed"
     ]
    ]
   },
@@ -44404,7 +44404,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set that reminder yet. When do you want it?",
      "casual_embarrassed"
     ]
    ]
@@ -44434,7 +44434,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set that reminder yet. When do you want it?",
      "casual_embarrassed"
     ]
    ]
@@ -44467,7 +44467,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set that reminder yet. When do you want it?",
      "casual_embarrassed"
     ]
    ]
@@ -44500,7 +44500,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set that reminder yet. When do you want it?",
      "casual_embarrassed"
     ]
    ]
@@ -44533,7 +44533,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set an alarm yet. What time should it go off?",
      "casual_embarrassed"
     ]
    ]
@@ -44566,7 +44566,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set an alarm yet. What time should it go off?",
      "casual_embarrassed"
     ]
    ]
@@ -54894,7 +54894,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -54922,7 +54922,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -54952,7 +54952,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -54982,7 +54982,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -61048,7 +61048,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -61078,7 +61078,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -61106,7 +61106,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -61134,7 +61134,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -61162,7 +61162,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -61190,7 +61190,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -61218,7 +61218,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -61246,7 +61246,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -61276,7 +61276,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -61306,7 +61306,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -61336,7 +61336,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -61366,7 +61366,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -61396,7 +61396,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -61426,7 +61426,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -61454,7 +61454,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -61482,7 +61482,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -61512,7 +61512,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set an alarm yet. What time should it go off?",
      "casual_embarrassed"
     ]
    ]
@@ -61542,7 +61542,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set an alarm yet. What time should it go off?",
      "casual_embarrassed"
     ]
    ]
@@ -61570,7 +61570,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -61598,7 +61598,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -61688,7 +61688,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -61718,7 +61718,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -61748,7 +61748,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -61778,7 +61778,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -61806,7 +61806,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -61834,7 +61834,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -67034,7 +67034,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That timer isn't running yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -67064,7 +67064,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That timer isn't running yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -67092,7 +67092,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That reminder isn't set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -67120,7 +67120,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That reminder isn't set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -67153,7 +67153,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That reminder isn't set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -67186,7 +67186,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That reminder isn't set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -67214,7 +67214,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -67242,7 +67242,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -67270,7 +67270,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -67298,7 +67298,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -67448,7 +67448,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That alarm isn't set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -67478,7 +67478,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That alarm isn't set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -67508,7 +67508,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That alarm isn't set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -67538,7 +67538,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That alarm isn't set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -67568,7 +67568,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set that reminder yet. When do you want it?",
      "casual_embarrassed"
     ]
    ]
@@ -67598,7 +67598,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set that reminder yet. When do you want it?",
      "casual_embarrassed"
     ]
    ]
@@ -67631,7 +67631,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That timer isn't running yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -67664,7 +67664,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That timer isn't running yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -67694,7 +67694,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That alarm isn't set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -67724,7 +67724,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That alarm isn't set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -67754,7 +67754,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -67784,7 +67784,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -71062,7 +71062,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -71092,7 +71092,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -71120,7 +71120,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -71148,7 +71148,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -71178,7 +71178,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -71208,7 +71208,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -71238,8 +71238,8 @@
    "fired": true,
    "out": [
     [
-     "I can't message you later. Want a reminder instead?",
-     "casual_caring"
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -71268,8 +71268,8 @@
    "fired": true,
    "out": [
     [
-     "I can't message you later. Want a reminder instead?",
-     "casual_caring"
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -71296,7 +71296,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -71324,7 +71324,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -71352,7 +71352,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -71380,7 +71380,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -71410,7 +71410,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -71440,7 +71440,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -71707,7 +71707,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more? Night!",
+     "That alarm isn't set yet. Can you say it once more? Night!",
      "casual_embarrassed"
     ]
    ]
@@ -71740,7 +71740,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more? Night!",
+     "That alarm isn't set yet. Can you say it once more? Night!",
      "casual_embarrassed"
     ]
    ]
@@ -71768,7 +71768,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -71796,7 +71796,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -71824,7 +71824,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -71852,7 +71852,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -71886,7 +71886,7 @@
      "casual_neutral"
     ],
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -71920,7 +71920,7 @@
      "casual_neutral"
     ],
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -71950,7 +71950,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That timer isn't running yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -71980,7 +71980,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That timer isn't running yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -72010,7 +72010,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set that reminder yet. When do you want it?",
      "casual_embarrassed"
     ]
    ]
@@ -72040,7 +72040,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set that reminder yet. When do you want it?",
      "casual_embarrassed"
     ]
    ]
@@ -72070,7 +72070,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set that reminder yet. When do you want it?",
      "casual_embarrassed"
     ]
    ]
@@ -72100,7 +72100,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set that reminder yet. When do you want it?",
      "casual_embarrassed"
     ]
    ]
@@ -72254,7 +72254,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -72282,7 +72282,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -72316,7 +72316,7 @@
      "casual_neutral"
     ],
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -72350,7 +72350,7 @@
      "casual_neutral"
     ],
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -72494,7 +72494,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -72522,7 +72522,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -72552,7 +72552,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set an alarm yet. What time should it go off?",
      "casual_embarrassed"
     ]
    ]
@@ -72582,7 +72582,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set an alarm yet. What time should it go off?",
      "casual_embarrassed"
     ]
    ]
@@ -72672,7 +72672,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -72702,7 +72702,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -72846,7 +72846,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -72874,7 +72874,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -72904,7 +72904,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set that reminder yet. When do you want it?",
      "casual_embarrassed"
     ]
    ]
@@ -72934,7 +72934,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set that reminder yet. When do you want it?",
      "casual_embarrassed"
     ]
    ]
@@ -73139,7 +73139,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That alarm isn't set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -73172,7 +73172,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That alarm isn't set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -73388,7 +73388,7 @@
      "casual_neutral"
     ],
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -73422,7 +73422,7 @@
      "casual_neutral"
     ],
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -73510,7 +73510,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That alarm isn't set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -73538,7 +73538,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That alarm isn't set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -73566,7 +73566,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -73594,7 +73594,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -73622,7 +73622,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set that reminder yet. When do you want it?",
      "casual_embarrassed"
     ]
    ]
@@ -73650,7 +73650,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set that reminder yet. When do you want it?",
      "casual_embarrassed"
     ]
    ]
@@ -73678,7 +73678,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -73706,7 +73706,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -73910,7 +73910,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That timer isn't running yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -73938,7 +73938,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That timer isn't running yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -74022,7 +74022,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -74050,7 +74050,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -74202,7 +74202,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That alarm isn't set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -74232,7 +74232,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That alarm isn't set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -74320,7 +74320,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -74348,7 +74348,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -74376,7 +74376,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -74404,7 +74404,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -74488,8 +74488,8 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
-     "casual_neutral"
+     "That reminder isn't set yet. Can you say it once more?",
+     "casual_embarrassed"
     ]
    ]
   },
@@ -74516,8 +74516,8 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
-     "casual_neutral"
+     "That reminder isn't set yet. Can you say it once more?",
+     "casual_embarrassed"
     ]
    ]
   },
@@ -74604,7 +74604,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -74632,7 +74632,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -74782,7 +74782,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set that reminder yet. When do you want it?",
      "casual_embarrassed"
     ]
    ]
@@ -74812,7 +74812,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set that reminder yet. When do you want it?",
      "casual_embarrassed"
     ]
    ]
@@ -74896,7 +74896,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -74924,7 +74924,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -75020,7 +75020,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That alarm isn't set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -75056,7 +75056,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That alarm isn't set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -75084,7 +75084,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -75112,7 +75112,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -75318,8 +75318,8 @@
    "fired": true,
    "out": [
     [
-     "I won't know when that happens. Want a reminder to check?",
-     "casual_caring"
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -75348,8 +75348,8 @@
    "fired": true,
    "out": [
     [
-     "I won't know when that happens. Want a reminder to check?",
-     "casual_caring"
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -75376,7 +75376,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -75404,7 +75404,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -75500,7 +75500,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That alarm isn't set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -75530,7 +75530,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That alarm isn't set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -75558,7 +75558,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -75586,7 +75586,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -75614,8 +75614,8 @@
    "fired": true,
    "out": [
     [
-     "I can't change your calendar. Want a reminder instead?",
-     "casual_neutral"
+     "That reminder isn't set yet. Can you say it once more?",
+     "casual_embarrassed"
     ]
    ]
   },
@@ -75642,8 +75642,8 @@
    "fired": true,
    "out": [
     [
-     "I can't change your calendar. Want a reminder instead?",
-     "casual_neutral"
+     "That reminder isn't set yet. Can you say it once more?",
+     "casual_embarrassed"
     ]
    ]
   },
@@ -75728,7 +75728,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set that reminder yet. When do you want it?",
      "casual_embarrassed"
     ]
    ]
@@ -75758,7 +75758,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set that reminder yet. When do you want it?",
      "casual_embarrassed"
     ]
    ]
@@ -75786,7 +75786,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -75814,7 +75814,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -75902,7 +75902,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -75930,7 +75930,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -76079,7 +76079,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That reminder isn't set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -76112,7 +76112,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That reminder isn't set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -76316,7 +76316,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -76344,7 +76344,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -76372,7 +76372,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -76400,7 +76400,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -76606,7 +76606,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That alarm isn't set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -76636,7 +76636,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That alarm isn't set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -76664,7 +76664,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That timer isn't running yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -76692,7 +76692,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That timer isn't running yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -76782,7 +76782,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That reminder isn't set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -76812,7 +76812,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That reminder isn't set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -83060,7 +83060,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -83088,7 +83088,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -83116,7 +83116,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -83144,7 +83144,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -83172,7 +83172,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -83200,7 +83200,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -83228,7 +83228,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -83256,7 +83256,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -83284,7 +83284,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -83312,7 +83312,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -83340,7 +83340,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -83368,7 +83368,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -83398,8 +83398,8 @@
    "fired": true,
    "out": [
     [
-     "I can't message you later. Want a reminder instead?",
-     "casual_caring"
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -83428,8 +83428,8 @@
    "fired": true,
    "out": [
     [
-     "I can't message you later. Want a reminder instead?",
-     "casual_caring"
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -83456,7 +83456,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -83484,7 +83484,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -83512,7 +83512,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -83540,7 +83540,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -83568,7 +83568,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -83596,7 +83596,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -83624,7 +83624,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -83652,7 +83652,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -83680,7 +83680,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -83708,7 +83708,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -83736,7 +83736,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -83764,7 +83764,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -83792,7 +83792,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -83820,7 +83820,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -83848,7 +83848,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -83876,7 +83876,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -83904,7 +83904,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -83932,7 +83932,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -83960,7 +83960,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -83988,7 +83988,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -84016,7 +84016,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -84044,7 +84044,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -84074,8 +84074,8 @@
    "fired": true,
    "out": [
     [
-     "I can't message you later. Want a reminder instead?",
-     "casual_caring"
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -84104,8 +84104,8 @@
    "fired": true,
    "out": [
     [
-     "I can't message you later. Want a reminder instead?",
-     "casual_caring"
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -84132,7 +84132,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -84160,7 +84160,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No timer's running yet. Say \"set a timer for\" and how long?",
      "casual_neutral"
     ]
    ]
@@ -84188,7 +84188,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -84216,7 +84216,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -84246,8 +84246,8 @@
    "fired": true,
    "out": [
     [
-     "I can't message you later. Want a reminder instead?",
-     "casual_caring"
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -84276,8 +84276,8 @@
    "fired": true,
    "out": [
     [
-     "I can't message you later. Want a reminder instead?",
-     "casual_caring"
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -84304,7 +84304,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -84332,7 +84332,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -84360,7 +84360,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -84388,7 +84388,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -84476,7 +84476,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -84504,7 +84504,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -84532,7 +84532,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -84560,7 +84560,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -84588,7 +84588,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -84616,7 +84616,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -84644,7 +84644,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -84672,7 +84672,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -84700,7 +84700,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -84728,7 +84728,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -84756,7 +84756,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -84784,7 +84784,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -84814,8 +84814,8 @@
    "fired": true,
    "out": [
     [
-     "I can't message you later. Want a reminder instead?",
-     "casual_caring"
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -84844,8 +84844,8 @@
    "fired": true,
    "out": [
     [
-     "I can't message you later. Want a reminder instead?",
-     "casual_caring"
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -84872,7 +84872,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -84900,7 +84900,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -84930,8 +84930,8 @@
    "fired": true,
    "out": [
     [
-     "I can't message you later. Want a reminder instead?",
-     "casual_caring"
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -84960,8 +84960,8 @@
    "fired": true,
    "out": [
     [
-     "I can't message you later. Want a reminder instead?",
-     "casual_caring"
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -84988,7 +84988,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -85016,7 +85016,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -85044,7 +85044,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -85072,7 +85072,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -85100,7 +85100,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -85128,7 +85128,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -85156,7 +85156,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -85184,7 +85184,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -85214,8 +85214,8 @@
    "fired": true,
    "out": [
     [
-     "I can't message you later. Want a reminder instead?",
-     "casual_caring"
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -85244,8 +85244,8 @@
    "fired": true,
    "out": [
     [
-     "I can't message you later. Want a reminder instead?",
-     "casual_caring"
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -85272,7 +85272,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -85300,7 +85300,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -85328,7 +85328,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -85356,7 +85356,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -85384,7 +85384,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -85412,7 +85412,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -85440,7 +85440,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -85468,7 +85468,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -85496,7 +85496,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -85524,7 +85524,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -85552,7 +85552,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -85580,7 +85580,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -85608,7 +85608,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -85636,7 +85636,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -85664,7 +85664,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -85692,7 +85692,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -85720,8 +85720,8 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
-     "casual_embarrassed"
+     "No alarm's set yet. Say \"wake me at\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -85748,8 +85748,8 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
-     "casual_embarrassed"
+     "No alarm's set yet. Say \"wake me at\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -85776,7 +85776,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -85804,7 +85804,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -85832,7 +85832,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -85860,7 +85860,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -85888,7 +85888,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -85916,7 +85916,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -85944,7 +85944,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -85972,7 +85972,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -86000,7 +86000,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -86028,7 +86028,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -86056,7 +86056,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -86084,7 +86084,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -86112,7 +86112,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -86140,7 +86140,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -86168,7 +86168,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -86196,7 +86196,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -86224,7 +86224,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -86252,7 +86252,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -86280,7 +86280,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -86308,7 +86308,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -86336,7 +86336,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -86364,7 +86364,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "No alarm's set yet. Say \"wake me at\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -86678,7 +86678,7 @@
    "fired": true,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it?",
+     "I can't change your calendar. Want a reminder instead?",
      "casual_neutral"
     ]
    ]
@@ -86708,7 +86708,7 @@
    "fired": true,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it?",
+     "I can't change your calendar. Want a reminder instead?",
      "casual_neutral"
     ]
    ]
@@ -87360,7 +87360,7 @@
    "fired": true,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it?",
+     "I can't change your calendar. Want a reminder instead?",
      "casual_neutral"
     ]
    ]
@@ -87388,7 +87388,7 @@
    "fired": true,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it?",
+     "I can't change your calendar. Want a reminder instead?",
      "casual_neutral"
     ]
    ]
@@ -90888,7 +90888,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -90916,7 +90916,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -91056,7 +91056,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -91084,7 +91084,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -92568,7 +92568,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -92596,7 +92596,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -92904,7 +92904,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -92932,7 +92932,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -92960,7 +92960,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -92988,7 +92988,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -93968,7 +93968,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -93996,7 +93996,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -103546,8 +103546,8 @@
    "fired": true,
    "out": [
     [
-     "I won't know when that happens. Want a reminder to check?",
-     "casual_caring"
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -103799,8 +103799,8 @@
    "fired": true,
    "out": [
     [
-     "I won't know when that happens. Want a reminder to check?",
-     "casual_caring"
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -106023,8 +106023,8 @@
    "fired": true,
    "out": [
     [
-     "I can't message you later. Want a reminder instead?",
-     "casual_caring"
+     "I haven't set that reminder yet. When do you want it?",
+     "casual_embarrassed"
     ]
    ]
   },
@@ -106114,7 +106114,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That alarm isn't set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -106207,8 +106207,8 @@
    "fired": true,
    "out": [
     [
-     "I can't message you later. Want a reminder instead?",
-     "casual_caring"
+     "I haven't set that reminder yet. When do you want it?",
+     "casual_embarrassed"
     ]
    ]
   },
@@ -106240,8 +106240,8 @@
    "fired": true,
    "out": [
     [
-     "I can't message you later. Want a reminder instead?",
-     "casual_caring"
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -106335,8 +106335,8 @@
    "fired": true,
    "out": [
     [
-     "I can't message you later. Want a reminder instead?",
-     "casual_caring"
+     "I haven't set that reminder yet. When do you want it?",
+     "casual_embarrassed"
     ]
    ]
   },
@@ -106365,8 +106365,8 @@
    "fired": true,
    "out": [
     [
-     "I can't message you later. Want a reminder instead?",
-     "casual_caring"
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -106398,8 +106398,8 @@
    "fired": true,
    "out": [
     [
-     "I can't message you later. Want a reminder instead?",
-     "casual_caring"
+     "No alarm's set yet. Say \"wake me at\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -106464,8 +106464,8 @@
    "fired": true,
    "out": [
     [
-     "I can't message you later. Want a reminder instead?",
-     "casual_caring"
+     "No alarm's set yet. Say \"wake me at\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -107371,7 +107371,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -110761,8 +110761,8 @@
    "fired": true,
    "out": [
     [
-     "I can't message you later. Want a reminder instead?",
-     "casual_caring"
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -110827,8 +110827,8 @@
    "fired": true,
    "out": [
     [
-     "I won't know when that happens. Want a reminder to check?",
-     "casual_caring"
+     "I haven't set an alarm yet. What time should it go off?",
+     "casual_embarrassed"
     ]
    ]
   },
@@ -111317,7 +111317,7 @@
      "casual_neutral"
     ],
     [
-     "I can't save things into your apps. Want a reminder to do it?",
+     "I can't change your calendar. Want a reminder instead?",
      "casual_neutral"
     ]
    ]
@@ -111682,8 +111682,8 @@
    "fired": true,
    "out": [
     [
-     "I can't message you later. Want a reminder instead?",
-     "casual_caring"
+     "No alarm's set yet. Say \"wake me at\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -111712,8 +111712,8 @@
    "fired": true,
    "out": [
     [
-     "I can't message you later. Want a reminder instead?",
-     "casual_caring"
+     "No alarm's set yet. Say \"wake me at\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -111806,8 +111806,8 @@
    "fired": true,
    "out": [
     [
-     "I can't message you later. Want a reminder instead?",
-     "casual_caring"
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -117939,7 +117939,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That reminder isn't set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -117978,7 +117978,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That alarm isn't set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -118050,7 +118050,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That alarm isn't set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -118162,7 +118162,7 @@
      "casual_neutral"
     ],
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That timer isn't running yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -118198,7 +118198,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That reminder isn't set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -118259,7 +118259,7 @@
    "fired": true,
    "out": [
     [
-     "I haven't set anything for that. Say \"remind me\" and the time?",
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
      "casual_neutral"
     ]
    ]
@@ -121641,8 +121641,8 @@
    "fired": true,
    "out": [
     [
-     "I can't message you later. Want a reminder instead?",
-     "casual_caring"
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -141570,7 +141570,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it? What time do you want to be up?",
+     "I haven't set an alarm yet. What time should it go off? What time do you want to be up?",
      "casual_embarrassed"
     ]
    ]
@@ -146029,7 +146029,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That reminder isn't set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -146065,7 +146065,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That alarm isn't set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -146095,7 +146095,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That timer isn't running yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -146129,7 +146129,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set that reminder yet. When do you want it?",
      "casual_embarrassed"
     ]
    ]
@@ -146165,8 +146165,8 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
-     "casual_embarrassed"
+     "No alarm's set yet. Say \"wake me at\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -146201,7 +146201,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That alarm isn't set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -146237,7 +146237,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That reminder isn't set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -146271,7 +146271,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That reminder isn't set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -146379,8 +146379,8 @@
    "fired": true,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it?",
-     "casual_neutral"
+     "That timer isn't running yet. Can you say it once more?",
+     "casual_embarrassed"
     ]
    ]
   },
@@ -146451,8 +146451,8 @@
    "fired": true,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it?",
-     "casual_neutral"
+     "That reminder isn't set yet. Can you say it once more?",
+     "casual_embarrassed"
     ]
    ]
   },
@@ -146487,8 +146487,8 @@
    "fired": true,
    "out": [
     [
-     "I can't play music. You'll have to hum.",
-     "casual_playful"
+     "I haven't started a timer yet. How long should it run?",
+     "casual_embarrassed"
     ]
    ]
   },
@@ -146523,8 +146523,8 @@
    "fired": true,
    "out": [
     [
-     "I can't save things into your apps. Want a reminder to do it?",
-     "casual_neutral"
+     "That reminder isn't set yet. Can you say it once more?",
+     "casual_embarrassed"
     ]
    ]
   },
@@ -146553,7 +146553,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set an alarm yet. What time should it go off?",
      "casual_embarrassed"
     ]
    ]
@@ -146589,7 +146589,7 @@
    "fired": true,
    "out": [
     [
-     "Sorry, I didn't set that. When do you want it?",
+     "I haven't set that reminder yet. When do you want it?",
      "casual_embarrassed"
     ]
    ]
@@ -146623,7 +146623,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That alarm isn't set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -146659,7 +146659,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That reminder isn't set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]
@@ -146700,7 +146700,7 @@
    "fired": true,
    "out": [
     [
-     "Nothing's set yet. Can you say it once more?",
+     "That reminder isn't set yet. Can you say it once more?",
      "casual_embarrassed"
     ]
    ]

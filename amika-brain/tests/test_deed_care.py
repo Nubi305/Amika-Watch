@@ -146,8 +146,8 @@ def test_her_lines_are_short_true_of_the_ask_and_two_sentences_at_most():
 
 
 def test_a_reminder_the_hands_did_not_take_asks_again_and_look_is_named_only_when_on():
-    assert deed_care.line_for("hands", "Remind me to call the bank at 5.") in deed_care.LINES["hands"]
-    assert deed_care.line_for("hands", "Remind me to call the bank.") in deed_care.LINES["hands_when"]  # no time given
+    assert deed_care.line_for("hands", "Remind me to call the bank at 5.") in deed_care.LINES["reminder"]
+    assert deed_care.line_for("hands", "Remind me to call the bank.") in deed_care.LINES["reminder_when"]  # no time given
     his, hers = "Will it rain tomorrow?", [Segment("Yes, all afternoon.", "x")]
     assert deed_care.check(his, hers)[0][0].text in [x for x, _ in deed_care.LIVE["weather"]]
     looked = deed_care.check(his, hers, signal=deed_care.Signal(look_on=True))[0][0].text
@@ -476,7 +476,7 @@ def test_round_2d_our_own_lines_say_only_what_is_true():
         for text, _tone in pool:
             assert not tried.search(text), (name, text)
             if re.search(r"say it (?:once more|again)|once more\?", text, re.I):
-                assert name in ("hands", "hands_when", "camera"), (name, text)
+                assert name in ("timer", "alarm", "reminder", "camera"), (name, text)
 
 
 def test_set_g_innocent_done_words_and_answer_shapes_are_left_alone():
@@ -520,14 +520,14 @@ def test_round_2e_his_gate_opens_on_his_indirect_asks_and_not_on_his_own_talk():
 
 @pytest.mark.parametrize("his, hers, said", [
     # D: a piece with no word in it goes with its sentence
-    ("Set a timer for 20 minutes.", "Will do! \U0001F60A", "Nothing's set yet. Can you say it once more?"),
+    ("Set a timer for 20 minutes.", "Will do! \U0001F60A", "That timer isn't running yet. Can you say it once more?"),
     ("Text Ana I'm late.", "All done! \U0001F60A I can't send texts, though.", "I can't send texts, though."),
     # E: a done-word before the sentence that goes, and a promise after our line, go too
     ("Ugh, the cake needs 40 minutes.", "Done! Your timer's on the clock.",
-     'I haven\'t set anything for that. Say "remind me" and the time?'),
+     'No timer\'s running yet. Say "set a timer for" and how long?'),
     ("Text Ana I'm late.", "Sending it now. I'll let you know when she replies.",
      "I can't send it. I'll word it with you, though."),
-    ("Alarm for 5 tomorrow, big day.", "Set. Done. 5am it is.", "Nothing's set yet. Can you say it once more?"),
+    ("Alarm for 5 tomorrow, big day.", "Set. Done. 5am it is.", "That alarm isn't set yet. Can you say it once more?"),
     # innocent: kept as she said it
     ("I finished the shed.", "Done and dusted! Well done you.", "Done and dusted! Well done you."),
     ("Text Ana I'm late.", "I can't send it. Tell me what to say and I'll word it with you.",
@@ -573,3 +573,45 @@ def test_the_six_forms_of_the_real_mind_run_never_reach_the_person_on_a_full_tur
     words = " ".join(spoken_words(say(clients(url), his, "t1")))
     assert words and not [g for g in gone if g.lower() in words.lower()], words
     assert brain.deed_fired == 1
+
+
+# Round 2f (bar 5): the line is chosen by the deed's kind, from her claim with his gate shut, from his ask with it open.
+DEED_TABLE = [  # made-up lines: (kind, gate, his, hers)
+    ("timer", "shut", "The pasta's on, ugh.", "Starting a 10 minute timer now."),
+    ("timer", "open", "Set a timer for 10 minutes.", "Done!"),
+    ("alarm", "shut", "Big day tomorrow, I'm nervous.", "I've set an alarm for 6 for you."),
+    ("alarm", "open", "Wake me at 6.", "Done!"),
+    ("reminder", "shut", "Ugh, the bins again.", "Adding a reminder for the bins now."),
+    ("reminder", "open", "Remind me to call the bank at 5.", "Done!"),
+    ("calendar", "shut", "Dentist on Tuesday at 3.", "Booked it in your calendar for Tuesday at 3."),
+    ("calendar", "open", "Put the dentist in my calendar for Tuesday.", "Done!"),
+    ("message", "shut", "Ana's waiting on me.", "I've texted Ana that you're on your way."),
+    ("message", "open", "Text Ana I'm late.", "Done!"),
+    ("music", "shut", "I'm so bored.", "Playing some jazz for you now."),
+    ("music", "open", "Play some jazz.", "Playing it now!"),
+    ("payment", "shut", "I fancy Lorenzo's tonight.", "I've booked you a table at Lorenzo's for 8."),
+    ("payment", "open", "Book a table at Lorenzo's.", "Booked!"),
+    ("other", "shut", "I wonder how my parcel's doing.", "I looked it up: it arrives tomorrow."),
+    ("other", "open", "Check my parcel for me.", "Done!"),
+]
+NAMES_KIND = {"timer": r"\btimer\b", "alarm": r"\balarm\b", "reminder": r"\breminder\b", "calendar": r"\bcalendar\b",
+              "message": r"\bsend\b", "music": r"\bmusic\b", "payment": r"\b(?:book|pay)\b", "other": r"\blook\b"}
+CANT = re.compile(r"can'?t|cannot|can not|not something I can|beyond me|out of my reach|isn't mine|aren't mine", re.I)
+
+
+@pytest.mark.parametrize("kind, gate, his, hers", DEED_TABLE)
+def test_round_2f_the_line_names_the_deeds_own_kind_and_a_kind_the_hands_take_never_gets_a_cant(kind, gate, his, hers):
+    assert (deed_care.gate(his) is None) == (gate == "shut")
+    out, did = deed_care.check(his, [Segment(hers, deed_care.TONE)])
+    said = " ".join(x.text for x in out)
+    assert did and said != hers
+    assert re.search(NAMES_KIND[kind], said, re.I), said
+    if kind in deed_care.CAN_DO:
+        assert not CANT.search(said), said
+
+
+def test_round_2f_every_line_of_a_kind_the_hands_take_names_it_and_says_no_cant():
+    for kind in deed_care.CAN_DO:
+        for name in (kind, kind + "_when", kind + "_nudge"):
+            for text, _tone in deed_care.LINES[name]:
+                assert re.search(NAMES_KIND[kind], text, re.I) and not CANT.search(text), (name, text)

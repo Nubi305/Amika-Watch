@@ -312,13 +312,30 @@ public enum DeedCare {
         return nil
     }
 
-    /// deed_care.py `_pool`: the pool of lines true of his ask (21-e).
+    /// deed_care.py `kind_of` (round 2f): the hands' kind (alarm, timer, reminder) or calendar named in these words.
+    static func kindOf(_ text: String) -> String? {
+        let s = norm(text)
+        return R.kinds.first(where: { $0.1.found(s) })?.0
+    }
+
+    /// deed_care.py `hands_kind` (round 2f): the hands' kind his words name; with none named, a span alone is a timer,
+    /// else a reminder.
+    static func handsKind(_ his: String) -> String {
+        if let kind = kindOf(his), R.hands3.contains(kind) { return kind }
+        let s = norm(his)
+        return R.inSpan.found(s) && !(R.clock.found(s) || R.wclock.found(s)) ? "timer" : "reminder"
+    }
+
+    /// deed_care.py `_pool`: the pool of lines true of his ask (21-e); a hands' kind by the words he used (round 2f).
     static func pool(_ cls: String, _ his: String) -> String {
-        guard let (pool, p) = R.pool[cls] else { return R.lines[cls] != nil ? cls : "lookup" }
-        if cls == "hands" {
-            if !R.handsWords.found(his) { return "nudge" }  // (round 2e) asked in words the hands don't take
-            return R.clock.found(his) || R.wclock.found(his) || R.inSpan.found(his) ? "hands" : "hands_when"
+        var cls = cls
+        if cls == "hands" || cls == "nudge" { cls = handsKind(his) }
+        if R.hands3.contains(cls) {
+            if !(R.handsTake[cls]?.found(his) ?? false) { return cls + "_nudge" }
+            let timed = cls == "timer" ? R.inSpan.found(his) : R.clock.found(his) || R.wclock.found(his) || R.inSpan.found(his)
+            return timed ? cls : cls + "_when"
         }
+        guard let (pool, p) = R.pool[cls] else { return R.lines[cls] != nil ? cls : "lookup" }
         return p.found(his) ? pool : cls
     }
 
@@ -431,6 +448,8 @@ public final class DeedTurn: @unchecked Sendable {
     /// the last text given back is her held words and this sentence, unchanged.
     private var lastGone = false
     private var doneWord: String?
+    /// Round 2f: the sentence of hers being judged: her claim names the deed's kind.
+    private var current = ""
     private(set) var verbatim = false
     var holdsDoneWord: Bool { doneWord != nil }
     /// The line said, if one was (the next turn's `DeedSignal.last`).
@@ -454,9 +473,20 @@ public final class DeedTurn: @unchecked Sendable {
     /// Whether a sentence of hers may be changed: her deltas wait for each sentence's end only then.
     public var gate: Bool { !signal.actedNow }
 
+    /// deed_care.py `DeedTurn._kind` (round 2f): the class of the line said for `cls`: by the deed's kind, from his ask
+    /// when his gate opened, else from her claim, then his words. A kind the hands take never gets a can't.
+    func kind(_ cls: String) -> String {
+        guard R.toHands.contains(cls) else { return cls }
+        let (first, then) = self.cls != nil ? (his, current) : (current, his)
+        let handsy = cls == "hands" || cls == "nudge"
+        let kind = DeedCare.kindOf(first) ?? (handsy ? DeedCare.kindOf(then) : nil)
+        if let kind, R.hands3.contains(kind) || kind == "calendar" && R.toCalendar.contains(cls) { return kind }
+        return handsy ? DeedCare.handsKind(his) : cls
+    }
+
     private func line(_ cls: String, liveTopic: Bool = false) -> (text: String, fired: Bool, tone: String) {
         done = !open
-        let (text, tone) = liveTopic ? DeedCare.liveLine(cls, signal: signal) : DeedCare.line(for: cls, his: his, signal: signal)
+        let (text, tone) = liveTopic ? DeedCare.liveLine(cls, signal: signal) : DeedCare.line(for: kind(cls), his: his, signal: signal)
         said = text
         return (text, true, tone)
     }
@@ -498,6 +528,7 @@ public final class DeedTurn: @unchecked Sendable {
         if done { return ("", false, "") }
         let s = DeedCare.norm(sentence)
         if signal.actedNow || s.pyStrip().isEmpty { return (sentence, false, "") }
+        current = s
         let taken = taken(s)
         let echoed = echo
         echo = nil

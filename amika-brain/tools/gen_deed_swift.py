@@ -35,8 +35,9 @@ def render() -> str:
     lines: list[str] = []
 
     types = {"named": "[PyRe]", "classes": "[(String, PyRe, PyRe, PyRe, PyRe)]", "pool": "[String: (String, PyRe)]",
-             "itCls": "[String: String]", "sees": "[String: PyRe]", "num": "[String]", "weekdays": "[String]",
-             **{k: "[(String, PyRe)]" for k in ("handsKind", "askMore", "topics", "liveMore", "strong", "request", "live2b", "shut",
+             "itCls": "[String: String]", "sees": "[String: PyRe]", "handsTake": "[String: PyRe]",
+             "hands3": "[String]", "toHands": "[String]", "toCalendar": "[String]", "num": "[String]", "weekdays": "[String]",
+             **{k: "[(String, PyRe)]" for k in ("handsKind", "askMore", "topics", "liveMore", "strong", "request", "live2b", "shut", "kinds",
                                                 "shutVerb")},
              **{k: "[String: [(String, String)]]" for k in ("lines", "live", "liveLook")}}
 
@@ -152,7 +153,12 @@ def render() -> str:
     let("state", pat(d._STATE))
     let("onCondition", pat(d._ON_CONDITION))
     let("opinion", pat(d._OPINION))
-    let("handsWords", pat(d._HANDS_WORDS))
+    # round 2f
+    let("kinds", named(d._KINDS.items()))
+    let("handsTake", "[" + ", ".join(f"{literal(k)}: {pat(p)}" for k, p in d._HANDS_TAKE.items()) + "]")
+    let("hands3", strings(list(d.CAN_DO)))
+    let("toHands", strings(list(d._TO_HANDS)))
+    let("toCalendar", strings(list(d._TO_CALENDAR)))
     return HEADER + "\n".join(lines) + "\n}\n"
 
 
