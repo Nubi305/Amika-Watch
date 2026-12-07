@@ -3260,3 +3260,63 @@ resumes when woken), or if a wipe crashed on every launch (not seen).
 **A Watch talk across the end of the wipe** (read only): chunks that arrive during the wipe are not kept; if its
 later chunks arrive after the wipe ends they start an assembler with gaps, which asks the Watch for the missing
 chunks (`checkAssemblers`, :598) and the talk is then answered as an ordinary turn.
+
+## Round 49: phone-turn 63db1f8b, ways-in 61e9d73a, watch-real c28ae11e (three short reads)
+
+All read only; nothing was run by me. No MUST in any of the three on its own; one seam between two of them (49-1).
+
+### phone-turn 63db1f8b (eeb907fa + b67751de + afac003e over 1e2eabf8)
+
+**Fixed by reading.** 48-1: `DeleteAll.Notice.refused` only adds a card (`DeleteAll.swift`, Notice); an unflagged
+refusal or a Talk keeps it. 48-3: `wipeEnded()` in the last run's branch takes the line and keeps the card;
+`turnTaken()` from an iPhone turn, a Watch text and a Watch talk clears it. 48-2: a Watch text stamped before the
+start is answered by `refuseDuringWipe` (`PhoneModel.swift:476`), the busy line while a wipe runs and the late line
+after, care in the same message; a Watch talk from before the start is dropped and its last chunk answered
+(`:434-443`, `:500`, `:1219`); only the first of overlapping runs sets the start (`:1110`). 48-5: Cancel closes the
+Reports entry. 48-6: KNOWN_ISSUES has the entry. The seam (afac003e): `gone(id)` is read right after the awaited
+`StopPhrase.take`.
+
+- **49-2 (crisis limit, read only; asked by the lead)** `DeleteAll.swift` `Busy.reply`: a refused or dropped line is
+  read by the phrase backstop only (`ChatQueue.screen`). A line only the model screen would flag gets the line and
+  no card. Send's queue reads the same backstop on entry, but a queued line later runs its turn and the full screen;
+  a refused line has no turn, so for it the backstop is the only read, also for the late line sent after the wipe
+  has ended. KNOWN_ISSUES says typed words are read by the phrase backstop; it does not say the model screen is not
+  run on them.
+- **49-3 (nit, read only)** `PhoneModel.swift:1219`, `:434`: a talk whose last chunk had already arrived when the
+  wipe began (its assembler was waiting on a missing chunk) goes to `droppedTalks` and no last chunk comes again:
+  no reply; the Watch waits out its own timer. Ids in `droppedTalks` whose last chunk never arrives are never
+  removed.
+
+### ways-in 61e9d73a (c109bd52 over the lead)
+
+42-3 by reading: the hook keeps and calls the earlier listener; the rule shows the sheet for a flagged turn that
+is closed and has no card (Send's queue full: the tell's id was never opened, so the sheet shows as well as the
+queue's card; Delete All at the door: dropped right after its tell). A flagged turn still open, or with its card
+beside her line, gets none. 43-3 by reading: the card's window is at alert + 1, made key; the card's views read
+only environment values with defaults (`amikaPalette`, `openURL`, `dismiss`), so the bare hosting controller has
+what it needs.
+
+- **49-1 (seam, compile; read only)** `PhoneModel.swift:80` at 61e9d73a: `busyNotice?.care?.showsCard`.
+  phone-turn 63db1f8b makes `busyNotice` a non-optional `DeleteAll.Notice` (`PhoneModel.swift:124` there), so with
+  both on the lead this line is optional chaining on a non-optional value, which Swift refuses. Whichever merges
+  second needs `busyNotice.care?.showsCard`. Not compiled by me. With that, the Notice's card does count as "a card
+  on screen" for the rule.
+- **49-4 (crisis, narrow, read only)** `crisisCardState` counts a card as shown when the notice holds one, but the
+  notice is drawn only in Chat's composer (`ChatStatusBar.swift`). A flagged door turn dropped during Delete All
+  while he is on another tab or under a sheet, with a card from an earlier refusal in the notice, gets no sheet and
+  no card he can see. With phone-turn's Notice the card now stays after the wipe, so this state lasts longer.
+- **49-5 (not measured)** `CrisisCardWindow.swift`: (a) the keyboard: the card's window becomes key but nothing
+  resigns the text field in the window under it; whether the keyboard stays up over the lower part of the card is
+  not measured (the UI test opens the card over a sheet, not over the keyboard). (b) a system alert (a permission
+  prompt) is drawn by iOS above every app window: the card is under it until it is answered. (c) VoiceOver:
+  `makeKeyAndVisible` is the only step; no screen-changed notice is posted and the cover is not marked modal for
+  accessibility, so whether focus moves to the card and stays off the views under it is not measured.
+
+### watch-real c28ae11e (73cc7c8d)
+
+By reading: `StopEnding.talkInput(after:)` is called once, in the stopped-reply branch (`WatchViewModel.swift:1743`),
+which runs once per turn (`!replyTextFinal`; duplicates and other turns return before it). `.replyCancelled` is not
+a reply's end for `TalkMachine.replyEnded`, so "stop" gives one listen, not two, and "that's all" does not open the
+mic first. The ledger keeps the phrase from any part, puts it on the whole-text copy and through `Kept`; a copy kept
+before this build has none and is taken as a Stop tap (in KNOWN_ISSUES). `.heardNothing`: counted only in Voice
+Chat, reset when speech is heard or the talk ends, ends the talk at the second in a row with one line. No finding.
