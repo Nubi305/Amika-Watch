@@ -3103,3 +3103,53 @@ Read: `0de585d5` (the fix) and `3a20670c` (a UI-test change only). Nothing was r
 - **41-3: fixed by reading.** The international card's notes no longer say "Numbers for" (`Crisis.swift:354-363`).
 
 No finding. Not measured: the screen on a device; its Compile was queued when I read it.
+
+## Round 46: phone-turn 21fa0760 (42-1, the wipe marker, 42-2, 42-4), read only
+
+Read: the diff against 171a948b (`PhoneModel.swift`, `PhoneHerMind.swift`, `DeleteAll.swift`, `StreamRelay.swift`,
+`TurnDoor.swift`, `ChatStatusBar.swift`), `deleteAllMyData`, `wipeThisPhone`, every caller of `prepareIfReady` and
+every opener of her memory. Nothing was run; its own tests (Round42WipeTests) were not run here.
+
+The lead's four questions:
+
+- **(a) No path makes her mind or opens her memory between the marker being set and cleared, by reading.** Her mind
+  is made only in `prepareIfReady` (three callers: a turn's start, the download's end, the pocket plan), and it now
+  returns while `wiping` or the marker is set (`PhoneHerMind.swift:140`). The other opener, Keep her memory, refuses
+  while `isWipingAll`. Every turn entry is guarded: the door (intents, the wake), `phoneTurn` (Send, its queue, the
+  Talk button), the Watch's `answerText`, `answerAudio`, `answerWithLook`, and the `textRequest` / `talkStart` /
+  `lookRequest` arrivals. **42-1 is fixed by reading.**
+- **(b) Only for the door's callers.** See 46-1.
+- **(c) The marker survives the sweep and a relaunch, and cannot stay set for good.** It is in `keptKeys`, so
+  `keysToRemove` never names it; it is set before anything else and cleared in the `defer`, which runs on every
+  return. The wipe's waits are bounded (two of 20 s, the Mac ask by its timeout) except her mind's wipe, which waits
+  for a learn call in flight; if that hung, turns would be refused for the rest of that run only: at the next launch
+  no learner is running, the store is never opened, and the wipe finishes. But see 46-2.
+- **(d) With the Crisis card off, nothing shows over the queue and nothing is told early.** `ChatQueue.screen`
+  passes the switch to the backstop and keeps only a verdict that shows a card; the bar builds the card with
+  `CrisisCard.forReply`, nil when off. 42-4: `beforeQueue` takes the switch. Both by reading.
+
+**46-1 (crisis; read only; new with this sha). Crisis words typed, spoken or sent from the Watch while Delete All
+runs get no card and no answer.** The new guards return before any screen: `phoneTurn` (`:1537`) for Send and the
+Talk button, `answerText` (`:666`), `answerAudio` (`:591`) and the `textRequest` / `talkStart` arrivals (`:422`,
+`:440`) for the Watch. Send clears the field first (`sendTyped`), so his words vanish with nothing shown; the Watch
+is sent nothing and waits out its turn. Only the door's callers (an intent, the wake) are still told, because
+`beforeQueue` runs before the refusal. The window is all of `deleteAllMyData`: its two waits (up to 20 s each),
+the wipe, and the Mac's answer when one is paired, and also a launch that finishes a wipe, where the first Watch
+turn that wakes the app is the one refused. Before this sha these turns were answered (with 42-1's race). Fix
+shape: at each guard, read the phrase backstop on typed words (it stores nothing), show the card on the iPhone or
+send the Watch a reply that carries only the care and a fixed line, and keep nothing; a spoken turn gets a fixed
+"I'm deleting everything, ask me again in a moment" line so the Watch is not left waiting. It is a route where the
+card does not show, so I would hold it; the window is short.
+
+**46-2 (bug; read only). Two Delete Alls at once end each other's guard.** `wipingAll` is a flag and the marker
+one key: with the launch's finishing wipe running and Delete All tapped in Settings (`PhoneViews.swift:556`), the
+first to return clears both while the other is still wiping, and turns are taken again under it. A count, or
+refusing a second run while one is under way, closes it.
+
+**46-3 (nit; read only).** 42-2 holds by reading (the card shows as flagged words enter Send's queue, full or not,
+and Cancel does not remove it). Three small things: the early tell to the global hook uses a fresh id, so the same
+message is told flagged twice (again by its own turn); the queue's card goes when its message's turn is taken,
+before that turn's own screen has put the card on its line (up to the screen's 2 s; not measured); with a full
+queue the card goes at the next turn taken while the flagged words still sit in the field.
+
+Not measured: how soon the marker reaches disk before iOS kills the app; anything on a device.
