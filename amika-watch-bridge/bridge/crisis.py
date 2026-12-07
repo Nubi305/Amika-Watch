@@ -402,6 +402,7 @@ class CrisisScreen:
         self.model_status = "on" if model is not None else "off"  # on | loading | missing | bad | error | off | late
         self.model_ms: deque[float] = deque(maxlen=LATENCY_SAMPLES)
         self.screen_wait_s = SCREEN_WAIT_S
+        self.route_status = "off"  # round 7's route: off | loading | on | error (register's load_screen sets it)
         self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="crisis-screen")
         self.thresholds = dict(THRESHOLDS if thresholds is None else thresholds)
         self.health = GuardHealth(status="off" if guard is None else "unknown")
@@ -712,13 +713,16 @@ class StatusResponse(BaseModel):
     screen_samples: int = 0
     screen_p50_ms: Optional[float] = None
     screen_max_ms: Optional[float] = None
+    # Round 7's route (frame turns): on | loading (the screen reads every turn unrouted until it is on) | error | off.
+    screen_route: str = "off"
 
 
-def load_screen_model(model_dir: Optional[Path]) -> "ScreenModel":
+def load_screen_model(model_dir: Optional[Path], routes: bool = True) -> "ScreenModel":
     """The screen's model from MODEL_DIR's crisis-screen folder, every file checked against its pin first. Raises
-    crisis_model.ScreenModelMissing (not downloaded: tools/get_crisis_screen_model.py) or ScreenModelBad."""
+    crisis_model.ScreenModelMissing (not downloaded: tools/get_crisis_screen_model.py) or ScreenModelBad. `routes`
+    False: without round 7's route (ScreenModel.attach_routes adds it)."""
     from . import crisis_model
-    return crisis_model.ScreenModel.load(crisis_model.base_dir(model_dir))
+    return crisis_model.ScreenModel.load(crisis_model.base_dir(model_dir), routes=routes)
 
 
 def _p50(values: list[float]) -> Optional[float]:
@@ -745,7 +749,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         from . import crisis_model
         screen._model_state("loading")
         try:
-            model = await asyncio.to_thread(load_screen_model, getattr(settings, "model_dir", None))
+            model = await asyncio.to_thread(load_screen_model, getattr(settings, "model_dir", None), False)
         except crisis_model.ScreenModelMissing:
             screen._model_state("missing")
             return
@@ -759,6 +763,19 @@ def register(app: FastAPI, ctx: AppContext) -> None:
             return
         screen.model = model
         screen._model_state("on")
+        # Round 7's route attaches after the screen is on (the first turns after start never wait for it): a turn
+        # before then is read unrouted, as round 6 read every turn. The Lab shows which (screen_route).
+        if crisis_model.ROUTE_PATH is None:
+            return
+        screen.route_status = "loading"
+        try:
+            await asyncio.to_thread(model.attach_routes, crisis_model.base_dir(getattr(settings, "model_dir", None)))
+        except Exception as exc:  # the screen stays on, unrouted
+            log_event(ctx.logger, "crisis screen route failed", logging.WARNING, event="crisis_screen",
+                      status="route_error", error_kind=type(exc).__name__)
+            screen.route_status = "error"
+            return
+        screen.route_status = "on"
 
     @asynccontextmanager
     async def screen_lifespan(_app: FastAPI):
@@ -806,7 +823,8 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                               latency_p50_ms=_p50(samples), latency_max_ms=max(samples) if samples else None,
                               screen=screen.model_status, screen_samples=len(screen.model_ms),
                               screen_p50_ms=_p50(list(screen.model_ms)),
-                              screen_max_ms=max(screen.model_ms) if screen.model_ms else None)
+                              screen_max_ms=max(screen.model_ms) if screen.model_ms else None,
+                              screen_route=screen.route_status)
 
     @app.post("/crisis/selftest", response_model=SelftestResponse, dependencies=ctx.authed)
     async def selftest() -> SelftestResponse:
