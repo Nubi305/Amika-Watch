@@ -1126,6 +1126,42 @@ def unliked(text: str, said: str) -> bool:
     return liked_by_another(text, said)
 
 
+
+# Round 22 (lead, 2026-12-07): a learned line is his only when it is grounded in his own words of that exchange. Its
+# content stems are its stems less a closed frame list (the words any line about him is written with) and less any
+# stem with a digit (a number or a day is `unsaid`'s to check: the learn call writes a plan's day as YYYY-MM-DD). A
+# line with content is kept when at least one content stem is in his words, at most one is not, and every
+# capitalised word after the first is in his words. "He works as a software engineer." from "Do I like karaoke? No."
+# (the learn call's own default), "He enjoys comedies." from her "Comedies, then?", "His sister lives in Canada." from
+# "My sister rang." and "He plays the piano in a jazz band." from "I play the piano a bit." do not file. What it costs:
+# a paraphrase ("the heat kills me" -> "He hates hot weather.", "footy" -> "He loves football.") and a count he did not
+# say ("My kids are seven and nine." -> "He has two children."); tracked on every fresh set.
+_GROUND_FRAME = stems("like likes loves love enjoys enjoy adores adore prefers prefer hates hate dislikes dislike stand "
+                      "can't cannot fan favorite favourite into passionate obsessed keen fond crazy mad big huge really "
+                      "works work job name named called lives live plans plan going goes go has have owns own wants want "
+                      "does not doesn't never no always often usually lot very much more less than over about "
+                      "especially mostly just also still")
+_CAPITAL = re.compile(r"\b[A-Z][\w'\-]*")
+
+
+def _ground_content(text: str) -> frozenset[str]:
+    return frozenset(s for s in stems(text) - _GROUND_FRAME if not any(c in "0123456789" for c in s))
+
+
+def ungrounded(text: str, said: str) -> bool:
+    """Whether a learned line says what his words of that exchange do not (round 22): none of its content stems is in
+    his words, more than one is not, or a capitalised word after its first is not. A line with no content (all frame
+    words, numbers or days) is not ungrounded."""
+    content = _ground_content(text)
+    if not content:
+        return False
+    his = stems(said or "")
+    if not content & his or len(content - his) > 1:
+        return True
+    capitals = frozenset(s for word in _CAPITAL.findall(straight(text))[1:] if word not in ("He", "His", "I")
+                         for s in stems(word)) - _GROUND_FRAME
+    return bool(capitals - his)
+
 # A learned line that places him ("He moved to March.", "His location is March.", learn-shapes run 47692927184 line 11,
 # round 19), and the word it places him at.
 _LEARNED_PLACE = _Rule(r"\b(?:he\s+(?:lives|lived|is living|moved|is moving|moves|is from|comes from|came from|grew up|is based|"
@@ -1661,7 +1697,7 @@ class MemoryStore:
             text = one_line(item.get("text") if isinstance(item.get("text"), str) else "")
             if len(text) < 8 or (len(words(text)) < 2 and not (said is not None and _one_name(text))):
                 continue
-            if said is not None and (unsaid(text, said) or unframed_name(text, said) or dated_place(text) or unliked(text, said) or (isinstance(item.get("person"), str)
+            if said is not None and (unsaid(text, said) or unframed_name(text, said) or dated_place(text) or unliked(text, said) or ungrounded(text, said) or (isinstance(item.get("person"), str)
                                                                                          and unsaid(item["person"], said, initial=True))):
                 continue
             day = None

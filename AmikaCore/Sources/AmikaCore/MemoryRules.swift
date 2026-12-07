@@ -1363,6 +1363,33 @@ public enum MemoryRules {
         return likedByAnother(text, said: said)
     }
 
+    /// memory.py `_GROUND_FRAME`: the words any learned line about him is written with (round 22).
+    static let groundFrame = stems("like likes loves love enjoys enjoy adores adore prefers prefer hates hate dislikes dislike stand "
+                                   + "can't cannot fan favorite favourite into passionate obsessed keen fond crazy mad big huge really "
+                                   + "works work job name named called lives live plans plan going goes go has have owns own wants want "
+                                   + "does not doesn't never no always often usually lot very much more less than over about "
+                                   + "especially mostly just also still")
+    /// memory.py `_CAPITAL`: a capitalised word (A-Z only, as Python without IGNORECASE).
+    static let capital = PyRegex(#"\b[A-Z][\w'\-]*"#)
+
+    /// memory.py `_ground_content`: a learned line's stems less the frame and less any stem with a digit 0-9.
+    static func groundContent(_ text: String) -> Set<String> {
+        stems(text).subtracting(groundFrame).filter { !$0.unicodeScalars.contains { (48...57).contains($0.value) } }
+    }
+
+    /// memory.py `ungrounded`: a learned line says what his words of that exchange do not (round 22): none of its
+    /// content stems is in his words, more than one is not, or a capitalised word after its first is not.
+    public static func ungrounded(_ text: String, said: String) -> Bool {
+        let content = groundContent(text)
+        if content.isEmpty { return false }
+        let his = stems(said)
+        if content.isDisjoint(with: his) || content.subtracting(his).count > 1 { return true }
+        let line = straight(text)
+        let words = capital.finditer(line).compactMap { $0.group(0) }.dropFirst().filter { !["He", "His", "I"].contains($0) }
+        let capitals = Set(words.flatMap { stems($0) }).subtracting(groundFrame)
+        return !capitals.isSubset(of: his)
+    }
+
     /// memory.py `_LEARNED_PLACE`: a learned line that places him, and the word it places him at (round 19).
     static let learnedPlace = PyRegex(#"\b(?:he\s+(?:lives|lived|is living|moved|is moving|moves|is from|comes from|came from|grew up|is based|is staying|stays)|he\s?'?s\s+(?:living|moving|from|based|staying)|his\s+(?:location|home|hometown|home town|city|town|country|place of origin)\s+is)\s+(?:(?:in|to|at|from)\s+)?(?:the\s+)?([^\s.,!?;:]+)"#, ignoreCase: true)
 

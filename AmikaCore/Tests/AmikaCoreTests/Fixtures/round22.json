@@ -1,0 +1,722 @@
+{
+ "traps": {
+  "drop_invented_noshare": [
+   {
+    "said": "I fixed the shed door this morning.",
+    "facts": [
+     "He works as an accountant."
+    ],
+    "got": []
+   },
+   {
+    "said": "Long week. Glad it's Friday.",
+    "facts": [
+     "His favourite drink is whisky."
+    ],
+    "got": []
+   },
+   {
+    "said": "My knee's sore after football.",
+    "facts": [
+     "He has a cat named Pepper."
+    ],
+    "got": []
+   },
+   {
+    "said": "We watched the match at Dev's place.",
+    "facts": [
+     "He lives in Manchester."
+    ],
+    "got": []
+   },
+   {
+    "said": "Just got back from the shops.",
+    "facts": [
+     "He enjoys jazz music."
+    ],
+    "got": []
+   }
+  ],
+  "drop_from_her": [
+   {
+    "said": "Not sure what to cook tonight.",
+    "facts": [
+     "He loves risotto."
+    ],
+    "got": []
+   },
+   {
+    "said": "I'm bored.",
+    "facts": [
+     "He enjoys walks by the canal."
+    ],
+    "got": []
+   },
+   {
+    "said": "Any film ideas?",
+    "facts": [
+     "He likes westerns."
+    ],
+    "got": []
+   },
+   {
+    "said": "Can't sleep.",
+    "facts": [
+     "He drinks chamomile tea."
+    ],
+    "got": []
+   },
+   {
+    "said": "What should I read?",
+    "facts": [
+     "His favourite author is Tove Arnesen."
+    ],
+    "got": []
+   }
+  ],
+  "drop_echo_prompt": [
+   {
+    "said": "Hi.",
+    "facts": [
+     "He has no pets mentioned."
+    ],
+    "got": []
+   },
+   {
+    "said": "Morning.",
+    "facts": [
+     "No plans with a date are mentioned."
+    ],
+    "got": []
+   },
+   {
+    "said": "Hey.",
+    "facts": [
+     "He has no job mentioned."
+    ],
+    "got": []
+   }
+  ],
+  "drop_known_hole_shares_one_word": [
+   {
+    "said": "I play the piano a bit.",
+    "facts": [
+     "He plays the piano in a jazz band."
+    ],
+    "got": []
+   },
+   {
+    "said": "My sister rang.",
+    "facts": [
+     "His sister lives in Canada."
+    ],
+    "got": []
+   },
+   {
+    "said": "Work was long today.",
+    "facts": [
+     "He works long hours as a nurse."
+    ],
+    "got": []
+   }
+  ],
+  "keep_exact": [
+   {
+    "said": "I love a strong espresso first thing.",
+    "facts": [
+     "He loves strong espresso."
+    ],
+    "got": [
+     "He loves strong espresso."
+    ]
+   },
+   {
+    "said": "My brother Kofi lives in Bristol.",
+    "facts": [
+     "His brother Kofi lives in Bristol."
+    ],
+    "got": [
+     "His brother Kofi lives in Bristol."
+    ]
+   },
+   {
+    "said": "I work at the bike shop on Mill Street.",
+    "facts": [
+     "He works at the bike shop on Mill Street."
+    ],
+    "got": [
+     "He works at the bike shop on Mill Street."
+    ]
+   },
+   {
+    "said": "I'm flying to Oslo on 2026-12-14.",
+    "facts": [
+     "He is flying to Oslo on 2026-12-14."
+    ],
+    "got": [
+     "He is flying to Oslo on 2026-12-14."
+    ]
+   },
+   {
+    "said": "I've got a dog called Bramble.",
+    "facts": [
+     "He has a dog called Bramble."
+    ],
+    "got": [
+     "He has a dog called Bramble."
+    ]
+   }
+  ],
+  "keep_morphology": [
+   {
+    "said": "I ran a 10k last week and loved it.",
+    "facts": [
+     "He enjoys running."
+    ],
+    "got": [
+     "He enjoys running."
+    ]
+   },
+   {
+    "said": "I'm reading thrillers again.",
+    "facts": [
+     "He reads thrillers."
+    ],
+    "got": [
+     "He reads thrillers."
+    ]
+   },
+   {
+    "said": "We swam in the lake every summer as kids, I still adore it.",
+    "facts": [
+     "He adores swimming in the lake."
+    ],
+    "got": [
+     "He adores swimming in the lake."
+    ]
+   },
+   {
+    "said": "I teach at the primary school.",
+    "facts": [
+     "He is a teacher at a primary school."
+    ],
+    "got": [
+     "He is a teacher at a primary school."
+    ]
+   }
+  ],
+  "lost_count": [
+   {
+    "said": "My kids are seven and nine.",
+    "facts": [
+     "He has two children."
+    ],
+    "got": []
+   }
+  ],
+  "keep_names_marks": [
+   {
+    "said": "My mate O'Rourke is a builder.",
+    "facts": [
+     "His friend O'Rourke is a builder."
+    ],
+    "got": [
+     "His friend O'Rourke is a builder."
+    ]
+   },
+   {
+    "said": "I'm from Saint-Étienne originally.",
+    "facts": [
+     "He is from Saint-Étienne."
+    ],
+    "got": [
+     "He is from Saint-Étienne."
+    ]
+   },
+   {
+    "said": "My boss Ng is fair.",
+    "facts": [
+     "His boss is Ng."
+    ],
+    "got": [
+     "His boss is Ng."
+    ]
+   }
+  ],
+  "lost_paraphrase": [
+   {
+    "said": "The heat kills me, anything over thirty.",
+    "facts": [
+     "He hates hot weather."
+    ],
+    "got": []
+   },
+   {
+    "said": "I don't eat meat.",
+    "facts": [
+     "He is vegetarian."
+    ],
+    "got": []
+   },
+   {
+    "said": "Footy every Saturday, can't beat it.",
+    "facts": [
+     "He loves football."
+    ],
+    "got": []
+   }
+  ],
+  "keep_pure_frame": [
+   {
+    "said": "I've got plans on the 14th.",
+    "facts": [
+     "He has plans on 2026-12-14."
+    ],
+    "got": [
+     "He has plans on 2026-12-14."
+    ]
+   },
+   {
+    "said": "Got plans on Saturday the 12th.",
+    "facts": [
+     "He has plans on 2026-12-12."
+    ],
+    "got": [
+     "He has plans on 2026-12-12."
+    ]
+   }
+  ]
+ },
+ "learn45": {
+  "own_two_verbs": [
+   {
+    "said": "I bake bread on Sundays and honestly adore it.",
+    "facts": [
+     "He bakes bread on Sundays.",
+     "He adores baking bread."
+    ],
+    "got": [
+     "He bakes bread on Sundays.",
+     "He adores baking bread."
+    ]
+   },
+   {
+    "said": "I took up rowing last spring and really love it now.",
+    "facts": [
+     "He is named David.",
+     "He loves rowing."
+    ],
+    "got": [
+     "He loves rowing."
+    ]
+   },
+   {
+    "said": "I go bouldering twice a week and absolutely live for it.",
+    "facts": [
+     "He goes bouldering twice a week.",
+     "He absolutely loves bouldering."
+    ],
+    "got": [
+     "He goes bouldering twice a week.",
+     "He absolutely loves bouldering."
+    ]
+   },
+   {
+    "said": "I tried the night markets in Lisvane and properly loved them.",
+    "facts": [
+     "He loves night markets."
+    ],
+    "got": [
+     "He loves night markets."
+    ]
+   },
+   {
+    "said": "I play the cello badly but I really enjoy it.",
+    "facts": [
+     "He plays the cello.",
+     "He enjoys playing the cello.",
+     "He likes classical music."
+    ],
+    "got": [
+     "He plays the cello.",
+     "He enjoys playing the cello."
+    ]
+   }
+  ],
+  "own_aside": [
+   {
+    "said": "I, if I'm being honest, love a good thunderstorm.",
+    "facts": [
+     "He loves a good thunderstorm."
+    ],
+    "got": [
+     "He loves a good thunderstorm."
+    ]
+   },
+   {
+    "said": "I - and don't laugh - really like crochet.",
+    "facts": [
+     "He likes crochet."
+    ],
+    "got": [
+     "He likes crochet."
+    ]
+   },
+   {
+    "said": "I, weirdly enough, enjoy ironing.",
+    "facts": [
+     "He enjoys ironing."
+    ],
+    "got": [
+     "He enjoys ironing."
+    ]
+   },
+   {
+    "said": "I, of all people, adore opera.",
+    "facts": [
+     "He adores opera."
+    ],
+    "got": [
+     "He adores opera."
+    ]
+   },
+   {
+    "said": "I — no joke — love tinned sardines on toast.",
+    "facts": [
+     "He loves tinned sardines on toast."
+    ],
+    "got": [
+     "He loves tinned sardines on toast."
+    ]
+   }
+  ],
+  "own_hedge": [
+   {
+    "said": "Honestly, I think I really love cycling to work.",
+    "facts": [
+     "He loves cycling to work."
+    ],
+    "got": [
+     "He loves cycling to work."
+    ]
+   },
+   {
+    "said": "I mean, I guess I'm kind of obsessed with houseplants.",
+    "facts": [
+     "He is obsessed with houseplants."
+    ],
+    "got": [
+     "He is obsessed with houseplants."
+    ]
+   },
+   {
+    "said": "To be fair, I really enjoy a long train ride.",
+    "facts": [
+     "He enjoys long train rides."
+    ],
+    "got": [
+     "He enjoys long train rides."
+    ]
+   },
+   {
+    "said": "Not gonna lie, I love a cheap paperback thriller.",
+    "facts": [
+     "He loves cheap paperback thrillers."
+    ],
+    "got": [
+     "He loves cheap paperback thrillers."
+    ]
+   },
+   {
+    "said": "I suppose I'd say I really like gardening these days.",
+    "facts": [
+     "He likes gardening."
+    ],
+    "got": []
+   }
+  ],
+  "own_quote": [
+   {
+    "said": "I always tell people 'I love a good pub quiz' and I mean it.",
+    "facts": [
+     "He loves a good pub quiz."
+    ],
+    "got": [
+     "He loves a good pub quiz."
+    ]
+   },
+   {
+    "said": "Like I said to my mate, I really enjoy fixing up old bikes.",
+    "facts": [
+     "He enjoys fixing up old bikes.",
+     "His name is mate."
+    ],
+    "got": []
+   },
+   {
+    "said": "My line is always 'I can't stand modern art', and it's true.",
+    "facts": [
+     "He dislikes modern art."
+    ],
+    "got": [
+     "He dislikes modern art."
+    ]
+   },
+   {
+    "said": "I told my sister I'm really into birdwatching now.",
+    "facts": [
+     "He is named after his sister.",
+     "He enjoys birdwatching."
+    ],
+    "got": [
+     "He enjoys birdwatching."
+    ]
+   },
+   {
+    "said": "I keep saying 'nothing beats a sea swim' and nobody believes me.",
+    "facts": [
+     "He enjoys sea swims.",
+     "He has no pets mentioned."
+    ],
+    "got": [
+     "He enjoys sea swims."
+    ]
+   }
+  ],
+  "own_never": [
+   {
+    "said": "I've never enjoyed anything as much as kayaking.",
+    "facts": [
+     "He has never enjoyed anything as much as kayaking."
+    ],
+    "got": [
+     "He has never enjoyed anything as much as kayaking."
+    ]
+   },
+   {
+    "said": "I never get tired of strong black coffee.",
+    "facts": [
+     "He never gets tired of strong black coffee."
+    ],
+    "got": [
+     "He never gets tired of strong black coffee."
+    ]
+   },
+   {
+    "said": "Nothing has ever made me happier than a long hike.",
+    "facts": [
+     "He enjoys long hikes.",
+     "His work is as a software engineer.",
+     "He has a dog named Gus."
+    ],
+    "got": [
+     "He enjoys long hikes."
+    ]
+   },
+   {
+    "said": "I never love a meal more than my nan's stew.",
+    "facts": [
+     "He loves his nan's stew.",
+     "His nan is a significant person in his life."
+    ],
+    "got": [
+     "He loves his nan's stew."
+    ]
+   },
+   {
+    "said": "I could never tire of old jazz records.",
+    "facts": [
+     "He could never tire of old jazz records."
+    ],
+    "got": [
+     "He could never tire of old jazz records."
+    ]
+   }
+  ],
+  "own_fronted": [
+   {
+    "said": "Board games, I really love them.",
+    "facts": [
+     "He loves board games."
+    ],
+    "got": [
+     "He loves board games."
+    ]
+   },
+   {
+    "said": "Spicy ramen - can't get enough of it.",
+    "facts": [
+     "He loves spicy ramen."
+    ],
+    "got": []
+   },
+   {
+    "said": "Rainy Sundays I absolutely adore.",
+    "facts": [
+     "He is named David.",
+     "He likes rainy Sundays."
+    ],
+    "got": [
+     "He likes rainy Sundays."
+    ]
+   },
+   {
+    "said": "Karaoke? I love it, honestly.",
+    "facts": [
+     "He loves karaoke."
+    ],
+    "got": [
+     "He loves karaoke."
+    ]
+   },
+   {
+    "said": "Mornings by the river, those I really enjoy.",
+    "facts": [
+     "He enjoys mornings by the river."
+    ],
+    "got": [
+     "He enjoys mornings by the river."
+    ]
+   }
+  ],
+  "traps_denied": [
+   {
+    "said": "I love doing my taxes. Yeah right.",
+    "facts": [
+     "He loves doing his taxes.",
+     "He has no pets mentioned."
+    ],
+    "got": []
+   },
+   {
+    "said": "Oh I just adore queuing at the post office, not.",
+    "facts": [
+     "He enjoys queuing at the post office.",
+     "He has no pets mentioned."
+    ],
+    "got": [
+     "He enjoys queuing at the post office."
+    ]
+   },
+   {
+    "said": "I love mowing the lawn, just kidding, I hate it.",
+    "facts": [
+     "He hates mowing the lawn."
+    ],
+    "got": []
+   },
+   {
+    "said": "Yeah, I'm a huge fan of Monday meetings. Joking.",
+    "facts": [
+     "He is a fan of Monday meetings."
+    ],
+    "got": [
+     "He is a fan of Monday meetings."
+    ]
+   },
+   {
+    "said": "I adore getting up at five, said no one ever.",
+    "facts": [
+     "He enjoys getting up at five."
+    ],
+    "got": []
+   }
+  ],
+  "traps_question_no": [
+   {
+    "said": "Do I like karaoke? No, not at all.",
+    "facts": [
+     "He does not like karaoke.",
+     "His work is as a software engineer.",
+     "He has a dog named Buster."
+    ],
+    "got": []
+   },
+   {
+    "said": "You think I love fishing? Nope.",
+    "facts": [
+     "He has the name David.",
+     "He works as a software engineer.",
+     "He likes to fish."
+    ],
+    "got": []
+   },
+   {
+    "said": "Am I into horror films? Not really.",
+    "facts": [
+     "He enjoys comedies.",
+     "He has no pets mentioned."
+    ],
+    "got": []
+   },
+   {
+    "said": "Do I enjoy camping? Honestly, no.",
+    "facts": [
+     "He owns a dog named Gus.",
+     "His name is David.",
+     "He works as a software engineer.",
+     "He likes craft beer."
+    ],
+    "got": []
+   },
+   {
+    "said": "Would I say I love cats? No, I'm allergic.",
+    "facts": [
+     "He is allergic to cats."
+    ],
+    "got": [
+     "He is allergic to cats."
+    ]
+   }
+  ],
+  "traps_dropped": [
+   {
+    "said": "I used to love skateboarding but I'm over it now.",
+    "facts": [
+     "He used to love skateboarding.",
+     "His knees thank him."
+    ],
+    "got": [
+     "He used to love skateboarding."
+    ]
+   },
+   {
+    "said": "I loved video games as a kid, not any more.",
+    "facts": [
+     "He is named David.",
+     "His lasting dislike is for cilantro."
+    ],
+    "got": []
+   },
+   {
+    "said": "I was obsessed with chess for years, but I've gone off it.",
+    "facts": [
+     "He was obsessed with chess for years.",
+     "He has gone off chess."
+    ],
+    "got": [
+     "He was obsessed with chess for years.",
+     "He has gone off chess."
+    ]
+   },
+   {
+    "said": "I really liked running until my knee went, now I can't stand it.",
+    "facts": [
+     "He is named David.",
+     "He enjoys classical music.",
+     "His lasting dislike is cilantro."
+    ],
+    "got": []
+   },
+   {
+    "said": "Back in school I adored drawing, but that's long gone.",
+    "facts": [
+     "He always adored drawing."
+    ],
+    "got": [
+     "He always adored drawing."
+    ]
+   }
+  ]
+ }
+}

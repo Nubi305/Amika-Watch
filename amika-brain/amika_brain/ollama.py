@@ -42,7 +42,10 @@ LEARN_EMPTY = ("not mentioned", "not specified", "not known", "not stated", "unk
                # the learn prompt's own wording (below, in facts()): a line that carries it echoes the prompt (lead,
                # round 19; phone-eval learn-shapes runs 47690227043 and 47692927184, lines 10 and 15)
                "lasting like", "will still be", "next month", "likes his name", "people and pets", "plans with a date",
-               "where he lives", "his mood today", "about the woman", "empty list", "short sentence", "yyyy-mm-dd")
+               "where he lives", "his mood today", "about the woman", "empty list", "short sentence", "yyyy-mm-dd",
+               # what the exchange did not say, said otherwise ("He has no pets mentioned.", "No plans with a date are
+               # mentioned."; parity-guard's learn-call measure, round 22)
+               "mentioned", "no pets")
 
 
 def learn_empty(fact: str) -> bool:

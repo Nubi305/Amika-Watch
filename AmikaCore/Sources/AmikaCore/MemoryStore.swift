@@ -1176,7 +1176,7 @@ public final class MemoryStore: @unchecked Sendable {
                 if Py.len(text) < 8 || (MemoryRules.words(text).count < 2 && !(said != nil && MemoryRules.oneName(text))) { continue }
                 if let said {
                     if !MemoryRules.unsaid(text, said: said).isEmpty || MemoryRules.unframedName(text, said: said) || MemoryRules.datedPlace(text)
-                        || MemoryRules.unliked(text, said: said) { continue }
+                        || MemoryRules.unliked(text, said: said) || MemoryRules.ungrounded(text, said: said) { continue }
                     if let person = item["person"]?.string, !MemoryRules.unsaid(person, said: said, initial: true).isEmpty { continue }
                 }
                 if item["date"]?.string == nil, let iso = MemoryRules.isoGroup.search(text)?.group(1) { item["date"] = .string(iso) }

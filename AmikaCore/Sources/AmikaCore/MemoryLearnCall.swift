@@ -32,7 +32,9 @@ public enum MemoryLearnCall {
                                       "would remember", "close friend", "still be true",
                                       "the user", "user:", "he said", "he mentioned that", "he told you", "he told her", "he stated that",
                                       "he asked you", "he talked about", "in this conversation", "in the chat", "lasting like",
-                                      "will still be", "next month", "likes his name", "people and pets", "plans with a date", "where he lives", "his mood today", "about the woman", "empty list", "short sentence", "yyyy-mm-dd"]
+                                      "will still be", "next month", "likes his name", "people and pets", "plans with a date", "where he lives", "his mood today", "about the woman", "empty list", "short sentence", "yyyy-mm-dd",
+                                      // what the exchange did not say, said otherwise (round 22)
+                                      "mentioned", "no pets"]
 
     /// ollama.py `learn_empty`: one of `emptyPhrases` is in the fact, with A-Z read as a-z and nothing else folded.
     public static func empty(_ fact: String) -> Bool {
