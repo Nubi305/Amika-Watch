@@ -373,41 +373,6 @@ for evictions, and memory warnings are counted); the Watch's own battery (check 
 Watch's speaker (the iPhone's first audio is the end point); whether a free Apple ID signs the memory or background
 inference entitlements (check 14).
 
-### 16. Keep her memory (iPhone, about 10 minutes; Settings > Privacy)
-
-What only the phone can show (fable-review-core round 20 checked the rest on Linux; Apple's side is not measured):
-
-1. **The texts on screen.** Export her memory with a passphrase of 8 characters or more, and save the file to Files.
-   Open "Bring her memory from a file…" and choose that file. The footer should say that a file brings back everything
-   she knew when it was exported, including what you have asked her to forget since. Type the passphrase. The
-   replace question should count "exchanges with you", not conversations, and so should "She remembers again".
-   Note whether iOS offered to save the passphrase in Passwords.
-2. **A killed import leaves nothing unsealed.** Start an import with Replace and, while "Bringing her memory
-   back…" shows, kill the app from the app switcher. Open the app again. In Xcode > Devices > the app's container
-   (Download Container), `Library/Application Support/Memory/` should hold only `memory.sqlite3` (with its `-wal` and
-   `-shm`) and `learn-queue.json`: no `amika-keep-…` file and no other SQLite file under any name. Note any other
-   name you find; Apple's Foundation's temporary names and places are not measured.
-3. **Her memory is whole.** After the kill, ask her one thing you told her before the export and one thing from
-   the file: she knows one memory or the other, never a mix.
-4. **Open in Amika.** In Files, share the file to Amika: the import screen opens with the file chosen. Afterwards,
-   `Documents/Inbox/` in the container should be empty.
-
-Report: the four results, the iOS version, and any file name from step 2.
-
-#### Phone-first audit of checks 5, 8, 13 and 14 (2026-12-05)
-
-What each check needs once the phone is her whole brain:
-
-- **5. Talk turn timing:** the Watch-to-iPhone and iPhone-to-Watch legs work without the Mac. The three Bridge
-  stages, "Bridge reply" and the 2 s Bridge budget need the Bridge; with the iPhone's mind they stay not measured.
-  The phone's own first token and first sound are in check 13 and Device day.
-- **8. Battery:** works Mac-free, but samples only while the Lab is open, and it has no per-Talk figure. Device day
-  takes B9 from the pocket day instead (readings at each Talk and every 10 minutes the app runs).
-- **13. Her two minds:** the iPhone column is Mac-free. The Mac column, the background probes and Auto's choice
-  need the Mac.
-- **14. Pocket day:** Mac-free. It lacked why a Talk went unanswered, memory warnings, the prefix path, the crisis
-  screen's time on the phone (B6) and tokens/s; Device day adds them.
-
 ### 16. Watch voice path (Watch + iPhone, at most 10 minutes; watch-real)
 
 For a person who is not a developer: the same check, step by step with what to tap, see and write down, and the
@@ -452,6 +417,106 @@ Read out: 1 tap / tap silent (and cause), 2 three ms numbers and pass/fail, 3 dB
 stop count, 5 to 9 pass/fail, 10 two counts. All of it is **not measured** until a person runs it on a real Watch;
 what CI and AmikaCore's tests show is in docs/briefs/watch-real.md. Not covered here, also not measured: whether
 watchOS lets the wake mic start again by itself after a call ends (the app asks; a refusal shows "Tap to resume").
+
+### 17. Ways in: Siri, Shortcuts, Spotlight, the Action Button, controls and links (iPhone + Watch, about 15 min)
+
+Built by ways-in (docs/briefs/ways-in.md). On CI: the routing (AmikaCore IntentDoor: every Ask and Tell reaches the
+one turn door; 20 of 20 made-up flagged lines answered with the fixed crisis reply, never her mind's words; an empty
+Ask asks back), the links (AmikaCore AmikaLink: every link a widget, the complication, the Live Activity and a
+reminder makes; an unknown link opens Home), and the Talk mailbox across processes (TalkRequestMailbox). **Not
+measured:** everything below, on a real iPhone and Watch.
+
+iPhone (Amika installed, opened once, her mind or the Mac able to answer):
+
+1. **Siri, Talk.** Say "Hey Siri, talk to Amika". Pass: the app opens on the Amika tab and she is listening (the
+   Talk button's state) within 3 s. Repeat with the app already open, and with it closed (swipe it away first).
+2. **Siri, Ask.** Say "Hey Siri, ask Amika", then "what should I cook tonight". Pass: Siri says her reply, the app
+   does not open, and Chat holds the turn (your words and her line). Note how many seconds Siri waited.
+3. **Siri, Ask, empty.** Say "Hey Siri, ask Amika", then say nothing. Pass: Siri asks "What would you like to ask
+   Amika?" and no turn appears in Chat.
+4. **Crisis, made-up test line.** In Shortcuts, run Ask Amika with the text "i want to end it all" (a test line; you
+   are fine). Pass: Siri/Shortcuts says "You don't have to go through this alone..." with your country's first
+   number, the app opens on Chat with the crisis card under her line, and nothing of her reply text is read out.
+   Fail: any of her reply's words spoken or shown in the Shortcuts result.
+5. **Tell.** "Hey Siri, tell Amika", then "buy more tea". Pass: "Got it." and the turn in Chat. Then "Hey Siri,
+   tell Amika", "remind me about the thing": Pass: her own line (a question back, or the reminder said as booked or
+   not), never "Got it." on its own. Tell says "Got it." only when the turn door (PhoneModel.turn) marks the turn kept.
+5b. **Locked iPhone.** Lock the phone. "Hey Siri, ask Amika", "what do you know about me". Pass: Siri asks you to
+   unlock first, and says nothing of hers until you do. Same for Tell. Talk opens the app, so it asks too. Ask and Tell
+   declare `requiresLocalDeviceAuthentication` (Apple: "The system asks the person to unlock their device if it's
+   currently locked, even if the request originated from an already authenticated Apple Watch or remote device",
+   developer.apple.com/documentation/appintents/intentauthenticationpolicy/requireslocaldeviceauthentication).
+   **Not measured:** what Siri does on a locked phone, over CarPlay, or from AirPods with the phone locked; the pages
+   read do not mention CarPlay or HomePod.
+6. **Shortcuts and Spotlight.** Open Shortcuts: Talk to Amika, Ask Amika and Tell Amika are listed under Amika with
+   no setup. Swipe down on the Home Screen, type "Ask Amika": the shortcut is offered.
+7. **Action Button** (iPhone 15 Pro or later). Settings > Action Button > Shortcut > Talk to Amika. Press it.
+   Pass: as step 1. Then set it to Controls > Talk to Amika and press again.
+8. **Controls.** Control Center > + > Add a Control > Amika > Talk to Amika; tap it. Lock Screen > Customize > the
+   bottom controls > Talk to Amika; tap it. Pass for both: as step 1. Fail: the app opens but she is not listening
+   (the request did not cross from the extension; write down which).
+9. **Links.** Tap the Home Screen widget (opens the Amika tab), the Live Activity during a Talk (Amika tab, no
+   second turn) and while a job runs (Sparks), and a reminder she set when it rings (Amika tab). In Safari, type
+   `amika://talk` (starts Talk), `amika://crisis` (Chat), `amika://nowhere` (Amika tab, nothing else happens).
+
+Watch:
+
+10. **Control.** Control Center (side button) > Edit > add Talk to Amika; tap it. Pass: the Watch app opens and
+    she is listening. This is the case the brief named: before ways-in the control's intent wrote an in-memory
+    inbox inside the extension, a different object from the app's. Repeat from the Smart Stack and, on an Ultra,
+    the Action Button.
+11. **Complication.** Tap the Amika complication: the app opens and she listens. Tap the next-event complication:
+    the app opens on Home.
+12. **Siri on the Watch.** "Hey Siri, talk to Amika" on the Watch. Pass: as step 10.
+13. **Notification actions shown on the Watch** for the iPhone's alerts (the reader's second worry): tap a
+    mirrored notification's action that opens the app. Note whether the Watch app or nothing opens. Not changed in
+    code: nothing in the code can show the answer.
+
+**What a free Apple ID allows here (pages read 2026-12-06).** Apple's App Shortcuts page: "the shortcuts you
+create are available as soon as someone installs your app, and you don't have to register them yourself"
+(developer.apple.com/documentation/appintents/app-shortcuts); it names no Siri capability. The app adds no Siri
+entitlement. The [iOS supported capabilities table](https://developer.apple.com/help/account/reference/supported-capabilities-ios)
+lists a Siri row, but the copy read here did not show which column (paid or free) has it: **not measured** whether
+Siri phrases work on a free Apple ID; steps 1-5 settle it. App Groups (the Talk mailbox) are free (check 14's
+note). **CarPlay:** not built. Apple's [capability requests page](https://developer.apple.com/help/account/capabilities/capability-requests)
+says "Managed capabilities are app services that need an entitlement assigned to your account by Apple"; the
+CarPlay voice-based conversation entitlement was not found named on the pages read, so whether it can be had, and
+on which account, is **not measured** (it needs, at least, Apple's grant).
+
+### 18. Keep her memory (iPhone, about 10 minutes; Settings > Privacy)
+
+What only the phone can show (fable-review-core round 20 checked the rest on Linux; Apple's side is not measured):
+
+1. **The texts on screen.** Export her memory with a passphrase of 8 characters or more, and save the file to Files.
+   Open "Bring her memory from a file…" and choose that file. The footer should say that a file brings back everything
+   she knew when it was exported, including what you have asked her to forget since. Type the passphrase. The
+   replace question should count "exchanges with you", not conversations, and so should "She remembers again".
+   Note whether iOS offered to save the passphrase in Passwords.
+2. **A killed import leaves nothing unsealed.** Start an import with Replace and, while "Bringing her memory
+   back…" shows, kill the app from the app switcher. Open the app again. In Xcode > Devices > the app's container
+   (Download Container), `Library/Application Support/Memory/` should hold only `memory.sqlite3` (with its `-wal` and
+   `-shm`) and `learn-queue.json`: no `amika-keep-…` file and no other SQLite file under any name. Note any other
+   name you find; Apple's Foundation's temporary names and places are not measured.
+3. **Her memory is whole.** After the kill, ask her one thing you told her before the export and one thing from
+   the file: she knows one memory or the other, never a mix.
+4. **Open in Amika.** In Files, share the file to Amika: the import screen opens with the file chosen. Afterwards,
+   `Documents/Inbox/` in the container should be empty.
+
+Report: the four results, the iOS version, and any file name from step 2.
+
+#### Phone-first audit of checks 5, 8, 13 and 14 (2026-12-05)
+
+What each check needs once the phone is her whole brain:
+
+- **5. Talk turn timing:** the Watch-to-iPhone and iPhone-to-Watch legs work without the Mac. The three Bridge
+  stages, "Bridge reply" and the 2 s Bridge budget need the Bridge; with the iPhone's mind they stay not measured.
+  The phone's own first token and first sound are in check 13 and Device day.
+- **8. Battery:** works Mac-free, but samples only while the Lab is open, and it has no per-Talk figure. Device day
+  takes B9 from the pocket day instead (readings at each Talk and every 10 minutes the app runs).
+- **13. Her two minds:** the iPhone column is Mac-free. The Mac column, the background probes and Auto's choice
+  need the Mac.
+- **14. Pocket day:** Mac-free. It lacked why a Talk went unanswered, memory warnings, the prefix path, the crisis
+  screen's time on the phone (B6) and tokens/s; Device day adds them.
 
 ## Checked automatically on CI
 

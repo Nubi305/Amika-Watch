@@ -46,6 +46,8 @@ enum ReminderBooking {
         content.sound = .default
         content.threadIdentifier = ReminderPlan.threadIdentifier
         content.interruptionLevel = .active
+        // Ways in: a tap opens the reminder's place (AmikaCore AmikaLinks.booked, read by NotificationRouter).
+        content.userInfo = [NotificationRouter.deepLinkKey: AmikaLinks.booked(identifier: note.identifier).string]
         let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: note.fireDate)
         let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
         return (content, trigger)

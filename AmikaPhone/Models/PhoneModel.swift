@@ -700,6 +700,8 @@ final class PhoneModel {
         } else if userText?.isEmpty == false, verdicts.timing(id) != nil {
             await Self.recordScreenTiming(id, verdicts)  // screened earlier on this path (liteText): its time is the one
         }
+        // talk-flow: never paired, never a Mac line, on lines the app made only (a model's words are never swapped)
+        let reply = NoMacText.shown(reply, original: original, paired: macPaired)
         return CrisisBackstop.screened(reply, userText: userText, original: original, verdict: verdict, settings: settings)
     }
 
@@ -1202,35 +1204,17 @@ extension PhoneModel {
         return true
     }
 
-    /// No Watch nearby: the iPhone heard the wake phrase and the request after it. Same Bridge call as a Watch turn.
+    /// No Watch nearby: the iPhone heard the wake phrase and the request after it (and the Home Talk button's turn).
+    /// talk-flow item 1: the same route and order as Chat's Talk button (phoneTurn): her mind on this iPhone first,
+    /// the Mac only where that path asks it, and the stop phrases (StopPhrase) on the way. The turn shows and says
+    /// her reply itself, so nil comes back: the caller says nothing a second time.
     func answerWakeOnPhone(pcm: Data) async -> TalkResponse? {
-        do {
-            var context = context()
-            context.device = "phone"  // the user is talking to the iPhone, not the Watch (review N8)
-            let response = try await client().audio(AudioRequest(sessionId: UUID().uuidString, pcm: pcm, context: context,
-                                                                 sampleRate: PhoneWakeCapture.sampleRate))
-            if !response.transcript.isEmpty { chat.append(ChatLine(fromAmika: false, text: response.transcript, at: Date())) }
-            chat.append(ChatLine(fromAmika: true, text: response.reply.text, at: Date(), care: response.reply.care))
-            return response.reply
-        } catch let error as BridgeError {
-            let reply = await wakeErrorReply(error.userMessage, pcm: pcm)
-            chat.append(ChatLine(fromAmika: true, text: reply.text, at: Date(), care: reply.care))
-            return reply
-        } catch {
-            let reply = await wakeErrorReply("Bridge offline - Check Mac is on", pcm: pcm)
-            if reply.care != nil { chat.append(ChatLine(fromAmika: true, text: reply.text, at: Date(), care: reply.care)) }  // the card needs a line to sit beside
-            return reply
-        }
+        // The iPhone's one door (source .wake): queued behind a running turn, bounded by TurnDoor.queueWait (a turn
+        // before it that never ends costs this wake, and nothing is told); the same steps as the Talk button.
+        _ = await turn(text: nil, pcm: pcm, source: .wake)
+        return nil
     }
 
-    /// The Bridge did not answer an iPhone wake turn, so nothing screened what was said. The iPhone transcribes it
-    /// on device (as Amika Lite does) only to give the phrase backstop the words; when speech recognition can't run,
-    /// the error goes out without a card.
-    private func wakeErrorReply(_ message: String, pcm: Data) async -> TalkResponse {
-        let heard = try? await LiteListener.transcribe(pcm, sampleRate: PhoneWakeCapture.sampleRate)
-        return await onPhone(TalkResponse(text: message, avatarState: "sad", fallback: true, error: "bridge"), id: UUID().uuidString,
-                             userText: heard, original: nil)
-    }
 }
 
 // MARK: - v1.5 streaming (docs/V15_DESIGN.md 1 and 1a; Services/StreamingRelay.swift, AmikaCore StreamRelay)
@@ -1572,7 +1556,7 @@ extension PhoneModel {
     /// with its failure, else the phrase backstop on what he typed (a spoken turn was never heard: nothing to read).
     private func errorLine(_ message: String, userText: String?, bridgeCare: CareNotice?, turnId: String) -> ChatLine {
         let care = CrisisBackstop.care(forUserText: userText, bridge: bridgeCare, cardEnabled: settings.crisisCard)
-        return ChatLine(fromAmika: true, text: message, at: Date(), care: care, turnId: turnId)
+        return ChatLine(fromAmika: true, text: NoMacText.shown(message, paired: macPaired), at: Date(), care: care, turnId: turnId)
     }
 
     /// -AmikaUITest: a seeded stream (no Bridge), slow enough for a UI test to see the status bar and the cursor.
@@ -1613,6 +1597,18 @@ extension PhoneModel {
     static func recordScreenTiming(_ id: String, _ verdicts: TurnVerdicts) async {
         let timed = verdicts.timing(id)
         PhonePocket.shared.screened(id, ms: timed?.ms, late: timed?.late ?? true)
+    }
+
+    /// A stop phrase took the turn (StopPhrase): her voice stops, a short haptic here, and on a Watch turn the end of a
+    /// stopped turn (StopEnding), which the Watch already takes as Stop. Nothing is shown in Chat or kept.
+    private func endTalkQuietly(_ stop: StopPhrase.Outcome, id: String, sessionId: String, fromWatch: Bool) {
+        PhoneBrain.shared.untimed(id)
+        if streaming.isBusy { stopAmika() }
+        if fromWatch {
+            connectivity.send(.talkReply(StopEnding.watchMessage(id: id, sessionId: sessionId, timestamp: Date().timeIntervalSince1970)))
+        } else {
+            UINotificationFeedbackGenerator().notificationOccurred(stop == .endTalk ? .success : .warning)
+        }
     }
 
     fileprivate func answerOnIPhone(id: String, sessionId: String, text: String?, pcm: Data?, sampleRate: Int,
@@ -1682,6 +1678,15 @@ extension PhoneModel {
         // read here, said with a fixed line like MacAway's. A turn the crisis screening flags books nothing (nil).
         let handsLine = await PhoneHands.shared.line(for: heard, choice: choice, macAway: macAway, bridge: macAway ? nil : (try? client()),
                                                      screened: verdict, turnId: id)
+        // talk-flow item 2: a spoken stop phrase ("that's all", "stop", "never mind"), after the crisis screen (any
+        // verdict and the rule takes nothing) and after the hands (a line from them means they took it). Taken: the talk
+        // ends quietly, nothing goes to her mind, nothing is learned, no turn is kept.
+        // crisis-reach's ruling: only a verdict that came and is clean; a screen still running means not a stop.
+        if text == nil, handsLine == nil, let stop = await StopPhrase.take(heard, verdicts: verdicts, id: id, within: TurnVerdicts.replyWait,
+                                                                               modelOn: PhoneCrisisScreen.shared.status == .on) {
+            endTalkQuietly(stop, id: id, sessionId: sessionId, fromWatch: fromWatch)
+            return true
+        }
         // A flagged turn that also reads as a Mac request: with her mind ready she answers with care, no Mac line first.
         // Which path answers (PhoneTurnRoute): the one decision the eval's turn makes the same way.
         let route = PhoneTurnRoute.of(answerer, handsLine: handsLine, macAway: macAway, paired: paired,

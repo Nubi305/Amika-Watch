@@ -61,4 +61,11 @@ struct PhoneOnlyWordingTests {
             #expect(!line.contains("Mac") && !line.contains("Bridge") && !line.contains("OpenAmika") && !line.contains("offline"))
         }
     }
+
+    // The lead: in Settings > Lite Amika a phone-only person sees no Mac concept (the persona from OpenAmika, turns
+    // queued for the Mac's chat history).
+    @Test func liteSettingsShowsMacRowsOnlyWithAMac() {
+        #expect(!PhoneOnlyWording.showsLiteMacRows(macPaired: false))
+        #expect(PhoneOnlyWording.showsLiteMacRows(macPaired: true))
+    }
 }
