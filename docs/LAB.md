@@ -445,7 +445,7 @@ the seconds where asked). The lines below are made up for the test; you are fine
 | I | Lock Screen | Customize > a bottom control > Talk to Amika; tap it (unlock when asked) | As A. |
 | J | Locked iPhone | Lock it; "Hey Siri, ask Amika", "what do you know about me" | Siri asks you to unlock first and says nothing of hers until you do. |
 | K | Watch | Control Center > Edit > Talk to Amika; tap it | The Watch app opens and she is listening. |
-| L | Safari (iPhone) | Type `amika://talk` | The Amika tab opens and she is **not** listening (a link never starts the microphone, D-447). Then `amika://crisis`: the crisis card is on screen at once. |
+| L | Safari (iPhone) | Type `amika://talk` | The Amika tab opens and she is **not** listening (a link never starts the microphone, D-447). Then `amika://crisis`: the crisis card is on screen at once. Once more with a sheet open first (Settings > Privacy > Export her memory): the card shows over it at once, and Done leaves the sheet as it was. |
 
 Steps 1 to 13 below are the long run: the same and more (links, complications, Siri on the Watch, notification
 actions).

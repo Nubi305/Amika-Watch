@@ -23,6 +23,7 @@ struct AmikaPhoneApp: App {
         DeviceDiagnostics.shared.start()  // MetricKit crash and hang reports, kept on this iPhone (Debug Info)
         PhoneIntentDoor.model = model  // ways in: Siri, Shortcuts and the controls reach this one model (AmikaPhone/Intents)
         PhoneTalkIntent.inApp = { PhoneIntentDoor.takeTalk() }
+        CrisisCardHook.listen(to: model)  // round 42-3: a flagged turn the door dropped still shows the card
         _model = State(initialValue: model)
     }
 
@@ -49,13 +50,9 @@ struct AmikaPhoneApp: App {
                         .amikaTheme()
                     }
                     .crashPrompt()  // resilience: "Amika crashed last time - Send report?" (spec 21.1)
-                    // amika://crisis (ways-in, reviewer round 38-3a): the card at once, over whatever is on screen,
-                    // first run included. On a background view: one .sheet per view (the memory sheet is above).
-                    .background {
-                        Color.clear.sheet(item: Bindable(AppNavigator.shared).crisisCard) { shown in
-                            CrisisLinkSheet(card: shown.card).amikaTheme()
-                        }
-                    }
+                    // amika://crisis (ways-in, reviewer rounds 38-3a and 43-3): the card at once, over whatever is on
+                    // screen (a sheet already up, an alert, first run), in its own window (CrisisCardWindow).
+                    .modifier(CrisisCardPresenter())
                     #if DEBUG && targetEnvironment(simulator)
                     .overlay(alignment: .top) { IntentProbeLine() }  // ways-in's Compile probe (-AmikaUITestAsk)
                     .task { IntentProbeRun.shared.startIfAsked() }
@@ -63,6 +60,7 @@ struct AmikaPhoneApp: App {
                     // Amika Pet: a Live Activity can only start in front, so try again when the app comes to the front.
                     .onChange(of: scenePhase) { _, phase in
                         guard phase == .active else { return }
+                        CrisisCardWindow.shared.show(AppNavigator.shared.crisisCard)  // set while the app had no scene
                         model.publishPet()
                         PhoneIntentDoor.takeTalk()  // ways in: a Talk asked by a control, Siri or the Action Button
                     }
