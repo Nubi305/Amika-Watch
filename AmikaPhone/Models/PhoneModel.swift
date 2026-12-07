@@ -89,6 +89,14 @@ final class PhoneModel {
     /// Every person's turn tells its screen once (TurnDoor.Reports): begun where the turn starts (phoneTurn, the
     /// Watch's answerText and answerAudio), told by the first screen that ran, ended with the turn.
     @ObservationIgnored private var reports = TurnDoor.Reports()
+    /// App Intent turns under way (ways-in, reviewer round 38-5), by id, with their screen's first tell once it came:
+    /// the app speaks such a turn's reply only when Siri gave no line of hers (IntentDoor.appSpeaks).
+    @ObservationIgnored private var intentTurns: [String: TurnDoor.Screened?] = [:]
+
+    /// Whether the app may speak turn `id`'s reply itself (Voice and quiet hours are checked where it is called).
+    private func appSpeaks(_ id: String) -> Bool {
+        IntentDoor.appSpeaks(intentTurn: intentTurns[id] != nil, firstScreen: intentTurns[id] ?? nil)
+    }
 
     // Listen-ahead (docs/briefs/listen-ahead.md, AmikaCore SpeculativeTurn): her ears and mind start at his pause
     @ObservationIgnored private var speculative: [String: SpeculativeTurn] = [:]
@@ -108,6 +116,11 @@ final class PhoneModel {
     /// Delete All is under way (easy setup: the Watch is not told "Ready" while the iPhone's stores go, review S4).
     var isWipingAll: Bool { wipingAll }
     @ObservationIgnored private var wipeStartedAt: Date?
+    /// Round 46-2: overlapping Delete Alls; the wipe ends when the last returns.
+    @ObservationIgnored private var wipeRuns = DeleteAll.Runs()
+    /// Round 46-1: what Send or the Talk button got during Delete All (the fixed line, and the crisis card when his
+    /// typed words were flagged), shown over the field until the next turn is taken. Nothing of his words is kept.
+    private(set) var busyNotice: TalkResponse?
     @ObservationIgnored private var heldIdeas: [QuickIdea] = []
     /// Delete All (review N7): lite uploads on their way, and how many times lite data was wiped.
     @ObservationIgnored private var liteUploadsInFlight = 0
@@ -137,6 +150,28 @@ final class PhoneModel {
         wiring.attach(self)
         injectWatchRepliesForUITest()
         PhonePocket.shared.injectTalkForUITest()  // phone-pocket's simulator test (DEBUG, simulator only)
+        // 42-1: the app was killed in a Delete All: it finishes now. Until it has, no turn is taken (refusesTurns) and
+        // her memory is not opened (PhoneHerMind.prepareIfReady reads the same marker).
+        if DeleteAll.Unfinished.pending(.standard) { Task { _ = await self.deleteAllMyData() } }
+    }
+
+    /// 42-1: while Delete All runs (or one the app was killed in waits to finish at launch), no turn is taken, from
+    /// any source: nothing is shown, sent to her mind or filed, and her memory is not opened again under the wipe.
+    private var refusesTurns: Bool { wipingAll || DeleteAll.Unfinished.pending(.standard) }
+
+    /// 46-1: a turn asked while Delete All runs is not met with silence. A Watch turn gets the fixed line as its reply
+    /// (with the card when the phrase backstop flags his typed words); one asked on this iPhone shows it over the
+    /// field. Nothing of the turn goes to Chat, her mind, history or a reminder (not `relay`).
+    private func refuseDuringWipe(id: String?, sessionId: String?, typed: String?) {
+        let reply = DeleteAll.Busy.reply(typed: typed, cardEnabled: settings.crisisCard)
+        if let id, let sessionId, TurnOrigin(sessionId: sessionId).repliesToWatch {
+            connectivity.began(id)  // begun after the wipe's fence: this reply may go
+            let relay = ReplyRelay(reply: reply, id: id, sessionId: sessionId, timestamp: Date().timeIntervalSince1970,
+                                   mode: .full, mouth: nil, spokenOnPhone: false)
+            for message in relay.messages { connectivity.send(.talkReply(message)) }
+            if reply.care == nil { return }
+        }
+        busyNotice = reply  // on this iPhone (and a flagged Watch line: the card here too)
     }
 
     // MARK: - Bridge
@@ -390,6 +425,15 @@ final class PhoneModel {
             guard !finishedTalks.contains(chunk.id) else { break }  // a late resend after the turn finished (review B1)
             // Said before Delete All, arriving after it: gone with everything else, never a turn (review 13-a).
             guard !DeleteAll.saidBefore(chunk.timestamp, wipeStartedAt: wipeStartedAt) else { finishedTalks.insert(chunk.id); break }
+            // 46-1: said while Delete All runs: none of his voice is kept; at its last chunk the Watch gets the fixed line.
+            guard !refusesTurns else {
+                if chunk.isFinal {
+                    assemblers[chunk.id] = nil
+                    finishedTalks.insert(chunk.id)
+                    refuseDuringWipe(id: chunk.id, sessionId: chunk.sessionId, typed: nil)
+                }
+                break
+            }
             PhoneTalkVoice.shared.noteTurn(id: chunk.id, charging: chunk.context.charging)
             var entry = assemblers[chunk.id] ?? (ChunkAssembler.iPhone(startedAt: Date().timeIntervalSince1970), chunk.sessionId)
             entry.assembler.add(index: chunk.chunkIndex, data: chunk.audioData, isFinal: chunk.isFinal, total: chunk.totalChunks,
@@ -413,12 +457,18 @@ final class PhoneModel {
         case .textRequest(let request):
             // Typed before Delete All, arriving after it: gone with everything else, never a turn (review 13-a).
             guard !DeleteAll.saidBefore(request.timestamp, wipeStartedAt: wipeStartedAt) else { break }
+            // 46-1: typed while Delete All runs: the fixed line, and the card if the phrases flag his words; nothing kept.
+            guard !refusesTurns else { refuseDuringWipe(id: request.id, sessionId: request.sessionId, typed: request.text); break }
             PhoneTalkVoice.shared.noteTurn(id: request.id, charging: request.context.charging)
             chat.append(ChatLine(fromAmika: false, text: request.text, at: Date(), turnId: request.id))
             if request.streams { streamingIds.insert(request.id) }  // v1.5 streaming
             Task {
                 // v1.5: "Amika, look" / "What do you see?" / "Look at me" typed on the Watch is a Look, not a Talk.
                 if case .look(let side) = SpokenRequest.route(request.text) {
+                    // A Watch Look holds the turn door as a Watch Talk does (36-3). No screen: SpokenRequest.route makes
+                    // a Look only of a fixed command ("look at me"), nothing of his own to read.
+                    self.watchTurns.begin(request.id, now: Date())
+                    defer { self.watchTurns.end(request.id) }
                     await answerWithLook(id: request.id, sessionId: request.sessionId, camera: side)
                 } else {
                     await answerText(id: request.id, sessionId: request.sessionId, text: request.text)
@@ -427,6 +477,7 @@ final class PhoneModel {
         case .talkStart(let id, let sessionId, let startedAt):
             // Begun before Delete All: its chunks are gone with everything else (review 13-a).
             guard !DeleteAll.saidBefore(startedAt, wipeStartedAt: wipeStartedAt) else { finishedTalks.insert(id); break }
+            guard !refusesTurns else { break }  // 42-1, 46-1: no clock; its last chunk gets the fixed line (talkRequest)
             // The 5 s "no chunk" clock starts now, so a turn whose chunks are all lost times out (spec 22.3; audit 22.3-u6).
             if assemblers[id] == nil, !finishedTalks.contains(id) {
                 assemblers[id] = (ChunkAssembler.iPhone(startedAt: Date().timeIntervalSince1970), sessionId)
@@ -469,6 +520,11 @@ final class PhoneModel {
         case .replyRequest(let ask):
             Task { await answerWatchReply(ask) }
         case .lookRequest(let ask):
+            guard !refusesTurns else {  // 42-1, 46-1: no Look while Delete All runs; the Watch is told, not left waiting
+                connectivity.send(.lookReply(LookAnswer(id: ask.id, description: DeleteAll.Busy.line,
+                                                        timestamp: Date().timeIntervalSince1970, photoTaken: false, error: "deleting")))
+                break
+            }
             Task {
                 // Spec 2.3: the camera only works while this app is in front. Locked or in the background: ask the user (M2b).
                 guard UIApplication.shared.applicationState == .active else {
@@ -476,6 +532,8 @@ final class PhoneModel {
                     await AmikaNotifications.shared.requestLook(ask)
                     return
                 }
+                self.watchTurns.begin(ask.id, now: Date())  // the Watch's Look button holds the turn door too (36-3)
+                defer { self.watchTurns.end(ask.id) }
                 if await lookAsHerTurn(ask) { return }  // docs/LOOK.md: she answers, in her voice
                 var answer = await lookNow(camera: ask.camera, source: ask.source)
                 answer.id = ask.id
@@ -574,10 +632,12 @@ final class PhoneModel {
 
     /// A Watch turn spoken: its crisis screen told once (TurnDoor.Reports, source .watch), as the iPhone's own turns.
     private func answerAudio(id: String, sessionId: String, pcm: Data, sampleRate: Int = AudioFormat.uploadSampleRate) async {
+        // 42-1, 46-1: a Watch Talk while Delete All runs is not answered by her: the fixed line, so it does not wait
+        guard !refusesTurns else { return refuseDuringWipe(id: id, sessionId: sessionId, typed: nil) }
         reports.begin(id, .watch)
         watchTurns.begin(id, now: Date())
         defer { watchTurns.end(id) }
-        await answerAudioSteps(id: id, sessionId: sessionId, pcm: pcm, sampleRate: sampleRate)
+        if !gone(id) { await answerAudioSteps(id: id, sessionId: sessionId, pcm: pcm, sampleRate: sampleRate) }
         await screenEnds(id)
     }
 
@@ -585,14 +645,17 @@ final class PhoneModel {
         PhoneHands.shared.turnBegins()  // a turn begins, whichever path answers it: the hands' slot lives one turn (round 4)
         // Lite Amika (docs/LITE.md): a sleeping PC is not asked again on every turn; a failed turn is answered on the iPhone.
         let streams = streamingIds.remove(id) != nil  // v1.5 streaming
-        await PhoneHerMind.shared.heard()  // he is talking: her learn call stops (brain.py `_stop_learning`)
         var held = confirmedTalks.removeValue(forKey: id)  // listen-ahead: the turn the Mac started at his pause
-        defer { held?.cancel() }  // answered another way: the held turn is closed unread
+        defer { held?.cancel() }  // answered another way (or gone at Delete All): the held turn is closed unread
         heldTalks.removeValue(forKey: id)?.cancel()
         speculative[id] = nil
         speculativeChunks[id] = nil
+        await PhoneHerMind.shared.heard()  // he is talking: her learn call stops (brain.py `_stop_learning`)
+        guard !gone(id) else { return }
         if streams, await answerOnIPhone(id: id, sessionId: sessionId, text: nil, pcm: pcm, sampleRate: sampleRate, fromWatch: true) { return }  // phone brain (docs/PHONE_BRAIN.md)
-        if case .lite(let why) = await liteRoute() {
+        let route = await liteRoute()
+        guard !gone(id) else { return }
+        if case .lite(let why) = route {
             await liteAudio(id: id, sessionId: sessionId, pcm: pcm, why: why, sampleRate: sampleRate)
             return
         }
@@ -609,6 +672,7 @@ final class PhoneModel {
             let (response, timing) = try await client().audioTimed(AudioRequest(sessionId: sessionId, pcm: pcm, context: context(),
                                                                                     sampleRate: sampleRate))
             lab.talkMark(id, "bridge_replied")
+            guard !gone(id) else { return }  // 36-1: his words heard by the Mac after Delete All are not shown here
             lab.talkServerTiming(id, timing)
             original = response.reply
             decision = liteSwitch.record(.of(response.reply), now: nowStamp)
@@ -644,11 +708,13 @@ final class PhoneModel {
 
     /// A Watch turn typed or dictated there: its crisis screen told once, as soon as it ran (source .watch).
     private func answerText(id: String, sessionId: String, text: String) async {
+        // 42-1, 46-1: a Watch Text while Delete All runs: the fixed line, with the card if the phrases flag it
+        guard !refusesTurns else { return refuseDuringWipe(id: id, sessionId: sessionId, typed: text) }
         reports.begin(id, .watch)
         watchTurns.begin(id, now: Date())
         defer { watchTurns.end(id) }
         await screenFirst(id, text).value  // told before her first word (round 32-5)
-        await answerTextSteps(id: id, sessionId: sessionId, text: text)
+        if !gone(id) { await answerTextSteps(id: id, sessionId: sessionId, text: text) }
         await screenEnds(id)
     }
 
@@ -656,8 +722,11 @@ final class PhoneModel {
         PhoneHands.shared.turnBegins()  // a turn begins, whichever path answers it: the hands' slot lives one turn (round 4)
         let streams = streamingIds.remove(id) != nil  // v1.5 streaming
         await PhoneHerMind.shared.heard()  // he is talking: her learn call stops (brain.py `_stop_learning`)
+        guard !gone(id) else { return }
         if streams, await answerOnIPhone(id: id, sessionId: sessionId, text: text, pcm: nil, sampleRate: AudioFormat.uploadSampleRate, fromWatch: true) { return }  // phone brain
-        if case .lite(let why) = await liteRoute() { await liteText(id: id, sessionId: sessionId, text: text, why: why); return }
+        let route = await liteRoute()
+        guard !gone(id) else { return }
+        if case .lite(let why) = route { await liteText(id: id, sessionId: sessionId, text: text, why: why); return }
         if streams, await streamToWatch(id: id, sessionId: sessionId, text: text, pcm: nil) { return }  // v1.5 streaming
         let decision: TurnDecision
         var original: TalkResponse?
@@ -767,6 +836,7 @@ final class PhoneModel {
 
     /// Her Look answer goes back as the Talk turn's reply, so the Watch shows and speaks it like any answer.
     private func answerWithLook(id: String, sessionId: String, camera side: CameraSide) async {
+        guard !refusesTurns else { return refuseDuringWipe(id: id, sessionId: sessionId, typed: nil) }  // 42-1, 46-1
         PhonePresence.shared.becameLook()  // presence: no clip over a Look
         // Spec 2.3: the camera only works while this app is in front.
         guard UIApplication.shared.applicationState == .active else {
@@ -907,6 +977,7 @@ extension PhoneModel {
         guard lite.availability.isAvailable else { return await liteUnavailable(id: id, sessionId: sessionId, why: why, userText: nil, original: original) }
         do {
             let heard = try await LiteListener.transcribe(pcm, sampleRate: sampleRate)
+            guard !gone(id) else { return }  // 36-1: heard after Delete All: not shown, not answered
             chat.append(ChatLine(fromAmika: false, text: heard, at: Date(), mode: .lite, turnId: id))  // typed turns: handle(.textRequest) adds it
             await liteText(id: id, sessionId: sessionId, text: heard, why: why, original: original)
         } catch LiteError.speechUnavailable {
@@ -922,8 +993,10 @@ extension PhoneModel {
         // The Mac is away: her hands on this iPhone still keep her word (docs/briefs/phone-hands.md), model or not.
         let screened = await turnVerdict(id, text)
         await Self.recordScreenTiming(id, verdicts)  // the Mac away, her mind not ready: the phone's screen timed this Talk
+        guard !gone(id) else { return }  // 36-1: Delete All during the screen books nothing
         if let line = await PhoneHands.shared.line(for: text, choice: BrainChoice(brain: .iPhone, reason: .macAway), macAway: true, bridge: nil,
                                                    screened: screened, turnId: id) {
+            guard !gone(id) else { return }
             doorMark(id, .hands)
             await relayLite(line, id: id, sessionId: sessionId, userText: text, original: original)
             return
@@ -940,13 +1013,14 @@ extension PhoneModel {
             }
             let answer = Honesty.said(raw, to: text, earlier: earlier)
             liteDraft = ""
+            guard !gone(id) else { return }  // 36-1: Lite's turn from before Delete All is not filed
             liteHistory.append(LiteTurn(sessionId: sessionId, user: text, amika: answer, at: ISO8601.string(Date(), timeZone: .current)))
             doorMark(id, .kept)  // Lite answered and it was filed: a plain turn
             await relayLite(answer, id: id, sessionId: sessionId, userText: text, original: original)
             saveLiteHistory()
         } catch LiteError.refused {
             liteDraft = ""
-            relay(await onPhone(.lite(LiteText.refused), id: id, userText: text, original: original), id: id, sessionId: sessionId, mode: .lite)
+            relay(await onPhone(.lite(LiteText.refused(macPaired: macPaired)), id: id, userText: text, original: original), id: id, sessionId: sessionId, mode: .lite)
         } catch {
             liteDraft = ""
             await liteUnavailable(id: id, sessionId: sessionId, why: why, userText: text, original: original)
@@ -1007,14 +1081,19 @@ extension PhoneModel {
     /// store here is wiped and the Watch told (now and queued: review N6); then, only when a Mac is paired, the Bridge
     /// is asked to delete (its stores, OpenAmika's memory and its backups). `force` is "Delete anyway" (review N4).
     func deleteAllMyData(force: Bool = false) async -> DeleteAll.Outcome {
+        DeleteAll.Unfinished.begin(.standard)  // 42-1: before the first await; cleared last (a kill: finished at launch)
         wipeStartedAt = Date()
         wipingAll = true
+        wipeRuns.begin()  // 46-2: a second Delete All while one runs (launch + Settings): the wipe ends with the last
         let background = DeleteAllBackgroundTask()
         defer {
-            wipingAll = false
-            let held = heldIdeas
-            heldIdeas = []
-            held.forEach(acceptIdea)
+            if wipeRuns.end() {
+                wipingAll = false
+                DeleteAll.Unfinished.end(.standard)
+                let held = heldIdeas
+                heldIdeas = []
+                held.forEach(acceptIdea)
+            }
             background.end()
         }
         let uiTestBusy = ProcessInfo.processInfo.arguments.contains("-AmikaUITestDeleteBusy")
@@ -1071,6 +1150,7 @@ extension PhoneModel {
         connectivity.wipeReplies()
         watchStops = WatchStops()  // how far the Watch played each turn: no turn from before now is cut after it (13-c)
         watchTurns.clear()  // no Watch turn from before now holds the door (a late `end` of one is harmless)
+        doorWaiters.removeAll()  // 39-1: the door's queue goes as Send's does; each waiter sees gone(id) and leaves
         turnStops.values.forEach { $0() }  // her replies still being made stop
         turnStops = [:]
         streaming.stopForDeleteAll()
@@ -1089,7 +1169,7 @@ extension PhoneModel {
         let handsKept = PhoneHands.shared.wipe()  // the alarms and timers she set (her reminders go with the notifications below)
         PhonePocket.shared.deleteAll()  // the Lab's pocket day stops now, in memory too (its key goes with the sweep)
         PhoneMindFiles.deleteAll()  // her prefix state (DeleteAll.Store.mindState)
-        PhoneHerMind.shared.wipe()  // her memory of him on this iPhone (DeleteAll.Store.memory) and her turn's history
+        await PhoneHerMind.shared.wipe()  // her memory of him on this iPhone (DeleteAll.Store.memory) and her turn's history
         PhonePrivateFiles.deleteAll()  // the outbox, Chat's cache, the hands' ledger, his cached facts (DeleteAll.Store.privateFiles)
         PhoneHands.shared.keepRefused()  // round 30b (33-7): after the files go, the ledger of what iOS kept is saved again
         PhoneCrisisScreen.shared.forget()  // the screen's last turn, kept in memory to read the next one with
@@ -1340,8 +1420,22 @@ extension PhoneModel {
     /// The composer's Send. While she is busy the message waits in the queue (the status bar counts it).
     func sendTyped() {
         guard let text = ChatQueue.clean(streaming.input) else { return }
+        // 46-1: during Delete All his words stay in the field; the fixed line shows, with the card if they are flagged.
+        guard !refusesTurns else { return refuseDuringWipe(id: nil, sessionId: nil, typed: text) }
         if streaming.isBusy || phoneTurnActive {
-            if streaming.enqueue(text) { streaming.input = "" }
+            // Round 42-2: his words are read by the phrase backstop as they enter Send's queue; a flag shows the card
+            // now (ChatStatusBar, over the queue) and is told to the global onScreened as a typed turn's screen.
+            // 46-3: under the queued turn's own id, once (its turn's screen does not tell it again).
+            let queued = UUID().uuidString
+            let care = ChatQueue.screen(text, cardEnabled: settings.crisisCard)
+            if streaming.enqueue(text, id: queued, care: care) {
+                streaming.input = ""
+                if care != nil, let told = reports.beforeQueue(queued, .typed, text: text, cardEnabled: settings.crisisCard) {
+                    onScreened?(queued, told.source, told.result)
+                }
+            } else if let care {
+                onScreened?(queued, .typed, .flagged(care))  // the queue is full: the words stay in the field
+            }
             return
         }
         streaming.input = ""
@@ -1387,7 +1481,8 @@ extension PhoneModel {
     /// The iPhone's one door for a turn (the Talk button, Send, App Intents, a notification Reply; the wake path
     /// as talk-flow moves it), through the same steps (phoneTurn: crisis screen, hands, her mind, care rules). Queued
     /// behind a running turn as Send is; the person's draft (`streaming.input`) is left alone. A turn before it that
-    /// has not ended after TurnDoor.queueWait (30 s): nil, and nothing is told, for this turn never began.
+    /// has not ended after TurnDoor.queueWait (30 s): nil, and nothing more is told, for this turn never began. Words
+    /// the phrase backstop flags are told `flagged` before the wait (38-1), so that card stands whatever happens next.
     /// `onScreened`: the turn's crisis screen, its first tell only, as soon as it has run and before her mind answers
     /// (a typed turn; a spoken one once his words are heard, or at its end), `unknown` when the screen did not finish
     /// in time (TurnDoor.Screened), never "clear" without the model screen having read his words. A later verdict
@@ -1403,21 +1498,39 @@ extension PhoneModel {
     func turn(text: String?, pcm: Data?, source: TurnDoor.Source,
               onScreened: @escaping @MainActor (TurnDoor.Screened) -> Void = { _ in }) async -> (line: ChatLine, kind: TurnDoor.Kind, hands: HandsOutcome?)? {
         guard TurnDoor.accepts(text: text, pcm: pcm) else { return nil }
+        let id = UUID().uuidString
+        connectivity.began(id)  // 39-1: fenced from its entry: a Delete All while it waits its place drops it
+        // 38-1: crisis words are read before the queue, whatever the source: a flag gives the card now (the caller's
+        // first tell; an intent says the fixed crisis reply), though a turn ahead keeps this one waiting past
+        // queueWait or its caller cancels. An ordinary line is told by its turn's own screen once it runs.
+        if let told = reports.beforeQueue(id, source, text: text, cardEnabled: settings.crisisCard) {
+            onScreened(told.result)
+            self.onScreened?(id, told.source, told.result)
+        }
+        guard !refusesTurns else {  // 42-1: no turn while Delete All runs; a flag above was still told, once
+            reports.dropped(id)
+            return nil
+        }
         let ticket = UUID().uuidString
         doorWaiters.append(ticket)
         defer { doorWaiters.removeAll { $0 == ticket } }
         let givesUp = Date().addingTimeInterval(TurnDoor.queueWait)
         waiting: while true {
+            if gone(id) || refusesTurns {  // 39-1: Delete All came while it waited: never begun, nothing shown, sent or filed
+                reports.dropped(id)
+                return nil
+            }
             let busy = phoneTurnActive || streaming.isBusy || watchTurns.busy(now: Date()) || doorWaiters.first != ticket
             switch TurnDoor.waitStep(busy: busy, cancelled: Task.isCancelled, now: Date(), givesUp: givesUp) {
             case .go: break waiting
-            case .giveUp: return nil  // cancelled, or the turn before never ended: this one never began, nothing is told
+            case .giveUp:  // cancelled, or the turn before never ended: this one never began, nothing more is told
+                reports.dropped(id)
+                return nil
             case .wait: try? await Task.sleep(for: .milliseconds(100))
             }
         }
         phoneTurnActive = true
         doorWaiters.removeAll { $0 == ticket }
-        let id = UUID().uuidString
         door = DoorTurn(id: id, screened: onScreened)
         await Task { await self.phoneTurn(text: text, pcm: pcm, id: id, source: source) }.value  // the caller's cancel does not cut it
         let line = TurnDoor.reply(chat, turn: id, turnId: \.turnId, hers: \.fromAmika)
@@ -1440,6 +1553,7 @@ extension PhoneModel {
 
     /// Turn `id`'s screen, told to the door's caller (its first tell) and to `onScreened`.
     private func screened(_ id: String, _ result: TurnDoor.Screened) {
+        if case .some(.none) = intentTurns[id] { intentTurns[id] = .some(result) }  // an intent turn's first tell
         if let told = reports.tell(id, result) { deliver(id, told) }
     }
 
@@ -1495,31 +1609,55 @@ extension PhoneModel {
         defer { phoneTurnActive = false }
         if text != nil || pcm != nil { await phoneTurn(text: text, pcm: pcm) }
         while let next = streaming.takeNext() {
-            await phoneTurn(text: next.text, pcm: nil)
+            await phoneTurn(text: next.text, pcm: nil, id: next.id)  // 46-3: its early tell was under this id
+            streaming.settleCare()  // 46-3: its line has the card now
         }
+        streaming.settleCare()
     }
 
     /// One turn on the iPhone, its crisis screen told once (TurnDoor.Reports): a typed turn's as soon as it ran, a
     /// spoken one's once his words are heard (answerOnIPhone), else from its line at the end.
     private func phoneTurn(text: String?, pcm: Data?, id: String = UUID().uuidString, source: TurnDoor.Source? = nil) async {
+        // 42-1: Send's queue, the Talk button, the door: none while Delete All runs (46-1: the fixed line, the card
+        // if the phrases flag his typed words; a queued turn told early is closed).
+        guard !refusesTurns else {
+            reports.dropped(id)
+            return refuseDuringWipe(id: nil, sessionId: nil, typed: text)
+        }
+        busyNotice = nil  // a turn is taken: the line from during Delete All goes
         reports.begin(id, source ?? (text != nil ? .typed : .talk))
-        if let text { await screenFirst(id, text).value }  // told before her first word is shown or spoken (round 32-5)
-        await phoneTurnSteps(text: text, pcm: pcm, id: id)
+        if source == .intent { intentTurns[id] = .some(nil) }  // ways-in 38-5: spoken by the app only on unknown
+        defer { intentTurns[id] = nil }
+        connectivity.began(id)  // the turn begins before its first await: a Delete All from now on fences all of it (36-1)
+        // 39-3: a streamed turn still being answered (a Watch turn that started meanwhile) finishes first, so his line
+        // shows below it, not above.
+        while streaming.isBusy { try? await Task.sleep(for: .milliseconds(100)) }
+        // His line shows at once (36-2): it is kept only in Chat's cache, which Delete All removes with Chat, and goes
+        // nowhere else (her memory, her learner, the Mac, the Watch) before its verdict.
+        if let text, !gone(id) { chat.append(ChatLine(fromAmika: false, text: text, at: Date(), turnId: id)) }
+        if let text, !gone(id) { await screenFirst(id, text).value }  // told before her first word is shown or spoken (round 32-5)
+        if !gone(id) { await phoneTurnSteps(text: text, pcm: pcm, id: id) }
         await screenEnds(id)
     }
+
+    /// Delete All came after turn `id` began (round 36-1): nothing more of it is shown, booked, spoken, sent or kept.
+    /// Checked after every await of a turn (its screen, her hands, her mind, the Mac, Lite) before its next step.
+    /// The iPhone's own turns begin in phoneTurn, the Watch's when their message arrives (WatchReplyFence.heard).
+    private func gone(_ id: String) -> Bool { !connectivity.isCurrent(id) }
 
     private func phoneTurnSteps(text: String?, pcm: Data?, id: String) async {
         // One streamed turn at a time: a Watch turn that started meanwhile (during the recording) finishes first.
         while streaming.isBusy { try? await Task.sleep(for: .milliseconds(100)) }
+        guard !gone(id) else { return }
         let sessionId = TurnOrigin.phoneSessionId(turnId: id)
-        connectivity.began(id)  // the iPhone's own turn: a Delete All after this fences its reply (13-2)
         PhoneHands.shared.turnBegins()  // a turn begins, whichever path answers it: the hands' slot lives one turn (round 4)
-        if let text { chat.append(ChatLine(fromAmika: false, text: text, at: Date(), turnId: id)) }
         await PhoneHerMind.shared.heard()  // he is talking: her learn call stops (brain.py `_stop_learning`)
+        guard !gone(id) else { return }
         if ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {
             // No Bridge in a UI test: her hands answer as with the Mac away (PhoneHandsUITests).
             if let text, let line = await PhoneHands.shared.line(for: text, choice: BrainChoice(brain: .iPhone, reason: .macAway), macAway: true, bridge: nil,
                                                                  screened: await turnVerdict(id, text), turnId: id) {
+                guard !gone(id) else { return }
                 relay(await onPhone(.lite(line), id: id, userText: text, original: nil), id: id, sessionId: sessionId, mode: .lite)
                 return
             }
@@ -1528,7 +1666,9 @@ extension PhoneModel {
             return
         }
         if await answerOnIPhone(id: id, sessionId: sessionId, text: text, pcm: pcm, sampleRate: PhoneWakeCapture.sampleRate, fromWatch: false) { return }  // phone brain
-        if case .lite(let why) = await liteRoute() {
+        let route = await liteRoute()
+        guard !gone(id) else { return }
+        if case .lite(let why) = route {
             if let text { await liteText(id: id, sessionId: sessionId, text: text, why: why) }
             else if let pcm { await liteAudio(id: id, sessionId: sessionId, pcm: pcm, why: why) }
             return
@@ -1546,8 +1686,8 @@ extension PhoneModel {
                 ?? bridge.talkStream(TalkRequest(sessionId: sessionId, text: text ?? "", context: context))
             PhoneBrain.shared.started(id, brain: .mac)
             PhonePresence.shared.acknowledge(PresenceHeard.of(text: text, pcm: pcm, sampleRate: PhoneWakeCapture.sampleRate), turnId: id,
-                                             settings: settings, speaksHere: settings.voice && !quiet)  // presence: "Mm." while she thinks
-            let (relay, _) = await streaming.run(events, id: id, sessionId: sessionId, speakHere: settings.voice && !quiet,
+                                             settings: settings, speaksHere: settings.voice && !quiet && appSpeaks(id))  // presence: "Mm." while she thinks
+            let (relay, _) = await streaming.run(events, id: id, sessionId: sessionId, speakHere: settings.voice && !quiet && appSpeaks(id),
                                                   speed: settings.voiceSpeed, userText: text, crisisCard: settings.crisisCard) { PhoneBrain.shared.heard(id, $0); PhonePresence.shared.heard(id, $0) }
             PhoneBrain.shared.ended(id)
             PhonePresence.shared.turnEnded()
@@ -1562,22 +1702,29 @@ extension PhoneModel {
             }
             bridgeCare = relay.care?.notice
         }
+        // 38-3b: the turn's own screen on his typed words (made once per turn by screenFirst, so read at once here), so
+        // a flag only the model screen gave shows its card on the error line too, not the phrase backstop's alone.
+        var turnVerdict: CareNotice?
+        if let text { turnVerdict = await verdicts.verdict(id, text, within: TurnVerdicts.replyWait) }
+        guard !gone(id) else { return }  // 36-1: no fallback, Lite turn or error line for a turn Delete All came during
         // Nothing of hers came: Lite Amika answers when it can, else the line says what is wrong.
         switch liteSwitch.record(outcome, now: nowStamp) {
         case .answerInLite(let why):
             if let text { await liteText(id: id, sessionId: sessionId, text: text, why: why) }
             else if let pcm { await liteAudio(id: id, sessionId: sessionId, pcm: pcm, why: why) }
         case .showError(let message):
-            chat.append(errorLine(message, userText: text, bridgeCare: bridgeCare, turnId: id))
+            chat.append(errorLine(message, userText: text, bridgeCare: bridgeCare, screened: turnVerdict, turnId: id))
         case .useBridgeReply:
-            chat.append(errorLine(fallbackLine, userText: text, bridgeCare: bridgeCare, turnId: id))
+            chat.append(errorLine(fallbackLine, userText: text, bridgeCare: bridgeCare, screened: turnVerdict, turnId: id))
         }
     }
 
     /// An error line on the iPhone's own turn, with the card it is due (D-60): the Bridge's verdict if it sent one
-    /// with its failure, else the phrase backstop on what he typed (a spoken turn was never heard: nothing to read).
-    private func errorLine(_ message: String, userText: String?, bridgeCare: CareNotice?, turnId: String) -> ChatLine {
-        let care = CrisisBackstop.care(forUserText: userText, bridge: bridgeCare, cardEnabled: settings.crisisCard)
+    /// with its failure, else the phrase backstop on what he typed (a spoken turn was never heard: nothing to read),
+    /// and the turn's own screen (`screened`, 38-3b): a card the model screen gave shows though no phrase matched.
+    private func errorLine(_ message: String, userText: String?, bridgeCare: CareNotice?, screened: CareNotice?,
+                           turnId: String) -> ChatLine {
+        let care = CrisisBackstop.care(forUserText: userText, bridge: bridgeCare, screened: screened, cardEnabled: settings.crisisCard)
         return ChatLine(fromAmika: true, text: NoMacText.shown(message, paired: macPaired), at: Date(), care: care, turnId: turnId)
     }
 
@@ -1627,7 +1774,7 @@ extension PhoneModel {
         PhoneBrain.shared.untimed(id)
         if streaming.isBusy { stopAmika() }
         if fromWatch {
-            connectivity.send(.talkReply(StopEnding.watchMessage(id: id, sessionId: sessionId, timestamp: Date().timeIntervalSince1970)))
+            connectivity.send(.talkReply(StopEnding.watchMessage(stop, id: id, sessionId: sessionId, timestamp: Date().timeIntervalSince1970)))
         } else {
             UINotificationFeedbackGenerator().notificationOccurred(stop == .endTalk ? .success : .warning)
         }
@@ -1644,6 +1791,7 @@ extension PhoneModel {
         // The pocket plan for this moment is obeyed (review 3): low memory, critical heat or a flat battery keep her
         // model unloaded and the turn on Lite or the Mac. Checked once, before the governor is asked anything.
         let herReady = PocketTurn.herMindReady(mindMade: herMind.ready, plan: await PhonePocket.shared.planNow())
+        guard !gone(id) else { return true }  // 36-1: nothing of a turn Delete All came during is begun here
         liteAvailability = lite.availability
         // Known before this turn. With her mind ready, a Mac never paired or not heard from is away too (MacPresence):
         // LiteSwitch starts .full at each launch, which does not mean the Mac is there. "Ready" is the pocket plan's
@@ -1656,14 +1804,19 @@ extension PhoneModel {
         brain.started(id, brain: .iPhone)  // his message is whole: on a spoken turn the clock includes hearing it here
         var spoken: String?
         if text == nil, let pcm {
-            guard let words = try? await LiteListener.transcribe(pcm, sampleRate: sampleRate), !words.isEmpty else {
+            let words = try? await LiteListener.transcribe(pcm, sampleRate: sampleRate)
+            guard !gone(id) else { brain.untimed(id); return true }
+            guard let words, !words.isEmpty else {
                 brain.untimed(id)  // not heard here: no speed of the iPhone's mind, and the next path answers it
                 return false
             }
             spoken = words
         }
-        PhonePocket.shared.answeredHere(id)  // the pocket day records which mind answered (once he was heard here)
         let heard = text ?? spoken ?? ""
+        // Reviewer 38-10: words that parse whole as a stop phrase are not recorded as talk or as a turn she decided
+        // on until the stop rule below has declined them (the grammar alone, no verdict: the rule itself runs later).
+        let mayStop = text == nil && StopPhrase.take(heard, verdict: nil) != nil
+        if !mayStop { PhonePocket.shared.answeredHere(id) }  // the pocket day records which mind answered (once he was heard here)
         if text == nil, !heard.isEmpty { screenFirst(id, heard) }  // a spoken turn's screen, told once his words are heard
         // A Look, mail, approvals, her tools when he asks for them: the Mac's, whatever the setting says (MacNeed).
         // With the Mac away no mind here can do it: she says so with a fixed true line, no model asked (MacAway).
@@ -1674,13 +1827,15 @@ extension PhoneModel {
             if liteSwitch.recordHealth(reachable: health != nil, openamika: health?.openamika, now: nowStamp) { liteCameBack() }
             macAway = liteSwitch.mode == .lite
             answerer = brain.answerer(text: heard, herMindReady: herReady, liteAvailable: true, macAway: macAway)
+            guard !gone(id) else { brain.untimed(id); return true }
         }
         let choice = answerer.choice
-        brain.decided(heard)  // whether this turn was about mail, for "send it" next (MailTurnMemory)
+        if !mayStop { brain.decided(heard) }  // whether this turn was about mail, for "send it" next (MailTurnMemory)
         // He talked over her: the older turn ends first, before anything of this turn is booked (review finding B).
         if streaming.isBusy {
             stopAmika()
             for _ in 0..<20 where streaming.isBusy { try? await Task.sleep(for: .milliseconds(50)) }
+            guard !gone(id) else { brain.untimed(id); return true }
         }
         switch TurnOverlap.outcome(stillBusy: streaming.isBusy, stoppedByWatch: stoppedTurns.remove(id) != nil) {
         case .go: break
@@ -1696,10 +1851,12 @@ extension PhoneModel {
         // Bounded as a reply made here waits (fable-review-app round 5): a screen that stalls gives the phrase
         // backstop's verdict after TurnVerdicts.replyWait, and its own is kept for the turn when it comes.
         let verdict = await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait)
+        guard !gone(id) else { brain.untimed(id); return true }  // 36-1: Delete All during the screen books nothing
         // Her hands on this iPhone (docs/briefs/phone-hands.md): a reminder, timer, alarm or his calendar, booked or
         // read here, said with a fixed line like MacAway's. A turn the crisis screening flags books nothing (nil).
         let handsLine = await PhoneHands.shared.line(for: heard, choice: choice, macAway: macAway, bridge: macAway ? nil : (try? client()),
                                                      screened: verdict, turnId: id)
+        guard !gone(id) else { brain.untimed(id); return true }  // 36-1: during her hands (what they booked went with the wipe)
         // talk-flow item 2: a spoken stop phrase ("that's all", "stop", "never mind"), after the crisis screen (any
         // verdict and the rule takes nothing) and after the hands (a line from them means they took it). Taken: the talk
         // ends quietly, nothing goes to her mind, nothing is learned, no turn is kept.
@@ -1708,6 +1865,10 @@ extension PhoneModel {
                                                                                modelOn: PhoneCrisisScreen.shared.status == .on) {
             endTalkQuietly(stop, id: id, sessionId: sessionId, fromWatch: fromWatch)
             return true
+        }
+        if mayStop {  // the rule declined it (a verdict, a late screen, the hands took it): an ordinary turn after all
+            PhonePocket.shared.answeredHere(id)
+            brain.decided(heard)
         }
         // A flagged turn that also reads as a Mac request: with her mind ready she answers with care, no Mac line first.
         // Which path answers (PhoneTurnRoute): the one decision the eval's turn makes the same way.
@@ -1751,6 +1912,7 @@ extension PhoneModel {
                                           extra: NothingDone.extra(route.path, acted: false), turnId: id) { ending.kept = $0.turn.kept }
         } else {
             let (memory, recall) = await brain.memory(for: heard, client: bridge)
+            guard !gone(id) else { brain.untimed(id); return true }
             holds = PhoneHonesty.holds(heard, earlier: brain.earlier(sessionId), recall: recall)
             var here = liteContext()
             if !fromWatch { here.device = "phone" }
@@ -1788,7 +1950,7 @@ extension PhoneModel {
         }
         // Who says it: D-57 for a Watch turn; the iPhone (Voice on, not quiet hours) for its own (AmikaCore TurnOrigin).
         let speaks = fromWatch ? PhoneTalkVoice.shared.phoneSpeaks(turnId: id, settings: settings)
-            : settings.voice && !settings.quietHours.contains(Date(), calendar: .current)
+            : settings.voice && !settings.quietHours.contains(Date(), calendar: .current) && appSpeaks(id)  // 38-5
         let label = BrainChoice.label(iPhoneWasChosen: true)
         if fromWatch, !speaks { watchStops.began(id) }  // the Watch plays her reply: its Stop says how far (round 10)
         turnStops[id] = { producer.cancel() }  // Delete All stops her reply, not only what is kept of it
@@ -1822,8 +1984,8 @@ extension PhoneModel {
         // words from before Delete All to the new learner. Not measured on the iPhone: these orders need a reply
         // outlasting Delete All, or a turn waiting behind one. A Watch turn that got no word is released at once
         // (talk_timeout, as an idle turn), not left to PocketWake's 30 s.
-        if !brain.current(id), fromWatch, !relay.hasSentAnything { PhonePocket.shared.dropped(id) }
-        guard brain.current(id) else { return true }
+        if !brain.current(id) || gone(id), fromWatch, !relay.hasSentAnything { PhonePocket.shared.dropped(id) }
+        guard brain.current(id), !gone(id) else { return true }
         // D-2 (review round 2): a Stop while she still spoke a reply her model had finished: her turn keeps what he
         // heard (her history, her memory), and her learn call gets the turn as he heard it. The Mac's line said before
         // her reply (MacAway.withHer) is not hers to cut. Round 10: a turn the Watch spoke is cut by what the Watch
@@ -1835,6 +1997,7 @@ extension PhoneModel {
         } else if let watchStop, herEnding.kept != nil, let herTurn = herMind.turn {
             herEnding.kept = await herTurn.heardKept(id, words: watchStop.words)
         }
+        guard !gone(id) else { return true }  // 36-1: Delete All while her kept turn was cut
         guard relay.hasSentAnything else {
             // Keep her memory: her memory was replaced while this turn waited, so her mind dropped it without a word
             // (BrainTurnFailed.deleted inside). They are asked to say it again; it goes to neither the Mac nor Lite, and
@@ -1853,7 +2016,9 @@ extension PhoneModel {
         // turn's verdict is read again (fable-review-app round 6): one that came after the first 2 s is never learned from.
         let lastVerdict = TurnVerdicts.stronger(verdict, await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait))
         await Self.recordScreenTiming(id, verdicts)  // again, for a turn that ended without the reply's care step
+        guard !gone(id) else { return true }  // 36-1: no learn call, no line, nothing filed after Delete All
         await herMind.replied(herEnding.kept, verdict: shown?.showsCard == true ? shown : lastVerdict)
+        guard !gone(id) else { return true }
         if pcm != nil { chat.append(ChatLine(fromAmika: false, text: heard, at: Date(), mode: label, turnId: id)) }
         if let line = relay.chatLine {
             chat.append(ChatLine(fromAmika: true, text: line.text, at: Date(), mode: label, care: line.care, turnId: id))

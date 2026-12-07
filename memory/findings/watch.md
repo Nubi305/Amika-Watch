@@ -31,3 +31,9 @@ Cases ending with text and no card 5 to 0; whole text with no card 1 to 0; the s
 Why: Reviewer fable-review-app, its 44 + 6 stop-ending cases on Linux; lead ruling
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-watch-06 Round 43: watch-real 1e9001d9 confirmed (40-1): text on screen with no card in 0 of 6,160 receiver steps
+With the old rule put back: 416 steps in 39 cases. Longest bare time 0.0 s. Text whole 43 of 44, voice twice 0, stop ending 6 of 6. The rule sits in applyReply's defer, so it covers every return. Not measured: a real Watch. Merges when Compile 47742045645 is green.
+Why: Reviewer fable-review-app round 43 with its own 44 cases and 6 stop endings
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->

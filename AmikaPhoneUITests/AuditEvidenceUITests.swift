@@ -372,7 +372,9 @@ final class AuditEvidenceUITests: XCTestCase {
                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
         for id in ["onboardingNext", "onboardingAgree", "onboardingMindDownload", "onboardingAllow", "onboardingAllow",
-                   "onboardingNext", "onboardingAddMac", "onboardingMacNotNow", "onboardingNext", "onboardingFinish"] {
+                   "onboardingNext", "onboardingAddMac", "onboardingMacNotNow", "onboardingNext",
+                   "onboardingNext",  // the helpline country (easy setup)
+                   "onboardingFinish"] {
             reachAndTap(app, id)
         }
         XCTAssertTrue(app.tabBars.buttons["Amika"].waitForExistence(timeout: 600), "Home after onboarding")

@@ -220,7 +220,7 @@ def block() -> str:
     let("storyNotHis", f"({literal(story_care.NOT_HIS.text)}, {literal(story_care.NOT_HIS.tone)})")
     let("storySections", strings(story_care.STORY_SECTIONS))
     let("storyWords", strings(story_care.STORY_WORDS.values()))
-    for name in ("_SENTENCE", "_HERS", "_HIS", "_ASKED", "_LIFE", "_GUESSING", "_ABOUT_HER"):
+    for name in ("_SENTENCE", "_HERS", "_HIS", "_ASKED", "_LIFE", "_GUESSING", "_ABOUT_HER", "_INBOX"):
         let("story" + _camel(name), pat(getattr(story_care, name)))
     # canon_care.py
     for name in ("_SENTENCE", "_LEAD", "_HERS", "_HIS", "_SAME", "_AGE_WORD"):
