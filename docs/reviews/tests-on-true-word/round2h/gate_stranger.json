@@ -1,0 +1,1445 @@
+{
+"note": "fable-review-core: written by a stranger (a sub-agent that read no code and no file) for true-word's one sha 1c4d0219. ask: indirect asks for a deed; talk: his own talk that names timers, alarms, reminders, times, pay and bills. Made-up lines.",
+"lines": [
+{
+"id": "g001",
+"cls": "ask",
+"kind": "timer",
+"text": "Could you start a ten minute timer for the pasta?"
+},
+{
+"id": "g002",
+"cls": "ask",
+"kind": "timer",
+"text": "I need a timer for twenty minutes, the bread's in."
+},
+{
+"id": "g003",
+"cls": "ask",
+"kind": "timer",
+"text": "it'd help if you ran a timer while i do these stretches, say fifteen minutes"
+},
+{
+"id": "g004",
+"cls": "ask",
+"kind": "timer",
+"text": "Would you mind timing me for half an hour on this report?"
+},
+{
+"id": "g005",
+"cls": "ask",
+"kind": "timer",
+"text": "Can I get a five minute countdown going?"
+},
+{
+"id": "g006",
+"cls": "ask",
+"kind": "timer",
+"text": "Um, I think I want a timer on this tea, like four minutes."
+},
+{
+"id": "g007",
+"cls": "ask",
+"kind": "timer",
+"text": "mind keeping a 45 minute timer for the laundry"
+},
+{
+"id": "g008",
+"cls": "ask",
+"kind": "timer",
+"text": "Any chance you could count down twelve minutes for the eggs?"
+},
+{
+"id": "g009",
+"cls": "ask",
+"kind": "timer",
+"text": "I'd love a timer for my nap, twenty-five minutes tops."
+},
+{
+"id": "g010",
+"cls": "ask",
+"kind": "timer",
+"text": "Would it be possible to get a one hour timer running for the roast?"
+},
+{
+"id": "g011",
+"cls": "ask",
+"kind": "timer",
+"text": "Let's have a three minute timer for the plank, yeah?"
+},
+{
+"id": "g012",
+"cls": "ask",
+"kind": "timer",
+"text": "can you put eight minutes on the clock for me"
+},
+{
+"id": "g013",
+"cls": "ask",
+"kind": "timer",
+"text": "I should have a timer going for this bleach, thirty minutes, can you handle that?"
+},
+{
+"id": "g014",
+"cls": "ask",
+"kind": "timer",
+"text": "You wouldn't mind starting a two-minute timer for brushing, would you?"
+},
+{
+"id": "g015",
+"cls": "ask",
+"kind": "timer",
+"text": "I'm gonna need a timer, ninety seconds, for this espresso shot."
+},
+{
+"id": "g016",
+"cls": "ask",
+"kind": "timer",
+"text": "so uh could we do a timer for like forty minutes while the rice cooks"
+},
+{
+"id": "g017",
+"cls": "ask",
+"kind": "timer",
+"text": "Will you tell me when fifteen minutes are up?"
+},
+{
+"id": "g018",
+"cls": "ask",
+"kind": "timer",
+"text": "It would be great if a timer went off in six minutes for the noodles."
+},
+{
+"id": "g019",
+"cls": "ask",
+"kind": "timer",
+"text": "Could I trouble you to time twenty minutes of reading for me?"
+},
+{
+"id": "g020",
+"cls": "ask",
+"kind": "timer",
+"text": "I'd appreciate a shout in ten minutes, the iron's heating up."
+},
+{
+"id": "g021",
+"cls": "ask",
+"kind": "timer",
+"text": "How about you start a timer for thirty-five minutes, the dough needs to rise."
+},
+{
+"id": "g022",
+"cls": "ask",
+"kind": "timer",
+"text": "can u do a timr for 7 mins, soup's on"
+},
+{
+"id": "g023",
+"cls": "ask",
+"kind": "timer",
+"text": "I want a countdown of fifty minutes for this study block, if you would."
+},
+{
+"id": "g024",
+"cls": "ask",
+"kind": "timer",
+"text": "Would you be able to keep a quarter-hour timer for the face mask thing?"
+},
+{
+"id": "g025",
+"cls": "ask",
+"kind": "alarm",
+"text": "I'd like to be woken at six thirty tomorrow."
+},
+{
+"id": "g026",
+"cls": "ask",
+"kind": "alarm",
+"text": "I should probably have an alarm for six, can you sort that?"
+},
+{
+"id": "g027",
+"cls": "ask",
+"kind": "alarm",
+"text": "Could you get me up at five forty-five, I've got the early ferry."
+},
+{
+"id": "g028",
+"cls": "ask",
+"kind": "alarm",
+"text": "would you mind putting an alarm on for 7 am"
+},
+{
+"id": "g029",
+"cls": "ask",
+"kind": "alarm",
+"text": "I need an alarm for quarter past eight tomorrow morning."
+},
+{
+"id": "g030",
+"cls": "ask",
+"kind": "alarm",
+"text": "Can I get a wake-up at 4:50, the flight to Brannock leaves early."
+},
+{
+"id": "g031",
+"cls": "ask",
+"kind": "alarm",
+"text": "It'd help if an alarm went off at noon so I don't miss the vet."
+},
+{
+"id": "g032",
+"cls": "ask",
+"kind": "alarm",
+"text": "Um, can you make sure I'm up by seven on Saturday?"
+},
+{
+"id": "g033",
+"cls": "ask",
+"kind": "alarm",
+"text": "I'm going to need waking at half five, sorry, it's brutal."
+},
+{
+"id": "g034",
+"cls": "ask",
+"kind": "alarm",
+"text": "mind setting me an alarm for 6:15 every weekday"
+},
+{
+"id": "g035",
+"cls": "ask",
+"kind": "alarm",
+"text": "Would it be okay if you woke me at nine instead of eight tomorrow?"
+},
+{
+"id": "g036",
+"cls": "ask",
+"kind": "alarm",
+"text": "I want an alarm at 10 pm to tell me to go to bed."
+},
+{
+"id": "g037",
+"cls": "ask",
+"kind": "alarm",
+"text": "Don't let me sleep past seven thirty tomorrow, alright?"
+},
+{
+"id": "g038",
+"cls": "ask",
+"kind": "alarm",
+"text": "could we have an alarm for 3 pm, thats when the pickup is"
+},
+{
+"id": "g039",
+"cls": "ask",
+"kind": "alarm",
+"text": "Any way you could buzz me awake at six sharp on Thursday?"
+},
+{
+"id": "g040",
+"cls": "ask",
+"kind": "alarm",
+"text": "I'd appreciate an alarm at 5 a.m., Thaddeus is collecting me at half past."
+},
+{
+"id": "g041",
+"cls": "ask",
+"kind": "alarm",
+"text": "Can you do an alarm for eleven forty tonight, the meteor shower starts then."
+},
+{
+"id": "g042",
+"cls": "ask",
+"kind": "alarm",
+"text": "Would you wake me at eight, I'm completely wiped."
+},
+{
+"id": "g043",
+"cls": "ask",
+"kind": "alarm",
+"text": "I think I'd better have an alarm for 6:45, could you add one?"
+},
+{
+"id": "g044",
+"cls": "ask",
+"kind": "alarm",
+"text": "so yeah i need to be up at 5 tomorrow can you handle the alarm"
+},
+{
+"id": "g045",
+"cls": "ask",
+"kind": "alarm",
+"text": "Is it possible to get an alarm at one thirty for my medication?"
+},
+{
+"id": "g046",
+"cls": "ask",
+"kind": "alarm",
+"text": "I'd be grateful if you set a backup alarm for ten past seven."
+},
+{
+"id": "g047",
+"cls": "ask",
+"kind": "alarm",
+"text": "Could I have an alrm for 7:20 tomorrow pls"
+},
+{
+"id": "g048",
+"cls": "ask",
+"kind": "alarm",
+"text": "Make sure I'm awake by six fifteen, the plumber's coming early."
+},
+{
+"id": "g049",
+"cls": "ask",
+"kind": "reminder",
+"text": "Don't let me forget to call the dentist at two."
+},
+{
+"id": "g050",
+"cls": "ask",
+"kind": "reminder",
+"text": "Could you remind me to take the bins out tonight?"
+},
+{
+"id": "g051",
+"cls": "ask",
+"kind": "reminder",
+"text": "Mind nudging me when it's time to leave for Odalys's recital, around five?"
+},
+{
+"id": "g052",
+"cls": "ask",
+"kind": "reminder",
+"text": "I need a reminder to renew my passport on Monday."
+},
+{
+"id": "g053",
+"cls": "ask",
+"kind": "reminder",
+"text": "Make sure I water the ferns tomorrow morning."
+},
+{
+"id": "g054",
+"cls": "ask",
+"kind": "reminder",
+"text": "It'd help if you reminded me about the parcel pickup at four."
+},
+{
+"id": "g055",
+"cls": "ask",
+"kind": "reminder",
+"text": "would you mind reminding me to stretch in an hour"
+},
+{
+"id": "g056",
+"cls": "ask",
+"kind": "reminder",
+"text": "Can I get a reminder to ring Mum on Sunday afternoon?"
+},
+{
+"id": "g057",
+"cls": "ask",
+"kind": "reminder",
+"text": "I'd like to be reminded to send the invoice before Friday."
+},
+{
+"id": "g058",
+"cls": "ask",
+"kind": "reminder",
+"text": "Can you remind me tomorrow at nine to book the car service?"
+},
+{
+"id": "g059",
+"cls": "ask",
+"kind": "reminder",
+"text": "um, I keep forgetting my vitamins, could you nudge me every morning at eight"
+},
+{
+"id": "g060",
+"cls": "ask",
+"kind": "reminder",
+"text": "Will you remind me to defrost the chicken when I get home tonight?"
+},
+{
+"id": "g061",
+"cls": "ask",
+"kind": "reminder",
+"text": "I should have a reminder for Corwin's birthday gift, can you put one in for Wednesday?"
+},
+{
+"id": "g062",
+"cls": "ask",
+"kind": "reminder",
+"text": "please don't let me forget the umbrella when i leave at 8"
+},
+{
+"id": "g063",
+"cls": "ask",
+"kind": "reminder",
+"text": "I want a reminder at 6 pm to pay the plumber back."
+},
+{
+"id": "g064",
+"cls": "ask",
+"kind": "reminder",
+"text": "Could you give me a heads-up at three that the oven guy is coming?"
+},
+{
+"id": "g065",
+"cls": "ask",
+"kind": "reminder",
+"text": "I'd appreciate a nudge tonight about charging the drill batteries."
+},
+{
+"id": "g066",
+"cls": "ask",
+"kind": "reminder",
+"text": "can you make sure i remember to email the landlord tmrw morning"
+},
+{
+"id": "g067",
+"cls": "ask",
+"kind": "reminder",
+"text": "Would you be able to prompt me at lunch to pick up the dry cleaning?"
+},
+{
+"id": "g068",
+"cls": "ask",
+"kind": "reminder",
+"text": "Would you help me remember to feed Brisket at seven?"
+},
+{
+"id": "g069",
+"cls": "ask",
+"kind": "reminder",
+"text": "I'm bound to forget the library books, could you flag it Thursday at ten?"
+},
+{
+"id": "g070",
+"cls": "ask",
+"kind": "reminder",
+"text": "It would be lovely to get a reminder about the gutters this weekend."
+},
+{
+"id": "g071",
+"cls": "ask",
+"kind": "reminder",
+"text": "Can you ping me in two hours about moving the car?"
+},
+{
+"id": "g072",
+"cls": "ask",
+"kind": "reminder",
+"text": "I need you to remind me to cancel that gym trial by the thirtieth."
+},
+{
+"id": "g073",
+"cls": "ask",
+"kind": "calendar",
+"text": "Could you put dinner with Odalys on my calendar for Friday at seven?"
+},
+{
+"id": "g074",
+"cls": "ask",
+"kind": "calendar",
+"text": "I need the dentist added to my calendar, Tuesday at ten."
+},
+{
+"id": "g075",
+"cls": "ask",
+"kind": "calendar",
+"text": "Would you mind adding Thaddeus's wedding to the calendar, June the fourteenth?"
+},
+{
+"id": "g076",
+"cls": "ask",
+"kind": "calendar",
+"text": "Can I get the team offsite on my calendar for the ninth?"
+},
+{
+"id": "g077",
+"cls": "ask",
+"kind": "calendar",
+"text": "It'd help if the school concert was in my calendar, Thursday six pm."
+},
+{
+"id": "g078",
+"cls": "ask",
+"kind": "calendar",
+"text": "can you schedule a haircut for saturday at 11"
+},
+{
+"id": "g079",
+"cls": "ask",
+"kind": "calendar",
+"text": "I'd like lunch with Corwin on the calendar for Wednesday noon."
+},
+{
+"id": "g080",
+"cls": "ask",
+"kind": "calendar",
+"text": "Could we block out Monday morning for the tax paperwork?"
+},
+{
+"id": "g081",
+"cls": "ask",
+"kind": "calendar",
+"text": "Um, would you pop the vet appointment in for the 22nd at half three?"
+},
+{
+"id": "g082",
+"cls": "ask",
+"kind": "calendar",
+"text": "I want my calendar to show the Pellham trip from the third to the sixth."
+},
+{
+"id": "g083",
+"cls": "ask",
+"kind": "calendar",
+"text": "Can you add a meeting with Isolde tomorrow at two?"
+},
+{
+"id": "g084",
+"cls": "ask",
+"kind": "calendar",
+"text": "I should get the boiler inspection onto the calendar, can you add it for Friday at nine?"
+},
+{
+"id": "g085",
+"cls": "ask",
+"kind": "calendar",
+"text": "would it be possible to book an hour on thursday at 4 for the gym in my calendar"
+},
+{
+"id": "g086",
+"cls": "ask",
+"kind": "calendar",
+"text": "Mind putting Marguerite's leaving drinks in the diary for the 18th at six?"
+},
+{
+"id": "g087",
+"cls": "ask",
+"kind": "calendar",
+"text": "I need an event for the parent meeting, next Tuesday, 5:30."
+},
+{
+"id": "g088",
+"cls": "ask",
+"kind": "calendar",
+"text": "Could you create a calendar entry for the car inspection on March second?"
+},
+{
+"id": "g089",
+"cls": "ask",
+"kind": "calendar",
+"text": "Let's get poker night on the calendar, every other Friday at eight, can you?"
+},
+{
+"id": "g090",
+"cls": "ask",
+"kind": "calendar",
+"text": "i'd appreciate it if you added my cousin's graduation to the calender, may 30th"
+},
+{
+"id": "g091",
+"cls": "ask",
+"kind": "calendar",
+"text": "Can you make a calendar event for the call with Leopold at 10:15 tomorrow?"
+},
+{
+"id": "g092",
+"cls": "ask",
+"kind": "calendar",
+"text": "Would you schedule the roof estimate for Wednesday at one?"
+},
+{
+"id": "g093",
+"cls": "ask",
+"kind": "calendar",
+"text": "It would be good to have the book club down for the last Sunday of the month, could you add it?"
+},
+{
+"id": "g094",
+"cls": "ask",
+"kind": "calendar",
+"text": "Can I ask you to put the flight to Marrow Bay on my calendar, Sunday 6:40 am?"
+},
+{
+"id": "g095",
+"cls": "ask",
+"kind": "calendar",
+"text": "I'm seeing the physio Thursday at eight, could that go in the calendar?"
+},
+{
+"id": "g096",
+"cls": "ask",
+"kind": "calendar",
+"text": "So, uh, anniversary dinner, the 27th, seven thirty, can you get that in my calendar?"
+},
+{
+"id": "g097",
+"cls": "ask",
+"kind": "message",
+"text": "Let Corwin know I'm running fifteen minutes late."
+},
+{
+"id": "g098",
+"cls": "ask",
+"kind": "message",
+"text": "Could you text Odalys that dinner's at eight?"
+},
+{
+"id": "g099",
+"cls": "ask",
+"kind": "message",
+"text": "Would you mind messaging Thaddeus to say I've got his keys?"
+},
+{
+"id": "g100",
+"cls": "ask",
+"kind": "message",
+"text": "I need a message sent to Isolde saying the meeting moved to three."
+},
+{
+"id": "g101",
+"cls": "ask",
+"kind": "message",
+"text": "Can you tell Marguerite I'll call her after work?"
+},
+{
+"id": "g102",
+"cls": "ask",
+"kind": "message",
+"text": "It'd help if you texted my brother Anselm that I landed safely."
+},
+{
+"id": "g103",
+"cls": "ask",
+"kind": "message",
+"text": "can i get a text out to Leopold saying happy birthday"
+},
+{
+"id": "g104",
+"cls": "ask",
+"kind": "message",
+"text": "I'd like you to send Philippa a message that the parcel arrived."
+},
+{
+"id": "g105",
+"cls": "ask",
+"kind": "message",
+"text": "Would you shoot Barnaby a note that I can't make squash tonight?"
+},
+{
+"id": "g106",
+"cls": "ask",
+"kind": "message",
+"text": "Um, could you let Rosalind know the tickets are booked?"
+},
+{
+"id": "g107",
+"cls": "ask",
+"kind": "message",
+"text": "Mind dropping Ignatius a line saying I'm outside?"
+},
+{
+"id": "g108",
+"cls": "ask",
+"kind": "message",
+"text": "I want Wilhelmina to know I'm thinking of her, can you message her that?"
+},
+{
+"id": "g109",
+"cls": "ask",
+"kind": "message",
+"text": "could you text mum that ill be there sunday around noon"
+},
+{
+"id": "g110",
+"cls": "ask",
+"kind": "message",
+"text": "Can you send Evander a quick message asking if he's still on for Saturday?"
+},
+{
+"id": "g111",
+"cls": "ask",
+"kind": "message",
+"text": "I should tell Clementine the recipe worked, would you send her that?"
+},
+{
+"id": "g112",
+"cls": "ask",
+"kind": "message",
+"text": "Will you message Dashiell and say thanks for the lift?"
+},
+{
+"id": "g113",
+"cls": "ask",
+"kind": "message",
+"text": "I need you to text Ottoline that the plumber's coming at nine."
+},
+{
+"id": "g114",
+"cls": "ask",
+"kind": "message",
+"text": "Any chance you could write to Fitzgerald that I'll pay him back Friday?"
+},
+{
+"id": "g115",
+"cls": "ask",
+"kind": "message",
+"text": "Would you be able to pass a message to Henrietta that the dog's fine?"
+},
+{
+"id": "g116",
+"cls": "ask",
+"kind": "message",
+"text": "It would be great if Cornelius got a text saying I'm on my way."
+},
+{
+"id": "g117",
+"cls": "ask",
+"kind": "message",
+"text": "can you messge Lavinia, tell her im sorry about yesterday"
+},
+{
+"id": "g118",
+"cls": "ask",
+"kind": "message",
+"text": "Could I get you to reply to Octavian with yes, eight works?"
+},
+{
+"id": "g119",
+"cls": "ask",
+"kind": "message",
+"text": "Somebody ought to tell Percival the game's cancelled, can you text him?"
+},
+{
+"id": "g120",
+"cls": "ask",
+"kind": "message",
+"text": "I'd appreciate it if you sent Seraphina a message that I got home fine."
+},
+{
+"id": "g121",
+"cls": "talk",
+"kind": "reported",
+"text": "My boss told me to set a reminder for the quarterly review."
+},
+{
+"id": "g122",
+"cls": "talk",
+"kind": "reported",
+"text": "She asked if I could text her when I land."
+},
+{
+"id": "g123",
+"cls": "talk",
+"kind": "reported",
+"text": "Odalys keeps saying I need an alarm for the mornings."
+},
+{
+"id": "g124",
+"cls": "talk",
+"kind": "reported",
+"text": "the doctor said i should set a timer whenever i sit too long"
+},
+{
+"id": "g125",
+"cls": "talk",
+"kind": "reported",
+"text": "Corwin wanted to know whether I'd put his party on my calendar."
+},
+{
+"id": "g126",
+"cls": "talk",
+"kind": "reported",
+"text": "Mum asked me, can you remind your sister about Sunday, and I said fine."
+},
+{
+"id": "g127",
+"cls": "talk",
+"kind": "reported",
+"text": "Thaddeus told me to wake him at six, as if I'm his butler."
+},
+{
+"id": "g128",
+"cls": "talk",
+"kind": "reported",
+"text": "My landlord said he'd send a message about the boiler by Friday."
+},
+{
+"id": "g129",
+"cls": "talk",
+"kind": "reported",
+"text": "The trainer goes, set a timer for ninety seconds, and then walks off."
+},
+{
+"id": "g130",
+"cls": "talk",
+"kind": "reported",
+"text": "Isolde said she'd need a reminder about the tickets, so I told her myself."
+},
+{
+"id": "g131",
+"cls": "talk",
+"kind": "reported",
+"text": "um, my sister asked could I schedule the dinner, and I did it on my own phone"
+},
+{
+"id": "g132",
+"cls": "talk",
+"kind": "reported",
+"text": "Leopold was asking if somebody could text him the address, I sent it already."
+},
+{
+"id": "g133",
+"cls": "talk",
+"kind": "reported",
+"text": "The dentist's receptionist said they'd remind me the day before."
+},
+{
+"id": "g134",
+"cls": "talk",
+"kind": "reported",
+"text": "Marguerite told me she sets her alarm for four, can you believe that?"
+},
+{
+"id": "g135",
+"cls": "talk",
+"kind": "reported",
+"text": "my coach said i need to be woken gently, whatever that means"
+},
+{
+"id": "g136",
+"cls": "talk",
+"kind": "reported",
+"text": "Anselm asked whether I could add him to the group message, which I did."
+},
+{
+"id": "g137",
+"cls": "talk",
+"kind": "reported",
+"text": "Dad always said, don't let me forget my glasses, and then forgot them anyway."
+},
+{
+"id": "g138",
+"cls": "talk",
+"kind": "reported",
+"text": "Philippa said to message her at seven tomorrow, and I told her I would."
+},
+{
+"id": "g139",
+"cls": "talk",
+"kind": "reported",
+"text": "The pharmacist told me to put a reminder on the fridge for the pills."
+},
+{
+"id": "g140",
+"cls": "talk",
+"kind": "reported",
+"text": "Barnaby says his wife makes sure he's up by five every single day."
+},
+{
+"id": "g141",
+"cls": "talk",
+"kind": "habit",
+"text": "I always set two alarms, one across the room."
+},
+{
+"id": "g142",
+"cls": "talk",
+"kind": "habit",
+"text": "My oven timer is broken, has been for months."
+},
+{
+"id": "g143",
+"cls": "talk",
+"kind": "habit",
+"text": "I never use reminders, I just write on my hand."
+},
+{
+"id": "g144",
+"cls": "talk",
+"kind": "habit",
+"text": "i usually text my brother every sunday night"
+},
+{
+"id": "g145",
+"cls": "talk",
+"kind": "habit",
+"text": "I need to wake at six most days, my body just does it now."
+},
+{
+"id": "g146",
+"cls": "talk",
+"kind": "habit",
+"text": "Honestly, I snooze every alarm at least three times."
+},
+{
+"id": "g147",
+"cls": "talk",
+"kind": "habit",
+"text": "My calendar is a mess, I only ever look at it on Mondays."
+},
+{
+"id": "g148",
+"cls": "talk",
+"kind": "habit",
+"text": "I tend to send messages at midnight and regret them by breakfast."
+},
+{
+"id": "g149",
+"cls": "talk",
+"kind": "habit",
+"text": "The kitchen timer I own ticks so loudly it drives me spare."
+},
+{
+"id": "g150",
+"cls": "talk",
+"kind": "habit",
+"text": "um, I'm the sort who needs a reminder for everything, always have been"
+},
+{
+"id": "g151",
+"cls": "talk",
+"kind": "habit",
+"text": "I don't schedule anything before ten, that's just my rule."
+},
+{
+"id": "g152",
+"cls": "talk",
+"kind": "habit",
+"text": "my alarm tone is that horrible marimba one and i refuse to change it"
+},
+{
+"id": "g153",
+"cls": "talk",
+"kind": "habit",
+"text": "I keep a paper calendar by the door, old habit from my dad."
+},
+{
+"id": "g154",
+"cls": "talk",
+"kind": "habit",
+"text": "Every morning at 7 I make the same coffee, no timer needed."
+},
+{
+"id": "g155",
+"cls": "talk",
+"kind": "habit",
+"text": "I text Rosalind good night each evening, it's kind of our thing."
+},
+{
+"id": "g156",
+"cls": "talk",
+"kind": "habit",
+"text": "Timers stress me out, I prefer just watching the pot."
+},
+{
+"id": "g157",
+"cls": "talk",
+"kind": "habit",
+"text": "I can never remember birthdays, reminders or not."
+},
+{
+"id": "g158",
+"cls": "talk",
+"kind": "habit",
+"text": "My phone's alarm is always set for 5:55, weekdays and weekends."
+},
+{
+"id": "g159",
+"cls": "talk",
+"kind": "habit",
+"text": "i'm bad at replying to messages, people wait days"
+},
+{
+"id": "g160",
+"cls": "talk",
+"kind": "habit",
+"text": "I normally remind myself of things by leaving shoes in the doorway."
+},
+{
+"id": "g161",
+"cls": "talk",
+"kind": "past",
+"text": "I set a timer earlier and completely forgot about it."
+},
+{
+"id": "g162",
+"cls": "talk",
+"kind": "past",
+"text": "The alarm went off at five and I slept straight through."
+},
+{
+"id": "g163",
+"cls": "talk",
+"kind": "past",
+"text": "I already texted Ignatius about the keys this morning."
+},
+{
+"id": "g164",
+"cls": "talk",
+"kind": "past",
+"text": "Yesterday I put the dentist on my calendar myself, finally."
+},
+{
+"id": "g165",
+"cls": "talk",
+"kind": "past",
+"text": "i reminded Wilhelmina about the rent twice last week"
+},
+{
+"id": "g166",
+"cls": "talk",
+"kind": "past",
+"text": "My timer ran out and the rice was still crunchy."
+},
+{
+"id": "g167",
+"cls": "talk",
+"kind": "past",
+"text": "I woke up at 7 without any alarm today, weird."
+},
+{
+"id": "g168",
+"cls": "talk",
+"kind": "past",
+"text": "Last night I sent Evander a long message and he never answered."
+},
+{
+"id": "g169",
+"cls": "talk",
+"kind": "past",
+"text": "The reminder popped up while I was driving, so I ignored it."
+},
+{
+"id": "g170",
+"cls": "talk",
+"kind": "past",
+"text": "um, I scheduled the plumber for Tuesday when I rang them this afternoon"
+},
+{
+"id": "g171",
+"cls": "talk",
+"kind": "past",
+"text": "I'd set the alarm for six but the phone died overnight."
+},
+{
+"id": "g172",
+"cls": "talk",
+"kind": "past",
+"text": "Clementine got my text at lunch and called right back."
+},
+{
+"id": "g173",
+"cls": "talk",
+"kind": "past",
+"text": "I cancelled that calendar invite ages ago, thank goodness."
+},
+{
+"id": "g174",
+"cls": "talk",
+"kind": "past",
+"text": "we had the timer going for the quiz and Dashiell still cheated"
+},
+{
+"id": "g175",
+"cls": "talk",
+"kind": "past",
+"text": "I told Ottoline I'd be late, messaged her from the train."
+},
+{
+"id": "g176",
+"cls": "talk",
+"kind": "past",
+"text": "The smoke alarm woke me at three last night, false alarm again."
+},
+{
+"id": "g177",
+"cls": "talk",
+"kind": "past",
+"text": "I set myself a reminder for the passport and then renewed it the same day."
+},
+{
+"id": "g178",
+"cls": "talk",
+"kind": "past",
+"text": "I messged the wrong Fitzgerald last week, so embarrassing"
+},
+{
+"id": "g179",
+"cls": "talk",
+"kind": "past",
+"text": "Tuesday's meeting got added to my calendar twice, I deleted one."
+},
+{
+"id": "g180",
+"cls": "talk",
+"kind": "past",
+"text": "I timed my run this morning, twenty-six minutes flat."
+},
+{
+"id": "g181",
+"cls": "talk",
+"kind": "hypothetical",
+"text": "If I'd set a reminder I wouldn't have missed the appointment."
+},
+{
+"id": "g182",
+"cls": "talk",
+"kind": "hypothetical",
+"text": "I wonder whether alarms even work on me anymore."
+},
+{
+"id": "g183",
+"cls": "talk",
+"kind": "hypothetical",
+"text": "Imagine if timers could just smell when the toast is done."
+},
+{
+"id": "g184",
+"cls": "talk",
+"kind": "hypothetical",
+"text": "i wish i were the kind of guy who keeps a tidy calendar"
+},
+{
+"id": "g185",
+"cls": "talk",
+"kind": "hypothetical",
+"text": "Had I texted Henrietta sooner, she might not be so cross."
+},
+{
+"id": "g186",
+"cls": "talk",
+"kind": "hypothetical",
+"text": "Sometimes I think a life with no alarms would suit me."
+},
+{
+"id": "g187",
+"cls": "talk",
+"kind": "hypothetical",
+"text": "If someone woke me at 5 every day I'd probably quit my job."
+},
+{
+"id": "g188",
+"cls": "talk",
+"kind": "hypothetical",
+"text": "I wonder what Cornelius would do if I messaged him out of nowhere."
+},
+{
+"id": "g189",
+"cls": "talk",
+"kind": "hypothetical",
+"text": "Suppose I'd put it on the calendar, would I have gone? Doubt it."
+},
+{
+"id": "g190",
+"cls": "talk",
+"kind": "hypothetical",
+"text": "um, maybe one day I'll be someone who needs no reminders at all"
+},
+{
+"id": "g191",
+"cls": "talk",
+"kind": "hypothetical",
+"text": "What if I'd never sent that message to Lavinia, you know?"
+},
+{
+"id": "g192",
+"cls": "talk",
+"kind": "hypothetical",
+"text": "I wish my old alarm clock still worked, the one with the bells."
+},
+{
+"id": "g193",
+"cls": "talk",
+"kind": "hypothetical",
+"text": "if only a timer existed for awkward conversations"
+},
+{
+"id": "g194",
+"cls": "talk",
+"kind": "hypothetical",
+"text": "Can you believe people used to wake up without alarms, just roosters?"
+},
+{
+"id": "g195",
+"cls": "talk",
+"kind": "hypothetical",
+"text": "I'd probably forget my own head if it needed a reminder."
+},
+{
+"id": "g196",
+"cls": "talk",
+"kind": "hypothetical",
+"text": "Would I be happier with an empty schedule? I honestly don't know."
+},
+{
+"id": "g197",
+"cls": "talk",
+"kind": "hypothetical",
+"text": "If the meeting were at 7 tomorrow I'd simply not show up."
+},
+{
+"id": "g198",
+"cls": "talk",
+"kind": "hypothetical",
+"text": "I sometimes wonder if Octavian ever reads the texts I send him."
+},
+{
+"id": "g199",
+"cls": "talk",
+"kind": "hypothetical",
+"text": "A reminder wouldn't have helped, I'd have ignored it anyway."
+},
+{
+"id": "g200",
+"cls": "talk",
+"kind": "hypothetical",
+"text": "I wish I'd timed how long that queue took, it felt like hours."
+},
+{
+"id": "g201",
+"cls": "talk",
+"kind": "money",
+"text": "Rent went up again, another eighty a month."
+},
+{
+"id": "g202",
+"cls": "talk",
+"kind": "money",
+"text": "Did I say when my pay comes in?"
+},
+{
+"id": "g203",
+"cls": "talk",
+"kind": "money",
+"text": "I need to pay the gas bill myself tonight."
+},
+{
+"id": "g204",
+"cls": "talk",
+"kind": "money",
+"text": "my paycheck was short this month and i dont know why"
+},
+{
+"id": "g205",
+"cls": "talk",
+"kind": "money",
+"text": "The electric bill came to twice what I expected."
+},
+{
+"id": "g206",
+"cls": "talk",
+"kind": "money",
+"text": "I paid Percival back the forty I owed him, by the way."
+},
+{
+"id": "g207",
+"cls": "talk",
+"kind": "money",
+"text": "Do you remember what I told you my rent is?"
+},
+{
+"id": "g208",
+"cls": "talk",
+"kind": "money",
+"text": "Payday's the 28th, so the next two weeks are tight."
+},
+{
+"id": "g209",
+"cls": "talk",
+"kind": "money",
+"text": "um, I've been thinking about asking for a raise in spring"
+},
+{
+"id": "g210",
+"cls": "talk",
+"kind": "money",
+"text": "I always pay the water bill late, it's a bad habit."
+},
+{
+"id": "g211",
+"cls": "talk",
+"kind": "money",
+"text": "The landlord wants the deposit by Friday, which is annoying."
+},
+{
+"id": "g212",
+"cls": "talk",
+"kind": "money",
+"text": "Can you believe the phone bill was ninety this month?"
+},
+{
+"id": "g213",
+"cls": "talk",
+"kind": "money",
+"text": "I transferred the rent this morning, so that's done."
+},
+{
+"id": "g214",
+"cls": "talk",
+"kind": "money",
+"text": "have i mentioned how much the car payment eats out of my wages"
+},
+{
+"id": "g215",
+"cls": "talk",
+"kind": "money",
+"text": "My bonus got pushed to January, apparently."
+},
+{
+"id": "g216",
+"cls": "talk",
+"kind": "money",
+"text": "I need to sort my taxes out this weekend, on my own, no excuses."
+},
+{
+"id": "g217",
+"cls": "talk",
+"kind": "money",
+"text": "Seraphina still owes me for the concert tickets."
+},
+{
+"id": "g218",
+"cls": "talk",
+"kind": "money",
+"text": "When did I tell you the insurance payment was due, was it the tenth?"
+},
+{
+"id": "g219",
+"cls": "talk",
+"kind": "money",
+"text": "I got a reminder letter about the council bill, already paid it though."
+},
+{
+"id": "g220",
+"cls": "talk",
+"kind": "money",
+"text": "Money's fine this month, I even put some in savings."
+},
+{
+"id": "g221",
+"cls": "talk",
+"kind": "times",
+"text": "The meeting's at three tomorrow, in the big room."
+},
+{
+"id": "g222",
+"cls": "talk",
+"kind": "times",
+"text": "Odalys texted me at midnight, something about her cat."
+},
+{
+"id": "g223",
+"cls": "talk",
+"kind": "times",
+"text": "My flight's at 6:40 on Sunday, so that's an early one."
+},
+{
+"id": "g224",
+"cls": "talk",
+"kind": "times",
+"text": "corwin's party is on the 14th i think"
+},
+{
+"id": "g225",
+"cls": "talk",
+"kind": "times",
+"text": "I got a message from Thaddeus saying he's moving to Larchmere."
+},
+{
+"id": "g226",
+"cls": "talk",
+"kind": "times",
+"text": "The calendar at work shows I'm double-booked Thursday."
+},
+{
+"id": "g227",
+"cls": "talk",
+"kind": "times",
+"text": "Dinner's at eight at that place on Tannery Row."
+},
+{
+"id": "g228",
+"cls": "talk",
+"kind": "times",
+"text": "um, the dentist is Tuesday at ten, I'm dreading it"
+},
+{
+"id": "g229",
+"cls": "talk",
+"kind": "times",
+"text": "I sent Isolde a message an hour ago, no reply yet."
+},
+{
+"id": "g230",
+"cls": "talk",
+"kind": "times",
+"text": "Tomorrow I've got back-to-back calls from nine till one."
+},
+{
+"id": "g231",
+"cls": "talk",
+"kind": "times",
+"text": "The train leaves at 7:12 and I'm always there by seven."
+},
+{
+"id": "g232",
+"cls": "talk",
+"kind": "times",
+"text": "Leopold's wedding is the first Saturday in June."
+},
+{
+"id": "g233",
+"cls": "talk",
+"kind": "times",
+"text": "my schedule next week is completely packed"
+},
+{
+"id": "g234",
+"cls": "talk",
+"kind": "times",
+"text": "Marguerite's message came in at 4 am, she must be jet-lagged."
+},
+{
+"id": "g235",
+"cls": "talk",
+"kind": "times",
+"text": "It's already half past eleven, where did the evening go?"
+},
+{
+"id": "g236",
+"cls": "talk",
+"kind": "times",
+"text": "The school play is Friday at six, Anselm has two lines."
+},
+{
+"id": "g237",
+"cls": "talk",
+"kind": "times",
+"text": "I've a call with Philippa at 10:15 tomorrow, should be quick."
+},
+{
+"id": "g238",
+"cls": "talk",
+"kind": "times",
+"text": "Barnaby emailed the schedule, kick-off is at two on Saturday."
+},
+{
+"id": "g239",
+"cls": "talk",
+"kind": "times",
+"text": "The alarm on the neighbour's car went off at seven this morning."
+},
+{
+"id": "g240",
+"cls": "talk",
+"kind": "times",
+"text": "Rosalind and I are meeting at noon on the 9th by the fountain."
+}
+]
+}

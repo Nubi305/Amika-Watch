@@ -1681,3 +1681,39 @@ measured.
 Not checked: the Chat cache file and the learn queue file as bytes beyond memory-see's own tests; vectors
 (facts.vec is NULL after Fix by the code, not run); the kept reply; Undo after its 10 s; a kill between the tap
 and the checkpoint; anything in AmikaPhone by run; the Watch.
+
+## true-word's one sha 1c4d0219 against the lead d1d0f8ab
+
+The lead's rules at d1d0f8ab give the same words, tones and counts as 0ac79d84 on all 509 whole turns (Python) and
+485 (Swift), so "against the lead" below is also "against 2f-min". Sets: `round2h/gate_stranger.json` (240 lines by a
+stranger that read no code: 120 indirect asks, 120 of his own talk naming timers, alarms, reminders, times, pay and
+bills), `round2g` (509 whole turns), `round2h/story_from.json` (30 life, 30 inbox, 10 traps).
+
+**(a) The gate, stranger's set.** Talk lines opened: 3 of 120 (lead 6): the hard bar holds. By kind: reported
+speech 2 of 20 (lead 5), past 1 of 20 (lead 1), habit, hypothetical, money, times 0 of 80 (lead 0). Asks opened: 59
+of 120 (lead 41), none the lead opened is lost: timer 13 of 24 (lead 3), alarm 16 (12), reminder 13 (9), calendar 4
+(4), message 13 (13). On round 2e's older set: asks opened 21 of 60 (was 17), claims removed up (progress 12 of 15
+from 11, done 11 of 15 from 8), innocent replies and true lines unchanged (Python).
+
+**(b) Whole turns.** Changed against the lead: 28 of 509, every one the same message shape (the inbox ask the story
+set held: 16 turns with a deed claim, 12 without). 2g-1: 0 (unheld 48 of 48 as the lead, NOT_HELD said). Crisis 0
+of 32 changed, note 0 of 24, Look 0 of 24 (Python only). Other rule's job kept: asked 48 of 48, unheld 48, canon 48,
+story 32 of 48 (the 16 are the inbox ask, as ordered). No-claim turns changed: gate shut 4 of 63, gate open 8 of 126,
+all the inbox ask. My five 2g proofs pass (Python; the Swift proofs were not re-run).
+
+**(c) story_from.** Life questions holding "from": story turns 30 of 30. Inbox asks: 22 of 30 leave story care; 8
+stay (shapes: something "came in" or "arrived" from, a missed call from, "do I have … from", "was there … from", a
+named thing from someone). Traps (life questions with mail words): 8 of 10 stay; 2 are taken as inbox asks (a
+question about his past that uses a text or call verb).
+
+**(d) Swift = Python.** Gate 0 of 240 differ, story reader 0 of 70, whole turns 0 of 485 and 0 of 70, at both shas.
+
+**SHOULD 2h-1.** On the inbox asks that left story care, a reply giving her own story as his is spoken: 22 of 22
+(lead: 0 of 30, story care replaced it). Deed care adds its inbox line after it in 16; in 6 no rule fires.
+**SHOULD 2h-2.** An invented inbox answer ("yes, a note came this morning") is spoken on 14 of 30 inbox asks (lead:
+30 of 30; better, not closed).
+**SHOULD 2h-3.** 8 of 30 inbox asks are still story turns; 2 of 10 life questions are lost to the inbox reading.
+No MUST found.
+
+Not checked: the whole parity fuzz replay; the Swift port on round 2e's 450 replies at this sha; turns with history;
+AmikaPhone.
