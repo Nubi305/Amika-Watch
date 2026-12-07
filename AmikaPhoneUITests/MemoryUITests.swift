@@ -158,10 +158,15 @@ final class MemoryUITests: XCTestCase {
             XCTAssertTrue(forget.waitForExistence(timeout: 10))
             forget.tap()
             XCTAssertTrue(app.buttons["memoryForgetConfirm"].firstMatch.waitForExistence(timeout: 10), "no confirm sheet")
-            for id in ["memoryForgetLines", "memoryForgetFacts", "memoryForgetStaying"] {
+            for id in ["memoryForgetLines", "memoryForgetFacts", "memoryForgetStaying", "memoryForgetMaybeMore"] {
                 let row = app.descendants(matching: .any).matching(identifier: id).firstMatch
                 if row.exists { row.tap() }
             }
+            // round 3: the sheet says how many things go and what Forget cannot promise
+            XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "memoryForgetGoing").firstMatch.exists,
+                          "the sheet does not say how many things go")
+            let maybe = app.descendants(matching: .any).matching(identifier: "memoryForgetMaybeRow").firstMatch
+            if maybe.exists { maybe.tap() }  // ticked; Keep it below still removes nothing
             AuditRules.settle(app)
             screenshot(app, "memory-forget-sheet-\(scheme)")
             try app.performAccessibilityAudit { issue in

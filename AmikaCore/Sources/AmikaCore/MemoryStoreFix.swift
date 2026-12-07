@@ -14,8 +14,11 @@ public struct FixPlan: Sendable, Equatable {
     public var facts: [String] = []
     /// The lines of talk that say the old value and go (a flagged turn's words: nil).
     public var lines: [ForgetPlan.Line] = []
-    /// Whether it changes anything beyond the fact and its own words: then the confirm asks first.
-    public var reachesBeyond: Bool { !facts.isEmpty || lines.contains { !$0.own } }
+    /// The second heading, "These might say the old value too": rows that may still state it, nearest first; each
+    /// stays as it is unless ticked (then it goes).
+    public var maybe: [ForgetMaybe] = []
+    /// Whether it changes anything beyond the fact and its own words, or may: then the confirm asks first.
+    public var reachesBeyond: Bool { !facts.isEmpty || lines.contains { !$0.own } || !maybe.isEmpty }
 }
 
 /// What the Fix confirm's tap did.
@@ -31,30 +34,46 @@ extension MemoryStore {
     /// she holds nothing under `key` or `text` is empty.
     public func fixPlan(key: String, text: String) throws -> FixPlan? {
         lock.lock(); defer { lock.unlock() }
+        return try Self.memoized { try fixPlanLocked(key: key, text: text) }
+    }
+
+    private func fixPlanLocked(key: String, text: String) throws -> FixPlan? {
         try write("SAVEPOINT fix_plan")
         defer { _ = try? write("ROLLBACK TO fix_plan"); _ = try? write("RELEASE fix_plan") }
         return try fixRows(key: key, typed: text, planning: true)?.plan
     }
 
     /// The Fix confirm's tap: the Fix only when what it changes is still what the person was shown.
-    public func fix(key: String, text: String, shown: FixPlan) throws -> FixOutcome {
+    /// `also`: the rows the person ticked under the second heading, by their ids: they go too.
+    public func fix(key: String, text: String, shown: FixPlan, also: Set<String> = []) throws -> FixOutcome {
         lock.lock(); defer { lock.unlock() }
+        return try Self.memoized { try fixShown(key: key, text: text, shown: shown, also: also) }
+    }
+
+    private func fixShown(key: String, text: String, shown: FixPlan, also: Set<String>) throws -> FixOutcome {
         let now = try fixPlan(key: key, text: text)
-        guard let now, now == shown else { return .changed(now) }
-        return try fix(key: key, text: text) ? .fixed : .changed(nil)
+        guard let now, now == shown, let ticked = Self.ticked(also, of: now.maybe) else { return .changed(now) }
+        guard let done = try fixRows(key: key, typed: text, planning: false, ticked: ticked) else { return .changed(nil) }
+        if done.changed { forgetWords() }
+        return .fixed
     }
 
     /// The other facts and turns that state the old value of the fact under `key` fixed to `text`: they say the old
     /// fact (ForgetNeedles, as at Forget), they hold a term of the old words the new ones drop ("4417" fixed to
     /// "5237": 4417), and none the new ones bring (a later line that already says the new value stays).
-    func oldValue(key: String, newKey: String, old: String, new: String) throws -> (keys: [String], turns: Set<String>) {
+    func oldValue(key: String, newKey: String, old: String, new: String) throws
+        -> (keys: [String], turns: Set<String>, needles: ForgetNeedles, holdsOld: (LineTerms) -> Bool) {
         var needles = Self.forgetNeedles([old])
         needles.naming = try namingTerms()
-        guard !needles.isEmpty else { return ([], []) }
-        let oldTerms = Set(Self.terms(old).filter(\.content).map(\.term))
-        let newTerms = Set(Self.terms(new).filter(\.content).map(\.term))
-        let dropped = oldTerms.subtracting(newTerms), brought = newTerms.subtracting(oldTerms)
-        guard !dropped.isEmpty else { return ([], []) }
+        let oldTerms = Self.terms(old).filter(\.content), newTerms = Set(Self.terms(new).filter(\.content).map(\.term))
+        let dropped = Set(oldTerms.map(\.term)).subtracting(newTerms), brought = newTerms.subtracting(oldTerms.map(\.term))
+        let readings = Dictionary(oldTerms.filter { !$0.readings.isEmpty }.map { ($0.term, $0.readings) }, uniquingKeysWith: { a, _ in a })
+        let dropGroup = ForgetNeedles.Group(words: Array(dropped), marked: [], readings: readings)
+        // a row that may still state the old value: it holds a term the new words dropped (or a reading of it), none they brought
+        let holdsOld: (LineTerms) -> Bool = { line in
+            dropped.contains { line.has($0, dropGroup, weak: true) } && brought.allSatisfy { !line.has($0, dropGroup, weak: false) }
+        }
+        guard !needles.isEmpty, !dropped.isEmpty else { return ([], [], needles, { _ in false }) }
         func states(_ text: String) -> Bool {
             guard needles.matches(text) else { return false }
             let line = Set(Self.terms(text).map(\.term))
@@ -68,14 +87,15 @@ extension MemoryStore {
         for row in try read("SELECT turn_id, user_text FROM turns") {
             if let id = row[0].text, states(row[1].text ?? "") { turns.insert(id) }
         }
-        return (keys, turns)
+        return (keys, turns, needles, holdsOld)
     }
 
     /// The Fix itself, inside a transaction (`planning`: inside fixPlan's savepoint, rolled back; nobody hears of it).
     /// The old words leave every row as at Forget (history, the turns that held them, the take-back record), every
     /// other fact stating the old value goes, and the fact is written again under the key its new words give, with
     /// its kind, day and person, as the person's own ("person"). nil: nothing under `key`, or `typed` is empty.
-    func fixRows(key: String, typed rawText: String, planning: Bool) throws -> (plan: FixPlan, changed: Bool)? {
+    func fixRows(key: String, typed rawText: String, planning: Bool, ticked: ForgetTicked = ForgetTicked())
+        throws -> (plan: FixPlan, changed: Bool)? {
         let typed = MemoryRules.oneLine(rawText)
         guard !typed.isEmpty, let row = try read("SELECT kind, text, event_on, person, at FROM facts WHERE key = ?", [.text(key)]).first
         else { return nil }
@@ -97,7 +117,8 @@ extension MemoryStore {
                 let thread = try read("SELECT text, said_at, event_on, state, asked_at, settled_at FROM threads WHERE key = ?",
                                       [.text(key)]).first
                 let gone = try forgetRows(key: key, words: old, keywords: false, planning: planning,
-                                          alsoTurns: stating.turns, alsoKeys: stating.keys)
+                                          alsoTurns: stating.turns.union(ticked.turns), alsoKeys: stating.keys + ticked.keys,
+                                          alsoHistory: ticked.history)
                 plan.facts = (gone.rows["facts"] ?? []).filter { $0[1].text != key && $0[1].text != newKey }.compactMap { $0[3].text }
                 plan.lines = (gone.rows["turns"] ?? []).compactMap { row -> ForgetPlan.Line? in
                     guard let id = row[1].text else { return nil }
@@ -122,6 +143,8 @@ extension MemoryStore {
                 for k in Set([key, newKey]) { try write("DELETE FROM fact_source WHERE key = ?", [.text(k)]) }
                 try write("INSERT INTO fact_source (key, turn_id, source) VALUES (?, ?, 'person')",
                           [.text(newKey), .text("fix:\(Int(at))")])
+                // What may still state the old value (the second heading), from the rows left: only worked out for the sheet.
+                if planning { plan.maybe = try maybeRows(stating.needles, skipKeys: [key, newKey], accept: stating.holdsOld) }
             }
         }
         if planning { try work() } else { try atomically { try work() } }

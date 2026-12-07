@@ -109,7 +109,21 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   back removes its She learned card, and nothing from a flagged turn is offered (MS-4). Still open: a saying that
   shares no term but the value with a two-digit number, time or date ("the code is 38" against "my bus is the 38")
   stays and is listed as staying; a reworded saying with no shared term at all is not found (not measured on real
-  speech). Reached, with the test that shows it:
+  speech). Round 3 (the lead's plan, approved 2026-12-07), "the code proposes, the person disposes": the same value
+  in another form is one value (`MemoryForms`, Swift, and `amika-brain/amika_brain/forms.py`, its Python twin, both
+  read `Fixtures/forms/forms.json`, 234 rows): a number as a word or with its comma, "52k", a time in either
+  notation, a day of a month, a unit and its short form, money; two small closed tables, named as such, for a diet
+  and its plain description and a colloquial name (they are not grown to pass a set). A slashed date or a time with
+  no am/pm is read both ways and says it only where the fact itself was written that way. A name that is the value
+  ("a dog called Biscuit") says it wherever it is held alone. The Forget and Fix sheets have two headings: what says
+  it (it goes) and "These might say it too" (a score over the memory's own terms, with no model: the phone's store
+  holds no vectors; each row stays unless ticked; the nearest 12 show and "Show N more" opens the rest). The sheet
+  counts what goes ("4 things go."), the Undo row says "Removed N.", and the sheet and the screen say "She may
+  still hold this in other words. If it comes back, say 'forget that' again and that goes too." Stated limit: a
+  saying reworded with no shared term, form or name is not found (`FormsLimitTests.rewordedIsCounted`). forms.py
+  is not wired into memory.py yet (parity-guard's), so Forget stays iPhone-only. A Forget's plan is worked out on the
+  main thread when the sheet opens; on Linux one Forget took about 0.15 s at 200 rows, 1.5 s at 2,000 and 4 s at
+  10,000 (`ForgetTimingTests`, AMIKA_FORGET_TIMING=1); the phone is not measured. Reached, with the test that shows it:
   - Her memory's db, -wal and -shm: `MemoryStoreForgetTests.forgetIsReal` (bytes absent, -wal 0 bytes),
     `MemoryForgetReviewTests` (her later question, a second fact from the same turn, facts from before sources).
   - The learn queue file and a learn call in flight: `MemoryStoreForgetTests` (learner, queue file); spoken

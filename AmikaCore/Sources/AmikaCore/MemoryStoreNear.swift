@@ -1,0 +1,147 @@
+import Foundation
+
+// Round 3 of memory-see (the lead's plan, approved 2026-12-07): the code proposes, the person disposes. The Forget and
+// Fix sheets list what says the value (ticked: it goes) and, under a second heading, what may say it (unticked: it
+// stays unless the person ticks it). "May say it" is worked out with no model: the phone's store holds no vectors
+// (facts.vec is written NULL; recall by meaning is not ported), so it is a score over the memory's own terms, in one
+// form (MemoryForms), rarer and distinctive terms counting for more, plus a time or date that reads either way, plus
+// a name the fact holds. A rewording that shares none of these is the stated limit: the sheet says she may still hold
+// it in other words, and that "forget that" said again removes that too.
+
+/// A row the sheet lists under "These might say it too": it stays unless the person ticks it.
+public struct ForgetMaybe: Sendable, Equatable, Identifiable {
+    public enum Kind: String, Sendable { case line, fact, history }
+    /// "turn:<turn id>", "fact:<key>" (its thread goes with it) or "history:<row id>"
+    public let id: String
+    public let kind: Kind
+    /// nil: a crisis-flagged turn, whose words are shown nowhere.
+    public let text: String?
+    public let at: Double
+    /// How near it is: rows are listed nearest first.
+    public let score: Double
+}
+
+/// What the person ticked under the second heading, by kind (`MemoryStore.ticked`).
+struct ForgetTicked: Equatable {
+    var turns: Set<String> = []
+    var keys: [String] = []
+    var history: [MemoryValue] = []
+    var isEmpty: Bool { turns.isEmpty && keys.isEmpty && history.isEmpty }
+}
+
+/// The terms of the texts one Forget or Fix has read, kept for that call only (they are his words: nothing outlives
+/// the call, `MemoryStore.memoized`).
+final class TermsMemo: @unchecked Sendable {
+    let lock = NSLock()
+    var terms: [String: [MemoryStore.Term]] = [:]
+}
+
+extension MemoryStore {
+    @TaskLocal static var termsMemo: TermsMemo?
+
+    /// `work` with a terms memo of its own (or the one already set), dropped when it returns.
+    static func memoized<R>(_ work: () throws -> R) rethrows -> R {
+        if termsMemo != nil { return try work() }
+        return try $termsMemo.withValue(TermsMemo()) { try work() }
+    }
+
+    /// How much of the fact a row must hold to be listed under the second heading by its terms alone (set on the
+    /// memory-see dev stores so that a row stating the value is never left off the sheet there).
+    public static let nearAt = 0.5
+    /// The second heading shows this many rows, nearest first, then a "show more" row: nothing is hidden for good.
+    public static let nearShown = 12
+
+    /// "the dog is called Biscuit", "our boat's name is Marigold": the name is the value.
+    static let calledPattern = try! NSRegularExpression(
+        pattern: #"\b(?:called|named|name is|name's|names are)\s+(?:the\s+)?(\p{Lu}[\p{L}'\-]+)"#)
+
+    /// The names a value is the name of (`calledPattern`).
+    static func valueNames(_ text: String) -> [String] {
+        let t = MemoryRules.straight(text), ns = t as NSString
+        return calledPattern.matches(in: t, range: NSRange(location: 0, length: ns.length)).map {
+            ns.substring(with: $0.range(at: 1)).trimmingCharacters(in: CharacterSet(charactersIn: "'-"))
+        }.filter { $0.count >= 2 }
+    }
+
+    /// The other names a text holds: a word written with a capital, three letters or more, that is no common word,
+    /// function word, role word, month or day ("Biscuit", "Ottoline", "Lindenfold").
+    static func properNames(_ text: String) -> [String] {
+        let t = MemoryRules.straight(text), ns = t as NSString
+        var out: [String] = []
+        for m in wordPattern.matches(in: t, range: NSRange(location: 0, length: ns.length)) {
+            let w = ns.substring(with: m.range)
+            guard let first = w.first, first.isUppercase, w.count >= 3, w.allSatisfy(\.isLetter) else { continue }
+            let low = w.lowercased()
+            if commonWords.contains(low) || functionWords.contains(low) || roleWords.contains(MemoryRules.stem(low)) { continue }
+            if w == w.uppercased() { continue }  // "OK", "BBQ"
+            if !out.contains(w) { out.append(w) }
+        }
+        return out
+    }
+
+    /// What the person ticked under the second heading, checked against what the sheet listed: nil when an id is not
+    /// one of them (then nothing is removed).
+    static func ticked(_ ids: Set<String>, of listed: [ForgetMaybe]) -> ForgetTicked? {
+        let known = Set(listed.map(\.id))
+        guard ids.isSubset(of: known) else { return nil }
+        var out = ForgetTicked()
+        for id in ids.sorted() {
+            if id.hasPrefix("turn:") { out.turns.insert(String(id.dropFirst(5))) }
+            else if id.hasPrefix("fact:") { out.keys.append(String(id.dropFirst(5))) }
+            else if id.hasPrefix("history:"), let n = Int(id.dropFirst(8)) { out.history.append(.int(Int64(n))) }
+        }
+        return out
+    }
+
+    /// The rows left that may say what `needles` say (after the first heading's rows are gone, inside the plan's
+    /// savepoint), nearest first. `skipKeys`: facts not to list (the fact itself, a Fix's new one). `accept`: a Fix
+    /// lists only rows that still hold the old value and not the new one.
+    func maybeRows(_ needles: ForgetNeedles, skipKeys: Set<String>, accept: ((LineTerms) -> Bool)? = nil) throws -> [ForgetMaybe] {
+        guard !needles.isEmpty else { return [] }
+        let flagged = try flaggedTurns()
+        struct Row { let id: String; let kind: ForgetMaybe.Kind; let shown: String?; let at: Double; let texts: [String] }
+        var rows: [Row] = []
+        func at(_ v: MemoryValue) -> Double { v.real ?? v.int.map(Double.init) ?? 0 }
+        for r in try read("SELECT turn_id, at, user_text, reply_text FROM turns ORDER BY at, id") {
+            guard let id = r[0].text else { continue }
+            let texts = [r[2].text ?? "", r[3].text ?? ""].filter { !$0.isEmpty }
+            let shown = flagged.contains(Py.prefix(id, 80)) ? nil : texts.first ?? ""
+            rows.append(Row(id: "turn:" + id, kind: .line, shown: shown, at: at(r[1]), texts: texts))
+        }
+        var keys = Set<String>()
+        for r in try read("SELECT key, text, at FROM facts ORDER BY at, id") {
+            guard let key = r[0].text, !skipKeys.contains(key) else { continue }
+            keys.insert(key)
+            rows.append(Row(id: "fact:" + key, kind: .fact, shown: r[1].text, at: at(r[2]), texts: [r[1].text ?? ""]))
+        }
+        for r in try read("SELECT key, text, said_at FROM threads ORDER BY said_at, id") {
+            guard let key = r[0].text, !skipKeys.contains(key), !keys.contains(key) else { continue }
+            rows.append(Row(id: "fact:" + key, kind: .fact, shown: r[1].text, at: at(r[2]), texts: [r[1].text ?? ""]))
+        }
+        for r in try read("SELECT id, text, replaced_at FROM fact_history ORDER BY replaced_at, id") {
+            guard let id = r[0].int else { continue }
+            rows.append(Row(id: "history:\(id)", kind: .history, shown: r[1].text, at: at(r[2]), texts: [r[1].text ?? ""]))
+        }
+        let lines = rows.map { $0.texts.map(Self.lineTerms) }
+        // how many rows hold each term: a term most rows hold says little
+        var df: [String: Int] = [:]
+        for row in lines {
+            for term in Set(row.flatMap { $0.strong.union($0.weak) }) { df[term, default: 0] += 1 }
+        }
+        let n = Double(max(rows.count, 1))
+        func weight(_ term: String, _ marked: Bool) -> Double {
+            let held = Double(df[term] ?? 0) + (MemoryRules.synonyms[term] ?? []).reduce(0) { $0 + Double(df[$1] ?? 0) }
+            return log(1 + n / (1 + held)) * (marked ? 2 : 1)
+        }
+        var out: [ForgetMaybe] = []
+        for (row, terms) in zip(rows, lines) {
+            if let accept, !terms.contains(where: accept) { continue }
+            let strength = row.texts.map(needles.strength).max() ?? .none
+            let overlap = terms.map { needles.overlap($0, weight: weight) }.max() ?? 0
+            guard strength >= .near || overlap >= Self.nearAt else { continue }
+            let score = overlap + (strength == .says ? 2 : strength == .near ? 1 : 0)
+            out.append(ForgetMaybe(id: row.id, kind: row.kind, text: row.shown, at: row.at, score: (score * 1000).rounded() / 1000))
+        }
+        return out.sorted { ($0.score, -$0.at, $0.id) > ($1.score, -$1.at, $1.id) }
+    }
+}

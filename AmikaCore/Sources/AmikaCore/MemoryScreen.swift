@@ -84,6 +84,23 @@ public enum MemoryScreenText {
     /// A copy the person took out of the app earlier is theirs: Forget cannot reach it (the lead's inventory).
     public static let exportNote = "A copy you exported or shared earlier is not changed by Forget."
     public static let forgotten = "Forgotten."
+    /// The Undo row once it went: how many things went, the fact and its lines among them.
+    public static func removed(_ n: Int) -> String { "Removed \(max(n, 1))." }
+    /// The second heading of the Forget sheet: rows that may say it, each staying unless ticked.
+    public static let maybeTitle = "These might say it too"
+    /// The second heading of the Fix sheet.
+    public static let fixMaybeTitle = "These might say the old value too"
+    public static let maybeFooter = "Tick one and it goes with the rest. Unticked, it stays as it is."
+    /// The row under the nearest rows of the second heading: the rest open from it, nothing is hidden for good.
+    public static func showMore(_ n: Int) -> String { "Show \(n) more" }
+    /// What the tap removes, counted with what is ticked ("1 thing goes." / "4 things go.").
+    public static func going(_ n: Int) -> String { n == 1 ? "1 thing goes." : "\(n) things go." }
+    /// What Forget cannot promise, said on the sheet, in Limits and in PRIVACY's memory paragraph.
+    public static let otherWords = "She may still hold this in other words. If it comes back, say \u{2018}forget that\u{2019} again and that goes too."
+    /// A ticked row's VoiceOver words.
+    public static func maybeLabel(_ text: String?, ticked: Bool) -> String {
+        (text ?? flaggedLine) + (ticked ? ", ticked: it goes" : ", not ticked: it stays")
+    }
     public static let undo = "Undo"
     public static let undoSeconds = 10.0
 

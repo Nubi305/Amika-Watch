@@ -1,0 +1,1698 @@
+{
+ "about": "Table tests for one form of a written value (amika-brain/amika_brain/forms.py and AmikaCore MemoryForms.swift): both must give each row's normalize and forms. Made-up text.",
+ "rows": [
+  {
+   "text": "thirty-eight",
+   "normalize": "38",
+   "forms": [
+    "n:38"
+   ]
+  },
+  {
+   "text": "Thirty eight",
+   "normalize": "38",
+   "forms": [
+    "n:38"
+   ]
+  },
+  {
+   "text": "He is thirty-eight now.",
+   "normalize": "He is 38 now.",
+   "forms": [
+    "n:38"
+   ]
+  },
+  {
+   "text": "38",
+   "normalize": "38",
+   "forms": [
+    "n:38"
+   ]
+  },
+  {
+   "text": "She turned forty-one in May.",
+   "normalize": "She turned 41 in May.",
+   "forms": [
+    "n:41"
+   ]
+  },
+  {
+   "text": "a hundred",
+   "normalize": "100",
+   "forms": [
+    "n:100"
+   ]
+  },
+  {
+   "text": "a hundred and twelve",
+   "normalize": "112",
+   "forms": [
+    "n:112"
+   ]
+  },
+  {
+   "text": "two hundred and five",
+   "normalize": "205",
+   "forms": [
+    "n:205"
+   ]
+  },
+  {
+   "text": "nine hundred ninety-nine",
+   "normalize": "999",
+   "forms": [
+    "n:999"
+   ]
+  },
+  {
+   "text": "one thousand two hundred",
+   "normalize": "1200",
+   "forms": [
+    "n:1200"
+   ]
+  },
+  {
+   "text": "fifty-two thousand",
+   "normalize": "52000",
+   "forms": [
+    "n:52000"
+   ]
+  },
+  {
+   "text": "fifty-two thousand dollars",
+   "normalize": "52000 dollars",
+   "forms": [
+    "n:52000",
+    "u:usd"
+   ]
+  },
+  {
+   "text": "52,000",
+   "normalize": "52000",
+   "forms": [
+    "n:52000"
+   ]
+  },
+  {
+   "text": "52,000 a year",
+   "normalize": "52000 a year",
+   "forms": [
+    "n:52000"
+   ]
+  },
+  {
+   "text": "$52,000",
+   "normalize": "$52000",
+   "forms": [
+    "n:52000",
+    "u:usd"
+   ]
+  },
+  {
+   "text": "£52,000 a year",
+   "normalize": "£52000 a year",
+   "forms": [
+    "n:52000",
+    "u:gbp"
+   ]
+  },
+  {
+   "text": "52000 pounds",
+   "normalize": "52000 pounds",
+   "forms": [
+    "n:52000",
+    "u:lb"
+   ]
+  },
+  {
+   "text": "52k",
+   "normalize": "52000",
+   "forms": [
+    "n:52000"
+   ]
+  },
+  {
+   "text": "52 grand",
+   "normalize": "52000",
+   "forms": [
+    "n:52000"
+   ]
+  },
+  {
+   "text": "1.5k",
+   "normalize": "1500",
+   "forms": [
+    "n:1500"
+   ]
+  },
+  {
+   "text": "2.5 million",
+   "normalize": "2500000",
+   "forms": [
+    "n:2500000"
+   ]
+  },
+  {
+   "text": "1,250,000",
+   "normalize": "1250000",
+   "forms": [
+    "n:1250000"
+   ]
+  },
+  {
+   "text": "three million",
+   "normalize": "3000000",
+   "forms": [
+    "n:3000000"
+   ]
+  },
+  {
+   "text": "a dozen eggs",
+   "normalize": "12 eggs",
+   "forms": [
+    "n:12"
+   ]
+  },
+  {
+   "text": "dozen",
+   "normalize": "12",
+   "forms": [
+    "n:12"
+   ]
+  },
+  {
+   "text": "twelve",
+   "normalize": "12",
+   "forms": [
+    "n:12"
+   ]
+  },
+  {
+   "text": "twenty-one",
+   "normalize": "21",
+   "forms": [
+    "n:21"
+   ]
+  },
+  {
+   "text": "seventy-seven",
+   "normalize": "77",
+   "forms": [
+    "n:77"
+   ]
+  },
+  {
+   "text": "ninety",
+   "normalize": "90",
+   "forms": [
+    "n:90"
+   ]
+  },
+  {
+   "text": "eleven",
+   "normalize": "11",
+   "forms": [
+    "n:11"
+   ]
+  },
+  {
+   "text": "nineteen",
+   "normalize": "19",
+   "forms": [
+    "n:19"
+   ]
+  },
+  {
+   "text": "zero",
+   "normalize": "0",
+   "forms": [
+    "n:0"
+   ]
+  },
+  {
+   "text": "one",
+   "normalize": "1",
+   "forms": [
+    "n:1"
+   ]
+  },
+  {
+   "text": "no one came",
+   "normalize": "no 1 came",
+   "forms": [
+    "n:1"
+   ]
+  },
+  {
+   "text": "someone else",
+   "normalize": "someone else",
+   "forms": []
+  },
+  {
+   "text": "one of them",
+   "normalize": "1 of them",
+   "forms": [
+    "n:1"
+   ]
+  },
+  {
+   "text": "the first of May",
+   "normalize": "the 1th of May",
+   "forms": [
+    "d:5-1"
+   ]
+  },
+  {
+   "text": "the 1st of May",
+   "normalize": "the 1st of May",
+   "forms": [
+    "d:5-1"
+   ]
+  },
+  {
+   "text": "May 1st",
+   "normalize": "May 1st",
+   "forms": [
+    "d:5-1"
+   ]
+  },
+  {
+   "text": "May the first",
+   "normalize": "May the 1th",
+   "forms": [
+    "d:5-1"
+   ]
+  },
+  {
+   "text": "the second of June",
+   "normalize": "the 2th of June",
+   "forms": [
+    "d:6-2"
+   ]
+  },
+  {
+   "text": "June the second",
+   "normalize": "June the 2th",
+   "forms": [
+    "d:6-2"
+   ]
+  },
+  {
+   "text": "wait a second",
+   "normalize": "wait a second",
+   "forms": []
+  },
+  {
+   "text": "the third of July",
+   "normalize": "the 3th of July",
+   "forms": [
+    "d:7-3"
+   ]
+  },
+  {
+   "text": "the twenty-first of June",
+   "normalize": "the 21th of June",
+   "forms": [
+    "d:6-21"
+   ]
+  },
+  {
+   "text": "June 21st",
+   "normalize": "June 21st",
+   "forms": [
+    "d:6-21"
+   ]
+  },
+  {
+   "text": "21 June",
+   "normalize": "21 June",
+   "forms": [
+    "d:6-21"
+   ]
+  },
+  {
+   "text": "21st June",
+   "normalize": "21st June",
+   "forms": [
+    "d:6-21"
+   ]
+  },
+  {
+   "text": "the thirtieth of April",
+   "normalize": "the 30th of April",
+   "forms": [
+    "d:4-30"
+   ]
+  },
+  {
+   "text": "the 13th",
+   "normalize": "the 13th",
+   "forms": [
+    "n:13"
+   ]
+  },
+  {
+   "text": "the thirteenth",
+   "normalize": "the 13th",
+   "forms": [
+    "n:13"
+   ]
+  },
+  {
+   "text": "March 12",
+   "normalize": "March 12",
+   "forms": [
+    "d:3-12"
+   ]
+  },
+  {
+   "text": "March 12th",
+   "normalize": "March 12th",
+   "forms": [
+    "d:3-12"
+   ]
+  },
+  {
+   "text": "12 March",
+   "normalize": "12 March",
+   "forms": [
+    "d:3-12"
+   ]
+  },
+  {
+   "text": "the 12th of March",
+   "normalize": "the 12th of March",
+   "forms": [
+    "d:3-12"
+   ]
+  },
+  {
+   "text": "Mar 12",
+   "normalize": "Mar 12",
+   "forms": [
+    "d:3-12"
+   ]
+  },
+  {
+   "text": "mar. 12",
+   "normalize": "mar. 12",
+   "forms": [
+    "d:3-12"
+   ]
+  },
+  {
+   "text": "12 Mar",
+   "normalize": "12 Mar",
+   "forms": [
+    "d:3-12"
+   ]
+  },
+  {
+   "text": "we march 5 miles",
+   "normalize": "we march 5 miles",
+   "forms": [
+    "n:5",
+    "u:mi"
+   ]
+  },
+  {
+   "text": "you may 2 times",
+   "normalize": "you may 2 times",
+   "forms": [
+    "n:2"
+   ]
+  },
+  {
+   "text": "May 2",
+   "normalize": "May 2",
+   "forms": [
+    "d:5-2"
+   ]
+  },
+  {
+   "text": "2026-03-12",
+   "normalize": "2026-03-12",
+   "forms": [
+    "d:3-12",
+    "n:2026"
+   ]
+  },
+  {
+   "text": "1990-12-03",
+   "normalize": "1990-12-03",
+   "forms": [
+    "d:12-3",
+    "n:1990"
+   ]
+  },
+  {
+   "text": "3/12/1990",
+   "normalize": "3/12/1990",
+   "forms": [
+    "d~3/12",
+    "n:1990"
+   ]
+  },
+  {
+   "text": "12/3/1990",
+   "normalize": "12/3/1990",
+   "forms": [
+    "d~12/3",
+    "n:1990"
+   ]
+  },
+  {
+   "text": "3/12",
+   "normalize": "3/12",
+   "forms": [
+    "d~3/12"
+   ]
+  },
+  {
+   "text": "12/3",
+   "normalize": "12/3",
+   "forms": [
+    "d~12/3"
+   ]
+  },
+  {
+   "text": "25/12",
+   "normalize": "25/12",
+   "forms": [
+    "d:12-25"
+   ]
+  },
+  {
+   "text": "12/25",
+   "normalize": "12/25",
+   "forms": [
+    "d:12-25"
+   ]
+  },
+  {
+   "text": "25/12/2019",
+   "normalize": "25/12/2019",
+   "forms": [
+    "d:12-25",
+    "n:2019"
+   ]
+  },
+  {
+   "text": "7/7",
+   "normalize": "7/7",
+   "forms": [
+    "d:7-7"
+   ]
+  },
+  {
+   "text": "31/2",
+   "normalize": "31/2",
+   "forms": [
+    "n:2",
+    "n:31"
+   ]
+  },
+  {
+   "text": "13/13",
+   "normalize": "13/13",
+   "forms": [
+    "n:13"
+   ]
+  },
+  {
+   "text": "born on 4/7/1985",
+   "normalize": "born on 4/7/1985",
+   "forms": [
+    "d~4/7",
+    "n:1985"
+   ]
+  },
+  {
+   "text": "Her birthday is 4 July.",
+   "normalize": "Her birthday is 4 July.",
+   "forms": [
+    "d:7-4"
+   ]
+  },
+  {
+   "text": "lands at 7:30pm",
+   "normalize": "lands at 7:30 pm",
+   "forms": [
+    "t:19:30"
+   ]
+  },
+  {
+   "text": "lands at 7:30 pm",
+   "normalize": "lands at 7:30 pm",
+   "forms": [
+    "t:19:30"
+   ]
+  },
+  {
+   "text": "lands at 7.30pm",
+   "normalize": "lands at 7.30 pm",
+   "forms": [
+    "t:19:30"
+   ]
+  },
+  {
+   "text": "lands at 7:30 p.m.",
+   "normalize": "lands at 7:30 p.m.",
+   "forms": [
+    "t:19:30"
+   ]
+  },
+  {
+   "text": "lands at 19:30",
+   "normalize": "lands at 19:30",
+   "forms": [
+    "t:19:30"
+   ]
+  },
+  {
+   "text": "lands at 7:30",
+   "normalize": "lands at 7:30",
+   "forms": [
+    "t~7:30"
+   ]
+  },
+  {
+   "text": "at 7.30",
+   "normalize": "at 7.30",
+   "forms": [
+    "t~7:30"
+   ]
+  },
+  {
+   "text": "the flight is at 07:30",
+   "normalize": "the flight is at 07:30",
+   "forms": [
+    "t:7:30"
+   ]
+  },
+  {
+   "text": "at 0:15",
+   "normalize": "at 0:15",
+   "forms": [
+    "t:0:15"
+   ]
+  },
+  {
+   "text": "at 12:30",
+   "normalize": "at 12:30",
+   "forms": [
+    "t~12:30"
+   ]
+  },
+  {
+   "text": "at 12:30am",
+   "normalize": "at 12:30 am",
+   "forms": [
+    "t:0:30"
+   ]
+  },
+  {
+   "text": "at 12:30pm",
+   "normalize": "at 12:30 pm",
+   "forms": [
+    "t:12:30"
+   ]
+  },
+  {
+   "text": "half past seven",
+   "normalize": "half past 7",
+   "forms": [
+    "t~7:30"
+   ]
+  },
+  {
+   "text": "half past seven in the evening",
+   "normalize": "half past 7 in the evening",
+   "forms": [
+    "t:19:30"
+   ]
+  },
+  {
+   "text": "half past 7 pm",
+   "normalize": "half past 7 pm",
+   "forms": [
+    "t:19:30"
+   ]
+  },
+  {
+   "text": "quarter past nine",
+   "normalize": "quarter past 9",
+   "forms": [
+    "t~9:15"
+   ]
+  },
+  {
+   "text": "quarter past nine am",
+   "normalize": "quarter past 9 am",
+   "forms": [
+    "t:9:15"
+   ]
+  },
+  {
+   "text": "quarter to eight",
+   "normalize": "quarter to 8",
+   "forms": [
+    "t~7:45"
+   ]
+  },
+  {
+   "text": "quarter to eight pm",
+   "normalize": "quarter to 8 pm",
+   "forms": [
+    "t:19:45"
+   ]
+  },
+  {
+   "text": "quarter to one am",
+   "normalize": "quarter to 1 am",
+   "forms": [
+    "t:0:45"
+   ]
+  },
+  {
+   "text": "seven o'clock",
+   "normalize": "7 o'clock",
+   "forms": [
+    "t~7:00"
+   ]
+  },
+  {
+   "text": "7 o'clock",
+   "normalize": "7 o'clock",
+   "forms": [
+    "t~7:00"
+   ]
+  },
+  {
+   "text": "7 oclock",
+   "normalize": "7 oclock",
+   "forms": [
+    "t~7:00"
+   ]
+  },
+  {
+   "text": "7pm",
+   "normalize": "7 pm",
+   "forms": [
+    "t:19:00"
+   ]
+  },
+  {
+   "text": "7 pm",
+   "normalize": "7 pm",
+   "forms": [
+    "t:19:00"
+   ]
+  },
+  {
+   "text": "7am",
+   "normalize": "7 am",
+   "forms": [
+    "t:7:00"
+   ]
+  },
+  {
+   "text": "7 a.m.",
+   "normalize": "7 a.m.",
+   "forms": [
+    "t:7:00"
+   ]
+  },
+  {
+   "text": "at seven thirty",
+   "normalize": "at 7 30",
+   "forms": [
+    "t~7:30"
+   ]
+  },
+  {
+   "text": "at seven thirty pm",
+   "normalize": "at 7 30 pm",
+   "forms": [
+    "t:19:30"
+   ]
+  },
+  {
+   "text": "seven thirty pm",
+   "normalize": "7 30 pm",
+   "forms": [
+    "t:19:30"
+   ]
+  },
+  {
+   "text": "at 7 30",
+   "normalize": "at 7 30",
+   "forms": [
+    "t~7:30"
+   ]
+  },
+  {
+   "text": "7:30 in the morning",
+   "normalize": "7:30 in the morning",
+   "forms": [
+    "t:7:30"
+   ]
+  },
+  {
+   "text": "7:30 in the evening",
+   "normalize": "7:30 in the evening",
+   "forms": [
+    "t:19:30"
+   ]
+  },
+  {
+   "text": "7 in the evening",
+   "normalize": "7 in the evening",
+   "forms": [
+    "t:19:00"
+   ]
+  },
+  {
+   "text": "11 at night",
+   "normalize": "11 at night",
+   "forms": [
+    "t:23:00"
+   ]
+  },
+  {
+   "text": "noon",
+   "normalize": "noon",
+   "forms": [
+    "t:12:00"
+   ]
+  },
+  {
+   "text": "at midday",
+   "normalize": "at midday",
+   "forms": [
+    "t:12:00"
+   ]
+  },
+  {
+   "text": "midnight",
+   "normalize": "midnight",
+   "forms": [
+    "t:0:00"
+   ]
+  },
+  {
+   "text": "6:17",
+   "normalize": "6:17",
+   "forms": [
+    "t~6:17"
+   ]
+  },
+  {
+   "text": "the 6:17 train",
+   "normalize": "the 6:17 train",
+   "forms": [
+    "t~6:17"
+   ]
+  },
+  {
+   "text": "$7.50",
+   "normalize": "$7.50",
+   "forms": [
+    "n:7.5",
+    "u:usd"
+   ]
+  },
+  {
+   "text": "7.50 dollars",
+   "normalize": "7.50 dollars",
+   "forms": [
+    "n:7.5",
+    "u:usd"
+   ]
+  },
+  {
+   "text": "7.5 dollars",
+   "normalize": "7.5 dollars",
+   "forms": [
+    "n:7.5",
+    "u:usd"
+   ]
+  },
+  {
+   "text": "€40",
+   "normalize": "€40",
+   "forms": [
+    "n:40",
+    "u:eur"
+   ]
+  },
+  {
+   "text": "40 euros",
+   "normalize": "40 euros",
+   "forms": [
+    "n:40",
+    "u:eur"
+   ]
+  },
+  {
+   "text": "20 quid",
+   "normalize": "20 quid",
+   "forms": [
+    "n:20",
+    "u:gbp"
+   ]
+  },
+  {
+   "text": "5 bucks",
+   "normalize": "5 bucks",
+   "forms": [
+    "n:5",
+    "u:usd"
+   ]
+  },
+  {
+   "text": "70 kilos",
+   "normalize": "70 kilos",
+   "forms": [
+    "n:70",
+    "u:kg"
+   ]
+  },
+  {
+   "text": "70kg",
+   "normalize": "70 kg",
+   "forms": [
+    "n:70",
+    "u:kg"
+   ]
+  },
+  {
+   "text": "70 kg",
+   "normalize": "70 kg",
+   "forms": [
+    "n:70",
+    "u:kg"
+   ]
+  },
+  {
+   "text": "seventy kilograms",
+   "normalize": "70 kilograms",
+   "forms": [
+    "n:70",
+    "u:kg"
+   ]
+  },
+  {
+   "text": "154 lbs",
+   "normalize": "154 lbs",
+   "forms": [
+    "n:154",
+    "u:lb"
+   ]
+  },
+  {
+   "text": "154 pounds",
+   "normalize": "154 pounds",
+   "forms": [
+    "n:154",
+    "u:lb"
+   ]
+  },
+  {
+   "text": "11 stone",
+   "normalize": "11 stone",
+   "forms": [
+    "n:11",
+    "u:st"
+   ]
+  },
+  {
+   "text": "5mg",
+   "normalize": "5 mg",
+   "forms": [
+    "n:5",
+    "u:mg"
+   ]
+  },
+  {
+   "text": "5 mg",
+   "normalize": "5 mg",
+   "forms": [
+    "n:5",
+    "u:mg"
+   ]
+  },
+  {
+   "text": "five milligrams",
+   "normalize": "5 milligrams",
+   "forms": [
+    "n:5",
+    "u:mg"
+   ]
+  },
+  {
+   "text": "20mg of sertraline",
+   "normalize": "20 mg of sertraline",
+   "forms": [
+    "n:20",
+    "u:mg"
+   ]
+  },
+  {
+   "text": "twenty milligrams of sertraline",
+   "normalize": "20 milligrams of sertraline",
+   "forms": [
+    "n:20",
+    "u:mg"
+   ]
+  },
+  {
+   "text": "500 mcg",
+   "normalize": "500 mcg",
+   "forms": [
+    "n:500",
+    "u:mcg"
+   ]
+  },
+  {
+   "text": "250 grams",
+   "normalize": "250 grams",
+   "forms": [
+    "n:250",
+    "u:g"
+   ]
+  },
+  {
+   "text": "8 oz",
+   "normalize": "8 oz",
+   "forms": [
+    "n:8",
+    "u:oz"
+   ]
+  },
+  {
+   "text": "10 km",
+   "normalize": "10 km",
+   "forms": [
+    "n:10",
+    "u:km"
+   ]
+  },
+  {
+   "text": "10k run",
+   "normalize": "10000 run",
+   "forms": [
+    "n:10000"
+   ]
+  },
+  {
+   "text": "6 miles",
+   "normalize": "6 miles",
+   "forms": [
+    "n:6",
+    "u:mi"
+   ]
+  },
+  {
+   "text": "six mi",
+   "normalize": "6 mi",
+   "forms": [
+    "n:6",
+    "u:mi"
+   ]
+  },
+  {
+   "text": "180cm",
+   "normalize": "180 cm",
+   "forms": [
+    "n:180",
+    "u:cm"
+   ]
+  },
+  {
+   "text": "180 centimetres",
+   "normalize": "180 centimetres",
+   "forms": [
+    "n:180",
+    "u:cm"
+   ]
+  },
+  {
+   "text": "6 ft",
+   "normalize": "6 ft",
+   "forms": [
+    "n:6",
+    "u:ft"
+   ]
+  },
+  {
+   "text": "six feet",
+   "normalize": "6 feet",
+   "forms": [
+    "n:6",
+    "u:ft"
+   ]
+  },
+  {
+   "text": "on my feet all day",
+   "normalize": "on my feet all day",
+   "forms": []
+  },
+  {
+   "text": "12 inches",
+   "normalize": "12 inches",
+   "forms": [
+    "n:12",
+    "u:inch"
+   ]
+  },
+  {
+   "text": "500ml",
+   "normalize": "500 ml",
+   "forms": [
+    "n:500",
+    "u:ml"
+   ]
+  },
+  {
+   "text": "two litres",
+   "normalize": "2 litres",
+   "forms": [
+    "n:2",
+    "u:litre"
+   ]
+  },
+  {
+   "text": "20°C",
+   "normalize": "20°C",
+   "forms": [
+    "n:20",
+    "u:c"
+   ]
+  },
+  {
+   "text": "twenty degrees celsius",
+   "normalize": "20 degrees celsius",
+   "forms": [
+    "n:20",
+    "u:c"
+   ]
+  },
+  {
+   "text": "70 fahrenheit",
+   "normalize": "70 fahrenheit",
+   "forms": [
+    "n:70",
+    "u:f"
+   ]
+  },
+  {
+   "text": "8 hours",
+   "normalize": "8 hours",
+   "forms": [
+    "n:8",
+    "u:h"
+   ]
+  },
+  {
+   "text": "8 hrs",
+   "normalize": "8 hrs",
+   "forms": [
+    "n:8",
+    "u:h"
+   ]
+  },
+  {
+   "text": "8h",
+   "normalize": "8 h",
+   "forms": [
+    "n:8",
+    "u:h"
+   ]
+  },
+  {
+   "text": "45 minutes",
+   "normalize": "45 minutes",
+   "forms": [
+    "n:45",
+    "u:min"
+   ]
+  },
+  {
+   "text": "45 mins",
+   "normalize": "45 mins",
+   "forms": [
+    "n:45",
+    "u:min"
+   ]
+  },
+  {
+   "text": "60 mph",
+   "normalize": "60 mph",
+   "forms": [
+    "n:60",
+    "u:mph"
+   ]
+  },
+  {
+   "text": "100 kph",
+   "normalize": "100 kph",
+   "forms": [
+    "n:100",
+    "u:kph"
+   ]
+  },
+  {
+   "text": "50%",
+   "normalize": "50%",
+   "forms": [
+    "n:50",
+    "u:pct"
+   ]
+  },
+  {
+   "text": "fifty percent",
+   "normalize": "50 percent",
+   "forms": [
+    "n:50",
+    "u:pct"
+   ]
+  },
+  {
+   "text": "fifty per cent",
+   "normalize": "50 per cent",
+   "forms": [
+    "n:50",
+    "u:pct"
+   ]
+  },
+  {
+   "text": "0.5 mg",
+   "normalize": "0.5 mg",
+   "forms": [
+    "n:0.5",
+    "u:mg"
+   ]
+  },
+  {
+   "text": "007",
+   "normalize": "007",
+   "forms": [
+    "n:7"
+   ]
+  },
+  {
+   "text": "4417",
+   "normalize": "4417",
+   "forms": [
+    "n:4417"
+   ]
+  },
+  {
+   "text": "room 4417",
+   "normalize": "room 4417",
+   "forms": [
+    "n:4417"
+   ]
+  },
+  {
+   "text": "the 4417 bus",
+   "normalize": "the 4417 bus",
+   "forms": [
+    "n:4417"
+   ]
+  },
+  {
+   "text": "gate B12",
+   "normalize": "gate B12",
+   "forms": [
+    "n:12"
+   ]
+  },
+  {
+   "text": "flat 3b",
+   "normalize": "flat 3 b",
+   "forms": [
+    "n:3",
+    "x:flat"
+   ]
+  },
+  {
+   "text": "She is vegan.",
+   "normalize": "She is vegan.",
+   "forms": [
+    "x:vegan"
+   ]
+  },
+  {
+   "text": "plant-based diet",
+   "normalize": "plant-based diet",
+   "forms": [
+    "x:vegan"
+   ]
+  },
+  {
+   "text": "He eats no animal products.",
+   "normalize": "He eats no animal products.",
+   "forms": [
+    "x:vegan"
+   ]
+  },
+  {
+   "text": "no meat or dairy",
+   "normalize": "no meat or dairy",
+   "forms": [
+    "x:vegan",
+    "x:vegetarian"
+   ]
+  },
+  {
+   "text": "no meat, no dairy",
+   "normalize": "no meat, no dairy",
+   "forms": [
+    "x:dairy",
+    "x:vegan",
+    "x:vegetarian"
+   ]
+  },
+  {
+   "text": "vegetarian",
+   "normalize": "vegetarian",
+   "forms": [
+    "x:vegetarian"
+   ]
+  },
+  {
+   "text": "veggie burger",
+   "normalize": "veggie burger",
+   "forms": [
+    "x:vegetarian"
+   ]
+  },
+  {
+   "text": "no meat",
+   "normalize": "no meat",
+   "forms": [
+    "x:vegetarian"
+   ]
+  },
+  {
+   "text": "I don't eat meat",
+   "normalize": "I don't eat meat",
+   "forms": [
+    "x:vegetarian"
+   ]
+  },
+  {
+   "text": "pescatarian",
+   "normalize": "pescatarian",
+   "forms": [
+    "x:pescatarian"
+   ]
+  },
+  {
+   "text": "only eats fish",
+   "normalize": "only eats fish",
+   "forms": [
+    "x:pescatarian"
+   ]
+  },
+  {
+   "text": "gluten-free",
+   "normalize": "gluten-free",
+   "forms": [
+    "x:gluten"
+   ]
+  },
+  {
+   "text": "coeliac",
+   "normalize": "coeliac",
+   "forms": [
+    "x:gluten"
+   ]
+  },
+  {
+   "text": "celiac",
+   "normalize": "celiac",
+   "forms": [
+    "x:gluten"
+   ]
+  },
+  {
+   "text": "no gluten",
+   "normalize": "no gluten",
+   "forms": [
+    "x:gluten"
+   ]
+  },
+  {
+   "text": "lactose intolerant",
+   "normalize": "lactose intolerant",
+   "forms": [
+    "x:dairy"
+   ]
+  },
+  {
+   "text": "dairy-free",
+   "normalize": "dairy-free",
+   "forms": [
+    "x:dairy"
+   ]
+  },
+  {
+   "text": "halal",
+   "normalize": "halal",
+   "forms": [
+    "x:halal"
+   ]
+  },
+  {
+   "text": "no pork",
+   "normalize": "no pork",
+   "forms": [
+    "x:halal"
+   ]
+  },
+  {
+   "text": "the telly",
+   "normalize": "the telly",
+   "forms": [
+    "x:tv"
+   ]
+  },
+  {
+   "text": "the television",
+   "normalize": "the television",
+   "forms": [
+    "x:tv"
+   ]
+  },
+  {
+   "text": "a new TV",
+   "normalize": "a new TV",
+   "forms": [
+    "x:tv"
+   ]
+  },
+  {
+   "text": "fridge",
+   "normalize": "fridge",
+   "forms": [
+    "x:fridge"
+   ]
+  },
+  {
+   "text": "refrigerator",
+   "normalize": "refrigerator",
+   "forms": [
+    "x:fridge"
+   ]
+  },
+  {
+   "text": "bike",
+   "normalize": "bike",
+   "forms": [
+    "x:bike"
+   ]
+  },
+  {
+   "text": "bicycle",
+   "normalize": "bicycle",
+   "forms": [
+    "x:bike"
+   ]
+  },
+  {
+   "text": "my mobile",
+   "normalize": "my mobile",
+   "forms": [
+    "x:phone"
+   ]
+  },
+  {
+   "text": "my phone",
+   "normalize": "my phone",
+   "forms": [
+    "x:phone"
+   ]
+  },
+  {
+   "text": "the flat",
+   "normalize": "the flat",
+   "forms": [
+    "x:flat"
+   ]
+  },
+  {
+   "text": "the apartment",
+   "normalize": "the apartment",
+   "forms": [
+    "x:flat"
+   ]
+  },
+  {
+   "text": "the car",
+   "normalize": "the car",
+   "forms": [
+    "x:car"
+   ]
+  },
+  {
+   "text": "my motor",
+   "normalize": "my motor",
+   "forms": [
+    "x:car"
+   ]
+  },
+  {
+   "text": "the plane",
+   "normalize": "the plane",
+   "forms": [
+    "x:plane"
+   ]
+  },
+  {
+   "text": "an aeroplane",
+   "normalize": "an aeroplane",
+   "forms": [
+    "x:plane"
+   ]
+  },
+  {
+   "text": "the doc",
+   "normalize": "the doc",
+   "forms": [
+    "x:doctor"
+   ]
+  },
+  {
+   "text": "the GP",
+   "normalize": "the GP",
+   "forms": [
+    "x:doctor"
+   ]
+  },
+  {
+   "text": "the doctor",
+   "normalize": "the doctor",
+   "forms": [
+    "x:doctor"
+   ]
+  },
+  {
+   "text": "the vet",
+   "normalize": "the vet",
+   "forms": [
+    "x:vet"
+   ]
+  },
+  {
+   "text": "a veterinarian",
+   "normalize": "a veterinarian",
+   "forms": [
+    "x:vet"
+   ]
+  },
+  {
+   "text": "my meds",
+   "normalize": "my meds",
+   "forms": [
+    "x:medicine"
+   ]
+  },
+  {
+   "text": "my medication",
+   "normalize": "my medication",
+   "forms": [
+    "x:medicine"
+   ]
+  },
+  {
+   "text": "pills",
+   "normalize": "pills",
+   "forms": [
+    "x:medicine"
+   ]
+  },
+  {
+   "text": "specs",
+   "normalize": "specs",
+   "forms": [
+    "x:glasses"
+   ]
+  },
+  {
+   "text": "glasses",
+   "normalize": "glasses",
+   "forms": [
+    "x:glasses"
+   ]
+  },
+  {
+   "text": "uni",
+   "normalize": "uni",
+   "forms": [
+    "x:university"
+   ]
+  },
+  {
+   "text": "university",
+   "normalize": "university",
+   "forms": [
+    "x:university"
+   ]
+  },
+  {
+   "text": "trainers",
+   "normalize": "trainers",
+   "forms": [
+    "x:sneakers"
+   ]
+  },
+  {
+   "text": "sneakers",
+   "normalize": "sneakers",
+   "forms": [
+    "x:sneakers"
+   ]
+  },
+  {
+   "text": "the lift",
+   "normalize": "the lift",
+   "forms": [
+    "x:lift"
+   ]
+  },
+  {
+   "text": "the elevator",
+   "normalize": "the elevator",
+   "forms": [
+    "x:lift"
+   ]
+  },
+  {
+   "text": "physio",
+   "normalize": "physio",
+   "forms": [
+    "x:physio"
+   ]
+  },
+  {
+   "text": "physiotherapist",
+   "normalize": "physiotherapist",
+   "forms": [
+    "x:physio"
+   ]
+  },
+  {
+   "text": "my inhaler",
+   "normalize": "my inhaler",
+   "forms": [
+    "x:inhaler"
+   ]
+  },
+  {
+   "text": "my puffer",
+   "normalize": "my puffer",
+   "forms": [
+    "x:inhaler"
+   ]
+  },
+  {
+   "text": "It’s at 7:30 — don’t be late",
+   "normalize": "It's at 7:30 - don't be late",
+   "forms": [
+    "t~7:30"
+   ]
+  },
+  {
+   "text": "quarter to eight in the evening",
+   "normalize": "quarter to 8 in the evening",
+   "forms": [
+    "t:19:45"
+   ]
+  },
+  {
+   "text": "11 at night",
+   "normalize": "11 at night",
+   "forms": [
+    "t:23:00"
+   ]
+  },
+  {
+   "text": "1 at night",
+   "normalize": "1 at night",
+   "forms": [
+    "t:1:00"
+   ]
+  },
+  {
+   "text": "twenty degrees",
+   "normalize": "20 degrees",
+   "forms": [
+    "n:20"
+   ]
+  },
+  {
+   "text": "Her flight lands at six seventeen pm",
+   "normalize": "Her flight lands at 6 17 pm",
+   "forms": [
+    "t:18:17"
+   ]
+  },
+  {
+   "text": "He makes fifty two grand",
+   "normalize": "He makes 52000",
+   "forms": [
+    "n:52000"
+   ]
+  },
+  {
+   "text": "The 6:17 from Leeds",
+   "normalize": "The 6:17 from Leeds",
+   "forms": [
+    "t~6:17"
+   ]
+  },
+  {
+   "text": "It weighs 2.25 kg",
+   "normalize": "It weighs 2.25 kg",
+   "forms": [
+    "n:2.25",
+    "u:kg"
+   ]
+  },
+  {
+   "text": "Doris the fern",
+   "normalize": "Doris the fern",
+   "forms": []
+  },
+  {
+   "text": "on the 4th",
+   "normalize": "on the 4th",
+   "forms": [
+    "n:4"
+   ]
+  }
+ ]
+}

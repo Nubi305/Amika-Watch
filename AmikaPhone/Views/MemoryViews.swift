@@ -61,6 +61,8 @@ final class MemoryScreenModel {
     /// Her memory could not be opened (before the first unlock since the phone started).
     private(set) var unavailable = false
     private(set) var undo = MemoryUndo()
+    /// How many things the last Forget removed ("Removed 3.").
+    private(set) var removed = 1
     var query = ""
     @ObservationIgnored private var expiry: Task<Void, Never>?
 
@@ -86,14 +88,15 @@ final class MemoryScreenModel {
     /// The confirm's tap: forgets only what `ask` showed. When that changed since (a learn call landed, a second
     /// Forget, Delete All), nothing goes and the new confirm comes back to show (nil: nothing to ask any more).
     @discardableResult
-    func forget(_ ask: MemoryForgetAsk) -> MemoryForgetAsk? {
+    func forget(_ ask: MemoryForgetAsk, also: Set<String> = []) -> MemoryForgetAsk? {
         guard let store = PhoneMemoryAccess.store(),
-              let outcome = try? store.forget(key: ask.entry.key, shown: ask.plan) else { return nil }
+              let outcome = try? store.forget(key: ask.entry.key, shown: ask.plan, also: ask.plan.listed(also)) else { return nil }
         guard case .forgotten(let gone) = outcome else {
             refresh()
             return PhoneMemoryAccess.ask(ask.entry)
         }
         undo.hold(gone, now: now)
+        removed = gone.removed
         refresh()
         // Chat, her history and the learn queue hear of it through the store (PhoneForget.listen).
         expiry?.cancel()
@@ -128,9 +131,10 @@ final class MemoryScreenModel {
     /// The Fix's tap: changes only what `ask` showed. When that changed since, nothing changes and the new confirm
     /// comes back (`.again`); `.done` once fixed, `.gone` when nothing is held under it any more.
     enum FixTap { case done, again(MemoryFixAsk), gone }
-    func fix(_ ask: MemoryFixAsk) -> FixTap {
+    func fix(_ ask: MemoryFixAsk, also: Set<String> = []) -> FixTap {
+        let listed = also.intersection(ask.plan.maybe.map(\.id))
         guard let store = PhoneMemoryAccess.store(),
-              let outcome = try? store.fix(key: ask.entry.key, text: ask.plan.text, shown: ask.plan) else { return .gone }
+              let outcome = try? store.fix(key: ask.entry.key, text: ask.plan.text, shown: ask.plan, also: listed) else { return .gone }
         refresh()
         switch outcome {
         case .fixed: return .done
@@ -201,7 +205,7 @@ struct MemoryView: View {
             if memory.canUndo {
                 Section {
                     HStack(spacing: AmikaSpacing.m) {
-                        Text(MemoryScreenText.forgotten)
+                        Text(MemoryScreenText.removed(memory.removed))
                             .amikaFont(AmikaType.phoneBody)
                             .foregroundStyle(colors.text)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -227,6 +231,12 @@ struct MemoryView: View {
                     .listRowBackground(Color.clear)
             }
             if memory.loaded && !memory.entries.isEmpty {
+                Text(MemoryScreenText.otherWords)
+                    .amikaFont(AmikaType.phoneCaption)
+                    .foregroundStyle(colors.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("memoryOtherWords")
+                    .listRowBackground(Color.clear)
                 Text(MemoryScreenText.exportNote)
                     .amikaFont(AmikaType.phoneCaption)
                     .foregroundStyle(colors.textSecondary)
@@ -276,8 +286,8 @@ struct MemoryView: View {
         .task { memory.refresh() }
         .onDisappear { memory.leave() }
         .sheet(item: $asking) { ask in
-            MemoryForgetSheet(ask: ask) {
-                asking = memory.forget(ask)
+            MemoryForgetSheet(ask: ask) { also in
+                asking = memory.forget(ask, also: also)
             } keep: { asking = nil }
         }
     }
@@ -331,8 +341,8 @@ struct MemoryFactView: View {
     @State private var fixed = false
     @Environment(\.dismiss) private var dismiss
 
-    private func fixTap(_ ask: MemoryFixAsk) {
-        switch memory.fix(ask) {
+    private func fixTap(_ ask: MemoryFixAsk, also: Set<String> = []) {
+        switch memory.fix(ask, also: also) {
         case .done, .gone:
             if fixing == nil { dismiss() } else { fixed = true; fixing = nil }
         case .again(let now):
@@ -396,9 +406,9 @@ struct MemoryFactView: View {
             forgetting = false
             dismiss()
         }) { ask in
-            MemoryForgetSheet(ask: ask) {
+            MemoryForgetSheet(ask: ask) { also in
                 // what changed since the sheet comes back in a new sheet; forgotten, the fact's screen goes
-                if let again = memory.forget(ask) { asking = again } else { forgetting = true; asking = nil }
+                if let again = memory.forget(ask, also: also) { asking = again } else { forgetting = true; asking = nil }
             } keep: { asking = nil }
         }
         .sheet(item: $fixing, onDismiss: {
@@ -406,7 +416,7 @@ struct MemoryFactView: View {
             fixed = false
             dismiss()
         }) { ask in
-            MemoryFixSheet(ask: ask) { fixTap(ask) } keep: { fixing = nil }
+            MemoryFixSheet(ask: ask) { also in fixTap(ask, also: also) } keep: { fixing = nil }
         }
     }
 }
@@ -421,8 +431,9 @@ struct MemoryFixAsk: Identifiable {
 
 struct MemoryFixSheet: View {
     let ask: MemoryFixAsk
-    let change: () -> Void
+    let change: (Set<String>) -> Void
     let keep: () -> Void
+    @State private var ticked: Set<String> = []
     @Environment(\.amikaPalette) var palette
 
     var body: some View {
@@ -449,8 +460,9 @@ struct MemoryFixSheet: View {
                     MemoryForgetList(title: title, rows: plan.lines.filter { !$0.own }.map { $0.text ?? MemoryScreenText.flaggedLine },
                                      id: "memoryFixLines")
                 }
+                MemoryMaybeList(title: MemoryScreenText.fixMaybeTitle, rows: plan.maybe, ticked: $ticked, id: "memoryFixMaybe")
                 Section {
-                    Button(action: change) {
+                    Button { change(ticked) } label: {
                         Text(MemoryScreenText.fixSheetGo)
                             .amikaFont(AmikaType.phoneBody)
                             .foregroundStyle(colors.text)
@@ -466,6 +478,8 @@ struct MemoryFixSheet: View {
                     }
                     .accessibilityIdentifier("memoryFixKeep")
                     .listRowBackground(Color(palette.surface))
+                } footer: {
+                    MemoryOtherWords()
                 }
             }
             .amikaScreenBackground()
@@ -488,8 +502,9 @@ struct MemoryForgetAsk: Identifiable {
 
 struct MemoryForgetSheet: View {
     let ask: MemoryForgetAsk
-    let forget: () -> Void
+    let forget: (Set<String>) -> Void
     let keep: () -> Void
+    @State private var ticked: Set<String> = []
     @Environment(\.amikaPalette) var palette
 
     private func count(_ kind: HandsBooking.Kind) -> Int { ask.booked.filter { $0.kind == kind }.count }
@@ -518,14 +533,25 @@ struct MemoryForgetSheet: View {
                 if let title = MemoryScreenText.goingFacts(plan.facts.count) {
                     MemoryForgetList(title: title, rows: plan.facts, id: "memoryForgetFacts")
                 }
-                if let title = MemoryScreenText.staying(plan.staying.count, name: plan.name) {
-                    MemoryForgetList(title: title, rows: plan.staying, id: "memoryForgetStaying")
+                MemoryMaybeList(title: MemoryScreenText.maybeTitle, rows: plan.maybe, ticked: $ticked, id: "memoryForgetMaybe")
+                // what names it and stays, not already under the second heading
+                let maybeTexts = Set(plan.maybe.compactMap(\.text))
+                let staying = plan.staying.filter { !maybeTexts.contains($0) }
+                if let title = MemoryScreenText.staying(staying.count, name: plan.name) {
+                    MemoryForgetList(title: title, rows: staying, id: "memoryForgetStaying")
                 }
                 if let title = MemoryScreenText.booked(reminders: count(.reminder), alarms: count(.alarm), timers: count(.timer)) {
                     MemoryForgetList(title: title, rows: ask.booked.map(\.text), id: "memoryForgetBooked")
                 }
                 Section {
-                    Button(role: .destructive, action: forget) {
+                    Text(MemoryScreenText.going(plan.going(ticked: plan.listed(ticked).count)))
+                        .amikaFont(AmikaType.phoneBody)
+                        .foregroundStyle(colors.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(minHeight: 44, alignment: .leading)
+                        .accessibilityIdentifier("memoryForgetGoing")
+                        .listRowBackground(Color(palette.surface))
+                    Button(role: .destructive) { forget(ticked) } label: {
                         Text(MemoryScreenText.forgetSheetGo)
                             .amikaFont(AmikaType.phoneBody)
                             .foregroundStyle(Color(palette.danger))
@@ -542,6 +568,8 @@ struct MemoryForgetSheet: View {
                     }
                     .accessibilityIdentifier("memoryForgetKeep")
                     .listRowBackground(Color(palette.surface))
+                } footer: {
+                    MemoryOtherWords()
                 }
             }
             .amikaScreenBackground()
@@ -580,6 +608,85 @@ struct MemoryForgetList: View {
             .accessibilityIdentifier(id)
             .listRowBackground(Color(palette.surface))
         }
+    }
+}
+
+/// The second heading (round 3, "the code proposes, the person disposes"): rows that may say it, nearest first, each
+/// staying unless ticked. The nearest `MemoryStore.nearShown` show; a "Show N more" row opens the rest.
+struct MemoryMaybeList: View {
+    let title: String
+    let rows: [ForgetMaybe]
+    @Binding var ticked: Set<String>
+    let id: String
+    @State private var all = false
+    @Environment(\.amikaPalette) var palette
+
+    var body: some View {
+        let colors = palette.colors
+        if !rows.isEmpty {
+            let shown = all ? rows : Array(rows.prefix(MemoryStore.nearShown))
+            Section {
+                ForEach(shown) { row in
+                    let on = ticked.contains(row.id)
+                    Button {
+                        if on { ticked.remove(row.id) } else { ticked.insert(row.id) }
+                    } label: {
+                        HStack(alignment: .firstTextBaseline, spacing: AmikaSpacing.m) {
+                            Image(systemName: on ? "checkmark.circle.fill" : "circle")
+                                .foregroundStyle(on ? Color(palette.danger) : colors.textSecondary)
+                                .accessibilityHidden(true)
+                            Text(row.text ?? MemoryScreenText.flaggedLine)
+                                .amikaFont(AmikaType.phoneCallout)
+                                .foregroundStyle(colors.text)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(MemoryScreenText.maybeLabel(row.text, ticked: on))
+                    .accessibilityAddTraits(on ? [.isSelected] : [])
+                    .accessibilityIdentifier(id + "Row")
+                    .listRowBackground(Color(palette.surface))
+                }
+                if rows.count > shown.count {
+                    Button { all = true } label: {
+                        Text(MemoryScreenText.showMore(rows.count - shown.count))
+                            .amikaFont(AmikaType.phoneBody)
+                            .foregroundStyle(colors.text)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    }
+                    .accessibilityIdentifier(id + "More")
+                    .listRowBackground(Color(palette.surface))
+                }
+            } header: {
+                Text(title)
+                    .amikaFont(AmikaType.phoneCaption)
+                    .foregroundStyle(colors.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier(id)
+            } footer: {
+                Text(MemoryScreenText.maybeFooter)
+                    .amikaFont(AmikaType.phoneCaption)
+                    .foregroundStyle(colors.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
+/// What Forget cannot promise, said under the tap (MemoryScreenText.otherWords).
+struct MemoryOtherWords: View {
+    @Environment(\.amikaPalette) var palette
+
+    var body: some View {
+        Text(MemoryScreenText.otherWords)
+            .amikaFont(AmikaType.phoneCaption)
+            .foregroundStyle(palette.colors.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)  // the audit: clipped otherwise (run 47731640158)
+            .accessibilityIdentifier("memoryOtherWordsSheet")
     }
 }
 
@@ -658,9 +765,9 @@ final class MemoryLearnedCards {
         forgetNow(entry, in: card)
     }
 
-    func confirmAsked() {
+    func confirmAsked(_ also: Set<String> = []) {
         guard let asked = asking, let store = PhoneMemoryAccess.store() else { asking = nil; return }
-        switch (try? store.forget(key: asked.ask.entry.key, shown: asked.ask.plan)) {
+        switch (try? store.forget(key: asked.ask.entry.key, shown: asked.ask.plan, also: asked.ask.plan.listed(also))) {
         case .forgotten?:
             asking = nil
             answered(asked.ask.entry, in: asked.card)
@@ -732,7 +839,7 @@ struct MemoryLearnedCardsView: View {
         .onAppear { learned.seedForUITest() }
         .sheet(isPresented: Binding(get: { learned.asking != nil }, set: { if !$0 { learned.keepAsked() } })) {
             if let ask = learned.asking?.ask {
-                MemoryForgetSheet(ask: ask) { learned.confirmAsked() } keep: { learned.keepAsked() }
+                MemoryForgetSheet(ask: ask) { also in learned.confirmAsked(also) } keep: { learned.keepAsked() }
             }
         }
     }

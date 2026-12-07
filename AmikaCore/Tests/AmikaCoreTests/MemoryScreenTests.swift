@@ -120,6 +120,27 @@ struct MemoryScreenTests {
         #expect(MemoryScreenText.accessibilityLabel(said, group: .toldHer, date: "Nov 16").hasSuffix("You said: \u{201C}I fixed the gate.\u{201D}"))
     }
 
+    @Test("Round 3's words: what goes is counted, the second heading says the person decides, Forget's limit is said")
+    func roundThreeWords() throws {
+        #expect(MemoryScreenText.removed(3) == "Removed 3.")
+        #expect(MemoryScreenText.removed(0) == "Removed 1.", "the fact itself always goes")
+        #expect(MemoryScreenText.going(1) == "1 thing goes.")
+        #expect(MemoryScreenText.going(4) == "4 things go.")
+        #expect(MemoryScreenText.showMore(5) == "Show 5 more")
+        #expect(MemoryScreenText.otherWords
+                == "She may still hold this in other words. If it comes back, say \u{2018}forget that\u{2019} again and that goes too.")
+        #expect(MemoryScreenText.maybeLabel(nil, ticked: false).hasPrefix(MemoryScreenText.flaggedLine))
+        #expect(MemoryScreenText.maybeLabel("A made-up line.", ticked: true) == "A made-up line., ticked: it goes")
+        // the count the Undo row says: the fact and the line it was said in
+        let store = try F.store(F.Clock(F.noon))
+        try F.say(store, "c1", F.cello, at: F.noon - 60)
+        let key = try #require(try store.facts().first { $0.text.contains(F.needle) }?.key)
+        let plan = try #require(try store.forgetPlan(key: key))
+        let gone = try #require(try store.forget(key: key))
+        #expect(gone.removed == plan.going(ticked: 0), "the Undo row counts what the sheet said goes")
+        #expect(plan.listed(["turn:not-listed"]).isEmpty)
+    }
+
     @Test("Undo: within 10 seconds it gives the rows back; after, they are dropped")
     func undoWindow() throws {
         let store = try F.store(F.Clock(F.noon))
