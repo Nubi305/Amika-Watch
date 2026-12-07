@@ -3065,3 +3065,26 @@ line on a simulator (open a sheet, then the link). SHOULD until someone sees it.
 
 **43-4 (nit; read only).** A flagged intent's card lives in memory (`AppNavigator.crisisCard`). If iOS ends the
 app before he opens it, the sheet is gone; the turn's line and card are still in Chat, where the door put them.
+
+## Round 44: talk-flow 0482ec8e (38-9, 38-10), read only
+
+Read: `9b74f56e` and `0482ec8e` (StopPhrase, TalkFlow, WCMessage, `PhoneModel.swift:1640-1700`, PhonePocket, the
+two docs). Nothing was run; its own tests were not run here.
+
+- **38-10: fixed by reading.** Words that parse whole as a stop phrase are not counted by the pocket day or by her
+  mail memory until the stop rule has declined them (`mayStop`, `:1646`, `:1660`, `:1693-1696`); a taken stop closes
+  in the pocket day as `interrupted`, not `error`. The crisis order is unchanged: the screen is still told first
+  (`:1648`), and the rule still takes nothing but a clean verdict that came.
+- **38-9: half done, and the docs say so.** The stopped turn's message now names the act (`stop_phrase`), and
+  `StopEnding.talkInput(after:)` turns it into "listen again" or "end Voice Chat". **Nothing in `AmikaWatch/` calls
+  it**, so on the Watch "stop" and "that's all" still do the same thing (her voice stops, the mic stays closed, Voice
+  Chat stays marked open). On the iPhone's own wake turn they differ only in the haptic. `screenLine` is removed.
+  KNOWN_ISSUES and ALWAYS_LISTENING state all of this, and that a stopped turn resent from the ledger after an
+  iPhone relaunch carries no `stop_phrase`. 38-9 stays open until WatchViewModel hands the input to its
+  TalkModeController (watch-real's file; one call where the "interrupted" branch ends, `applyReply`).
+
+**44-1 (nit; read only).** A stop-shaped utterance that then leaves by the busy line (`TurnOverlap.busy`, `:1671`)
+is never counted by the pocket day: `answeredHere` is skipped while `mayStop` and the catch-up at `:1693` is after
+that return. A count only; no words involved.
+
+No MUST. Not measured: either phrase on a device.
