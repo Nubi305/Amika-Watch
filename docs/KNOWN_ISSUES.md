@@ -258,6 +258,13 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   now keeps listening (PhoneIntentDoor.takeTalk), instead of cancelling the recording.
 - **Ways in: Delete All during an Ask** (reviewer round 38-7, by reading). Delete All while an Ask's turn runs leaves
   no line for it, and Siri says "I couldn't answer that just now. It's in Amika's chat." though Chat is empty.
+- **Delete All: turns asked while it runs** (reviewer rounds 46 and 48; by reading, nothing run on a device). Every
+  turn asked during a wipe is refused and answered with a fixed line ("I'm deleting everything right now. Ask me again
+  in a moment."); typed words are read by the phrase backstop and a flag adds the crisis card. Spoken crisis words
+  (the Talk button, a Watch Talk) get the fixed line and no card: nothing is transcribed mid-wipe (lead's ruling on
+  48-6). How long the window is: the idea relay waits at most 20 s, lite uploads at most 20 s, the Mac's delete up to
+  its 130 s idle timeout when paired; the local wipes have no timer (their length is not measured). A launch that
+  finishes a wipe the app was killed in refuses turns until it ends.
 - **Ways in: a bare amika://crisis link shows the self-harm card** (by reading). A link typed or tapped from outside
   carries no verdict, so the card it shows (AppNavigator.crisisCard) is the self-harm one with the person's country. A
   flagged Ask or Tell carries its own verdict in-process and shows its own card (harm to others has its own).

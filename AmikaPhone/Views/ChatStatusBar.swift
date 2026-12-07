@@ -67,11 +67,12 @@ struct ChatComposer: View {
                 CrisisCardView(card: card)
             }
             // Round 46-1: Send or Talk during Delete All: the fixed line, and the card when his words were flagged.
-            if let busy = model.busyNotice {
-                Text(busy.text).font(.footnote).foregroundStyle(palette.colors.text).fixedSize(horizontal: false, vertical: true)
+            // 48-1, 48-3: the line while a wipe runs; a card once flagged stays until a turn is next taken.
+            if let line = model.busyNotice.line {
+                Text(line).font(.footnote).foregroundStyle(palette.colors.text).fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("deleteAllBusy")
-                if let card = CrisisCard.forReply(busy.care, settings: model.settings) { CrisisCardView(card: card) }
             }
+            if let card = CrisisCard.forReply(model.busyNotice.care, settings: model.settings) { CrisisCardView(card: card) }
             ForEach(streaming.queue.items) { item in
                 HStack(spacing: AmikaSpacing.s) {
                     Text(item.text).font(.footnote).lineLimit(2).foregroundStyle(palette.colors.text)
@@ -81,7 +82,7 @@ struct ChatComposer: View {
                         .buttonStyle(.bordered)
                         .accessibilityLabel("Send now: \(item.text)")
                         .accessibilityIdentifier("queueSendNow")
-                    Button("Cancel", role: .destructive) { streaming.cancelQueued(item.id) }
+                    Button("Cancel", role: .destructive) { model.cancelQueued(item.id) }
                         .buttonStyle(.bordered)
                         .accessibilityLabel("Cancel: \(item.text)")
                         .accessibilityIdentifier("queueCancel")

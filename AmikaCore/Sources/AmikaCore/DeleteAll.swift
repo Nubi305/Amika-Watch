@@ -34,12 +34,40 @@ public enum DeleteAll {
     /// is shown in Chat, sent to her mind or kept. A spoken turn gets the same line, so the Watch is not left waiting.
     public enum Busy {
         public static let line = "I'm deleting everything right now. Ask me again in a moment."
+        /// Round 48-2: a Watch line from before a Delete All that has ended (or before the run that finished one at
+        /// launch): it was not kept, and this says so; it is true once the wipe is over.
+        public static let lateLine = "Your message came in while everything was being deleted, so I didn't keep it. Please say it again."
 
-        public static func reply(typed: String?, cardEnabled: Bool) -> TalkResponse {
-            var reply = TalkResponse(text: line, avatarState: "idle", fallback: true)
+        /// `wiping`: a Delete All still runs (`line`); otherwise the last one has returned (`lateLine`).
+        public static func reply(typed: String?, cardEnabled: Bool, wiping: Bool = true) -> TalkResponse {
+            var reply = TalkResponse(text: wiping ? line : lateLine, avatarState: "idle", fallback: true)
             reply.care = typed.flatMap { ChatQueue.screen($0, cardEnabled: cardEnabled) }
             return reply
         }
+    }
+
+    /// Round 48-1, 48-3: what the iPhone shows over the field for turns refused during Delete All. The line shows
+    /// while a wipe runs and goes when the last run returns; a crisis card, once on it, stays for every later refused
+    /// line or talk (a clear one never takes it away) and goes only when a turn is next taken on either device.
+    public struct Notice: Sendable, Equatable {
+        public private(set) var line: String?
+        public private(set) var care: CareNotice?
+
+        public init() {}
+
+        public var isEmpty: Bool { line == nil && care == nil }
+
+        /// A refused (or dropped) turn's reply: its line shows (while the wipe runs), its card is added, never removed.
+        public mutating func refused(_ reply: TalkResponse, wiping: Bool = true) {
+            if wiping { line = reply.text }
+            if let flagged = reply.care, flagged.showsCard { care = flagged }
+        }
+
+        /// The last Delete All has returned: the line is no longer true; a card stays.
+        public mutating func wipeEnded() { line = nil }
+
+        /// A turn is taken (iPhone or Watch): the notice goes.
+        public mutating func turnTaken() { self = Notice() }
     }
 
     /// Round 46-2: Delete Alls that overlap (a launch finishing an unfinished one while Settings starts another): the
@@ -48,7 +76,13 @@ public enum DeleteAll {
         public private(set) var count = 0
         public init() {}
         public var running: Bool { count > 0 }
-        public mutating func begin() { count += 1 }
+        /// True for the first run (48-2: only it sets the wipe's start, so a second run does not move it after his
+        /// words).
+        @discardableResult
+        public mutating func begin() -> Bool {
+            count += 1
+            return count == 1
+        }
         /// True when this was the last run: only then is the wipe over (wipingAll and the marker cleared).
         public mutating func end() -> Bool {
             count = max(0, count - 1)
