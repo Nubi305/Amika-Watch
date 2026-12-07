@@ -124,7 +124,7 @@ public enum DeedCare {
             let rest = text.u16(end.end())
             return rest.pyStrip().isEmpty ? nil : gateNamed(rest)
         }
-        if let found = ask(his) { return found }
+        if let found = ask(his) { return R.askNot[found]?.found(text) == true ? nil : found }
         return R.request.first { $0.1.found(text) }?.0
     }
 

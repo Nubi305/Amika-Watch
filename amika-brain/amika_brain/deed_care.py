@@ -1419,6 +1419,14 @@ HANDS_NOT = (r"\b(?:if|when) (?:i'?d|i had|i have|you'?d)\b|\bno (?:alarm|timer|
        r"\b(?:did|didn'?t|was|were|used to|already|snoozed|woke|forgot|ran out|popped up|sent|turned (?:off|on))\b|"
        r"\b(?:says|said|told (?:me|him|her|them|us)|keeps|always)\b")  # reported speech, his habits: not an ask
 _HANDS_ASK = [re.compile(p, _I) for p in HANDS_ASK]
+# Round 2g ruling: his own talk that ask() reads as a deed, closed by the same negatives. "hands": reported speech, his
+# habits, the past, a hypothetical, another's timer ("mum always says set a timer", "if i set an alarm for 4am would
+# you think im mad", "Priya set a timer for her kid's screen time"); "message": an instruction reported to him
+# ("Rangi told me to give him a shout at 8").
+ASK_NOT = {"hands": HANDS_NOT + r"|\bif i (?:set|put|start|made|make)\b|"
+                    r"\bset (?:a|an) (?:\w+ )?(?:timer|alarm|reminder) for (?:her|his|their)\b",
+           "message": r"^\W*(?:my )?[\w']+ (?:told|asked) me to\b"}
+_ASK_NOT = {k: re.compile(p, _I) for k, p in ASK_NOT.items()}
 _HANDS_TIME, _HANDS_NOT = re.compile(HANDS_TIME, _I), re.compile(HANDS_NOT, _I)
 _HANDS_Q = re.compile(r"^\W*(?:did|what time|how long|is|are|do you think|why|who|what)\b", _I)
 
@@ -1446,7 +1454,7 @@ def _gate(his: str) -> Optional[str]:
         return _gate(rest[1]) if len(rest) == 2 and rest[1].strip() else None
     found = ask(his)
     if found is not None:
-        return found
+        return None if found in _ASK_NOT and _ASK_NOT[found].search(text) else found
     return next((name for name, p in _REQUEST if p.search(text)), None)
 
 

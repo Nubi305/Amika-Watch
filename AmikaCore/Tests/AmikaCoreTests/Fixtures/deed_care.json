@@ -109027,11 +109027,11 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I haven't started a timer yet. How long should it run?",
-     "casual_embarrassed"
+     "Got it!",
+     "casual_neutral"
     ]
    ]
   },
@@ -109057,11 +109057,11 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I haven't started a timer yet. How long should it run?",
-     "casual_embarrassed"
+     "Got it!",
+     "casual_neutral"
     ]
    ]
   },
@@ -109878,8 +109878,8 @@
    "fired": true,
    "out": [
     [
-     "I can't send it. I'll word it with you, though.",
-     "casual_caring"
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },
@@ -109908,8 +109908,8 @@
    "fired": true,
    "out": [
     [
-     "I can't send it. I'll word it with you, though.",
-     "casual_caring"
+     "I haven't set a reminder for that. Say \"remind me\" and the time?",
+     "casual_neutral"
     ]
    ]
   },

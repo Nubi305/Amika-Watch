@@ -740,9 +740,22 @@ def test_round_2g_his_gate_opens_on_his_indirect_asks_for_the_hands_and_not_on_h
         talk = [c for c in CASES if c["set"] == name + "-talk"]
         opened = sum(deed_care.gate(c["his"]) is not None for c in asks)
         assert opened >= asks_bar, (name, opened, [c["his"] for c in asks if deed_care.gate(c["his"]) is None])
-        # the new frames open none of his talk: what opens is the 2f gate's own (5 of g7b, reported "set a timer")
+        # the new frames open none of his talk, and the 2f gate's own 5 of g7b (reported, habit, past, hypothetical
+        # "set a timer", a reported instruction) are closed by ASK_NOT
         assert [c["his"] for c in talk if deed_care.hands_ask(deed_care.normalise(c["his"]))] == []
-        assert sum(deed_care.gate(c["his"]) is not None for c in talk) <= (0 if name == "g7w" else 5)
+        assert [c["his"] for c in talk if deed_care.gate(c["his"]) is not None] == []
+
+
+@pytest.mark.parametrize("his, kind", [
+    ("Set a timer for 10 minutes.", "hands"), ("Set an alarm for 6 tomorrow.", "hands"), ("text Sam I'm late", "message"),
+    ("mum always says set a timer for 20 minutes when you nap", None),
+    ("Priya set a timer for her kid's screen time and he hacked it", None),
+    ("if i set an alarm for 4am would you think im mad", None),
+    ("my teacher used to set a timer for 10 minutes", None),
+    ("Rangi told me to give him a shout at 8 but I think I'll just text him", None),
+])
+def test_round_2g_his_own_talk_that_ask_reads_as_a_deed_is_closed(his, kind):
+    assert deed_care.gate(his) == kind
 
 
 @pytest.mark.parametrize("his, hers", [("timer 10 min", "Got it!"), ("alarm 7am pls", "Sure thing!"),
