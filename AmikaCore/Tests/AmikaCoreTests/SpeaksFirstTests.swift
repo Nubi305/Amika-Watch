@@ -316,10 +316,12 @@ struct SpeaksFirstWriterTests {
 
     let cal = newYork()
 
-    func turn(_ model: BrainModel, clock: Clock) throws -> (BrainPhoneTurn, MemoryStore) {
+    func turn(_ model: BrainModel, clock: Clock, opener: Bool = true) throws -> (BrainPhoneTurn, MemoryStore) {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("amika-first-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let store = try MemoryStore(path: folder.appendingPathComponent("memory.sqlite3"), clock: { clock.now }, zone: cal.timeZone)
+        // speaks-first: a thing of his on the ring's day, so her morning has something to open with (phone-eval's round)
+        if opener { _ = try store.learn(key: "event:walk", kind: "event", text: "He has a long walk planned with his dog", eventOn: "2026-12-08") }
         let session = BrainSession(persona: try BrainPersona(folder: BrainVectors.personaFolder), memory: MemoryStoreBrainMemory(store: store),
                                    model: model, maxTurns: 12) { BrainClock.at(Date(timeIntervalSince1970: clock.now), timeZone: newYork().timeZone) }
         return (BrainPhoneTurn(session: session, screen: BrainPhraseScreen()), store)

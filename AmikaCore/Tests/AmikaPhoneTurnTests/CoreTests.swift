@@ -125,14 +125,19 @@ import Testing
 
     @Test func speaksFirstWritesHerMorningThroughTheAppsWriter() async throws {
         let mind = ScriptMind()
-        mind.raw = "[casual_smile]\"Morning. Did you sleep all right?\""
+        mind.raw = "[casual_smile]\"Morning. Good luck with your interview today!\""
         let (c, _) = await channel(mind)
         _ = await ask(c, ["id": 2, "op": "start", "max_turns": 12])
+        // a morning of hers only with a thing of his on the ring's day or the next (phone-eval's round, SHOULD 6)
+        let bare = await ask(c, ["id": 9, "op": "speaks_first", "kind": "morning", "fire_at": "2026-12-08T07:10",
+                                 "clock": ["mind": "2026-12-07T20:00:00", "store": 1_796_673_600], "seed": 7])
+        #expect(bare["ran"] == false && bare["reason"] == "no opener" && bare["booked_by"] == "none", "\(bare.line())")
+        _ = await ask(c, ["id": 10, "op": "learn_from", "text": "I have a job interview on Tuesday.", "at": 1_796_673_600])
         let got = await ask(c, ["id": 3, "op": "speaks_first", "kind": "morning", "fire_at": "2026-12-08T07:10",
                                 "clock": ["mind": "2026-12-07T20:00:00", "store": 1_796_673_600], "seed": 7])
         #expect(got["ok"] == true, "\(got.line())")
         #expect(got["ran"] == true && got["gate"] == "pass" && got["booked_by"] == "her", "\(got.line())")
-        #expect(got["booked"] == "Morning. Did you sleep all right?")
+        #expect(got["booked"] == "Morning. Good luck with your interview today!")
         #expect(got["raw"] == .string(mind.raw) && got["context"]?.string?.contains("2026-12-08") == true)
         let asked = try #require(mind.seen.last)
         #expect(asked.seed == 7 && got["prompt"]?.array?.count == asked.messages.count)

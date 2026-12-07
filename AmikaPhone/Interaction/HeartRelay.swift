@@ -177,9 +177,11 @@ enum SpeaksFirstPhone {
     /// The turn door's tell (PhoneModel `onScreened`): every person's turn, all six sources, read once (and again
     /// after unknown). Timed by the turn's first tell (SpeaksFirstDoorClock). The door's verdict as it is: held on
     /// flagged and unknown, lifted on clear, which the door gives only from the model screen in time (round 32).
-    static func screened(_ turnId: String, _ screened: TurnDoor.Screened, now: Date = Date()) {
+    /// `words`: his words of the turn, as Chat has them; an ask for space (SpeaksFirstSpace's closed list) holds every
+    /// first word, the fixed check-in too, until he speaks again. No words (not in Chat): the space hold stays as it is.
+    static func screened(_ turnId: String, _ screened: TurnDoor.Screened, words: String? = nil, now: Date = Date()) {
         let at = doorClock.time(turnId, now: now)
-        book.turnEnded(SpeaksFirstReading.door(screened), at: at)
+        book.turnEnded(SpeaksFirstReading.door(screened), at: at, asksSpace: words.map(SpeaksFirstSpace.asks))
     }
 
     /// The Mac answered: its scheduler counts again, and the phone's pending lines go (never two counters).

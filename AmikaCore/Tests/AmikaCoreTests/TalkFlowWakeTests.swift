@@ -83,7 +83,7 @@ struct TalkFlowWakeTests {
     func stopHookOrder() throws {
         let model = try Self.source("AmikaPhone/Models/PhoneModel.swift")
         let turn = try SeamLitePathTests.body(of: "answerOnIPhone", in: model)
-        let screen = try #require(turn.range(of: "let verdict = await verdicts.verdict("))
+        let screen = try #require(turn.range(of: "await verdicts.verdict("))  // speaks-first wraps it: held(await …)
         let hands = try #require(turn.range(of: "PhoneHands.shared.line("))
         let stop = try #require(turn.range(of: "StopPhrase.take(heard, verdicts: verdicts"))
         let mind = try #require(turn.range(of: "PhoneTurnRoute.of("))

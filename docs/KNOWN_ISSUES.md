@@ -236,7 +236,13 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   of hers is booked: the hourly's "Good morning" still comes. A line written ahead may be a day old when it rings, so it
   must still be true then: the gate drops a line that names the weather, a score, mail, news, the clock time, a deed
   ("I set", "I checked") or a memory a morning line was not given, and a follow-up with any word that is not the
-  thing's own, an ask word or a known name (AmikaCore SpeaksFirstGate). How often iOS really gives her the chance: not
+  thing's own, an ask word or a known name (AmikaCore SpeaksFirstGate). The only name she may call him by is the one
+  her memory holds (her own name as an address drops the line; with none held, any name drops it); a morning line
+  with an evening word ("Good evening", "sleep well") or an evening line with a morning word drops; a wish for an
+  event dated before the ring day drops. Her morning line is written only when she has something of his to open
+  with (an event on the ring day or the next, or a due thread); with nothing of his, nothing of hers rings that
+  morning. An ask of his for space (a closed list: "leave me alone", "I need some space", "stop messaging me"; not
+  "leave it alone" or "leave me a note") holds every first word, the fixed check-in too, until he speaks again. How often iOS really gives her the chance: not
   measured. A line is in neither her history nor her memory until it has rung: it goes in when the app comes to the
   front after its time, when it rings with the app open, on its Reply, or before his next turn (whichever is first).
   A line that rang while the app stayed closed and he never answered is filed only then. A turn of his that starts
@@ -245,7 +251,8 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   a screen that never ends lifts nothing, and on a phone whose screen file is missing or bad ("phrases only") the hold
   never lifts (crisis-reach's call: her lines are optional, the screen is not). During the hold her one word is a
   fixed check-in ("Thinking of you. I'm here whenever you want to talk."), once a flagged episode, at the morning slot
-  at least 8 hours after the flag; it is not sent once the person has talked to her since. A flag the screen gives
+  at least 8 hours after the flag; it is not sent once the person has talked to her since. A second flag before it
+  rings moves it to the morning slot at least 8 hours after the newest flag: one check-in an episode, never none. A flag the screen gives
   late is timed by its own turn (crisis-reach), so any later turn of the person's means they talked since: no check-in.
   The hold reads each turn from the turn door's one hook (PhoneModel `onScreened`, every source): flagged sets it, a
   clear lifts it (the door says clear only when the model screen is on and read the words in time: a phone whose

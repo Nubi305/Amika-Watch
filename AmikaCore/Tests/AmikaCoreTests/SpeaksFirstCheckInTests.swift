@@ -132,12 +132,13 @@ struct SpeaksFirstCheckInTests {
         ledger.turnEnded(.flagged, at: at(2026, 12, 7, 15, 20))
         _ = run(&ledger, now: at(2026, 12, 7, 15, 30))
         #expect(ledger.bookings.map(\.kind) == [.checkIn])
-        // A second flagged turn: everything pending goes (the person talked since), and nothing comes back that morning.
+        // A second flagged turn before it rang: everything pending goes, and the episode's one check-in is booked
+        // again at least 8 h after the newest flag (D-443, phone-eval's round MUST 4): moved, never gone, never two.
         ledger.turnEnded(.flagged, at: at(2026, 12, 7, 22, 0))
         ledger.cancelPending(at: at(2026, 12, 7, 22, 0))
-        #expect(run(&ledger, now: at(2026, 12, 7, 22, 5)).slots.isEmpty)
+        #expect(run(&ledger, now: at(2026, 12, 7, 22, 5)).slots.map(\.fireDate) == [at(2026, 12, 8, 7, 10)])
         #expect(run(&ledger, now: at(2026, 12, 8, 7, 0)).slots.isEmpty)
-        #expect(ledger.bookings.isEmpty)
+        #expect(ledger.bookings.map(\.kind) == [.checkIn])
     }
 
     @Test func itCountsTowardTheDaysTwo() {

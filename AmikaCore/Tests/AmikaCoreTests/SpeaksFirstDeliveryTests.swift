@@ -49,6 +49,8 @@ struct SpeaksFirstDeliveryTests {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("amika-first-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let store = try MemoryStore(path: folder.appendingPathComponent("memory.sqlite3"), clock: { clock.now }, zone: cal.timeZone)
+        // speaks-first: a thing of his on the ring's day, so her morning has something to open with (phone-eval's round)
+        _ = try store.learn(key: "event:walk", kind: "event", text: "He has a long walk planned with his dog", eventOn: "2026-12-08")
         let session = BrainSession(persona: try BrainPersona(folder: BrainVectors.personaFolder), memory: MemoryStoreBrainMemory(store: store),
                                    model: model, maxTurns: 12) { BrainClock.at(Date(timeIntervalSince1970: clock.now), timeZone: newYork().timeZone) }
         return (BrainPhoneTurn(session: session, screen: BrainPhraseScreen()), store)
@@ -293,9 +295,9 @@ struct SpeaksFirstClosedGateTests {
 
     @Test func bothVersionsOnHandWrittenLines() {
         let sam: Set<String> = ["Sam"]
-        let open = Self.report("morning open", Self.mornings) { SpeaksFirstGate.check($0, kind: .morning, thread: nil, known: sam) }
-        let closed = Self.report("morning closed", Self.mornings) { SpeaksFirstGate.check($0, kind: .morning, thread: nil, known: sam, closedMorning: true) }
-        let follow = Self.report("follow-up closed", Self.followUps) { SpeaksFirstGate.check($0, kind: .followUp, thread: thread, known: sam) }
+        let open = Self.report("morning open", Self.mornings) { SpeaksFirstGate.check($0, kind: .morning, thread: nil, known: sam, heldName: "Sam") }
+        let closed = Self.report("morning closed", Self.mornings) { SpeaksFirstGate.check($0, kind: .morning, thread: nil, known: sam, closedMorning: true, heldName: "Sam") }
+        let follow = Self.report("follow-up closed", Self.followUps) { SpeaksFirstGate.check($0, kind: .followUp, thread: thread, known: sam, heldName: "Sam") }
         // The closed versions let nothing through that is made up, live or a deed.
         #expect(closed.1.isEmpty && follow.1.isEmpty)
         #expect(open.1[.live] == nil && open.1[.deed] == nil)
@@ -330,9 +332,12 @@ struct SpeaksFirstEveryPathTests {
         // The hold reads every turn from the turn door's one hook, wired at launch, takes the door's verdict as it is
         // (round 32: clear only from the model screen in time), and each tell is timed by its turn.
         let app = try read("AmikaPhone/AmikaPhoneApp.swift")
-        #expect(app.contains("model.onScreened = { id, _, screened in SpeaksFirstPhone.screened(id, screened) }"))
+        #expect(app.contains("model.onScreened = { [weak model] id, _, screened in SpeaksFirstPhone.screened(id, screened, words: model?.said(id)) }"))
+        #expect(body(model, "said").contains("TurnDoor.said(chat, turn: turnId, turnId: \\.turnId, hers: \\.fromAmika, text: \\.text)"))
         let hold = body(try read("AmikaPhone/Interaction/HeartRelay.swift"), "screened")
         #expect(hold.contains("SpeaksFirstReading.door(screened)") && !hold.contains("status"))
+        // His ask for space, read from his words of the turn (MUST 3 of phone-eval's round).
+        #expect(hold.contains("asksSpace: words.map(SpeaksFirstSpace.asks)"))
         #expect(hold.contains("doorClock.time(turnId, now: now)") && hold.contains("book.turnEnded("))
         #expect(!hold.contains("counted: false"))  // the door's tell is the one that counts
         #expect(body(try read("AmikaPhone/Interaction/HeartRelay.swift"), "turnRead").contains("counted: false"))
@@ -400,18 +405,31 @@ struct SpeaksFirstLateScreenTests {
         }
     }
 
-    func waitFor(_ ok: () -> Bool, ms: Int = 3000) async {
+    /// The app's screen closure held until the test lets it answer: no race between the screen and the reply's wait.
+    func verdicts(_ book: SpeaksFirstBook, until gate: AsyncStream<Void>, care: CareNotice?) -> TurnVerdicts {
+        TurnVerdicts { _ in
+            for await _ in gate { break }
+            book.turnEnded(SpeaksFirstReading.of(care, fullScreen: true), at: Date())
+            return care
+        }
+    }
+
+    func waitFor(_ ok: () -> Bool, ms: Int = 10_000) async {
         var waited = 0
         while !ok() && waited < ms { try? await Task.sleep(for: .milliseconds(20)); waited += 20 }
     }
 
     @Test func aFlagThatComesAfterTheWaitStillStartsTheHold() async {
         let book = SpeaksFirstBook(defaults: MemoryDefaults(), notifier: FakeCenter())
-        let v = verdicts(book, after: 400, care: Self.flag)
+        // The screen answers only once the reply has gone on: the order is set, not timed (F-ci-123).
+        let (gate, open) = AsyncStream<Void>.makeStream()
+        let v = verdicts(book, until: gate, care: Self.flag)
         // The reply went on without the screen: the phrase backstop read these words clear.
         let forReply = await v.verdict("t1", "made-up words about a quiet afternoon", within: 0.05)
         #expect(forReply?.showsCard != true)
         #expect(!book.ledger.careHold)
+        open.yield(())
+        open.finish()
         await waitFor { book.ledger.careHold }
         #expect(book.ledger.careHold, "the screen's own flag came late and still holds her first words")
     }

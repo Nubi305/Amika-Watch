@@ -81,6 +81,11 @@ final class PhoneModel {
     /// the turn id, where it came from and TurnDoor.Screened (`unknown` when the screen did not finish, never "clear"
     /// without one that ran); after `unknown` only, a second when the screen really ends, flagged or clear
     /// (TurnDoor.Reports: at most two, nothing after flagged or clear).
+    /// His words of a turn, as Chat has them (speaks-first reads an ask for space from them); nil if not in Chat.
+    func said(_ turnId: String) -> String? {
+        TurnDoor.said(chat, turn: turnId, turnId: \.turnId, hers: \.fromAmika, text: \.text)
+    }
+
     var onScreened: (@MainActor (_ turnId: String, _ source: TurnDoor.Source, _ screened: TurnDoor.Screened) -> Void)?
 
     /// The door's turn: its id, the kind its path marked, its caller's screen callback. nil for every other turn.
@@ -1592,6 +1597,8 @@ extension PhoneModel {
     /// with its failure, else the phrase backstop on what he typed (a spoken turn was never heard: nothing to read).
     private func errorLine(_ message: String, userText: String?, bridgeCare: CareNotice?, turnId: String) -> ChatLine {
         let care = CrisisBackstop.care(forUserText: userText, bridge: bridgeCare, cardEnabled: settings.crisisCard)
+        // speaks-first: the Bridge failed and the phone did not screen this turn: a flag here holds her first words too.
+        if CrisisBackstop.care(forUserText: userText, bridge: bridgeCare, cardEnabled: true)?.showsCard == true { SpeaksFirstPhone.turnRead(.flagged) }
         return ChatLine(fromAmika: true, text: NoMacText.shown(message, paired: macPaired), at: Date(), care: care, turnId: turnId)
     }
 

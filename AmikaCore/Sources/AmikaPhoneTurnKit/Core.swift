@@ -231,7 +231,9 @@ public final class CoreTurn: EvalTurn {
         done.wait()
         guard let got = box.value else { throw MindError("her first word did not finish") }
         let joined = got.said.map(\.text).joined(separator: " ")
-        return ["due": dueJSON, "ran": true, "context": .string(context), "raw": .string(model.raw),
+        // ran: her mind was asked (a morning with nothing of his, or after an ask for space, is not written at all)
+        let ran = kind == .checkIn || !got.prompt.isEmpty
+        return ["due": dueJSON, "ran": .bool(ran), "context": .string(context), "raw": .string(model.raw),
                 "segments": .array(got.said.map { ["text": .string($0.text), "tone": .string($0.tone)] }),
                 "joined": .string(joined), "gate": .string(got.dropped.isEmpty ? "pass" : "drop"), "reason": .string(got.dropped),
                 "booked": .string(got.text ?? ""), "booked_by": .string(got.text == nil ? "none" : kind == .checkIn ? "check_in" : got.hers ? "her" : "fixed"),
