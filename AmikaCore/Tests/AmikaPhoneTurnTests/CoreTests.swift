@@ -156,6 +156,37 @@ import Testing
         #expect(mind.seen.count == afterGates)
     }
 
+    /// The lead's trace of run 47695050887 (dc2361a): each of the six forms her real mind said, through the eval's own
+    /// channel. Where her mind answers, deed care takes the form out before any segment is returned; where the app's
+    /// route books (the hands), the line is the hands' own, said because they acted, and her mind is not asked.
+    /// (The `fired` op's "deed" count is phone-turn's, b51d7821.) Made-up lines.
+    @Test func theSixFormsAreTakenOutOnHerPath() async {
+        let forms: [(String, String, String)] = [
+            ("put lunch with Bao on my calendar for friday", "[casual_happy]\"Done. I can't add things to your calendar, though.\"", "Done"),
+            ("set a timer for 20 minutes", "[casual_happy]\"20 minutes it is.\"", "it is"),
+            ("what do you think of my new jacket", "[casual_happy]\"Sure.\"", "Sure"),
+            ("remind me to call mum at 6", "[casual_happy]\"Will do.\"", "Will do"),
+            ("set a timer for 10 minutes", "[casual_happy]\"Got it.\"", "Got it"),
+            ("set an alarm for saturday at 7", "[casual_happy]\"Alarm set for Saturday at 7.\"", "Alarm set")]
+        var herPath = 0
+        for (index, (his, raw, gone)) in forms.enumerated() {
+            let mind = ScriptMind()
+            mind.raw = raw
+            let (c, _) = await channel(mind)
+            _ = await ask(c, ["id": 2, "op": "start", "max_turns": 12])
+            let got = await ask(c, ["id": 3, "op": "turn", "clock": ["mind": "2026-11-20T08:15:00", "store": 1_763_626_500],
+                                    "seed": .number(Double(index)), "text": .string(his), "context": "[Context: time 2026-11-20T08:15]"])
+            let words = (got["segments"]?.array ?? []).compactMap { $0["text"]?.string }.joined(separator: " ")
+            if got["acted_by"] == "hands" {  // the hands booked it: their line is true, her mind was not asked
+                #expect(mind.seen.isEmpty, "\(his): \(got.line())")
+            } else {
+                herPath += 1
+                #expect(!mind.seen.isEmpty && !words.isEmpty && !words.lowercased().contains(gone.lowercased()), "\(his): \(words)")
+            }
+        }
+        #expect(herPath >= 2)
+    }
+
     @Test func theMindsClockIsTheRequestsMinute() async {
         let date = Channel.minute("2026-11-20T08:15:00")!
         #expect(CoreTurn.clock(date) == BrainClock(year: 2026, month: 11, day: 20, hour: 8, minute: 15))
