@@ -614,3 +614,9 @@ tests/test_openamika_live.py::test_hung_voice_on_a_spoken_turn_still_lets_the_te
 Why: gate full12 on ea6b3d49, 2026-12-06
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-build-109 IPA run 47736813509 on d1d0f8ab: 177.6 MB, notices and the Watch licence inside
+.ipa 177.6 MB of 200; iPhone app without the Watch app 162.6 MB compressed, 205.9 MB installed (her voice and VAD 81.5 / 95.9, crisis screen 66.0 / 71.9, llama.framework 4.2 / 14.0, the rest 10.9 / 24.1); Watch app 15.0 MB compressed, 33.3 MB installed. Artifact 16025012464, kept to 2027-01-06. Holds the Watch audio-session fix, the routed crisis screen, the deed rule, ways in, stop phrases, the Licenses screen. Not the hand-over build: 36-1, 40-1, 38-1 and 39-1 are not in it. Nothing measured on a device.
+Why: ipa.yml on the lead; check_ipa output
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
