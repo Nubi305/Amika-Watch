@@ -67,9 +67,17 @@ public struct IntentAnswer: Sendable, Equatable {
     public var open: AmikaLink?
     /// The turn's verdict showed the crisis card: `spoken` is the fixed crisis reply.
     public var flagged: Bool
+    /// That verdict (flagged turns only), so the app shows this turn's own card (harm to others has its own), not the
+    /// self-harm card a bare amika://crisis link falls back to.
+    public var care: CareNotice?
 
-    public init(spoken: String, open: AmikaLink?, flagged: Bool) {
-        (self.spoken, self.open, self.flagged) = (spoken, open, flagged)
+    /// The intent asks the system to bring the app to the front (continueInForeground). Never on a flagged turn
+    /// (reviewer round 38-2): the system may ask to confirm opening, and the numbers must not wait behind a prompt
+    /// with none of our words; Siri says them, and the app shows the card by itself the next time it opens (`open`).
+    public var foreground: Bool { open != nil && !flagged }
+
+    public init(spoken: String, open: AmikaLink?, flagged: Bool, care: CareNotice? = nil) {
+        (self.spoken, self.open, self.flagged, self.care) = (spoken, open, flagged, care)
     }
 }
 
@@ -84,6 +92,8 @@ public enum IntentDoor {
     public static let noReply = "I couldn't answer that just now. It's in Amika's chat."
     /// The screen did not clear the words (unknown): nothing of hers is read; the app opens on Chat, where the turn is.
     public static let unscreenedReply = "I've opened Amika. Your words are in her chat."
+    /// The same when the system did not bring the app to the front: no claim that it opened.
+    public static let unscreenedNotOpened = "Your words are in Amika's chat."
     /// The door took no turn (the intent ran out of time, or the app could not take it): said once, never retried.
     public static let noTurn = "Amika couldn't take that just now. Please try again in a moment."
     /// Text longer than this many characters is cut: a dictated paragraph is one turn, not a document.
@@ -101,9 +111,10 @@ public enum IntentDoor {
     /// none came (or it was never waited for). `card`: the crisis card the app would show for the verdict
     /// (CrisisCard.forReply with the person's settings), so the spoken help names the same numbers.
     public static func answer(_ kind: AmikaIntentKind, verdict: CareNotice?, line: IntentTurnLine?, card: CrisisCard?) -> IntentAnswer {
-        if verdict?.showsCard == true || line?.care?.showsCard == true {
+        if let flagged = [verdict, line?.care].compactMap({ $0 }).first(where: \.showsCard) {
             // Flagged: never her mind's words, card on or off. Off, the reply names no number (the person chose no card).
-            return IntentAnswer(spoken: crisisReply(card), open: card == nil ? .chat(reply: line?.lineId) : .crisis, flagged: true)
+            return IntentAnswer(spoken: crisisReply(card), open: card == nil ? .chat(reply: line?.lineId) : .crisis,
+                                flagged: true, care: flagged)
         }
         guard let line, !line.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             return IntentAnswer(spoken: noReply, open: .chat(reply: nil), flagged: false)
@@ -140,14 +151,43 @@ public enum IntentDoor {
     }
 
     /// Fixed words (never generated), from the card the app shows: its title, its line, the first number, and that
-    /// the app is open on the card.
+    /// the card is in Amika too. Nothing is said about opening the app: a flagged intent does not bring it to the
+    /// front (`IntentAnswer.foreground`), so the numbers come first and never wait behind a prompt.
     /// Without a card (the person turned it off): the card's fixed title and line, no numbers.
+    /// The international card (a country not in the helpline table) has no number to say, only a link: the reply
+    /// says what the card has (`linkOnly`), never "the numbers".
     public static func crisisReply(_ card: CrisisCard?) -> String {
-        guard let card else { return [CrisisCard.title + ".", CrisisCard.line, "I've opened Amika."].joined(separator: " ") }
+        guard let card else { return [CrisisCard.title + ".", CrisisCard.line].joined(separator: " ") }
         var parts = [card.title + "."] + card.lines
-        if let first = card.compactRows.first { parts.append("\(first.title), \(first.detail).") }
-        parts.append("I've opened Amika with the numbers.")
+        if let first = card.compactRows.first(where: { !$0.opensWebPage }) {
+            parts.append("\(first.title), \(first.detail).")
+            parts.append("The numbers are in Amika too.")
+        } else {
+            parts.append(linkOnly)
+        }
         return parts.joined(separator: " ")
+    }
+
+    /// The end of the crisis reply when the card has no phone number.
+    public static let linkOnly = "Amika has a link to find a helpline near you."
+
+    /// Whether the app itself may speak her reply on a turn (reviewer round 38-5), given Voice and quiet hours already
+    /// allow it. Every turn but an intent's: yes, as before. An intent's turn, by its screen's first tell: `clear`, no
+    /// (Siri's dialog carries her line: heard twice, or Tell's "Got it." over her); `flagged`, no (Siri reads the
+    /// crisis reply; nothing of hers is spoken); `unknown`, yes, as for a typed turn (Siri gave no line of hers, the app
+    /// opens on Chat); not told yet, no.
+    public static func appSpeaks(intentTurn: Bool, firstScreen: TurnDoor.Screened?) -> Bool {
+        guard intentTurn else { return true }
+        return firstScreen == .unknown
+    }
+
+    /// The answer once the app was asked to the front: when the system did not bring it (declined, or not allowed),
+    /// a line that claimed it opened says where the words are instead.
+    public static func afterOpening(_ answer: IntentAnswer, opened: Bool) -> IntentAnswer {
+        guard !opened, answer.spoken == unscreenedReply else { return answer }
+        var said = answer
+        said.spoken = unscreenedNotOpened
+        return said
     }
 }
 

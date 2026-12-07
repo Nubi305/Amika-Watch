@@ -252,6 +252,15 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **A parent's habit, told as a memory, becomes that parent's present liking** (round 20, a class, not built). The
   learn call turns a habit he remembers into a liking: "My mother used to bake rye bread every Sunday." files "His
   mother loves rye bread." (made-up example). The like-and-dislike rule reads only likes about him.
+- **Ways in: a Talk asked during a turn is dropped without a word** (reviewer round 38-7). A control, Siri or the
+  Action Button asking Talk while a turn is running (her reply, a Watch turn) opens the app and does nothing: the Talk
+  button's own path refuses while busy, and nothing tells the person. A second Talk while she is already listening
+  now keeps listening (PhoneIntentDoor.takeTalk), instead of cancelling the recording.
+- **Ways in: Delete All during an Ask** (reviewer round 38-7, by reading). Delete All while an Ask's turn runs leaves
+  no line for it, and Siri says "I couldn't answer that just now. It's in Amika's chat." though Chat is empty.
+- **Ways in: a bare amika://crisis link shows the self-harm card** (by reading). A link typed or tapped from outside
+  carries no verdict, so the card it shows (AppNavigator.crisisCard) is the self-harm one with the person's country. A
+  flagged Ask or Tell carries its own verdict in-process and shows its own card (harm to others has its own).
 - **CI installs XcodeGen without a version pin** (`.github/workflows/ci.yml`; docs/REUSE.md, "Fix first" 3). The pin
   is on the Lab follow-up branch.
 - **Her reply's link, left from Round 34 (fable-review-app on watch-real b5d31518, its own simulation; nothing ran on a

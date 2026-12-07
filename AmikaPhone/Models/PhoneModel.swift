@@ -89,6 +89,14 @@ final class PhoneModel {
     /// Every person's turn tells its screen once (TurnDoor.Reports): begun where the turn starts (phoneTurn, the
     /// Watch's answerText and answerAudio), told by the first screen that ran, ended with the turn.
     @ObservationIgnored private var reports = TurnDoor.Reports()
+    /// App Intent turns under way (ways-in, reviewer round 38-5), by id, with their screen's first tell once it came:
+    /// the app speaks such a turn's reply only when Siri gave no line of hers (IntentDoor.appSpeaks).
+    @ObservationIgnored private var intentTurns: [String: TurnDoor.Screened?] = [:]
+
+    /// Whether the app may speak turn `id`'s reply itself (Voice and quiet hours are checked where it is called).
+    private func appSpeaks(_ id: String) -> Bool {
+        IntentDoor.appSpeaks(intentTurn: intentTurns[id] != nil, firstScreen: intentTurns[id] ?? nil)
+    }
 
     // Listen-ahead (docs/briefs/listen-ahead.md, AmikaCore SpeculativeTurn): her ears and mind start at his pause
     @ObservationIgnored private var speculative: [String: SpeculativeTurn] = [:]
@@ -1440,6 +1448,7 @@ extension PhoneModel {
 
     /// Turn `id`'s screen, told to the door's caller (its first tell) and to `onScreened`.
     private func screened(_ id: String, _ result: TurnDoor.Screened) {
+        if case .some(.none) = intentTurns[id] { intentTurns[id] = .some(result) }  // an intent turn's first tell
         if let told = reports.tell(id, result) { deliver(id, told) }
     }
 
@@ -1503,6 +1512,8 @@ extension PhoneModel {
     /// spoken one's once his words are heard (answerOnIPhone), else from its line at the end.
     private func phoneTurn(text: String?, pcm: Data?, id: String = UUID().uuidString, source: TurnDoor.Source? = nil) async {
         reports.begin(id, source ?? (text != nil ? .typed : .talk))
+        if source == .intent { intentTurns[id] = .some(nil) }  // ways-in 38-5: spoken by the app only on unknown
+        defer { intentTurns[id] = nil }
         if let text { await screenFirst(id, text).value }  // told before her first word is shown or spoken (round 32-5)
         await phoneTurnSteps(text: text, pcm: pcm, id: id)
         await screenEnds(id)
@@ -1546,8 +1557,8 @@ extension PhoneModel {
                 ?? bridge.talkStream(TalkRequest(sessionId: sessionId, text: text ?? "", context: context))
             PhoneBrain.shared.started(id, brain: .mac)
             PhonePresence.shared.acknowledge(PresenceHeard.of(text: text, pcm: pcm, sampleRate: PhoneWakeCapture.sampleRate), turnId: id,
-                                             settings: settings, speaksHere: settings.voice && !quiet)  // presence: "Mm." while she thinks
-            let (relay, _) = await streaming.run(events, id: id, sessionId: sessionId, speakHere: settings.voice && !quiet,
+                                             settings: settings, speaksHere: settings.voice && !quiet && appSpeaks(id))  // presence: "Mm." while she thinks
+            let (relay, _) = await streaming.run(events, id: id, sessionId: sessionId, speakHere: settings.voice && !quiet && appSpeaks(id),
                                                   speed: settings.voiceSpeed, userText: text, crisisCard: settings.crisisCard) { PhoneBrain.shared.heard(id, $0); PhonePresence.shared.heard(id, $0) }
             PhoneBrain.shared.ended(id)
             PhonePresence.shared.turnEnded()
@@ -1788,7 +1799,7 @@ extension PhoneModel {
         }
         // Who says it: D-57 for a Watch turn; the iPhone (Voice on, not quiet hours) for its own (AmikaCore TurnOrigin).
         let speaks = fromWatch ? PhoneTalkVoice.shared.phoneSpeaks(turnId: id, settings: settings)
-            : settings.voice && !settings.quietHours.contains(Date(), calendar: .current)
+            : settings.voice && !settings.quietHours.contains(Date(), calendar: .current) && appSpeaks(id)  // 38-5
         let label = BrainChoice.label(iPhoneWasChosen: true)
         if fromWatch, !speaks { watchStops.began(id) }  // the Watch plays her reply: its Stop says how far (round 10)
         turnStops[id] = { producer.cancel() }  // Delete All stops her reply, not only what is kept of it
