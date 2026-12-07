@@ -2522,3 +2522,42 @@ true kept 10 of 10).
   earlier line shares the question's noun ("my dad ...", "the dog ...", "I work ..."), and 5 made-up values stay (4
   lower-case everyday words, outside value grounding by design; 1 a decade word, "in his <decade>s", not read as a
   number). The same 5 stay at 6d.
+
+## Round 36: the turn door's round-32 fixes, a re-read (phone-turn d0c79956; by reading only)
+
+Read: `TurnDoor.swift` whole, the diff a39f7ffb..d0c79956 of `PhoneModel.swift` and `PhoneWiring.swift`,
+`TurnVerdicts.swift:40-140`. Nothing was compiled or run by me this round: round 32's probe does not fit the new
+`Screened.of(screen:modelRead:backstop:)`, and the app target does not build on Linux.
+
+| Round 32 | Now |
+|---|---|
+| 32-2 clear without the model screen | Holds by reading. `clear` needs the screen's own verdict AND `PhoneCrisisScreen.status == .on` AND `TurnVerdicts.screenRead(id, text)`, which is set only where the screen itself read these words (`TurnVerdicts.swift:92`), not on the backstop-alone path for an older turn. A line's care alone gives `unknown`. Not checked: whether one read can fall back to phrases while `status` stays `.on` |
+| 32-1 the Watch re-queue | Holds. `phoneTurnActive = true` is set before the Task at `:1281` and `:1838`; the second of the two sees it and skips |
+| 32-3 a cancelled caller | Holds. `waitStep` gives up first on cancel; the turn itself runs on its own Task once begun |
+| 32-4 a Watch turn invisible to the door | Holds for typed and spoken Watch turns (`watchTurns.begin` then `defer end`, `:572`, `:642`). One gap below (36-3) |
+| 32-7 kind from the route alone | Holds on her own mind's path and the Mac's (`finished`, `keptByHer`). Lite is marked `kept` at `:923` before its relay, with its whole reply in hand and filed; no defect seen |
+| 32-8 neither, blank, both | Holds (`TurnDoor.accepts`, first line of `turn`) |
+| 32-9 arrival order | Holds among door callers (`doorWaiters`); Send's own queue still goes before a waiting door caller, as designed |
+| TurnDoor.Holds | One entry per id; `clear()` at Delete All before any await (`:1047`); a hold older than 300 s is not busy. The count cannot stay up after a Watch turn that returns, by `defer`. A Watch turn that hangs on an await keeps door callers out (each gives up after 30 s with nil) for up to 300 s; Talk and Send on the iPhone do not read the holds and are not blocked |
+
+### SHOULD
+
+**36-1 (data loss / privacy, by reading). Words typed before Delete All can come back after it.** The fix for 32-5
+awaits the screen before the turn's steps (`phoneTurn`, `await screenFirst(id, text).value`), and
+`connectivity.began(id)` and the Chat line of his words come after it (`:1503`, `:1505`). A Delete All during the
+screen (up to `replyWait`, 2 s; before, this window was only the wait for a running stream) is over when `began`
+runs, so the turn counts as current: his words go to Chat and to her brain after the wipe, and she answers. Moving
+`began(id)` before the screen, or checking the wipe time after it, would close it.
+
+**36-2 (bug, by reading; the cost of 32-5). A typed turn shows nothing until its screen ends.** On the iPhone, Send
+clears the composer and his line is added to Chat only after the screen (`:1505`), so for the screen's time (2 s at
+most; how long it takes on a phone is not measured) Chat shows neither his words nor a sign of work. On the Mac's
+path and the hands' path the request also starts that much later; on her own mind's path the turn already waited
+for the same verdict (`:1674`), so nothing is added there. For a typed Watch turn the line is already in Chat
+(`:411`), and only the start is later.
+
+**36-3 (small, by reading). A Look typed on the Watch tells no screen and holds no door** (`:415-416` goes to
+`answerWithLook`, past `answerText`'s `reports.begin` and `watchTurns.begin`). Its words are a closed set of
+commands. A spoken turn diverted to a Look (`:615`, `:1285`) is inside `answerAudio` and is covered.
+
+No MUST.
