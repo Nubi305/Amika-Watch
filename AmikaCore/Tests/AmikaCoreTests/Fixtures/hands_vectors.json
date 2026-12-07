@@ -1197,6 +1197,17 @@
    "what": "send the form"
   },
   {
+   "text": "remind me at 11 on friday night to text Priya",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you on Friday at 11pm to text Priya.",
+   "kind": "set",
+   "at": "23:00",
+   "day": "2026-12-04",
+   "fire_at": "2026-12-04T23:00:00-05:00",
+   "what": "text Priya"
+  },
+  {
    "text": "remind me at 3 to call the dentist actually no forget it",
    "now": "2026-12-01T13:05:00-05:00",
    "zone": "America/New_York",
@@ -2402,6 +2413,17 @@
    "day": "2026-12-02",
    "fire_at": "2026-12-02T14:45:00+00:00",
    "what": "send the form"
+  },
+  {
+   "text": "remind me at 11 on friday night to text Priya",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you on Friday at 11pm to text Priya.",
+   "kind": "set",
+   "at": "23:00",
+   "day": "2026-12-04",
+   "fire_at": "2026-12-04T23:00:00+00:00",
+   "what": "text Priya"
   },
   {
    "text": "remind me at 3 to call the dentist actually no forget it",
@@ -3631,6 +3653,17 @@
    "what": "send the form"
   },
   {
+   "text": "remind me at 11 on friday night to text Priya",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "line": "Okay. I'll remind you on Friday at 11pm to text Priya.",
+   "kind": "set",
+   "at": "23:00",
+   "day": "2026-06-19",
+   "fire_at": "2026-06-19T23:00:00+09:00",
+   "what": "text Priya"
+  },
+  {
    "text": "remind me at 3 to call the dentist actually no forget it",
    "now": "2026-06-15T08:30:00+09:00",
    "zone": "Asia/Tokyo",
@@ -4858,6 +4891,17 @@
    "what": "send the form"
   },
   {
+   "text": "remind me at 11 on friday night to text Priya",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "line": "Okay. I'll remind you on Friday at 11pm to text Priya.",
+   "kind": "set",
+   "at": "23:00",
+   "day": "2026-12-04",
+   "fire_at": "2026-12-04T23:00:00-08:00",
+   "what": "text Priya"
+  },
+  {
    "text": "remind me at 3 to call the dentist actually no forget it",
    "now": "2026-12-02T00:10:00-08:00",
    "zone": "America/Los_Angeles",
@@ -6079,6 +6123,17 @@
    "day": "2026-12-02",
    "fire_at": "2026-12-02T14:45:00+05:30",
    "what": "send the form"
+  },
+  {
+   "text": "remind me at 11 on friday night to text Priya",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "line": "Okay. I'll remind you on Friday at 11pm to text Priya.",
+   "kind": "set",
+   "at": "23:00",
+   "day": "2026-12-04",
+   "fire_at": "2026-12-04T23:00:00+05:30",
+   "what": "text Priya"
   },
   {
    "text": "remind me at 3 to call the dentist actually no forget it",
@@ -7308,6 +7363,17 @@
    "what": "send the form"
   },
   {
+   "text": "remind me at 11 on friday night to text Priya",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "line": "Okay. I'll remind you on Friday at 11pm to text Priya.",
+   "kind": "set",
+   "at": "23:00",
+   "day": "2026-12-04",
+   "fire_at": "2026-12-04T23:00:00-05:00",
+   "what": "text Priya"
+  },
+  {
    "text": "remind me at 3 to call the dentist actually no forget it",
    "now": "2026-12-01T13:05:00-05:00",
    "zone": null,
@@ -8535,6 +8601,17 @@
    "what": "send the form"
   },
   {
+   "text": "remind me at 11 on friday night to text Priya",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you on Friday at 11pm to text Priya.",
+   "kind": "set",
+   "at": "23:00",
+   "day": "2026-11-06",
+   "fire_at": "2026-11-06T23:00:00-05:00",
+   "what": "text Priya"
+  },
+  {
    "text": "remind me at 3 to call the dentist actually no forget it",
    "now": "2026-11-01T01:50:00-04:00",
    "zone": "America/New_York",
@@ -9736,6 +9813,17 @@
    "day": "2026-11-04",
    "fire_at": "2026-11-04T14:45:00-05:00",
    "what": "send the form"
+  },
+  {
+   "text": "remind me at 11 on friday night to text Priya",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you on Friday at 11pm to text Priya.",
+   "kind": "set",
+   "at": "23:00",
+   "day": "2026-11-06",
+   "fire_at": "2026-11-06T23:00:00-05:00",
+   "what": "text Priya"
   },
   {
    "text": "remind me at 3 to call the dentist actually no forget it",
@@ -10965,6 +11053,17 @@
    "what": "send the form"
   },
   {
+   "text": "remind me at 11 on friday night to text Priya",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you on Friday at 11pm to text Priya.",
+   "kind": "set",
+   "at": "23:00",
+   "day": "2027-03-19",
+   "fire_at": "2027-03-19T23:00:00-04:00",
+   "what": "text Priya"
+  },
+  {
    "text": "remind me at 3 to call the dentist actually no forget it",
    "now": "2027-03-14T01:50:00-05:00",
    "zone": "America/New_York",
@@ -12186,6 +12285,17 @@
    "day": "2027-03-17",
    "fire_at": "2027-03-17T14:45:00-04:00",
    "what": "send the form"
+  },
+  {
+   "text": "remind me at 11 on friday night to text Priya",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you on Friday at 11pm to text Priya.",
+   "kind": "set",
+   "at": "23:00",
+   "day": "2027-03-19",
+   "fire_at": "2027-03-19T23:00:00-04:00",
+   "what": "text Priya"
   },
   {
    "text": "remind me at 3 to call the dentist actually no forget it",
@@ -13415,6 +13525,17 @@
    "what": "send the form"
   },
   {
+   "text": "remind me at 11 on friday night to text Priya",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you on Friday at 11pm to text Priya.",
+   "kind": "set",
+   "at": "23:00",
+   "day": "2026-04-03",
+   "fire_at": "2026-04-03T23:00:00+01:00",
+   "what": "text Priya"
+  },
+  {
    "text": "remind me at 3 to call the dentist actually no forget it",
    "now": "2026-03-29T00:45:00+00:00",
    "zone": "Europe/London",
@@ -14642,6 +14763,17 @@
    "what": "send the form"
   },
   {
+   "text": "remind me at 11 on friday night to text Priya",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you on Friday at 11pm to text Priya.",
+   "kind": "set",
+   "at": "23:00",
+   "day": "2026-10-30",
+   "fire_at": "2026-10-30T23:00:00+00:00",
+   "what": "text Priya"
+  },
+  {
    "text": "remind me at 3 to call the dentist actually no forget it",
    "now": "2026-10-25T00:30:00+01:00",
    "zone": "Europe/London",
@@ -15865,6 +15997,17 @@
    "what": "send the form"
   },
   {
+   "text": "remind me at 11 on friday night to text Priya",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 11pm to text Priya.",
+   "kind": "set",
+   "at": "23:00",
+   "day": "2026-12-04",
+   "fire_at": "2026-12-04T23:00:00-05:00",
+   "what": "text Priya"
+  },
+  {
    "text": "remind me at 3 to call the dentist actually no forget it",
    "now": "2026-12-04T09:00:00-05:00",
    "zone": "America/New_York",
@@ -17076,6 +17219,17 @@
    "what": "send the form"
   },
   {
+   "text": "remind me at 11 on friday night to text Priya",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "line": "Okay. I'll remind you on Friday at 11pm to text Priya.",
+   "kind": "set",
+   "at": "23:00",
+   "day": "2026-12-11",
+   "fire_at": "2026-12-11T23:00:00+01:00",
+   "what": "text Priya"
+  },
+  {
    "text": "remind me at 3 to call the dentist actually no forget it",
    "now": "2026-12-06T22:15:00+01:00",
    "zone": "Europe/Berlin",
@@ -17798,6 +17952,12 @@
   {
    "text": "remind me on wednesday afternoon at 2:45 to send the form",
    "asked_for": "send the form",
+   "words_flag": false,
+   "asks": true
+  },
+  {
+   "text": "remind me at 11 on friday night to text Priya",
+   "asked_for": "text Priya",
    "words_flag": false,
    "asks": true
   },

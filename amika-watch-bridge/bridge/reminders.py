@@ -120,7 +120,7 @@ _BASE_VERB = {
     "stopping": "stop", "turning": "turn", "checking": "check", "reading": "read", "showing": "show", "telling": "tell",
     "listing": "list", "giving": "give", "creating": "create",
 }
-_TIME_WORD = (r"(?:at|in|on|by|for|this|next|tomorrow|tonight|today|morning|afternoon|evening|noon|midnight|midday|sometime|later"
+_TIME_WORD = (r"(?:at|in|on|by|for|this|next|tomorrow|tonight|today|morning|afternoon|evening|night|noon|midnight|midday|sometime|later"
               r"|please|week|an?|hours?|hrs?|minutes?|mins?|half|monday|tuesday|wednesday|thursday|friday|saturday|sunday"
               r"|a\.?m\.?|p\.?m\.?|o'?clock|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty"
               r"|thirty|forty|fifty|thirteen|fourteen|sixteen|seventeen|eighteen|nineteen"

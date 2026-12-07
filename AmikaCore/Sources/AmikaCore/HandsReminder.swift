@@ -151,7 +151,7 @@ public enum HandsReminder {
     static let timeAfter = HandsPattern(patterns[11])
     static let timeBefore = HandsPattern(patterns[12])
 
-    static var allPatternsCompile: Bool { (patterns + bookPatterns).allSatisfy(HandsPattern.compiles) && joinWord.regex != nil && tail.regex != nil && partOfDay.regex != nil && unreadable.regex != nil && timeThenDayPart.regex != nil && dayPartThenTime.regex != nil }
+    static var allPatternsCompile: Bool { (patterns + bookPatterns).allSatisfy(HandsPattern.compiles) && joinWord.regex != nil && tail.regex != nil && partOfDay.regex != nil && unreadable.regex != nil && timeThenDayPart.regex != nil && dayPartThenTime.regex != nil && twelveAtNight.regex != nil }
 
     /// Who does the verb (D-421) and something to book (D-422, round 4): "remind me" asks for a reminder only in an
     /// order to her (Hands.orderClause: it may follow fillers, not a subject, not a negation), and only with a time AND
@@ -181,7 +181,7 @@ public enum HandsReminder {
     }
 
     /// A word that may be part of a time phrase (reminders.py `_TIME_WORD`).
-    static let timeWord = #"(?:at|in|on|by|for|this|next|tomorrow|tonight|today|morning|afternoon|evening|noon|midnight|midday|sometime|later|please|week|an?|hours?|hrs?|minutes?|mins?|half|monday|tuesday|wednesday|thursday|friday|saturday|sunday|a\.?m\.?|p\.?m\.?|o'?clock|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|thirteen|fourteen|sixteen|seventeen|eighteen|nineteen|(?:twenty|thirty|forty|fifty)-(?:one|two|three|four|five|six|seven|eight|nine)|quarter|past|oh|\d[\w:.]*)"#
+    static let timeWord = #"(?:at|in|on|by|for|this|next|tomorrow|tonight|today|morning|afternoon|evening|night|noon|midnight|midday|sometime|later|please|week|an?|hours?|hrs?|minutes?|mins?|half|monday|tuesday|wednesday|thursday|friday|saturday|sunday|a\.?m\.?|p\.?m\.?|o'?clock|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|thirteen|fourteen|sixteen|seventeen|eighteen|nineteen|(?:twenty|thirty|forty|fifty)-(?:one|two|three|four|five|six|seven|eight|nine)|quarter|past|oh|\d[\w:.]*)"#
     /// Round 26 (reminders.py `_JOINER`, `_TAIL`): what joins the order to what he wants, and a time at its very end.
     static let joinWord = HandsPattern(#"\b(to|that|about|of)\b\s+"#)
     static let tail = HandsPattern(#"(?:\s+"# + timeWord + #")+[^\w]*$"#)
@@ -286,6 +286,27 @@ public enum HandsReminder {
     static let dayWord = #"(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday|tomorrow|today|this)"#
     static let timeThenDayPart = HandsPattern(#"\b(at|for|by)\s+(\d{1,2})(:[0-5]\d)?(\s+(?:on\s+)?"# + dayWord + #"\s+(morning|afternoon|evening|night))\b"#)
     static let dayPartThenTime = HandsPattern(#"\b((?:on\s+)?"# + dayWord + #"\s+(morning|afternoon|evening|night)\s+(?:at|by)\s+)(\d{1,2})(:[0-5]\d)?\b(?![:.]?\d|\s*[ap]\.?m\b|\s*o'?clock)"#)
+
+    /// Round 30b (37-C): 12 on a day's night ("at 12 on friday night", "friday night at 12:30"): midnight going into
+    /// the next day, or noon on that day. She asks back and sets nothing; she never books the start of that day.
+    static let twelveAtNight = HandsPattern(#"\b(?:at|for|by)\s+12(:[0-5]\d)?(?:\s*o'?clock)?\s+(?:on\s+)?("# + dayWord + #")\s+night\b|\b("# + dayWord + #")\s+night\s+(?:at|by)\s+12(:[0-5]\d)?\b(?![:.]?\d|\s*[ap]\.?m\b)"#)
+    static let dayAfter = ["sunday": "Monday", "monday": "Tuesday", "tuesday": "Wednesday", "wednesday": "Thursday",
+                           "thursday": "Friday", "friday": "Saturday", "saturday": "Sunday"]
+
+    /// Her question back for 12 at night, or nil when the time is not that form.
+    static func twelveAtNightAsk(_ text: String) -> String? {
+        guard let m = twelveAtNight.search(clockWords(MemoryRules.straight(text).lowercased())) else { return nil }
+        let day = (m.group(2) ?? m.group(3) ?? "").lowercased()
+        let minutes = m.group(1) ?? m.group(4) ?? ""
+        let (into, on): (String, String)
+        switch day {
+        case "today", "this": (into, on) = ("tomorrow", "today")
+        case "tomorrow": (into, on) = ("the day after tomorrow", "tomorrow")
+        default: (into, on) = (dayAfter[day] ?? "the next day", "on " + day.capitalized)
+        }
+        let (late, early) = minutes.isEmpty || minutes == ":00" ? ("midnight", "noon") : ("12\(minutes) am", "12\(minutes) pm")
+        return "Did you mean \(late) going into \(into), or \(early) \(on)? I didn't set anything: say it again with am or pm."
+    }
 
     static let partOfDay = HandsPattern(#"\b((\d{1,2})(:[0-5]\d)?)\s+in\s+the\s+(morning|afternoon|evening)\b"#)
 

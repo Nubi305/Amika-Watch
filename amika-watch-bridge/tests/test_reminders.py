@@ -260,7 +260,9 @@ def test_round30b_times_and_orders_taken_back():
     for said, fire_at in (("remind me at 4 oh 5 in the afternoon to water the basil", "2026-12-01T16:05:00-05:00"),
                           ("remind me at 5 40pm to feed the cat", "2026-12-01T17:40:00-05:00"),
                           ("remind me at quarter past 2 on thursday afternoon to call the garage", "2026-12-03T14:15:00-05:00"),
-                          ("remind me on wednesday afternoon at 2:45 to send the form", "2026-12-02T14:45:00-05:00")):
+                          ("remind me on wednesday afternoon at 2:45 to send the form", "2026-12-02T14:45:00-05:00"),
+                          # 37-C: "night" is a time word, as "evening" is.
+                          ("remind me at 11 on friday night to text Priya", "2026-12-04T23:00:00-05:00")):
         got = reminders.answer(said, CONTEXT["time"], CONTEXT["timezone"])
         assert got and got.reminder and got.reminder.fire_at == fire_at, (said, got)
     for said in ("remind me at 3 to call the dentist actually no forget it",

@@ -225,6 +225,31 @@ struct HandsRound30bTests {
     }
 
     /// 33-1: "oh" before ten or more is not minutes: she asks, nothing is set.
+    /// 37-C: 12 on a day's night is midnight going into the next day or noon: she asks back and sets nothing.
+    @Test(arguments: [
+        ("set an alarm for 12 on thursday night", "Did you mean midnight going into Friday, or noon on Thursday?"),
+        ("remind me at 12 on saturday night to lock the shed", "Did you mean midnight going into Sunday, or noon on Saturday?"),
+        ("wake me up sunday night at 12", "Did you mean midnight going into Monday, or noon on Sunday?"),
+        ("remind me at twelve tomorrow night to take the bins out", "Did you mean midnight going into the day after tomorrow, or noon tomorrow?"),
+        ("set an alarm for 12:40 on monday night", "Did you mean 12:40 am going into Tuesday, or 12:40 pm on Monday?"),
+    ])
+    func twelveAtNightAsksBack(said: String, asks: String) {
+        #expect(Self.books(said).isEmpty)
+        #expect(HandsReminder.twelveAtNightAsk(said)?.hasPrefix(asks) == true)
+    }
+
+    /// 37-C: with am or pm, or another hour, or another part of the day, it books as before.
+    @Test(arguments: [
+        ("set an alarm for 12am on saturday", "alarm Sat 00:00"),
+        ("set an alarm for 12pm on friday", "alarm Fri 12:00"),
+        ("remind me at 11 on friday night to text Priya", "reminder Fri 23:00"),
+        ("set an alarm for 12 on friday afternoon", "alarm Fri 12:00"),
+    ])
+    func notTwelveAtNightStillBooks(said: String, booked: String) {
+        #expect(HandsReminder.twelveAtNightAsk(said) == nil)
+        #expect(Self.books(said) == [booked])
+    }
+
     @Test func ohBeforeTenOrMoreAsks() {
         #expect(Self.books("wake me at 6 oh 20 in the morning").isEmpty)
         #expect(HandsReminder.unreadableMinutes("wake me at 6 oh 20 in the morning"))

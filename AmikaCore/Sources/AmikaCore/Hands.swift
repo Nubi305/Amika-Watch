@@ -563,6 +563,10 @@ extension Hands {
         }
         // Round 30 (29-a): a time said as two numbers whose minutes cannot be read ("at 10 9"): she asks, she books
         // nothing (never the hour alone).
+        // Round 30b (37-C): "at 12 on friday night": midnight going into Saturday, or noon? She asks; she books nothing.
+        if intent == .reminder || intent == .alarm, let ask = HandsReminder.twelveAtNightAsk(text) {
+            return HandsReply(text: ask)
+        }
         if intent == .reminder || intent == .alarm, HandsReminder.unreadableMinutes(text) {
             return HandsReply(text: HandsLine.unreadableMinutes)
         }
