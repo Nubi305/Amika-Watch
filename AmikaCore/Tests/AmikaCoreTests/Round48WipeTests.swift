@@ -165,3 +165,19 @@ import Testing
         #expect(bar.contains("Button(\"Cancel\", role: .destructive) { model.cancelQueued(item.id) }"))
     }
 }
+
+/// Round 48 (lead's seam after talk-flow bfbd0556): the stop phrase's read awaits the turn's verdict; a Delete All
+/// during that wait ends the turn like every other await of it, before the quiet end or her mind.
+@Suite struct Round48StopPhraseWipeTests {
+    @Test func aDeleteAllDuringTheStopPhrasesWaitEndsTheTurn() throws {
+        let model = try PhoneHandsTurnBeginsWiringTests.phoneModel()
+        let take = try #require(model.range(of: "let stop = await StopPhrase.take(heard, verdicts: verdicts, id: id, within: TurnVerdicts.replyWait,"))
+        let rest = model[take.upperBound...]
+        let check = try #require(rest.range(of: "guard !gone(id) else { brain.untimed(id); return true }  // round 48"))
+        let quiet = try #require(rest.range(of: "endTalkQuietly(stop, id: id, sessionId: sessionId, fromWatch: fromWatch)"))
+        let route = try #require(rest.range(of: "let route = PhoneTurnRoute.of("))
+        #expect(check.lowerBound < quiet.lowerBound && quiet.lowerBound < route.lowerBound,
+                "checked after the await, before the quiet end and the turn going on to her mind")
+        #expect(!rest[..<check.lowerBound].contains("await "), "no other await before the check")
+    }
+}
