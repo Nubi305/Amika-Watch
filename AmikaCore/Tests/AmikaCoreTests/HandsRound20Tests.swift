@@ -22,10 +22,12 @@ private func timer(_ id: String, minutes: Int, name: String? = nil) -> HandsBook
     HandsBooking(id: id, kind: .timer, fireAt: tue.now.timeIntervalSince1970 + Double(minutes * 60), text: "Your timer is done.", name: name)
 }
 
+/// What the order picks: cancelled now, or (round 29: more than one) what she asks him to confirm (HandsRound29Tests:
+/// nothing is cancelled before his yes).
 private func cancelled(_ r: HandsReply?) -> [String] {
     var ids: [String] = []
     for action in r?.actions ?? [] { if case .cancel(let b) = action { ids += b.map(\.id) } }
-    return ids
+    return ids + (r?.confirms.map(\.id) ?? [])
 }
 
 /// Asks, then answers `after` seconds later, the way the app does (PhoneHands.line).
