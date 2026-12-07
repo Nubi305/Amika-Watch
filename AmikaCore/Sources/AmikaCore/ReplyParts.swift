@@ -15,7 +15,8 @@ import Foundation
 //    the turn's text (never voice) across its own.
 //  - The crisis card is part of the reply, not of one chunk (Round 34, 34-1/34-2/34-4): care, mode and fallback go
 //    on every part once known, on every resend, with the whole text and with the kept text; the Watch shows the
-//    card when any part or the whole text carried it (`ReplyReceiver.care`).
+//    card when any part or the whole text carried it (`ReplyReceiver.care`). The stream puts the turn's verdict on
+//    its first part already (37-1, StreamRelay), so a reply cut before its last part keeps its card too.
 
 /// Watch <-> iPhone messages about a reply's parts.
 public enum ReplyLinkMessage: Sendable, Equatable {
@@ -114,7 +115,7 @@ public struct ReplyLedger: Sendable {
 
     /// Takes the reply's marks from a part.
     private mutating func note(_ chunk: TalkReplyChunk) {
-        if let c = chunk.care { care = c }
+        if let c = chunk.care { care = TurnVerdicts.stronger(care, c) }  // a card once known is never taken back
         if chunk.mode != .full { mode = chunk.mode }
         fallback = fallback || chunk.fallback
         if !chunk.error.isEmpty { error = chunk.error }
@@ -123,7 +124,7 @@ public struct ReplyLedger: Sendable {
     /// A part as it goes out: with the reply's care, mode and fallback, whichever part brought them.
     private func dressed(_ chunk: TalkReplyChunk) -> TalkReplyChunk {
         var out = chunk
-        if out.care == nil { out.care = care }
+        out.care = TurnVerdicts.stronger(out.care, care)
         if out.mode == .full { out.mode = mode }
         out.fallback = out.fallback || fallback
         return out
@@ -437,8 +438,8 @@ public struct ReplyReceiver: Sendable, Equatable {
         public var confirm: ReplyLinkMessage?
         /// No part can come any more: end the turn showing this text (nothing more is spoken).
         public var endWithText: String?
-        /// The reply's care came with this step for the first time (a part after her text was already complete
-        /// may bring it, even one seen before): show the card now if her text is already shown.
+        /// The reply's care came, or grew stronger, with this step (a part after her text was already complete may
+        /// bring it, even one seen before): show the card now if her text is already shown.
         public var careArrived: CareNotice?
 
         public init() {}
@@ -602,9 +603,12 @@ public struct ReplyReceiver: Sendable, Equatable {
     private mutating func note(_ chunk: TalkReplyChunk) -> CareNotice? {
         if chunk.mode != .full { mode = chunk.mode }
         fallback = fallback || chunk.fallback
-        guard let c = chunk.care, care == nil else { return nil }
-        care = c
-        return c
+        // The stronger of what came and what this part says (a card is never taken back by a later part, 37-1).
+        guard let c = chunk.care else { return nil }
+        let next = TurnVerdicts.stronger(care, c)
+        guard next != care else { return nil }
+        care = next
+        return next
     }
 
     private mutating func receiveUnnumbered(_ chunk: TalkReplyChunk, _ first: Step) -> Step {
