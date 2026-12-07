@@ -275,6 +275,13 @@ public enum PhoneOnlyWording {
     /// Our Story is the Mac's nightly journal (docs/STORY.md): with no Mac paired there is nothing to show, so Home
     /// leaves the row out instead of "Bridge offline - Check Mac is on".
     public static func showsOurStory(macPaired: Bool) -> Bool { macPaired }
+
+    /// The light-mode line under Chat. A person who never paired a Mac hears no Mac: light mode until her mind is
+    /// ready, then nothing.
+    public static func liteBanner(_ reason: LiteReason, macPaired: Bool, herMindReady: Bool) -> String? {
+        if macPaired { return reason.banner }
+        return herMindReady ? nil : "Light mode: short answers on this iPhone until her full mind is ready. No memory or tools."
+    }
 }
 
 /// What the iPhone knows about its own link, sent to the Watch after each health check and network change.

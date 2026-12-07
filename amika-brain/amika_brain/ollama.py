@@ -31,7 +31,18 @@ LOOPBACK = ("127.0.0.1", "localhost", "::1")
 # memory-long run 47527457310; "His name is unspecified.", run 47566193152; "His name is not provided.", run 47579050144) is not a fact about him: it is dropped
 # before the five are kept. AmikaCore MemoryLearnCall.empty is the same list; the match is a substring with A-Z read as
 # a-z only, so both agree exactly.
-LEARN_EMPTY = ("not mentioned", "not specified", "not known", "not stated", "unknown", "unspecified", "not provided")
+# A line that only echoes the learn prompt's own words ("His close friend would remember his name.", learn-shapes run
+# 47677249332, round 18) says nothing about him either: the prompt's phrases about itself are on the same list, and so
+# are the words of a line that reports the exchange ("The user said ...", "He mentioned that ..."; round 19).
+LEARN_EMPTY = ("not mentioned", "not specified", "not known", "not stated", "unknown", "unspecified", "not provided",
+               "would remember", "close friend", "still be true",
+               # a line that reports the exchange rather than states a fact (fable-review-core round 19)
+               "the user", "user:", "he said", "he mentioned that", "he told you", "he told her", "he stated that",
+               "he asked you", "he talked about", "in this conversation", "in the chat",
+               # the learn prompt's own wording (below, in facts()): a line that carries it echoes the prompt (lead,
+               # round 19; phone-eval learn-shapes runs 47690227043 and 47692927184, lines 10 and 15)
+               "lasting like", "will still be", "next month", "likes his name", "people and pets", "plans with a date",
+               "where he lives", "his mood today", "about the woman", "empty list", "short sentence", "yyyy-mm-dd")
 
 
 def learn_empty(fact: str) -> bool:
@@ -278,6 +289,8 @@ class OllamaMind:
         self.exact_history = False
         # The lead's context note (nothing_done.py): off until phone-eval measures it on and off.
         self.nothing_done_note = False
+        # True-word's deed care (deed_care.py), on by default: off only for phone-eval's "note only" arm (D-437).
+        self.deed_care = True
         # Can her model see a photo (a Look, docs/LOOK.md)? Asked once, at the first warm-up or the first Look; None:
         # not asked yet. When it cannot, the Bridge has its describer look and tells her what it saw.
         self.sees: Optional[bool] = None

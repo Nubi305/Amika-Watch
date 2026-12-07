@@ -86,6 +86,11 @@ jobs:
           if [ -z "$ONLY" ]; then echo "no probe asked"; exit 0; fi
           IPHONE=$(python3 .github/scripts/pick_simulator.py iOS iPhone)
           echo "probe on $IPHONE:" $ONLY
+          # A cold simulator fails the first test's launch three ways (F-ci-119; Compiles 47717517358, 47716673331,
+          # 47713549396: "Timed out while launching application", a first screen that never opens, a sheet's button not
+          # found). Boot it and wait until it is ready before the tests, as art-proof.yml does; none of it may fail the step.
+          xcrun simctl boot "$IPHONE" 2>/dev/null || true
+          xcrun simctl bootstatus "$IPHONE" -b > /dev/null 2>&1 || true
           # A probe that runs past 31 minutes is stopped with SIGINT, so xcodebuild ends its result bundle and the next
           # step can print the screenshots: run 47531554516 hit the 35-minute limit, was killed, and left no bundle.
           # Its output goes to a file, not the step's pipe (a background child holding the pipe keeps the step open
