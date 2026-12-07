@@ -333,6 +333,24 @@ struct ReplyPartsTests {
         }
     }
 
+    /// 38-8: the iPhone's stop ending (a stop phrase took a Watch turn) is one part through the ledger like every
+    /// ending: numbered, kept, and as the turn's last part its failed send sends it whole by transferUserInfo. A
+    /// dropped stop ending is resent, and the Watch leaves "thinking" in every case, with no text, voice or card.
+    @Test func aDroppedStopEndingIsResentAndTheWatchLeavesThinking() {
+        var ledger = ReplyLedger()
+        let stop = ledger.stamp(StopEnding.watchMessage(id: "turn", sessionId: "s", timestamp: 0), at: 0).chunk
+        #expect(stop.part == 0 && stop.lastPart)
+        let whole = ledger.dropped(id: "turn", lastPart: true, reachable: true)
+        #expect(whole?.error == "interrupted" && whole?.textIsFinal == true && whole?.wholeText == true)
+        #expect(ledger.resend(id: "turn", after: -1, at: 1) == .parts([stop]))
+        for scenario in LinkScenario.stopEnding {
+            let result = LinkSimulation(scenario).run()
+            #expect(result.passes && result.stopEnded, "\(scenario.name): \(result)")
+        }
+        let failed = LinkSimulation(LinkScenario.stopEnding[1]).run()
+        #expect(failed.userInfoSent == 1)
+    }
+
     /// Round 37-1: whenever any text of a flagged turn shows, its card shows: the iPhone relaunched before her last
     /// part (at every part), cut by gone (the iPhone's next turn), both sides relaunched, and the 44 and the 30 drops.
     @Test func aFlaggedTurnShowsItsCardWheneverAnyTextShows() {
@@ -434,11 +452,14 @@ struct ReplyScript {
     static let oneLine = "Just one made-up line."
     static let care = CareNotice(categories: [.selfHarm])
     var onePart = false
+    /// 38-8: a stop phrase took the turn: its one message is the iPhone's StopEnding (no text, no voice, no card).
+    var stopEnding = false
     var care: CareNotice? = ReplyScript.care
     var careOnlyLast = false
-    var text: String { onePart ? Self.oneLine : Self.wholeText }
-    var voices: [Int] { onePart ? [] : [0, 1, 2, 3] }
+    var text: String { stopEnding ? "" : onePart ? Self.oneLine : Self.wholeText }
+    var voices: [Int] { onePart || stopEnding ? [] : [0, 1, 2, 3] }
     var parts: [TalkReplyChunk] {
+        if stopEnding { return [StopEnding.watchMessage(id: "turn", sessionId: "s", timestamp: 0)] }
         if onePart {
             var only = TalkReplyChunk(id: "turn", sessionId: "s", textChunk: Self.oneLine, textIsFinal: true, audioChunk: nil,
                                       audioChunkIndex: 0, audioTotalChunks: 0, audioIsFinal: true, avatarState: "happy",
@@ -524,6 +545,20 @@ struct LinkScenario {
                 LinkScenario(name: "one-part#clean", script: one)]
     }
 
+    /// 38-8: the iPhone's stop ending through the link's troubles. It goes through the ledger like every ending.
+    static var stopEnding: [LinkScenario] {
+        let stop = ReplyScript(stopEnding: true, care: nil)
+        return [LinkScenario(name: "stop#clean", script: stop),
+                LinkScenario(name: "stop#send-fails-awake", failSends: [0], script: stop),
+                LinkScenario(name: "stop#link-down", linkDown: 0...0, script: stop),
+                LinkScenario(name: "stop#wrist-down", away: (0, .afterLast), script: stop),
+                LinkScenario(name: "stop#wrist-down-quickly", away: (0, .quickly), script: stop),
+                LinkScenario(name: "stop#watch-relaunched", watchRelaunch: 0, script: stop),
+                LinkScenario(name: "stop#phone-relaunched", phoneRelaunch: 0, script: stop),
+                LinkScenario(name: "stop#duplicate", duplicate: 0, script: stop),
+                LinkScenario(name: "stop#wrist-down+userInfoLast", away: (0, .afterLast), userInfoLast: true, script: stop)]
+    }
+
     /// 37-1: a reply cut before its last part.
     static var cut: [LinkScenario] {
         var out: [LinkScenario] = []
@@ -570,6 +605,8 @@ struct LinkSimulation {
         var staleVoice = 0
         var userInfoSent = 0
         var wholeTextCame = false
+        /// The Watch took the iPhone's stop ending (38-8).
+        var stopEnded = false
         var asks = 0
         var phoneLetGo = false
         var watchAtRest = false
@@ -833,6 +870,16 @@ struct LinkSimulation {
         // The card is the reply's: once her text is shown, care from any later part shows it (even a duplicate).
         if !step.otherTurn, step.careArrived != nil, watch.textFinals > 0 { watch.card = watch.receiver.care }
         guard !step.otherTurn, !step.duplicate else { return }
+        // The end of a stopped turn (WatchViewModel's "interrupted" branch): what text came is kept, Talk is ready.
+        if let chunk, chunk.error == "interrupted", chunk.textIsFinal, watch.textFinals == 0 {
+            watch.shown += step.textDelta
+            watch.textFinals += 1
+            watch.card = watch.receiver.care
+            watch.talk.handle(.replyCancelled, now: now)
+            result.stopEnded = true
+            if let confirm = step.confirm { phoneGot(confirm) }
+            return
+        }
         if let replaced = step.textReplaced { watch.shown = replaced }
         if !step.textDelta.isEmpty {
             watch.shown += step.textDelta
