@@ -1682,7 +1682,8 @@ extension PhoneModel {
         // verdict and the rule takes nothing) and after the hands (a line from them means they took it). Taken: the talk
         // ends quietly, nothing goes to her mind, nothing is learned, no turn is kept.
         // crisis-reach's ruling: only a verdict that came and is clean; a screen still running means not a stop.
-        if text == nil, handsLine == nil, let stop = await StopPhrase.take(heard, verdicts: verdicts, id: id, within: TurnVerdicts.replyWait) {
+        if text == nil, handsLine == nil, let stop = await StopPhrase.take(heard, verdicts: verdicts, id: id, within: TurnVerdicts.replyWait,
+                                                                               modelOn: PhoneCrisisScreen.shared.status == .on) {
             endTalkQuietly(stop, id: id, sessionId: sessionId, fromWatch: fromWatch)
             return true
         }

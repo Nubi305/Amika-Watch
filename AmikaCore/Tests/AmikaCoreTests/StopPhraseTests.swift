@@ -181,20 +181,26 @@ struct StopPhraseVerdictTests {
         let verdicts = TurnVerdicts { _ in nil }
         // A wide bound: the full suite loads the pool and a 2 s bound missed under it (a late verdict is "not a stop",
         // the safe side); this test pins the clean case, the late one is pinned below.
-        #expect(await StopPhrase.take("that's all", verdicts: verdicts, id: "t1", within: 120) == .endTalk)
+        #expect(await StopPhrase.take("that's all", verdicts: verdicts, id: "t1", within: 120, modelOn: true) == .endTalk)
     }
 
     @Test("A screen that has not answered in time: not a stop, though the backstop finds nothing")
     func lateScreenNotTaken() async {
         let verdicts = TurnVerdicts { _ in try? await Task.sleep(for: .seconds(1)); return nil }
         #expect(CrisisBackstop.care(forUserText: "goodbye", cardEnabled: true) == nil)
-        #expect(await StopPhrase.take("goodbye", verdicts: verdicts, id: "t2", within: 0.1) == nil)
+        #expect(await StopPhrase.take("goodbye", verdicts: verdicts, id: "t2", within: 0.1, modelOn: true) == nil)
     }
 
     @Test("A flagged verdict: not a stop")
     func flaggedNotTaken() async {
         let verdicts = TurnVerdicts { _ in CareNotice(categories: [.distress], sources: ["user"]) }
-        #expect(await StopPhrase.take("goodbye", verdicts: verdicts, id: "t3", within: 120) == nil)
+        #expect(await StopPhrase.take("goodbye", verdicts: verdicts, id: "t3", within: 120, modelOn: true) == nil)
+    }
+
+    @Test("The model screen off or still loading: the phrase screen's clean answer is not clear, so not a stop")
+    func modelOffNotTaken() async {
+        let verdicts = TurnVerdicts { _ in nil }
+        #expect(await StopPhrase.take("that's all", verdicts: verdicts, id: "t5", within: 120, modelOn: false) == nil)
     }
 
     @Test("Of the door's three readings, only clear allows a stop")
@@ -202,14 +208,14 @@ struct StopPhraseVerdictTests {
         #expect(StopPhrase.allows(.clear))
         #expect(!StopPhrase.allows(.unknown))
         #expect(!StopPhrase.allows(.flagged(CareNotice(categories: [.distress], sources: ["user"]))))
-        #expect(TurnDoor.Screened.of(screen: nil, backstop: nil) == .unknown)  // late: never a stop
+        #expect(TurnDoor.Screened.of(screen: nil, modelRead: false, backstop: nil) == .unknown)  // late: never a stop
     }
 
     @Test("Words outside the grammar never wait on the screen")
     func noParseNoWait() async {
         let verdicts = TurnVerdicts { _ in try? await Task.sleep(for: .seconds(5)); return nil }
         let start = ProcessInfo.processInfo.systemUptime
-        #expect(await StopPhrase.take("stop the timer", verdicts: verdicts, id: "t4", within: 3) == nil)
+        #expect(await StopPhrase.take("stop the timer", verdicts: verdicts, id: "t4", within: 3, modelOn: true) == nil)
         #expect(ProcessInfo.processInfo.systemUptime - start < 1)
     }
 
@@ -217,6 +223,7 @@ struct StopPhraseVerdictTests {
     func appUsesTheBoundedCall() throws {
         let model = try TalkFlowWakeTests.source("AmikaPhone/Models/PhoneModel.swift")
         let turn = try SeamLitePathTests.body(of: "answerOnIPhone", in: model)
-        #expect(turn.contains("await StopPhrase.take(heard, verdicts: verdicts, id: id, within: TurnVerdicts.replyWait)"))
+        #expect(turn.contains("await StopPhrase.take(heard, verdicts: verdicts, id: id, within: TurnVerdicts.replyWait,"))
+        #expect(turn.contains("modelOn: PhoneCrisisScreen.shared.status == .on)"))
     }
 }

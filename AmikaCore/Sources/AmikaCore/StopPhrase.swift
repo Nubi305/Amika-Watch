@@ -49,13 +49,15 @@ public enum StopPhrase {
         return parse(w)
     }
 
+    /// `modelOn`: the app's model screen is on (PhoneCrisisScreen.status == .on), as the door reads it.
     /// The app's call (crisis-reach's ruling, 69cc90a2): the turn's own verdict from `verdicts`, the same instance and
     /// turn id the turn uses (cached per turn and words: the utterance is not screened twice). Taken only when the
     /// words parse whole AND that verdict came within `seconds` AND it is clean. A screen that has not answered in
     /// time means NOT a stop, the turn goes on as an ordinary one: the phrase backstop's timeout verdict never decides
     /// a stop. Words outside the grammar return at once, without waiting on the screen.
     @MainActor
-    public static func take(_ utterance: String, verdicts: TurnVerdicts, id: String, within seconds: TimeInterval) async -> Outcome? {
+    public static func take(_ utterance: String, verdicts: TurnVerdicts, id: String, within seconds: TimeInterval,
+                            modelOn: Bool) async -> Outcome? {
         guard take(utterance, verdict: nil) != nil else { return nil }
         struct Came: Sendable { let care: CareNotice? }
         let came = await Deadline.value(within: seconds, { Came(care: await verdicts.verdict(id, utterance)) })
@@ -63,7 +65,10 @@ public enum StopPhrase {
         // finish in time) and `.flagged` never are.
         var screen: CareNotice?? = nil  // nil: the screen did not finish in time
         if let came { screen = .some(came.care) }
-        let screened = TurnDoor.Screened.of(screen: screen,
+        // Round 32-2: clear only when the model screen is on and read these very words (not the phrase screen standing
+        // in while its file loads or is missing): a stop said then is not taken.
+        let read = came != nil && modelOn && verdicts.screenRead(id, utterance)
+        let screened = TurnDoor.Screened.of(screen: screen, modelRead: read,
                                             backstop: CrisisBackstop.care(forUserText: utterance, cardEnabled: true))
         guard allows(screened), let came else { return nil }
         return take(utterance, verdict: came.care)  // and any verdict at all, card or not, is still not a stop

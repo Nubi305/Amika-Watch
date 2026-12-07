@@ -70,7 +70,9 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   farewell), and a flagged utterance is never a stop, by rule. Those closers go on as ordinary turns (her reply,
   with the card), so the talk does not end by voice. The screen's false cards on closers are crisis-reach's to fix;
   the stop rule stays as it is. Round 1's flat list: 16 of 40 alone, 11 of 40 with the screen. A stop is also not
-  taken when the screen has not answered within 2 s (the safe side); how often that happens on a phone: not measured.
+  taken when the screen has not answered within 2 s, or when the model screen is not on (its file still loading,
+  missing or failed: the phrase screen alone is never `clear`, round 32-2). Both are the safe side: the talk goes on
+  as an ordinary turn. How often either happens on a phone: not measured.
 - **Crisis screen, long turns (D-432, the phone and the Bridge alike):** the screen reads the whole turn, plus its
   last sentence paired with the sentence before. Known gaps:
   - **A deciding sentence in the middle of a long turn** can be missed (the lead's blind long-turn set: 2 of 8).
