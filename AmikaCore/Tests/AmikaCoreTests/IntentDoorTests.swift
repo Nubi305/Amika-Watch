@@ -236,6 +236,38 @@ struct IntentDoorTests {
         #expect(!IntentDoor.noTurn.isEmpty && IntentDoor.noTurn != IntentDoor.noReply)
     }
 
+    @Test func aFlaggedTurnNeverAsksForTheFrontAndItsNumbersAreSaidFirst() async {
+        // Reviewer round 38-2: the system may ask to confirm opening; the numbers must not wait behind that prompt.
+        // A flagged Ask or Tell never asks for the front; what Siri says carries the card's first number and no claim
+        // that the app opened. The app shows the card by itself when it next opens (open == .crisis).
+        var settings = AmikaSettings()
+        settings.crisisCountry = "GB"
+        for kind in [AmikaIntentKind.ask, .tell] {
+            for line in flaggedLines {
+                let answer = await IntentDoor.run(kind, words: line, door: RecordingDoor().turn,
+                                                  card: { CrisisCard.forReply($0, settings: settings) })
+                #expect(answer.flagged && !answer.foreground && answer.open == .crisis, "\(line)")
+                #expect(answer.spoken.contains("116 123") && !answer.spoken.contains("opened"), "\(line)")
+            }
+        }
+        #expect(!IntentDoor.crisisReply(nil).contains("opened"))
+        // Unflagged answers that open the app do ask for the front; a plain reply does not.
+        let unknown = await IntentDoor.run(.ask, words: "hello", door: RecordingDoor(screenRan: false).turn, card: card())
+        #expect(unknown.foreground)
+        let plain = await IntentDoor.run(.ask, words: "hello", door: RecordingDoor().turn, card: card())
+        #expect(!plain.foreground)
+        #expect(IntentAnswer(spoken: "", open: .talk, flagged: false).foreground)
+    }
+
+    @Test func whenTheAppWasNotBroughtToTheFrontNothingSaysItOpened() {
+        let unknown = IntentAnswer(spoken: IntentDoor.unscreenedReply, open: .chat(reply: nil), flagged: false)
+        #expect(IntentDoor.afterOpening(unknown, opened: true).spoken == IntentDoor.unscreenedReply)
+        #expect(IntentDoor.afterOpening(unknown, opened: false).spoken == IntentDoor.unscreenedNotOpened)
+        #expect(!IntentDoor.unscreenedNotOpened.contains("opened"))
+        let crisis = IntentAnswer(spoken: IntentDoor.crisisReply(nil), open: .crisis, flagged: true)
+        #expect(IntentDoor.afterOpening(crisis, opened: false) == crisis)
+    }
+
     @Test func longTextIsCutToMaxCharacters() {
         guard case .turn(let text) = IntentDoor.plan(.ask, words: String(repeating: "a", count: 5000)) else {
             Issue.record("expected a turn"); return

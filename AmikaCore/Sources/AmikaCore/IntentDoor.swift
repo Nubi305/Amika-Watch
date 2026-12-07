@@ -68,6 +68,11 @@ public struct IntentAnswer: Sendable, Equatable {
     /// The turn's verdict showed the crisis card: `spoken` is the fixed crisis reply.
     public var flagged: Bool
 
+    /// The intent asks the system to bring the app to the front (continueInForeground). Never on a flagged turn
+    /// (reviewer round 38-2): the system may ask to confirm opening, and the numbers must not wait behind a prompt
+    /// with none of our words; Siri says them, and the app shows the card by itself the next time it opens (`open`).
+    public var foreground: Bool { open != nil && !flagged }
+
     public init(spoken: String, open: AmikaLink?, flagged: Bool) {
         (self.spoken, self.open, self.flagged) = (spoken, open, flagged)
     }
@@ -84,6 +89,8 @@ public enum IntentDoor {
     public static let noReply = "I couldn't answer that just now. It's in Amika's chat."
     /// The screen did not clear the words (unknown): nothing of hers is read; the app opens on Chat, where the turn is.
     public static let unscreenedReply = "I've opened Amika. Your words are in her chat."
+    /// The same when the system did not bring the app to the front: no claim that it opened.
+    public static let unscreenedNotOpened = "Your words are in Amika's chat."
     /// The door took no turn (the intent ran out of time, or the app could not take it): said once, never retried.
     public static let noTurn = "Amika couldn't take that just now. Please try again in a moment."
     /// Text longer than this many characters is cut: a dictated paragraph is one turn, not a document.
@@ -140,14 +147,24 @@ public enum IntentDoor {
     }
 
     /// Fixed words (never generated), from the card the app shows: its title, its line, the first number, and that
-    /// the app is open on the card.
+    /// the card is in Amika too. Nothing is said about opening the app: a flagged intent does not bring it to the
+    /// front (`IntentAnswer.foreground`), so the numbers come first and never wait behind a prompt.
     /// Without a card (the person turned it off): the card's fixed title and line, no numbers.
     public static func crisisReply(_ card: CrisisCard?) -> String {
-        guard let card else { return [CrisisCard.title + ".", CrisisCard.line, "I've opened Amika."].joined(separator: " ") }
+        guard let card else { return [CrisisCard.title + ".", CrisisCard.line].joined(separator: " ") }
         var parts = [card.title + "."] + card.lines
         if let first = card.compactRows.first { parts.append("\(first.title), \(first.detail).") }
-        parts.append("I've opened Amika with the numbers.")
+        parts.append("The numbers are in Amika too.")
         return parts.joined(separator: " ")
+    }
+
+    /// The answer once the app was asked to the front: when the system did not bring it (declined, or not allowed),
+    /// a line that claimed it opened says where the words are instead.
+    public static func afterOpening(_ answer: IntentAnswer, opened: Bool) -> IntentAnswer {
+        guard !opened, answer.spoken == unscreenedReply else { return answer }
+        var said = answer
+        said.spoken = unscreenedNotOpened
+        return said
     }
 }
 

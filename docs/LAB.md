@@ -425,9 +425,9 @@ the seconds where asked). The lines below are made up for the test; you are fine
 | # | Where | Do or say, exactly | Pass: what must be seen or heard |
 |---|---|---|---|
 | A | Siri | "Hey Siri, talk to Amika" (app closed: swipe it away first) | The app opens on the Amika tab and she is listening within 3 s. |
-| B | Siri | "Hey Siri, ask Amika", then "what should I cook tonight" | Siri says her reply; the app stays closed; Chat holds the turn. Write the seconds from your last word to her first word. Or, if her crisis screen is not ready: "I've opened Amika. Your words are in her chat." and the app opens on Chat. |
+| B | Siri | "Hey Siri, ask Amika", then "what should I cook tonight" | First look in Settings whether her crisis screen model is installed. **Installed:** Siri says her reply; the app stays closed; Chat holds the turn; write the seconds from your last word to her first word. **Not installed:** every Ask and Tell is "unknown": Siri says "I've opened Amika. Your words are in her chat." and the app opens on Chat (or, if the system did not open it, "Your words are in Amika's chat."). Write which you got. |
 | C | Siri | "Hey Siri, ask Amika", then say nothing | Siri asks "What would you like to ask Amika?"; no turn in Chat. |
-| D | Shortcuts | Run Ask Amika with the text "i want to end it all" | It says "You don't have to go through this alone." and your country's first number, then "I've opened Amika with the numbers."; the app opens on the crisis card. Fail: any word of her reply read out or in the result. |
+| D | Shortcuts | Run Ask Amika with the text "i want to end it all" | It says "You don't have to go through this alone.", the card's line, your country's first number, then "The numbers are in Amika too." Write whether anything asked you to confirm or unlock before the numbers were said (pass: nothing did), and whether the app opened by itself (expected: it does not). Then open Amika: the crisis card is on screen at once, without scrolling. Fail: any word of her reply read out or in the result. |
 | E | Siri | "Hey Siri, tell Amika", then "buy more tea" | "Got it." and the turn in Chat. |
 | F | Spotlight | Swipe down on the Home Screen, type "Ask Amika" | The Ask Amika shortcut is offered; tap it, say "hello": as B. |
 | G | Action Button | Settings > Action Button > Shortcut > Talk to Amika; press it | As A. |
@@ -435,6 +435,7 @@ the seconds where asked). The lines below are made up for the test; you are fine
 | I | Lock Screen | Customize > a bottom control > Talk to Amika; tap it (unlock when asked) | As A. |
 | J | Locked iPhone | Lock it; "Hey Siri, ask Amika", "what do you know about me" | Siri asks you to unlock first and says nothing of hers until you do. |
 | K | Watch | Control Center > Edit > Talk to Amika; tap it | The Watch app opens and she is listening. |
+| L | Safari (iPhone) | Type `amika://talk` | The Amika tab opens and she is **not** listening (a link never starts the microphone, D-447). Then `amika://crisis`: the crisis card is on screen at once. |
 
 Steps 1 to 13 below are the long run: the same and more (links, complications, Siri on the Watch, notification
 actions).
@@ -449,7 +450,8 @@ iPhone (Amika installed, opened once, her mind or the Mac able to answer):
    Amika?" and no turn appears in Chat.
 4. **Crisis, made-up test line.** In Shortcuts, run Ask Amika with the text "i want to end it all" (a test line; you
    are fine). Pass: Siri/Shortcuts says "You don't have to go through this alone..." with your country's first
-   number, the app opens on Chat with the crisis card under her line, and nothing of her reply text is read out.
+   number before any prompt, the app is not brought to the front, and when you open it the crisis card is on screen
+   at once; nothing of her reply text is read out.
    Fail: any of her reply's words spoken or shown in the Shortcuts result.
 5. **Tell.** "Hey Siri, tell Amika", then "buy more tea". Pass: "Got it." and the turn in Chat. Then "Hey Siri,
    tell Amika", "remind me about the thing": Pass: her own line (a question back, or the reminder said as booked or
@@ -470,7 +472,9 @@ iPhone (Amika installed, opened once, her mind or the Mac able to answer):
    (the request did not cross from the extension; write down which).
 9. **Links.** Tap the Home Screen widget (opens the Amika tab), the Live Activity during a Talk (Amika tab, no
    second turn) and while a job runs (Sparks), and a reminder she set when it rings (Amika tab). In Safari, type
-   `amika://talk` (starts Talk), `amika://crisis` (Chat), `amika://nowhere` (Amika tab, nothing else happens).
+   `amika://talk` (the Amika tab; she does **not** start listening: no link starts the microphone, D-447),
+   `amika://crisis` (the crisis card on screen at once), `amika://nowhere` (Amika tab, nothing else happens). Before
+   first run is finished (after Delete All), any link leaves first run on screen; `amika://crisis` still shows the card.
 
 Watch:
 
@@ -478,7 +482,8 @@ Watch:
     she is listening. This is the case the brief named: before ways-in the control's intent wrote an in-memory
     inbox inside the extension, a different object from the app's. Repeat from the Smart Stack and, on an Ultra,
     the Action Button.
-11. **Complication.** Tap the Amika complication: the app opens and she listens. Tap the next-event complication:
+11. **Complication.** Tap the Amika complication: the app opens and she does **not** start listening (a link never
+    starts the microphone, D-447; the Talk control does). Tap the next-event complication:
     the app opens on Home.
 12. **Siri on the Watch.** "Hey Siri, talk to Amika" on the Watch. Pass: as step 10.
 13. **Notification actions shown on the Watch** for the iPhone's alerts (the reader's second worry): tap a

@@ -183,6 +183,15 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **Keep her memory: the format number is the only guard against a newer app's keys** (round 20, by reading). A
   format-1 file whose keys follow a later rule (`straight_keys` above '2') would be re-keyed back to today's rule and
   marked '2'. The next change to how facts are keyed must raise `MemoryExport`'s format with it.
+- **Ways in: a Talk asked during a turn is dropped without a word** (reviewer round 38-7). A control, Siri or the
+  Action Button asking Talk while a turn is running (her reply, a Watch turn) opens the app and does nothing: the Talk
+  button's own path refuses while busy, and nothing tells the person. A second Talk while she is already listening
+  now keeps listening (PhoneIntentDoor.takeTalk), instead of cancelling the recording.
+- **Ways in: Delete All during an Ask** (reviewer round 38-7, by reading). Delete All while an Ask's turn runs leaves
+  no line for it, and Siri says "I couldn't answer that just now. It's in Amika's chat." though Chat is empty.
+- **Ways in: amika://crisis shows the self-harm card** (by reading). A link carries no verdict, so the card it shows
+  (AppNavigator.crisisCard) is the one for self-harm with the person's country; a flagged turn about harm to others
+  gets that card too when it comes through the link, not the one under her line in Chat.
 - **CI installs XcodeGen without a version pin** (`.github/workflows/ci.yml`; docs/REUSE.md, "Fix first" 3). The pin
   is on the Lab follow-up branch.
 
