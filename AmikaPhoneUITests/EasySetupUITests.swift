@@ -809,8 +809,9 @@ final class EasySetupUITests: XCTestCase {
             // Probe 47703472564 (light, a slow runner: 15 s per pixel measure against about 1 s before) left the
             // notice up after one tap. One more tap, said, then the same bounded wait.
             if !waitGone(notice, timeout: 10) {
-                let left = app.descendants(matching: .any).matching(identifier: "mindReadyNoticeHome").allElementsBoundByIndex
-                for e in left where e.exists {
+                // Only the notice's text and button, one firstMatch each: a whole-tree query here timed out (probe
+                // 47719847806, light: "Failed to resolve query: Timed out while evaluating UI query").
+                for e in noticeTexts() where e.exists {
                     print("AUDIT-EASYSETUP-PLACE [\(tag)-home-notice] still up after 10 s: type \(e.elementType.rawValue) '\(e.label)' at \(e.frame), hittable \(e.isHittable)")
                 }
                 if ok.exists, ok.isHittable {
