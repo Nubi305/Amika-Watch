@@ -354,8 +354,8 @@ public struct ChatQueue: Sendable, Equatable {
     public private(set) var items: [QueuedMessage] = []
     /// Round 42-2: the crisis card for typed words read as they were sent while she was busy, shown at once (not
     /// when their turn starts). Also when the queue was full and the words stayed in the field. A tap on Cancel never
-    /// takes it away: it goes only when the next waiting turn is taken and no message still waiting is flagged (a
-    /// flagged message's own turn tells the card on its line), or when the queue is cleared (Delete All).
+    /// takes it away: it goes only at `settle()`, once a waiting turn has ended (round 46-3: its line has the card by
+    /// then) and no message still waiting is flagged, or when the queue is cleared (Delete All).
     public private(set) var care: CareNotice?
 
     public init() {}
@@ -386,9 +386,12 @@ public struct ChatQueue: Sendable, Equatable {
     }
 
     public mutating func next() -> QueuedMessage? {
-        let taken = items.isEmpty ? nil : items.removeFirst()
+        items.isEmpty ? nil : items.removeFirst()
+    }
+
+    /// A waiting turn has ended: the card goes unless a message still waiting is flagged.
+    public mutating func settle() {
         if !items.contains(where: { $0.care != nil }) { care = nil }
-        return taken
     }
 
     public mutating func cancel(_ id: String) {

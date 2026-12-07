@@ -49,9 +49,10 @@ import Testing
 
     /// Every line of the iPhone app that makes a talk_reply or look_reply to send goes through the manager's send.
     static let senders = [
-        "AmikaPhone/Models/PhoneModel.swift": 11,  // resend x2, Look answer, relay(), Bridge stream, her mind/Lite,
+        "AmikaPhone/Models/PhoneModel.swift": 13,  // resend x2, Look answer, relay(), Bridge stream, her mind/Lite,
                                                    // Look note, Look stream x2, Look answer, a stop phrase's end
-                                                   // (endTalkQuietly, talk-flow)
+                                                   // (endTalkQuietly, talk-flow), Delete All's fixed line
+                                                   // to a Talk/Text and to a Look (46-1)
         "AmikaPhone/Services/Notifications.swift": 2,
         // watch-real (ReplyParts.swift): the manager numbers a reply (send), resends kept parts (reply_resume) and
         // sends the whole text by transferUserInfo; each passes `replies.allows` first (checked below).

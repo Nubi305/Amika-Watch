@@ -130,8 +130,11 @@ import Testing
     @Test(arguments: ["phoneTurn", "answerAudio", "answerText", "answerWithLook"])
     func everyEntryOfATurnRefusesWhileTheWipeRuns(_ function: String) throws {
         let body = try PhoneHandsTurnBeginsWiringTests.body(of: function, in: PhoneHandsTurnBeginsWiringTests.phoneModel())
-        let lines = body.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
-        #expect(lines.count > 1 && lines[1].hasPrefix("guard !refusesTurns else { return }"), "\(function): \(lines.prefix(2))")
+        // 46-1: the first statement of each is the refusal, and it answers (refuseDuringWipe) rather than going silent.
+        let code = body.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.dropFirst().filter { !$0.hasPrefix("//") }
+        #expect(code.first?.hasPrefix("guard !refusesTurns else {") == true, "\(function): \(code.prefix(2))")
+        let guardAt = try #require(body.range(of: "guard !refusesTurns else {")).upperBound
+        #expect(body[guardAt...].prefix(160).contains("refuseDuringWipe("), "\(function) answers during the wipe")
     }
 
     @Test func theDoorRefusesWhileTheWipeRunsAndWhileItWaits() throws {
@@ -145,10 +148,11 @@ import Testing
 
     @Test func watchArrivalsAreNotTakenWhileTheWipeRuns() throws {
         let model = try PhoneHandsTurnBeginsWiringTests.phoneModel()
-        #expect(model.contains("guard !DeleteAll.saidBefore(request.timestamp, wipeStartedAt: wipeStartedAt), !refusesTurns else { break }"))
-        #expect(model.contains("guard !DeleteAll.saidBefore(startedAt, wipeStartedAt: wipeStartedAt), !refusesTurns else { finishedTalks.insert(id); break }"))
+        #expect(model.contains("guard !refusesTurns else { refuseDuringWipe(id: request.id, sessionId: request.sessionId, typed: request.text); break }"))
+        #expect(model.contains("guard !refusesTurns else { break }  // 42-1, 46-1: no clock; its last chunk gets the fixed line (talkRequest)"))
         let look = try #require(model.range(of: "case .lookRequest(let ask):")).upperBound
-        #expect(model[look...].prefix(120).contains("guard !refusesTurns else { break }"))
+        let lookGuard = model[look...].prefix(400)
+        #expect(lookGuard.contains("guard !refusesTurns else {") && lookGuard.contains("connectivity.send(.lookReply(LookAnswer(id: ask.id, description: DeleteAll.Busy.line,"))
     }
 
     // MARK: - 42-2: Send's queue
@@ -170,7 +174,9 @@ import Testing
         queue.add(Self.crisisWords, id: "a", care: care)
         queue.cancel("a")
         #expect(queue.care != nil)
-        _ = queue.next()  // the drain after the running turn: nothing flagged waits now
+        _ = queue.next()
+        #expect(queue.care != nil, "46-3: kept until a waiting turn has ended")
+        queue.settle()  // the drain after the running turn: nothing flagged waits now
         #expect(queue.care == nil)
     }
 
@@ -180,9 +186,12 @@ import Testing
         queue.add("Pasta tonight?", id: "a")
         queue.add(Self.crisisWords, id: "b", care: care)
         #expect(queue.next()?.id == "a")
+        queue.settle()
         #expect(queue.care != nil, "b still waits")
         #expect(queue.next()?.id == "b")
-        #expect(queue.care == nil, "b's own turn tells the card on its line now")
+        #expect(queue.care != nil, "46-3: b's turn runs; its line's card is not up yet")
+        queue.settle()
+        #expect(queue.care == nil, "b's own turn has told the card on its line")
     }
 
     @Test func aFullQueueStillShowsTheCard() {
@@ -204,9 +213,9 @@ import Testing
     @Test func sendReadsTheWordsAsTheyEnterTheQueueAndTheBarShowsTheCard() throws {
         let body = try PhoneHandsTurnBeginsWiringTests.body(of: "sendTyped", in: PhoneHandsTurnBeginsWiringTests.phoneModel())
         let screen = try #require(body.range(of: "let care = ChatQueue.screen(text, cardEnabled: settings.crisisCard)")).lowerBound
-        let enqueue = try #require(body.range(of: "streaming.enqueue(text, care: care)")).lowerBound
+        let enqueue = try #require(body.range(of: "streaming.enqueue(text, id: queued, care: care)")).lowerBound
         #expect(screen < enqueue)
-        #expect(body.contains("if let care { onScreened?(UUID().uuidString, .typed, .flagged(care)) }"))
+        #expect(body.contains("reports.beforeQueue(queued, .typed, text: text, cardEnabled: settings.crisisCard)"))
         let bar = try source("AmikaPhone/Views/ChatStatusBar.swift")
         #expect(bar.contains("if let card = CrisisCard.forReply(streaming.queue.care, settings: model.settings) {"))
     }

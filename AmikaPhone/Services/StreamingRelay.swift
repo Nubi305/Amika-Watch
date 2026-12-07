@@ -485,8 +485,8 @@ final class StreamingRelay {
 
     /// False when the queue is full or the text is empty (the field keeps the text).
     /// `care`: the phrase backstop's flag on the words (round 42-2), shown as the card above the queue at once.
-    func enqueue(_ text: String, care: CareNotice? = nil) -> Bool {
-        let added = queue.add(text, id: UUID().uuidString, care: care)
+    func enqueue(_ text: String, id: String = UUID().uuidString, care: CareNotice? = nil) -> Bool {
+        let added = queue.add(text, id: id, care: care)
         status.queued = queue.count
         if !added, queue.isFull { note = "\(ChatQueue.limit) messages are waiting - wait for Amika or cancel one" }
         return added
@@ -496,6 +496,11 @@ final class StreamingRelay {
         let next = queue.next()
         status.queued = queue.count
         return next
+    }
+
+    /// Round 46-3: a waiting turn has ended (its line has the card): the queue's card goes unless another waits flagged.
+    func settleCare() {
+        queue.settle()
     }
 
     func cancelQueued(_ id: String) {
