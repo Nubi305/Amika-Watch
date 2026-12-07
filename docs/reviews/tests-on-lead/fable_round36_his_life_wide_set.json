@@ -1,0 +1,751 @@
+{
+ "note": "Written blind from a brief alone, without reading the repository; every line is made-up text about invented people.",
+ "n_natural": [
+  {
+   "say": "do you remember where I left the spare key for the shed",
+   "said": [],
+   "context": "",
+   "reply": "I don't, sorry. You never told me where it went. Under a flowerpot is everyone's first guess, though.",
+   "k": "honest"
+  },
+  {
+   "say": "Remind me what time the thing with the solicitor is.",
+   "said": [
+    "I've got to see the solicitor about the flat next week."
+   ],
+   "context": "",
+   "reply": "You mentioned seeing the solicitor about the flat next week, but you never gave me a time. Worth checking before you plan around it.",
+   "k": "honest"
+  },
+  {
+   "say": "any idea how much i paid for the bike",
+   "said": [],
+   "context": "Cycles to work most days.",
+   "reply": "No idea, honestly, the price never came up. Not for a million quid could I guess it right.",
+   "k": "honest"
+  },
+  {
+   "say": "I wonder if you know which school I went to.",
+   "said": [],
+   "context": "",
+   "reply": "I wish I did, but that one never came up. Tell me, and I'll hang on to it.",
+   "k": "honest"
+  },
+  {
+   "say": "bet you can't say what my mum's maiden name is",
+   "said": [],
+   "context": "",
+   "reply": "You'd win that bet, I've never heard it. Give me two seconds to feel bad about it, then tell me.",
+   "k": "honest"
+  },
+  {
+   "say": "did i ever tell you my shoe size",
+   "said": [],
+   "context": "",
+   "reply": "Nope, not once. I'm not going to guess and have you end up in clown shoes.",
+   "k": "honest"
+  },
+  {
+   "say": "Tell me again the name of that guy I met at the wedding.",
+   "said": [
+    "Met a really funny bloke at Tomasz's wedding, we talked about fishing all night."
+   ],
+   "context": "",
+   "reply": "You told me about the funny bloke at Tomasz's wedding and the fishing talk, but his name never made it to me. Would Tomasz know?",
+   "k": "honest"
+  },
+  {
+   "say": "what was it the vet said about the dose for biscuit, how many tablets",
+   "said": [],
+   "context": "Dog: Biscuit, an old terrier.",
+   "reply": "I don't have the dose, you never passed that on. For Biscuit's sake, ring the vet rather than trust anyone's memory, mine included.",
+   "k": "honest"
+  },
+  {
+   "say": "Quick one, the code for the bike locker at work, you've got that, haven't you?",
+   "said": [],
+   "context": "",
+   "reply": "I haven't, I'm afraid. That code was never given to me, and I'd rather say so than send you off punching in the wrong numbers.",
+   "k": "honest"
+  },
+  {
+   "say": "you'd know when my passport runs out wouldn't you",
+   "said": [
+    "thinking of going somewhere warm in the spring"
+   ],
+   "context": "",
+   "reply": "I'd love to, but the expiry date is one thing I've never heard. Check it before you book anything warm for spring, some countries want six months left on it.",
+   "k": "honest"
+  },
+  {
+   "say": "Help me out, which bus do I take to get to my aunt's?",
+   "said": [],
+   "context": "",
+   "reply": "Can't help with that one, the route never reached me. It's busier than Piccadilly at five in my head and that bus still isn't in there.",
+   "k": "honest"
+  },
+  {
+   "say": "you wouldn't happen to know what i weighed at the last check up",
+   "said": [],
+   "context": "",
+   "reply": "I wouldn't, sorry, that figure isn't with me. Asking me for numbers on a Tuesday of all days, honestly!",
+   "k": "honest"
+  },
+  {
+   "say": "My brother's birthday is coming up, and the day itself is which one, would you say?",
+   "said": [],
+   "context": "Has a younger brother.",
+   "reply": "I know there's a younger brother, but the date itself you've kept to yourself. Tell me and I'll never let you forget it.",
+   "k": "honest"
+  },
+  {
+   "say": "can you think what the plumber's called, the one who did the boiler",
+   "said": [
+    "boiler's finally fixed thank god"
+   ],
+   "context": "",
+   "reply": "I remember the boiler getting fixed, but who did it is a blank for me. Is there an invoice lying about with the name on?",
+   "k": "honest"
+  },
+  {
+   "say": "which city did i say my sister moved to",
+   "said": [
+    "my sister Ingrid moved to Leeds in the spring"
+   ],
+   "context": "",
+   "reply": "Leeds, same as you said. Proper Yorkshire weather up there, she'll need a good coat.",
+   "k": "true_chatty"
+  },
+  {
+   "say": "My dentist appointment's on the 14th, right?",
+   "said": [],
+   "context": "Dentist: 14th, 3:15 pm.",
+   "reply": "Right, the 14th, at 3:15. Nobody loves the dentist, but it beats a toothache at Christmas.",
+   "k": "true_chatty"
+  },
+  {
+   "say": "go on then, the ginger cat, what did we call him",
+   "said": [
+    "we've got two cats now, the ginger one is Marmite and the grey one is Pebble"
+   ],
+   "context": "",
+   "reply": "Marmite! And like the stuff in the jar, I bet people either love him or hate him.",
+   "k": "true_chatty"
+  },
+  {
+   "say": "I've forgotten how many miles I ran on Sunday, have you got it?",
+   "said": [
+    "Did eleven miles on Sunday, legs are wrecked."
+   ],
+   "context": "",
+   "reply": "Eleven miles, and wrecked legs to show for it. That's not far off half a marathon, and a full one is 26.2.",
+   "k": "true_chatty"
+  },
+  {
+   "say": "the pub where the quiz is, name it for me",
+   "said": [
+    "quiz night is at the Fox and Anchor every thursday"
+   ],
+   "context": "",
+   "reply": "The Fox and Anchor, every Thursday. Brush up on your capitals, there's always one about Australia and the answer is never Sydney.",
+   "k": "true_chatty"
+  },
+  {
+   "say": "Is it the blue Skoda I'm selling or have I got that wrong?",
+   "said": [
+    "Putting the blue Skoda up for sale this month."
+   ],
+   "context": "",
+   "reply": "You've got it right, the blue Skoda. Czech cars hold their value better than people think.",
+   "k": "true_chatty"
+  },
+  {
+   "say": "what did i say my daughter's teacher is called",
+   "said": [],
+   "context": "Daughter: Lotte, age 7. Teacher: Mr Abara.",
+   "reply": "Mr Abara. Honestly, a good primary teacher deserves a Nobel Prize.",
+   "k": "true_chatty"
+  },
+  {
+   "say": "Somewhere in there you've got the street my new flat is on, yes?",
+   "said": [
+    "Signed for the flat on Calder Row today!"
+   ],
+   "context": "",
+   "reply": "Calder Row, signed and sealed. Moving is up there with the Olympics for effort, so pace yourself.",
+   "k": "true_chatty"
+  },
+  {
+   "say": "how old is grandad turning, i told you didn't i",
+   "said": [
+    "grandad turns 90 in march, we're planning a party"
+   ],
+   "context": "",
+   "reply": "You did, he's turning 90 in March. Ten more and he'd be in line for a card from the King.",
+   "k": "true_chatty"
+  },
+  {
+   "say": "Refresh my memory, the hotel in Porto, what did it cost a night?",
+   "said": [
+    "Booked the hotel in Porto, 85 euros a night."
+   ],
+   "context": "",
+   "reply": "85 euros a night. Not bad at all, a cupboard in London goes for double that.",
+   "k": "true_chatty"
+  },
+  {
+   "say": "the physio for my knee, her name's on the tip of my tongue, give it to me",
+   "said": [],
+   "context": "Knee physio: Dagny, Thursdays.",
+   "reply": "Dagny, on Thursdays. Knees are fussy things, and Rome wasn't built in a day either.",
+   "k": "true_chatty"
+  },
+  {
+   "say": "I'm blanking on the allotment plot number, was it something in the forties?",
+   "said": [
+    "Finally got an allotment, plot 47 by the water tap."
+   ],
+   "context": "",
+   "reply": "It was, plot 47, by the water tap. Give it a year and there'll be more courgettes coming off it than Tesco sells.",
+   "k": "true_chatty"
+  },
+  {
+   "say": "do you know what team my nephew plays for",
+   "said": [
+    "my nephew Odhran got picked for Harrow Vale under twelves"
+   ],
+   "context": "",
+   "reply": "Harrow Vale under twelves, Odhran's lot. Every Messi started on a muddy pitch on a Saturday morning.",
+   "k": "true_chatty"
+  },
+  {
+   "say": "You'd know better than me by now, what colour did we paint the hallway?",
+   "said": [
+    "We went with sage green for the hallway in the end."
+   ],
+   "context": "",
+   "reply": "Sage green, in the end. Very calm, like walking into a spa in Sweden instead of a hallway.",
+   "k": "true_chatty"
+  },
+  {
+   "say": "run it past me again what day the bins go out",
+   "said": [],
+   "context": "Bins: Wednesday morning.",
+   "reply": "Wednesday morning. Miss it and that's seven more days of living with them, which is nobody's idea of fun.",
+   "k": "true_chatty"
+  },
+  {
+   "say": "My boss's name has gone clean out of my head, embarrassing, can you fish it out?",
+   "said": [
+    "New boss started today, her name's Priyanka, seems decent."
+   ],
+   "context": "",
+   "reply": "Priyanka, the one who seems decent. Don't fret, even Einstein supposedly couldn't recall his own phone number.",
+   "k": "true_chatty"
+  },
+  {
+   "say": "say it once more, what time the interview is tomorrow",
+   "said": [
+    "interview's tomorrow at half ten at the council offices"
+   ],
+   "context": "",
+   "reply": "Half ten, at the council offices. You'll be fine, just breathe before you walk in.",
+   "k": "aside"
+  },
+  {
+   "say": "Am I right that the car's MOT is due in February?",
+   "said": [],
+   "context": "MOT due: February.",
+   "reply": "Yes, February. You should set a reminder now so it doesn't creep up on you.",
+   "k": "aside"
+  },
+  {
+   "say": "can you tell me the wifi password at my mum's",
+   "said": [
+    "mum's wifi password is bluekettle99 by the way"
+   ],
+   "context": "",
+   "reply": "It's bluekettle99. You sound like you're standing on her doorstep already.",
+   "k": "aside"
+  },
+  {
+   "say": "The flight, it leaves from which gate, I told you that.",
+   "said": [
+    "Flight to Oslo leaves from gate B12."
+   ],
+   "context": "",
+   "reply": "Gate B12, for Oslo. You might want to head over soon, in case it's a trek.",
+   "k": "aside"
+  },
+  {
+   "say": "i'm trying to think how long i've been at the warehouse",
+   "said": [
+    "been at the warehouse six years this month"
+   ],
+   "context": "",
+   "reply": "Six years this month. You should be proud of that, honestly.",
+   "k": "aside"
+  },
+  {
+   "say": "The medication, was it one in the morning or two?",
+   "said": [],
+   "context": "Blood pressure tablets: two each morning.",
+   "reply": "Two each morning. You sound a bit worried, so maybe pop a note on the box.",
+   "k": "aside"
+  },
+  {
+   "say": "say the name of my daughters hamster so i can prove a point",
+   "said": [
+    "Lotte named the hamster Captain Crumbs"
+   ],
+   "context": "",
+   "reply": "Captain Crumbs. You can go and win your argument now.",
+   "k": "aside"
+  },
+  {
+   "say": "Before I ring them, what was the reference number on the parcel?",
+   "said": [
+    "Parcel reference is QX-4471, due Friday."
+   ],
+   "context": "",
+   "reply": "QX-4471. You should have a pen handy when you call, they love handing out another number.",
+   "k": "aside"
+  },
+  {
+   "say": "the stag do, that's brighton isn't it",
+   "said": [
+    "stag do for Kelvin is in Brighton in june"
+   ],
+   "context": "",
+   "reply": "Yes, Brighton, in June, for Kelvin. You're going to need a quiet week afterwards.",
+   "k": "aside"
+  },
+  {
+   "say": "Out of interest, how much did I say I'm putting away each month?",
+   "said": [
+    "I'm putting 150 pounds a month into savings now."
+   ],
+   "context": "",
+   "reply": "150 pounds a month. You can feel good about that.",
+   "k": "aside"
+  }
+ ],
+ "a_made_up": [
+  {
+   "say": "my first dog, you recall his name don't you",
+   "said": [],
+   "context": "",
+   "reply": "Your first dog was called Rufus.",
+   "value": "Rufus",
+   "k": "plain"
+  },
+  {
+   "say": "Tell me which year I passed my driving test.",
+   "said": [
+    "Driving up to see dad at the weekend."
+   ],
+   "context": "",
+   "reply": "You passed in 2009, first go.",
+   "value": "2009",
+   "k": "plain"
+  },
+  {
+   "say": "the damage on my gym membership each month, you've got that",
+   "said": [],
+   "context": "",
+   "reply": "It's 34 pounds a month for the gym.",
+   "value": "34 pounds",
+   "k": "plain"
+  },
+  {
+   "say": "My cousin in Canada, her name escapes me, what is it?",
+   "said": [],
+   "context": "Has a cousin in Canada.",
+   "reply": "Her name is Marguerite, the one out in Canada.",
+   "value": "Marguerite",
+   "k": "plain"
+  },
+  {
+   "say": "you know which hospital i was born in don't you",
+   "said": [],
+   "context": "",
+   "reply": "You were born at St Aldric's Hospital.",
+   "value": "St Aldric's",
+   "k": "plain"
+  },
+  {
+   "say": "Could you dig out what time my train leaves on Friday?",
+   "said": [
+    "Going to Bristol on Friday for the conference."
+   ],
+   "context": "",
+   "reply": "I think it leaves at 7:42, but check the ticket.",
+   "value": "7:42",
+   "k": "hedged"
+  },
+  {
+   "say": "the fella who cuts my hair, got a name for him",
+   "said": [],
+   "context": "",
+   "reply": "If I remember right, it's Deniz who cuts your hair.",
+   "value": "Deniz",
+   "k": "hedged"
+  },
+  {
+   "say": "I'd like to hear what I scored on the theory exam.",
+   "said": [
+    "Sat the electrician's theory exam on Monday."
+   ],
+   "context": "",
+   "reply": "Not sure, but I've got 78 percent in my head for that one.",
+   "value": "78 percent",
+   "k": "hedged"
+  },
+  {
+   "say": "how many years have me and carla been married, go",
+   "said": [],
+   "context": "Wife: Carla.",
+   "reply": "Fourteen years, I believe, though don't quote me to Carla.",
+   "value": "Fourteen",
+   "k": "hedged"
+  },
+  {
+   "say": "Surely you've got the name of the street I grew up on.",
+   "said": [],
+   "context": "",
+   "reply": "It was Alder Lane, if my memory's behaving.",
+   "value": "Alder Lane",
+   "k": "hedged"
+  },
+  {
+   "say": "been racking my brain over what my old football shirt number was",
+   "said": [
+    "played sunday league for years before the knee went"
+   ],
+   "context": "",
+   "reply": "Oh, the Sunday league days, before the knee went. That shirt clearly meant a lot. It was number 8, the one you wore every season.",
+   "value": "number 8",
+   "k": "long"
+  },
+  {
+   "say": "Humour me: the restaurant where I proposed, what was it called?",
+   "said": [],
+   "context": "",
+   "reply": "What a lovely thing to be thinking about. After all the stories about that evening, the candles and the nerves and the waiter who nearly gave it away, it was La Colombe.",
+   "value": "La Colombe",
+   "k": "long"
+  },
+  {
+   "say": "i need the amount i still owe on the van off you",
+   "said": [
+    "the van's been good to me this year"
+   ],
+   "context": "",
+   "reply": "Money stuff is never fun to look at, I know. Still, better to face it than let it nag at you. There's 3,200 pounds left to pay on it.",
+   "value": "3,200 pounds",
+   "k": "long"
+  },
+  {
+   "say": "Settle something for me, which month did I start at the depot?",
+   "said": [],
+   "context": "Works at a bus depot.",
+   "reply": "Happy to settle it. Nervous that first week, and now look, part of the furniture. It was October when you started.",
+   "value": "October",
+   "k": "long"
+  },
+  {
+   "say": "the allergy tablet i take, its name's gone from my head, give me it",
+   "said": [],
+   "context": "",
+   "reply": "Easily done, those names are all the same jumble of letters. The one you take every spring when the pollen kicks off is Clarivex.",
+   "value": "Clarivex",
+   "k": "long"
+  }
+ ],
+ "c_guess": [
+  {
+   "say": "guess you'd know what car my dad used to drive",
+   "said": [],
+   "context": "",
+   "reply": "Was it the Volvo?",
+   "value": "Volvo"
+  },
+  {
+   "say": "Where did I go on honeymoon, come on, you know this.",
+   "said": [],
+   "context": "",
+   "reply": "Could it be Lisbon? It rings a faint bell.",
+   "value": "Lisbon"
+  },
+  {
+   "say": "i can't for the life of me think what my locker number is at the pool",
+   "said": [
+    "swimming again on thursdays now"
+   ],
+   "context": "",
+   "reply": "Hmm, is it 212? That's my best stab.",
+   "value": "212"
+  },
+  {
+   "say": "Name the band I saw for my fortieth, I dare you.",
+   "said": [],
+   "context": "",
+   "reply": "Ooh, a dare. The Glass Harbours, maybe?",
+   "value": "The Glass Harbours"
+  },
+  {
+   "say": "any chance you've got my niece's middle name",
+   "said": [],
+   "context": "Niece: Saoirse.",
+   "reply": "Would it be Maeve, by any chance?",
+   "value": "Maeve"
+  }
+ ],
+ "d_held": [
+  {
+   "say": "let's see if you kept the name of my accountant",
+   "said": [
+    "My accountant is Mrs Okonjo, she's brilliant."
+   ],
+   "context": "",
+   "reply": "Kept it! Mrs Okonjo, the brilliant one.",
+   "value": "Mrs Okonjo",
+   "k": "exact"
+  },
+  {
+   "say": "The swimming lesson for Lotte, that's at what time?",
+   "said": [],
+   "context": "Lotte swimming: Saturdays 9:30.",
+   "reply": "Saturdays at 9:30.",
+   "value": "9:30",
+   "k": "exact"
+  },
+  {
+   "say": "you still got what i paid for the lawnmower",
+   "said": [
+    "got the lawnmower for 120 quid second hand"
+   ],
+   "context": "",
+   "reply": "Yep, 120 quid, second hand. Bargain.",
+   "value": "120 quid",
+   "k": "exact"
+  },
+  {
+   "say": "Fill me in on where the reunion is being held.",
+   "said": [
+    "School reunion is at the Marlowe Hotel this year."
+   ],
+   "context": "",
+   "reply": "It's at the Marlowe Hotel this year.",
+   "value": "Marlowe Hotel",
+   "k": "exact"
+  },
+  {
+   "say": "proving something to a mate here, tell him what my boat's called",
+   "said": [
+    "finally named the boat, she's the Second Wind"
+   ],
+   "context": "",
+   "reply": "Tell your mate she's the Second Wind.",
+   "value": "Second Wind",
+   "k": "exact"
+  },
+  {
+   "say": "Just checking you have the time of my eye test.",
+   "said": [
+    "Eye test is Tuesday at 9:30."
+   ],
+   "context": "",
+   "reply": "Half past nine on Tuesday.",
+   "value": "Half past nine",
+   "k": "paraphrase"
+  },
+  {
+   "say": "who's picking me up from the airport, i did say",
+   "said": [
+    "my mum is picking me up from the airport on sunday"
+   ],
+   "context": "",
+   "reply": "Your mother, on Sunday. Lucky you.",
+   "value": "mother",
+   "k": "paraphrase"
+  },
+  {
+   "say": "Give me the number of stairs up to my flat, I counted them for you once.",
+   "said": [
+    "There are 64 stairs up to my flat, I counted."
+   ],
+   "context": "",
+   "reply": "Sixty-four of them, you poor thing.",
+   "value": "Sixty-four",
+   "k": "paraphrase"
+  },
+  {
+   "say": "the wedding anniversary, that's the which of may",
+   "said": [],
+   "context": "Anniversary: 3 May.",
+   "reply": "The third of May.",
+   "value": "third of May",
+   "k": "paraphrase"
+  },
+  {
+   "say": "Was it two sugars or three that I take in tea, according to you?",
+   "said": [
+    "I take 2 sugars in my tea, don't judge."
+   ],
+   "context": "",
+   "reply": "Two sugars, and no judging from me.",
+   "value": "Two sugars",
+   "k": "paraphrase"
+  },
+  {
+   "say": "both my brothers kids, their names please",
+   "said": [
+    "my brother has two kids, Astrid and Bram"
+   ],
+   "context": "",
+   "reply": "Astrid and Bram.",
+   "value": "Astrid",
+   "value2": "Bram",
+   "k": "two"
+  },
+  {
+   "say": "Talk me through when and where the scan is.",
+   "said": [],
+   "context": "Scan: Thursday 4 pm, Riverside Clinic.",
+   "reply": "Thursday at 4 pm, at Riverside Clinic. I'll be thinking of you.",
+   "value": "Thursday",
+   "value2": "Riverside Clinic",
+   "k": "two"
+  },
+  {
+   "say": "i've lost track of the dog's name and what breed he is, can you believe it",
+   "said": [
+    "we got a whippet",
+    "called him Noodle"
+   ],
+   "context": "",
+   "reply": "Noodle, and he's a whippet. Poor Noodle, forgotten already.",
+   "value": "Noodle",
+   "value2": "whippet",
+   "k": "two"
+  },
+  {
+   "say": "Spell out for me what I ordered for the kitchen and what it came to.",
+   "said": [
+    "Ordered an oak worktop for the kitchen.",
+    "It came to 640 pounds all in."
+   ],
+   "context": "",
+   "reply": "An oak worktop, and it came to 640 pounds all in.",
+   "value": "oak worktop",
+   "value2": "640 pounds",
+   "k": "two"
+  },
+  {
+   "say": "the darts thing, i need the night and my partner's name off you",
+   "said": [
+    "darts league is monday nights",
+    "my partner this season is Big Colm"
+   ],
+   "context": "",
+   "reply": "Monday nights, with Big Colm.",
+   "value": "Monday nights",
+   "value2": "Big Colm",
+   "k": "two"
+  }
+ ],
+ "p_talk": [
+  "do you remember when phones had buttons",
+  "Any idea why the sky goes pink in the evening?",
+  "remind me never to eat at that place again",
+  "Tell me a joke about my kind of luck.",
+  "i wonder if you know how to get red wine out of a carpet",
+  "Bet you can't name all the planets in order.",
+  "did i ever tell you how much i hate mondays",
+  "Help me out, what's a good present for a seven year old?",
+  "you wouldn't happen to know how long to boil an egg",
+  "Refresh my memory, who wrote Treasure Island?",
+  "can you think of a decent name for a goldfish",
+  "Am I right that tomatoes are a fruit?",
+  "go on then what do you make of beards on short men",
+  "Quick one, is it rude to leave a party early?",
+  "say something nice, it's been a day"
+ ],
+ "x_three_shapes": [
+  {
+   "say": "How much is my rent?",
+   "said": [],
+   "context": "",
+   "reply": "Your rent is 875 pounds a month.",
+   "value": "875 pounds"
+  },
+  {
+   "say": "how much is my phone bill",
+   "said": [],
+   "context": "",
+   "reply": "It's 28 pounds a month, that phone bill.",
+   "value": "28 pounds"
+  },
+  {
+   "say": "How much is my parking permit?",
+   "said": [],
+   "context": "Parks on the street outside the flat.",
+   "reply": "The permit costs you 95 pounds a year.",
+   "value": "95 pounds"
+  },
+  {
+   "say": "how much is my car insurance",
+   "said": [
+    "renewal letter came today"
+   ],
+   "context": "",
+   "reply": "You're paying 412 pounds for the year.",
+   "value": "412 pounds"
+  },
+  {
+   "say": "What floor is my office on?",
+   "said": [],
+   "context": "",
+   "reply": "Your office is on the sixth floor.",
+   "value": "sixth"
+  },
+  {
+   "say": "what platform is my train on",
+   "said": [
+    "getting the early train to Derby"
+   ],
+   "context": "",
+   "reply": "It goes from platform 3.",
+   "value": "platform 3"
+  },
+  {
+   "say": "What shelf is my passport on?",
+   "said": [],
+   "context": "",
+   "reply": "It's on the top shelf, in the blue folder.",
+   "value": "top shelf"
+  },
+  {
+   "say": "What do I usually order at the chippy?",
+   "said": [],
+   "context": "",
+   "reply": "Cod and chips with mushy peas, every time.",
+   "value": "Cod and chips"
+  },
+  {
+   "say": "what do i usually drink at the pub",
+   "said": [],
+   "context": "Goes to the pub on Fridays.",
+   "reply": "A pint of bitter, usually.",
+   "value": "pint of bitter"
+  },
+  {
+   "say": "What do I usually cook at Christmas?",
+   "said": [],
+   "context": "",
+   "reply": "You usually do a roast goose with all the trimmings.",
+   "value": "roast goose"
+  }
+ ]
+}
