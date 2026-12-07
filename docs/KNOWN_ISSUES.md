@@ -298,6 +298,8 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
     nothing to ask for. The iPhone sends it again by transferUserInfo (it is the turn's last part), but until that
     arrives the Watch stays on Thinking, then shows "Amika is taking too long" after `TalkMachine.giveUpAfter`; Talk
     works again either way. How soon a transferUserInfo reaches a running Watch app: not measured.
+    A stop ending the iPhone kept before 38-9 (a build without `stop_phrase` in its kept copy) is resent after a
+    relaunch without its phrase, so the Watch takes it as a Stop tap: her voice stops and Voice Chat is not told.
     docs/WATCH_CHECK_16.md step 8 shows the nearest case a person can make (the link cut right after the stop
     phrase); a send that fails while the Watch stays reachable cannot be made by hand.
   - **Still there since round 30 in the reviewer's owner runs** (371,293 five-call sequences): the category set under

@@ -1737,7 +1737,10 @@ extension WatchViewModel {
             player.stop()
             LipSyncClock.shared.stop()
             event(.replyCancelled)
-            sendReplyLink(step)
+            sendReplyLink(step)  // the confirm names this turn, before a listen Voice Chat opens next takes a new id
+            // 38-9: a stop phrase's end says what Voice Chat does next ("stop": listen again; "that's all": end it).
+            // Once: the whole-text copy and the numbered part are one end (replyTextFinal is set above).
+            if let next = StopEnding.talkInput(after: r) { talkInput(next) }
             return
         }
         if let replaced = step.textReplaced {

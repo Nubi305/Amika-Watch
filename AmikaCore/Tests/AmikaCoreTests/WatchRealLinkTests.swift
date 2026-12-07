@@ -354,6 +354,38 @@ struct ReplyPartsTests {
         #expect(failed.userInfoSent == 1)
     }
 
+    /// 38-9: which phrase took the turn survives every way the stop ending can reach the Watch: the numbered part,
+    /// the whole-text copy after a lost send, and the kept copy an iPhone relaunch resends. The Watch hands it to
+    /// Voice Chat once ("stop": listen again; "that's all": end), never twice when both copies arrive.
+    @Test func theStopPhraseReachesTheWatchOnceByEveryPath() throws {
+        for phrase in [StopPhrase.Outcome.stopVoice, .endTalk] {
+            let want = try #require(StopEnding.talkInput(after: StopEnding.watchMessage(phrase, id: "t", sessionId: "s", timestamp: 0)))
+            for var scenario in LinkScenario.stopEnding {
+                scenario.script.stopPhrase = phrase
+                let result = LinkSimulation(scenario).run()
+                #expect(result.passes && result.stopEnded, "\(phrase) \(scenario.name): \(result)")
+                #expect(result.stopInputs == [want], "\(phrase) \(scenario.name): \(result.stopInputs)")
+            }
+            // The kept copy: an iPhone relaunched before the Watch confirmed resends the end with its phrase.
+            var ledger = ReplyLedger()
+            _ = ledger.stamp(StopEnding.watchMessage(phrase, id: "turn", sessionId: "s", timestamp: 0), at: 0)
+            let kept = try #require(ledger.kept)
+            #expect(kept.stopPhrase == phrase.rawValue)
+            let decoded = try JSONDecoder().decode(ReplyLedger.Kept.self, from: JSONEncoder().encode(kept))
+            var restored = ReplyLedger(restoring: decoded, at: 1)
+            guard case .parts(let parts) = restored.resend(id: "turn", after: -1, at: 1) else { Issue.record("gone"); continue }
+            #expect(parts.count == 1 && parts[0].error == "interrupted" && parts[0].stopPhrase == phrase)
+            #expect(StopEnding.talkInput(after: parts[0]) == want)
+            // The whole-text copy after a lost send, from a restored ledger too.
+            #expect(restored.dropped(id: "turn", lastPart: true, reachable: true)?.stopPhrase == phrase)
+        }
+        // A kept copy from before 38-9 (no phrase) resends its end as a stopped turn's, with no phrase: a Stop tap.
+        let old = #"{"id":"turn","sessionId":"s","avatarState":"idle","entries":[{"text":"","textIsFinal":true,"audioIsFinal":true,"lastPart":true}],"error":"interrupted"}"#
+        var restored = ReplyLedger(restoring: try JSONDecoder().decode(ReplyLedger.Kept.self, from: Data(old.utf8)), at: 1)
+        guard case .parts(let parts) = restored.resend(id: "turn", after: -1, at: 1) else { Issue.record("gone"); return }
+        #expect(parts[0].error == "interrupted" && parts[0].stopPhrase == nil && StopEnding.talkInput(after: parts[0]) == nil)
+    }
+
     /// Round 40-1: the card is on screen at every moment her flagged text is, while she is still answering too, not
     /// only at the end: every receiver step of the 142 cases (the 44, the 30 drops, one-part, cut, +userInfoLast).
     @Test func theCardIsOnScreenAtEveryMomentHerFlaggedTextIs() {
@@ -472,12 +504,13 @@ struct ReplyScript {
     var onePart = false
     /// 38-8: a stop phrase took the turn: its one message is the iPhone's StopEnding (no text, no voice, no card).
     var stopEnding = false
+    var stopPhrase: StopPhrase.Outcome = .stopVoice
     var care: CareNotice? = ReplyScript.care
     var careOnlyLast = false
     var text: String { stopEnding ? "" : onePart ? Self.oneLine : Self.wholeText }
     var voices: [Int] { onePart || stopEnding ? [] : [0, 1, 2, 3] }
     var parts: [TalkReplyChunk] {
-        if stopEnding { return [StopEnding.watchMessage(.stopVoice, id: "turn", sessionId: "s", timestamp: 0)] }
+        if stopEnding { return [StopEnding.watchMessage(stopPhrase, id: "turn", sessionId: "s", timestamp: 0)] }
         if onePart {
             var only = TalkReplyChunk(id: "turn", sessionId: "s", textChunk: Self.oneLine, textIsFinal: true, audioChunk: nil,
                                       audioChunkIndex: 0, audioTotalChunks: 0, audioIsFinal: true, avatarState: "happy",
@@ -574,7 +607,11 @@ struct LinkScenario {
                 LinkScenario(name: "stop#watch-relaunched", watchRelaunch: 0, script: stop),
                 LinkScenario(name: "stop#phone-relaunched", phoneRelaunch: 0, script: stop),
                 LinkScenario(name: "stop#duplicate", duplicate: 0, script: stop),
-                LinkScenario(name: "stop#wrist-down+userInfoLast", away: (0, .afterLast), userInfoLast: true, script: stop)]
+                LinkScenario(name: "stop#wrist-down+userInfoLast", away: (0, .afterLast), userInfoLast: true, script: stop),
+                LinkScenario(name: "stop#wrist-down+phone-relaunched", away: (0, .afterLast), phoneRelaunch: 0, script: stop),
+                LinkScenario(name: "stop#wrist-down+phone-relaunched+userInfoLast", away: (0, .afterLast), phoneRelaunch: 0,
+                             userInfoLast: true, script: stop),
+                LinkScenario(name: "stop#watch-relaunched+phone-relaunched", watchRelaunch: 0, phoneRelaunch: 0, script: stop)]
     }
 
     /// 37-1: a reply cut before its last part.
@@ -628,6 +665,8 @@ struct LinkSimulation {
         var textWithoutCard = 0
         /// The Watch took the iPhone's stop ending (38-8).
         var stopEnded = false
+        /// What the stop ending told Voice Chat (38-9): once, whichever copy came first.
+        var stopInputs: [TalkInput] = []
         var asks = 0
         var phoneLetGo = false
         var watchAtRest = false
@@ -902,6 +941,7 @@ struct LinkSimulation {
             watch.talk.handle(.replyCancelled, now: now)
             result.stopEnded = true
             if let confirm = step.confirm { phoneGot(confirm) }
+            if let next = StopEnding.talkInput(after: chunk) { result.stopInputs.append(next) }  // 38-9, once
             return
         }
         if let replaced = step.textReplaced { watch.shown = replaced }
