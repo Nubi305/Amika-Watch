@@ -2867,3 +2867,44 @@ opened Amika with the numbers" and the app opens on an empty Chat.
 
 **39-3 (nit; read only).** His early line is appended before the wait for a running stream
 (`phoneTurnSteps`), so it can sit above the lines of a Watch turn still being answered.
+
+## Round 40: watch-real 793cd494 (37-1, 37-2, 38-8, the check sheet)
+
+Ran on Linux, nothing on a Watch: the same 44 link cases plus six stop-ending cases, probe
+`tests-on-lead/fable_round40_watch_real_link_probe.swift.txt` (suite `ProbeWRLink3`, env `R37OUT`; `R39CAREALL=1`
+puts the card on every part, as the stream now does, `StreamRelay.swift:260`), and round 30's `ProbeWR`.
+
+| Count | 235bc5e8 | 793cd494 |
+|---|---|---|
+| text whole (of 44; the one miss is by design: the iPhone relaunched before any part) | 43 | 43 |
+| voice played twice | 0 | 0 |
+| cases ending with any text on the Watch | 43 | 43 |
+| of those, no card at the end | 5 | **0** |
+| whole text with no card | 1 | **0** |
+| stop ending reaches the Watch (of 6: arrives, send fails awake, wrist down 6 s and 40 s, Watch relaunched, first ask lost) | not run | 6 |
+
+**37-1: fixed at the end of every case.** The cut-text classes (iPhone relaunched before the last part, cut by gone,
+by another turn, both relaunched) all end with the card. A card once known is never taken back
+(`ReplyParts.swift:118`, `:127`, `:606-611`).
+
+**38-8: watch-real is right and my reading was wrong for the merged code.** `PhoneConnectivityManager.send`
+stamps every `.talkReply` in the ledger (`PhoneServices.swift:76-83`), the stop ending included. In the six cases a
+lost stop ending is asked for and comes: 0.8 s after a failed send, at wrist-up after a wrist down.
+
+**37-2: by reading.** The app now asks the watchdog at 1.05 s and 1.55 s (`MicWatchdog.checkAfter`,
+`AudioManager.swift:55-59`), so zeros then nothing faults by 1.55 s. My probe ticks every 0.5 s and does not model
+those timers (it still prints 1.75). The side effect is as stated: a mic first heard after 1.45 s of zeros faults.
+
+**40-1 (crisis; reproduced in the simulation, and read in the app). While a flagged reply is still arriving, the
+Watch shows her text with no card.** The card now reaches the Watch with the first part, but the Watch shows it
+only once her text is final: `WatchViewModel.swift:1701` (`careArrived != nil, replyTextFinal`) and `:1761`. In the
+44 cases the time text showed with no card is 2.6 s for an ordinary reply (its whole length), 10.5 s when the last
+voice part is slow with the Watch awake, and as long as the wrist is down in the others (the screen is off then).
+On a real reply it is the length of her reply. The lead's bar is "a card shows whenever any text of a flagged turn
+shows": true at the end of every case, not true while the text arrives. Dropping `replyTextFinal` from `:1701`
+would show it with the first part. By the bar as written this is a MUST; the lead rules.
+
+**40-2 (nit; not checked on a Watch).** `docs/WATCH_CHECK_16.md` step 8 says "Hold the side button" to ask Siri.
+On an Apple Watch Siri is the Digital Crown held down; the side button held down shows the power sliders. The
+other two points from round 37 are in: Apple's close steps, a step that closes the iPhone app mid-reply, and a
+section on what the script cannot show (the card after a fault, an idle hour).
