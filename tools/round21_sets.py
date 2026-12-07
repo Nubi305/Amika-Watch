@@ -9,7 +9,11 @@ re-recorded. Made-up text only.
 
   traps  Sides: drop_other (another person's liking word), drop_not_his (his own liking word, negated, supposed,
          reported or hedged), drop_we (we / they / the kids, said of others): none files as his. keep (his own
-         liking word, near the same words), keep_we ("me and the wife", "us lot"): all file."""
+         liking word, near the same words), keep_we ("me and the wife", "us lot"): all file. Then, after
+         fable-review-core's blind set on 1e4d4215, written before each widening: keep_two_verbs, keep_aside,
+         keep_hedge, keep_quote, keep_never_praise, keep_belief_own, keep_used_to_now (all file) and
+         drop_two_verbs_other, drop_hedge_report, drop_feel_like, drop_dropped, drop_denied, drop_belief, drop_wonder
+         (none files as his)."""
 from __future__ import annotations
 
 import importlib.util

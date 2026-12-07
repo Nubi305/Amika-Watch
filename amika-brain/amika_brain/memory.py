@@ -999,37 +999,68 @@ _YOUR_LIKING = _Rule(r"\b(?:you(?:'d|'ll|'re)?|your|yours)\s+(?:\w+\s+)?(?:likes
 _PLAIN_FACT = _Rule(r"\b(?:i\s*'?m|i\s+am)\s+from\b|\bi\s+(?:live[sd]?|work(?:s|ed)?|moved|went|grew\s+up|was\s+born|own(?:ed)?|have|bought)\b|\bi\s*'?ve\s+got\b|\bmy\s+\w+(?:\s+\w+)?\s+(?:is|was|'s)\s+(?:called|named|an?)\b", re.I)
 
 
-# Round 21: a liking word counts as his only in his own frame (closed and positive): I / I'm / I've / I'd / me / we / us /
-# "me and the wife" / "the wife and I" + up to four words + the liking word; "my favourite / fave / jam / passion / go-to
-# / thing"; a liking word then "me" ("love me a bit of footy"); "I'd rather", "drives me nuts", "nothing beats"; or a
-# sentence that opens on one ("Big fan of a long walk"). Not inside quotes, not in a sentence that reports, supposes
-# or hedges ("my dad always said", "if", "suppose", "I wouldn't say", "I never said"), and a "don't" or "never" before
-# it keeps it only as a dislike ("I don't like spicy food", not "I don't hate my boss"). "into" is one only after a
-# form of be or get ("I'm really into it", not "the train into Harwick").
+# Round 21: a liking word counts as his only in his own frame (closed and positive):
+# - a subject that is his (I / I'm / I've / I'd / me / we / us / "me and the wife" / "the wife and I") + up to four words
+#   + the liking word; or the same subject + up to eight words + "and" + the liking word, two verbs under one pronoun
+#   ("I tried pottery and loved it"), with no other person or report in between; or "I" + an aside in commas or dashes
+#   + the liking word ("I, of all people, love the opera");
+# - "my favourite / fave / jam / passion / go-to / thing"; a liking word then "me" ("love me a bit of footy"); "I'd
+#   rather", "drives me nuts", "nothing beats"; a sentence that opens on one ("Big fan of a long walk").
+# Not inside quotes (his own words quoted by him, "I always say 'I love a good curry'", stay his), not in a sentence
+# that reports, supposes, hedges, holds another's belief about him ("my wife thinks I love fishing") or a like he has
+# dropped ("used to", "went off", "any more"), not in words that deny it ("just kidding", "yeah right"). An opening
+# hedge in his own voice ("honestly", "if I'm honest", "I have to say", "not gonna lie") is read through. A "don't" or
+# "never" before it keeps it only as a dislike ("I don't like spicy food", not "I don't hate my boss"), except "never ...
+# as much as / more than", which praises. "into" is one only after a form of be or get ("I'm really into it", not "the
+# train into Harwick"); "like" after feel / look / sound / seem is not his liking ("I feel like a nap").
 _LIKING = _LIKING_WORD.pattern[len(r"\b(?:"):-len(r")\b")]
+_HIS_SUBJECT = (r"(?:i|im|ive|i'm|i\s+am|i've|i'd|me|myself|we|we're|we've|us(?:\s+lot)?|me\s+and\s+(?:the\s+|my\s+)?\w+"
+                r"|(?:my\s+|the\s+)?\w+\s+and\s+i)")
 _OWN_GAP = r"((?:\s+(?!(?:he|she|they|it|you|his|her|their|but|and|or|because|so|says?|said)\b)[\w']+,?){0,4}?)"
+_TWO_VERB_GAP = (r"((?:\s+(?!(?:he|she|they|you|we|everyone|everybody|nobody|people|but|or|because|so|says?|said|think"
+                 r"|thinks|thought|reckons?|heard|hear|told|tells?|guess)\b)[\w']+,?){1,8}?)")
+_OWN_ADVERB = r"(?:(?:really|just|absolutely|totally|honestly|actually|still|properly|truly|always)\s+)?"
 _OWN_LIKING = _Rule(
-    r"\b(?:i|im|ive|i'm|i\s+am|i've|i'd|me|myself|we|we're|we've|us(?:\s+lot)?|me\s+and\s+(?:the\s+|my\s+)?\w+"
-    r"|(?:my\s+|the\s+)?\w+\s+and\s+i)" + _OWN_GAP + r"\s+(" + _LIKING + r")\b"
+    r"\b" + _HIS_SUBJECT + _OWN_GAP + r"\s+(" + _LIKING + r")\b"
+    r"|\b" + _HIS_SUBJECT + _TWO_VERB_GAP + r"\s+and\s+(?:i\s+)?" + _OWN_ADVERB + r"(" + _LIKING + r")\b"
+    r"|\bi\s*(?:,[^,]{1,40},|\s[-–—]\s?[^-–—]{1,60}\s?[-–—])\s*" + _OWN_ADVERB
+    + r"(" + _LIKING + r")\b"
     r"|\bmy\s+(?:all[\s-]time\s+)?(?:favou?rites?|fave|jam|passion|go-?to|thing)\b|\b(?:" + _LIKING + r")\s+me\b"
     r"|\bi(?:'d|\s+would)\s+(?:much\s+)?rather\b|\b(?:drives?\s+me\s+(?:nuts|crazy|mad|bonkers|up\s+the\s+wall)"
-    r"|nothing\s+beats)\b|^\W*(?:(?:honestly|really|a|big|huge|massive|total)\s+){0,2}(?:" + _LIKING + r")\b", re.I)
+    r"|nothing\s+beats)\b"
+    r"|^\W*((?:(?:honestly|really|a|big|huge|massive|total|never|not|don'?t|dont)\s+){0,2})(" + _LIKING + r")\b", re.I)
 _NOT_HIS_SENTENCE = _Rule(r"\b(?:if|suppose|supposing|imagine|do\s+you\s+think|would\s+you|wouldn'?t\s+say"
                           r"|would\s+not\s+say|never\s+said|not\s+that|not\s+saying|apparently|says|said|reckons?"
-                          r"|keeps?\s+saying|told\s+me|according\s+to)\b", re.I)
+                          r"|keeps?\s+saying|told\s+me|according\s+to|wonder(?:ed|ing|s)?|whether|used\s+to"
+                          r"|any\s?more|no\s+longer|went\s+off|gone\s+off|grew\s+out\s+of)\b"
+                          r"|(?<!\bi\s)\b(?:thinks?|thought|assumes?|assumed|believes?|believed|swears|figures|figured"
+                          r"|(?:is|are)\s+convinced)\s+(?:that\s+)?(?:i|im|i'm|i'd|i've)\b", re.I)
+_DENIED = _Rule(r"\b(?:just|only)\s+(?:kidding|joking)\b|\bi'?m\s+(?:kidding|joking)\b|\byeah,?\s+right\b", re.I)
+_OWN_HEDGE = _Rule(r"\b(?:if\s+i'?m\s+(?:being\s+)?honest|if\s+you\s+ask\s+me|to\s+be\s+honest|i\s+(?:have|had|gotta|got)"
+                   r"\s+to\s+say|i\s+must\s+say|i'?ve\s+got\s+to\s+say|i'?ll\s+be\s+honest|not\s+gonna\s+lie"
+                   r"|truth\s+be\s+told|honestly)\b", re.I)
+_OWN_QUOTE = _Rule(r"\bi\s+(?:(?:always|often|keep|just|once)\s+)?(?:say|said|tell|told|keep\s+saying)(?:\s+(?:her|him"
+                   r"|them|people|everyone|my\s+\w+))?\s*,?\s*(['\"])(.*?)\1", re.I)
 _QUOTED = _Rule(r"(?:^|(?<=\s))'[^']*'(?=[\s.,!?]|$)|\"[^\"]*\"")
 _SENTENCE_END = _Rule(r"(?<=[.!?;])\s+|,\s+(?=but\b)", re.I)
 _OWN_NOT = _Rule(r"\b(?:don'?t|do\s+not|didn'?t|did\s+not|never|not|dont|won'?t|wouldn'?t)\b", re.I)
+_PRAISE_AFTER = _Rule(r"\b(?:as\s+much\s+as|more\s+than|better\s+than)\b", re.I)
 _POSITIVE = _Rule(r"(?:likes?|liked|liking|loves?|loved|loving|enjoy\w*|adore\w*|prefer\w*|fan\s+of|into|fond\s+of"
                   r"|keen\s+on|big\s+on)", re.I)
 _LEARNED_DISLIKE = _Rule(r"\b(?:dislikes|hates|detests|despises|can'?t\s+stand|cannot\s+stand|does\s*n[o']?t\s+like"
                          r"|is\s+not\s+a\s+fan)\b", re.I)
 _BE_BEFORE = _Rule(r"(?:'m|\bim|\bam|\bis|\bare|\bwas|\bwere|\bbe|\bbeen|'re|\bget|\bgot|\bgetting)"
                    r"(?:\s+(?:really|totally|so|well|very|properly|massively))?\s*$", re.I)
+_SENSE_BEFORE = _Rule(r"\b(?:feel|feels|felt|feeling|look|looks|looked|looking|sound|sounds|sounded|seem|seems|seemed)"
+                      r"\s*$", re.I)
 
 
 def _a_liking_word(text: str, start: int, word: str) -> bool:
     return word.lower() != "into" or bool(_BE_BEFORE.search(text[:start]))
+
+
+def _his_liking_word(text: str, start: int, word: str) -> bool:
+    return _a_liking_word(text, start, word) and not (word.lower() == "like" and _SENSE_BEFORE.search(text[:start]))
 
 
 def _carries_liking(text: str) -> bool:
@@ -1044,25 +1075,41 @@ def _liking_clauses(text: str) -> list[str]:
     return out + [text[at:]]
 
 
+# _OWN_LIKING's groups: (gap, word) for the plain frame, the two-verb frame and a sentence's opening; (word) after an
+# aside. The other forms have none: they are his as they stand.
+_OWN_GROUPS = ((1, 2), (3, 4), (0, 5), (6, 7))
+
+
+def _liking_in_own_frame(sentence: str, text: str) -> bool:
+    """Whether a sentence of his carries a liking word in his own frame, for the learned line `text`."""
+    for m in _OWN_LIKING.finditer(sentence):
+        found = next(((g, w) for g, w in _OWN_GROUPS if m.group(w) is not None), None)
+        if found is None:
+            return True
+        word, gap = m.group(found[1]), (m.group(found[0]) or "") if found[0] else ""
+        if not _his_liking_word(sentence, m.start(found[1]), word):
+            continue
+        if _OWN_NOT.search(gap):
+            if _POSITIVE.fullmatch(word) and (_PRAISE_AFTER.search(sentence[m.end(found[1]):])
+                                               or _LEARNED_DISLIKE.search(text)):
+                return True
+            continue
+        return True
+    return False
+
+
 def liked_by_another(text: str, said: str) -> bool:
     """Whether his words carry a liking word but none in his own frame, so a learned like or dislike of his is not his
     (round 21): "My wife loves gardening." gives no "He loves gardening.", and it is not moved onto her either."""
     if not _carries_liking(said):
         return False
-    own = _YOUR_LIKING.sub(" ", _QUOTED.sub(" ", straight(said)))
-    for sentence in _liking_clauses(own):
-        if not _carries_liking(sentence) or _NOT_HIS_SENTENCE.search(sentence):
-            continue
-        for m in _OWN_LIKING.finditer(sentence):
-            word = m.group(2)
-            if word is None:
-                return False
-            if not _a_liking_word(sentence, m.start(2), word):
-                continue
-            if _OWN_NOT.search(m.group(1) or ""):
-                if _POSITIVE.fullmatch(word) and _LEARNED_DISLIKE.search(text):
-                    return False
-                continue
+    said = straight(said)
+    if _DENIED.search(said):
+        return True
+    quoted = [m.group(2) for m in _OWN_QUOTE.finditer(said)]
+    own = _YOUR_LIKING.sub(" ", _QUOTED.sub(" ", _OWN_HEDGE.sub(" ", _OWN_QUOTE.sub(" ", said))))
+    for sentence in quoted + _liking_clauses(own):
+        if _carries_liking(sentence) and not _NOT_HIS_SENTENCE.search(sentence) and _liking_in_own_frame(sentence, text):
             return False
     return True
 

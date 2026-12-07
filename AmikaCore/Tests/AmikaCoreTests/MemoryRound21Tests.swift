@@ -14,7 +14,7 @@ struct MemoryRound21Tests {
 
     @Test func eachLineGivesWhatPythonGave() throws {
         let sides = try #require(try Self.sets()["traps"])
-        #expect(sides.values.map(\.count).reduce(0, +) == 46)
+        #expect(sides.values.map(\.count).reduce(0, +) == 85)
         for (side, items) in sides {
             for item in items {
                 let mine = try MemoryRound18Tests.got("shapes", item)
@@ -35,6 +35,18 @@ struct MemoryRound21Tests {
         ("He is into woodworking.", "I\u{2019}m really into woodworking.", false),
         ("He loves fishing.", "Fishing's my thing.", false),
         ("He prefers walking.", "I'd rather walk than drive.", false),
+        ("He loves pottery.", "I tried pottery last spring and loved it.", false),
+        ("He loves the new sofa.", "I came home and my wife loves the new sofa.", true),
+        ("He loves the opera.", "I, of all people, love the opera.", false),
+        ("He loves karaoke.", "Honestly, if I'm honest, I love a bit of karaoke.", false),
+        ("He loves golf.", "Honestly, my brother says he loves golf.", true),
+        ("He loves curry.", "I always say 'I love a good curry' and I mean it.", false),
+        ("He loves his old Mini.", "I've never loved a car as much as that old Mini.", false),
+        ("He likes naps.", "I feel like a nap.", true),
+        ("He loves football.", "I used to love football but not anymore.", true),
+        ("He loves Mondays.", "I love Mondays. Just kidding.", true),
+        ("He loves fishing.", "My wife thinks I love fishing, I really don't.", true),
+        ("He loves the new place.", "I think I love the new place.", false),
     ])
     func likedByAnother(_ text: String, _ said: String, _ expected: Bool) {
         #expect(MemoryRules.likedByAnother(text, said: said) == expected)

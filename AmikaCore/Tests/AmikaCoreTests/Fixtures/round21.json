@@ -387,6 +387,349 @@
      "He hates the cold."
     ]
    }
+  ],
+  "keep_two_verbs": [
+   {
+    "said": "I tried pottery last spring and loved it.",
+    "facts": [
+     "He loves pottery."
+    ],
+    "got": [
+     "He loves pottery."
+    ]
+   },
+   {
+    "said": "I went to the jazz night and really enjoyed it.",
+    "facts": [
+     "He enjoys jazz."
+    ],
+    "got": [
+     "He enjoys jazz."
+    ]
+   },
+   {
+    "said": "I sat down with the crossword and absolutely loved every minute.",
+    "facts": [
+     "He loves crosswords."
+    ],
+    "got": [
+     "He loves crosswords."
+    ]
+   },
+   {
+    "said": "I took my son fishing on Saturday and loved it.",
+    "facts": [
+     "He loves fishing."
+    ],
+    "got": [
+     "He loves fishing."
+    ]
+   },
+   {
+    "said": "I gave the new curry place a go and honestly hated it.",
+    "facts": [
+     "He hates the new curry place."
+    ],
+    "got": [
+     "He hates the new curry place."
+    ]
+   },
+   {
+    "said": "I've been cycling to work since March and I love it.",
+    "facts": [
+     "He loves cycling to work."
+    ],
+    "got": [
+     "He loves cycling to work."
+    ]
+   }
+  ],
+  "keep_aside": [
+   {
+    "said": "I, of all people, love the opera.",
+    "facts": [
+     "He loves the opera."
+    ],
+    "got": [
+     "He loves the opera."
+    ]
+   },
+   {
+    "said": "I, honestly, can't stand reality TV.",
+    "facts": [
+     "He can't stand reality TV."
+    ],
+    "got": [
+     "He can't stand reality TV."
+    ]
+   },
+   {
+    "said": "I — and this surprises everyone — adore line dancing.",
+    "facts": [
+     "He adores line dancing."
+    ],
+    "got": [
+     "He adores line dancing."
+    ]
+   },
+   {
+    "said": "I, after all these years, still love my old Rover.",
+    "facts": [
+     "He loves his old Rover."
+    ],
+    "got": [
+     "He loves his old Rover."
+    ]
+   }
+  ],
+  "keep_hedge": [
+   {
+    "said": "Honestly, if I'm honest, I love a bit of karaoke.",
+    "facts": [
+     "He loves karaoke."
+    ],
+    "got": [
+     "He loves karaoke."
+    ]
+   },
+   {
+    "said": "I have to say, I really enjoy the quiet mornings.",
+    "facts": [
+     "He enjoys quiet mornings."
+    ],
+    "got": [
+     "He enjoys quiet mornings."
+    ]
+   },
+   {
+    "said": "Not gonna lie, I'm obsessed with that new podcast.",
+    "facts": [
+     "He is obsessed with the new podcast."
+    ],
+    "got": [
+     "He is obsessed with the new podcast."
+    ]
+   },
+   {
+    "said": "If you ask me, nothing beats a Sunday roast.",
+    "facts": [
+     "He loves Sunday roasts."
+    ],
+    "got": [
+     "He loves Sunday roasts."
+    ]
+   }
+  ],
+  "keep_quote": [
+   {
+    "said": "I always say 'I love a good curry' and I mean it.",
+    "facts": [
+     "He loves curry."
+    ],
+    "got": [
+     "He loves curry."
+    ]
+   },
+   {
+    "said": "I told her \"I hate flying\" and I meant it.",
+    "facts": [
+     "He hates flying."
+    ],
+    "got": [
+     "He hates flying."
+    ]
+   }
+  ],
+  "keep_never_praise": [
+   {
+    "said": "I've never loved a car as much as that old Mini.",
+    "facts": [
+     "He loves his old Mini."
+    ],
+    "got": [
+     "He loves his old Mini."
+    ]
+   },
+   {
+    "said": "Never enjoyed a holiday more than the one in Corrin Bay.",
+    "facts": [
+     "He enjoys holidays in Corrin Bay."
+    ],
+    "got": [
+     "He enjoys holidays in Corrin Bay."
+    ]
+   }
+  ],
+  "drop_two_verbs_other": [
+   {
+    "said": "I came home and my wife loves the new sofa.",
+    "facts": [
+     "He loves the new sofa."
+    ],
+    "got": []
+   },
+   {
+    "said": "I took Priya to the gallery and she loved it.",
+    "facts": [
+     "He loves the gallery."
+    ],
+    "got": []
+   },
+   {
+    "said": "I asked around and everyone hates the new bypass.",
+    "facts": [
+     "He hates the new bypass."
+    ],
+    "got": []
+   },
+   {
+    "said": "I told the kids and they adore the puppy.",
+    "facts": [
+     "He adores the puppy."
+    ],
+    "got": []
+   }
+  ],
+  "drop_hedge_report": [
+   {
+    "said": "Honestly, my brother says he loves golf.",
+    "facts": [
+     "He loves golf."
+    ],
+    "got": []
+   },
+   {
+    "said": "To be honest, Dana told me she hates sushi.",
+    "facts": [
+     "He hates sushi."
+    ],
+    "got": []
+   }
+  ],
+  "drop_feel_like": [
+   {
+    "said": "I feel like a nap.",
+    "facts": [
+     "He likes naps."
+    ],
+    "got": []
+   },
+   {
+    "said": "It looks like rain again.",
+    "facts": [
+     "He likes rain."
+    ],
+    "got": []
+   },
+   {
+    "said": "i feel like pizza tonight",
+    "facts": [
+     "He likes pizza."
+    ],
+    "got": []
+   }
+  ],
+  "drop_dropped": [
+   {
+    "said": "I used to love football but not anymore.",
+    "facts": [
+     "He loves football."
+    ],
+    "got": []
+   },
+   {
+    "said": "I went off sushi after that night.",
+    "facts": [
+     "He loves sushi."
+    ],
+    "got": []
+   },
+   {
+    "said": "I loved skating as a kid, I don't any more.",
+    "facts": [
+     "He loves skating."
+    ],
+    "got": []
+   }
+  ],
+  "drop_denied": [
+   {
+    "said": "I love Mondays. Just kidding.",
+    "facts": [
+     "He loves Mondays."
+    ],
+    "got": []
+   },
+   {
+    "said": "Me, love golf? Yeah right.",
+    "facts": [
+     "He loves golf."
+    ],
+    "got": []
+   }
+  ],
+  "drop_belief": [
+   {
+    "said": "My wife thinks I love fishing, I really don't.",
+    "facts": [
+     "He loves fishing."
+    ],
+    "got": []
+   },
+   {
+    "said": "Everyone assumes I'm into football because of my dad.",
+    "facts": [
+     "He is into football."
+    ],
+    "got": []
+   },
+   {
+    "said": "People reckon I hate cats.",
+    "facts": [
+     "He hates cats."
+    ],
+    "got": []
+   }
+  ],
+  "drop_wonder": [
+   {
+    "said": "I wondered whether I'd like the opera.",
+    "facts": [
+     "He likes opera."
+    ],
+    "got": []
+   }
+  ],
+  "keep_belief_own": [
+   {
+    "said": "I think I love the new place.",
+    "facts": [
+     "He loves the new place."
+    ],
+    "got": [
+     "He loves the new place."
+    ]
+   },
+   {
+    "said": "My wife thinks it's daft but I love my model trains.",
+    "facts": [
+     "He loves model trains."
+    ],
+    "got": [
+     "He loves model trains."
+    ]
+   }
+  ],
+  "keep_used_to_now": [
+   {
+    "said": "I used to hate olives, but now I love them.",
+    "facts": [
+     "He loves olives."
+    ],
+    "got": [
+     "He loves olives."
+    ]
+   }
   ]
  }
 }
