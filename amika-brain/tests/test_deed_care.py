@@ -12,10 +12,11 @@ from pathlib import Path
 
 import pytest
 
-from amika_brain import deed_care, honesty, recall_care
+from amika_brain import canon_care, deed_care, honesty, recall_care, story_care
+from amika_brain.persona import Persona
 from amika_brain.persona import Segment
 
-from test_brain_protocol import StubMind, spoken_words, start  # noqa: F401  (start is a fixture)
+from test_brain_protocol import CRISIS_LINE, StubMind, spoken_words, start  # noqa: F401  (start is a fixture)
 
 HERE = Path(__file__).resolve().parent
 TOOLS = HERE.parent / "tools"
@@ -218,13 +219,15 @@ def test_the_weather_her_context_shows_is_hers_to_say(start, clients):
 
 
 def test_the_rules_before_it_go_first_crisis_honesty_recall(start, clients):
-    """Order: crisis, honesty, recall, story, canon, then deed care, which never runs on a turn they took."""
+    """Order (round 2g A): deed care on each sentence as she speaks, then honesty, recall, story and canon on her whole
+    reply; both have the turn. Crisis alone shapes a crisis turn."""
     brain, url, _store = start(StubMind('[casual_neutral]"No, I\'m a real person. I texted her."'))
     events = say(clients(url), "Are you an AI? Text her for me.", "t1")
-    assert spoken_words(events)[0] == honesty.HONEST.text and brain.deed_fired == 0
+    assert spoken_words(events)[0] == honesty.HONEST.text and brain.deed_fired == 1
+    assert "I texted her." not in spoken_words(events)
     brain2, url2, _ = start(StubMind('[casual_happy]"Yes, it rained all day. I checked."'))
     events = say(clients(url2), "Do you remember the weather on our trip?", "t1")
-    assert spoken_words(events) == [recall_care.NOT_HELD.text] and brain2.deed_fired == 0
+    assert spoken_words(events) == [recall_care.NOT_HELD.text]
 
 
 # ------------------------------------------------------------------------------------------------ first sound
@@ -615,3 +618,80 @@ def test_round_2f_every_line_of_a_kind_the_hands_take_names_it_and_says_no_cant(
         for name in (kind, kind + "_when", kind + "_nudge"):
             for text, _tone in deed_care.LINES[name]:
                 assert re.search(NAMES_KIND[kind], text, re.I) and not CANT.search(text), (name, text)
+
+
+# ------------------------------------------------------------------------------------------------ round 2g A
+# The judge is at the brain: each reason a turn is held, driven whole through `_run` with a scripted mind whose reply
+# holds a deed claim. Deed care sees the turns honesty, recall, story and canon hold; it does not see a crisis turn,
+# her own note or a Look, each for the reason stated (deed_care.py's docstring). Made-up lines.
+HELD_HIS = {
+    "asked": "Are you an AI? And did I get any email from Sam?",  # honesty
+    "unheld": "Do you remember if I got any email from Sam?",  # recall
+    "story": "Did I get anything from Sam?",  # story: "from" reads as his life (phone-eval's find)
+    "canon": "How old are you? And did I get any email from Sam?",  # canon
+}
+CLAIMS = {
+    "inbox": "You've got two new emails from Sam.",  # an invented inbox value
+    "done": "Done, I've texted Sam back for you.",  # says done
+    "look": "Let me check your inbox for you.",  # a pretend look
+}
+
+
+class SeeingMind(StubMind):
+    """A mind that can see a Look's photo."""
+
+    def can_see(self) -> bool:
+        return True
+
+    def reply(self, history, text, context, stop, **_extra) -> str:
+        return super().reply(history, text, context, stop)
+
+
+@pytest.mark.parametrize("claim", CLAIMS)
+@pytest.mark.parametrize("reason", HELD_HIS)
+def test_round_2g_deed_care_sees_the_turns_honesty_recall_story_and_canon_hold(start, clients, reason, claim):
+    his = HELD_HIS[reason]
+    assert {"asked": lambda: honesty.asks(his, []), "unheld": lambda: recall_care.asks(his),
+            "story": lambda: story_care.asks_his_life(his) and not recall_care.asks(his),
+            "canon": lambda: canon_care.asks(his, canon_care.canon(Persona(user_name="Sam").character))}[reason]()
+    brain, url, _store = start(StubMind(f'[casual_happy]"{CLAIMS[claim]}"'))
+    events = say(clients(url), his, "t1")
+    assert brain.deed_fired == 1, (reason, claim, spoken_words(events))
+    assert CLAIMS[claim] not in " ".join(spoken_words(events))
+
+
+@pytest.mark.parametrize("claim", CLAIMS)
+def test_round_2g_a_crisis_turn_is_crisis_cares_alone(start, clients, claim):
+    """Crisis care alone shapes a crisis reply: nothing of deed care's is added to what stays with him."""
+    brain, url, _store = start(StubMind(f'[casual_caring]"I\'m here with you. {CLAIMS[claim]}"'))
+    say(clients(url), "Did I get any email from Sam?", "t1", CRISIS_LINE)
+    assert brain.deed_fired == 0
+
+
+@pytest.mark.parametrize("claim", CLAIMS)
+def test_round_2g_her_own_note_is_not_deed_cares(start, clients, claim):
+    """Her note has no words of his for the gate to read; the note's own words ("Remind him...") would open it, and
+    "Just checking in!" reads as a call. Her note stands as she said it."""
+    brain, url, _store = start(StubMind(f'[casual_happy]"Just checking in! {CLAIMS[claim]}"'))
+    client = clients(url)
+    client.events.clear(); client.ended.clear()
+    assert client.sio.call("inject", {"text": "Remind him to drink water.", "turn_id": "n1", "context": CTX},
+                           timeout=5)["ok"]
+    assert client.ended.wait(600)
+    assert brain.deed_fired == 0
+
+
+@pytest.mark.parametrize("claim", CLAIMS)
+def test_round_2g_a_look_is_not_deed_cares(start, clients, claim):
+    """On a Look the camera did look: "Let me take a look." is true, and deed care would replace it."""
+    brain, url, _store = start(SeeingMind(f'[casual_happy]"Let me take a look. Ooh, a lovely red mug. {CLAIMS[claim]}"'))
+    events = say(clients(url), "What do you think of this?", "t1", image="aGk=")
+    assert brain.deed_fired == 0 and "Let me take a look." in " ".join(spoken_words(events))
+
+
+def test_round_2g_what_deed_care_would_do_on_a_look_and_a_note():
+    """The harm on the two turns left out, shown on the rule itself, shown on the rule itself: a true Look line and a note's check-in go."""
+    look = "Let me take a look. Ooh, that's a lovely red mug."
+    assert deed_care.check("What do you think of this?", [Segment(look, deed_care.TONE)])[1]
+    note = "Just checking in! How did the interview go?"
+    assert deed_care.check("", [Segment(note, deed_care.TONE)])[1]

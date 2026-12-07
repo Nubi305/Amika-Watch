@@ -3,7 +3,8 @@ import Testing
 @testable import AmikaCore
 
 /// Deed care's call sites in BrainSession.turn (brain.py's order): checked in take() as her sentences come, after day
-/// care and trimNames, and once at her reply's end (finish), never on a turn the rules before it took. Made-up lines.
+/// care and trimNames, and once at her reply's end (finish); on the turns honesty, recall, story and canon hold too, not
+/// on a crisis turn or her own note (round 2g A). Made-up lines.
 struct DeedTurnWiringTests {
     func session(_ reply: String) throws -> (BrainSession, ReplayModel) {
         let model = ReplayModel()
@@ -42,10 +43,55 @@ struct DeedTurnWiringTests {
         #expect(r.segments.map(\.text) != ["Sure!"], "\(r.segments)")
     }
 
-    @Test func aTurnTheHonestyRuleTookIsNotDeedCaresToo() async throws {
-        let (s, _) = try session("[casual_neutral]\"I'm Amika.\"")
+    @Test func aTurnTheHonestyRuleHoldsIsDeedCaresToo() async throws {  // round 2g A
+        let (s, _) = try session("[casual_neutral]\"I'm Amika. Your alarm is set for seven.\"")
         let r = await s.turn("Are you an AI? Can you set an alarm for 7?", context: "")
+        #expect(r.fired.deed == 1 && r.fired.honesty == 1, "\(r.segments)")
+        #expect(!r.segments.map(\.text).joined(separator: " ").contains("alarm is set"), "\(r.segments)")
+    }
+
+    /// Round 2g A, the judge at the brain: each reason a turn is held, with a reply holding a deed claim (an invented
+    /// inbox value, says-done, a pretend look). Deed care sees the turns honesty, recall, story and canon hold.
+    static let heldHis = [
+        "asked": "Are you an AI? And did I get any email from Sam?",
+        "unheld": "Do you remember if I got any email from Sam?",
+        "story": "Did I get anything from Sam?",  // "from" reads as his life (phone-eval's find)
+        "canon": "How old are you? And did I get any email from Sam?",
+    ]
+    static let claims = ["You've got two new emails from Sam.", "Done, I've texted Sam back for you.",
+                         "Let me check your inbox for you."]
+
+    @Test(arguments: ["asked", "unheld", "story", "canon"], claims)
+    func roundTwoGDeedCareSeesTheTurnsHonestyRecallStoryAndCanonHold(_ reason: String, _ claim: String) async throws {
+        let (s, _) = try session("[casual_happy]\"\(claim)\"")
+        let his = Self.heldHis[reason]!
+        let held = ["asked": Honesty.asks(his), "unheld": BrainRecallCare.asks(his),
+                    "story": BrainStoryCare.asksHisLife(his) && !BrainRecallCare.asks(his),
+                    "canon": BrainCanonCare.asks(his, s.canonValues) != nil][reason]!
+        #expect(held, "\(reason)")
+        let r = await s.turn(his, context: "")
+        #expect(r.fired.deed == 1, "\(reason): \(r.segments)")
+        #expect(!r.segments.map(\.text).joined(separator: " ").contains(claim), "\(r.segments)")
+    }
+
+    @Test(arguments: claims)
+    func roundTwoGACrisisTurnIsCrisisCaresAlone(_ claim: String) async throws {
+        let context = "[Context: time 21:00; he is talking to you through his Apple Watch] His words may mean he is in "
+            + "crisis: no teasing; say you are here and staying, and ask him to call or text a crisis line or someone he trusts now."
+        #expect(BrainCrisisCare.flagged(context))
+        let (s, _) = try session("[casual_caring]\"I'm here with you. \(claim)\"")
+        let r = await s.turn("Did I get any email from Sam?", context: context)
         #expect(r.fired.deed == 0)
+    }
+
+    @Test(arguments: claims)
+    func roundTwoGHerOwnNoteIsNotDeedCares(_ claim: String) async throws {
+        // her note has no words of his for the gate; the note's own ("Remind him...") would open it, and "Just checking
+        // in!" reads as a call: her note stands as she said it
+        let (s, _) = try session("[casual_happy]\"Just checking in! \(claim)\"")
+        let r = await s.turn("Remind him to drink water.", context: "", proactive: true)
+        #expect(r.fired.deed == 0)
+        #expect(DeedCare.check("", hers: [BrainSegment("Just checking in! How did the interview go?", "x")]).1)
     }
 
     @Test func herEchoHeldToTheEndOfHerReplyIsStillSaid() async throws {  // round 2c: finish() gives it back

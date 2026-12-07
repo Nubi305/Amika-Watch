@@ -235,12 +235,14 @@ public final class BrainSession {
             && !BrainRecallCare.held(text, said: given.map(\.0) + [recall.block], context: fullContext)
         let story = !proactive && !asked && !crisis && !unheld && BrainStoryCare.asksHisLife(text)
         let canon = proactive || asked || crisis || unheld || story ? nil : BrainCanonCare.asks(text, canonValues)
-        // true-word (deed_care.py): she never claims a deed or a live value nothing gave her this turn. Never on a turn
-        // the rules above took. Checked sentence by sentence as she speaks (take), and once at her reply's end.
+        // true-word (deed_care.py): she never claims a deed or a live value nothing gave her this turn. Checked sentence
+        // by sentence as she speaks (take), and once at her reply's end. Round 2g A: it runs on the turns honesty,
+        // recall, story and canon hold too (their repair reads her whole reply after it). Not on a crisis turn (crisis
+        // care alone shapes it), nor her own note (his words are not there; "Just checking in!" would read as a call).
         deedTurn += 1
         var signal = signalIn
         (signal.turn, signal.last) = (deedTurn, deedLast)
-        let taken = proactive || asked || crisis || unheld || story || canon != nil || !deedCare
+        let taken = proactive || crisis || !deedCare
         let deed = taken ? nil : DeedTurn(his: text, context: fullContext, signal: signal)
         var deedCounted = false
         func deedFired() {

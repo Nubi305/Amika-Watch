@@ -79,8 +79,13 @@ about a reminder, alarm or timer stands when the hands hold one of that kind now
 time and day she says, if she says them (hands round 6, 21-b). Precision first (D-422): her ordinary talk must stay
 as she said it.
 
-The order among the care rules: crisis, honesty, recall, story and canon go first; this rule never runs on a turn one
-of them took. Day care and the name trim run on each sentence before it.
+The order among the care rules (round 2g A): day care and the name trim run on each sentence before this rule; this
+rule runs on each sentence as she speaks; honesty, recall, story and canon repair her whole reply after it, on the
+turns they hold, and this rule runs on those turns too (another rule taking the turn is no reason by itself: a mail
+question shaped like one about his life, "did I get anything from Sam?", is story's and still this rule's). It does not
+run on a crisis turn (crisis care alone shapes that reply), her own note (his words are not there for the gate, and
+"Just checking in!" reads as a call), or a Look (the camera did look). Each reason is pinned at the brain in
+tests/test_deed_care.py and DeedTurnWiringTests.swift.
 
 Lite Amika on the iPhone runs the same rule (AmikaCore/Sources/AmikaCore/BrainDeedCare.swift): its patterns are
 written from this file by `tools/gen_deed_swift.py` into BrainDeedRules.swift, and both are scored on one vector file
