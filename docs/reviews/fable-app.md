@@ -2832,3 +2832,38 @@ not what the code does.
 (by design, written in the doc). A stop is read only on turns the iPhone answers; a turn the Mac answers sends
 "stop" to her mind (written in the doc). `brain.decided(heard)` and the pocket record run before the stop is taken
 (`:1643`, `:1657`): the words are not kept, the counts are.
+
+## Round 39: phone-turn 9d57259d (the door's round 36 fixes), read only
+
+Read: the commit's diff in `AmikaPhone/Models/PhoneModel.swift`, Delete All (`deleteAllMyData`, `wipeThisPhone`,
+`:1011-1120`), the fence (`WatchReplyFence`, `PrivateFiles.swift:114-150`), `TurnVerdicts.forget`, and what a Chat
+change saves (`PhoneWiring.chatChanged`). Nothing was run; its own tests pin the order from the source.
+
+**36-1, 36-2, 36-3: fixed, by reading.**
+- The iPhone's own turn begins its fence before its first await (`phoneTurn`, `connectivity.began(id)`), and
+  `gone(id)` is read after each await on every path I followed: the screen, the stream wait, `heard()`, the pocket
+  plan, hearing a spoken turn, the health probe, the overlap wait, the verdict, the hands, memory, her cut turn, the
+  learn call, Lite's route, hearing and answer, the Mac's audio reply, and the fallback line.
+- Delete All during the screen's 2 s, a turn already begun, any source: his early line is in Chat and Chat's cache
+  only; `wipeThisPhone` deletes the cache (`PhonePrivateFiles.deleteAll`), stops saving (`wiring.wipe()`), then
+  empties Chat. The turn then stops at `gone(id)` before the hands, her mind, the learn queue, the Mac or the Watch.
+  The screen read still in flight is dropped by `TurnVerdicts`' epoch. A Watch turn begins when its message arrives
+  (`PhoneServices.swift:181`), so the same holds for it.
+- The early line on a flagged typed turn: his own words show alone for the screen's time (2 s at most) and then
+  until her first word; the card still comes with her line, at the same moment as before. Nothing new is on screen
+  except his line sooner. Not measured on a phone.
+
+**39-1 (data-loss / privacy; read only). Words waiting in the door's queue when Delete All runs are answered and
+kept after it.** `turn()` holds its words in the queue with no id and no fence (`PhoneModel.swift:1419-1431`);
+`connectivity.began(id)` comes only when the turn starts. Delete All clears Send's own queue
+(`streaming.stopForDeleteAll` → `clearQueue()`) but not `doorWaiters`. So an Ask, a notification Reply or a wake
+that was waiting behind a running turn (30 s at most) starts after the wipe as a new turn: his words from before
+Delete All show in Chat, go to her mind and are filed. No caller of `turn()` exists on this branch; on the lead the
+intents and the wake use it. By the lead's ruling on 36-1 this is the same fault for queued callers. A small fix:
+the door takes its id and begins the fence at entry, and reads `gone(id)` when its wait ends.
+
+**39-2 (crisis, nit; read only).** A flagged intent turn whose Chat is emptied by Delete All: Siri has said "I've
+opened Amika with the numbers" and the app opens on an empty Chat.
+
+**39-3 (nit; read only).** His early line is appended before the wait for a running stream
+(`phoneTurnSteps`), so it can sit above the lines of a Watch turn still being answered.
