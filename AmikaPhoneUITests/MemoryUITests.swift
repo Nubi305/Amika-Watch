@@ -177,6 +177,43 @@ final class MemoryUITests: XCTestCase {
         }
     }
 
+    /// MS-2: a Fix that changes more than the fact (a later line says the fern's old words) asks first; the sheet
+    /// passes the audit in light and dark; Leave it changes nothing.
+    func testFixSheetShowsBeforeItChanges() throws {
+        for scheme in ["light", "dark"] {
+            let app = launch(scheme: scheme)
+            openFromSettings(app)
+            let fern = facts(app).matching(NSPredicate(format: "label CONTAINS %@", "Doris")).firstMatch
+            for _ in 0..<6 where !(fern.exists && fern.isHittable) { app.swipeUp() }
+            XCTAssertTrue(fern.waitForExistence(timeout: 10), "no fern on the memory screen")
+            fern.tap()
+            let field = app.descendants(matching: .any).matching(identifier: "memoryFixField").firstMatch
+            XCTAssertTrue(field.waitForExistence(timeout: 10))
+            // the field holds the fact's words: the cursor at their end, they are deleted, then the new ones typed
+            field.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.9)).tap()
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 60))
+            field.typeText("He keeps a fern called Doris in the kitchen.")
+            app.buttons["memoryFixSave"].firstMatch.tap()
+            XCTAssertTrue(app.buttons["memoryFixConfirm"].firstMatch.waitForExistence(timeout: 10), "no Fix confirm sheet")
+            let row = app.descendants(matching: .any).matching(identifier: "memoryFixLines").firstMatch
+            XCTAssertTrue(row.exists, "the line that says the old words is not on the sheet")
+            row.tap()
+            AuditRules.settle(app)
+            screenshot(app, "memory-fix-sheet-\(scheme)")
+            try app.performAccessibilityAudit { issue in
+                AuditRules.handle(issue, prefix: "AUDIT", screen: "MemoryFixSheet-\(scheme)", tabBar: .zero)
+            }
+            let keep = app.buttons["memoryFixKeep"].firstMatch
+            XCTAssertTrue(keep.exists, "no Leave it on the Fix confirm")
+            keep.tap()
+            XCTAssertTrue(field.waitForExistence(timeout: 10), "Leave it left the fact's screen")
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+            XCTAssertTrue(facts(app).matching(NSPredicate(format: "label CONTAINS %@", "stairs")).firstMatch.waitForExistence(timeout: 10),
+                          "Leave it changed the fact")
+            app.terminate()
+        }
+    }
+
     func testMemoryAuditAtTheLargestTextSize() throws {
         let app = launch(extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         openFromSettings(app)
@@ -194,7 +231,12 @@ final class MemoryUITests: XCTestCase {
         let facts = app.descendants(matching: .any).matching(identifier: "learnedFact")
         let first = facts.firstMatch
         for _ in 0..<6 where !(first.exists && first.isHittable) { app.swipeUp() }
-        XCTAssertTrue(first.waitForExistence(timeout: 10), "no She learned card in Chat")
+        if !first.waitForExistence(timeout: 10) {
+            // what Chat held instead, for the log (run 47731640158 found no card)
+            screenshot(app, "learned-card-missing")
+            let texts = app.staticTexts.allElementsBoundByIndex.prefix(30).map { $0.label }
+            XCTFail("no She learned card in Chat; Chat shows: \(texts)")
+        }
         return facts
     }
 

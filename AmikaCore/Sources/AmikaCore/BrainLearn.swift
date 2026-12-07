@@ -102,6 +102,9 @@ public actor BrainLearner {
     /// Told after each learn call whose turn kept something (the Chat's "She learned" card). Never his words in a log.
     private var onKept: (@Sendable (MemoryLearnedCard) -> Void)?
     public func setOnKept(_ tell: (@Sendable (MemoryLearnedCard) -> Void)?) { onKept = tell }
+    /// Told the turns a crisis verdict took back (memory-see MS-4): a "She learned" card on one of them goes.
+    private var onTakenBack: (@Sendable ([String]) -> Void)?
+    public func setOnTakenBack(_ tell: (@Sendable ([String]) -> Void)?) { onTakenBack = tell }
     /// The last few learn calls' own times (BrainLearnReply.seconds).
     private var callSeconds: [Double] = []
 
@@ -196,6 +199,9 @@ public actor BrainLearner {
                 counts.takenBack += (try? store.takeBack(turnId: before.turnId)) ?? 0
                 pairedOut = Array((pairedOut + [before.turnId]).suffix(16))
             }
+            // The card that offered what they taught her goes with it (memory-see MS-4).
+            let back = [kept?.turnId, before?.turnId].compactMap { $0 }
+            if let onTakenBack, !back.isEmpty { onTakenBack(back) }
             return
         }
         guard let kept, kept.kind == "talk" else { return }

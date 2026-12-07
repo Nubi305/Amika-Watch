@@ -24,6 +24,8 @@ public struct MemoryForgotten: Sendable, Equatable {
     let rows: [String: [[MemoryValue]]]
     /// The distinctive words it took (MemoryStore.forgetNeedles): a copy elsewhere that holds them goes too.
     public internal(set) var needles = ForgetNeedles()
+    /// The store's Undo window when it went: Delete All (and wipe) end it, and a restore after puts nothing back (MS-6).
+    var epoch = 0
 
     /// A line on this iPhone and its turn in her memory are one when their times are this close (not measured on a
     /// device: both are the iPhone's clock, taken when the line is shown and when the turn is kept).
@@ -53,18 +55,24 @@ public struct MemoryForgotten: Sendable, Equatable {
     }
 }
 
-/// The words of a forgotten fact, as other lines are matched against them (the lead's rule, memory-see 21:45): a
-/// line goes when it says the fact, that is when it holds at least two of one of the fact's texts' content words, one
-/// of them distinctive ("Ottoline" and "cousin"), or that one word when the text has one content word in all and it
-/// is distinctive. A line that only names the same person or thing ("Ottoline came by") stays.
+/// The words of a forgotten fact, as other lines are matched against them (the lead's rule, memory-see 21:45, and
+/// fable-review-core's round on fe54d8b): a line goes when it says the fact, that is when it holds at least two of one
+/// of the fact's texts' content terms, one of them distinctive ("Ottoline" and "oboe"), or that one term when the text
+/// has one content term in all and it is distinctive. Terms are word stems ("lands", "landing": one), with everyday
+/// synonyms ("allergy", "allergic"); a number of two digits or more, a time ("6:17") and a day of a month ("June 13",
+/// "the 13th of June": one) are distinctive, and a number of three digits or more that is not a year says the fact on
+/// its own ("4417"). A line whose only shared terms name a person or a pet and their role ("my cousin Ottoline") only
+/// names them and stays, unless the fact itself is no more than that ("Ottoline is his cousin.").
 public struct ForgetNeedles: Sendable, Equatable {
-    /// One text of the fact: its content words, and which of them are distinctive.
+    /// One text of the fact: its content terms, and which of them are distinctive.
     struct Group: Sendable, Equatable {
         var words: [String]
         var marked: Set<String>
     }
     var phrases: [String] = []
     var groups: [Group] = []
+    /// Terms that only name someone: the people she knows of and the role words ("cousin", "dog").
+    var naming: Set<String> = []
 
     public var isEmpty: Bool { phrases.isEmpty && groups.isEmpty }
 
@@ -72,19 +80,23 @@ public struct ForgetNeedles: Sendable, Equatable {
         if isEmpty || text.isEmpty { return false }
         if MemoryStore.holds(text, phrases) { return true }
         guard !groups.isEmpty else { return false }
-        let words = Set(MemoryStore.words(text))
+        let line = Set(MemoryStore.terms(text).map(\.term))
         return groups.contains { group in
-            let hits = group.words.filter(words.contains)
-            if group.words.count == 1 { return hits.count == 1 && group.marked.contains(hits[0]) }
-            return hits.count >= 2 && hits.contains(where: group.marked.contains)
+            let hits = group.words.filter { MemoryStore.shares($0, line) }
+            if hits.contains(where: MemoryStore.saysAlone) { return true }
+            // one term alone: a distinctive word, a time or a day; a bare number of two digits never ("38")
+            if group.words.count == 1 { return hits.count == 1 && group.marked.contains(hits[0]) && !hits[0].allSatisfy(\.isNumber) }
+            guard hits.count >= 2, hits.contains(where: group.marked.contains) else { return false }
+            // name and role only: naming them, not saying the fact (MS-3), unless that is all the fact says
+            return group.words.allSatisfy(naming.contains) || hits.contains { !naming.contains($0) }
         }
     }
 
-    /// Whether `text` names one of the fact's distinctive words (it may only mention it: such a fact stays, and the
-    /// confirm says so).
+    /// The distinctive term of the fact that `text` holds (it may only mention it: such a fact stays, and the
+    /// confirm says so): a name, a thing, a number, a time or a day.
     public func names(_ text: String) -> String? {
-        let words = Set(MemoryStore.words(text))
-        for group in groups { if let w = group.words.first(where: { group.marked.contains($0) && words.contains($0) }) { return w } }
+        let line = Set(MemoryStore.terms(text).map(\.term))
+        for group in groups { if let w = group.words.first(where: { group.marked.contains($0) && MemoryStore.shares($0, line) }) { return w } }
         return nil
     }
 }
@@ -134,6 +146,11 @@ final class ForgetListeners: @unchecked Sendable {
     private let lock = NSLock()
     private struct Entry { weak var store: MemoryStore?; var handler: (@Sendable (MemoryForgotten) -> Void)?; var pending: [MemoryForgotten] }
     private var entries: [ObjectIdentifier: Entry] = [:]
+    private var epochs: [ObjectIdentifier: Int] = [:]
+
+    /// The Undo window of `store`: a Forget made in an earlier one is not put back.
+    func epoch(_ store: MemoryStore) -> Int { lock.withLock { epochs[ObjectIdentifier(store)] ?? 0 } }
+    func endUndo(_ store: MemoryStore) { lock.withLock { epochs[ObjectIdentifier(store), default: 0] += 1 } }
 
     func set(_ store: MemoryStore, _ handler: (@Sendable (MemoryForgotten) -> Void)?) {
         lock.withLock {
@@ -326,6 +343,8 @@ extension MemoryStore {
     /// CrisisScreen.pairWindow of the write): the "She learned" card. A fact only said again is not in it.
     public func keptBy(turnId: String) throws -> [MemoryEntry] {
         lock.lock(); defer { lock.unlock() }
+        // nothing from a flagged turn (either half of a flagged pair) is offered (MS-4)
+        if try flaggedTurns().contains(Py.prefix(turnId, 80)) { return [] }
         let keys = Set(try read("SELECT t.key FROM takeback t JOIN facts f ON f.key = t.key WHERE t.tbl = 'facts' AND t.turn_id = ? "
                                 + "AND (t.existed = 0 OR t.text IS NOT f.text)", [.text(Py.prefix(turnId, 80))]).compactMap { $0[0].text })
         guard !keys.isEmpty else { return [] }
@@ -375,48 +394,14 @@ extension MemoryStore {
         return .forgotten(gone)
     }
 
-    /// Fix on the screen: the fact under `key` says `text` from now on. The old words are not kept beside the new
-    /// ones: they leave every row as at Forget (history, the turns that held them, the take-back record), and the
-    /// fact is written again under its key, with its kind, day and person, as the person's own ("person"). Recall
-    /// gives the new words from the next message. Returns false when she holds nothing under `key` or `text` is empty.
+    /// Fix on the screen: the fact under `key` says `text` from now on, and so does every other thing she remembers
+    /// that states its old value (MemoryStoreFix.swift). Returns false when she holds nothing under `key` or `text`
+    /// is empty.
     @discardableResult
     public func fix(key: String, text rawText: String) throws -> Bool {
         lock.lock(); defer { lock.unlock() }
-        let typed = MemoryRules.oneLine(rawText)
-        guard !typed.isEmpty, let row = try read("SELECT kind, text, event_on, person, at FROM facts WHERE key = ?", [.text(key)]).first
-        else { return false }
-        if row[1].text == typed { return true }
-        // F4: the key its new words give, as when the person says them again (a rule's key; fixed keys stay).
-        let (newKey, text) = Self.fixedKey(key, old: row[1].text ?? "", new: typed)
-        if row[1].text == text { return true }
-        let at = clock()
-        let words = [row[1].text ?? ""] + (try read("SELECT text FROM fact_history WHERE key = ?", [.text(key)])).compactMap { $0[0].text }
-        try atomically { try unrecorded {
-            // the new words must not be taken for the old (a fix that only adds a word keeps the turn's other facts)
-            // Only the old sentences go, not its single words: what the fix keeps is still true (review finding 4).
-            let old = words.filter { Self.fold(text).contains(Self.fold($0)) == false }
-            let thread = try read("SELECT text, said_at, event_on, state, asked_at, settled_at FROM threads WHERE key = ?",
-                                  [.text(key)]).first
-            _ = try forgetRows(key: key, words: old, keywords: false)
-            // The day goes with the words: "Friday" fixed to "Sunday" is Sunday, counted from when it was first said.
-            var eventOn = row[2]
-            if row[2].text != nil, let said = row[4].real,
-               let day = MemoryRules.eventDay(text, said: self.day(said)) { eventOn = .text(day.iso) }
-            // A fact already under the new key says the same words (the key is their stems): the fixed one takes its place.
-            for k in Set([key, newKey]) { try write("DELETE FROM facts WHERE key = ?", [.text(k)]) }
-            try write("INSERT INTO facts (key, kind, text, at, event_on, person, vec) VALUES (?, ?, ?, ?, ?, ?, NULL)",
-                      [.text(newKey), row[0], .text(text), .real(at), eventOn, row[3]])
-            // Her open question on it stays, in the new words and on the new day.
-            if let thread {
-                for k in Set([key, newKey]) { try write("DELETE FROM threads WHERE key = ?", [.text(k)]) }
-                try write("INSERT INTO threads (key, text, said_at, event_on, state, asked_at, settled_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                          [.text(newKey), .text(text), thread[1], thread[2].text != nil ? eventOn : thread[2], thread[3], thread[4], thread[5]])
-            }
-            for k in Set([key, newKey]) { try write("DELETE FROM fact_source WHERE key = ?", [.text(k)]) }
-            try write("INSERT INTO fact_source (key, turn_id, source) VALUES (?, ?, 'person')",
-                      [.text(newKey), .text("fix:\(Int(at))")])
-        } }
-        forgetWords()
+        guard let done = try fixRows(key: key, typed: rawText, planning: false) else { return false }
+        if done.changed { forgetWords() }
         return true
     }
 
@@ -454,6 +439,8 @@ extension MemoryStore {
     /// Undo within the screen's 10 seconds: the rows go back as they were (their ids too).
     public func restore(_ forgotten: MemoryForgotten) throws {
         lock.lock(); defer { lock.unlock() }
+        // Delete All since: nothing comes back, its words least of all
+        guard forgotten.epoch == ForgetListeners.shared.epoch(self) else { return }
         try atomically { try unrecorded {
             for (table, columns) in MemoryStore.forgetColumns {
                 for row in forgotten.rows[table] ?? [] {
@@ -482,12 +469,15 @@ extension MemoryStore {
         return out
     }
 
-    /// One text's content words (not function words: `functionWords`) and its distinctive ones (`keywords`).
+    /// One text's content terms (not function words: `functionWords`) and its distinctive ones.
     static func group(_ text: String) -> ForgetNeedles.Group? {
-        var content: [String] = []
-        for w in words(text) where !functionWords.contains(w) && !content.contains(w) { content.append(w) }
+        var content: [String] = [], marked = Set<String>()
+        for t in terms(text) where t.content {
+            if !content.contains(t.term) { content.append(t.term) }
+            if t.marked { marked.insert(t.term) }
+        }
         guard !content.isEmpty else { return nil }
-        return ForgetNeedles.Group(words: content, marked: Set(keywords(text)))
+        return ForgetNeedles.Group(words: content, marked: marked)
     }
 
     /// A text's words, folded, split at every mark ("I'm" is "i" and "m").
@@ -495,12 +485,93 @@ extension MemoryStore {
         fold(text).split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init)
     }
 
-    /// A text's distinctive single words: five letters or more, all letters, not common (the lead's rule for one
-    /// word). `He said: "..."` and "X is his cousin." wrappers leave nothing of their own.
-    static func keywords(_ text: String) -> [String] {
-        var out: [String] = []
-        for w in words(text) where w.count >= 5 && w.allSatisfy(\.isLetter) && !commonWords.contains(w) && !out.contains(w) {
-            out.append(w)
+    /// One term of a text: a word's stem, a number, a time ("t:6:17") or a day of a month ("d:6-13"); `surface` is how
+    /// the text writes it.
+    struct Term: Equatable {
+        let term: String
+        let surface: String
+        let content: Bool
+        let marked: Bool
+    }
+
+    /// A text's terms, in order: each word (function words are not content), then each time and each day it names.
+    static func terms(_ text: String) -> [Term] {
+        let straight = MemoryRules.straight(text)
+        var out: [Term] = []
+        for raw in straight.split(whereSeparator: { !$0.isLetter && !$0.isNumber }) {
+            let surface = String(raw), w = surface.lowercased()
+            if w.allSatisfy(\.isNumber) {
+                out.append(Term(term: w, surface: surface, content: true, marked: w.count >= 2))
+            } else if let digits = ordinal(w) {
+                out.append(Term(term: digits, surface: surface, content: true, marked: digits.count >= 2))
+            } else if w.contains(where: \.isNumber) {
+                out.append(Term(term: w, surface: surface, content: true, marked: w.count >= 3))
+            } else {
+                let marked = w.count >= 5 && !commonWords.contains(w)
+                out.append(Term(term: MemoryRules.stem(w), surface: surface, content: !functionWords.contains(w), marked: marked))
+            }
+        }
+        let ns = straight as NSString
+        for m in timePattern.matches(in: straight, range: NSRange(location: 0, length: ns.length)) {
+            let h = Int(ns.substring(with: m.range(at: 1))) ?? 0
+            out.append(Term(term: "t:\(h):\(ns.substring(with: m.range(at: 2)))", surface: ns.substring(with: m.range),
+                            content: true, marked: true))
+        }
+        for (pattern, monthAt, dayAt) in datePatterns {
+            for m in pattern.matches(in: straight, range: NSRange(location: 0, length: ns.length)) {
+                let name = ns.substring(with: m.range(at: monthAt)).lowercased().prefix(3)
+                guard let month = MemoryRules.months.firstIndex(where: { $0.hasPrefix(name) }),
+                      let day = Int(ns.substring(with: m.range(at: dayAt))), (1...31).contains(day) else { continue }
+                out.append(Term(term: "d:\(month + 1)-\(day)", surface: ns.substring(with: m.range), content: true, marked: true))
+            }
+        }
+        return out
+    }
+
+    /// "13th" is 13; nil for any other word.
+    static func ordinal(_ w: String) -> String? {
+        for suffix in ["st", "nd", "rd", "th"] where w.hasSuffix(suffix) {
+            let digits = String(w.dropLast(2))
+            if !digits.isEmpty, digits.allSatisfy(\.isNumber) { return digits }
+        }
+        return nil
+    }
+
+    static let timePattern = try! NSRegularExpression(pattern: #"\b(\d{1,2})[:.](\d{2})\b"#)
+    private static let month = #"(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)"#
+    static let datePatterns: [(NSRegularExpression, Int, Int)] = [
+        (try! NSRegularExpression(pattern: #"\b"# + month + #"\.?\s+(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)?\b"#, options: .caseInsensitive), 1, 2),
+        (try! NSRegularExpression(pattern: #"\b(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?"# + month + #"\b"#, options: .caseInsensitive), 2, 1),
+    ]
+
+    /// Whether a line's terms hold `term`: the same term, or an everyday synonym of it (MemoryRules.synonyms).
+    static func shares(_ term: String, _ line: Set<String>) -> Bool {
+        line.contains(term) || !(MemoryRules.synonyms[term]?.isDisjoint(with: line) ?? true)
+    }
+
+    /// A number of three digits or more that is not a year ("4417", "1450"): a line that holds it says the fact.
+    static func saysAlone(_ term: String) -> Bool {
+        guard term.count >= 3, term.allSatisfy(\.isNumber) else { return false }
+        if term.count == 4, let n = Int(term), (1900...2099).contains(n) { return false }
+        return true
+    }
+
+    /// Words that name a role ("cousin", "dog"): with a person's name they only name someone (`ForgetNeedles.naming`).
+    static let roleWords: Set<String> = Set("""
+        mother father mum mom dad mam mummy mommy daddy papa parent sister sis brother bro cousin uncle aunt auntie niece
+        nephew son daughter grandson granddaughter grandmother grandfather grandma grandpa gran granny nan nana grandad
+        granddad wife husband partner spouse girlfriend boyfriend fiance fiancee friend mate buddy pal boss manager
+        colleague coworker neighbour neighbor flatmate roommate housemate landlord landlady stepdad stepmum stepmom kid
+        child baby dog puppy cat kitten pet
+        """.split(whereSeparator: { $0.isWhitespace }).map { MemoryRules.stem(String($0)) })
+
+    /// The naming terms for this memory: the role words and the names of the people she knows of.
+    func namingTerms() throws -> Set<String> {
+        var out = MemoryStore.roleWords
+        for row in try read("SELECT key, person FROM facts WHERE kind = 'person' OR person IS NOT NULL") {
+            for value in [row[0].text.map { String($0.drop { $0 != ":" }.dropFirst()) }, row[1].text] {
+                for t in MemoryStore.terms(value ?? "") where t.content { out.insert(t.term) }
+            }
         }
         return out
     }
@@ -575,7 +646,8 @@ extension MemoryStore {
         source.formUnion(try read("SELECT turn_id FROM takeback WHERE key = ? AND tbl IN ('facts', 'threads') AND turn_id IS NOT NULL",
                                   [.text(key)]).compactMap { $0[0].text })
         var mentions = Set<String>()
-        let needles = Self.forgetNeedles(words, keywords: keywords)
+        var needles = Self.forgetNeedles(words, keywords: keywords)
+        needles.naming = try namingTerms()
         if !needles.isEmpty {
             for row in try read("SELECT turn_id, user_text, reply_text, reply_raw FROM turns") {
                 guard let id = row[0].text, !source.contains(id) else { continue }
@@ -614,10 +686,7 @@ extension MemoryStore {
         for row in try read("SELECT text FROM facts ORDER BY at") {
             guard let text = row[0].text, let word = gone.needles.names(text) else { continue }
             plan.staying.append(text)
-            if plan.name == nil {
-                plan.name = text.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init)
-                    .first { $0.lowercased() == word } ?? word
-            }
+            if plan.name == nil { plan.name = Self.terms(text).first { $0.term == word }?.surface ?? word }
         }
         return plan
     }
@@ -634,9 +703,10 @@ extension MemoryStore {
     /// Inside a transaction, with nothing recorded: removes and returns the rows. `turnsOnly`: the turns (and the
     /// sources pointing at them) only; the fact, thread and history are forgetThread's own to delete.
     /// `planning`: inside forgetPlan's savepoint, which is rolled back; nobody hears of it and the log owes nothing.
-    private func forgetRows(key: String, words: [String], turnsOnly: Bool = false, keywords: Bool = true,
-                            planning: Bool = false) throws -> MemoryForgotten {
-        let needles = Self.forgetNeedles(words, keywords: keywords)
+    func forgetRows(key: String, words: [String], turnsOnly: Bool = false, keywords: Bool = true,
+                    planning: Bool = false, alsoTurns: Set<String> = [], alsoKeys: [String] = []) throws -> MemoryForgotten {
+        var needles = Self.forgetNeedles(words, keywords: keywords)
+        needles.naming = try namingTerms()
         var rows: [String: [[MemoryValue]]] = [:]
         func take(_ table: String, _ condition: String, _ params: [MemoryValue]) throws {
             let columns = MemoryStore.forgetColumns.first { $0.table == table }!.columns
@@ -647,7 +717,7 @@ extension MemoryStore {
         }
         // The turns it came from (by id), and the other turns that mention its distinctive words.
         let found = try forgetTurnIds(key: key, words: words, keywords: keywords)
-        let turnIds = found.source.union(found.mentions)
+        let turnIds = found.source.union(found.mentions).union(alsoTurns)
         let ids = turnIds.sorted()
         for id in ids {
             try write("INSERT OR IGNORE INTO forgotten_turns (turn_id) VALUES (?)", [.text(id)])
@@ -669,6 +739,11 @@ extension MemoryStore {
             try take("facts", "key = ?", [.text(key)])
             try take("fact_history", "key = ?", [.text(key)])
             try take("threads", "key = ?", [.text(key)])
+            // Fix: the other facts that state the old value go; the fixed one says it from now on (MS-2).
+            for other in alsoKeys where other != key {
+                for table in ["facts", "fact_history", "threads", "fact_source"] { try take(table, "key = ?", [.text(other)]) }
+                try take("takeback", "key = ? AND tbl IN ('facts', 'threads')", [.text(other)])
+            }
             // A fact filed again from a line that says it (the same fact in other words, under another key): every
             // source it has is a turn going now, and its words say the fact. It goes with its thread and history.
             let going = Set(ids)
@@ -676,7 +751,8 @@ extension MemoryStore {
                 for row in try read("SELECT key, text FROM facts WHERE key != ?", [.text(key)]) {
                     guard let other = row[0].text, needles.matches(row[1].text ?? "") else { continue }
                     let its = try read("SELECT turn_id FROM fact_source WHERE key = ?", [.text(other)]).compactMap { $0[0].text }
-                    guard !its.isEmpty, Set(its).isSubset(of: going) else { continue }
+                    // no source recorded (kept before sources were) is no turn that stays
+                    guard Set(its).isSubset(of: going) else { continue }
                     for table in ["facts", "fact_history", "threads", "fact_source"] { try take(table, "key = ?", [.text(other)]) }
                     try take("takeback", "key = ? AND tbl IN ('facts', 'threads')", [.text(other)])
                 }
@@ -691,6 +767,13 @@ extension MemoryStore {
                 }
             }
             try take("takeback", "key = ? AND tbl IN ('facts', 'threads')", [.text(key)])
+            // A retired sentence that says it, under any key (MS-5: a key the list no longer shows, from a correction
+            // or a rekey): history is no fact of its own, so nothing stays for it to name.
+            if !needles.isEmpty {
+                for row in try read("SELECT id, text FROM fact_history") where needles.matches(row[1].text ?? "") {
+                    try take("fact_history", "id = ?", [row[0]])
+                }
+            }
         }
         // What the take-back record still holds of these words (a "before" row of another write) goes too.
         if !needles.isEmpty {
@@ -700,6 +783,7 @@ extension MemoryStore {
         }
         var out = MemoryForgotten(key: key, turnIds: ids, rows: rows)
         out.needles = needles
+        out.epoch = ForgetListeners.shared.epoch(self)
         if planning { return out }
         forgetOwed = true
         ForgetListeners.shared.hold(self, out)

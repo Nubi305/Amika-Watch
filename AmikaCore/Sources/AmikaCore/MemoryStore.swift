@@ -1556,6 +1556,7 @@ public final class MemoryStore: @unchecked Sendable {
     public func wipe() throws -> (turns: Int, facts: Int) {
         lock.lock(); defer { lock.unlock() }
         let before = try counts()
+        ForgetListeners.shared.endUndo(self)  // a Forget's Undo puts nothing back after this (memory-see MS-6)
         close()
         defer { try? open() }  // also when a file could not be removed: she must still answer afterwards
         try removeFiles()
@@ -1569,6 +1570,7 @@ public final class MemoryStore: @unchecked Sendable {
     public func deleteAll() throws -> (turns: Int, facts: Int) {
         lock.lock(); defer { lock.unlock() }
         let before = (try? counts()) ?? (0, 0)
+        ForgetListeners.shared.endUndo(self)  // a Forget's Undo puts nothing back after this (memory-see MS-6)
         close()
         forgetWords()
         try removeFiles()

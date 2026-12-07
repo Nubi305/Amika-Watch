@@ -118,11 +118,25 @@ final class MemoryScreenModel {
         refresh()
     }
 
-    @discardableResult
-    func fix(_ entry: MemoryEntry, to text: String) -> Bool {
-        guard let store = PhoneMemoryAccess.store(), (try? store.fix(key: entry.key, text: text)) == true else { return false }
+    /// The Fix confirm, worked out before anything changes (MemoryStore.fixPlan): the other things she remembers
+    /// that state the old words and the lines that say them, which go (MS-2). nil: nothing to fix.
+    func fixAsk(_ entry: MemoryEntry, to text: String) -> MemoryFixAsk? {
+        guard let store = PhoneMemoryAccess.store(), let plan = try? store.fixPlan(key: entry.key, text: text) else { return nil }
+        return MemoryFixAsk(entry: entry, plan: plan)
+    }
+
+    /// The Fix's tap: changes only what `ask` showed. When that changed since, nothing changes and the new confirm
+    /// comes back (`.again`); `.done` once fixed, `.gone` when nothing is held under it any more.
+    enum FixTap { case done, again(MemoryFixAsk), gone }
+    func fix(_ ask: MemoryFixAsk) -> FixTap {
+        guard let store = PhoneMemoryAccess.store(),
+              let outcome = try? store.fix(key: ask.entry.key, text: ask.plan.text, shown: ask.plan) else { return .gone }
         refresh()
-        return true
+        switch outcome {
+        case .fixed: return .done
+        case .changed(let now?): return .again(MemoryFixAsk(entry: ask.entry, plan: now))
+        case .changed(nil): return .gone
+        }
     }
 
     /// The screen went away: what Undo held is dropped for good.
@@ -313,7 +327,18 @@ struct MemoryFactView: View {
     @State private var text = ""
     @State private var asking: MemoryForgetAsk?
     @State private var forgetting = false
+    @State private var fixing: MemoryFixAsk?
+    @State private var fixed = false
     @Environment(\.dismiss) private var dismiss
+
+    private func fixTap(_ ask: MemoryFixAsk) {
+        switch memory.fix(ask) {
+        case .done, .gone:
+            if fixing == nil { dismiss() } else { fixed = true; fixing = nil }
+        case .again(let now):
+            fixing = now
+        }
+    }
     @Environment(\.amikaPalette) var palette
 
     var body: some View {
@@ -331,7 +356,9 @@ struct MemoryFactView: View {
                     .accessibilityIdentifier("memoryFixField")
                     .listRowBackground(Color(palette.surface))
                 Button(MemoryScreenText.fixSave) {
-                    if memory.fix(entry, to: text) { dismiss() }
+                    // one tap when it changes only this fact; asked first when it changes more (MS-2)
+                    guard let ask = memory.fixAsk(entry, to: text) else { return }
+                    if ask.plan.reachesBeyond { fixing = ask } else { fixTap(ask) }
                 }
                 .buttonStyle(AmikaCardButtonStyle())
                 .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || text == entry.text)
@@ -374,6 +401,79 @@ struct MemoryFactView: View {
                 if let again = memory.forget(ask) { asking = again } else { forgetting = true; asking = nil }
             } keep: { asking = nil }
         }
+        .sheet(item: $fixing, onDismiss: {
+            guard fixed else { return }
+            fixed = false
+            dismiss()
+        }) { ask in
+            MemoryFixSheet(ask: ask) { fixTap(ask) } keep: { fixing = nil }
+        }
+    }
+}
+
+/// One Fix that changes more than the fact, asked (MS-2): the new words, and every other thing she remembers and
+/// every line that states the old ones, each list opened from its row before the tap.
+struct MemoryFixAsk: Identifiable {
+    let entry: MemoryEntry
+    let plan: FixPlan
+    var id: String { entry.key + "\u{1F}" + plan.text }
+}
+
+struct MemoryFixSheet: View {
+    let ask: MemoryFixAsk
+    let change: () -> Void
+    let keep: () -> Void
+    @Environment(\.amikaPalette) var palette
+
+    var body: some View {
+        let colors = palette.colors
+        let plan = ask.plan
+        NavigationStack {
+            List {
+                Section {
+                    Text(plan.text)
+                        .amikaFont(AmikaType.phoneBody)
+                        .foregroundStyle(colors.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .listRowBackground(Color(palette.surface))
+                } footer: {
+                    Text(MemoryScreenText.fixFooter)
+                        .amikaFont(AmikaType.phoneCaption)
+                        .foregroundStyle(colors.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)  // the audit: clipped otherwise (run 47731640158)
+                }
+                if let title = MemoryScreenText.fixFacts(plan.facts.count) {
+                    MemoryForgetList(title: title, rows: plan.facts, id: "memoryFixFacts")
+                }
+                if let title = MemoryScreenText.fixLines(plan.lines.filter { !$0.own }.count) {
+                    MemoryForgetList(title: title, rows: plan.lines.filter { !$0.own }.map { $0.text ?? MemoryScreenText.flaggedLine },
+                                     id: "memoryFixLines")
+                }
+                Section {
+                    Button(action: change) {
+                        Text(MemoryScreenText.fixSheetGo)
+                            .amikaFont(AmikaType.phoneBody)
+                            .foregroundStyle(colors.text)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    }
+                    .accessibilityIdentifier("memoryFixConfirm")
+                    .listRowBackground(Color(palette.surface))
+                    Button(action: keep) {
+                        Text(MemoryScreenText.fixSheetKeep)
+                            .amikaFont(AmikaType.phoneBody)
+                            .foregroundStyle(colors.text)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    }
+                    .accessibilityIdentifier("memoryFixKeep")
+                    .listRowBackground(Color(palette.surface))
+                }
+            }
+            .amikaScreenBackground()
+            .navigationTitle(MemoryScreenText.fixSheetTitle)
+            .navigationBarTitleDisplayMode(.inline)
+        }
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
     }
 }
 
@@ -409,6 +509,7 @@ struct MemoryForgetSheet: View {
                     Text(MemoryScreenText.forgetMessage)
                         .amikaFont(AmikaType.phoneCaption)
                         .foregroundStyle(colors.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)  // the audit: clipped otherwise (run 47731640158)
                 }
                 if let title = MemoryScreenText.lines(plan.lines.count) {
                     MemoryForgetList(title: title, rows: plan.lines.map { $0.text ?? MemoryScreenText.flaggedLine },
@@ -432,19 +533,22 @@ struct MemoryForgetSheet: View {
                     }
                     .accessibilityIdentifier("memoryForgetConfirm")
                     .listRowBackground(Color(palette.surface))
+                    // in the list, not the toolbar: the toolbar's button measured clipped (run 47731640158)
+                    Button(action: keep) {
+                        Text(MemoryScreenText.forgetSheetKeep)
+                            .amikaFont(AmikaType.phoneBody)
+                            .foregroundStyle(colors.text)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    }
+                    .accessibilityIdentifier("memoryForgetKeep")
+                    .listRowBackground(Color(palette.surface))
                 }
             }
             .amikaScreenBackground()
             .navigationTitle(MemoryScreenText.forgetSheetTitle)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(MemoryScreenText.forgetSheetKeep, action: keep)
-                        .accessibilityIdentifier("memoryForgetKeep")
-                }
-            }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.large])
         .presentationDragIndicator(.visible)
     }
 }
@@ -513,10 +617,16 @@ final class MemoryLearnedCards {
     /// At most this many cards wait; an older one unanswered is kept (no answer means keep).
     static let shown = 3
 
-    private init() {
-        // UI tests: a learn call that kept two made-up facts (`-AmikaSeedLearnedCard`).
+    private init() { seedForUITest() }
+
+    /// UI tests: a learn call that kept two made-up facts (`-AmikaSeedLearnedCard`). Once per launch, from the first
+    /// use and again when the cards are shown (the first use can come before her memory can be opened).
+    private var seeded = false
+    func seedForUITest() {
         let args = ProcessInfo.processInfo.arguments
+        guard !seeded, cards.isEmpty else { return }
         if args.contains("-AmikaUITest"), args.contains("-AmikaSeedLearnedCard"), let store = PhoneMemoryAccess.store() {
+            seeded = true
             let said = "We spent all of Saturday sanding the canoe. My knees ache from all that kneeling."
             let now = Date().timeIntervalSince1970
             try? store.addTurn(turnId: "seed-card", userText: said, replyText: "Sounds tiring.", replyRaw: "Sounds tiring.", at: now)
@@ -529,6 +639,7 @@ final class MemoryLearnedCards {
     }
 
     func add(_ card: MemoryLearnedCard) {
+        if backIds.contains(card.turnId) { return }
         cards.removeAll { $0.turnId == card.turnId }
         cards = Array((cards + [card]).suffix(Self.shown))
     }
@@ -595,6 +706,16 @@ final class MemoryLearnedCards {
 
     /// Delete All: no card is left.
     func clear() { cards = []; asking = nil }
+
+    /// A crisis verdict took these turns back (BrainLearner.setOnTakenBack): their cards go, a sheet asked from one
+    /// with them, and a card added late for one of them is never shown (MS-4).
+    func takenBack(_ turnIds: [String]) {
+        let ids = Set(turnIds)
+        backIds = Array((backIds + turnIds).suffix(32))
+        cards.removeAll { ids.contains($0.turnId) }
+        if let asked = asking, ids.contains(asked.card.turnId) { asking = nil }
+    }
+    private var backIds: [String] = []
 }
 
 /// The cards, under the conversation.
@@ -608,6 +729,7 @@ struct MemoryLearnedCardsView: View {
                 MemoryLearnedCardView(card: card, learned: learned)
             }
         }
+        .onAppear { learned.seedForUITest() }
         .sheet(isPresented: Binding(get: { learned.asking != nil }, set: { if !$0 { learned.keepAsked() } })) {
             if let ask = learned.asking?.ask {
                 MemoryForgetSheet(ask: ask) { learned.confirmAsked() } keep: { learned.keepAsked() }

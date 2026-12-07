@@ -94,7 +94,22 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   the fact only (`ChatCacheForgetTests.linesWithTurnIdGoByIt`). A copy with no turn id (Chat lines from before round
   32, Demo, the Watch hand-off, the wake path, the Bridge's lines) goes when it says a removed turn's distinctive
   words within an hour, or ordinary words within 10 s (not measured on a device). Fix re-keys a fact a rule keyed from its words to the key the new words give (F4), so the fixed sentence said
-  again is one fact (`MemoryForgetReviewTests.fixedFactSaidAgain`). Reached, with the test that shows it:
+  again is one fact (`MemoryForgetReviewTests.fixedFactSaidAgain`).
+  fable-review-core's round on fe54d8b, fixed (`SameValueBarsTests`, 30 made-up stores, each fact said again two or
+  three times and each saying filed as a fact of its own): words are matched by stem and everyday synonym; a number
+  of two digits or more, a time and a day of a month are distinctive, and a number of three digits or more that is
+  not a year says the fact alone; a line whose shared words are only a person's or pet's name and role ("my cousin
+  Ottoline") names them and stays (MS-3: the person fact "Ottoline is his cousin." now stays, listed). Forget: facts
+  still stating the value 0 of 30, other facts about the same person or thing removed 0, name-only lines removed 0,
+  shown first 30 of 30, a staying fact that shares the value never unlisted. Fix applies to every entry stating the
+  old value (a term the new words drop, none they bring): those facts and the lines that say them go, listed first
+  on a Fix confirm when there are any ("Change this?"; `MemoryStore.fixPlan`, worked out by the Fix itself in a
+  rolled-back savepoint); old value recalled 0 of 30, new 30 of 30. A retired sentence in her history that says the
+  fact goes under any key (MS-5). Delete All and wipe end the Undo window (MS-6). A crisis verdict that takes a turn
+  back removes its She learned card, and nothing from a flagged turn is offered (MS-4). Still open: a saying that
+  shares no term but the value with a two-digit number, time or date ("the code is 38" against "my bus is the 38")
+  stays and is listed as staying; a reworded saying with no shared term at all is not found (not measured on real
+  speech). Reached, with the test that shows it:
   - Her memory's db, -wal and -shm: `MemoryStoreForgetTests.forgetIsReal` (bytes absent, -wal 0 bytes),
     `MemoryForgetReviewTests` (her later question, a second fact from the same turn, facts from before sources).
   - The learn queue file and a learn call in flight: `MemoryStoreForgetTests` (learner, queue file); spoken

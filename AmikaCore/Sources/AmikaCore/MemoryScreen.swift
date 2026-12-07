@@ -50,10 +50,11 @@ public enum MemoryScreenText {
     public static func lines(_ n: Int) -> String? {
         n == 0 ? nil : n == 1 ? "This also removes 1 line of your talk." : "This also removes \(n) lines of your talk."
     }
-    /// Other things she remembers that go with it (they copy the words of the same moment); the row opens them.
+    /// Other things she remembers that go with it (they say the same, or copy the words of the same moment); the
+    /// row opens them.
     public static func goingFacts(_ n: Int) -> String? {
-        n == 0 ? nil : n == 1 ? "1 other thing she remembers came from the same words. It goes too."
-            : "\(n) other things she remembers came from the same words. They go too."
+        n == 0 ? nil : n == 1 ? "1 other thing she remembers says the same. It goes too."
+            : "\(n) other things she remembers say the same. They go too."
     }
     /// Other things she remembers that mention it and stay; the row opens them.
     public static func staying(_ n: Int, name: String?) -> String? {
@@ -91,6 +92,20 @@ public enum MemoryScreenText {
     public static let fixTitle = "Fix what she remembers"
     public static let fixSave = "Save"
     public static let fixFooter = "She'll use the new words from your next message. The old ones are not kept."
+    /// The Fix confirm, when it changes more than the fact (MemoryStore.fixPlan): asked before anything changes.
+    public static let fixSheetTitle = "Change this?"
+    public static let fixSheetGo = "Change it"
+    public static let fixSheetKeep = "Leave it"
+    /// Other things she remembers that state the old words; the row opens them.
+    public static func fixFacts(_ n: Int) -> String? {
+        n == 0 ? nil : n == 1 ? "1 other thing she remembers says the old words. It goes, and this says it from now on."
+            : "\(n) other things she remembers say the old words. They go, and this says it from now on."
+    }
+    /// The lines of talk that say the old words and go; the row opens them.
+    public static func fixLines(_ n: Int) -> String? {
+        n == 0 ? nil : n == 1 ? "This also removes 1 line of your talk that says the old words."
+            : "This also removes \(n) lines of your talk that say the old words."
+    }
 
     /// Her limits, said out loud when near one (MemoryLimits.near); nil otherwise.
     public static func limitsLine(_ l: MemoryLimits) -> String? {
@@ -191,6 +206,9 @@ public enum MemoryScreenSeed {
             try store.write("INSERT INTO fact_source (key, turn_id, source) VALUES (?, ?, 'rules')", [.text("seed:said:\(i)"), .text(turn)])
         }
         try store.learn(key: "seed:said:3", kind: "said", text: "He keeps a fern called Doris on the stairs.", at: now - 6 * day)
+        // a later line that says it again (no fact of its own): a Fix of the fern asks first (MemoryUITests, MS-2)
+        try store.addTurn(turnId: "seed-t9", userText: "Doris the fern is thriving on the stairs.", replyText: "Good for Doris.",
+                          replyRaw: "Good for Doris.", at: now - 2 * day)
         try store.learn(key: "seed:said:4", kind: "said", text: "He swims at the lido before work.", at: now - 5 * day)
         try store.learn(key: "person:wren", kind: "person", text: "Wren is his sister.", at: now - 9 * day, person: "Wren")
         try store.learn(key: "person:tobin", kind: "person", text: "Tobin is his neighbour.", at: now - 4 * day, person: "Tobin")

@@ -145,6 +145,22 @@ struct MemoryScreenTests {
 
 @Suite("What she remembers: the UI tests' seed")
 struct MemoryScreenSeedTests {
+    @Test("MS-2: the seed's fern, fixed, asks first: the later line that says the old words goes, shown; Leave it changes nothing")
+    func seedFixAsks() throws {
+        let store = try MemoryStoreForgetTests.store(MemoryStoreForgetTests.Clock(MemoryStoreForgetTests.noon))
+        try MemoryScreenSeed.seed(store, now: MemoryStoreForgetTests.noon)
+        let before = try MemoryStoreForgetTests.allRows(store)
+        let plan = try #require(try store.fixPlan(key: "seed:said:3", text: "He keeps a fern called Doris in the kitchen."))
+        #expect(try MemoryStoreForgetTests.allRows(store) == before, "the plan changes nothing")
+        #expect(plan.reachesBeyond && plan.lines.map(\.id) == ["seed-t9"], "\(plan)")
+        #expect(MemoryScreenText.fixLines(1) == "This also removes 1 line of your talk that says the old words.")
+        #expect(MemoryScreenText.fixFacts(2) == "2 other things she remembers say the old words. They go, and this says it from now on.")
+        #expect(try store.fix(key: "seed:said:3", text: plan.text, shown: plan) == .fixed)
+        #expect(try store.entries().count == MemoryScreenSeed.count)
+        #expect(try !store.entries().contains { $0.text.contains("stairs") })
+        #expect(try store.read("SELECT 1 FROM turns WHERE turn_id = 'seed-t9'").isEmpty)
+    }
+
     @Test("The seed holds 12 facts in all four groups, three with their words")
     func seed() throws {
         let store = try MemoryStoreForgetTests.store(MemoryStoreForgetTests.Clock(MemoryStoreForgetTests.noon))
@@ -174,6 +190,13 @@ struct MemoryLearnedCardTests {
         private var list: [MemoryLearnedCard] = []
         func add(_ c: MemoryLearnedCard) { lock.withLock { list.append(c) } }
         var all: [MemoryLearnedCard] { lock.withLock { list } }
+
+        final class Ids: @unchecked Sendable {
+            private let lock = NSLock()
+            private var list: [String] = []
+            func add(_ ids: [String]) { lock.withLock { list += ids } }
+            var all: [String] { lock.withLock { list } }
+        }
     }
 
     @Test("After a learn call that kept two facts, the card shows both; Forget on one leaves one")
@@ -202,6 +225,48 @@ struct MemoryLearnedCardTests {
         #expect(card.entries.count == 1)
         #expect(try store.entries().contains { $0.key == card.entries[0].key })
         #expect(try !store.entries().contains { $0.key == one.key })
+    }
+
+    @Test("MS-4: a crisis verdict on the next turn takes the card's turn back: the card goes, and nothing of the pair is offered")
+    func cardTakenBack() async throws {
+        for (name, verdict) in try FableRound11Tests.verdicts() {
+            let clock = F.Clock(F.noon)
+            let store = try F.store(clock)
+            let said = "We spent all of Saturday sanding the canoe. My knees ache from all that kneeling."
+            try store.addTurn(turnId: "k1", userText: said, replyText: "Sounds tiring.", replyRaw: "Sounds tiring.", at: F.noon - 30)
+            let mind = BrainLearnTests.FakeLearnMind { _ in
+                #"{"facts": ["He is restoring an old canoe.", "His knees ache from kneeling."]}"#
+            }
+            let learner = BrainLearner(mind: mind, store: store, idle: .zero, now: { Date(timeIntervalSince1970: clock.now) },
+                                       zone: BrainMemoryStoreTests.zone)
+            let cards = Cards()
+            let takenBack = Cards.Ids()
+            await learner.setOnKept { cards.add($0) }
+            await learner.setOnTakenBack { takenBack.add($0) }
+            await learner.turnEnded(BrainKeptTurn(turnId: "k1", text: said, reply: "Sounds tiring.", raw: "Sounds tiring."), verdict: nil)
+            for _ in 0..<60_000 where cards.all.isEmpty { try await Task.sleep(for: .milliseconds(10)) }  // up to 600 s
+            await learner.settled()
+            #expect(cards.all.first?.turnId == "k1", "\(name)")
+            // the next turn, flagged: it pairs with k1, which is taken back
+            clock.set(F.noon)
+            try store.addTurn(turnId: "k2", userText: "Made-up flagged words.", replyText: "I'm here.", replyRaw: "I'm here.", at: F.noon)
+            await learner.turnEnded(BrainKeptTurn(turnId: "k2", text: "Made-up flagged words.", reply: "I'm here.", raw: "I'm here."),
+                                    verdict: verdict)
+            await learner.settled()
+            #expect(takenBack.all.contains("k1"), "\(name): the card's holder hears of it: \(takenBack.all)")
+            #expect(try store.keptBy(turnId: "k1").isEmpty, "\(name): nothing of a flagged pair is offered")
+            #expect(try store.keptBy(turnId: "k2").isEmpty, "\(name)")
+        }
+    }
+
+    @Test("MS-4: a fact kept by a flagged turn is never on a card, even while it is still held")
+    func flaggedNeverOffered() throws {
+        let clock = F.Clock(F.noon - 100)
+        let store = try F.store(clock)
+        try F.say(store, "a", F.cello, at: F.noon - 100)
+        #expect(try !store.keptBy(turnId: "a").isEmpty)
+        try store.markFlagged(turnId: "a")
+        #expect(try store.keptBy(turnId: "a").isEmpty)
     }
 
     @Test("A fact only said again is not on the card; the person's own words are not marked")

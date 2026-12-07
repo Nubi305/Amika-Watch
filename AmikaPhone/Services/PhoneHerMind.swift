@@ -151,6 +151,8 @@ final class PhoneHerMind {
         self.learner = learner
         // The "She learned" card in Chat (MemoryViews.swift): what a turn kept, after its learn call.
         Task { await learner.setOnKept { card in Task { @MainActor in MemoryLearnedCards.shared.add(card) } } }
+        // a crisis verdict that takes a turn back takes its card with it (memory-see MS-4)
+        Task { await learner.setOnTakenBack { ids in Task { @MainActor in MemoryLearnedCards.shared.takenBack(ids) } } }
         watchForeground()
         // Made for a Watch turn in the background: it waits for the foreground.
         let inFront = UIApplication.shared.applicationState == .active
