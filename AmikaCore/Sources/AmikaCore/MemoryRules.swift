@@ -992,7 +992,9 @@ public enum MemoryRules {
     static func givenNamesURL() -> URL? {
         var places = [Bundle.main.resourceURL, Bundle.main.bundleURL]
         #if canImport(ObjectiveC)
-        places += [Bundle(for: BundleMarker.self).resourceURL, Bundle(for: BundleMarker.self).bundleURL]
+        let own = Bundle(for: BundleMarker.self)
+        // `swift test` on a Mac leaves AmikaCore's bundle beside the test bundle, not inside it (Compile 47717517358).
+        places += [own.resourceURL, own.bundleURL, own.bundleURL.deletingLastPathComponent()]
         #endif
         for case let place? in places {
             for name in ["AmikaCore_AmikaCore.bundle", "AmikaCore_AmikaCore.resources"] {

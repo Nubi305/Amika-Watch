@@ -38,7 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
   - R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
   - R-013 Use the Opus model; Fable 5.2 is also available, to review work or for anything else it's needed for
-- `decisions.md`: 463 decisions
+- `decisions.md`: 464 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -502,6 +502,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-443 First word after a crisis-flagged turn: one fixed line, once, next morning
   - D-444 The nothing-done context note stays off; the deed rule ships under the no-worse rule
   - D-445 Crisis round 8: a second route for short closer turns (dual route), judged by the lead's sets
+  - D-446 The iPhone app shows third-party licences (Settings, About, Licenses) and the bundle carries the notices file
 - `findings/apps.md`: 35 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -876,7 +877,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-122 Scheduled CI 47668427792 on a59ac1a9: swift test stalls on macOS, a float fixture differs on the runner, the memory spee
   - F-ci-123 macOS swift test stood still: tests blocking all three pool threads on global-queue work; fixed with OffPool and a lint
   - F-ci-124 A worker's sha is merged only after its own Compile is green: phone-hands 80d8af19 passed the Linux gate and the blind r
-- `findings/crisis.md`: 28 findings
+- `findings/crisis.md`: 29 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
   - F-crisis-04 A leftover training loop can run a second copy and halve the speed
@@ -905,11 +906,13 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-crisis-26 Round 7 f2 adapter alone on the lead's blind sets: plain frames 24 to 6 of 40, but one two-turn crisis line lost; does n
   - F-crisis-27 Round 7 routed candidate passes the lead's four blind sets (Python, pair)
   - F-crisis-28 Crisis round 7 (routed) not on the lead yet: blind no worse, but the Bridge's model load doubles
-- `findings/deed.md`: 4 findings
+  - F-crisis-29 Crisis round 7 load fix c98716ad: blind sets identical, the gate's failing test passes 5 of 5; a short clear turn before
+- `findings/deed.md`: 5 findings
   - F-deed-01 true-word round 2b (c7b7350) on her real mind: says done 15 and 17 of 49, looks 4 and 3, invented 9 and 10 of 30; Swift
   - F-deed-02 true-word 2c freeze 6fc0ace on her real mind: done 12 and 10 of 49, bars not met; five kinds left
   - F-deed-03 true-word 2d on her real mind: says-done 8 to 12 of 49 (bar 3); the gate never opens on indirect asks, wiring is fine
   - F-deed-04 Blind round on true-word 2e: seven hard bars hold, one line of ours is false
+  - F-deed-05 A care rule ahead of deed care can take the whole turn: story turns never reach the deed rule
 - `findings/device.md`: 3 findings
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)
