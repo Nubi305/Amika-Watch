@@ -425,7 +425,7 @@ struct TurnDoorTests {
         // Her mind's path: each await before her stream, and each after it before anything is kept or learned.
         let her = try PhoneHandsTurnBeginsWiringTests.body(of: "answerOnIPhone", in: model)
         for after in ["plan: await PhonePocket.shared.planNow())", "let words = try? await LiteListener.transcribe(pcm, sampleRate: sampleRate)",
-                      "let verdict = await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait)",
+                      "let verdict = held(await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait))",
                       "screened: verdict, turnId: id)", "let (memory, recall) = await brain.memory(for: heard, client: bridge)",
                       "herEnding.kept = await herTurn.heardKept(id, words: watchStop.words)\n        }",
                       "await Self.recordScreenTiming(id, verdicts)  // again",
@@ -552,7 +552,7 @@ struct TurnDoorTests {
         #expect(care?.showsCard == true)
         #expect(CrisisBackstop.care(forUserText: "Made-up words no phrase matches.", bridge: nil, cardEnabled: true) == nil)  // before
         let source = try PhoneHandsTurnBeginsWiringTests.phoneModel()
-        #expect(source.contains("if let text { turnVerdict = await verdicts.verdict(id, text, within: TurnVerdicts.replyWait) }"))
+        #expect(source.contains("if let text { turnVerdict = held(await verdicts.verdict(id, text, within: TurnVerdicts.replyWait)) }"))
         #expect(source.contains("errorLine(message, userText: text, bridgeCare: bridgeCare, screened: turnVerdict, turnId: id)"))
         #expect(source.contains("errorLine(fallbackLine, userText: text, bridgeCare: bridgeCare, screened: turnVerdict, turnId: id)"))
         #expect(source.contains("CrisisBackstop.care(forUserText: userText, bridge: bridgeCare, screened: screened, cardEnabled: settings.crisisCard)"))
