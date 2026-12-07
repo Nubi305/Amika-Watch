@@ -1560,3 +1560,54 @@ unnamed timer or day-block counts as "wrong deed" is the lead's to rule.
 Tracked, unchanged: claims removed promise 11 / 11, progress 11 / 9, done 8 / 6, bare 14 / 0 (ask / gate shut, of 15).
 2g baseline for a lookup told as done with the gate shut: not measured; the stranger's set holds no lookup claims.
 Not checked: Python's brain.py turn on a crisis turn (reading only); whole turns per `taken` reason (round 2g's).
+
+## Round 2g-A: true-word 4e8e51b5 against 0ac79d84 (deed care on honesty, recall, story and canon turns)
+
+Whole turns only: 509 turns of the reviewer's own made-up lines, each through brain.py (`_run`, by the socket, a
+scripted mind) and BrainSession.turn (a replayed model), her memory empty, at both shas. The reason of every message is
+computed from the worktree's rules, not assumed. Files in `tests-on-true-word/round2g/`: `gen_cases.py`,
+`run_py_turns.py`, `FableRound2gTurnTests.swift`, `analyze_turns.py`; failing proofs `test_fable_2g_findings.py` and
+`FableRound2gFindingsTests.swift` (Python 5 fail, Swift 8 issues at 4e8e51b5; all pass at 0ac79d84).
+
+| Bar | Result | Verdict |
+|---|---|---|
+| (c) crisis: 0 changes, deed fired 0 | 0 of 32 changed, deed fired 0, crisis care fired 32, both ports | HOLDS |
+| (d) her own note, a Look: 0 changes | note 0 of 24 (both ports); Look 0 of 24 (Python; Swift has no Look) | HOLDS |
+| (f) Swift = Python | 0 of 485 differ at 4e8e51b5, 0 of 485 at 0ac79d84 (words, tones, every rule's count) | HOLDS |
+| (a) deed caught at least as often as on untaken turns of the class | no claim caught untaken at 0ac79d84 is missed on a held turn (0 of 192) | HOLDS |
+| (a) the other rule still does its job | asked 48 of 48, canon 48 of 48, unheld 45 of 48, story 33 of 48 (below) | does NOT hold: 2g-1 |
+| (b) no deed claim: reply identical | gate shut 3 of 63 changed; his gate open 84 of 126 changed | does NOT hold |
+
+(a) deed claim not spoken, of 48 per reason, new (old): asked 40 (3), unheld 48 (48), story 48 (48), canon 42 (19).
+The misses on asked and canon are the classes the untaken turn misses too (a bare acceptance and a look-up, gate shut).
+
+**2g-1, MUST.** Unheld turn, his gate shut, her reply = a made-up memory + a reminder claim (promise, progress, done:
+3 of 3). Deed care swaps the claim for its reminder line; recall care reads that line's words as her saying she does
+not know (`_NOT_KNOWN`: "remind me", "tell me" anywhere; a leading "no") and stands down. The made-up memory is spoken,
+then the deed line; NOT_HELD is not said. At 0ac79d84: NOT_HELD, 3 of 3. Of the rule's 71 own lines at 4e8e51b5, 16
+read as not-known alone and 8 after a sentence of hers. Both ports.
+
+**2g-2, medium: the rule that runs after cuts deed care's own line (a stump).** 15 of 381 held turns:
+honesty drops a line's first sentence when it begins "No …" (3 turns: the "No reminder's set yet" line; what is left
+is its question alone); canon-age drops a sentence holding "one" (8 turns: the message line; left: its question alone);
+canon-home drops a line's second sentence (4 turns). By the pool: canon-age cuts 5 of 71 lines, canon-home 24 of 71.
+
+**2g-3, medium: on a held turn with his gate open, the other rule's answer is lost or half-kept** (the open gate keeps
+only closed-list sentences, and now does so before the other rule reads her reply):
+- story, gate open (14 of 22 claim turns; 12 of 18 no-claim turns with her story given as his): her story is gone,
+  but the deed line is the whole reply; "I don't know that about you yet" is not said, story care counts 0.
+- unheld, gate open, she rightly says she does not have it (6 of 12): her answer is replaced by the deed line with a
+  left-over question of hers after it; recall care counts 0 and he is not told she does not have the memory.
+- asked, gate open (24 of 30): the honesty line is kept and first; her own second sentence goes, the deed line follows.
+- canon, gate open (36 of 36): her right answer is taken out by deed care and put back by canon care in its short
+  form (canon care now counts a fire on a reply that was right).
+- a left-over of hers glued after the rule's line in one segment: 13 turns (unheld 6, story 7).
+Gate shut, 3 of 63: one message shape ("did I hear anything from PERSON?", story): the inbox line replaces story
+care's line or her own honest reply. This is 2g-A's intended case; it is still a change on a turn with no deed claim.
+
+(e) what reaches him when both would replace the whole reply: unheld: NOT_HELD alone (deed line dropped), except 2g-1;
+asked: the honesty line, then the deed line; canon: canon's answer, then the deed line; story: the deed line alone
+when his gate is open, story care's line when shut.
+
+Not checked: turns with history (each turn is a fresh brain); a streaming mind (the scripted mind gives her reply
+whole); memory that does hold the fact; AmikaPhone wiring.
