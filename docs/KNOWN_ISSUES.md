@@ -205,6 +205,16 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   (amika-watch-bridge/README.md).
 - **Logs outside `bridge.log`:** uvicorn's own console tracebacks (docs/SECURITY.md).
 
+## Sizes (measured in the build, not on a phone)
+
+From IPA run 47736813509 on d1d0f8ab, not yet the build the lead hands over: four crisis and privacy fixes are still in review:
+
+- **Download:** the .ipa is 177.6 MB (the limit this project sets is 200 MB).
+- **Unpacked from the .ipa:** the iPhone app is 205.9 MB, made up of her voice and VAD 95.9 MB, the crisis screen
+  71.9 MB, llama.framework 14.0 MB and the rest 24.1 MB. The Watch app is 33.3 MB.
+- **Her mind:** downloaded later, inside the app: 2.5 GB, and the iPhone asks for 3.5 GB free first.
+- **Not measured:** the size iOS shows in Settings > General > iPhone Storage, and on the Watch.
+
 ## Limits of a free Apple ID
 
 - **7 days.** The apps stop opening after 7 days. Run `resideload.sh` again; Settings warns a day before. A paid
