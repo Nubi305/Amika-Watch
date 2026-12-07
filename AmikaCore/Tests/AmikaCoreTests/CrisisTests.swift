@@ -107,7 +107,16 @@ struct CrisisTests {
         #expect(fromRegion.countryNote == "Numbers for United States, from your region. Change the country in Settings.")
         let none = try #require(CrisisCard.forReply(care, settings: AmikaSettings(), region: nil))
         #expect(none.rows.map(\.url?.host) == ["findahelpline.com"])
-        #expect(none.countryNote == "Numbers for any country: your region isn't in the list. Choose your country in Settings.")
+        #expect(none.countryNote == "Your region isn't in Amika's list: find a helpline near you above. Choose your country in Settings.")
+        // Round 41-3: the international card has no numbers, so no note of its says "Numbers for".
+        var anyCountry = AmikaSettings()
+        anyCountry.crisisCountry = HelplineTable.internationalCode
+        let chosenAny = try #require(CrisisCard.forReply(care, settings: anyCountry, region: "US"))
+        #expect(chosenAny.countryNote == "For any country: find a helpline near you above.")
+        for card in [none, chosenAny] {
+            #expect(!card.countryNote.contains("Numbers for"), "\(card.countryNote)")
+            #expect(!card.rows.contains { $0.url?.scheme == "tel" || $0.url?.scheme == "sms" }, "no numbers on it")
+        }
         var chosen = AmikaSettings()
         chosen.crisisCountry = "GB"
         #expect(try #require(CrisisCard.forReply(care, settings: chosen, region: "US")).countryNote == "Numbers for United Kingdom")

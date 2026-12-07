@@ -317,6 +317,9 @@ public struct CrisisCard: Sendable, Equatable {
     public static let othersLine = "If someone could get hurt, call the emergency number now."
     public static let findOnline = "Find a helpline near you"
     public static let localEmergency = "In danger now? Call your local emergency number."
+    /// The international card's notes: no country's numbers, so they say where to find a helpline.
+    public static let anyCountryNote = "For any country: find a helpline near you above."
+    public static let notInTheListNote = "Your region isn't in Amika's list: find a helpline near you above."
 
     public var title: String
     public var lines: [String]
@@ -348,11 +351,15 @@ public struct CrisisCard: Sendable, Equatable {
                             url: URL(string: "tel:\(helpline.emergency)"),
                             accessibilityLabel: "In danger now? Call emergency, \(helpline.emergency)"))
         }
+        // The international card has no numbers of its own (a link and the local emergency line), so its note never
+        // says "Numbers for" (round 41-3).
+        let international = helpline.code == HelplineTable.internationalCode
         let note: String
         switch source {
+        case .chosen where international: note = Self.anyCountryNote
         case .chosen: note = "Numbers for \(helpline.country)"
         case .fromRegion: note = "Numbers for \(helpline.country), from your region. Change the country in Settings."
-        case .noRegionMatch: note = "Numbers for any country: your region isn't in the list. Choose your country in Settings."
+        case .noRegionMatch: note = "\(Self.notInTheListNote) Choose your country in Settings."
         }
         let compact = Array(rows.prefix(main)) + [rows[rows.count - 1]]
         return CrisisCard(title: title, lines: lines, rows: rows, compactRows: compact, countryNote: note)

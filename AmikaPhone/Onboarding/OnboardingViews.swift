@@ -572,11 +572,13 @@ private struct TryStep: View {
 
 // MARK: - The helpline country (the lead's gap check, problem 7 (c)): one screen, skippable, after Try
 
-/// The crisis card's country, suggested from this iPhone's region (read here, saved only on Continue, never logged),
-/// so the card's numbers are right from the first day. Skip leaves it unset: the region, else the international list.
+/// The crisis card's country. The row opens on the unset choice, named for what it shows now ("United Kingdom (from
+/// your region)", or "Any country" when the region isn't in the table), so Continue untouched saves nothing: the card
+/// keeps following the region, a later move included, and the region is never saved or synced (round 41-1, D-441).
+/// Only a row the person picks is saved. Skip leaves it unset too.
 private struct CrisisCountryStep: View {
     let onboarding: PhoneOnboarding
-    @State private var choice = OnboardingText.crisisCountrySuggestion(region: Locale.current.region?.identifier)
+    @State private var choice = OnboardingText.crisisCountryUntouched
     @Environment(\.amikaPalette) private var palette
 
     var body: some View {

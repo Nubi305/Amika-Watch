@@ -25,7 +25,7 @@ struct EasySetupFlowTests {
         .next,  // Your Mac (optional): Just my iPhone and Watch
         .tried(.talk),  // Try her out: Say hi
         .next,  // Try her out: Continue
-        .chooseCrisisCountry("GB"),  // Your helpline country: Continue, with the suggested country (made up here)
+        .chooseCrisisCountry(OnboardingText.crisisCountryUntouched),  // Your helpline country: Continue, untouched
         .next,  // Pick your defaults: Finish
     ]
 
@@ -46,7 +46,7 @@ struct EasySetupFlowTests {
         }
         #expect(steps == [.welcome, .disclaimer, .mind, .permission(.notifications), .permission(.microphone),
                           .watch, .mac, .demo, .demo, .crisisCountry, .defaults, .done])
-        #expect(flow.settings.crisisCountry == "GB", "the country shown is saved on Continue")
+        #expect(flow.settings.crisisCountry == "", "Continue untouched saves no country (round 41-1)")
         #expect(!steps.contains(.bridgeSetup) && !steps.contains(.permission(.mail)), "no Mac, no Bridge, no mail screen")
         #expect(!steps.contains(.permission(.health)) && !steps.contains(.permission(.camera)), "asked at first use")
         #expect(flow.answers[.health] == nil && flow.answers[.camera] == nil && !flow.settings.healthContext,
@@ -1139,12 +1139,33 @@ struct CrisisCountryStepTests {
         #expect(flow.position?.index == 9 && flow.position?.count == 10)
     }
 
-    @Test func continueSavesTheCountryShown() {
+    @Test func continueSavesOnlyARowThePersonPicked() {
         var flow = Self.atCountryStep()
         let handled = flow.handle(.chooseCrisisCountry("ca"))
         #expect(handled)
         #expect(flow.settings.crisisCountry == "CA" && flow.step == .defaults)
         #expect(CrisisCountry.resolve(setting: flow.settings.crisisCountry).source == .chosen)
+        #expect(AmikaSettings(wc: flow.settings.wcDictionary()).crisisCountry == "CA", "the picked row reaches the Watch")
+    }
+
+    /// Round 41-1 (the lead's MUST for D-441): Continue on the row as it opened saves nothing, on the iPhone or the
+    /// Watch, so a later region is followed; in a region not in the table the card keeps "Choose your country".
+    @Test func continueUntouchedSavesNoCountryAndALaterRegionIsFollowed() {
+        var flow = Self.atCountryStep()
+        let handled = flow.handle(.chooseCrisisCountry(OnboardingText.crisisCountryUntouched))
+        #expect(handled && flow.step == .defaults)
+        #expect(flow.settings.crisisCountry == "", "nothing saved on the iPhone")
+        let watch = AmikaSettings(wc: flow.settings.wcDictionary())
+        #expect(watch.crisisCountry == "", "nothing saved on the Watch")
+        for settings in [flow.settings, watch] {
+            #expect(CrisisCountry.resolve(setting: settings.crisisCountry, region: "GB").helpline.code == "GB")
+            #expect(CrisisCountry.resolve(setting: settings.crisisCountry, region: "CA").helpline.code == "CA", "a move is followed")
+            #expect(CrisisCountry.resolve(setting: settings.crisisCountry, region: "AQ").source == .noRegionMatch)
+        }
+        let unlisted = CrisisCard.forReply(CareNotice(categories: [.selfHarm]), settings: flow.settings, region: "AQ")
+        #expect(unlisted?.countryNote.contains("Choose your country in Settings") == true, "\(unlisted?.countryNote ?? "no card")")
+        // The row names what it shows, from the region, without saving it.
+        #expect(CrisisCountry.settingsName(OnboardingText.crisisCountryUntouched, region: "GB") == "United Kingdom (from your region)")
     }
 
     @Test func skipLeavesNothingChosenAndTheCardsStatedDefault() {

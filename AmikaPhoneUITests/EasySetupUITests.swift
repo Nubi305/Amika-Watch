@@ -510,9 +510,13 @@ final class EasySetupUITests: XCTestCase {
         shot(app, "try")
         tap(app, "onboardingNext")
 
-        // The helpline country (the lead's gap check, 7 (c)): suggested from the region, kept on Continue.
+        // The helpline country (the lead's gap check, 7 (c)): the row opens on the unset choice, named from the region,
+        // and Continue untouched saves nothing (review round 41-1), so the card keeps following the region.
         waitForTitle(app, "Your helpline country")
-        XCTAssertTrue(element(app, "onboardingCrisisCountryValue").waitForExistence(timeout: 5), "the suggested country")
+        let countryValue = element(app, "onboardingCrisisCountryValue")
+        XCTAssertTrue(countryValue.waitForExistence(timeout: 5), "the country the card shows now")
+        XCTAssertTrue(countryValue.label.hasSuffix("(from your region)") || countryValue.label == "Any country (your region isn't in the list)",
+                      "the unset row, not a saved country: '\(countryValue.label)'")
         tap(app, "onboardingNext")
 
         waitForTitle(app, "Pick your defaults")

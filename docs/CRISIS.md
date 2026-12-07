@@ -787,8 +787,13 @@ The rows are:
 Under the rows, the card says which country the numbers are for and where that came from. A country the person
 chooses (in first run's "Your helpline country" step or in Settings) always wins. With none chosen, the card follows
 the device's region when the helpline table has that country ("Numbers for ‹country›, from your region. Change the
-country in Settings."), and otherwise shows the international list ("Numbers for any country: your region isn't in
-the list. Choose your country in Settings."). Numbers that don't work where the person is are the worst failure the
+country in Settings."), and otherwise shows the international list ("Your region isn't in Amika's list: find a
+helpline near you above. Choose your country in Settings."; with "Another country" chosen, "For any country: find a
+helpline near you above." The international list has no numbers of its own, so neither note says "Numbers for").
+First run's "Your helpline country" step opens on that same unset choice, named for what it shows now ("‹country›
+(from your region)" or "Any country (your region isn't in the list)"): Continue untouched saves nothing, as Skip
+doesn't, so the card goes on following the region after a move; only a row the person picks is saved and synced to
+the Watch (review round 41-1). Numbers that don't work where the person is are the worst failure the
 card has, so an unknown region never means one country's numbers (the lead's decision, easy setup, 2026-12-06; until
 then an unset country meant the United States). The region is read on the device each time the card is built, from
 the system's own setting; it is never saved, logged or sent anywhere, the Bridge included. The Watch builds its card

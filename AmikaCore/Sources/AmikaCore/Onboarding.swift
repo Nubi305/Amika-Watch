@@ -400,6 +400,7 @@ public struct OnboardingFlow: Sendable, Equatable, Codable {
         case (.demo, .next):
             step = .crisisCountry
         case (.crisisCountry, .chooseCrisisCountry(let code)):
+            // The row's value: "" untouched (stays unset, following the region), else the row the person picked.
             settings.crisisCountry = CrisisCountry.sanitized(code)
             step = .defaults
         case (.crisisCountry, .next):

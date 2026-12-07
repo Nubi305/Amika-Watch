@@ -134,12 +134,16 @@ public enum OnboardingText {
         + "Pick your country so the numbers are right from day one. You can change it in Settings."
     public static let crisisCountrySkipped = "Skip, and she shows your region's numbers, or the international list, until you choose."
 
-    /// The country the screen suggests: the device's region when the helpline table has it, "Another country" (the
-    /// international list) for a region it doesn't or for no region at all (the lead: one country's numbers shown to a
-    /// person somewhere else is the worse mistake). Read on the device, passed in; never saved until Continue.
+    /// The country the screen's row shows untouched: the device's region when the helpline table has it, the
+    /// international list for a region it doesn't or for no region at all (the lead: one country's numbers shown to a
+    /// person somewhere else is the worse mistake). Shown only: the row's value is `crisisCountryUntouched`.
     public static func crisisCountrySuggestion(region: String?) -> String {
         CrisisCountry.suggested(region: region)
     }
+
+    /// The screen's row before the person picks one: the unset setting, named for what it shows now
+    /// (CrisisCountry.settingsName). Continue sends it, and an unset country is saved as unset (round 41-1).
+    public static let crisisCountryUntouched = ""
 
     public static let tryLiteNote = "Until her mind is ready she answers as \"lite\": shorter, on this iPhone."
     public static let mindReadyNotice = "Her mind is ready"

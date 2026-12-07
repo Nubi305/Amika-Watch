@@ -946,7 +946,7 @@ extension PhoneModel {
             saveLiteHistory()
         } catch LiteError.refused {
             liteDraft = ""
-            relay(await onPhone(.lite(LiteText.refused), id: id, userText: text, original: original), id: id, sessionId: sessionId, mode: .lite)
+            relay(await onPhone(.lite(LiteText.refused(macPaired: macPaired)), id: id, userText: text, original: original), id: id, sessionId: sessionId, mode: .lite)
         } catch {
             liteDraft = ""
             await liteUnavailable(id: id, sessionId: sessionId, why: why, userText: text, original: original)
