@@ -213,7 +213,7 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 
 - **Phantom text (talk-flow):** whether her speech to text gives words for silence, hum or babble. The macOS runner
   could not measure it (run 47730570740: speech recognition never allowed, SpeechTranscriber not available there);
-  the device check is docs/LAB.md 17. No drop list is built until a phantom is seen.
+  the device check is docs/LAB.md 19. No drop list is built until a phantom is seen.
 - **OpenAmika:** the live link (brain, speech to text, her voice, memory wipe) is tested against fakes only. Not run
   against a real OpenAmika (amika-watch-bridge/README.md; docs/OPENAMIKA_API.md).
 - **Mail:** never run against real Gmail, Microsoft Graph or Ollama. How long `qwen2.5:7b` takes per thread and how

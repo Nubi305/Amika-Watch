@@ -541,7 +541,7 @@ What each check needs once the phone is her whole brain:
 - **14. Pocket day:** Mac-free. It lacked why a Talk went unanswered, memory warnings, the prefix path, the crisis
   screen's time on the phone (B6) and tokens/s; Device day adds them.
 
-### 17. Phantom text (iPhone, about 15 minutes; talk-flow)
+### 19. Phantom text (iPhone, about 15 minutes; talk-flow)
 
 Does her speech to text give words when nobody spoke? On a macOS runner it could not be measured (run
 47730570740: speech recognition was never allowed there, SpeechTranscriber not available, and the system voice
