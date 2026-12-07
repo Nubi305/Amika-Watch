@@ -3207,3 +3207,56 @@ real verdict came back (`reading.task.value`), is clean, the model read these wo
 of its own, and a Delete All in flight (marks cleared) all return "not a stop". The wait cannot hang: with no mark
 it is bounded by the wait's own start. `ArrivalMark` is locked. 44-1 is not in this sha. **No finding.** Nothing
 was run here.
+
+## Round 48: phone-turn at 1e2eabf8 (round 46's fixes; merge b5ef7181 = a29e790b + lead e1a0f20d)
+
+Read only: the diff 21fa0760..a29e790b (code and tests) and `AmikaPhone/Models/PhoneModel.swift` as merged. Nothing
+was run by me (the lead's gate ran the suite); line numbers are the merged file's.
+
+**Fixed by reading.** 46-1: every refused turn that reaches `refusesTurns` is answered (`refuseDuringWipe`, :165):
+Send (:1424), the Talk button and Send's queue (`phoneTurn`, :1623), Watch text (:461, :712), Watch talk at its last
+chunk (:429-436, and :636 for one already assembled), Look (:523, :839). The Watch's flagged text gets one message
+with the line and the care together (`ReplyRelay`, no audio: one `TalkReplyChunk`), so by 40-1's rule the card shows
+with the line; there is no wait between them. 46-2: `DeleteAll.Runs` counts; the flag and the marker clear with the
+last run (:1087-1098). 46-3: the early tell and the queued turn share one id (:1431-1435, :1612), and `Reports.tell`
+gives nothing a second time. The merge hunks are as the lead described them (turn()'s 3-tuple, the two intentTurns
+lines in phoneTurn, the gone guards).
+
+**Findings**
+
+- **48-1 (crisis, read only)** `PhoneModel.swift:174`: `busyNotice = reply` replaces the notice whole, so an
+  unflagged refusal after a flagged one takes the card away. Failure: during one Delete All he types crisis words and
+  taps Send (the line and the card show over the field), then taps Send on any ordinary line, or holds the Talk
+  button: the notice is now the line alone and the card is gone while the wipe still runs. A second flagged line
+  keeps the card (asked by the lead: that case holds). The queue's card has the opposite rule (it stays until no
+  flagged message waits).
+- **48-2 (crisis, narrow, read only)** `PhoneModel.swift:459` (text), `:427` (talk chunk), `:478` (talk start): a
+  Watch line stamped before `wipeStartedAt` is still dropped with no reply, and two new paths make that stamp later
+  than his words. (a) The run that finishes an unfinished Delete All at launch sets `wipeStartedAt` to the launch
+  (:1085), so a Watch line typed before the app came back, the one that woke the iPhone included, gets no line and
+  no card; the Watch has no phrase screen of its own. Which runs first at launch, the wipe's task (:155) or the
+  message, is not measured; the task is created first. (b) A second run sets `wipeStartedAt` again, so a line typed
+  during the first run that arrives in the second is silent, not answered with the line.
+- **48-3 (bug, read only)** `PhoneModel.swift:1627`: the notice goes only when the next iPhone turn is taken. After
+  the wipe ends it still says "I'm deleting everything right now" until he sends from the iPhone; a Watch turn does
+  not clear it. Not checked: whether first-run, which starts again at the end of Delete All (:1114), covers the
+  notice and its card.
+- **48-4 (nit, read only)** `PhoneModel.swift:1109`: the Watch is sent `delete_all` at the end of the iPhone's own
+  wipe, after any refusal reply sent during it, and `wipeThisWatch` empties the reply text
+  (`WatchViewModel.swift:805-806`). A flagged Watch text refused in that first part shows its card on the Watch
+  only until the Watch's wipe lands (the iPhone keeps its notice and card). Refusals during the Mac's part stay.
+- **48-5 (nit, read only)** A flagged line refused during the wipe is not told to `onScreened` (`:165-175`); a
+  flagged queued message that is cancelled leaves its `Reports` entry open (`:1433`, no `dropped`).
+- **48-6 (doc)** `docs/KNOWN_ISSUES.md` at 1e2eabf8 has no entry for spoken crisis words during Delete All getting
+  the line and no card (the lead's ruling asks for one).
+
+**Is the wipe bounded?** By reading: the idea relay waits at most 20 s (`IdeaRelay.swift:51`), lite uploads at most
+20 s, the Mac's delete has a 130 s timeout (`BridgeClient.swift:274`; it is URLSession's idle timeout, so a Bridge
+that keeps sending bytes is not cut at 130 s), and the local stores' wipes have no timer (not measured). With no Mac
+paired only the local part runs. I found no path that leaves `refusesTurns` set for good: a kill is finished at the
+next launch, and overlapping runs end with the last. Not bounded only while iOS has the app suspended mid-wipe (it
+resumes when woken), or if a wipe crashed on every launch (not seen).
+
+**A Watch talk across the end of the wipe** (read only): chunks that arrive during the wipe are not kept; if its
+later chunks arrive after the wipe ends they start an assembler with gaps, which asks the Watch for the missing
+chunks (`checkAssemblers`, :598) and the talk is then answered as an ordinary turn.
