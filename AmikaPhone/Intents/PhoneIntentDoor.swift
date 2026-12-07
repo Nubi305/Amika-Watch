@@ -25,7 +25,7 @@ enum PhoneIntentDoor {
     /// was not asked, and the spoken answer then makes no claim that it opened (IntentDoor.afterOpening).
     static func openIfNeeded(_ answer: IntentAnswer, foreground: () async throws -> Void) async -> Bool {
         guard let link = answer.open else { return false }
-        AppNavigator.shared.open(link)  // the tab (or the card) first, so the app comes up on it
+        AppNavigator.shared.open(link, care: answer.care)  // the tab (or this turn's card) first
         guard answer.foreground else { return false }
         do {
             try await foreground()

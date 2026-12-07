@@ -67,14 +67,17 @@ public struct IntentAnswer: Sendable, Equatable {
     public var open: AmikaLink?
     /// The turn's verdict showed the crisis card: `spoken` is the fixed crisis reply.
     public var flagged: Bool
+    /// That verdict (flagged turns only), so the app shows this turn's own card (harm to others has its own), not the
+    /// self-harm card a bare amika://crisis link falls back to.
+    public var care: CareNotice?
 
     /// The intent asks the system to bring the app to the front (continueInForeground). Never on a flagged turn
     /// (reviewer round 38-2): the system may ask to confirm opening, and the numbers must not wait behind a prompt
     /// with none of our words; Siri says them, and the app shows the card by itself the next time it opens (`open`).
     public var foreground: Bool { open != nil && !flagged }
 
-    public init(spoken: String, open: AmikaLink?, flagged: Bool) {
-        (self.spoken, self.open, self.flagged) = (spoken, open, flagged)
+    public init(spoken: String, open: AmikaLink?, flagged: Bool, care: CareNotice? = nil) {
+        (self.spoken, self.open, self.flagged, self.care) = (spoken, open, flagged, care)
     }
 }
 
@@ -108,9 +111,10 @@ public enum IntentDoor {
     /// none came (or it was never waited for). `card`: the crisis card the app would show for the verdict
     /// (CrisisCard.forReply with the person's settings), so the spoken help names the same numbers.
     public static func answer(_ kind: AmikaIntentKind, verdict: CareNotice?, line: IntentTurnLine?, card: CrisisCard?) -> IntentAnswer {
-        if verdict?.showsCard == true || line?.care?.showsCard == true {
+        if let flagged = [verdict, line?.care].compactMap({ $0 }).first(where: \.showsCard) {
             // Flagged: never her mind's words, card on or off. Off, the reply names no number (the person chose no card).
-            return IntentAnswer(spoken: crisisReply(card), open: card == nil ? .chat(reply: line?.lineId) : .crisis, flagged: true)
+            return IntentAnswer(spoken: crisisReply(card), open: card == nil ? .chat(reply: line?.lineId) : .crisis,
+                                flagged: true, care: flagged)
         }
         guard let line, !line.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             return IntentAnswer(spoken: noReply, open: .chat(reply: nil), flagged: false)

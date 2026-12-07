@@ -189,9 +189,9 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   now keeps listening (PhoneIntentDoor.takeTalk), instead of cancelling the recording.
 - **Ways in: Delete All during an Ask** (reviewer round 38-7, by reading). Delete All while an Ask's turn runs leaves
   no line for it, and Siri says "I couldn't answer that just now. It's in Amika's chat." though Chat is empty.
-- **Ways in: amika://crisis shows the self-harm card** (by reading). A link carries no verdict, so the card it shows
-  (AppNavigator.crisisCard) is the one for self-harm with the person's country; a flagged turn about harm to others
-  gets that card too when it comes through the link, not the one under her line in Chat.
+- **Ways in: a bare amika://crisis link shows the self-harm card** (by reading). A link typed or tapped from outside
+  carries no verdict, so the card it shows (AppNavigator.crisisCard) is the self-harm one with the person's country. A
+  flagged Ask or Tell carries its own verdict in-process and shows its own card (harm to others has its own).
 - **CI installs XcodeGen without a version pin** (`.github/workflows/ci.yml`; docs/REUSE.md, "Fix first" 3). The pin
   is on the Lab follow-up branch.
 

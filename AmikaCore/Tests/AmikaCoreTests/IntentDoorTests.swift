@@ -259,6 +259,19 @@ struct IntentDoorTests {
         #expect(IntentAnswer(spoken: "", open: .talk, flagged: false).foreground)
     }
 
+    @Test func aFlaggedAnswerCarriesItsOwnVerdictForTheCard() async {
+        // The app shows this turn's own card in-process (harm to others has its own), not the bare link's self-harm one.
+        let others = CareNotice(categories: [.harmToOthers])
+        let answer = await IntentDoor.run(.ask, words: "anything", door: { _ in
+            IntentTurnStart(screen: .flagged(others)) { nil }
+        }, card: card())
+        #expect(answer.flagged && answer.care == others)
+        let fromLine = IntentDoor.answer(.tell, verdict: nil, line: IntentTurnLine(text: "x", care: others, kept: true), card: nil)
+        #expect(fromLine.care == others)
+        let plain = await IntentDoor.run(.ask, words: "hello", door: RecordingDoor().turn, card: card())
+        #expect(plain.care == nil)
+    }
+
     @Test func whenTheAppWasNotBroughtToTheFrontNothingSaysItOpened() {
         let unknown = IntentAnswer(spoken: IntentDoor.unscreenedReply, open: .chat(reply: nil), flagged: false)
         #expect(IntentDoor.afterOpening(unknown, opened: true).spoken == IntentDoor.unscreenedReply)
