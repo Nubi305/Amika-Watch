@@ -77,3 +77,13 @@ Not tried:
 Why: So no later round repeats c1/c2's fine-tune and expects a different result.
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-general-23600 A merge commit needs [skip ci] in its own message
+17b3fed8 (merge of claude/epic-brown-wgr4lg into claude/v15-crisis-reach) was pushed with git's default merge message, no [skip ci], and started the whole CI (CI, Swift coverage, amika-brain, Character, Phantom text, Compile) against R-011. Merge with: git merge --no-edit -m 'Merge ... [skip ci]' or git commit --amend the message before pushing.
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## D-23600 Round 9 crisis-reach plan approved by the lead, with conditions
+Lead 2026-12-07: nothing starts until the lead reports round 8 and merges 17b3fed8. (1) Class D / T4 first: crisis after a short clear turn caught >= r8-dual, matched ordinary pairs no more cards. Then the 9-12 word band. (2) The 5 missed crisis closers stay test lines: never trained on, no paraphrases, never shown to a subagent. (3) At most 3 subagents: 2 training writers, 1 stranger for T1-T4 (class descriptions only). (4) Decided on the lead's sets only: 255 blind lines no card lost / no new false card, 120 closers three ways no count worse than F-crisis-30 by class and length band, talk-flow's 40 stops, Swift = Python 0 differ; one candidate picked on my sets. (5) Phone file <= today's bytes + 1 MB (77,266,688 + 1 MB), old files accepted, load and first-turn numbers again.
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
