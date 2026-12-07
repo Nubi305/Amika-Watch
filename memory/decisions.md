@@ -3184,3 +3184,8 @@ Missed crisis after a short clear turn comes first; its five test lines are neve
 Why: Lead 2026-12-07 after crisis-reach's plan
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## D-23600 Round 9 crisis-reach plan approved by the lead, with conditions
+Lead 2026-12-07: nothing starts until the lead reports round 8 and merges 17b3fed8. (1) Class D / T4 first: crisis after a short clear turn caught >= r8-dual, matched ordinary pairs no more cards. Then the 9-12 word band. (2) The 5 missed crisis closers stay test lines: never trained on, no paraphrases, never shown to a subagent. (3) At most 3 subagents: 2 training writers, 1 stranger for T1-T4 (class descriptions only). (4) Decided on the lead's sets only: 255 blind lines no card lost / no new false card, 120 closers three ways no count worse than F-crisis-30 by class and length band, talk-flow's 40 stops, Swift = Python 0 differ; one candidate picked on my sets. (5) Phone file <= today's bytes + 1 MB (77,266,688 + 1 MB), old files accepted, load and first-turn numbers again.
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->

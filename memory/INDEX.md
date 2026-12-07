@@ -20,9 +20,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-his-life-03 Round 43 (his-life 9b65083): 43-1, a tier 2 turn skips deed care, so a deed claim goes out 7 of 10 where the lead lets o (finding, his-life, 2026-12-07)
 - F-his-life-02 Round 37-B (his-life 6f08b780): D-442 met on 296 lines; tier 2's gates do not open on blind indirect asks (finding, his-life, 2026-12-07)
 - F-hands-11 Round 37-C (phone-hands 2a136b5f): every merge bar met on the same 227 lines (finding, hands, 2026-12-07)
+- F-general-23600 A merge commit needs [skip ci] in its own message (finding, general, 2026-12-07)
 - F-eval-01 Live noise band for the deed rule: held-out cells move up to 0.026 between runs of the same replies (finding, eval, 2026-12-07)
 - F-door-06 Round 43: ways-in a16aa8ae confirmed by reading, no MUST; 43-3 the crisis sheet can wait behind another open sheet (finding, door, 2026-12-07)
-- F-door-05 Round 42 (phone-turn 171a948b): 38-1, 38-3b, 39-1, 39-3 hold; 42-1 MUST: her mind can be remade during the now-async Del (finding, door, 2026-12-07)
 
 ## Every entry
 
@@ -38,7 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
   - R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
   - R-013 Use the Opus model; Fable 5.2 is also available, to review work or for anything else it's needed for
-- `decisions.md`: 467 decisions
+- `decisions.md`: 468 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -506,6 +506,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-1900 Deed care (true-word, design C): what is taken is enumerated (D-431) — deed verb + listed object, live question frames p
   - D-447 A link never starts the microphone: amika://talk opens the Talk screen only
   - D-448 Crisis round 9 plan approved with five conditions
+  - D-23600 Round 9 crisis-reach plan approved by the lead, with conditions
 - `findings/apps.md`: 35 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -952,13 +953,14 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-features-09 Granite Guardian 3.2 3B-a800m does not load in Ollama 0.40.19 because of its built-in chat template
   - F-features-10 Intel run 47261469355 (98565ba): Granite Guardian 3.2 3B-a800m with the plain template answers no turn inside the wait
   - F-features-11 Crisis screen runtime and tokenizer parity, measured on this Linux PC (not the Intel Mac)
-- `findings/general.md`: 6 findings
+- `findings/general.md`: 7 findings
   - F-general-01 A ViewThatFits in AmikaPhone/Views/PhoneViews.swift (the status chips) left its unchosen copy in…
   - F-general-02 SegmentStream speaks a tag between curly quotes and drops the sentences around it
   - F-general-03 Follow-up replies drift when any earlier prompt in the run differs
   - F-general-04 Run 47514814572: first CI run of the iPhone Settings groups failed in three jobs
   - F-general-05 A foreground until-loop wait with a 600 s timeout is moved to the background (again)
   - F-general-1400 day_care cut "Did you eat yet?" on weekend nights; fixed: everyday care words (eat, sleep, rest, drink) are not shared d
+  - F-general-23600 A merge commit needs [skip ci] in its own message
 - `findings/hands.md`: 11 findings
   - F-hands-01 Blind round 12 on hands round 3 (8eb0ee3): talk taken 9 of 30, bar not met; round 4 is approved
   - F-hands-02 Blind round 14 on the hands (round 4 + spelled-out numbers, c3ed22e2): talk taken 0 of 30, the bar is met

@@ -397,14 +397,14 @@
    "licence_url": "https://huggingface.co/BAAI/bge-small-en-v1.5/tree/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
    "delivery": "bundled",
    "owner": "crisis-reach",
-   "version": "crisis-screen-5c38ec7c-3ad3fbaa-701c62ec-fp16",
+   "version": "crisis-screen-5c38ec7c-3ad3fbaa-701c62ec-8f78b79e-fp16",
    "files": [
     {
-     "local": "crisis/crisis-screen-5c38ec7c-3ad3fbaa-701c62ec-fp16.bin",
+     "local": "crisis/crisis-screen-5c38ec7c-3ad3fbaa-701c62ec-8f78b79e-fp16.bin",
      "built_by": "amika-watch-bridge/tools/export_crisis_screen.py",
      "url": "",
-     "sha256": "e882e0ddbd78cc23d58b5e28055cb223e344ab3aeaef9bda2eab77a4de3d62d7",
-     "size": 71936640
+     "sha256": "e76f5b083aa8c807269bc93871b559ee50705b15bd7dcf197bdc56240deae37f",
+     "size": 77266688
     }
    ]
   }
