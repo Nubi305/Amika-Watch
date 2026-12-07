@@ -176,3 +176,26 @@ public struct TalkRequestMailbox {
         return age >= -1 && age <= Self.freshFor  // a clock a second behind still counts
     }
 }
+
+/// The Compile probe that runs Ask once on the simulator (docs/briefs/ways-in.md: "if an intent can be run in the
+/// simulator on CI, run Ask once"). The app, in a DEBUG simulator build launched with `-AmikaUITestAsk <words>`, runs
+/// Ask's own route (PhoneIntentDoor.run, what AskAmikaIntent.perform runs before the system's continueInForeground)
+/// once through the one door, and shows `summary` for the UI test to read. Siri and Shortcuts do not start it: that a
+/// system run reaches perform is NOT MEASURED here (docs/LAB.md, ways-in).
+public enum IntentProbe {
+    public static let argument = "-AmikaUITestAsk"
+    /// The accessibility identifier of the line the app shows.
+    public static let resultId = "intentProbeResult"
+
+    /// The words after `-AmikaUITestAsk`, nil when it is absent or has none.
+    public static func words(in arguments: [String]) -> String? {
+        guard let i = arguments.firstIndex(of: argument), i + 1 < arguments.count else { return nil }
+        let words = arguments[i + 1]
+        return words.hasPrefix("-") ? nil : words
+    }
+
+    /// One line the UI test reads: "flagged=<yes|no> open=<link|none> spoken=<what Siri would say>".
+    public static func summary(_ answer: IntentAnswer) -> String {
+        "flagged=\(answer.flagged ? "yes" : "no") open=\(answer.open?.string ?? "none") spoken=\(answer.spoken)"
+    }
+}
