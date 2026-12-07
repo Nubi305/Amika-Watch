@@ -89,9 +89,11 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   Ottoline. They stay."). The She learned card's one-tap Forget asks with the same sheet when it would take more
   than the fact and its own turns. Freeze bars (`ForgetBarsTests`, 30 made-up cases): turns that say the fact
   removed 30 of 30, turns that only name it 0 of 30, other facts without a shared source 0, removals not shown first
-  0, byte hits 0, copies filed again from a line that says it left 0 (15 of 30 seen). A copy of a line elsewhere goes when its turn id is a removed turn's, or it says a removed turn's
-  distinctive words within an hour (ordinary words within 10 s: not measured on a device), or it says the fact as
-  above. Fix re-keys a fact a rule keyed from its words to the key the new words give (F4), so the fixed sentence said
+  0, byte hits 0, copies filed again from a line that says it left 0 (15 of 30 seen). A copy of a line elsewhere goes when its turn id is a removed turn's, or it says the fact as above.
+  A Chat line carries its turn id since the door's round 32 (CachedChatLine.turnId): it goes by that and by saying
+  the fact only (`ChatCacheForgetTests.linesWithTurnIdGoByIt`). A copy with no turn id (Chat lines from before round
+  32, Demo, the Watch hand-off, the wake path, the Bridge's lines) goes when it says a removed turn's distinctive
+  words within an hour, or ordinary words within 10 s (not measured on a device). Fix re-keys a fact a rule keyed from its words to the key the new words give (F4), so the fixed sentence said
   again is one fact (`MemoryForgetReviewTests.fixedFactSaidAgain`). Reached, with the test that shows it:
   - Her memory's db, -wal and -shm: `MemoryStoreForgetTests.forgetIsReal` (bytes absent, -wal 0 bytes),
     `MemoryForgetReviewTests` (her later question, a second fact from the same turn, facts from before sources).

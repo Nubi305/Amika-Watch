@@ -4,6 +4,13 @@ import Foundation
 // turns it reached from them: by turn id, or by the words and time (MemoryForgotten.reaches).
 extension MemoryForgotten {
     /// Whether a queued turn (his words, hers, its time as ISO 8601) is one this Forget took.
+    /// One line of Chat (or a copy of it) that may carry its turn id: with one, it goes when its turn went or it says
+    /// the fact, and words near the time no longer decide; with none, as `reaches(text:at:)`.
+    public func reaches(turnId: String?, text: String, at: Double) -> Bool {
+        guard let turnId, !turnId.isEmpty else { return reaches(text: text, at: at) }
+        return turnIds.contains(turnId) || needles.matches(text)
+    }
+
     public func reaches(turnId: String?, user: String, amika: String, at: String) -> Bool {
         if let turnId, turnIds.contains(turnId) { return true }
         let time = ISO8601.parse(at)?.timeIntervalSince1970 ?? Date().timeIntervalSince1970

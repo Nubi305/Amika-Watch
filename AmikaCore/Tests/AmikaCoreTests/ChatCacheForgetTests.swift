@@ -58,6 +58,29 @@ struct ChatCacheForgetTests {
         #expect(ChatCache.restoring(kept, dropped, now: now) == ChatCache.pruned(lines, now: now))
     }
 
+    @Test("Lines that carry their turn id go by it: 'Yes.' within 10 s of the turn stays when its id is another turn's")
+    func linesWithTurnIdGoByIt() throws {
+        let clock = T.Clock(Self.noon - 900)
+        let store = try T.store(clock)
+        try T.say(store, "c1", T.cello, at: Self.noon - 300, reply: "Mm.")
+        try T.say(store, "c2", "Yes.", at: Self.noon - 295, reply: "Mm.")
+        func tagged(_ fromAmika: Bool, _ text: String, _ at: Double, _ id: String?) -> CachedChatLine {
+            CachedChatLine(fromAmika: fromAmika, text: text, at: Date(timeIntervalSince1970: at), turnId: id)
+        }
+        let lines = [tagged(false, T.cello, Self.noon - 300, "c1"), tagged(true, "Mm.", Self.noon - 300, "c1"),
+                     tagged(false, "Yes.", Self.noon - 295, "c2"), tagged(true, "Mm.", Self.noon - 295, "c2"),
+                     // a turn rolled out of her memory that still says it
+                     tagged(false, "My cousin Ottoline keeps a cello in the lighthouse.", Self.noon - 80_000, "old"),
+                     // an older line with no id: the word match as before
+                     tagged(true, "Mm.", Self.noon - 302, nil)]
+        let fact = try #require(try store.facts().first { $0.text.contains(T.needle) })
+        let gone = try #require(try store.forget(key: fact.key))
+        let (kept, dropped) = ChatCache.forgetting(lines, gone)
+        #expect(Set(dropped.compactMap(\.turnId)) == ["c1", "old"], "\(dropped)")
+        #expect(dropped.contains { $0.turnId == nil }, "the untagged line within 10 s of the turn goes as before")
+        #expect(kept.map(\.turnId) == ["c2", "c2"], "another turn's lines stay, even said within 10 s with ordinary words")
+    }
+
     @Test("A short common value takes no line of Chat but its own turn's")
     func commonValueStays() throws {
         let clock = T.Clock(Self.noon - 900)

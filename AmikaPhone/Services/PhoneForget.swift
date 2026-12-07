@@ -50,7 +50,7 @@ enum PhoneForget {
 extension PhoneModel {
     /// The Chat lines this Forget took (MemoryForgotten.reaches), removed from the screen.
     func forgetChat(_ gone: MemoryForgotten) -> [ChatLine] {
-        let dropped = chat.filter { gone.reaches(text: $0.text, at: $0.at.timeIntervalSince1970) }
+        let dropped = chat.filter { gone.reaches(turnId: $0.turnId, text: $0.text, at: $0.at.timeIntervalSince1970) }
         if !dropped.isEmpty { setChat(chat.filter { line in !dropped.contains { $0.id == line.id } }) }
         return dropped
     }
