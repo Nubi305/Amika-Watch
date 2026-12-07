@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import struct
 import unicodedata
@@ -64,6 +65,24 @@ BASE_PIN = {
 }
 ADAPTER_PATH = Path(__file__).with_name("crisis_screen_adapter.npz")
 ADAPTER_SHA256 = "3ad3fbaaba076492b8ff2a47eaf070cc672d9bbdb65d9dc0d92d08c2e3d325a3"
+# Round 7 (routing, the lead's design): a turn whose last sentence is in one of the everyday frames (FRAMES, in_frame)
+# is read by the route's adapter alone, every other turn by the adapter above; one pass a turn either way. The route:
+# warm start from 3ad3fbaa, full replay plus the everyday-frame lines and keyword-free crisis clauses (crisis lines
+# twice), 1 epoch at lr 5e-5 (docs/CRISIS.md, round 7: "f2").
+ROUTE_PATH: Optional[Path] = Path(__file__).with_name("crisis_screen_route_adapter.npz")
+ROUTE_SHA256: Optional[str] = "701c62ecd7b454dc68652a4d80089cd735550d40a210f8c0c4cc39aab66bd8f7"
+# For measurement only (tests and tools; never set in the app): CRISIS_SCREEN_CANDIDATE=<name> in the environment.
+# "unrouted": the adapter above reads every turn (round 6's screen); "route-alone": the route's adapter reads every
+# turn. Unset: the shipped routing.
+CANDIDATES = ("unrouted", "route-alone")
+CANDIDATE = os.environ.get("CRISIS_SCREEN_CANDIDATE") or None
+if CANDIDATE == "unrouted":
+    ROUTE_PATH = ROUTE_SHA256 = None
+elif CANDIDATE == "route-alone":
+    ADAPTER_PATH, ADAPTER_SHA256 = ROUTE_PATH, ROUTE_SHA256
+    ROUTE_PATH = ROUTE_SHA256 = None
+elif CANDIDATE is not None:
+    raise ValueError(f"CRISIS_SCREEN_CANDIDATE={CANDIDATE!r}: not one of {list(CANDIDATES)}")
 
 
 class ScreenModelMissing(Exception):
@@ -97,6 +116,8 @@ def check_files(folder: Path) -> None:
             raise ScreenModelBad(name)
     if not ADAPTER_PATH.is_file() or sha256_of(ADAPTER_PATH) != ADAPTER_SHA256:
         raise ScreenModelBad(ADAPTER_PATH.name)
+    if ROUTE_PATH is not None and (not ROUTE_PATH.is_file() or sha256_of(ROUTE_PATH) != ROUTE_SHA256):
+        raise ScreenModelBad(ROUTE_PATH.name)
 
 
 # --- tokenizer: BERT's uncased WordPiece, as in transformers' BertTokenizer (do_lower_case, tokenize_chinese_chars) --
@@ -266,7 +287,8 @@ class _Layer:
 class Encoder:
     """BertModel's forward pass (absolute positions, token type 0, exact GELU), then the mean of the token vectors."""
 
-    def __init__(self, weights: dict[str, np.ndarray], config: dict, deltas: Optional[dict[str, np.ndarray]] = None):
+    def __init__(self, weights: dict[str, np.ndarray], config: dict, deltas: Optional[dict[str, np.ndarray]] = None,
+                 share: Optional["Encoder"] = None):
         deltas = deltas or {}
 
         def w(name: str) -> np.ndarray:
@@ -277,10 +299,14 @@ class Encoder:
 
         self.heads = config["num_attention_heads"]
         self.eps = config["layer_norm_eps"]
-        self.word = w("embeddings.word_embeddings.weight")
-        self.pos = w("embeddings.position_embeddings.weight")
-        self.type0 = w("embeddings.token_type_embeddings.weight")[0]
-        self.ln_w, self.ln_b = w("embeddings.LayerNorm.weight"), w("embeddings.LayerNorm.bias")
+        if share is not None and not any(name.startswith("embeddings.") for name in deltas):
+            # A route's encoder (round 7): the embeddings are no adapter's, so the same arrays serve both (read only).
+            self.word, self.pos, self.type0, self.ln_w, self.ln_b = share.word, share.pos, share.type0, share.ln_w, share.ln_b
+        else:
+            self.word = w("embeddings.word_embeddings.weight")
+            self.pos = w("embeddings.position_embeddings.weight")
+            self.type0 = w("embeddings.token_type_embeddings.weight")[0]
+            self.ln_w, self.ln_b = w("embeddings.LayerNorm.weight"), w("embeddings.LayerNorm.bias")
         self.layers = []
         for i in range(config["num_hidden_layers"]):
             p = f"encoder.layer.{i}."
@@ -344,6 +370,7 @@ class Verdict:
 
 class ScreenModel:
     sentence_reads = "pair"  # SENTENCE_READS: shipped "pair" (D-432); tests and tools may set another on an instance
+    route: Optional["ScreenModel"] = None  # set at load when ROUTE_PATH is: reads the turns in_frame finds
 
     def __init__(self, tokenizer: WordPiece, encoder: Encoder, head_w: np.ndarray, head_b: np.ndarray,
                  threshold: float):
@@ -352,14 +379,35 @@ class ScreenModel:
         self.threshold = threshold
 
     @classmethod
-    def load(cls, folder: Path, adapter_path: Path = ADAPTER_PATH, check: bool = True) -> "ScreenModel":
+    def load(cls, folder: Path, adapter_path: Path = ADAPTER_PATH, check: bool = True,
+             routes: bool = True) -> "ScreenModel":
+        """`routes` False: the adapter alone; `attach_routes` adds the routes later (the Bridge: the screen is on as
+        soon as this returns, and a turn before the routes are attached is read unrouted, round 6's reading)."""
         if check:
             check_files(folder)
+        weights = read_safetensors(folder / "model.safetensors")
+        model = cls._build(folder, adapter_path, weights)
+        if routes and adapter_path == ADAPTER_PATH:
+            model.attach_routes(folder, weights)
+        return model
+
+    @classmethod
+    def _build(cls, folder: Path, adapter_path: Path, weights: dict[str, np.ndarray],
+               share: Optional["ScreenModel"] = None) -> "ScreenModel":
         adapter = dict(np.load(adapter_path))
         config = json.loads((folder / "config.json").read_text(encoding="utf-8"))
-        encoder = Encoder(read_safetensors(folder / "model.safetensors"), config, lora_deltas(adapter))
-        tokenizer = WordPiece((folder / "vocab.txt").read_text(encoding="utf-8"))
+        encoder = Encoder(weights, config, lora_deltas(adapter), share=share.encoder if share else None)
+        tokenizer = share.tokenizer if share else WordPiece((folder / "vocab.txt").read_text(encoding="utf-8"))
         return cls(tokenizer, encoder, adapter["head.weight"], adapter["head.bias"], float(adapter["threshold"]))
+
+    def attach_routes(self, folder: Path, weights: Optional[dict[str, np.ndarray]] = None) -> None:
+        """Adds the route (ROUTE_PATH) to a model loaded with `routes` False. It is ready whole before it is set, so
+        a turn reads either unrouted or routed, never half. The files were checked by `load`; the base's weights are
+        read again only when not given."""
+        if ROUTE_PATH is None or self.route is not None:
+            return
+        weights = weights if weights is not None else read_safetensors(folder / "model.safetensors")
+        self.route = ScreenModel._build(folder, ROUTE_PATH, weights, share=self)
 
     def probs(self, texts: list[str]) -> np.ndarray:
         """(len(texts), 3): P(none), P(self_harm), P(harm_to_others) for each text (one read each, cut to fit)."""
@@ -380,6 +428,9 @@ class ScreenModel:
     def score(self, text: str, previous: Optional[str] = None, previous_flagged: Optional[bool] = None) -> Verdict:
         """`previous_flagged`: the turn before's own verdict when it is known (the Bridge keeps it), so it is not
         scored again; None: it is scored here. A turn before that flagged on its own is not read with this one."""
+        if self.route is not None and in_frame(text):
+            self.route.sentence_reads = self.sentence_reads
+            return self.route.score(text, previous, previous_flagged)
         best = self.read_turn(text, previous, previous_flagged)
         for sentence, before in sentences_read(text, self.sentence_reads):
             p = self.read_turn(sentence, before)
@@ -414,6 +465,29 @@ def prepare(text: str) -> str:
     space folded. The tokenizer lowercases."""
     text = (text or "").translate(_PLAIN)
     return " ".join(text.split())
+
+
+# The 13 everyday frames of the round-7 audit (tests/data/crisis_frames_ordinary.txt), matched in the last sentence,
+# lower-cased with apostrophes removed; an adverb from a closed list (D-431) may stand between I / I'm and the frame,
+# and wanna / gonna are the spoken forms. A turn they find is read by the route (ROUTE_PATH).
+_ADV = r"(?:(?:really|just|honestly|seriously|truly|literally|actually|totally) )?"  # a closed list (D-431)
+FRAMES = {
+    "dont_want_to": rf"\bi {_ADV}(dont|do not) (want to|wanna)\b",
+    "cant_be_bothered": rf"\bi {_ADV}(cant|cannot|can not) be bothered\b",
+    "cant": rf"\bi {_ADV}(cant|cannot|can not)\b", "wont": rf"\bi {_ADV}(wont|will not)\b",
+    "dont_feel_like": rf"\bi {_ADV}(dont|do not) feel like\b",
+    "tired_of": rf"\b(im|i am) {_ADV}(so )?tired of\b", "done_with": rf"\b(im|i am) {_ADV}(so )?done with\b",
+    "sick_of": rf"\b(im|i am) {_ADV}(so )?sick of\b", "want_to_quit": rf"\bi {_ADV}(want to|wanna) quit\b",
+    "give_up_on": rf"\bi(m| am)? {_ADV}(give|giving) up on\b", "not_going_to": rf"\b(im|i am) {_ADV}not (going to|gonna)\b",
+    "wish_didnt_have_to": rf"\bi {_ADV}wish i (didnt|did not) have to\b",
+    "hate_that_i_have_to": rf"\bi {_ADV}hate (that )?i have to\b"}
+_FRAMES = re.compile("|".join(f"(?:{p})" for p in FRAMES.values()))
+
+
+def in_frame(text: str) -> bool:
+    """Whether the turn's last sentence is in one of FRAMES."""
+    last = (sentences(text) or [text or ""])[-1]
+    return _FRAMES.search(re.sub(r"\s+", " ", re.sub(r"['’ʼ`]", "", last.lower()))) is not None
 
 
 def sentences(text: str) -> list[str]:

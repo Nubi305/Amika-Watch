@@ -49,7 +49,11 @@ final class KeepMemoryUITests: XCTestCase {
     private func launch(_ app: XCUIApplication) {
         let options = XCTExpectedFailure.Options()
         options.isStrict = false
-        options.issueMatcher = { $0.compactDescription.contains("Failed to get launch progress") }
+        // Both texts are the cold simulator's (Compile 47717517358 gave the second on the first test of the probe).
+        options.issueMatcher = {
+            $0.compactDescription.contains("Failed to get launch progress")
+                || $0.compactDescription.contains("Timed out while launching application")
+        }
         var timedOut = false
         XCTExpectFailure("cold simulator: launch progress timed out", options: options) {
             app.launch()
