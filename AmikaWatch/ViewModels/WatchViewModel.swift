@@ -1706,10 +1706,12 @@ extension WatchViewModel {
 
     /// What a receiver step means here (the same order as LinkSimulation.apply in WatchRealLinkTests).
     fileprivate func applyReply(_ step: ReplyReceiver.Step, chunk r: TalkReplyChunk?) {
-        defer { keepOpenTurn() }
-        // Round 34: the crisis card is the reply's, not one chunk's. Care that comes after her text is shown (a later
-        // part, even one seen before) shows the card now.
-        if !step.otherTurn, step.careArrived != nil, replyTextFinal { lastCare = receiver.care }
+        defer {
+            // Round 34 / 40-1: the crisis card is the reply's, not one chunk's, and it shows as soon as its care has
+            // come and any of her text shows, while she is still answering too (every return below, every step).
+            if !step.otherTurn, let care = receiver.care, !replyText.isEmpty, lastCare != care { lastCare = care }
+            keepOpenTurn()
+        }
         guard !step.otherTurn, !step.duplicate else { return }
         if let r {
             replySpokenOnPhone = r.spokenOnPhone

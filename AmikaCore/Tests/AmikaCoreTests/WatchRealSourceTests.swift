@@ -104,7 +104,7 @@ import Testing
         #expect(!model.contains { $0.range(of: oneChunk, options: .regularExpression) != nil }, "a card from one chunk")
         #expect(!model.contains { $0.contains("lastReplyMode = r.mode") })
         let cards = model.filter { $0.contains("lastCare = ") }
-        #expect(cards.contains("if !step.otherTurn, step.careArrived != nil, replyTextFinal { lastCare = receiver.care }"))
+        #expect(cards.contains("if !step.otherTurn, let care = receiver.care, !replyText.isEmpty, lastCare != care { lastCare = care }"))  // 40-1
         #expect(cards.contains("lastCare = receiver.care"))
         #expect(model.contains("showWholeText(end, mode: receiver.mode, care: receiver.care)  // 34-4: gone, or the unanswered ask"))
         #expect(model.contains("if let care { lastCare = care }  // even when this text is already shown (34-4)"))
