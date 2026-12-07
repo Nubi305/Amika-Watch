@@ -3172,3 +3172,9 @@ amika-brain/amika_brain/deed_care.py with BrainDeedCare.swift (patterns generate
 Why: Precision first (D-422); a list of exclusions cannot be closed, a list of what is taken can (D-431).
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-447 A link never starts the microphone: amika://talk opens the Talk screen only
+The mic starts from our own intent or control (Siri, Shortcuts, Action Button, Control Center, the Watch control), never from a URL. Before first run is finished a link goes to first run. ways-in builds it.
+Why: Round 38-4: any app or web page can open an amika:// link; the system runs our intents only at the person's own act
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->

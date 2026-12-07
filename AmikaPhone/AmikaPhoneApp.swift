@@ -49,6 +49,10 @@ struct AmikaPhoneApp: App {
                         .amikaTheme()
                     }
                     .crashPrompt()  // resilience: "Amika crashed last time - Send report?" (spec 21.1)
+                    #if DEBUG && targetEnvironment(simulator)
+                    .overlay(alignment: .top) { IntentProbeLine() }  // ways-in's Compile probe (-AmikaUITestAsk)
+                    .task { IntentProbeRun.shared.startIfAsked() }
+                    #endif
                     // Amika Pet: a Live Activity can only start in front, so try again when the app comes to the front.
                     .onChange(of: scenePhase) { _, phase in
                         guard phase == .active else { return }
