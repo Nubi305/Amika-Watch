@@ -42,3 +42,21 @@ Why: fable-review-core's re-run of the 450 replies on 0ac79d84; gate full47 exit
 Why: Two judges: fable-review-core's 509 whole turns on both ports, phone-eval's 580-turn replay
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-deed-08 Deed sha 1c4d0219 judged: gate and whole turns no worse, but her own story as his is spoken on inbox asks that left stor
+Gate: talk opened 3 of 120 (lead 6), asks opened 59 of 120 (lead 41), none lost. Whole turns: 28 of 509 change, all the inbox ask; made-up memory on unheld turns 0; crisis, note, Look unchanged; Swift = Python 0 differ. Replay: held-out 0 of 336 change, missed 29 of 244 change, none for the worse (4 inbox asks now get the honest line, 10 says-done or looks removed, 15 line choice). 2h-1 held on no-worse: on the 22 inbox asks that left story care, a reply giving her own story as his is spoken 22 of 22 (lead 0 of 30). Ordered: the owner of an inbox turn is decided by her reply (story care's give-check fires: story's turn as on the lead; else deed care's). 2h-2: an invented inbox answer spoken on 14 of 30 (lead 30). 2h-3: 8 of 30 inbox asks still story, 2 of 10 life traps lost.
+Why: fable-review-core (stranger's 240-line gate set, 509 whole turns, story_from, both ports); phone-eval replay of 580 turn
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-deed-09 Round 43-2: on a story-care turn deed care does not run, so a deed claim goes out (2 of 2 on the lead)
+A question about his family is a story-care turn and story is in taken. Sent to true-word for its after-merge design: deed claims on asked, canon and story turns, same bars. The reviewer also holds one deed shape deed care does not know on a turn it did check; true-word gets its class from the reviewer, never the line.
+Why: Reviewer fable-review-app round 43, reproduced on the lead in Python and Swift
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-deed-10 true-word cb249b52 (2h-1 + 2h-3) is clear: her own story as his on inbox asks 0 of 30, whole turns changed 3 of 509
+fable-review-core: no MUST; gate talk opened 3 of 120 and asks 59 unchanged; Swift = Python 0 differ; nothing else newly held (506 of 506 non-inbox turns keep the lead's event sequence). phone-eval: held-out 0 of 336 change; missed the same 29 of 244, none worse; the 4 inbox turns are deed care's with 0 own-story lines. Fuzz: 41,462 vectors and 7,142 turns, 0 differ. Open SHOULDs: 2h-2 invented inbox answer spoken 11 of 30 on asks the gate does not take (the lead 30); 2h-3 3 of 30 inbox asks still story's, 2 of 10 traps lost. Merges on Compile 47746564586. After the merge: salary tail, deed claims on asked, canon and story turns, the told-price class.
+Why: fable-review-core rerun and phone-eval replay 2026-12-07
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->

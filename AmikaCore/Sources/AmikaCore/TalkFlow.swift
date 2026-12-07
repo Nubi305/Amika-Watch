@@ -6,7 +6,8 @@ import Foundation
 // Chat's Talk button (PhoneModel.phoneTurn): her mind on the iPhone first, the Mac only where that path asks it. A
 // person who never paired a Mac never sees or hears a line about a Mac or a Bridge on that turn (`NoMacText`).
 // Item 2, a stop phrase took the turn (StopPhrase): nothing is answered; on a Watch turn the Watch gets the end of a
-// stopped turn (`StopEnding`), the message it already handles for Stop (her voice stops, no bubble, Talk ready).
+// stopped turn (`StopEnding`), the message it already handles for Stop (her voice stops, no bubble, Talk ready), naming
+// the act (`stop_phrase`); `StopEnding.talkInput` tells Voice Chat to listen again ("stop") or end ("that's all").
 
 public enum NoMacText {
     /// Said in place of a Mac or Bridge line to a person who never paired a Mac: in her voice, no Mac, no Bridge.
@@ -59,11 +60,27 @@ public enum NoMacText {
 
 public enum StopEnding {
     /// The one message a Watch turn gets when a stop phrase took it: the end of a stopped turn (error "interrupted",
-    /// text and audio final, nothing in them). WatchViewModel stops her voice, shows no bubble and makes Talk ready.
-    public static func watchMessage(id: String, sessionId: String, timestamp: TimeInterval) -> TalkReplyChunk {
-        TalkReplyChunk(id: id, sessionId: sessionId, textChunk: "", textIsFinal: true, audioChunk: nil, audioChunkIndex: 0,
-                       audioTotalChunks: 0, audioIsFinal: true, avatarState: "idle", fallback: false, error: "interrupted",
-                       timestamp: timestamp)
+    /// text and audio final, nothing in them), carrying which phrase took it (`stop_phrase`). WatchViewModel stops her
+    /// voice, shows no bubble and makes Talk ready, then hands `talkInput(after:)` to its TalkModeController.
+    public static func watchMessage(_ stop: StopPhrase.Outcome, id: String, sessionId: String,
+                                    timestamp: TimeInterval) -> TalkReplyChunk {
+        var chunk = TalkReplyChunk(id: id, sessionId: sessionId, textChunk: "", textIsFinal: true, audioChunk: nil,
+                                   audioChunkIndex: 0, audioTotalChunks: 0, audioIsFinal: true, avatarState: "idle",
+                                   fallback: false, error: "interrupted", timestamp: timestamp)
+        chunk.stopPhrase = stop
+        return chunk
+    }
+
+    /// What the Watch's talk modes are told once a stopped turn's message is handled (reviewer 38-9), so the two
+    /// phrases do as their names say: "stop" (`.stopVoice`) stops her and Voice Chat listens again (`.replyFinished`,
+    /// which opens the mic only while a Voice Chat is open); "that's all" (`.endTalk`) ends the open Voice Chat
+    /// (`.stop`). Any other message, a Watch Stop tap's "interrupted" included: nil, nothing is told (as before).
+    public static func talkInput(after chunk: TalkReplyChunk) -> TalkInput? {
+        guard chunk.error == "interrupted", chunk.textIsFinal, let stop = chunk.stopPhrase else { return nil }
+        switch stop {
+        case .stopVoice: return .replyFinished
+        case .endTalk: return .stop
+        }
     }
 }
 

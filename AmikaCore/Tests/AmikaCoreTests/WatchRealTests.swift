@@ -328,6 +328,30 @@ struct MicWatchdogTests {
         print("watch-real watchdog: one zero buffer then nothing, worst fault at \(String(format: "%.2f", worst)) s")
     }
 
+    /// Round 37-2: in the app, once buffers stop only the timers after the engine's start and the 0.5 s tick ask
+    /// for a verdict. With a check at each of `MicWatchdog.checkAfter`, a few zero buffers then nothing fault within
+    /// 1.5 s (plus the timer's 0.05 s), whatever the tick's phase.
+    @Test func theAppsTimersCatchZerosThenNothingWithinOneAndAHalfSeconds() {
+        #expect(MicWatchdog.checkAfter.contains { abs($0 - MicWatchdog.silentLimit - 0.05) < 1e-9 })
+        var worst = 0.0
+        for arrival in stride(from: 0.0, to: 1.0, by: 0.02) {
+            for count in 1...4 {
+                for phase in stride(from: 0.0, to: 0.5, by: 0.07) {
+                    var dog = MicWatchdog(startedAt: 0)
+                    for k in 0..<count { dog.buffer(peak: 0, at: arrival + Double(k) * 0.064) }
+                    var asks = MicWatchdog.checkAfter
+                    asks += stride(from: phase, to: 5, by: 0.5).map { $0 }  // the Watch's tick
+                    let faultAt = asks.sorted().first { t in
+                        if case .fault = dog.check(at: t) { return true } else { return false }
+                    }
+                    worst = max(worst, faultAt ?? 99)
+                }
+            }
+        }
+        #expect(worst <= MicWatchdog.silentLimit + 0.05 + 1e-9, "worst \(worst)")
+        print("watch-real watchdog in the app: zeros then nothing, worst fault at \(String(format: "%.2f", worst)) s")
+    }
+
     @Test func noBuffersAtAllIsReportedAtOneSecond() {
         let result = run(peaks: { _ in nil })
         #expect(result.verdict == .fault(.noBuffers))

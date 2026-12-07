@@ -9,3 +9,9 @@ Made-up first words 1 of 30 states (bar 1 holds): a wish for an event already pa
 Why: phone-eval, her shipped phone mind on CPU, 30 states x 2 slots x 3 seeds = 180 calls, judged by hand; counts by class on
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-speaks-first-02 speaks-first fix sha ab7ee56f: name, past event, space, second flag and time-of-day gates; phone-eval reruns the 30 stat
+Her own name anywhere and an address name that is not the held name drop; a wish for a past event drops; a closed list of asks for space holds every first word until his next turn; a flag during the hold rebooks the check-in at the next morning slot at least 8 h after the newest flag; closed time-of-day lists per slot; a morning rings only with an opener of his, else nothing of hers. Compile 47741648011 green; the FirstEvening probe skips there (it needs the first-evening job): not measured. The author asked for the 4 dropped words of the blind set and does not get them.
+Why: speaks-first's report 2026-12-07
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
