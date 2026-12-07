@@ -254,9 +254,11 @@ public final class BrainSession {
         deedTurn += 1
         var signal = signalIn
         (signal.turn, signal.last) = (deedTurn, deedLast)
-        // a turn tier 2 takes, or tier 1 unheld, is recall's: deed care does not run on it; held tier 1 stays deed-checked (brain.py)
-        let taken = proactive || asked || crisis || wide || unheld || story || canon != nil || !deedCare
-        let deed = taken ? nil : DeedTurn(his: text, context: fullContext, signal: signal)
+        // a turn tier 1 takes unheld is recall's: deed care does not run on it. Tier 2's turn is deed-checked after tier 2's
+        // cut, with what he gave her (his earlier turns, her recall block) counted as given (brain.py, the lead's ruling on 43-1)
+        let taken = proactive || asked || crisis || unheld || story || canon != nil || !deedCare
+        let deedContext = wide ? ([fullContext] + recallGiven).joined(separator: "\n\n") : fullContext
+        let deed = taken ? nil : DeedTurn(his: text, context: deedContext, signal: signal)
         var deedCounted = false
         func deedFired() {
             if !deedCounted { fired.deed += 1 }

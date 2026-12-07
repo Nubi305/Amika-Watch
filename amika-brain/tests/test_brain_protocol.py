@@ -940,12 +940,54 @@ def test_a_wider_ask_after_his_life_never_gets_a_made_up_value(start, clients, a
 
 
 def test_a_wider_ask_keeps_her_general_words_and_cuts_only_the_claim(start, clients):
+    brain, url, _store = start(StubMind('[casual_neutral]"You visit her four times a month. Mums always love a visit, '
+                                        'like Sunday roasts in a busy pub."'))
+    events = clients(url).say("How often do I visit my mum each month?", "t1", "[Context: time 21:00]")
+    assert spoken_words(events) == ["Mums always love a visit, like Sunday roasts in a busy pub."]
+    assert brain.recall_fired == 1 and brain.deed_fired == 0
+
+
+def test_a_wider_ask_after_a_price_nothing_gave_her_is_deed_checked_after_tier_two(start, clients):
+    """The lead's ruling on 43-1: deed care runs on a tier 2 turn, after tier 2's cut. A rent nothing gave her: the
+    made-up amount is cut before it surfaces, and what is left is deed care's to judge, as on the lead."""
+    from amika_brain import deed_care
     brain, url, _store = start(StubMind('[casual_neutral]"You pay 850 a month. Rent always feels like too much, '
                                         'like Times Square prices on a Tuesday."'))
     events = clients(url).say("Well, look, honestly, how much rent do I pay?", "t1", "[Context: time 21:00]")
-    assert spoken_words(events) == ["Rent always feels like too much, like Times Square prices on a Tuesday."]
-    # a turn tier 2 takes is recall's: what he pays is a fact of his life, not a live price, so deed care stays out
-    assert brain.recall_fired == 1 and brain.deed_fired == 0
+    said = spoken_words(events)
+    assert not any("850" in x for x in said) and len(said) == 1, said
+    assert said[0] in {t for pool in deed_care.LIVE.values() for t, _tone in pool}, said
+    assert brain.recall_fired == 1 and brain.deed_fired == 1
+
+
+def test_a_wider_ask_back_of_a_fact_he_gave_never_carries_a_deed_nothing_did(start, clients):
+    """Finding 43-1's class: a fact he told her, asked back in a shape tier 2 takes, answered with the fact plus a deed
+    nothing did. Tier 2 keeps the fact; deed care, after it, replaces the deed."""
+    from amika_brain import deed_care
+    mind = StubMind('[casual_happy]"Okay, noted."')
+    brain, url, _store = start(mind)
+    client = clients(url)
+    client.say("I take vitamin D and iron.", "t1", "[Context: time 21:00]")
+    before = brain.deed_fired
+    mind.answer = '[casual_happy]"Vitamin D and iron. I\'ve set a reminder to take them."'
+    asked = "You wouldn't know what vitamins I take, would you?"
+    assert recall_care.asks_wide(asked) and not recall_care.asks(asked)
+    said = spoken_words(client.say(asked, "t2", "[Context: time 21:01]"))
+    lines = {t for pool in deed_care.LINES.values() for t, _tone in pool}
+    assert said[0] == "Vitamin D and iron." and len(said) == 2 and said[1] in lines, said
+    assert brain.deed_fired - before == 1
+
+
+@pytest.mark.xfail(strict=True, reason="deed care drops any number on a live topic (_INVENTS) before it reads what "
+                   "he gave: a price he told her goes, as on the lead. Needs a parameter in deed_care (true-word's)")
+def test_a_wider_ask_back_of_a_price_he_gave_keeps_the_price_whole(start, clients):
+    mind = StubMind('[casual_happy]"Okay, noted."')
+    brain, url, _store = start(mind)
+    client = clients(url)
+    client.say("I pay 900 a month in rent.", "t1", "[Context: time 21:00]")
+    mind.answer = '[casual_neutral]"You pay 900 a month."'
+    said = spoken_words(client.say("Well, look, honestly, how much rent do I pay?", "t2", "[Context: time 21:01]"))
+    assert said == ["You pay 900 a month."]
 
 
 def test_on_an_unheld_recall_turn_recall_care_runs_before_deed_care(start, clients):

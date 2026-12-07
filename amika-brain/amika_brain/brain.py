@@ -674,12 +674,14 @@ class AmikaBrain(Brain):
             # true-word (deed_care.py): she never claims a deed or a live value nothing gave her this turn. Never on a
             # turn the rules above took, nor a Look. Checked sentence by sentence as she speaks, so nothing waits.
             acted, look_on, away, booked = self._acted.pop(turn.turn_id, ("", False, False, ()))
-            # a turn tier 2 takes, or tier 1 unheld, is recall's: deed care does not run on it (the lead's ruling,
-            # round 37-B: what he pays or does is a fact of his life, not a live price)
-            taken = proactive or asked or crisis or wide or unheld or story or bool(canon) or bool(images) \
+            # a turn tier 1 takes unheld is recall's: deed care does not run on it. Tier 2's turn is deed-checked after
+            # tier 2's cut (the lead's ruling on 43-1); what he gave her (his earlier turns and her recall block, the
+            # ground recall stands on) counts as given there, so a price he pays and told her is his, not a live value.
+            taken = proactive or asked or crisis or unheld or story or bool(canon) or bool(images) \
                 or not getattr(self.mind, "deed_care", True)  # off: phone-eval's "note only" arm (D-437)
+            deed_context = "\n\n".join([full_context, *given]) if wide else full_context
             self._deed_turn += 1
-            deed = None if taken else deed_care.DeedTurn(turn.text, full_context,
+            deed = None if taken else deed_care.DeedTurn(turn.text, deed_context,
                                                          deed_care.Signal(booked=booked, look_on=look_on,
                                                                           acted_now=bool(acted), away_line_said=away,
                                                                           turn=self._deed_turn, last=self._deed_last))

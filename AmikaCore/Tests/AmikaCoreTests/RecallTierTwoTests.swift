@@ -46,6 +46,23 @@ import Testing
         let model = ReplayModel()
         let session = BrainSession(persona: try BrainPersona(folder: BrainVectors.personaFolder), memory: ReplayMemory(restored: []),
                                    model: model, maxTurns: 12) { BrainClock(year: 2026, month: 12, day: 3, hour: 21) }
+        model.deltas = [#"[casual_neutral]"You visit her four times a month."[casual_neutral]"#,
+                        #""Mums always love a visit, honestly.""#]
+        let got = await session.turn("How often do I visit my mum each month?", context: "[Context: time 21:00]", turnId: "t1")
+        let surfaced = got.events.compactMap { event -> String? in
+            if case .surface(_, let reply, _) = event { return reply }
+            return nil
+        }
+        #expect(surfaced.allSatisfy { !$0.contains("four") }, "\(surfaced)")
+        #expect(got.segments.map(\.text) == ["Mums always love a visit, honestly."], "\(got.segments)")
+        #expect(got.fired.recall == 1 && got.fired.deed == 0)
+    }
+
+    @Test func onAWiderAskAfterAPriceNothingGaveHerDeedCareJudgesWhatTierTwoLeft() async throws {
+        // brain.py's test_a_wider_ask_after_a_price_nothing_gave_her_is_deed_checked_after_tier_two (ruling on 43-1)
+        let model = ReplayModel()
+        let session = BrainSession(persona: try BrainPersona(folder: BrainVectors.personaFolder), memory: ReplayMemory(restored: []),
+                                   model: model, maxTurns: 12) { BrainClock(year: 2026, month: 12, day: 3, hour: 21) }
         model.deltas = [#"[casual_neutral]"You pay 850 a month."[casual_neutral]"#,
                         #""Rent always feels like too much, honestly.""#]
         let got = await session.turn("Well, look, honestly, how much rent do I pay?", context: "[Context: time 21:00]", turnId: "t1")
@@ -54,9 +71,26 @@ import Testing
             return nil
         }
         #expect(surfaced.allSatisfy { !$0.contains("850") }, "\(surfaced)")
-        #expect(got.segments.map(\.text) == ["Rent always feels like too much, honestly."], "\(got.segments)")
-        // a turn tier 2 takes is recall's: what he pays is a fact of his life, not a live price, so deed care stays out
-        #expect(got.fired.recall == 1 && got.fired.deed == 0)
+        let live = Set(BrainDeedRules.live.values.flatMap { $0.map(\.0) })
+        #expect(got.segments.count == 1 && live.contains(got.segments[0].text), "\(got.segments)")
+        #expect(got.fired.recall == 1 && got.fired.deed == 1)
+    }
+
+    @Test func aWiderAskBackOfAFactHeGaveNeverCarriesADeedNothingDid() async throws {
+        // brain.py's test_a_wider_ask_back_of_a_fact_he_gave_never_carries_a_deed_nothing_did (finding 43-1's class)
+        let model = ReplayModel()
+        let session = BrainSession(persona: try BrainPersona(folder: BrainVectors.personaFolder), memory: ReplayMemory(restored: []),
+                                   model: model, maxTurns: 12) { BrainClock(year: 2026, month: 12, day: 3, hour: 21) }
+        model.deltas = [#"[casual_happy]"Okay, noted.""#]
+        _ = await session.turn("I take vitamin D and iron.", context: "[Context: time 21:00]", turnId: "t1")
+        model.deltas = [#"[casual_happy]"Vitamin D and iron. I've set a reminder to take them.""#]
+        let asked = "You wouldn't know what vitamins I take, would you?"
+        #expect(BrainRecallCare.asksWide(asked) && !BrainRecallCare.asks(asked))
+        let got = await session.turn(asked, context: "[Context: time 21:01]", turnId: "t2")
+        let said = got.segments.map(\.text)
+        let lines = Set(BrainDeedRules.lines.values.flatMap { $0.map(\.0) })
+        #expect(said.count == 2 && said[0] == "Vitamin D and iron." && lines.contains(said[1]), "\(said)")
+        #expect(got.fired.deed == 1)
     }
 
     @Test func onAWiderAskWithNothingLeftSheSaysAFallbackLine() async throws {
