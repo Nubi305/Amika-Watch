@@ -373,42 +373,52 @@ for evictions, and memory warnings are counted); the Watch's own battery (check 
 Watch's speaker (the iPhone's first audio is the end point); whether a free Apple ID signs the memory or background
 inference entitlements (check 14).
 
-### 16. Keep her memory (iPhone, about 10 minutes; Settings > Privacy)
+### 16. Watch voice path (Watch + iPhone, at most 10 minutes; watch-real)
 
-What only the phone can show (fable-review-core round 20 checked the rest on Linux; Apple's side is not measured):
+For a person who is not a developer: the same check, step by step with what to tap, see and write down, and the
+sentence to send back, is docs/WATCH_CHECK_16.md.
 
-1. **The texts on screen.** Export her memory with a passphrase of 8 characters or more, and save the file to Files.
-   Open "Bring her memory from a file…" and choose that file. The footer should say that a file brings back everything
-   she knew when it was exported, including what you have asked her to forget since. Type the passphrase. The
-   replace question should count "exchanges with you", not conversations, and so should "She remembers again".
-   Note whether iOS offered to save the passphrase in Passwords.
-2. **A killed import leaves nothing unsealed.** Start an import with Replace and, while "Bringing her memory
-   back…" shows, kill the app from the app switcher. Open the app again. In Xcode > Devices > the app's container
-   (Download Container), `Library/Application Support/Memory/` should hold only `memory.sqlite3` (with its `-wal` and
-   `-shm`) and `learn-queue.json`: no `amika-keep-…` file and no other SQLite file under any name. Note any other
-   name you find; Apple's Foundation's temporary names and places are not measured.
-3. **Her memory is whole.** After the kill, ask her one thing you told her before the export and one thing from
-   the file: she knows one memory or the other, never a mix.
-4. **Open in Amika.** In Files, share the file to Amika: the import screen opens with the file chosen. Afterwards,
-   `Documents/Inbox/` in the container should be empty.
+Nothing in the Watch voice path has run on a real Watch. This script says, line by line, what works there. Each line
+ends with **pass**, **fail** or a number you read out. Before: iPhone app open and unlocked next to you, Watch on
+your wrist, Always Listening **off** unless a step turns it on. The numbers come from Watch Lab > **Watch audio**
+(top of the Lab screen; this launch only, reset when the app restarts). Write down what each line says.
 
-Report: the four results, the iOS version, and any file name from step 2.
+1. **Tap or file (1 min).** Force-quit the Watch app, open it, open Talk, tap Talk and say "What time is it?".
+   Watch audio > *Mic path*: "tap 1, file 0 (file path off)" is **tap**. If the turn said "I can't hear the
+   microphone" instead, write **tap silent** and the cause under *Mic faults* (no_buffers or all_zero): that is the
+   case the file path exists for. It is built and tested but OFF (MicFileFallback.enabled; it writes the turn's
+   voice to a file deleted at the turn's end, against PRIVACY.md's promise until the person says yes); trying it
+   needs a build with the switch on.
+2. **First turn (from line 1).** The start haptic and "Listening..." came only once the mic worked ("Starting the
+   mic..." before). Write *First activation* (ms; the Talk screen's one-time warm cycle, which interrupts other
+   audio once), *First turn, tap to live mic* (ms) and *First buffer after* (ms, from the engine's start). Her
+   answer came, spoken: **pass** or **fail**.
+3. **Mic loopback (1 min).** Check 3 above, once. Peak in dBFS: *number*. At or above -30 dBFS: **pass**.
+4. **Watchdog (30 s).** *Mic faults* after the turns so far: "none" is **pass**; any fault on a working mic is
+   **fail** (write the cause: no_buffers, all_zero, start_failed, start_timed_out). *Mic stopped after live*:
+   write the number (0 expected; each one is a turn that ended with what was heard when the mic's buffers stopped).
+5. **Wrist down while listening (1 min).** Tap Talk, start a long sentence, lower your wrist while still speaking,
+   finish it, wait 10 s, raise it. Her answer to the whole sentence: **pass**; to half of it or none: **fail**.
+6. **Wrist down while she thinks (1.5 min).** Ask "Tell me a short story about a lighthouse." and lower your wrist
+   the moment you stop speaking. Wait 30 s, raise it. Her whole story on screen (or a notification with it), and
+   never "Amika is taking too long": **pass**. Otherwise **fail**, and write what the screen says.
+7. **Wrist down while she speaks (1 min).** Ask the same; lower your wrist once her voice starts; raise it after
+   20 s. Her whole text on screen, no line shown twice, no voice older than a minute: **pass**. Otherwise **fail**.
+8. **Relaunch mid-reply (1 min).** Ask the same; while she speaks, force-quit the Watch app and open it again at
+   once. Talk shows her story whole (no part twice, no voice repeated from the start): **pass**. Otherwise **fail**.
+9. **Hour line under the open wake mic (1.5 min).** Run the script so this step falls just before an hour, with her
+   voice at :00 on. Turn Always Listening on (Start listening) before :00. At :00 her line plays (or tap the
+   hourly notification to hear its clip). After her line ends, say "Hey Amika". She wakes: **pass**. "Amika
+   stopped listening" or no wake: **fail**.
+10. **Idle session (1 min).** Leave the Watch on Talk, idle, for 60 s. Watch audio > *Session*: the "off" count must
+   not grow while idle: write the two counts (before, after). Same count: **pass**.
 
-#### Phone-first audit of checks 5, 8, 13 and 14 (2026-12-05)
+Read out: 1 tap / tap silent (and cause), 2 three ms numbers and pass/fail, 3 dBFS, 4 pass/fail or cause and the
+stop count, 5 to 9 pass/fail, 10 two counts. All of it is **not measured** until a person runs it on a real Watch;
+what CI and AmikaCore's tests show is in docs/briefs/watch-real.md. Not covered here, also not measured: whether
+watchOS lets the wake mic start again by itself after a call ends (the app asks; a refusal shows "Tap to resume").
 
-What each check needs once the phone is her whole brain:
-
-- **5. Talk turn timing:** the Watch-to-iPhone and iPhone-to-Watch legs work without the Mac. The three Bridge
-  stages, "Bridge reply" and the 2 s Bridge budget need the Bridge; with the iPhone's mind they stay not measured.
-  The phone's own first token and first sound are in check 13 and Device day.
-- **8. Battery:** works Mac-free, but samples only while the Lab is open, and it has no per-Talk figure. Device day
-  takes B9 from the pocket day instead (readings at each Talk and every 10 minutes the app runs).
-- **13. Her two minds:** the iPhone column is Mac-free. The Mac column, the background probes and Auto's choice
-  need the Mac.
-- **14. Pocket day:** Mac-free. It lacked why a Talk went unanswered, memory warnings, the prefix path, the crisis
-  screen's time on the phone (B6) and tokens/s; Device day adds them.
-
-### 16. Ways in: Siri, Shortcuts, Spotlight, the Action Button, controls and links (iPhone + Watch, about 15 min)
+### 17. Ways in: Siri, Shortcuts, Spotlight, the Action Button, controls and links (iPhone + Watch, about 15 min)
 
 Built by ways-in (docs/briefs/ways-in.md). On CI: the routing (AmikaCore IntentDoor: every Ask and Tell reaches the
 one turn door; 20 of 20 made-up flagged lines answered with the fixed crisis reply, never her mind's words; an empty
@@ -472,6 +482,41 @@ note). **CarPlay:** not built. Apple's [capability requests page](https://develo
 says "Managed capabilities are app services that need an entitlement assigned to your account by Apple"; the
 CarPlay voice-based conversation entitlement was not found named on the pages read, so whether it can be had, and
 on which account, is **not measured** (it needs, at least, Apple's grant).
+
+### 18. Keep her memory (iPhone, about 10 minutes; Settings > Privacy)
+
+What only the phone can show (fable-review-core round 20 checked the rest on Linux; Apple's side is not measured):
+
+1. **The texts on screen.** Export her memory with a passphrase of 8 characters or more, and save the file to Files.
+   Open "Bring her memory from a file…" and choose that file. The footer should say that a file brings back everything
+   she knew when it was exported, including what you have asked her to forget since. Type the passphrase. The
+   replace question should count "exchanges with you", not conversations, and so should "She remembers again".
+   Note whether iOS offered to save the passphrase in Passwords.
+2. **A killed import leaves nothing unsealed.** Start an import with Replace and, while "Bringing her memory
+   back…" shows, kill the app from the app switcher. Open the app again. In Xcode > Devices > the app's container
+   (Download Container), `Library/Application Support/Memory/` should hold only `memory.sqlite3` (with its `-wal` and
+   `-shm`) and `learn-queue.json`: no `amika-keep-…` file and no other SQLite file under any name. Note any other
+   name you find; Apple's Foundation's temporary names and places are not measured.
+3. **Her memory is whole.** After the kill, ask her one thing you told her before the export and one thing from
+   the file: she knows one memory or the other, never a mix.
+4. **Open in Amika.** In Files, share the file to Amika: the import screen opens with the file chosen. Afterwards,
+   `Documents/Inbox/` in the container should be empty.
+
+Report: the four results, the iOS version, and any file name from step 2.
+
+#### Phone-first audit of checks 5, 8, 13 and 14 (2026-12-05)
+
+What each check needs once the phone is her whole brain:
+
+- **5. Talk turn timing:** the Watch-to-iPhone and iPhone-to-Watch legs work without the Mac. The three Bridge
+  stages, "Bridge reply" and the 2 s Bridge budget need the Bridge; with the iPhone's mind they stay not measured.
+  The phone's own first token and first sound are in check 13 and Device day.
+- **8. Battery:** works Mac-free, but samples only while the Lab is open, and it has no per-Talk figure. Device day
+  takes B9 from the pocket day instead (readings at each Talk and every 10 minutes the app runs).
+- **13. Her two minds:** the iPhone column is Mac-free. The Mac column, the background probes and Auto's choice
+  need the Mac.
+- **14. Pocket day:** Mac-free. It lacked why a Talk went unanswered, memory warnings, the prefix path, the crisis
+  screen's time on the phone (B6) and tokens/s; Device day adds them.
 
 ## Checked automatically on CI
 
