@@ -35,9 +35,9 @@ def render() -> str:
     lines: list[str] = []
 
     types = {"named": "[PyRe]", "classes": "[(String, PyRe, PyRe, PyRe, PyRe)]", "pool": "[String: (String, PyRe)]",
-             "itCls": "[String: String]", "sees": "[String: PyRe]", "handsTake": "[String: PyRe]",
+             "itCls": "[String: String]", "sees": "[String: PyRe]", "handsTake": "[String: PyRe]", "askNot": "[String: PyRe]",
              "hands3": "[String]", "toHands": "[String]", "toCalendar": "[String]", "num": "[String]", "weekdays": "[String]",
-             **{k: "[(String, PyRe)]" for k in ("handsKind", "askMore", "topics", "liveMore", "strong", "request", "live2b", "shut", "kinds",
+             **{k: "[(String, PyRe)]" for k in ("handsAsk", "handsKind", "askMore", "topics", "liveMore", "strong", "request", "live2b", "shut", "kinds",
                                                 "shutVerb")},
              **{k: "[String: [(String, String)]]" for k in ("lines", "live", "liveLook")}}
 
@@ -70,6 +70,7 @@ def render() -> str:
     let("topics", named(d._TOPICS))
     let("liveMore", named(d._LIVE_MORE))
     let("climate", pat(d._CLIMATE))
+    let("hisPayment", pat(d._HIS_PAYMENT))
     let("nowQ", pat(d._NOW_Q))
     let("aboutHer", pat(d._ABOUT_HER))
     let("advice", pat(d._ADVICE))
@@ -159,6 +160,14 @@ def render() -> str:
     let("hands3", strings(list(d.CAN_DO)))
     let("toHands", strings(list(d._TO_HANDS)))
     let("toCalendar", strings(list(d._TO_CALENDAR)))
+    # round 2g C
+    let("timerSpan", pat(d._TIMER_SPAN))
+    let("remindWord", pat(d._REMIND_WORD))
+    let("handsAsk", named((str(i), p) for i, p in enumerate(d._HANDS_ASK)))
+    let("handsTime", pat(d._HANDS_TIME))
+    let("handsNot", pat(d._HANDS_NOT))
+    let("askNot", "[" + ", ".join(f"{literal(k)}: {pat(p)}" for k, p in d._ASK_NOT.items()) + "]")
+    let("handsQ", pat(d._HANDS_Q))
     return HEADER + "\n".join(lines) + "\n}\n"
 
 

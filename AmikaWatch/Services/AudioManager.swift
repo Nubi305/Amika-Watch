@@ -42,8 +42,9 @@ final class MicPipeline: @unchecked Sendable {
         }
     }
 
-    /// The engine's start returned: the watchdog's clock starts now. No buffer at all would never call the
-    /// watchdog, so it is asked again once the first-buffer deadline is past.
+    /// The engine's start returned: the watchdog's clock starts now. No buffer at all, or a few zero buffers and then
+    /// none, would never call the watchdog, so it is asked again past the first-buffer deadline and past the silent
+    /// limit (Round 37-2: the second check catches zeros-then-nothing within 1.5 s, not at the next 0.5 s tick).
     func engineStarted(run id: Int) {
         let armed: Bool = lock.withLock {
             guard run == id else { return false }
@@ -51,8 +52,10 @@ final class MicPipeline: @unchecked Sendable {
             return true
         }
         guard armed else { return }
-        DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + MicWatchdog.firstBufferDeadline + 0.05) { [weak self] in
-            self?.check(run: id)
+        for delay in MicWatchdog.checkAfter {
+            DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + delay) { [weak self] in
+                self?.check(run: id)
+            }
         }
     }
 

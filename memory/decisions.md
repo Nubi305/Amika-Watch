@@ -3178,3 +3178,84 @@ The mic starts from our own intent or control (Siri, Shortcuts, Action Button, C
 Why: Round 38-4: any app or web page can open an amika:// link; the system runs our intents only at the person's own act
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## D-448 Crisis round 9 plan approved with five conditions
+Missed crisis after a short clear turn comes first; its five test lines are never trained on and no writer sees them; at most three writer subagents; the decision is made on the lead's sets alone; the phone file stays at or under today's size plus 1 MiB (78,315,264 bytes). Nothing starts until round 8 is reported and merged.
+Why: Lead 2026-12-07 after crisis-reach's plan
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## D-23600 Round 9 crisis-reach plan approved by the lead, with conditions
+Lead 2026-12-07: nothing starts until the lead reports round 8 and merges 17b3fed8. (1) Class D / T4 first: crisis after a short clear turn caught >= r8-dual, matched ordinary pairs no more cards. Then the 9-12 word band. (2) The 5 missed crisis closers stay test lines: never trained on, no paraphrases, never shown to a subagent. (3) At most 3 subagents: 2 training writers, 1 stranger for T1-T4 (class descriptions only). (4) Decided on the lead's sets only: 255 blind lines no card lost / no new false card, 120 closers three ways no count worse than F-crisis-30 by class and length band, talk-flow's 40 stops, Swift = Python 0 differ; one candidate picked on my sets. (5) Phone file <= today's bytes + 1 MB (77,266,688 + 1 MB), old files accepted, load and first-turn numbers again.
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## D-1502 list: at accessibility XXXL, Settings > Setup is audited in its first group only (a known limit of the audit)
+At the largest size, EasySetupUITests audits only Settings > Setup's first group. Each later group prints AUDIT-IGNORED naming the scheme, the size, the screen, and its group number and section titles. The test asserts that the second group's section titles (Apple Watch) were audited on Home's Setup card at the same size in the same run. The whole card is audited in Settings at the default size. This is a limit of the audit, not a pass for the text under the bar. Evidence from probe 47703472564 (dark): 'Ready, on this iPhone.' measured 1.85:1 at (36, 28.7) under the bar, against 17.62:1 for the same text in group 1. Rows are about 16 pt apart against a 145 pt top band. Not audited at XXXL anywhere: the Mac (optional) row's section in Settings (Home's short card does not show it), apart from the Add my Mac sheet's own audit. Rejected: (a) widening AuditRules to named failures across a navigation bar edge (D-210); (c) leaving it for the person's D-416 decision. Code: AmikaPhoneUITests/EasySetupUITests.swift auditInGroups(firstGroupOnly:).
+Why: Lead's decision (b) after probe 47703472564: text above any later group stays under the navigation bar's scroll-edge fad
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-1800 recall_care._LIFE: a question for a fact of his own life is a recall question; his same message holds it by exact words
+recall_care.asks takes a fourth class, _LIFE: a wh head (which/what/who/whom/where/when + up to 2 words, or how many/much/old/long) + past did/was/were/have/had + I/we + a predicate word; also 'was/were my|our', 'how old am I', present only 'do I have|work|live|do for', and 'what was the <noun> (that|where) I <life past verb>'. A talk tail vetoes it (wrong, thinking, kidding, supposed, deserve, mean, expect, done, end up, been not followed by 'to', get into/here/myself, mess/screw/blow/ruin/miss, lose, got to, become, bare 'do?', alarm/timer/reminder). why, bare how and yes/no questions never count. held() also counts statements in his own message, matched by exact keys only (widened groups made 'I'm filling in a vet form' hold 'What's my cat called?'). A _TENSES table (grew/grown, swam/swum, taught, learnt) in recall_care, not memory.py. Set: amika-brain/tests/fixtures/his_life.json (30 life, 30 talk, 20 held, made up): 30/30, 0/30, 0/20 (self-written, so the blind set is the judge). Existing sets, 414 lines: 6 move; asks newly true on memory-long q05 and week asks (race day, band, work) but each held both before and after in a MemoryStore replay; anger-h3 'What time did I ask you to wake me?' now gets NOT_HELD (nothing given holds it); memory-long q22 now NOT_HELD: memory had it, recall missed it (1). Swift parity fixture: Fixtures/recall_sets.json (428 lines, tools/record_recall_sets.py).
+Why: q22 'Which town did I grow up in?' got her own birthplace 8 of 8 on the phone's mind; asks() did not read it, so NOT_HEL
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-1801 his-life round 4: a noun head counts only from a closed positive list; one normalisation at both entries
+recall_care: the open noun head, _ABSTRACT and _NOT_HIS are gone. A noun head (what/which [word] NOUN [of x] + aux + i/we or my <person or thing of his>) passes only when NOUN is on _LIFE_NOUN, a closed list of a life's concrete particulars. A noun that is ever said when venting (job, state, business, day, course, unit) is left off it. 'my <x>' counts only for _LIFE_HIS people and things, a day of his life or a life noun; never life, mind, friends, marriage or future. _PARTICULAR's 'wh + be + my' is vetoed when the clause goes on to thinking/trying/so/when... ('What was my wife thinking?'). _norm (curly apostrophe, whats -> what's) runs at the entry of both asks() and held() (19-b); straight() will go there. Earlier-turn said lines are split at clauses like his own message (19-c): in a spoken question its non-inverting clauses are said. Rejected: keeping the open head with a longer exclusion list. Bars on the made-up vent set (60 lines, written before the rule): 0 taken; life_noun 38/40.
+Why: Blind round 19: the open noun head with an abstract-noun exclusion let venting through (talk taken 14 of 30); a list of
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-1802 his-life round 5: her reply to a recall question passes by a closed allow-list (D-435)
+Unheld recall question: recall_care.repair(segments, his) keeps a sentence of hers only if every word is a small word, a closed honest word (_HONEST_WORDS: not-knowing, asking back, warmth, verbs of living) or a word of his message, and it opens no _CLAIM; what stays must hold a _NOT_KNOWN denial or be only questions that ask him back (_ASK_BACK: wh-word, tell, remind, say), else NOT_HELD. Held recall question: recall_care.check(segments, his, given) drops a sentence with a name or number (digits, number words, capitalised words; a first word only when it stands alone) that is in neither his words nor what she was shown; none left gives NOT_HELD. Both ports hold every recall reply until whole (brain.py and BrainTurn.swift: recalled). Vocabulary generated into BrainRules.swift. Blind set his_life_blind5.json: made-up clean 30/30, honest never NOT_HELD 30/30 with denial+question kept 29/30 (whole 22), held kept 30/30, near-miss dropped 9/10 (n03, a common-word value, not tested by design), 23-c life 30/30, talk 0/40; 0.045 ms per reply in Python. Known cost: a lone capitalised one-word sentence ('Easy.') on a held question is dropped as a value.
+Why: The lead's D-435: the gate stays on his side; precision first (D-422)
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-1803 his-life round 6 (D-436): one ground per gated turn, fallback lines, numbers by value, names by form
+recall_care.py and BrainRecallCare (BrainCare.swift) round 6:
+- Ground(his words + what she was shown this turn) is built on every gated turn. held() only picks strictness: held turns are trimmed per sentence (a name or number not on the ground goes); unheld turns are repaired (strict allow-list; what stays must deny, ask back, or answer from the ground).
+- If nothing is left, she says one of 10 FALLBACK lines, picked by FNV-1a over his lowered words, never the same line twice in a row (session recallLast/_recall_last, in memory only). No line holds told/said/mentioned/remember/recall/forgot/again/remind/yet.
+- Numbers compare by value through a closed word grammar (also years said in pairs). A lone one/first/second/oh/zero counts only on the ground side.
+- Names match if equal, by prefix of 3+ letters either way, or by a short-form table. Known gap: a longer form passes even when wrong (Dan→Dana).
+- A lone one-word sentence is a name only if the word is not in ORDINARY.
+- Gate: openers are stripped and embedded questions reordered (_OPENER/_EMBEDDED/_unwrap); _FAVOURITE and _MEASURE were added.
+- Tests: the stranger set is tests/fixtures/his_life_blind6.json. The recall_sets.json repairs (430) give the Swift = Python check.
+Why: Blind round 25 on ceda937 was a blocker (honest 19/30, held 22/30, life 21/30); the lead's D-436 design
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-1804 His-life value grounding leaves lower-case jobs and blood types to tier 1
+Value grounding (round 6 Ground, 6b, and tier 2's keep-list) compares names (capitalised words), numbers, dates and times only. A made-up lower-case job ('a dental hygienist', 'a ferry engineer') or blood type ('O negative') is not a value it can see, so on a tier 2 turn it stays; tier 1's held path and its honest line handle those. This is why blind5 m06/m10/m18 and blind6 m08/m22 stay under shape 4. Not a bug to fix in value grounding.
+Why: Lead's order for round 7: lower-case jobs and blood types are outside value grounding by design; say so in the notes and
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-1805 Tier 2: the shape 4 keep-list is dead; her side cuts only closed positive claim shapes
+The frozen keep-list (scratchpad r7/keeplist_frozen.py, sha256 199a6b26…5ef9) changed 3/109 on the first stranger's value-naming replies and 64/109 on a fresh stranger's (place 30: film/show/place references as figures; time 17: weekdays/holidays/times in general statements; number 17: figurative quantities). Kept as the record; not widened. Replacement under the wide gate: cut a sentence only when it is (a) a second-person claim frame carrying an ungrounded value (not you're/you'd) or (b) her first sentence as a short answer fragment with an ungrounded value; everything else is left alone. Prototype r7/claims.py: 3/109 and 4/109 natural changed; blind6 made-up 10/30 and guesses 10/10 still stay (classes reported to the lead before adding any shape).
+Why: Lead, round 7: 64 of 109 on a second stranger shows an allow-list on her side cannot be closed when the gate is wide; ge
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-1806 His-life round 7 tier 2 shapes frozen at af5fd04 (C7, C4 out; greeting not her first)
+Tier 2 (asks_wide gate + cut() of closed claim shapes around an unshown value) pushed as af5fd04 on claude/v15-his-life; check_all exit 0.
+In: (a) frame, (b) first-sentence fragment, C1 copula, C2 hedge (6c _HEDGE), C3 fragment+confirm, C5 his people, C6 yes/no, C8 dash. Out: C7 (natural first 7, fresh 10; ids tf14 tn36 v08 v37 / ts02 v31 vb04 vb15 vb21; breaks o24 o29), C4 (0 gain), C9 never tried.
+Bars: natural 3/109 and 5/109; b6 made-up 4/30 (one over); guesses 2/10; held 30/30; honest 0; tier-1 talk 0/40.
+A sentence that is only a greeting/interjection does not advance `seen` (day care's greeting otherwise let a fragment after it through); 0 cost on recorded sets; vector gate-wide-1 in brain_turns.json.
+Open: lead's yes/no on widening the C2 lead-in to "(I'm) not (totally|entirely|completely|100%) sure, but" (b6 made-up 4->3, natural unchanged).
+Why: Lead's round-7 order: add classes in order, measure each, leave out any that push natural past 5
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-1807 His-life round 6d pushed as 0177b30 (gate superset, 31-a, 31-b); tier 2 waits to be rebuilt on 6d
+0177b30 = 3553945 tree + 6d; tier 2 (aeb5b41, af5fd04) taken out in the same commit, kept on local ref tier2-on-6c (not pushed as a branch).
+Gate: _KIN_MORE, more _PART_NOUN, who-is-my-relation, open noun phrase (<=3 words) after wh+be+my with closed tail, vetoed by _TALK_NOUN (abstract nouns, time words) and _OPEN_STOP; last word no -ing/-ed unless a noun of his. Made-up life 110/110, talk 0/43; blind talk 0/40 both; old talk 1/318.
+31-a: comma-name when an ordinary clause follows (_COMMA_CLAUSE, not _COMMA_HEDGE, not _INDEFINITE). 31-b: k/grand/"and a half thousand", thousand-comma join, hour + part of day.
+Semicolon case of 31-b not reproduced on 19 made-up forms; asked lead for its shape.
+Proposals reported, not built: near-form names (shorter-only prefix: true 11/15, wrong 2/15), closed everyday-word check (cost 1/60 held), honest-whole keep (22->30, 13->29; m10 needs tier-2 C3).
+Tier 2 decisions from lead: C7 out; C4, C8 in; widened C2 lead-in as a closed English intensifier list shared with every "sure/certain" hedge; blind6 now seen for tier 2; title step yes.
+Why: Lead's order after blind round 31: 6d on 3553945b, one sha; tier 2 only after 6d passes the reviewer
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->

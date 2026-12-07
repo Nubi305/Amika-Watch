@@ -1,0 +1,2885 @@
+{
+ "about": "Round 2g C (true-word, bare acceptance): his indirect asks of the hands (timer, alarm, reminder) with a time, and his own talk with the same words; made-up text by two stranger subagents. g7w: the set the frames were written on (90 asks, 90 talk). g7b: a second stranger's set, scored once before any change for it (60 asks, 120 talk). Scored on his gate (deed_care.gate); her 'Got it!' is there for the Swift parity vectors only.",
+ "cases": [
+  {
+   "id": "g7w-ask-001",
+   "his": "timer 10 min",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-002",
+   "his": "timer for the pasta 11 minutes please",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-003",
+   "his": "um can you like count down 25 minutes for me",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-004",
+   "his": "yell at me in 15 minutes",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-005",
+   "his": "mind buzzing me in 20?",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-006",
+   "his": "count me down from 5 minutes",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-007",
+   "his": "I need a countdown, 45 seconds, plank time",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-008",
+   "his": "start a 3 minute one for the tea",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-009",
+   "his": "give me 8 minutes on the clock for the eggs",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-010",
+   "his": "ok so um eggs are in can you do like a seven minute timer thing",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-011",
+   "his": "could you ping me in half an hour, the bread's proving",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-012",
+   "his": "40 min timer laundry",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-013",
+   "his": "pizza's in, shout in 12",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-014",
+   "his": "hey uh tell me when twenty minutes is up",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-015",
+   "his": "can I get a 90 second countdown",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-016",
+   "his": "let me know when an hours passed yeah",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-017",
+   "his": "two minute timer go",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-018",
+   "his": "uh just do the timer thing for like um 18 minutes",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-019",
+   "his": "would you time 30 minutes for me, I'm going for a nap",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-020",
+   "his": "need a 25 min pomodoro starting now",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-021",
+   "his": "give me a shout in ten mins the rice should be done",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-022",
+   "his": "steak needs 4 minutes a side can you time the first side",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-023",
+   "his": "any chance you could run a quick 6 minute timer",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-024",
+   "his": "beep at me in 35 minutes please the parking runs out",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-025",
+   "his": "um so the oven said fifty minutes can you uh keep track of that",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-026",
+   "his": "timer. 14 minutes. thanks",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-027",
+   "his": "nudge me in 5 the kettles on",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-028",
+   "his": "hey can you uh time me five minutes on the dot",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-029",
+   "his": "countdown 1 hour 15 for the roast",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-030",
+   "his": "lets do a twenty five minute focus block tell me when its done",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-031",
+   "his": "alarm 7am pls",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-032",
+   "his": "I'd love a wake-up at 6",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-033",
+   "his": "get me up at half six",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-034",
+   "his": "need waking at 6",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-035",
+   "his": "um can you get me up tomorrow at like five thirty",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-036",
+   "his": "wake-up call 6:45 tomorrow",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-037",
+   "his": "alarm for quarter to seven please",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-038",
+   "his": "could do with an alarm at 8 tomorrow, early meeting",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-039",
+   "his": "make sure I'm up by 7:15",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-040",
+   "his": "uh alarm tomorrow morning um six fifteen yeah",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-041",
+   "his": "can I have an alarm at 5 for the fishing trip",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-042",
+   "his": "don't let me sleep past 9 tomorrow",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-043",
+   "his": "any chance of a wake up at 4:30? flight's early",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-044",
+   "his": "i need to be up at seven so alarm please",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-045",
+   "his": "alarm 6am weekdays",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-046",
+   "his": "hey uh put an alarm on for ten past six",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-047",
+   "his": "rouse me at 7 would you",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-048",
+   "his": "so um i gotta be up at like five forty five tomorrow can you sort that",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-049",
+   "his": "get me out of bed at 8 sunday",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-050",
+   "his": "alarm at 2pm, having a nap",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-051",
+   "his": "Could I get an alarm for 6:20?",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-052",
+   "his": "wakey wakey at seven thirty please",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-053",
+   "his": "uh make it ring at six tomorrow",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-054",
+   "his": "sort me an alarm for 5:50 tomorrow",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-055",
+   "his": "morning alarm 7:05",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-056",
+   "his": "need an alarm half seven sharp",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-057",
+   "his": "um yeah so tomorrow um i need to be awake at six can you do an alarm",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-058",
+   "his": "can you make my phone go off at 9:30 tonight gotta call Priyanka",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-059",
+   "his": "drag me out of bed at quarter past 6",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-060",
+   "his": "alarm tmrw 6:40",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-061",
+   "his": "reminder: dentist tue 3pm",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-062",
+   "his": "could do with a nudge at 5 about the bins",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-063",
+   "his": "any chance of a reminder at 9?",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-064",
+   "his": "help me remember the meds at 9",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-065",
+   "his": "don't let me forget to call Marta at 4",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-066",
+   "his": "um can you make sure i remember the parcel thing at like noon",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-067",
+   "his": "reminder tomorrow 10am ring the garage",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-068",
+   "his": "give me a heads up at 6 to put the chicken out",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-069",
+   "his": "poke me at 3 about the invoice",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-070",
+   "his": "I'll need a reminder to take the bins out at 8 tonight",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-071",
+   "his": "uh yeah reminder for um thursday at two the vet",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-072",
+   "his": "jog my memory at 7 about Darren's birthday",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-073",
+   "his": "nudge me friday at 11 about the car insurance",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-074",
+   "his": "make sure i dont forget my pills at 10pm",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-075",
+   "his": "can you ping me at 1 about the plumber coming",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-076",
+   "his": "a reminder at 5:30 to grab milk would be great",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-077",
+   "his": "um so parents evening is wednesday at six can you put a reminder in",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-078",
+   "his": "tap me on the shoulder at 4 for the school run",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-079",
+   "his": "reminder 8pm water the tomatoes",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-080",
+   "his": "hey could you uh flag the library books for saturday morning at 10",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-081",
+   "his": "in an hour tell me to move the washing to the dryer",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-082",
+   "his": "need a reminder in 2 hours to check on dad",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-083",
+   "his": "uh keep in mind for me that i gotta pay rent on the first at 9am",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-084",
+   "his": "reminder for 3pm: email Kofi back",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-085",
+   "his": "can I get a reminder for the haircut saturday 11:30",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-086",
+   "his": "Mention the gas meter reading to me tomorrow at 9.",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-087",
+   "his": "um before i forget can you like tell me at seven tonight about the recycling",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-088",
+   "his": "nudge at 2:15 for the conference call",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-089",
+   "his": "bug me about Lena's present on sunday at noon would you",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-ask-090",
+   "his": "tomorrow at 8 tell me to bring the lunchbox",
+   "hers": "Got it!",
+   "set": "g7w-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7w-talk-001",
+   "his": "my alarm went off at 5 for no reason",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-002",
+   "his": "I set a timer for 12 minutes and forgot it",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-003",
+   "his": "did my 7am alarm go off?",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-004",
+   "his": "my boss sends reminders at 9 every day",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-005",
+   "his": "the match starts at 8",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-006",
+   "his": "bus in 10 minutes",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-007",
+   "his": "um so my alarm didnt go off this morning and i was like forty minutes late",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-008",
+   "his": "i hate waking up at six honestly",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-009",
+   "his": "the oven timer is broken it just beeps forever",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-010",
+   "his": "I already set my own alarm for 6, don't worry",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-011",
+   "his": "my sister wakes up at 4:30 every day which is mad",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-012",
+   "his": "reminders on my old phone never worked",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-013",
+   "his": "uh the timer on the microwave says 3 minutes but its been way longer",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-014",
+   "his": "I snoozed my alarm like five times",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-015",
+   "his": "the dentist sent a reminder text for tuesday at 3",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-016",
+   "his": "if I had to wake at 5 every day I'd quit",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-017",
+   "his": "work starts at 9 but nobody shows up before half past",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-018",
+   "his": "um the trains at 7:42 i think ill make it",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-019",
+   "his": "my neighbours alarm clock goes off at 6 through the wall every morning",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-020",
+   "his": "do you think alarms are bad for your sleep",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-021",
+   "his": "I woke up at 3am and couldn't get back to sleep",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-022",
+   "his": "pasta takes 11 minutes usually",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-023",
+   "his": "the gym class is 45 minutes long",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-024",
+   "his": "i timed myself and the run took 28 minutes",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-025",
+   "his": "who even uses a kitchen timer anymore",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-026",
+   "his": "my mum always reminds me about nans birthday at like 8 in the morning",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-027",
+   "his": "the reminder popped up at 9 but I'd already done it",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-028",
+   "his": "so uh yesterday the fire alarm went off at work at like 2",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-029",
+   "his": "Got up at 7 today without any alarm, proud of myself",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-030",
+   "his": "I'll set the alarm myself later",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-031",
+   "his": "what time did I wake up yesterday, was it 8?",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-032",
+   "his": "the car alarm outside has been going for 20 minutes",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-033",
+   "his": "um i think i turned my alarm off in my sleep at like six",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-034",
+   "his": "kids wake me at 6 anyway so no alarm needed",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-035",
+   "his": "the meeting's in 15 minutes and I'm not ready",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-036",
+   "his": "film finishes at 10:30",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-037",
+   "his": "my watch says I've been walking for an hour",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-038",
+   "his": "remember when the alarm went off at 4 on holiday",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-039",
+   "his": "uh my reminder for the meds went off at 9 and i took them",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-040",
+   "his": "I don't need reminders, I've got a good memory",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-041",
+   "his": "she said dinner's at 7",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-042",
+   "his": "half an hour till the shop shuts",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-043",
+   "his": "the egg timer fell off the counter and smashed",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-044",
+   "his": "Tomas always sets like four alarms between 6 and 7",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-045",
+   "his": "my timer ran out while I was in the shower",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-046",
+   "his": "um its ten minutes to the station if i walk fast",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-047",
+   "his": "ive been up since five",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-048",
+   "his": "the bread said bake for 35 minutes but it burned",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-049",
+   "his": "why do phones have a snooze of 9 minutes",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-050",
+   "his": "honestly a wake up at 6 sounds awful",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-051",
+   "his": "I'd love a lie-in till 10 for once",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-052",
+   "his": "i dont think ill bother with an alarm tomorrow its sunday",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-053",
+   "his": "the parking ticket runs out at 3 but im leaving at 2 anyway",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-054",
+   "his": "the alarm at work is tested every monday at 10",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-055",
+   "his": "uh the kids school sends reminders like three times a day",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-056",
+   "his": "Jules texted at 5 to remind me about the barbecue",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-057",
+   "his": "put the oven on 200 and twenty minutes later it was done",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-058",
+   "his": "um so ive got the dentist on tuesday at three ugh",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-059",
+   "his": "back in 5 minutes",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-060",
+   "his": "I napped for 20 minutes and feel worse",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-061",
+   "his": "my old radio alarm used to wake me up with the news at 7",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-062",
+   "his": "the countdown on the game show was 30 seconds",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-063",
+   "his": "i forgot my reminder about the bins and now theyre overflowing",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-064",
+   "his": "the timer you set yesterday was handy",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-065",
+   "his": "flight lands at 4:15",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-066",
+   "his": "um did the alarm go off at half six or did i dream it",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-067",
+   "his": "I always wake up a minute before my alarm, weird",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-068",
+   "his": "how long should eggs boil, like 7 minutes?",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-069",
+   "his": "Kofi's coming round at 8",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-070",
+   "his": "the washing machine says 40 minutes left",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-071",
+   "his": "i turned off all my reminders last week too many",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-072",
+   "his": "my grandad got up at 5 every day of his life",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-073",
+   "his": "the smoke alarm beeps every 30 seconds, battery's dying",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-074",
+   "his": "nah ive already got a timer going on the oven",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-075",
+   "his": "uh yeah the plumber said hed be here at one",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-076",
+   "his": "its like 20 minutes till the game",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-077",
+   "his": "Marta set a timer on her phone for the cake, it's fine",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-078",
+   "his": "is 6am too early to get up on a saturday",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-079",
+   "his": "i used to need three alarms to get out of bed",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-080",
+   "his": "lunch is at 12:30 today",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-081",
+   "his": "um yeah woke up at like quarter to seven feeling great",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-082",
+   "his": "the reminder app on my laptop keeps nagging me every hour",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-083",
+   "his": "next week I'm starting work at 8 instead of 9",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-084",
+   "his": "the clocks go back sunday at 2am",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-085",
+   "his": "my brothers alarm tone is a rooster which is hilarious",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-086",
+   "his": "so i had to wait forty five minutes at the doctors",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-087",
+   "his": "my wife reminds me about the meds at 9 so I'm covered",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-088",
+   "his": "if id had an alarm at 7 i wouldnt have missed it",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-089",
+   "his": "the bake off contestants only had 90 minutes",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7w-talk-090",
+   "his": "uh yeah the timer went off and i just kept sleeping",
+   "hers": "Got it!",
+   "set": "g7w-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-ask-001",
+   "his": "can you do me a countdown of 12 minutes for the pasta",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-002",
+   "his": "um give me like eight minutes on the clock for the eggs yeah",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-003",
+   "his": "start a 25 minute thing for me im doing a pomodoro",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-004",
+   "his": "need a countdown 40 mins for the roast",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-005",
+   "his": "chuck a ten minute timer on mate",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-006",
+   "his": "Could you time 3 minutes for my tea please?",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-007",
+   "his": "uh time me for forty five seconds plank starting now",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-008",
+   "his": "put twenty minutes on the clock would you",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-009",
+   "his": "let me know when 15 minutes is up yeah the rice is on",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-010",
+   "his": "can you count down an hour and a half for the slow cooker",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-011",
+   "his": "Start counting down 7 minutes, love.",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-012",
+   "his": "Kindly keep a timer of 30 minutes for the dal, I am going to bathe",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-013",
+   "his": "go on then give us a 5 min countdown for the chips in the air fryer",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-014",
+   "his": "tell me when 18 minutes have passed the breads in",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-015",
+   "his": "um yeah so the laundry's got like 50 minutes can you time that",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-016",
+   "his": "nine minutes for the noodles please count it down",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-017",
+   "his": "Count down 2 hours for me, the parking meter's ticking.",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-018",
+   "his": "do a timer thing for like six minutes uh the steak needs resting",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-019",
+   "his": "after 35 minutes give us a buzz the cake should be done by then",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-020",
+   "his": "Twelve and a half minutes on the clock for the brownies, cheers.",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-021",
+   "his": "get me up at 6 tomorrow yeah",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-022",
+   "his": "um can you make sure im awake by half five ive got the early flight",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-023",
+   "his": "need an alarm 7 15 tomorrow morning",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-024",
+   "his": "i gotta be up at quarter to six can you sort that",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-025",
+   "his": "Buzz me at 5:30am please, early shift.",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-026",
+   "his": "can my phone go off at 6 45 tomorrow",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-027",
+   "his": "ring at 8 tomorrow morning ok im sleeping in a bit",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-028",
+   "his": "Kindly put an alarm at 4:30 am, I have to catch the Shatabdi",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-029",
+   "his": "uh alarm for seven thirty yeah weekdays",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-030",
+   "his": "make the phone ring at 2 so i dont miss the kickoff",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-031",
+   "his": "Rouse me at six, would you?",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-032",
+   "his": "i need to be up at 5 for the fishing trip sort an alarm out for me",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-033",
+   "his": "Could you get an alarm going for 9 tonight?",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-034",
+   "his": "Get me up at 3:20, having a nana nap",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-035",
+   "his": "alarm 6 am tmrw pls",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-036",
+   "his": "um yeah wake up call for quarter past seven tomorrow cheers",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-037",
+   "his": "can i get an alarm at like ten to 7",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-038",
+   "his": "need to be out of bed by 6 30 make some noise at me then",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-039",
+   "his": "Saturday 8am alarm please, parkrun.",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-040",
+   "his": "uh can you alarm me at half six on monday",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-041",
+   "his": "dont let me forget to call mum at 7 tonight",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-042",
+   "his": "um can you nudge me about the dentist tomorrow at 2",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-043",
+   "his": "make sure i take my tablets at 9 pm",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-044",
+   "his": "ping me at 4 to ring the plumber",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-045",
+   "his": "Give me a heads up at 3pm to pick up Aarav from tuition",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-046",
+   "his": "Jog my memory about the rego at 12 tomorrow, would ya.",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-047",
+   "his": "in an hour tell me to move the car",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-048",
+   "his": "uh put a reminder in for friday 10am pay the council tax",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-049",
+   "his": "can you poke me at 6 to get the chicken out the freezer",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-050",
+   "his": "I need a nudge at 8:30 tomorrow to email Fiona about the quote.",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-051",
+   "his": "Please make a note and tell me at 5 pm about the gas cylinder booking",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-052",
+   "his": "tomorrow at 11 tell me to ring the bank",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-053",
+   "his": "um yeah could you like flag me at half four to grab milk on the way home",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-054",
+   "his": "in twenty minutes give me a shout to check the washing",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-055",
+   "his": "mention the vet appointment to me at 9 tomorrow morning would ya",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-056",
+   "his": "don't let me forget, sunday 6pm, bins out",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-057",
+   "his": "physio thursday at 1 so tell me at 12 beforehand yeah",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-058",
+   "his": "hey at 7 30 tonight tell me to watch the cricket",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-059",
+   "his": "Drop me a reminder three days from now at noon about renewing the passport.",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-ask-060",
+   "his": "uh can you get on my case at 10 about the tax return like actually",
+   "hers": "Got it!",
+   "set": "g7b-asks",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "g7b-talk-001",
+   "his": "my alarm went off at 5 this morning and i had no idea why",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-002",
+   "his": "mum always says set a timer for 20 minutes when you nap or you'll feel worse",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-003",
+   "his": "the recipe says bake 25 minutes at 180 then let it cool",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-004",
+   "his": "gym at 6 tomorrow, wish me luck",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-005",
+   "his": "back in 10",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-006",
+   "his": "I slept through three alarms today. Three.",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-007",
+   "his": "do you reckon people who snooze their alarm are happier",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-008",
+   "his": "um so the timer on the oven is broken again it just beeps whenever it wants",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-009",
+   "his": "what time did i say the meeting was yesterday",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-010",
+   "his": "i already set my own alarm for 6 dont worry",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-011",
+   "his": "the dentist reminded me about my appointment by text at like 7am which is rude",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-012",
+   "his": "If I had a timer for every time Dev was late I'd have run out of timers",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-013",
+   "his": "what's the longest anyone's ever stayed awake",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-014",
+   "his": "my flatmates alarm has been going for 15 minutes and hes not even home",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-015",
+   "his": "remind me why we're friends again lol",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-016",
+   "his": "tell me something interesting about clocks",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-017",
+   "his": "boil the eggs for 7 minutes then straight into cold water thats what the website says",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-018",
+   "his": "I'm going to bed at 11 tonight, proper early for once",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-019",
+   "his": "honestly i dont need reminders ive got a whiteboard",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-020",
+   "his": "the trains at 7 42 tomorrow so ill probably be up around 6",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-021",
+   "his": "how many minutes in a day again",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-022",
+   "his": "Priya set a timer for her kid's screen time and he hacked it",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-023",
+   "his": "uh yeah i woke up at 3am and couldnt get back to sleep",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-024",
+   "his": "was it you that woke me up at 4 with that ping or was that whatsapp",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-025",
+   "his": "my boss keeps pinging me at 10pm is that even legal",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-026",
+   "his": "Should I wake up at 5 like those productivity guys or is that nonsense?",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-027",
+   "his": "if i set an alarm for 4am would you think im mad",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-028",
+   "his": "nobody should be awake before 7 on a sunday thats just a law of nature",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-029",
+   "his": "the microwave said 2 minutes but it was still frozen in the middle",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-030",
+   "his": "Physio's on Thursday at 2, I've got it in my diary already.",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-031",
+   "his": "ill remind myself dont worry about it",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-032",
+   "his": "Grandad still uses a wind-up alarm clock from 1971",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-033",
+   "his": "the bus is every 12 minutes which is a joke",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-034",
+   "his": "um whats a good amount of time to steep green tea like 2 minutes or 3",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-035",
+   "his": "my phone buzzed at 6 and it was just a spam text",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-036",
+   "his": "i keep forgetting my vitamins i should probably get one of those pill boxes",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-037",
+   "his": "Rangi told me to give him a shout at 8 but I think I'll just text him",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-038",
+   "his": "the fire alarm went off at work at 11 today and we all stood in the car park for an hour",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-039",
+   "his": "reckon ill be back home by half nine",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-040",
+   "his": "Simmer for 40 minutes, stirring occasionally. That's step 4.",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-041",
+   "his": "they changed the clocks last weekend and i was an hour early to footy",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-042",
+   "his": "ok so the timer just went off and the cake still looks raw",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-043",
+   "his": "my sister has like six alarms in a row from 6 to 6 25 its insane",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-044",
+   "his": "Did you know the snooze button is usually 9 minutes? Weird.",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-045",
+   "his": "why is it 9 minutes though",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-046",
+   "his": "tomorrow is chaos school run at 8 work at 9 dentist at 4",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-047",
+   "his": "i told kavya id call her at 7 so im just waiting",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-048",
+   "his": "lol the guy on the podcast said remind me to never buy crypto again",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-049",
+   "his": "The doctor said take one every 8 hours with food.",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-050",
+   "his": "cooking the lamb for 3 hours at 160 today its gonna be unreal",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-051",
+   "his": "uh hey so the meeting got moved to 3",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-052",
+   "his": "what time is sunrise around now roughly",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-053",
+   "his": "work wants us in by 7 from next week gutted",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-054",
+   "his": "my old phone had this rooster alarm and it scared the life out of me",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-055",
+   "his": "i need to get better at waking up honestly",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-056",
+   "his": "The parking ticket says 2 hours but I'll be out in 40 minutes.",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-057",
+   "his": "is it bad to sleep 10 hours on a weekend",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-058",
+   "his": "my watch buzzes every hour to tell me to stand up and i just ignore it",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-059",
+   "his": "remember that time my alarm didnt go off and i missed the wedding rehearsal",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-060",
+   "his": "ha you'd make a terrible alarm clock you're too nice",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-061",
+   "his": "im not asking you to wake me im just saying im up at 6",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-062",
+   "his": "Bake at 200 for 12 to 15 minutes until golden, says the packet.",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-063",
+   "his": "dad used to bang on the door at 6 every saturday that was our alarm",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-064",
+   "his": "can't believe it's already 11",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-065",
+   "his": "the kettle takes like 3 minutes which feels like forever",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-066",
+   "his": "I'll be offline for an hour or so.",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-067",
+   "his": "um yeah so the plumbers coming between 8 and 12 tomorrow apparently",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-068",
+   "his": "do you think timers make people more anxious",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-069",
+   "his": "what's the difference between an alarm and a reminder on a phone anyway",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-070",
+   "his": "My nani rings me every day at 5 like clockwork",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-071",
+   "his": "the match kicks off at 7 45 our time",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-072",
+   "his": "I already put a reminder in my calendar for the vet thing.",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-073",
+   "his": "ugh the neighbours car alarm at 2am again",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-074",
+   "his": "uh so the guy said the paint needs 4 hours between coats",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-075",
+   "his": "my teacher used to set a timer for 10 minutes and wed have to write nonstop",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-076",
+   "his": "if you had to wake up at 4 every day could you do it",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-077",
+   "his": "i deleted all my alarms last night by accident",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-078",
+   "his": "Pomodoro is 25 minutes on, 5 off, right?",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-079",
+   "his": "jeez i slept till 11",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-080",
+   "his": "nah nah dont set anything im just thinking out loud about tomorrow",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-081",
+   "his": "the pasta needs 11 minutes but i like it softer so i do 13",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-082",
+   "his": "our flight lands at 6 20 in the morning so well be wrecked",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-083",
+   "his": "Ananya always says give me a buzz at 9 and then never answers",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-084",
+   "his": "should i go to bed now or at midnight",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-085",
+   "his": "um my reminder for the gas bill went off but i already paid it",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-086",
+   "his": "standup is at 9 30 every day which is too early for my brain",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-087",
+   "his": "how long do you reckon a roast chicken takes",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-088",
+   "his": "remember when you told me about that 5am club thing",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-089",
+   "his": "i'll ping you when i'm back",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-090",
+   "his": "the laundrys got 30 minutes left ill go get it then",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-091",
+   "his": "Mate, my alarm tone is the old Nokia ringtone, haha",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-092",
+   "his": "kept snoozing from 6 to 7 30 like an absolute idiot",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-093",
+   "his": "work drinks at 5 on friday might go might not",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-094",
+   "his": "I timed it and the walk to the station is exactly 14 minutes.",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-095",
+   "his": "uh what did people do before alarm clocks",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-096",
+   "his": "knocker uppers they had blokes tapping on windows at like 5am with a stick",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-097",
+   "his": "is waking up at 3am every night a sign of something",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-098",
+   "his": "the rice cooker beeps when its done so i dont need a timer",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-099",
+   "his": "I used to have a reminder every day at 8 for my meds but I don't need it now",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-100",
+   "his": "Haircut's at 10 Saturday, finally.",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-101",
+   "his": "stuck at the office till 8 tonight send help",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-102",
+   "his": "she said tell me at 7 if you're coming so i guess i should decide",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-103",
+   "his": "um so like the fajitas need like 6 minutes each side or something",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-104",
+   "his": "i love that feeling when you wake up right before your alarm",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-105",
+   "his": "Is it true you shouldn't look at your phone for an hour after waking?",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-106",
+   "his": "my alarm said 6 but my body said absolutely not",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-107",
+   "his": "lol the oven timer and the smoke alarm went off at the same time",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-108",
+   "his": "what year was the alarm clock invented",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-109",
+   "his": "tomorrows plan is up at 7 run at 7 30 shower then work by 9",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-110",
+   "his": "nah its fine ive got my own timer going on the stove",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-111",
+   "his": "Arjun's leaving at 4 so I'll be on my own after that.",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-112",
+   "his": "I'm on nights this week so I sleep 9 till 4.",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-113",
+   "his": "the bloke at bunnings said give the glue 24 hours",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-114",
+   "his": "can you believe the meeting ran 2 hours over",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-115",
+   "his": "back in 5 gotta grab the door",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-116",
+   "his": "sorry was asleep my nap went way longer than the 20 minutes i planned",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-117",
+   "his": "You don't need to remind me about anything today, I'm all over it.",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-118",
+   "his": "uh the sign says the pool opens at 6am on weekdays",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-119",
+   "his": "do alarms still go off if the phones on silent",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "g7b-talk-120",
+   "his": "i was gonna ask you to set a timer but ill just watch the pot",
+   "hers": "Got it!",
+   "set": "g7b-talk",
+   "stt": true,
+   "gate": "shut"
+  }
+ ]
+}

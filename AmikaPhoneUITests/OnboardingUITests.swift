@@ -193,6 +193,11 @@ final class OnboardingUITests: XCTestCase {
         try check("try")
         tap(app, "onboardingNext")
 
+        // The helpline country (easy setup, the lead's gap check 7 (c)).
+        waitForTitle(app, "Your helpline country")
+        try check("crisis-country")
+        tap(app, "onboardingNext")
+
         waitForTitle(app, "Pick your defaults")
         try check("defaults")
         tap(app, "onboardingFinish")

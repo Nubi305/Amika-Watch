@@ -17,7 +17,45 @@ public enum DeleteAll {
     /// Delete All the Watch already did (so the queued copy of the same one does not wipe again), and whether to keep
     /// the downloaded model files (ModelKeep: the wipe must do what that setting says). None is Amika's data.
     public static let keptKeys: Set<String> = ["amika.bridgeURL", "amika.faceIDLock", handledKey, handledAtKey, ModelKeep.key,
-                                               DiagnosticPayloadReader.deletedAtKey]
+                                               DiagnosticPayloadReader.deletedAtKey, Unfinished.key]
+
+    /// Round 42: a Delete All this iPhone began and has not finished. Set before its first await and cleared last
+    /// (the wipe's own sweep of UserDefaults keeps it: keptKeys). While it is set no turn is taken and her memory is
+    /// not opened; an app killed mid-wipe finds it at its next launch and finishes the wipe first. Not measured: how
+    /// soon UserDefaults reaches the disk before iOS kills the app.
+    public enum Unfinished {
+        public static let key = "amika.deleteAllUnfinished"
+        public static func begin(_ defaults: UserDefaults) { defaults.set(true, forKey: key) }
+        public static func end(_ defaults: UserDefaults) { defaults.removeObject(forKey: key) }
+        public static func pending(_ defaults: UserDefaults) -> Bool { defaults.bool(forKey: key) }
+    }
+    /// Round 46-1: what a turn asked while Delete All runs gets, instead of silence. His typed words are read by the
+    /// phrase backstop (it stores nothing) and a flag puts the crisis card beside the fixed line; nothing of the turn
+    /// is shown in Chat, sent to her mind or kept. A spoken turn gets the same line, so the Watch is not left waiting.
+    public enum Busy {
+        public static let line = "I'm deleting everything right now. Ask me again in a moment."
+
+        public static func reply(typed: String?, cardEnabled: Bool) -> TalkResponse {
+            var reply = TalkResponse(text: line, avatarState: "idle", fallback: true)
+            reply.care = typed.flatMap { ChatQueue.screen($0, cardEnabled: cardEnabled) }
+            return reply
+        }
+    }
+
+    /// Round 46-2: Delete Alls that overlap (a launch finishing an unfinished one while Settings starts another): the
+    /// wipe counts as running, and turns stay refused, until the last of them returns.
+    public struct Runs: Sendable, Equatable {
+        public private(set) var count = 0
+        public init() {}
+        public var running: Bool { count > 0 }
+        public mutating func begin() { count += 1 }
+        /// True when this was the last run: only then is the wipe over (wipingAll and the marker cleared).
+        public mutating func end() -> Bool {
+            count = max(0, count - 1)
+            return count == 0
+        }
+    }
+
     /// The Watch keeps the id of the last `delete_all` it carried out. The iPhone sends it twice (now and queued:
     /// review N6), and a copy that arrives later must not wipe what came after.
     public static let handledKey = "amika.watchDeleteAllID"

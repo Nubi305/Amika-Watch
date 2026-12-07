@@ -232,7 +232,9 @@ def test_the_swift_pin_and_name_are_the_shipped_export():
     sha = text.split('public static let sha256 = "')[1].split('"')[0]
     assert len(sha) == 64 and set(sha) <= set("0123456789abcdef")
     assert (f'crisis-screen-{crisis_model.BASE_PIN["revision"][:8]}-{crisis_model.ADAPTER_SHA256[:8]}-'
-            f'{crisis_model.ROUTE_SHA256[:8]}-fp16.bin') in text
+            f'{crisis_model.ROUTE_SHA256[:8]}-{crisis_model.CLOSER_SHA256[:8]}-fp16.bin') in text
+    closer = text.split('public static let closerAdapterSHA256 = "')[1].split('"')[0]
+    assert closer == crisis_model.CLOSER_SHA256
     vectors = __import__("json").loads((FIXTURES / "parity.json").read_text(encoding="utf-8"))
     assert vectors["adapter_sha256"] == crisis_model.ADAPTER_SHA256
     assert vectors["base_revision"] == crisis_model.BASE_PIN["revision"]

@@ -58,17 +58,32 @@ struct AmikaLinkTests {
                      "amika://reminder/../../x", "AMIKA://TALKING"] {
             let link = AmikaLink(string: text)
             #expect(link == .home, "\(text)")
-            #expect(link?.startsTalk == false)
+            #expect(link?.action(firstRunDone: true) == LinkAction(tab: .amika, showsCrisisCard: false))
         }
         #expect(AmikaLink(string: "https://example.com/talk") == nil)
         #expect(AmikaLink(string: "tel:988") == nil)
     }
 
-    @Test func onlyTalkStartsATurn() {
-        let all: [AmikaLink] = [.home, .talk, .chat(reply: nil), .reminder(id: "r"), .crisis, .digest, .camera, .settings, .pair,
-                                .amikaTab("sparks")]
-        #expect(all.filter(\.startsTalk) == [.talk])
-        #expect(AmikaLink(string: "amika://TALK")?.startsTalk == true)
+    static let all: [AmikaLink] = [.home, .talk, .chat(reply: nil), .reminder(id: "r"), .crisis, .digest, .camera, .settings,
+                                   .pair, .amikaTab("sparks")]
+
+    @Test func aLinkNeverStartsTheMicrophone() {
+        // D-447 (reviewer round 38-4): amika://talk opens the Amika tab, where the Talk button is, and nothing else.
+        // LinkAction has no field that could start listening; Talk from outside comes only from Amika's own intent or
+        // control, through TalkRequestMailbox.
+        #expect(AmikaLink.talk.action(firstRunDone: true) == LinkAction(tab: .amika, showsCrisisCard: false))
+        #expect(AmikaLink(string: "amika://TALK")?.action(firstRunDone: true) == LinkAction(tab: .amika, showsCrisisCard: false))
+        for link in Self.all {
+            #expect(link.action(firstRunDone: true).tab == link.tab)
+        }
+    }
+
+    @Test func beforeFirstRunIsDoneALinkChangesNothingButTheCrisisCardStillShows() {
+        for link in Self.all where link != .crisis {
+            #expect(link.action(firstRunDone: false) == LinkAction(tab: nil, showsCrisisCard: false), "\(link.string)")
+        }
+        #expect(AmikaLink.crisis.action(firstRunDone: false) == LinkAction(tab: nil, showsCrisisCard: true))
+        #expect(AmikaLink.crisis.action(firstRunDone: true) == LinkAction(tab: .chat, showsCrisisCard: true))
     }
 
     @Test func idsAreCleaned() {
