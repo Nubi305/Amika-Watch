@@ -119,7 +119,12 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
       when the Watch next connects) with `{"kind": "forget", "turnIds": [...], "before": <stamp>}`: the removed turn
       ids, and when a Watch line carries no turn id, a stamp meaning "drop all talk older than now". Never the words.
     - The Watch clears, for each id (or everything older than the stamp): its transcript lines, `amika.lastText`,
-      `ReplyReplay`'s held reply and the last Look. Undo on the iPhone does not bring them back to the Watch.
+      `ReplyReplay`'s held reply, the last Look, and the kept OpenTurn of a turn not yet finished
+      (`amika.replyOpenTurn`). The iPhone clears its own kept reply text for that turn (`amika.replyKept` in
+      ReplyLedger; moving to PhonePrivateFiles in watch-real's next sha). Undo on the iPhone does not bring them
+      back to the Watch.
+    - Tests to write with it: each of the six stores above, by turn id and by the stamp; a Watch that was away gets
+      the queued message and clears on its next connection; no words in the message.
     - Only once that is built and tested does the confirm add "Your Watch may still show it until it next talks to
       your iPhone."
   - Notifications: the Watch's background reply (`amika-reply-<talkId>`, her reply up to 140 characters), hands
