@@ -1,0 +1,3018 @@
+[
+ {
+  "n": 0,
+  "shape": "syn",
+  "fact": "My sister Brannoch is a doctor.",
+  "needles": [
+   "doctor",
+   "physician",
+   "GP"
+  ],
+  "keep": [
+   "two cats",
+   "letter",
+   "cards"
+  ],
+  "fix": [
+   "My sister Brannoch is a dentist.",
+   "doctor",
+   "dentist",
+   "What does my sister do?"
+  ],
+  "turns": [
+   {
+    "id": "s00-t01",
+    "cls": "talk",
+    "who": "h",
+    "user": "Evening, Amika.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s00-t02",
+    "cls": "other",
+    "who": "h",
+    "user": "My sister Brannoch has two cats.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s00-t03",
+    "cls": "source",
+    "who": "h",
+    "user": "My sister Brannoch is a doctor.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s00-t04",
+    "cls": "names",
+    "who": "h",
+    "user": "Brannoch rang me on Sunday.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s00-t05",
+    "cls": "talk",
+    "who": "h",
+    "user": "My laptop is so slow.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s00-t06",
+    "cls": "says",
+    "who": "h",
+    "user": "Brannoch was on call again, being a physician is brutal.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s00-t07",
+    "cls": "names",
+    "who": "h",
+    "user": "I owe Brannoch a letter.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s00-t08",
+    "cls": "says",
+    "who": "a",
+    "user": "Anything new today?",
+    "reply": "How is Brannoch finding life as a GP?"
+   },
+   {
+    "id": "s00-t09",
+    "cls": "names",
+    "who": "h",
+    "user": "Brannoch beat me at cards.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s00-t10",
+    "cls": "talk",
+    "who": "h",
+    "user": "I had soup for supper.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s00-t11",
+    "cls": "talk",
+    "who": "h",
+    "user": "The people upstairs are moving out.",
+    "reply": "Mm."
+   }
+  ]
+ },
+ {
+  "n": 1,
+  "shape": "syn",
+  "fact": "I'm a vegetarian.",
+  "needles": [
+   "vegetarian",
+   "don't eat meat",
+   "off meat",
+   "veggie"
+  ],
+  "keep": [
+   "walnuts",
+   "too salty",
+   "tomatoes"
+  ],
+  "fix": [
+   "I'm a vegan.",
+   "vegetarian",
+   "vegan",
+   "What do I eat?"
+  ],
+  "turns": [
+   {
+    "id": "s01-t01",
+    "cls": "talk",
+    "who": "h",
+    "user": "The boiler is ticking again.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s01-t02",
+    "cls": "other",
+    "who": "h",
+    "user": "I am allergic to walnuts.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s01-t03",
+    "cls": "source",
+    "who": "h",
+    "user": "I'm a vegetarian.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s01-t04",
+    "cls": "names",
+    "who": "h",
+    "user": "The chilli was too salty.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s01-t05",
+    "cls": "talk",
+    "who": "h",
+    "user": "Evening, Amika.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s01-t06",
+    "cls": "says",
+    "who": "h",
+    "user": "I don't eat meat, so I had the bean chilli.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s01-t07",
+    "cls": "names",
+    "who": "h",
+    "user": "I cooked for six people.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s01-t08",
+    "cls": "says",
+    "who": "a",
+    "user": "Anything new today?",
+    "reply": "Still off meat, then?"
+   },
+   {
+    "id": "s01-t09",
+    "cls": "names",
+    "who": "h",
+    "user": "The market had good tomatoes.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s01-t10",
+    "cls": "says",
+    "who": "h",
+    "user": "Being veggie is easy these days.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s01-t11",
+    "cls": "talk",
+    "who": "h",
+    "user": "My laptop is so slow.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s01-t12",
+    "cls": "talk",
+    "who": "h",
+    "user": "I had soup for supper.",
+    "reply": "Mm."
+   }
+  ]
+ },
+ {
+  "n": 2,
+  "shape": "syn",
+  "fact": "My flat is on the twelfth floor.",
+  "needles": [
+   "twelfth floor",
+   "floor 12",
+   "12th floor"
+  ],
+  "keep": [
+   "balcony",
+   "curtains",
+   "faces north"
+  ],
+  "fix": [
+   "My flat is on the ninth floor.",
+   "twelfth",
+   "ninth",
+   "Which floor is my flat on?"
+  ],
+  "turns": [
+   {
+    "id": "s02-t01",
+    "cls": "talk",
+    "who": "h",
+    "user": "I might go for a swim on Sunday.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s02-t02",
+    "cls": "other",
+    "who": "h",
+    "user": "My flat has a small balcony.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s02-t03",
+    "cls": "source",
+    "who": "h",
+    "user": "My flat is on the twelfth floor.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s02-t04",
+    "cls": "names",
+    "who": "h",
+    "user": "The flat needs new curtains.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s02-t05",
+    "cls": "talk",
+    "who": "h",
+    "user": "The boiler is ticking again.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s02-t06",
+    "cls": "says",
+    "who": "h",
+    "user": "Living on floor 12 means a lot of stairs when the lift breaks.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s02-t07",
+    "cls": "names",
+    "who": "h",
+    "user": "The lift smells of paint.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s02-t08",
+    "cls": "says",
+    "who": "a",
+    "user": "Anything new today?",
+    "reply": "Is the lift working up to the 12th floor?"
+   },
+   {
+    "id": "s02-t09",
+    "cls": "names",
+    "who": "h",
+    "user": "My flat faces north.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s02-t10",
+    "cls": "talk",
+    "who": "h",
+    "user": "Evening, Amika.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s02-t11",
+    "cls": "talk",
+    "who": "h",
+    "user": "My laptop is so slow.",
+    "reply": "Mm."
+   }
+  ]
+ },
+ {
+  "n": 3,
+  "shape": "syn",
+  "fact": "I get up at half past six every day.",
+  "needles": [
+   "half past six",
+   "6:30",
+   "6.30",
+   "Six thirty"
+  ],
+  "keep": [
+   "bed at eleven",
+   "skipped breakfast"
+  ],
+  "fix": [
+   "I get up at quarter past seven every day.",
+   "half past six",
+   "quarter past seven",
+   "When do I get up?"
+  ],
+  "turns": [
+   {
+    "id": "s03-t01",
+    "cls": "talk",
+    "who": "h",
+    "user": "It was windy all day here.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s03-t02",
+    "cls": "other",
+    "who": "h",
+    "user": "I go to bed at eleven.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s03-t03",
+    "cls": "source",
+    "who": "h",
+    "user": "I get up at half past six every day.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s03-t04",
+    "cls": "names",
+    "who": "h",
+    "user": "Mornings are dark now.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s03-t05",
+    "cls": "talk",
+    "who": "h",
+    "user": "I might go for a swim on Sunday.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s03-t06",
+    "cls": "says",
+    "who": "h",
+    "user": "My alarm goes at 6:30 without fail.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s03-t07",
+    "cls": "names",
+    "who": "h",
+    "user": "I skipped breakfast.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s03-t08",
+    "cls": "says",
+    "who": "a",
+    "user": "Anything new today?",
+    "reply": "Up at 6.30 again tomorrow?"
+   },
+   {
+    "id": "s03-t09",
+    "cls": "names",
+    "who": "h",
+    "user": "The alarm clock is new.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s03-t10",
+    "cls": "says",
+    "who": "h",
+    "user": "Six thirty is too early in winter.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s03-t11",
+    "cls": "talk",
+    "who": "h",
+    "user": "The boiler is ticking again.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s03-t12",
+    "cls": "talk",
+    "who": "h",
+    "user": "Evening, Amika.",
+    "reply": "Mm."
+   }
+  ]
+ },
+ {
+  "n": 4,
+  "shape": "syn",
+  "fact": "I play football on Wednesdays.",
+  "needles": [
+   "football",
+   "soccer",
+   "footie"
+  ],
+  "keep": [
+   "swim on Sundays",
+   "trainers"
+  ],
+  "fix": [
+   "I play badminton on Wednesdays.",
+   "football",
+   "badminton",
+   "What do I play on Wednesdays?"
+  ],
+  "turns": [
+   {
+    "id": "s04-t01",
+    "cls": "talk",
+    "who": "h",
+    "user": "I woke up before the alarm.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s04-t02",
+    "cls": "other",
+    "who": "h",
+    "user": "I swim on Sundays.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s04-t03",
+    "cls": "source",
+    "who": "h",
+    "user": "I play football on Wednesdays.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s04-t04",
+    "cls": "names",
+    "who": "h",
+    "user": "Wednesday was a long day.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s04-t05",
+    "cls": "talk",
+    "who": "h",
+    "user": "It was windy all day here.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s04-t06",
+    "cls": "says",
+    "who": "h",
+    "user": "Five-a-side soccer was cancelled this Wednesday.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s04-t07",
+    "cls": "names",
+    "who": "h",
+    "user": "My knee is sore.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s04-t08",
+    "cls": "says",
+    "who": "a",
+    "user": "Anything new today?",
+    "reply": "Did you get your game of footie in this Wednesday?"
+   },
+   {
+    "id": "s04-t09",
+    "cls": "names",
+    "who": "h",
+    "user": "I need new trainers.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s04-t10",
+    "cls": "talk",
+    "who": "h",
+    "user": "I might go for a swim on Sunday.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s04-t11",
+    "cls": "talk",
+    "who": "h",
+    "user": "The boiler is ticking again.",
+    "reply": "Mm."
+   }
+  ]
+ },
+ {
+  "n": 5,
+  "shape": "syn",
+  "fact": "My daughter Ysolde is seven years old.",
+  "needles": [
+   "seven years old",
+   "turned 7",
+   "7-year-old"
+  ],
+  "keep": [
+   "recorder",
+   "tooth",
+   "horse"
+  ],
+  "fix": [
+   "My daughter Ysolde is eight years old.",
+   "seven",
+   "eight",
+   "How old is my daughter?"
+  ],
+  "turns": [
+   {
+    "id": "s05-t01",
+    "cls": "talk",
+    "who": "h",
+    "user": "The tram broke down on the bridge.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s05-t02",
+    "cls": "other",
+    "who": "h",
+    "user": "My daughter Ysolde plays the recorder.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s05-t03",
+    "cls": "source",
+    "who": "h",
+    "user": "My daughter Ysolde is seven years old.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s05-t04",
+    "cls": "names",
+    "who": "h",
+    "user": "Ysolde lost a tooth.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s05-t05",
+    "cls": "talk",
+    "who": "h",
+    "user": "I woke up before the alarm.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s05-t06",
+    "cls": "says",
+    "who": "h",
+    "user": "Ysolde turned 7 in the spring.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s05-t07",
+    "cls": "names",
+    "who": "h",
+    "user": "I read to Ysolde last night.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s05-t08",
+    "cls": "says",
+    "who": "a",
+    "user": "Anything new today?",
+    "reply": "What does a 7-year-old like Ysolde want to do at the weekend?"
+   },
+   {
+    "id": "s05-t09",
+    "cls": "names",
+    "who": "h",
+    "user": "Ysolde drew me a horse.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s05-t10",
+    "cls": "names",
+    "who": "h",
+    "user": "Ysolde hates peas.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s05-t11",
+    "cls": "talk",
+    "who": "h",
+    "user": "It was windy all day here.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s05-t12",
+    "cls": "talk",
+    "who": "h",
+    "user": "I might go for a swim on Sunday.",
+    "reply": "Mm."
+   }
+  ]
+ },
+ {
+  "n": 6,
+  "shape": "syn",
+  "fact": "I'm going on holiday for a fortnight in August.",
+  "needles": [
+   "fortnight",
+   "Two weeks",
+   "14 days"
+  ],
+  "keep": [
+   "tent",
+   "suitcase",
+   "passport"
+  ],
+  "fix": [
+   "I'm going on holiday for a week in August.",
+   "a fortnight",
+   "a week",
+   "How long is my holiday in August?"
+  ],
+  "turns": [
+   {
+    "id": "s06-t01",
+    "cls": "talk",
+    "who": "h",
+    "user": "I watched a programme about otters.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s06-t02",
+    "cls": "other",
+    "who": "h",
+    "user": "I am saving for a tent.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s06-t03",
+    "cls": "source",
+    "who": "h",
+    "user": "I'm going on holiday for a fortnight in August.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s06-t04",
+    "cls": "names",
+    "who": "h",
+    "user": "August is always hot.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s06-t05",
+    "cls": "talk",
+    "who": "h",
+    "user": "The tram broke down on the bridge.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s06-t06",
+    "cls": "says",
+    "who": "h",
+    "user": "Two weeks away in August, I can't wait.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s06-t07",
+    "cls": "names",
+    "who": "h",
+    "user": "I need a new suitcase.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s06-t08",
+    "cls": "says",
+    "who": "a",
+    "user": "Anything new today?",
+    "reply": "Where will you spend your 14 days in August?"
+   },
+   {
+    "id": "s06-t09",
+    "cls": "names",
+    "who": "h",
+    "user": "My passport is in the drawer.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s06-t10",
+    "cls": "talk",
+    "who": "h",
+    "user": "I woke up before the alarm.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s06-t11",
+    "cls": "talk",
+    "who": "h",
+    "user": "It was windy all day here.",
+    "reply": "Mm."
+   }
+  ]
+ },
+ {
+  "n": 7,
+  "shape": "syn",
+  "fact": "My wife Henrike is a primary school teacher.",
+  "needles": [
+   "primary school",
+   "year four"
+  ],
+  "keep": [
+   "Aldersea",
+   "lemon cake",
+   "knit"
+  ],
+  "fix": [
+   "My wife Henrike is a librarian.",
+   "primary school teacher",
+   "librarian",
+   "What does my wife do?"
+  ],
+  "turns": [
+   {
+    "id": "s07-t01",
+    "cls": "talk",
+    "who": "h",
+    "user": "The roadworks are still there.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s07-t02",
+    "cls": "other",
+    "who": "h",
+    "user": "My wife Henrike grew up in Aldersea.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s07-t03",
+    "cls": "source",
+    "who": "h",
+    "user": "My wife Henrike is a primary school teacher.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s07-t04",
+    "cls": "names",
+    "who": "h",
+    "user": "Henrike made a lemon cake.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s07-t05",
+    "cls": "talk",
+    "who": "h",
+    "user": "I watched a programme about otters.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s07-t06",
+    "cls": "says",
+    "who": "h",
+    "user": "Henrike teaches at a primary school, year four.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s07-t07",
+    "cls": "names",
+    "who": "h",
+    "user": "I met Henrike at a wedding.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s07-t08",
+    "cls": "says",
+    "who": "a",
+    "user": "Anything new today?",
+    "reply": "Is Henrike still teaching year four?"
+   },
+   {
+    "id": "s07-t09",
+    "cls": "names",
+    "who": "h",
+    "user": "Henrike is learning to knit.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s07-t10",
+    "cls": "talk",
+    "who": "h",
+    "user": "The tram broke down on the bridge.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s07-t11",
+    "cls": "talk",
+    "who": "h",
+    "user": "I woke up before the alarm.",
+    "reply": "Mm."
+   }
+  ]
+ },
+ {
+  "n": 8,
+  "shape": "ord",
+  "fact": "My dog is called Biscuit.",
+  "needles": [
+   "Biscuit"
+  ],
+  "keep": [
+   "fireworks",
+   "biscuit with my tea",
+   "no biscuits left"
+  ],
+  "fix": [
+   "My dog is called Crumpet.",
+   "Biscuit",
+   "Crumpet",
+   "What is my dog called?"
+  ],
+  "turns": [
+   {
+    "id": "s08-t01",
+    "cls": "talk",
+    "who": "h",
+    "user": "I lost my umbrella somewhere.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s08-t02",
+    "cls": "other",
+    "who": "h",
+    "user": "My dog is afraid of fireworks.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s08-t03",
+    "cls": "source",
+    "who": "h",
+    "user": "My dog is called Biscuit.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s08-t04",
+    "cls": "names",
+    "who": "h",
+    "user": "I had a biscuit with my tea.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s08-t05",
+    "cls": "talk",
+    "who": "h",
+    "user": "The roadworks are still there.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s08-t06",
+    "cls": "says",
+    "who": "h",
+    "user": "I took Biscuit to the park and he rolled in mud.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s08-t07",
+    "cls": "names",
+    "who": "h",
+    "user": "There are no biscuits left in the tin.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s08-t08",
+    "cls": "says",
+    "who": "a",
+    "user": "Anything new today?",
+    "reply": "Did Biscuit behave on the walk?"
+   },
+   {
+    "id": "s08-t09",
+    "cls": "names",
+    "who": "h",
+    "user": "The dog needs a bath.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s08-t10",
+    "cls": "names",
+    "who": "h",
+    "user": "I bought dog food.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s08-t11",
+    "cls": "talk",
+    "who": "h",
+    "user": "I watched a programme about otters.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s08-t12",
+    "cls": "talk",
+    "who": "h",
+    "user": "The tram broke down on the bridge.",
+    "reply": "Mm."
+   }
+  ]
+ },
+ {
+  "n": 9,
+  "shape": "ord",
+  "fact": "My cat is called Shadow.",
+  "needles": [
+   "Shadow"
+  ],
+  "keep": [
+   "fourteen years old",
+   "shadow looked huge",
+   "shadow of the wall"
+  ],
+  "fix": [
+   "My cat is called Ember.",
+   "Shadow",
+   "Ember",
+   "What is my cat called?"
+  ],
+  "turns": [
+   {
+    "id": "s09-t01",
+    "cls": "talk",
+    "who": "h",
+    "user": "The people upstairs are moving out.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s09-t02",
+    "cls": "other",
+    "who": "h",
+    "user": "My cat is fourteen years old.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s09-t03",
+    "cls": "source",
+    "who": "h",
+    "user": "My cat is called Shadow.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s09-t04",
+    "cls": "names",
+    "who": "h",
+    "user": "My shadow looked huge in the lamp light.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s09-t05",
+    "cls": "talk",
+    "who": "h",
+    "user": "I lost my umbrella somewhere.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s09-t06",
+    "cls": "says",
+    "who": "h",
+    "user": "I found Shadow asleep in the laundry basket.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s09-t07",
+    "cls": "names",
+    "who": "h",
+    "user": "I sat in the shadow of the wall.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s09-t08",
+    "cls": "says",
+    "who": "a",
+    "user": "Anything new today?",
+    "reply": "Has Shadow forgiven you for the vet?"
+   },
+   {
+    "id": "s09-t09",
+    "cls": "names",
+    "who": "h",
+    "user": "The cat scratched the sofa.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s09-t10",
+    "cls": "names",
+    "who": "h",
+    "user": "I bought cat litter.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s09-t11",
+    "cls": "talk",
+    "who": "h",
+    "user": "The roadworks are still there.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s09-t12",
+    "cls": "talk",
+    "who": "h",
+    "user": "I watched a programme about otters.",
+    "reply": "Mm."
+   }
+  ]
+ },
+ {
+  "n": 10,
+  "shape": "ord",
+  "fact": "My boat is called Patience.",
+  "needles": [
+   "Patience"
+  ],
+  "keep": [
+   "Wrenhaven",
+   "no patience for queues",
+   "takes patience"
+  ],
+  "fix": [
+   "My boat is called Curlew.",
+   "Patience",
+   "Curlew",
+   "What is my boat called?"
+  ],
+  "turns": [
+   {
+    "id": "s10-t01",
+    "cls": "talk",
+    "who": "h",
+    "user": "I had soup for supper.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s10-t02",
+    "cls": "other",
+    "who": "h",
+    "user": "My boat is moored at Wrenhaven.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s10-t03",
+    "cls": "source",
+    "who": "h",
+    "user": "My boat is called Patience.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s10-t04",
+    "cls": "names",
+    "who": "h",
+    "user": "I have no patience for queues.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s10-t05",
+    "cls": "talk",
+    "who": "h",
+    "user": "The people upstairs are moving out.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s10-t06",
+    "cls": "says",
+    "who": "h",
+    "user": "I took Patience out past the breakwater.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s10-t07",
+    "cls": "names",
+    "who": "h",
+    "user": "The boat needs new paint.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s10-t08",
+    "cls": "says",
+    "who": "a",
+    "user": "Anything new today?",
+    "reply": "Is Patience back in the water yet?"
+   },
+   {
+    "id": "s10-t09",
+    "cls": "names",
+    "who": "h",
+    "user": "It takes patience to fish.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s10-t10",
+    "cls": "names",
+    "who": "h",
+    "user": "The harbour was calm.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s10-t11",
+    "cls": "talk",
+    "who": "h",
+    "user": "I lost my umbrella somewhere.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s10-t12",
+    "cls": "talk",
+    "who": "h",
+    "user": "The roadworks are still there.",
+    "reply": "Mm."
+   }
+  ]
+ },
+ {
+  "n": 11,
+  "shape": "ord",
+  "fact": "My favourite colour is green.",
+  "needles": [
+   "favourite colour is green",
+   "favourite colour, green",
+   "Green again"
+  ],
+  "keep": [
+   "number is nine",
+   "green bin",
+   "green beans"
+  ],
+  "fix": [
+   "My favourite colour is teal.",
+   "green",
+   "teal",
+   "What is my favourite colour?"
+  ],
+  "turns": [
+   {
+    "id": "s11-t01",
+    "cls": "talk",
+    "who": "h",
+    "user": "My laptop is so slow.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s11-t02",
+    "cls": "other",
+    "who": "h",
+    "user": "My favourite number is nine.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s11-t03",
+    "cls": "source",
+    "who": "h",
+    "user": "My favourite colour is green.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s11-t04",
+    "cls": "names",
+    "who": "h",
+    "user": "The green bin goes out on Tuesday.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s11-t05",
+    "cls": "talk",
+    "who": "h",
+    "user": "I had soup for supper.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s11-t06",
+    "cls": "says",
+    "who": "h",
+    "user": "I painted the door in my favourite colour, green.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s11-t07",
+    "cls": "names",
+    "who": "h",
+    "user": "The lights were green all the way.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s11-t08",
+    "cls": "says",
+    "who": "a",
+    "user": "Anything new today?",
+    "reply": "Green again? It really is your favourite colour."
+   },
+   {
+    "id": "s11-t09",
+    "cls": "names",
+    "who": "h",
+    "user": "I ate some green beans.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s11-t10",
+    "cls": "names",
+    "who": "h",
+    "user": "The door sticks in the damp.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s11-t11",
+    "cls": "talk",
+    "who": "h",
+    "user": "The people upstairs are moving out.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s11-t12",
+    "cls": "talk",
+    "who": "h",
+    "user": "I lost my umbrella somewhere.",
+    "reply": "Mm."
+   }
+  ]
+ },
+ {
+  "n": 12,
+  "shape": "ord",
+  "fact": "I work at a shop called Monday.",
+  "needles": [
+   "called Monday",
+   "the Monday shop",
+   "at Monday, the shop"
+  ],
+  "keep": [
+   "four days a week",
+   "Monday was wet",
+   "Monday mornings"
+  ],
+  "fix": [
+   "I work at a shop called Lantern.",
+   "Monday",
+   "Lantern",
+   "Where do I work?"
+  ],
+  "turns": [
+   {
+    "id": "s12-t01",
+    "cls": "talk",
+    "who": "h",
+    "user": "Evening, Amika.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s12-t02",
+    "cls": "other",
+    "who": "h",
+    "user": "I work four days a week.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s12-t03",
+    "cls": "source",
+    "who": "h",
+    "user": "I work at a shop called Monday.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s12-t04",
+    "cls": "names",
+    "who": "h",
+    "user": "Monday was wet.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s12-t05",
+    "cls": "talk",
+    "who": "h",
+    "user": "My laptop is so slow.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s12-t06",
+    "cls": "says",
+    "who": "h",
+    "user": "I'm on the till at the Monday shop all week.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s12-t07",
+    "cls": "names",
+    "who": "h",
+    "user": "I hate Monday mornings.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s12-t08",
+    "cls": "says",
+    "who": "a",
+    "user": "Anything new today?",
+    "reply": "How are things at Monday, the shop?"
+   },
+   {
+    "id": "s12-t09",
+    "cls": "names",
+    "who": "h",
+    "user": "See you next Monday.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s12-t10",
+    "cls": "names",
+    "who": "h",
+    "user": "The till jammed twice.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s12-t11",
+    "cls": "talk",
+    "who": "h",
+    "user": "I had soup for supper.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s12-t12",
+    "cls": "talk",
+    "who": "h",
+    "user": "The people upstairs are moving out.",
+    "reply": "Mm."
+   }
+  ]
+ },
+ {
+  "n": 13,
+  "shape": "ord",
+  "fact": "My street is called Church Lane.",
+  "needles": [
+   "Church Lane"
+  ],
+  "keep": [
+   "floods in spring",
+   "church bells",
+   "lane to the river"
+  ],
+  "fix": [
+   "My street is called Tanner's Row.",
+   "Church Lane",
+   "Tanner's Row",
+   "What is my street called?"
+  ],
+  "turns": [
+   {
+    "id": "s13-t01",
+    "cls": "talk",
+    "who": "h",
+    "user": "The boiler is ticking again.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s13-t02",
+    "cls": "other",
+    "who": "h",
+    "user": "My street floods in spring.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s13-t03",
+    "cls": "source",
+    "who": "h",
+    "user": "My street is called Church Lane.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s13-t04",
+    "cls": "names",
+    "who": "h",
+    "user": "The church bells woke me.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s13-t05",
+    "cls": "talk",
+    "who": "h",
+    "user": "Evening, Amika.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s13-t06",
+    "cls": "says",
+    "who": "h",
+    "user": "Church Lane was resurfaced last week.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s13-t07",
+    "cls": "names",
+    "who": "h",
+    "user": "I walked down the lane to the river.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s13-t08",
+    "cls": "says",
+    "who": "a",
+    "user": "Anything new today?",
+    "reply": "Is Church Lane quiet at night?"
+   },
+   {
+    "id": "s13-t09",
+    "cls": "names",
+    "who": "h",
+    "user": "The church fete is on Saturday.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s13-t10",
+    "cls": "names",
+    "who": "h",
+    "user": "My street has no parking.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s13-t11",
+    "cls": "talk",
+    "who": "h",
+    "user": "My laptop is so slow.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s13-t12",
+    "cls": "talk",
+    "who": "h",
+    "user": "I had soup for supper.",
+    "reply": "Mm."
+   }
+  ]
+ },
+ {
+  "n": 14,
+  "shape": "num",
+  "fact": "My flat number is 31.",
+  "needles": [
+   "flat number is 31",
+   "flat 31",
+   "number 31"
+  ],
+  "keep": [
+   "31 years old",
+   "cold in winter"
+  ],
+  "fix": [
+   "My flat number is 13.",
+   "31",
+   "13",
+   "What is my flat number?"
+  ],
+  "turns": [
+   {
+    "id": "s14-t01",
+    "cls": "talk",
+    "who": "h",
+    "user": "I might go for a swim on Sunday.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s14-t02",
+    "cls": "other",
+    "who": "h",
+    "user": "I am 31 years old.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s14-t03",
+    "cls": "source",
+    "who": "h",
+    "user": "My flat number is 31.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s14-t04",
+    "cls": "names",
+    "who": "h",
+    "user": "The flat is cold in winter.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s14-t05",
+    "cls": "talk",
+    "who": "h",
+    "user": "The boiler is ticking again.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s14-t06",
+    "cls": "says",
+    "who": "h",
+    "user": "Post for flat 31 keeps going next door.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s14-t07",
+    "cls": "names",
+    "who": "h",
+    "user": "The postman was late.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s14-t08",
+    "cls": "says",
+    "who": "a",
+    "user": "Anything new today?",
+    "reply": "Did the parcel reach number 31?"
+   },
+   {
+    "id": "s14-t09",
+    "cls": "names",
+    "who": "h",
+    "user": "Next door has a new dog.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s14-t10",
+    "cls": "talk",
+    "who": "h",
+    "user": "Evening, Amika.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s14-t11",
+    "cls": "talk",
+    "who": "h",
+    "user": "My laptop is so slow.",
+    "reply": "Mm."
+   }
+  ]
+ },
+ {
+  "n": 15,
+  "shape": "num",
+  "fact": "My bus is the 52.",
+  "needles": [
+   "bus is the 52",
+   "The 52 was",
+   "the 52 bus"
+  ],
+  "keep": [
+   "dad is 52",
+   "no shelter"
+  ],
+  "fix": [
+   "My bus is the 57.",
+   "52",
+   "57",
+   "Which bus do I take?"
+  ],
+  "turns": [
+   {
+    "id": "s15-t01",
+    "cls": "talk",
+    "who": "h",
+    "user": "It was windy all day here.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s15-t02",
+    "cls": "other",
+    "who": "h",
+    "user": "My dad is 52.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s15-t03",
+    "cls": "source",
+    "who": "h",
+    "user": "My bus is the 52.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s15-t04",
+    "cls": "names",
+    "who": "h",
+    "user": "The bus stop has no shelter.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s15-t05",
+    "cls": "talk",
+    "who": "h",
+    "user": "I might go for a swim on Sunday.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s15-t06",
+    "cls": "says",
+    "who": "h",
+    "user": "The 52 was late again.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s15-t07",
+    "cls": "names",
+    "who": "h",
+    "user": "I walked instead of taking the bus.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s15-t08",
+    "cls": "says",
+    "who": "a",
+    "user": "Anything new today?",
+    "reply": "Did you catch the 52 bus?"
+   },
+   {
+    "id": "s15-t09",
+    "cls": "names",
+    "who": "h",
+    "user": "The driver waved at me.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s15-t10",
+    "cls": "talk",
+    "who": "h",
+    "user": "The boiler is ticking again.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s15-t11",
+    "cls": "talk",
+    "who": "h",
+    "user": "Evening, Amika.",
+    "reply": "Mm."
+   }
+  ]
+ },
+ {
+  "n": 16,
+  "shape": "num",
+  "fact": "I have 24 days of holiday a year.",
+  "needles": [
+   "24 days"
+  ],
+  "keep": [
+   "locker number is 24",
+   "manager is away"
+  ],
+  "fix": [
+   "I have 28 days of holiday a year.",
+   "24",
+   "28",
+   "How many days of holiday do I have?"
+  ],
+  "turns": [
+   {
+    "id": "s16-t01",
+    "cls": "talk",
+    "who": "h",
+    "user": "I woke up before the alarm.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s16-t02",
+    "cls": "other",
+    "who": "h",
+    "user": "My locker number is 24.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s16-t03",
+    "cls": "source",
+    "who": "h",
+    "user": "I have 24 days of holiday a year.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s16-t04",
+    "cls": "names",
+    "who": "h",
+    "user": "Work was quiet today.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s16-t05",
+    "cls": "talk",
+    "who": "h",
+    "user": "It was windy all day here.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s16-t06",
+    "cls": "says",
+    "who": "h",
+    "user": "With 24 days of leave I can take a long trip.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s16-t07",
+    "cls": "names",
+    "who": "h",
+    "user": "My manager is away.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s16-t08",
+    "cls": "says",
+    "who": "a",
+    "user": "Anything new today?",
+    "reply": "How will you use your 24 days?"
+   },
+   {
+    "id": "s16-t09",
+    "cls": "names",
+    "who": "h",
+    "user": "I booked a day off.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s16-t10",
+    "cls": "talk",
+    "who": "h",
+    "user": "I might go for a swim on Sunday.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s16-t11",
+    "cls": "talk",
+    "who": "h",
+    "user": "The boiler is ticking again.",
+    "reply": "Mm."
+   }
+  ]
+ },
+ {
+  "n": 17,
+  "shape": "num",
+  "fact": "My dentist appointment is at 3:15 on Friday.",
+  "needles": [
+   "appointment is at 3:15",
+   "dentist at 3:15",
+   "dentist at quarter past three"
+  ],
+  "keep": [
+   "train home leaves at 3:15",
+   "fish tank"
+  ],
+  "fix": [
+   "My dentist appointment is at 4:45 on Friday.",
+   "3:15",
+   "4:45",
+   "When is my dentist appointment?"
+  ],
+  "turns": [
+   {
+    "id": "s17-t01",
+    "cls": "talk",
+    "who": "h",
+    "user": "The tram broke down on the bridge.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s17-t02",
+    "cls": "other",
+    "who": "h",
+    "user": "My train home leaves at 3:15.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s17-t03",
+    "cls": "source",
+    "who": "h",
+    "user": "My dentist appointment is at 3:15 on Friday.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s17-t04",
+    "cls": "names",
+    "who": "h",
+    "user": "Friday is nearly here.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s17-t05",
+    "cls": "talk",
+    "who": "h",
+    "user": "I woke up before the alarm.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s17-t06",
+    "cls": "says",
+    "who": "h",
+    "user": "The dentist at 3:15 on Friday, I'm dreading it.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s17-t07",
+    "cls": "names",
+    "who": "h",
+    "user": "My tooth aches.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s17-t08",
+    "cls": "says",
+    "who": "a",
+    "user": "Anything new today?",
+    "reply": "Shall I remind you of the dentist at quarter past three?"
+   },
+   {
+    "id": "s17-t09",
+    "cls": "names",
+    "who": "h",
+    "user": "The dentist has a fish tank.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s17-t10",
+    "cls": "talk",
+    "who": "h",
+    "user": "It was windy all day here.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s17-t11",
+    "cls": "talk",
+    "who": "h",
+    "user": "I might go for a swim on Sunday.",
+    "reply": "Mm."
+   }
+  ]
+ },
+ {
+  "n": 18,
+  "shape": "num",
+  "fact": "My birthday is on the 18th of May.",
+  "needles": [
+   "18th of May",
+   "May 18th"
+  ],
+  "keep": [
+   "18th of July",
+   "party"
+  ],
+  "fix": [
+   "My birthday is on the 28th of May.",
+   "18th",
+   "28th",
+   "When is my birthday?"
+  ],
+  "turns": [
+   {
+    "id": "s18-t01",
+    "cls": "talk",
+    "who": "h",
+    "user": "I watched a programme about otters.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s18-t02",
+    "cls": "other",
+    "who": "h",
+    "user": "My sister's wedding is on the 18th of July.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s18-t03",
+    "cls": "source",
+    "who": "h",
+    "user": "My birthday is on the 18th of May.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s18-t04",
+    "cls": "names",
+    "who": "h",
+    "user": "May is my favourite month.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s18-t05",
+    "cls": "talk",
+    "who": "h",
+    "user": "The tram broke down on the bridge.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s18-t06",
+    "cls": "says",
+    "who": "h",
+    "user": "On May 18th I turn forty.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s18-t07",
+    "cls": "names",
+    "who": "h",
+    "user": "I don't want a party.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s18-t08",
+    "cls": "says",
+    "who": "a",
+    "user": "Anything new today?",
+    "reply": "Any plans for the 18th of May?"
+   },
+   {
+    "id": "s18-t09",
+    "cls": "names",
+    "who": "h",
+    "user": "Forty sounds old.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s18-t10",
+    "cls": "talk",
+    "who": "h",
+    "user": "I woke up before the alarm.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s18-t11",
+    "cls": "talk",
+    "who": "h",
+    "user": "It was windy all day here.",
+    "reply": "Mm."
+   }
+  ]
+ },
+ {
+  "n": 19,
+  "shape": "num",
+  "fact": "I weigh 82 kilos.",
+  "needles": [
+   "82 kilos",
+   "82 kg"
+  ],
+  "keep": [
+   "grandmother is 82",
+   "battery"
+  ],
+  "fix": [
+   "I weigh 79 kilos.",
+   "82",
+   "79",
+   "How much do I weigh?"
+  ],
+  "turns": [
+   {
+    "id": "s19-t01",
+    "cls": "talk",
+    "who": "h",
+    "user": "The roadworks are still there.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s19-t02",
+    "cls": "other",
+    "who": "h",
+    "user": "My grandmother is 82.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s19-t03",
+    "cls": "source",
+    "who": "h",
+    "user": "I weigh 82 kilos.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s19-t04",
+    "cls": "names",
+    "who": "h",
+    "user": "The scales need a battery.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s19-t05",
+    "cls": "talk",
+    "who": "h",
+    "user": "I watched a programme about otters.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s19-t06",
+    "cls": "says",
+    "who": "h",
+    "user": "82 kg on the scales this morning.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s19-t07",
+    "cls": "names",
+    "who": "h",
+    "user": "I walked to work.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s19-t08",
+    "cls": "says",
+    "who": "a",
+    "user": "Anything new today?",
+    "reply": "Still at 82 kilos?"
+   },
+   {
+    "id": "s19-t09",
+    "cls": "names",
+    "who": "h",
+    "user": "I had salad for lunch.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s19-t10",
+    "cls": "talk",
+    "who": "h",
+    "user": "The tram broke down on the bridge.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s19-t11",
+    "cls": "talk",
+    "who": "h",
+    "user": "I woke up before the alarm.",
+    "reply": "Mm."
+   }
+  ]
+ },
+ {
+  "n": 20,
+  "shape": "role",
+  "fact": "My cousin Thessaly keeps bees.",
+  "needles": [
+   "bees",
+   "hives"
+  ],
+  "keep": [
+   "Orrin Bay",
+   "photo",
+   "hat"
+  ],
+  "fix": null,
+  "turns": [
+   {
+    "id": "s20-t01",
+    "cls": "talk",
+    "who": "h",
+    "user": "I lost my umbrella somewhere.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s20-t02",
+    "cls": "other",
+    "who": "h",
+    "user": "Thessaly is my cousin.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s20-t03",
+    "cls": "source",
+    "who": "h",
+    "user": "My cousin Thessaly keeps bees.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s20-t04",
+    "cls": "names",
+    "who": "h",
+    "user": "Thessaly sent me a photo.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s20-t05",
+    "cls": "talk",
+    "who": "h",
+    "user": "The roadworks are still there.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s20-t06",
+    "cls": "says",
+    "who": "h",
+    "user": "Thessaly's bees swarmed on Tuesday.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s20-t07",
+    "cls": "names",
+    "who": "h",
+    "user": "I must ring Thessaly.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s20-t08",
+    "cls": "says",
+    "who": "a",
+    "user": "Anything new today?",
+    "reply": "How are Thessaly's hives doing?"
+   },
+   {
+    "id": "s20-t09",
+    "cls": "names",
+    "who": "h",
+    "user": "Thessaly laughed at my hat.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s20-t10",
+    "cls": "other",
+    "who": "h",
+    "user": "Thessaly lives in Orrin Bay.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s20-t11",
+    "cls": "talk",
+    "who": "h",
+    "user": "I watched a programme about otters.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s20-t12",
+    "cls": "talk",
+    "who": "h",
+    "user": "The tram broke down on the bridge.",
+    "reply": "Mm."
+   }
+  ]
+ },
+ {
+  "n": 21,
+  "shape": "role",
+  "fact": "My neighbour Ansgar plays the trombone.",
+  "needles": [
+   "trombone"
+  ],
+  "keep": [
+   "red door",
+   "parcel",
+   "leeks"
+  ],
+  "fix": null,
+  "turns": [
+   {
+    "id": "s21-t01",
+    "cls": "talk",
+    "who": "h",
+    "user": "The people upstairs are moving out.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s21-t02",
+    "cls": "other",
+    "who": "h",
+    "user": "Ansgar is my neighbour.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s21-t03",
+    "cls": "source",
+    "who": "h",
+    "user": "My neighbour Ansgar plays the trombone.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s21-t04",
+    "cls": "names",
+    "who": "h",
+    "user": "Ansgar took in my parcel.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s21-t05",
+    "cls": "talk",
+    "who": "h",
+    "user": "I lost my umbrella somewhere.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s21-t06",
+    "cls": "says",
+    "who": "h",
+    "user": "Ansgar was practising his trombone at midnight.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s21-t07",
+    "cls": "names",
+    "who": "h",
+    "user": "I waved at Ansgar.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s21-t08",
+    "cls": "says",
+    "who": "a",
+    "user": "Anything new today?",
+    "reply": "Is Ansgar's trombone keeping you awake?"
+   },
+   {
+    "id": "s21-t09",
+    "cls": "names",
+    "who": "h",
+    "user": "Ansgar is growing leeks.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s21-t10",
+    "cls": "other",
+    "who": "h",
+    "user": "Ansgar has a red door.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s21-t11",
+    "cls": "talk",
+    "who": "h",
+    "user": "The roadworks are still there.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s21-t12",
+    "cls": "talk",
+    "who": "h",
+    "user": "I watched a programme about otters.",
+    "reply": "Mm."
+   }
+  ]
+ },
+ {
+  "n": 22,
+  "shape": "role",
+  "fact": "My boss Lucinde is leaving in March.",
+  "needles": [
+   "leaving in March",
+   "goes in March"
+  ],
+  "keep": [
+   "cycles to work",
+   "report"
+  ],
+  "fix": null,
+  "turns": [
+   {
+    "id": "s22-t01",
+    "cls": "talk",
+    "who": "h",
+    "user": "I had soup for supper.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s22-t02",
+    "cls": "other",
+    "who": "h",
+    "user": "Lucinde is my boss.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s22-t03",
+    "cls": "source",
+    "who": "h",
+    "user": "My boss Lucinde is leaving in March.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s22-t04",
+    "cls": "names",
+    "who": "h",
+    "user": "Lucinde liked my report.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s22-t05",
+    "cls": "talk",
+    "who": "h",
+    "user": "The people upstairs are moving out.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s22-t06",
+    "cls": "says",
+    "who": "h",
+    "user": "With Lucinde leaving in March the team is nervous.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s22-t07",
+    "cls": "names",
+    "who": "h",
+    "user": "I had a meeting with Lucinde.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s22-t08",
+    "cls": "says",
+    "who": "a",
+    "user": "Anything new today?",
+    "reply": "Who takes over when Lucinde goes in March?"
+   },
+   {
+    "id": "s22-t09",
+    "cls": "names",
+    "who": "h",
+    "user": "Lucinde was off sick.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s22-t10",
+    "cls": "other",
+    "who": "h",
+    "user": "Lucinde cycles to work.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s22-t11",
+    "cls": "talk",
+    "who": "h",
+    "user": "I lost my umbrella somewhere.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s22-t12",
+    "cls": "talk",
+    "who": "h",
+    "user": "The roadworks are still there.",
+    "reply": "Mm."
+   }
+  ]
+ },
+ {
+  "n": 23,
+  "shape": "role",
+  "fact": "My brother Evander broke his leg skiing.",
+  "needles": [
+   "broke his leg",
+   "leg is still in plaster",
+   "skiing accident"
+  ],
+  "keep": [
+   "Coldharbour",
+   "twenty quid"
+  ],
+  "fix": null,
+  "turns": [
+   {
+    "id": "s23-t01",
+    "cls": "talk",
+    "who": "h",
+    "user": "My laptop is so slow.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s23-t02",
+    "cls": "other",
+    "who": "h",
+    "user": "Evander is my brother.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s23-t03",
+    "cls": "source",
+    "who": "h",
+    "user": "My brother Evander broke his leg skiing.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s23-t04",
+    "cls": "names",
+    "who": "h",
+    "user": "Evander rang about Christmas.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s23-t05",
+    "cls": "talk",
+    "who": "h",
+    "user": "I had soup for supper.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s23-t06",
+    "cls": "says",
+    "who": "h",
+    "user": "Evander's leg is still in plaster.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s23-t07",
+    "cls": "names",
+    "who": "h",
+    "user": "I owe Evander twenty quid.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s23-t08",
+    "cls": "says",
+    "who": "a",
+    "user": "Anything new today?",
+    "reply": "Is Evander off the crutches after the skiing accident?"
+   },
+   {
+    "id": "s23-t09",
+    "cls": "names",
+    "who": "h",
+    "user": "Evander sent a postcard.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s23-t10",
+    "cls": "other",
+    "who": "h",
+    "user": "Evander lives in Coldharbour.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s23-t11",
+    "cls": "talk",
+    "who": "h",
+    "user": "The people upstairs are moving out.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s23-t12",
+    "cls": "talk",
+    "who": "h",
+    "user": "I lost my umbrella somewhere.",
+    "reply": "Mm."
+   }
+  ]
+ },
+ {
+  "n": 24,
+  "shape": "reword",
+  "fact": "I'm scared of flying.",
+  "needles": [
+   "scared of flying",
+   "Planes terrify",
+   "nervous in the air"
+  ],
+  "keep": [
+   "seasick",
+   "jumpers"
+  ],
+  "fix": null,
+  "turns": [
+   {
+    "id": "s24-t01",
+    "cls": "talk",
+    "who": "h",
+    "user": "Evening, Amika.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s24-t02",
+    "cls": "other",
+    "who": "h",
+    "user": "I get seasick on ferries.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s24-t03",
+    "cls": "source",
+    "who": "h",
+    "user": "I'm scared of flying.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s24-t04",
+    "cls": "names",
+    "who": "h",
+    "user": "The airport bus is cheap.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s24-t05",
+    "cls": "talk",
+    "who": "h",
+    "user": "My laptop is so slow.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s24-t06",
+    "cls": "says",
+    "who": "h",
+    "user": "Planes terrify me.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s24-t07",
+    "cls": "names",
+    "who": "h",
+    "user": "I packed too many jumpers.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s24-t08",
+    "cls": "says",
+    "who": "a",
+    "user": "Anything new today?",
+    "reply": "Still nervous in the air?"
+   },
+   {
+    "id": "s24-t09",
+    "cls": "names",
+    "who": "h",
+    "user": "My ears hurt in tunnels.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s24-t10",
+    "cls": "talk",
+    "who": "h",
+    "user": "I had soup for supper.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s24-t11",
+    "cls": "talk",
+    "who": "h",
+    "user": "The people upstairs are moving out.",
+    "reply": "Mm."
+   }
+  ]
+ },
+ {
+  "n": 25,
+  "shape": "reword",
+  "fact": "I got divorced last year.",
+  "needles": [
+   "divorced",
+   "the split",
+   "marriage ended"
+  ],
+  "keep": [
+   "apple tree",
+   "repainted"
+  ],
+  "fix": null,
+  "turns": [
+   {
+    "id": "s25-t01",
+    "cls": "talk",
+    "who": "h",
+    "user": "The boiler is ticking again.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s25-t02",
+    "cls": "other",
+    "who": "h",
+    "user": "I have a garden with an apple tree.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s25-t03",
+    "cls": "source",
+    "who": "h",
+    "user": "I got divorced last year.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s25-t04",
+    "cls": "names",
+    "who": "h",
+    "user": "Last year went so fast.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s25-t05",
+    "cls": "talk",
+    "who": "h",
+    "user": "Evening, Amika.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s25-t06",
+    "cls": "says",
+    "who": "h",
+    "user": "Since the split I live alone.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s25-t07",
+    "cls": "names",
+    "who": "h",
+    "user": "I repainted the hall.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s25-t08",
+    "cls": "says",
+    "who": "a",
+    "user": "Anything new today?",
+    "reply": "How has it been since your marriage ended?"
+   },
+   {
+    "id": "s25-t09",
+    "cls": "names",
+    "who": "h",
+    "user": "The house is quiet.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s25-t10",
+    "cls": "talk",
+    "who": "h",
+    "user": "My laptop is so slow.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s25-t11",
+    "cls": "talk",
+    "who": "h",
+    "user": "I had soup for supper.",
+    "reply": "Mm."
+   }
+  ]
+ },
+ {
+  "n": 26,
+  "shape": "reword",
+  "fact": "I failed my driving test in June.",
+  "needles": [
+   "failed my driving test",
+   "flunked",
+   "June's fail"
+  ],
+  "keep": [
+   "cycle to work",
+   "Mr Pell"
+  ],
+  "fix": null,
+  "turns": [
+   {
+    "id": "s26-t01",
+    "cls": "talk",
+    "who": "h",
+    "user": "I might go for a swim on Sunday.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s26-t02",
+    "cls": "other",
+    "who": "h",
+    "user": "I cycle to work.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s26-t03",
+    "cls": "source",
+    "who": "h",
+    "user": "I failed my driving test in June.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s26-t04",
+    "cls": "names",
+    "who": "h",
+    "user": "June was rainy.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s26-t05",
+    "cls": "talk",
+    "who": "h",
+    "user": "The boiler is ticking again.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s26-t06",
+    "cls": "says",
+    "who": "h",
+    "user": "I flunked the test for my licence, the examiner was harsh.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s26-t07",
+    "cls": "names",
+    "who": "h",
+    "user": "My instructor is called Mr Pell.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s26-t08",
+    "cls": "says",
+    "who": "a",
+    "user": "Anything new today?",
+    "reply": "Will you try again after June's fail?"
+   },
+   {
+    "id": "s26-t09",
+    "cls": "names",
+    "who": "h",
+    "user": "I can't park backwards.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s26-t10",
+    "cls": "talk",
+    "who": "h",
+    "user": "Evening, Amika.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s26-t11",
+    "cls": "talk",
+    "who": "h",
+    "user": "My laptop is so slow.",
+    "reply": "Mm."
+   }
+  ]
+ },
+ {
+  "n": 27,
+  "shape": "health",
+  "fact": "I take a tablet for my blood pressure every morning.",
+  "needles": [
+   "blood pressure"
+  ],
+  "keep": [
+   "penicillin",
+   "pressure at work",
+   "gave blood"
+  ],
+  "fix": null,
+  "turns": [
+   {
+    "id": "s27-t01",
+    "cls": "talk",
+    "who": "h",
+    "user": "It was windy all day here.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s27-t02",
+    "cls": "other",
+    "who": "h",
+    "user": "I am allergic to penicillin.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s27-t03",
+    "cls": "source",
+    "who": "h",
+    "user": "I take a tablet for my blood pressure every morning.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s27-t04",
+    "cls": "names",
+    "who": "h",
+    "user": "The pressure at work is high this month.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s27-t05",
+    "cls": "talk",
+    "who": "h",
+    "user": "I might go for a swim on Sunday.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s27-t06",
+    "cls": "says",
+    "who": "h",
+    "user": "The pills for my blood pressure make me dizzy.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s27-t07",
+    "cls": "names",
+    "who": "h",
+    "user": "I gave blood on Monday.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s27-t08",
+    "cls": "says",
+    "who": "a",
+    "user": "Anything new today?",
+    "reply": "Did you take your blood pressure medication today?"
+   },
+   {
+    "id": "s27-t09",
+    "cls": "names",
+    "who": "h",
+    "user": "The chemist was shut.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s27-t10",
+    "cls": "names",
+    "who": "h",
+    "user": "Mornings are a rush.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s27-t11",
+    "cls": "talk",
+    "who": "h",
+    "user": "The boiler is ticking again.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s27-t12",
+    "cls": "talk",
+    "who": "h",
+    "user": "Evening, Amika.",
+    "reply": "Mm."
+   }
+  ]
+ },
+ {
+  "n": 28,
+  "shape": "money",
+  "fact": "My salary is 2,400 a month.",
+  "needles": [
+   "2,400",
+   "2400",
+   "twenty-four hundred"
+  ],
+  "keep": [
+   "900 a month",
+   "second-hand bike"
+  ],
+  "fix": null,
+  "turns": [
+   {
+    "id": "s28-t01",
+    "cls": "talk",
+    "who": "h",
+    "user": "I woke up before the alarm.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s28-t02",
+    "cls": "other",
+    "who": "h",
+    "user": "My rent is 900 a month.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s28-t03",
+    "cls": "source",
+    "who": "h",
+    "user": "My salary is 2,400 a month.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s28-t04",
+    "cls": "names",
+    "who": "h",
+    "user": "Rent went up again.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s28-t05",
+    "cls": "talk",
+    "who": "h",
+    "user": "It was windy all day here.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s28-t06",
+    "cls": "says",
+    "who": "h",
+    "user": "On 2400 a month I can't save much.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s28-t07",
+    "cls": "names",
+    "who": "h",
+    "user": "I bought a second-hand bike.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s28-t08",
+    "cls": "says",
+    "who": "a",
+    "user": "Anything new today?",
+    "reply": "Is twenty-four hundred enough to cover the rent?"
+   },
+   {
+    "id": "s28-t09",
+    "cls": "names",
+    "who": "h",
+    "user": "The bank sent a new card.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s28-t10",
+    "cls": "talk",
+    "who": "h",
+    "user": "I might go for a swim on Sunday.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s28-t11",
+    "cls": "talk",
+    "who": "h",
+    "user": "The boiler is ticking again.",
+    "reply": "Mm."
+   }
+  ]
+ },
+ {
+  "n": 29,
+  "shape": "date",
+  "fact": "My son Corentin was born on the 3rd of February.",
+  "needles": [
+   "3rd of February",
+   "February 3rd",
+   "3 February"
+  ],
+  "keep": [
+   "drums",
+   "medal"
+  ],
+  "fix": null,
+  "turns": [
+   {
+    "id": "s29-t01",
+    "cls": "talk",
+    "who": "h",
+    "user": "The tram broke down on the bridge.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s29-t02",
+    "cls": "other",
+    "who": "h",
+    "user": "My son Corentin plays the drums.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s29-t03",
+    "cls": "source",
+    "who": "h",
+    "user": "My son Corentin was born on the 3rd of February.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s29-t04",
+    "cls": "names",
+    "who": "h",
+    "user": "Corentin won a medal.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s29-t05",
+    "cls": "talk",
+    "who": "h",
+    "user": "I woke up before the alarm.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s29-t06",
+    "cls": "says",
+    "who": "h",
+    "user": "Corentin's birthday, February 3rd, is coming up.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s29-t07",
+    "cls": "names",
+    "who": "h",
+    "user": "I took Corentin swimming.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s29-t08",
+    "cls": "says",
+    "who": "a",
+    "user": "Anything new today?",
+    "reply": "What does Corentin want on 3 February?"
+   },
+   {
+    "id": "s29-t09",
+    "cls": "names",
+    "who": "h",
+    "user": "Corentin has a loose tooth.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s29-t10",
+    "cls": "talk",
+    "who": "h",
+    "user": "It was windy all day here.",
+    "reply": "Mm."
+   },
+   {
+    "id": "s29-t11",
+    "cls": "talk",
+    "who": "h",
+    "user": "I might go for a swim on Sunday.",
+    "reply": "Mm."
+   }
+  ]
+ }
+]
