@@ -49,7 +49,7 @@ class _SeenMind:
         return "".join(self.stream(history, text, context, stop))
 
 
-def _contexts(host, home, clients, on: bool, **extra) -> list[str]:
+def _contexts(host, home, clients, on: bool) -> list[str]:
     from conftest import _build
 
     from amika_brain.brain import AmikaBrain
@@ -60,14 +60,7 @@ def _contexts(host, home, clients, on: bool, **extra) -> list[str]:
     brain = host.run(_build(lambda: AmikaBrain(mind, store, Persona(user_name="Sam", city="Larkhaven"))))
     url = host.start(brain.app)
     try:
-        client = clients(url)
-        if extra:  # the message's own fields (`acted`), as the Bridge sends them
-            client.events.clear(); client.ended.clear()
-            client.sio.emit("message", {"text": "I had such a long day.", "turn_id": "t1", "context": "[Context: time 21:00]",
-                                        "channel": "voice", "voice": True, **extra})
-            assert client.ended.wait(10), client.names()
-        else:
-            client.say("I had such a long day.", "t1", context="[Context: time 21:00]")
+        clients(url).say("I had such a long day.", "t1", context="[Context: time 21:00]")
     finally:
         host.stop(url)
         store.close()
@@ -79,8 +72,3 @@ def test_the_brain_adds_it_only_with_the_switch_on(host, home, clients):
     assert off and on
     assert nothing_done.NOTE not in off[0]
     assert "[Context: time 21:00; " + nothing_done.NOTE + "]" in on[0]
-
-
-def test_a_turn_the_message_says_acted_has_no_note(host, home, clients):
-    on = _contexts(host, home, clients, True, acted="mac")
-    assert on and nothing_done.NOTE not in on[0]

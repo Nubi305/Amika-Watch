@@ -229,7 +229,7 @@ struct ReplyPartsTests {
         var receiver = ReplyReceiver()
         receiver.begin("turn")
         var sent: [TalkReplyChunk] = []
-        for chunk in ReplyScript().parts { sent.append(ledger.stamp(chunk, at: 0).chunk) }
+        for chunk in ReplyScript(careOnlyLast: true).parts { sent.append(ledger.stamp(chunk, at: 0).chunk) }
         var careSeenAt: Int?
         for (i, part) in sent.enumerated() where i != 4 {  // part 4 (her text's end) is lost
             let step = receiver.receive(part, at: Double(i))
@@ -248,7 +248,7 @@ struct ReplyPartsTests {
     @Test func theCardShowsForEveryOrderOfTheParts() {
         var ledger = ReplyLedger()
         var parts: [TalkReplyChunk] = []
-        for chunk in ReplyScript().parts { parts.append(ledger.stamp(chunk, at: 0).chunk) }
+        for chunk in ReplyScript(careOnlyLast: true).parts { parts.append(ledger.stamp(chunk, at: 0).chunk) }  // the hard case
         var orders = 0
         var shown = 0
         func permute(_ rest: [Int], _ order: [Int]) {
@@ -333,6 +333,101 @@ struct ReplyPartsTests {
         }
     }
 
+    /// 38-8: the iPhone's stop ending (a stop phrase took a Watch turn) is one part through the ledger like every
+    /// ending: numbered, kept, and as the turn's last part its failed send sends it whole by transferUserInfo. A
+    /// dropped stop ending is resent, and the Watch leaves "thinking" in every case, with no text, voice or card.
+    @Test func aDroppedStopEndingIsResentAndTheWatchLeavesThinking() {
+        var ledger = ReplyLedger()
+        let stop = ledger.stamp(StopEnding.watchMessage(id: "turn", sessionId: "s", timestamp: 0), at: 0).chunk
+        #expect(stop.part == 0 && stop.lastPart)
+        let whole = ledger.dropped(id: "turn", lastPart: true, reachable: true)
+        #expect(whole?.error == "interrupted" && whole?.textIsFinal == true && whole?.wholeText == true)
+        #expect(ledger.resend(id: "turn", after: -1, at: 1) == .parts([stop]))
+        for scenario in LinkScenario.stopEnding {
+            let result = LinkSimulation(scenario).run()
+            #expect(result.passes && result.stopEnded, "\(scenario.name): \(result)")
+        }
+        let failed = LinkSimulation(LinkScenario.stopEnding[1]).run()
+        #expect(failed.userInfoSent == 1)
+    }
+
+    /// Round 40-1: the card is on screen at every moment her flagged text is, while she is still answering too, not
+    /// only at the end: every receiver step of the 142 cases (the 44, the 30 drops, one-part, cut, +userInfoLast).
+    @Test func theCardIsOnScreenAtEveryMomentHerFlaggedTextIs() {
+        var cases = LinkScenario.reviewerGroups + LinkScenario.drops + LinkScenario.onePart + LinkScenario.cut
+        cases += cases.filter { $0.away != nil }.map { var c = $0; c.name += "+userInfoLast"; c.userInfoLast = true; return c }
+        var moments = 0
+        for scenario in cases {
+            let result = LinkSimulation(scenario).run()
+            moments += result.moments
+            #expect(result.textWithoutCard == 0, "\(scenario.name): \(result.textWithoutCard) moments with text and no card")
+        }
+        #expect(cases.count == 142 && moments > 142 * 7)
+        print("watch-real 40-1: \(cases.count) cases, \(moments) screen moments, text without its card in none")
+    }
+
+    /// Round 37-1: whenever any text of a flagged turn shows, its card shows: the iPhone relaunched before her last
+    /// part (at every part), cut by gone (the iPhone's next turn), both sides relaunched, and the 44 and the 30 drops.
+    @Test func aFlaggedTurnShowsItsCardWheneverAnyTextShows() {
+        var cases = LinkScenario.reviewerGroups + LinkScenario.drops + LinkScenario.onePart + LinkScenario.cut
+        cases += cases.filter { $0.away != nil }.map { var c = $0; c.name += "+userInfoLast"; c.userInfoLast = true; return c }
+        var shown = 0
+        var byClass: [String: (Int, Int)] = [:]
+        for scenario in cases {
+            let result = LinkSimulation(scenario).run()
+            let group = String(scenario.name.prefix { $0 != "#" })
+            var g = byClass[group, default: (0, 0)]
+            g.1 += 1
+            if result.text.isEmpty || result.card == ReplyScript.care { g.0 += 1; shown += 1 } else {
+                Issue.record("no card beside her text: \(scenario.name) -> \(result)")
+            }
+            byClass[group] = g
+        }
+        #expect(shown == cases.count)
+        for scenario in LinkScenario.cut {
+            let result = LinkSimulation(scenario).run()
+            #expect(!result.text.isEmpty && result.text == result.expectedText, "\(scenario.name): \(result)")
+        }
+        print("watch-real 37-1: card where any text shows \(shown) of \(cases.count); "
+              + byClass.keys.sorted().map { "\($0) \(byClass[$0]!.0)/\(byClass[$0]!.1)" }.joined(separator: ", "))
+    }
+
+    /// Round 37-1 on the iPhone: the stream's first part carries the turn's verdict when the door screened it first,
+    /// and a Bridge care event that comes later rides on the parts after it.
+    @Test func theStreamsFirstPartCarriesTheVerdict() {
+        var relay = StreamRelay(id: "t", sessionId: "s")
+        relay.screened = ReplyScript.care
+        let first = relay.consume(.text("Hi there, "), now: 1)
+        #expect(!first.isEmpty && first.allSatisfy { $0.care?.showsCard == true })
+        var plain = StreamRelay(id: "u", sessionId: "s")
+        #expect(plain.consume(.text("Hello. "), now: 1).allSatisfy { $0.care == nil })
+        var off = StreamRelay(id: "v", sessionId: "s")
+        off.screened = ReplyScript.care
+        off.crisisCard = false
+        #expect(off.consume(.text("Hello. "), now: 1).allSatisfy { $0.care == nil }, "the switch off: no card")
+    }
+
+    /// The old stream (care on the last chunk alone): what the ledger and the Watch still do with it. A card once
+    /// shown is never taken back by a part with none or a weaker one.
+    @Test func aCardIsNeverTakenBackByALaterPart() {
+        var receiver = ReplyReceiver()
+        receiver.begin("turn")
+        var ledger = ReplyLedger()
+        var parts: [TalkReplyChunk] = []
+        for chunk in ReplyScript(careOnlyLast: true).parts { parts.append(ledger.stamp(chunk, at: 0).chunk) }
+        _ = receiver.receive(parts[6], at: 1)
+        var weaker = parts[0]
+        weaker.care = CareNotice(categories: [], kind: "medical", notes: ["medical"])
+        _ = receiver.receive(weaker, at: 2)
+        #expect(receiver.care == ReplyScript.care)
+        _ = ledger.stamp(weaker, at: 3)
+        #expect(ledger.care == ReplyScript.care)
+        for scenario in LinkScenario.reviewerGroups.map({ var c = $0; c.script.careOnlyLast = true; return c }) {
+            let result = LinkSimulation(scenario).run()
+            if !result.passes { Issue.record("old stream: \(scenario.name) -> \(result)") }
+        }
+    }
+
     @Test func aLateAnswerAfterTooLongIsStillShown() {
         var talk = TalkMachine()
         talk.handle(.typedSent, now: 0)
@@ -364,17 +459,22 @@ extension ReplyLedger.Resend {
 // MARK: - the fake link
 
 /// Her reply as the iPhone streams it: text and voice parts interleaved, the text final at part 4, the voice's end last.
-/// Round 34: the crisis care rides on the last chunk, as StreamRelay sends it. `onePart`: a reply of one text part,
-/// final, with no voice (34-3).
+/// Round 37-1: the crisis care rides on every chunk from the first, as StreamRelay sends it now (the verdict is known
+/// before her first word); `careOnlyLast` is the old stream (Round 34), care on the last chunk alone. `onePart`: a
+/// reply of one text part, final, with no voice (34-3).
 struct ReplyScript {
     static let wholeText = "Hi there, it's a made-up line."
     static let oneLine = "Just one made-up line."
     static let care = CareNotice(categories: [.selfHarm])
     var onePart = false
+    /// 38-8: a stop phrase took the turn: its one message is the iPhone's StopEnding (no text, no voice, no card).
+    var stopEnding = false
     var care: CareNotice? = ReplyScript.care
-    var text: String { onePart ? Self.oneLine : Self.wholeText }
-    var voices: [Int] { onePart ? [] : [0, 1, 2, 3] }
+    var careOnlyLast = false
+    var text: String { stopEnding ? "" : onePart ? Self.oneLine : Self.wholeText }
+    var voices: [Int] { onePart || stopEnding ? [] : [0, 1, 2, 3] }
     var parts: [TalkReplyChunk] {
+        if stopEnding { return [StopEnding.watchMessage(id: "turn", sessionId: "s", timestamp: 0)] }
         if onePart {
             var only = TalkReplyChunk(id: "turn", sessionId: "s", textChunk: Self.oneLine, textIsFinal: true, audioChunk: nil,
                                       audioChunkIndex: 0, audioTotalChunks: 0, audioIsFinal: true, avatarState: "happy",
@@ -383,7 +483,7 @@ struct ReplyScript {
             return [only]
         }
         var all = standard
-        all[all.count - 1].care = care
+        for i in all.indices where !careOnlyLast || i == all.count - 1 { all[i].care = care }
         return all
     }
     private var standard: [TalkReplyChunk] {
@@ -460,6 +560,30 @@ struct LinkScenario {
                 LinkScenario(name: "one-part#clean", script: one)]
     }
 
+    /// 38-8: the iPhone's stop ending through the link's troubles. It goes through the ledger like every ending.
+    static var stopEnding: [LinkScenario] {
+        let stop = ReplyScript(stopEnding: true, care: nil)
+        return [LinkScenario(name: "stop#clean", script: stop),
+                LinkScenario(name: "stop#send-fails-awake", failSends: [0], script: stop),
+                LinkScenario(name: "stop#link-down", linkDown: 0...0, script: stop),
+                LinkScenario(name: "stop#wrist-down", away: (0, .afterLast), script: stop),
+                LinkScenario(name: "stop#wrist-down-quickly", away: (0, .quickly), script: stop),
+                LinkScenario(name: "stop#watch-relaunched", watchRelaunch: 0, script: stop),
+                LinkScenario(name: "stop#phone-relaunched", phoneRelaunch: 0, script: stop),
+                LinkScenario(name: "stop#duplicate", duplicate: 0, script: stop),
+                LinkScenario(name: "stop#wrist-down+userInfoLast", away: (0, .afterLast), userInfoLast: true, script: stop)]
+    }
+
+    /// 37-1: a reply cut before its last part.
+    static var cut: [LinkScenario] {
+        var out: [LinkScenario] = []
+        for k in 0...5 { out.append(LinkScenario(name: "phone-relaunched-before-last#\(k)", phoneRelaunch: k)) }
+        for k in [1, 3, 5] { out.append(LinkScenario(name: "both-relaunched#\(k)", watchRelaunch: k, phoneRelaunch: k)) }
+        out.append(LinkScenario(name: "cut-by-gone#5", away: (5, .afterLast), phoneMovesOn: true))
+        out.append(LinkScenario(name: "cut-by-gone#2", away: (2, .afterLast), phoneMovesOn: true))
+        return out
+    }
+
     static var reviewerGroups: [LinkScenario] {
         var out: [LinkScenario] = []
         for k in 0...6 { out.append(LinkScenario(name: "send-fails-awake#\(k)", failSends: [k])) }
@@ -496,6 +620,11 @@ struct LinkSimulation {
         var staleVoice = 0
         var userInfoSent = 0
         var wholeTextCame = false
+        /// 40-1: screen moments seen (every receiver step applied), and those with her flagged text and no card.
+        var moments = 0
+        var textWithoutCard = 0
+        /// The Watch took the iPhone's stop ending (38-8).
+        var stopEnded = false
         var asks = 0
         var phoneLetGo = false
         var watchAtRest = false
@@ -617,11 +746,11 @@ struct LinkSimulation {
             result.expectedText = script.parts[...k].map(\.textChunk).joined()
         }
         if let k = scenario.phoneRelaunch, !script.parts[...k].contains(where: { $0.care != nil }) {
-            result.expectedCard = nil  // the part that carried it was never made: no card is due
+            result.expectedCard = nil  // the part that carried it was never made: no card is due (old stream only)
         }
         if scenario.phoneMovesOn {
             result.mustLetGo = false
-            result.expectedCard = nil  // the iPhone moved on before the part with the care was made
+            if script.careOnlyLast { result.expectedCard = nil }  // the old stream: the part with the care was never made
         }
         return result
     }
@@ -756,9 +885,22 @@ struct LinkSimulation {
     /// What WatchViewModel does with a receiver step.
     private mutating func apply(_ step: ReplyReceiver.Step, chunk: TalkReplyChunk?) {
         openTurnOnDisk = watch.receiver.openTurn
-        // The card is the reply's: once her text is shown, care from any later part shows it (even a duplicate).
-        if !step.otherTurn, step.careArrived != nil, watch.textFinals > 0 { watch.card = watch.receiver.care }
+        defer {
+            // 40-1: the card is the reply's, and shows as soon as its care has come and any of her text shows.
+            if !step.otherTurn, let care = watch.receiver.care, !watch.shown.isEmpty { watch.card = care }
+            noteMoment()
+        }
         guard !step.otherTurn, !step.duplicate else { return }
+        // The end of a stopped turn (WatchViewModel's "interrupted" branch): what text came is kept, Talk is ready.
+        if let chunk, chunk.error == "interrupted", chunk.textIsFinal, watch.textFinals == 0 {
+            watch.shown += step.textDelta
+            watch.textFinals += 1
+            watch.card = watch.receiver.care
+            watch.talk.handle(.replyCancelled, now: now)
+            result.stopEnded = true
+            if let confirm = step.confirm { phoneGot(confirm) }
+            return
+        }
         if let replaced = step.textReplaced { watch.shown = replaced }
         if !step.textDelta.isEmpty {
             watch.shown += step.textDelta
@@ -785,6 +927,13 @@ struct LinkSimulation {
         if let ask = step.ask { phoneGot(ask) }
         if let confirm = step.confirm { phoneGot(confirm) }
         finishIfDone()
+    }
+
+    /// 40-1: one moment of the screen. Text of a flagged turn shows with no card beside it (only the old stream,
+    /// care on the last part alone, may do that before its last part came).
+    private mutating func noteMoment() {
+        result.moments += 1
+        if !watch.shown.isEmpty, watch.card == nil, script.care != nil, !script.careOnlyLast { result.textWithoutCard += 1 }
     }
 
     private mutating func playVoice(_ step: ReplyVoiceQueue.Step) {

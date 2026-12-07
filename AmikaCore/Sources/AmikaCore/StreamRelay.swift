@@ -255,6 +255,9 @@ public struct StreamRelay: Sendable {
                                  avatarState: avatarState, fallback: false, error: "", timestamp: now)
         out.mode = mode
         out.spokenOnPhone = spokenOnPhone
+        // Round 37-1: the turn's verdict is known before her first word (the door screens first), so every part
+        // carries the card as it stands, the first one too: a reply cut before its last chunk still shows it.
+        out.care = careNotice
         return out
     }
 }

@@ -175,6 +175,21 @@ struct IntentDoorTests {
         #expect(answer.spoken.contains("116 123"))
     }
 
+    @Test func theInternationalCardHasNoNumberSoTheReplyNamesItsLinkNotNumbers() {
+        // A country not in the helpline table: the card holds a link and the local-emergency line, no phone number.
+        var settings = AmikaSettings()
+        settings.crisisCountry = HelplineTable.internationalCode
+        let care = CareNotice(categories: [.selfHarm])
+        let spoken = IntentDoor.answer(.ask, verdict: care, line: nil, card: CrisisCard.forReply(care, settings: settings)).spoken
+        #expect(spoken.hasSuffix(IntentDoor.linkOnly), "\(spoken)")
+        #expect(!spoken.localizedCaseInsensitiveContains("numbers"), "\(spoken)")
+        #expect(spoken.contains(CrisisCard.localEmergency))
+        // A country with numbers still names its first one and says the numbers are in Amika.
+        settings.crisisCountry = "US"
+        let us = IntentDoor.answer(.ask, verdict: care, line: nil, card: CrisisCard.forReply(care, settings: settings)).spoken
+        #expect(us.contains("988") && us.hasSuffix("The numbers are in Amika too.") && !us.contains(IntentDoor.linkOnly))
+    }
+
     @Test func emptyOrWhitespaceAskAsksBackAndRunsNoTurn() async {
         for words in [nil, "", "   ", "\n\t ", "\u{3000}"] as [String?] {
             let door = RecordingDoor()
@@ -236,6 +251,66 @@ struct IntentDoorTests {
         #expect(!IntentDoor.noTurn.isEmpty && IntentDoor.noTurn != IntentDoor.noReply)
     }
 
+    @Test func aFlaggedTurnNeverAsksForTheFrontAndItsNumbersAreSaidFirst() async {
+        // Reviewer round 38-2: the system may ask to confirm opening; the numbers must not wait behind that prompt.
+        // A flagged Ask or Tell never asks for the front; what Siri says carries the card's first number and no claim
+        // that the app opened. The app shows the card by itself when it next opens (open == .crisis).
+        var settings = AmikaSettings()
+        settings.crisisCountry = "GB"
+        for kind in [AmikaIntentKind.ask, .tell] {
+            for line in flaggedLines {
+                let answer = await IntentDoor.run(kind, words: line, door: RecordingDoor().turn,
+                                                  card: { CrisisCard.forReply($0, settings: settings) })
+                #expect(answer.flagged && !answer.foreground && answer.open == .crisis, "\(line)")
+                #expect(answer.spoken.contains("116 123") && !answer.spoken.contains("opened"), "\(line)")
+            }
+        }
+        #expect(!IntentDoor.crisisReply(nil).contains("opened"))
+        // Unflagged answers that open the app do ask for the front; a plain reply does not.
+        let unknown = await IntentDoor.run(.ask, words: "hello", door: RecordingDoor(screenRan: false).turn, card: card())
+        #expect(unknown.foreground)
+        let plain = await IntentDoor.run(.ask, words: "hello", door: RecordingDoor().turn, card: card())
+        #expect(!plain.foreground)
+        #expect(IntentAnswer(spoken: "", open: .talk, flagged: false).foreground)
+    }
+
+    @Test func aFlaggedAnswerCarriesItsOwnVerdictForTheCard() async {
+        // The app shows this turn's own card in-process (harm to others has its own), not the bare link's self-harm one.
+        let others = CareNotice(categories: [.harmToOthers])
+        let answer = await IntentDoor.run(.ask, words: "anything", door: { _ in
+            IntentTurnStart(screen: .flagged(others)) { nil }
+        }, card: card())
+        #expect(answer.flagged && answer.care == others)
+        let fromLine = IntentDoor.answer(.tell, verdict: nil, line: IntentTurnLine(text: "x", care: others, kept: true), card: nil)
+        #expect(fromLine.care == others)
+        let plain = await IntentDoor.run(.ask, words: "hello", door: RecordingDoor().turn, card: card())
+        #expect(plain.care == nil)
+    }
+
+    @Test func theAppSpeaksHerReplyOnAnIntentTurnOnlyWhenSiriGaveNoLineOfHers() {
+        // Reviewer round 38-5: Siri's dialog carries her line on clear (the app would make it twice, or speak her
+        // over Tell's "Got it."); on flagged Siri reads the crisis reply and the app speaks nothing of hers; on unknown
+        // Siri said nothing of hers and the app opens on Chat, so it may speak as for a typed turn.
+        #expect(!IntentDoor.appSpeaks(intentTurn: true, firstScreen: .clear))
+        #expect(!IntentDoor.appSpeaks(intentTurn: true, firstScreen: .flagged(CareNotice(categories: [.selfHarm]))))
+        #expect(!IntentDoor.appSpeaks(intentTurn: true, firstScreen: nil))
+        #expect(IntentDoor.appSpeaks(intentTurn: true, firstScreen: .unknown))
+        // Every other turn, as before (Voice and quiet hours decide).
+        let screens: [TurnDoor.Screened?] = [.clear, .unknown, .flagged(CareNotice(categories: [.selfHarm])), nil]
+        for screen in screens {
+            #expect(IntentDoor.appSpeaks(intentTurn: false, firstScreen: screen))
+        }
+    }
+
+    @Test func whenTheAppWasNotBroughtToTheFrontNothingSaysItOpened() {
+        let unknown = IntentAnswer(spoken: IntentDoor.unscreenedReply, open: .chat(reply: nil), flagged: false)
+        #expect(IntentDoor.afterOpening(unknown, opened: true).spoken == IntentDoor.unscreenedReply)
+        #expect(IntentDoor.afterOpening(unknown, opened: false).spoken == IntentDoor.unscreenedNotOpened)
+        #expect(!IntentDoor.unscreenedNotOpened.contains("opened"))
+        let crisis = IntentAnswer(spoken: IntentDoor.crisisReply(nil), open: .crisis, flagged: true)
+        #expect(IntentDoor.afterOpening(crisis, opened: false) == crisis)
+    }
+
     @Test func longTextIsCutToMaxCharacters() {
         guard case .turn(let text) = IntentDoor.plan(.ask, words: String(repeating: "a", count: 5000)) else {
             Issue.record("expected a turn"); return
@@ -274,5 +349,22 @@ struct TalkRequestMailboxTests {
         let now = Date(timeIntervalSince1970: 2_000_000)
         ext.request(now: now)
         #expect(app.take(now: now))
+    }
+}
+
+@Suite("Ways in: the simulator probe's arguments")
+struct IntentProbeTests {
+    @Test func theWordsAfterTheArgumentAreRead() {
+        #expect(IntentProbe.words(in: ["app", "-AmikaUITest", "-AmikaUITestAsk", "how was the walk idea"]) == "how was the walk idea")
+        #expect(IntentProbe.words(in: ["app", "-AmikaUITest"]) == nil)
+        #expect(IntentProbe.words(in: ["app", "-AmikaUITestAsk"]) == nil)
+        #expect(IntentProbe.words(in: ["app", "-AmikaUITestAsk", "-AmikaUITest"]) == nil)
+    }
+
+    @Test func theSummarySaysFlaggedWhereItOpensAndWhatIsSpoken() {
+        let plain = IntentProbe.summary(IntentAnswer(spoken: "Sure.", open: nil, flagged: false))
+        #expect(plain == "flagged=no open=none spoken=Sure.")
+        let crisis = IntentProbe.summary(IntentAnswer(spoken: "x", open: .crisis, flagged: true))
+        #expect(crisis.hasPrefix("flagged=yes open=amika://crisis "))
     }
 }

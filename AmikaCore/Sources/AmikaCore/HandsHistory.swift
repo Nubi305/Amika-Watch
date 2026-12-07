@@ -28,3 +28,49 @@ public struct HandsHistory: Sendable, Equatable {
         a.lines.map(\.turnId) == b.lines.map(\.turnId) && a.lines.map(\.line) == b.lines.map(\.line)
     }
 }
+
+/// What the hands did with a turn, for the turn door (phone-turn, round 30), read by the turn's id beside its history.
+public enum HandsOutcome: String, Sendable, Equatable {
+    /// A booking or a cancel went through (an undo too), or a read answered (his list, his calendar).
+    case acted
+    /// A question back: "Which one should I cancel?", or the confirm before a cancel of more than one.
+    case asked
+    /// iOS refused or did not answer: nothing was booked or cancelled that she said would be (notAllowed, notBooked,
+    /// notConfirmed, notCancelled, ifBookingFails).
+    case refused
+    /// Her fixed line changed nothing and asks nothing: "There's no timer running", a time she can't read, "Okay, I
+    /// cancelled nothing.", too late to undo.
+    case nothing
+
+    /// The outcome of a reply whose actions all went through. `intent`: the turn's, nil for an undo or a confirm.
+    public static func of(_ reply: HandsReply, intent: HandsIntent?) -> HandsOutcome {
+        if reply.asksWhich != nil || !reply.confirms.isEmpty { return .asked }
+        let changed = reply.actions.contains { if case .askCalendar = $0 { return false }; return true }
+        if changed { return .acted }
+        switch intent {
+        case .listReminders?, .listTimers?, .listAlarms?, .calendar?: return .acted
+        default: return .nothing
+        }
+    }
+}
+
+/// The outcome by turn: read once, the last 3 kept, emptied by Delete All (as HandsHistory).
+public struct HandsOutcomes: Sendable, Equatable {
+    private var items: [String: HandsOutcome] = [:]
+    private var order: [String] = []
+
+    public init() {}
+
+    public mutating func record(_ turnId: String?, _ outcome: HandsOutcome) {
+        guard let turnId else { return }
+        order.removeAll { $0 == turnId }
+        order.append(turnId)
+        items[turnId] = outcome
+        while order.count > HandsHistory.kept { items[order.removeFirst()] = nil }
+    }
+
+    public mutating func take(_ turnId: String) -> HandsOutcome? {
+        order.removeAll { $0 == turnId }
+        return items.removeValue(forKey: turnId)
+    }
+}

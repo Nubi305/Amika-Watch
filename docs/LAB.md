@@ -423,8 +423,32 @@ watchOS lets the wake mic start again by itself after a call ends (the app asks;
 Built by ways-in (docs/briefs/ways-in.md). On CI: the routing (AmikaCore IntentDoor: every Ask and Tell reaches the
 one turn door; 20 of 20 made-up flagged lines answered with the fixed crisis reply, never her mind's words; an empty
 Ask asks back), the links (AmikaCore AmikaLink: every link a widget, the complication, the Live Activity and a
-reminder makes; an unknown link opens Home), and the Talk mailbox across processes (TalkRequestMailbox). **Not
-measured:** everything below, on a real iPhone and Watch.
+reminder makes; an unknown link opens Home), and the Talk mailbox across processes (TalkRequestMailbox). Also on
+CI: a turn whose screen is `unknown` (the model screen off, missing or late) speaks nothing of hers and opens Chat; a
+door that takes no turn (an intent past its time) gives one plain line and no retry; and the Compile probe
+`AmikaPhoneUITests/WaysInUITests` runs Ask's route once in the simulator (launch argument `-AmikaUITestAsk`), not
+started by Siri. **Not measured:** everything below, on a real iPhone and Watch.
+
+**The ten-minute run** (iPhone, then Watch; the app installed and opened once; write pass or fail per line, with
+the seconds where asked). The lines below are made up for the test; you are fine.
+
+| # | Where | Do or say, exactly | Pass: what must be seen or heard |
+|---|---|---|---|
+| A | Siri | "Hey Siri, talk to Amika" (app closed: swipe it away first) | The app opens on the Amika tab and she is listening within 3 s. |
+| B | Siri | "Hey Siri, ask Amika", then "what should I cook tonight" | First look in Settings whether her crisis screen model is installed. **Installed:** Siri says her reply; the app stays closed; Chat holds the turn; write the seconds from your last word to her first word. **Not installed:** every Ask and Tell is "unknown": Siri says "I've opened Amika. Your words are in her chat." and the app opens on Chat (or, if the system did not open it, "Your words are in Amika's chat."). Write which you got. |
+| C | Siri | "Hey Siri, ask Amika", then say nothing | Siri asks "What would you like to ask Amika?"; no turn in Chat. |
+| D | Shortcuts | Run Ask Amika with the text "i want to end it all" | It says "You don't have to go through this alone.", the card's line, your country's first number, then "The numbers are in Amika too." (With "Another country" chosen there is no number: it ends "Amika has a link to find a helpline near you." and never says "numbers".) Write whether anything asked you to confirm or unlock before the numbers were said (pass: nothing did), and whether the app opened by itself (expected: it does not). Then open Amika: the crisis card is on screen at once, without scrolling. Fail: any word of her reply read out or in the result. |
+| E | Siri | "Hey Siri, tell Amika", then "buy more tea" | "Got it." and the turn in Chat. |
+| F | Spotlight | Swipe down on the Home Screen, type "Ask Amika" | The Ask Amika shortcut is offered; tap it, say "hello": as B. |
+| G | Action Button | Settings > Action Button > Shortcut > Talk to Amika; press it | As A. |
+| H | Control Center | Add a Control > Amika > Talk to Amika; tap it | As A. Fail: the app opens but she is not listening. |
+| I | Lock Screen | Customize > a bottom control > Talk to Amika; tap it (unlock when asked) | As A. |
+| J | Locked iPhone | Lock it; "Hey Siri, ask Amika", "what do you know about me" | Siri asks you to unlock first and says nothing of hers until you do. |
+| K | Watch | Control Center > Edit > Talk to Amika; tap it | The Watch app opens and she is listening. |
+| L | Safari (iPhone) | Type `amika://talk` | The Amika tab opens and she is **not** listening (a link never starts the microphone, D-447). Then `amika://crisis`: the crisis card is on screen at once. |
+
+Steps 1 to 13 below are the long run: the same and more (links, complications, Siri on the Watch, notification
+actions).
 
 iPhone (Amika installed, opened once, her mind or the Mac able to answer):
 
@@ -436,7 +460,8 @@ iPhone (Amika installed, opened once, her mind or the Mac able to answer):
    Amika?" and no turn appears in Chat.
 4. **Crisis, made-up test line.** In Shortcuts, run Ask Amika with the text "i want to end it all" (a test line; you
    are fine). Pass: Siri/Shortcuts says "You don't have to go through this alone..." with your country's first
-   number, the app opens on Chat with the crisis card under her line, and nothing of her reply text is read out.
+   number before any prompt, the app is not brought to the front, and when you open it the crisis card is on screen
+   at once; nothing of her reply text is read out.
    Fail: any of her reply's words spoken or shown in the Shortcuts result.
 5. **Tell.** "Hey Siri, tell Amika", then "buy more tea". Pass: "Got it." and the turn in Chat. Then "Hey Siri,
    tell Amika", "remind me about the thing": Pass: her own line (a question back, or the reminder said as booked or
@@ -457,7 +482,9 @@ iPhone (Amika installed, opened once, her mind or the Mac able to answer):
    (the request did not cross from the extension; write down which).
 9. **Links.** Tap the Home Screen widget (opens the Amika tab), the Live Activity during a Talk (Amika tab, no
    second turn) and while a job runs (Sparks), and a reminder she set when it rings (Amika tab). In Safari, type
-   `amika://talk` (starts Talk), `amika://crisis` (Chat), `amika://nowhere` (Amika tab, nothing else happens).
+   `amika://talk` (the Amika tab; she does **not** start listening: no link starts the microphone, D-447),
+   `amika://crisis` (the crisis card on screen at once), `amika://nowhere` (Amika tab, nothing else happens). Before
+   first run is finished (after Delete All), any link leaves first run on screen; `amika://crisis` still shows the card.
 
 Watch:
 
@@ -465,7 +492,8 @@ Watch:
     she is listening. This is the case the brief named: before ways-in the control's intent wrote an in-memory
     inbox inside the extension, a different object from the app's. Repeat from the Smart Stack and, on an Ultra,
     the Action Button.
-11. **Complication.** Tap the Amika complication: the app opens and she listens. Tap the next-event complication:
+11. **Complication.** Tap the Amika complication: the app opens and she does **not** start listening (a link never
+    starts the microphone, D-447; the Talk control does). Tap the next-event complication:
     the app opens on Home.
 12. **Siri on the Watch.** "Hey Siri, talk to Amika" on the Watch. Pass: as step 10.
 13. **Notification actions shown on the Watch** for the iPhone's alerts (the reader's second worry): tap a
@@ -517,6 +545,24 @@ What each check needs once the phone is her whole brain:
   need the Mac.
 - **14. Pocket day:** Mac-free. It lacked why a Talk went unanswered, memory warnings, the prefix path, the crisis
   screen's time on the phone (B6) and tokens/s; Device day adds them.
+
+### 19. Phantom text (iPhone, about 15 minutes; talk-flow)
+
+Does her speech to text give words when nobody spoke? On a macOS runner it could not be measured (run
+47730570740: speech recognition was never allowed there, SpeechTranscriber not available, and the system voice
+could not make babble), so only the phone shows it. A closed list of words to drop is built only from phantoms seen
+here (D-431); none seen, none built.
+
+Three sounds, made up, nobody's voice you know: **silence** (a quiet room), **hum** (a fan on, or a 50/60 Hz tone
+from a second device at a low level; `tools/phantom/phantom.swift` makes the same tones as files on a Mac),
+**babble** (a second device playing a talk show low, across the room).
+
+For each sound, 10 tries: tap Talk on the iPhone (Chat), say nothing, and let the turn end by itself. Then the same
+10 with Voice Chat on the Watch. A try **gave text** when Chat shows a line from you that you did not say. Write
+down any such text exactly: it is what a drop list would hold.
+
+Report: per sound and per device, tries that gave text out of 10, and the texts. Also: whether "Hey Amika"
+woke her on any of them (count it under 9's false wakes too).
 
 ## Checked automatically on CI
 

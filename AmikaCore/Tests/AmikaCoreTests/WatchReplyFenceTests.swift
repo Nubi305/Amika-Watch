@@ -97,7 +97,7 @@ import Testing
 
     @Test func deleteAllEndsTheRunningStreamAndFencesFirst() throws {
         let model = try String(contentsOf: Self.root().appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
-        let start = try #require(model.range(of: "private func wipeThisPhone() async {"))
+        let start = try #require(model.range(of: "private func wipeThisPhone() async -> String? {"))
         let body = model[start.upperBound...]
         let firstAwait = try #require(body.range(of: "await "))
         let fenced = try #require(body.range(of: "connectivity.wipeReplies()"))

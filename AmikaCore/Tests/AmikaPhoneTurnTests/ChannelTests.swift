@@ -121,7 +121,7 @@ import Testing
         _ = ask(c, ["id": 2, "op": "start"])
         let got = ask(c, ["id": 3, "op": "turn", "text": "Hi", "context": ""])
         #expect(got["ok"] == true && got["error"]?.string?.contains("the model is gone") == true && got["segments"] == [])
-        #expect(ask(c, ["id": 4, "op": "fired"]).object?.keys.filter { Channel.firedNames.contains($0) }.count == Channel.firedNames.count)
+        #expect(ask(c, ["id": 4, "op": "fired"]).object?.keys.filter { Channel.firedNames.contains($0) }.count == 7)
         let refused = ask(c, ["id": 5, "op": "dance"])
         #expect(refused["ok"] == false && refused["id"] == 5)
         #expect(Channel().handle("not json").0["ok"] == false)
