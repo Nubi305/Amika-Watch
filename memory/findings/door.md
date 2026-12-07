@@ -44,3 +44,8 @@ The new guards in phoneTurn, answerText, answerAudio and the Watch arrivals retu
 Why: Reviewer fable-review-app round 46; lead ruling
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-door-08 Round 48: phone-turn 1e2eabf8 merged (no worse than the lead on any path); the hand-over build waits for one more sha
+fable-review-app read 1e2eabf8 (nothing run): 46-1, 46-2, 46-3 fixed. Open: 48-1 MUST: the Delete All notice is replaced whole, so a crisis card shown during the wipe goes when they send another line or hold Talk in the same wipe. 48-2 MUST (crisis half): a Watch line stamped before wipeStartedAt is dropped with no reply, and the launch run that finishes an unfinished Delete All, or a second run, move that stamp after their words; the Watch has no phrase screen of its own, so no Watch line may be met with silence: a dropped line is still screened and answered, care in the same message. 48-3: the notice still says she is deleting after the wipe ended. 48-6: KNOWN_ISSUES for spoken crisis words during the wipe (fixed line, no card: nothing is transcribed mid-wipe; the lead's ruling). 48-4, 48-5 written down. Bounded by reading: idea relay and lite uploads 20 s each, Mac delete 130 s idle timeout, local wipes no timer (not measured). Merged at ecdd9b8c because the lead before it showed no card at all in that window; gate full58 exit 0 (Swift 2785 in 503); pushed; lead Compile 47764085693. Also for the fix sha: a gone guard after talk-flow's awaited stop-phrase read in PhoneModel.
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->

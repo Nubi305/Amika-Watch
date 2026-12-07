@@ -54,3 +54,13 @@ liked_by_another: his words carry liking words but none in his own frame (I, me,
 Why: parity-guard's report 2026-12-07
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-memory-10 memory-see 9767df02: Forget and Fix fail on fresh stores; the phone holds no vectors; round 3 lists and lets the person
+fable-review-core on 30 fresh stores: Forget leaves a fact stating the value in 15 of 30 (unlisted in 7), bytes in 19; Fix leaves the old value in another entry 13 of 20. On the stores the author had seen: 2 and 3 of 30. Forms missed: number as word against digits, a time in two notations, a number with and without its comma, a unit and its short form, a colloquial name, a pet's or boat's name alone in a later line, a diet and its description. Holds: nothing removed without being shown, Undo exact 30 of 30, the card after a flagged turn 0, Delete All ends Undo. Not merged. memory-see checked the code: facts.vec is written NULL on the phone and recall by meaning is not ported, so there are no vectors to read. Round 3 (plan approved): closed canonical forms for numbers, times, dates, units and money (one JSON fixture read by Swift and a new amika_brain/forms.py); a sheet with two headings, 'These say it' (ticked) and 'These might say it too' (unticked, a lexical score inside the store, no model); every later line holding a name that is the value is listed; the sheet says she may still hold it in other words. The UI tests of the sheets have never run on its sha.
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-memory-11 parity-guard round 21 fix 4d019cb8: false likes down, but the like rule vetoes 9 of 22 real likes outside the simple fra
+fable-review-core's fresh set 5 (98 cases) against the lead: real likes 40 of 40; another's like onto them 0 of 13 (lead 3); traps filed as theirs 3 of 10 (lead 9); own likes outside the simple frame lost 9 of 22 (lead 0; bar 3): two verbs 3 of 6, aside 2 of 4, hedge 3 of 4, quoted 1 of 3. Swift = Python 0 differ. Its own 18 of 18 did not carry to fresh lines. parity-guard read the code: unliked runs inside learn_inferred on the learn call's own answer, on the phone and the Mac alike, so the rule is a veto and nothing asks again; the reviewer's count assumed the model proposes every like. Not merged yet: parity-guard measures the shipped order (pinned gemma-3-4b-it Q4_K_M on llama.cpp, greedy) on 30 likes and 15 traps of its own, the lead's rule against 4d019cb8; that table decides.
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
