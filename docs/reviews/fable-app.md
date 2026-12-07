@@ -3088,3 +3088,18 @@ is never counted by the pocket day: `answeredHere` is skipped while `mayStop` an
 that return. A count only; no words involved.
 
 No MUST. Not measured: either phrase on a device.
+
+## Round 45: easy-setup 3a20670c (round 41's fixes), read only
+
+Read: `0de585d5` (the fix) and `3a20670c` (a UI-test change only). Nothing was run.
+
+- **41-1: fixed by reading.** The helpline step's row opens on `""` (`OnboardingViews.swift:581`), Continue sends
+  that value, and `CrisisCountry.sanitized("")` is `""` (`Crisis.swift:244-249`): Continue untouched leaves the
+  country unset on the iPhone, so the card keeps following the region and the unlisted-region note keeps "Choose
+  your country in Settings". The row's label is the unset name ("<country> (from your region)" or "Any country
+  (your region isn't in the list)"). Only a row he picks is saved.
+- **41-2: fixed by reading.** `LiteText.refused(macPaired:)` names the Mac only with one paired
+  (`LiteMode.swift:382-386`, `PhoneModel.swift:949`).
+- **41-3: fixed by reading.** The international card's notes no longer say "Numbers for" (`Crisis.swift:354-363`).
+
+No finding. Not measured: the screen on a device; its Compile was queued when I read it.
