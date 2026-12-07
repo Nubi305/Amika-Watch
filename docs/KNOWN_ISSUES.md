@@ -201,12 +201,25 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   marked '2'. The next change to how facts are keyed must raise `MemoryExport`'s format with it.
 - **CI installs XcodeGen without a version pin** (`.github/workflows/ci.yml`; docs/REUSE.md, "Fix first" 3). The pin
   is on the Lab follow-up branch.
+- **Her reply's link, left from Round 34 (fable-review-app on watch-real b5d31518, its own simulation; nothing ran on a
+  Watch):**
+  - **A lost confirm is never sent again** (34-5, class "confirm lost"). The Watch shows her whole reply; the iPhone
+    keeps the turn (her text in its private files, voice for up to 60 s) until the next Watch turn or Delete All.
+  - **An ask answered with no parts** (34-7, class "slow last voice"): with her whole text on the Watch and the ask
+    finding nothing new on the iPhone, the turn settles 5 s later (`ReplyReceiver.answerWait`) while one sentence's
+    voice (at most 6 s) may still be on its way; that voice is not played. Her text is whole.
+  - **An interruption that begins and never ends** (34-8, device only, not measured): the holders stay on an inactive
+    session until the next acquire, which activates it again. Only the notice's reading was fixed.
+  - **Still there since round 30 in the reviewer's owner runs** (371,293 five-call sequences): the category set under
+    active playback (13,860), Talk held on the wake mic's mode (13,474), and holders on an inactive session after a
+    system deactivation (38,132, until the next acquire). None of them deactivates an idle session or one under a
+    holder; what they do to sound on a real Watch is not measured.
 
 ## Not measured
 
 - **Phantom text (talk-flow):** whether her speech to text gives words for silence, hum or babble. The macOS runner
   could not measure it (run 47730570740: speech recognition never allowed, SpeechTranscriber not available there);
-  the device check is docs/LAB.md 17. No drop list is built until a phantom is seen.
+  the device check is docs/LAB.md 19. No drop list is built until a phantom is seen.
 - **OpenAmika:** the live link (brain, speech to text, her voice, memory wipe) is tested against fakes only. Not run
   against a real OpenAmika (amika-watch-bridge/README.md; docs/OPENAMIKA_API.md).
 - **Mail:** never run against real Gmail, Microsoft Graph or Ollama. How long `qwen2.5:7b` takes per thread and how

@@ -54,6 +54,8 @@ public enum WCMessage: Sendable, Equatable {
     case calendarPush(CalendarPush)
     /// Wrist part 4: iPhone -> Watch, a reminder to book as a local notification (Wrist.swift).
     case reminderSet(ReminderPush)
+    /// watch-real: a reply's numbered parts, asked for again or confirmed (ReplyParts.swift).
+    case replyLink(ReplyLinkMessage)
     case unknown(type: String)
 
     public var type: String {
@@ -91,6 +93,7 @@ public enum WCMessage: Sendable, Equatable {
         case .threadActionResult: "thread_action_result"
         case .calendarPush: "calendar_push"
         case .reminderSet: ReminderPush.type
+        case .replyLink(let m): m.type
         case .unknown(let type): type
         }
     }
@@ -112,6 +115,10 @@ public struct TalkChunk: Sendable, Equatable {
     public var streams = false
     /// The mic's rate, sent as `audio_format` (D-47: 16 kHz). A chunk from an older Watch says 24 kHz or nothing (= 24 kHz).
     public var sampleRate: Int
+    /// watch-real for talk-flow: the optional `wake_id`, only on chunk_index 0 of a turn the wake phrase started. Its
+    /// value is the WakeResult id that started it (the Watch's snippet id for `.verified`, the iPhone's result id for
+    /// `.remoteWake`). nil when absent, empty, or not a string.
+    public var wakeId: String?
 
     public init(id: String, sessionId: String, audioData: Data, chunkIndex: Int, totalChunks: Int, isFinal: Bool,
                 timestamp: TimeInterval, context: WatchContext, sampleRate: Int = AudioFormat.uploadSampleRate) {
@@ -201,6 +208,18 @@ public struct TalkReplyChunk: Sendable, Equatable {
     /// talk-flow item 2 (StopEnding): on the stopped turn's one message, which stop phrase took it, "stop_voice" or
     /// "end_talk" (StopPhrase.Outcome). Optional key "stop_phrase"; absent (any other turn, an older iPhone): nil.
     public var stopPhrase: StopPhrase.Outcome?
+    /// watch-real (ReplyParts.swift): this message's number among the turn's reply parts, text and voice alike, from 0.
+    /// Optional key "part"; absent (an older iPhone): nil, and the Watch takes the part as before.
+    public var part: Int?
+    /// watch-real: this is the turn's last part (key "last_part"). The Watch confirms through it.
+    public var lastPart = false
+    /// watch-real: `textChunk` holds her whole reply's text, sent by transferUserInfo when the Watch was not reachable
+    /// (key "whole_text"). The Watch shows it as her whole text; it ends the turn only when no part can still come
+    /// (ReplyReceiver).
+    public var wholeText = false
+    /// watch-real: this part's voice was not resent (older than ReplyLedger.voiceMaxAge, already played before a
+    /// relaunch, or not kept): `audioChunk` is empty and only holds its place (key "voice_dropped").
+    public var voiceDropped = false
 
     public init(id: String, sessionId: String, textChunk: String, textIsFinal: Bool, audioChunk: Data?, audioChunkIndex: Int,
                 audioTotalChunks: Int, audioIsFinal: Bool, avatarState: String, fallback: Bool, error: String, timestamp: TimeInterval) {
@@ -413,6 +432,7 @@ extension WCMessage {
                   "chunk_index": m.chunkIndex, "total_chunks": m.totalChunks, "is_final": m.isFinal, "timestamp": m.timestamp,
                   "context": m.context.dictionary()]
             if m.streams { d["streams"] = true }
+            if let wake = m.wakeId, !wake.isEmpty, m.chunkIndex == 0 { d["wake_id"] = wake }
         case .textRequest(let m):
             d += ["id": m.id, "session_id": m.sessionId, "text": m.text, "timestamp": m.timestamp, "context": m.context.dictionary()]
             if m.streams { d["streams"] = true }
@@ -431,6 +451,10 @@ extension WCMessage {
             if let mouth = m.mouth, !mouth.frames.isEmpty { d["mouth"] = Data(mouth.frames) }
             if let words = m.sentenceWords, m.audioChunk != nil { d["sentence_words"] = max(0, words) }
             if let stop = m.stopPhrase { d["stop_phrase"] = stop.rawValue }
+            if let part = m.part { d["part"] = max(0, part) }
+            if m.lastPart { d["last_part"] = true }
+            if m.wholeText { d["whole_text"] = true }
+            if m.voiceDropped { d["voice_dropped"] = true }
         case .lookRequest(let m):
             d += ["id": m.id, "timestamp": m.timestamp, "source": m.source.rawValue, "camera": m.camera.rawValue]
         case .lookReply(let m):
@@ -491,6 +515,8 @@ extension WCMessage {
             d += m.fields
         case .reminderSet(let m):
             d += m.fields
+        case .replyLink(let m):
+            d += m.fields
         case .unknown:
             break
         }
@@ -519,6 +545,10 @@ extension WCMessage {
                                           sampleRate: rate))
             if case .talkRequest(var chunk) = self, r.bool("streams") == true {
                 chunk.streams = true
+                self = .talkRequest(chunk)
+            }
+            if case .talkRequest(var chunk) = self, index == 0, let wake = r.string("wake_id"), !wake.isEmpty {
+                chunk.wakeId = wake
                 self = .talkRequest(chunk)
             }
         case "text_request":
@@ -560,6 +590,13 @@ extension WCMessage {
             }
             if case .talkReply(var reply) = self, let stop = r.string("stop_phrase").flatMap(StopPhrase.Outcome.init(rawValue:)) {
                 reply.stopPhrase = stop
+                self = .talkReply(reply)
+            }
+            if case .talkReply(var reply) = self, let part = r.int("part"), part >= 0 {
+                reply.part = part
+                reply.lastPart = r.bool("last_part") ?? false
+                reply.wholeText = r.bool("whole_text") ?? false
+                reply.voiceDropped = r.bool("voice_dropped") ?? false
                 self = .talkReply(reply)
             }
         case "look_request":
@@ -632,6 +669,9 @@ extension WCMessage {
         case ReminderPush.type:
             guard let push = ReminderPush(d) else { return nil }
             self = .reminderSet(push)
+        case _ where ReplyLinkMessage.types.contains(type):
+            guard let m = ReplyLinkMessage(type: type, dictionary: d) else { return nil }
+            self = .replyLink(m)
         default:
             if let decoded = WCMessage.momentsMessage(type: type, d) {
                 guard let message = decoded else { return nil }
