@@ -425,6 +425,12 @@ public enum BrainRecallCare {
 
     static func numbers(_ text: String, alone: Bool = false) -> [Set<Int>] {
         var (text, out) = times(MemoryRules.straight(text).pyLower)
+        // a number word that stands for people is not a count (round 35): "you two met", "the three of us" (recall_care._PEOPLE)
+        text = BrainRules.recallPeople.sub(text) { m in
+            let i = [1, 2, 3].first { m.group($0) != nil }!
+            let whole = m.group(0)!, a = m.start(i) - m.start(), b = m.end(i) - m.start()
+            return whole.u16(0, a) + String(repeating: " ", count: b - a) + whole.u16(b)
+        }
         // thousands said another way (6d, 31-b): "23k", "12.5k", "23 grand"; "twenty-three grand", "thirty-one and a half thousand"
         text = BrainRules.recallKDigits.sub(text) { m in
             let value = Double(m.group(1)!)!

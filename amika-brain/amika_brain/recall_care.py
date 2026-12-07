@@ -578,6 +578,24 @@ _TIME = re.compile(r"(?<![\d:])(\d{1,2}):(\d{2})(?!\d)(?:\s*" + _AP + r")?"
                    r"|\b(\d{1,2}|" + "|".join(_UNITS) + r"|ten|eleven|twelve)\s+(in\s+the\s+(?:morning|afternoon|evening)|"
                    r"at\s+night|tonight|(?:this|tomorrow|yesterday)\s+(?:morning|afternoon|evening|night))\b")
 _YEAR_SHORT = re.compile(r"'(\d{2})(?![\d'])")  # '98: 98, 1998 or 2098
+# A number word that stands for people is not a count (round 35): "you two met in 2009", "the three of us", "those two,
+# honestly". Closed forms only: you / we / us + the number before a verb, a comma or the end; "the <n> of you / us /
+# them"; those / these + the number before a verb or a comma. "I owe you two pounds" stays a count.
+_PEOPLE_N = r"(two|three|four|five|six|seven|eight|nine|ten)"
+_PEOPLE_VERB = (r"(?:are|were|is|was|have|had|will|would|can|could|should|must|did|do|does|need|needed|look|looked|seem|"
+                r"seemed|go|went|get|got|make|made|met|came|come|took|take|found|find|left|became|began|saw|see|knew|know|"
+                r"fell|ran|run|said|say|always|never|just|really|still|ever|both|together|all|also|first|finally|used|"
+                r"[a-z]+ed)")
+_PEOPLE = re.compile(r"\b(?:(?:you|we|us)\s+" + _PEOPLE_N + r"(?=\s*(?:[,.!?;:\u2014\u2013]|$)|\s+" + _PEOPLE_VERB + r"\b)"
+                     r"|the\s+" + _PEOPLE_N + r"\s+of\s+(?:you|us|them)\b"
+                     r"|(?:those|these)\s+" + _PEOPLE_N + r"(?=\s*,|\s+" + _PEOPLE_VERB + r"\b))", _I)
+
+
+def _blank_people(m: re.Match) -> str:
+    """The match with its number word blanked out, the rest kept (offsets stay)."""
+    i = next(i for i in (1, 2, 3) if m.group(i))
+    a, b = m.start(i) - m.start(), m.end(i) - m.start()
+    return m.group(0)[:a] + " " * (b - a) + m.group(0)[b:]
 
 
 def _clock(h: int, m: int, ap: str | None) -> set[int]:
@@ -646,6 +664,7 @@ def _numbers(text: str, alone: bool = False) -> list[set[int]]:
     1998 and 2098) and runs of number words (a lone "one", "first" or "second" only when `alone`: what grounds a turn
     may hold "the second of March")."""
     text, out = _times(straight(text or "").lower())
+    text = _PEOPLE.sub(_blank_people, text)
 
     def k_digits(m: re.Match) -> str:
         value = float(m.group(1))

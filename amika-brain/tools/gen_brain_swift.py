@@ -204,6 +204,7 @@ def block() -> str:
     let("recallHour", "[" + ", ".join(f"{literal(k)}: {v}" for k, v in recall_care._HOUR.items()) + "]", "[String: Int]")
     let("recallTimeRe", pat(recall_care._TIME))
     let("recallYearShort", pat(recall_care._YEAR_SHORT))
+    let("recallPeople", pat(recall_care._PEOPLE))
     let("recallScales", words(recall_care._SCALES))
     let("recallNotAlone", words(recall_care._NOT_ALONE))
     let("recallShort", words(f"{a}:{b}" for a, b in recall_care._SHORT))
