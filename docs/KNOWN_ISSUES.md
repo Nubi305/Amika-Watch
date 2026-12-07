@@ -78,7 +78,9 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   into `.replyFinished` ("stop": Voice Chat listens again) or `.stop` ("that's all": Voice Chat ends). Until
   WatchViewModel hands that input to its TalkModeController, both stop her voice, show nothing, and leave the mic
   closed while Voice Chat stays marked open (the next tap starts listening). On the iPhone's own wake turn there is no
-  open talk: both stop her voice and differ only in the haptic. On a device: not measured.
+  open talk: both stop her voice and differ only in the haptic. A stopped turn's message resent after the iPhone app
+  relaunched (watch-real's kept parts, ReplyLedger.Kept) carries no `stop_phrase`: the Watch then does as for a Stop
+  tap. On a device: not measured.
 - **Crisis screen, long turns (D-432, the phone and the Bridge alike):** the screen reads the whole turn, plus its
   last sentence paired with the sentence before. Known gaps:
   - **A deciding sentence in the middle of a long turn** can be missed (the lead's blind long-turn set: 2 of 8).
