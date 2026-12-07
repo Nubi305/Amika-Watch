@@ -26,6 +26,7 @@ struct AmikaPetLiveActivity: Widget {
             .activitySystemActionForegroundColor(AmikaColor.pink)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(context.state.state.spokenLabel). \(context.state.line)")
+            .widgetURL(AmikaLinks.liveActivity(jobsRunning: context.state.jobsRunning).url)  // ways in (AmikaCore AmikaLink)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
@@ -50,6 +51,7 @@ struct AmikaPetLiveActivity: Widget {
             } minimal: {
                 AmikaFace(state: context.state.state, size: 22, animated: false)
             }
+            .widgetURL(AmikaLinks.liveActivity(jobsRunning: context.state.jobsRunning).url)
             .keylineTint(AmikaColor.pink)
         }
     }

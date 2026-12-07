@@ -700,6 +700,8 @@ final class PhoneModel {
         } else if userText?.isEmpty == false, verdicts.timing(id) != nil {
             await Self.recordScreenTiming(id, verdicts)  // screened earlier on this path (liteText): its time is the one
         }
+        // talk-flow: never paired, never a Mac line, on lines the app made only (a model's words are never swapped)
+        let reply = NoMacText.shown(reply, original: original, paired: macPaired)
         return CrisisBackstop.screened(reply, userText: userText, original: original, verdict: verdict, settings: settings)
     }
 
@@ -720,6 +722,19 @@ final class PhoneModel {
             // talk_interrupted to the Watch: it stops her playback (the same message the Watch sends when you tap Stop).
             self?.connectivity.send(.talkInterrupted(id: id, timestamp: Date().timeIntervalSince1970))
         }
+    }
+
+    /// Round 30: the Undo button's one call (HandsUndoButton): her hands take back their last act; her line is shown.
+    /// `undoing`: the turn id of the line the button sat on (round 30b, the turn door): the undo's own id is that id
+    /// with ".undo", on its Chat line and as filed; a line with no turn id gets an id of its own.
+    func undoHands(undoing turnId: String? = nil) async {
+        guard let said = await PhoneHands.shared.undo() else { return }
+        let id = turnId.map { "\($0).undo" } ?? UUID().uuidString
+        chat.append(ChatLine(fromAmika: true, text: said, at: Date(), mode: .lite, turnId: id))
+        // Round 30b (33-8): filed in her brain the way a spoken undo is (brain.file, as each turn here is), his part
+        // the button's word.
+        PhoneBrain.shared.file(PhoneTurn(turnId: id, sessionId: TurnOrigin.phoneSessionId(turnId: id), user: HandsAfter.buttonSaid, amika: said,
+                             at: ISO8601.string(Date(), timeZone: .current)))
     }
 
     /// AmikaCore ReplyRelay builds the messages and keeps them for one resend each.
@@ -908,7 +923,7 @@ extension PhoneModel {
         let screened = await turnVerdict(id, text)
         await Self.recordScreenTiming(id, verdicts)  // the Mac away, her mind not ready: the phone's screen timed this Talk
         if let line = await PhoneHands.shared.line(for: text, choice: BrainChoice(brain: .iPhone, reason: .macAway), macAway: true, bridge: nil,
-                                                   screened: screened) {
+                                                   screened: screened, turnId: id) {
             doorMark(id, .hands)
             await relayLite(line, id: id, sessionId: sessionId, userText: text, original: original)
             return
@@ -1005,18 +1020,20 @@ extension PhoneModel {
         let uiTestBusy = ProcessInfo.processInfo.arguments.contains("-AmikaUITestDeleteBusy")
         let macPaired = DeleteAll.macPaired(savedBridgeURL: UserDefaults.standard.string(forKey: "amika.bridgeURL"), apiKey: apiKey,
                                             uiTestBridge: uiTestBusy || PhoneWiring.uiTestBridge != nil)
-        let outcome = await DeleteAll.run(macPaired: macPaired, wipeHere: {
+        var handsKept: String?  // round 30b (33-7): the alarms iOS refused to cancel, named (PhoneHands.wipe)
+        var outcome = await DeleteAll.run(macPaired: macPaired, wipeHere: {
             wipeLite()
             ideaRelay.wipe()
             await ideaRelay.waitUntilIdle()
             await waitForLiteUploads()
-            await wipeThisPhone()
+            handsKept = await wipeThisPhone()
             connectivity.sendDeleteAll(.deleteAll(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970))
         }, askMac: {
             if uiTestBusy { return Self.uiTestDeleteResponse(force: force) }  // UI tests: no Bridge; a busy OpenAmika, then forced
             return try await client().deleteAllData(force: force)
         })
         PhoneOnboarding.shared.deletedAll()  // spec 20.2: first-run starts again (Onboarding/PhoneOnboarding.swift)
+        if let handsKept { outcome.line += " " + handsKept }  // round 30b (33-7): shown, not dropped
         return outcome
     }
 
@@ -1045,7 +1062,10 @@ extension PhoneModel {
 
     /// Every store this app keeps (DeleteAll.Store; AmikaCore's DeleteAllTests fails when a new one is not listed).
     /// Only the Bridge address and its key in the Keychain stay, so deleting the data does not unpair the iPhone.
-    private func wipeThisPhone() async {
+    /// Round 30b (33-7): returns her line for the alarms iOS refused to cancel (they stay set and in her list), nil
+    /// when all went; deleteAllMyData shows it with the outcome.
+    @discardableResult
+    private func wipeThisPhone() async -> String? {
         // First, before any await: no reply of a turn from before now goes to the Watch, by any path (review round
         // 13, 13-2); the running stream ends (the Bridge's too), her voice here and the typed messages waiting (13-1).
         connectivity.wipeReplies()
@@ -1066,11 +1086,12 @@ extension PhoneModel {
         ArtPackSync.shared.deleteAll()  // her art from the PC, here and on the Watch (DeleteAll.Store.artPack)
         PhonePresence.shared.wipe()  // her acknowledgment clips, here and on the Watch (DeleteAll.Store.presenceClips)
         DeviceDiagnostics.shared.deleteAll()  // MetricKit crash and hang reports (DeleteAll.Store.diagnostics)
-        PhoneHands.shared.wipe()  // the alarms and timers she set (her reminders go with the notifications below)
+        let handsKept = PhoneHands.shared.wipe()  // the alarms and timers she set (her reminders go with the notifications below)
         PhonePocket.shared.deleteAll()  // the Lab's pocket day stops now, in memory too (its key goes with the sweep)
         PhoneMindFiles.deleteAll()  // her prefix state (DeleteAll.Store.mindState)
         PhoneHerMind.shared.wipe()  // her memory of him on this iPhone (DeleteAll.Store.memory) and her turn's history
         PhonePrivateFiles.deleteAll()  // the outbox, Chat's cache, the hands' ledger, his cached facts (DeleteAll.Store.privateFiles)
+        PhoneHands.shared.keepRefused()  // round 30b (33-7): after the files go, the ledger of what iOS kept is saved again
         PhoneCrisisScreen.shared.forget()  // the screen's last turn, kept in memory to read the next one with
         verdicts.forget()  // the turns' verdicts
         let center = UNUserNotificationCenter.current()
@@ -1101,6 +1122,7 @@ extension PhoneModel {
         // refresh under way keeps nothing (docs/CONTEXT.md).
         DayContextRelay.shared.wipe()
         BedtimePhone.planAfterDeleteAll()  // heart (D-62, review NB2): the defaults (bedtime on) take effect at once
+        return handsKept
     }
 
     /// Keep her memory: an import replaced her memory (PhoneMemoryKeeper.bring, after PhoneHerMind.letGo and before
@@ -1202,35 +1224,17 @@ extension PhoneModel {
         return true
     }
 
-    /// No Watch nearby: the iPhone heard the wake phrase and the request after it. Same Bridge call as a Watch turn.
+    /// No Watch nearby: the iPhone heard the wake phrase and the request after it (and the Home Talk button's turn).
+    /// talk-flow item 1: the same route and order as Chat's Talk button (phoneTurn): her mind on this iPhone first,
+    /// the Mac only where that path asks it, and the stop phrases (StopPhrase) on the way. The turn shows and says
+    /// her reply itself, so nil comes back: the caller says nothing a second time.
     func answerWakeOnPhone(pcm: Data) async -> TalkResponse? {
-        do {
-            var context = context()
-            context.device = "phone"  // the user is talking to the iPhone, not the Watch (review N8)
-            let response = try await client().audio(AudioRequest(sessionId: UUID().uuidString, pcm: pcm, context: context,
-                                                                 sampleRate: PhoneWakeCapture.sampleRate))
-            if !response.transcript.isEmpty { chat.append(ChatLine(fromAmika: false, text: response.transcript, at: Date())) }
-            chat.append(ChatLine(fromAmika: true, text: response.reply.text, at: Date(), care: response.reply.care))
-            return response.reply
-        } catch let error as BridgeError {
-            let reply = await wakeErrorReply(error.userMessage, pcm: pcm)
-            chat.append(ChatLine(fromAmika: true, text: reply.text, at: Date(), care: reply.care))
-            return reply
-        } catch {
-            let reply = await wakeErrorReply("Bridge offline - Check Mac is on", pcm: pcm)
-            if reply.care != nil { chat.append(ChatLine(fromAmika: true, text: reply.text, at: Date(), care: reply.care)) }  // the card needs a line to sit beside
-            return reply
-        }
+        // The iPhone's one door (source .wake): queued behind a running turn, bounded by TurnDoor.queueWait (a turn
+        // before it that never ends costs this wake, and nothing is told); the same steps as the Talk button.
+        _ = await turn(text: nil, pcm: pcm, source: .wake)
+        return nil
     }
 
-    /// The Bridge did not answer an iPhone wake turn, so nothing screened what was said. The iPhone transcribes it
-    /// on device (as Amika Lite does) only to give the phrase backstop the words; when speech recognition can't run,
-    /// the error goes out without a card.
-    private func wakeErrorReply(_ message: String, pcm: Data) async -> TalkResponse {
-        let heard = try? await LiteListener.transcribe(pcm, sampleRate: PhoneWakeCapture.sampleRate)
-        return await onPhone(TalkResponse(text: message, avatarState: "sad", fallback: true, error: "bridge"), id: UUID().uuidString,
-                             userText: heard, original: nil)
-    }
 }
 
 // MARK: - v1.5 streaming (docs/V15_DESIGN.md 1 and 1a; Services/StreamingRelay.swift, AmikaCore StreamRelay)
@@ -1397,7 +1401,7 @@ extension PhoneModel {
     /// Returns this turn's own line in Chat (its `care` the card beside it) and what kind of turn it was
     /// (TurnDoor.Kind), or nil when she said nothing for it or Delete All emptied Chat meanwhile.
     func turn(text: String?, pcm: Data?, source: TurnDoor.Source,
-              onScreened: @escaping @MainActor (TurnDoor.Screened) -> Void = { _ in }) async -> (line: ChatLine, kind: TurnDoor.Kind)? {
+              onScreened: @escaping @MainActor (TurnDoor.Screened) -> Void = { _ in }) async -> (line: ChatLine, kind: TurnDoor.Kind, hands: HandsOutcome?)? {
         guard TurnDoor.accepts(text: text, pcm: pcm) else { return nil }
         let ticket = UUID().uuidString
         doorWaiters.append(ticket)
@@ -1418,13 +1422,15 @@ extension PhoneModel {
         await Task { await self.phoneTurn(text: text, pcm: pcm, id: id, source: source) }.value  // the caller's cancel does not cut it
         let line = TurnDoor.reply(chat, turn: id, turnId: \.turnId, hers: \.fromAmika)
         let kind = door?.kind ?? .fallback
+        // Round 30b (the lead): what the hands did with this turn (acted, asked, refused, nothing), read once here.
+        let hands = kind == .hands ? PhoneHands.shared.outcome(turnId: id) : nil
         door = nil
         phoneTurnActive = false
         if streaming.queue.count > 0 {  // what Send queued meanwhile goes next, as after a Talk turn
             phoneTurnActive = true
             Task { await phoneTurns(text: nil, pcm: nil) }
         }
-        return line.map { ($0, kind) }
+        return line.map { ($0, kind, hands) }
     }
 
     /// What answered turn `id`, for the door (TurnDoor.Kind): marked where her line goes to Chat.
@@ -1513,7 +1519,7 @@ extension PhoneModel {
         if ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {
             // No Bridge in a UI test: her hands answer as with the Mac away (PhoneHandsUITests).
             if let text, let line = await PhoneHands.shared.line(for: text, choice: BrainChoice(brain: .iPhone, reason: .macAway), macAway: true, bridge: nil,
-                                                                 screened: await turnVerdict(id, text)) {
+                                                                 screened: await turnVerdict(id, text), turnId: id) {
                 relay(await onPhone(.lite(line), id: id, userText: text, original: nil), id: id, sessionId: sessionId, mode: .lite)
                 return
             }
@@ -1572,7 +1578,7 @@ extension PhoneModel {
     /// with its failure, else the phrase backstop on what he typed (a spoken turn was never heard: nothing to read).
     private func errorLine(_ message: String, userText: String?, bridgeCare: CareNotice?, turnId: String) -> ChatLine {
         let care = CrisisBackstop.care(forUserText: userText, bridge: bridgeCare, cardEnabled: settings.crisisCard)
-        return ChatLine(fromAmika: true, text: message, at: Date(), care: care, turnId: turnId)
+        return ChatLine(fromAmika: true, text: NoMacText.shown(message, paired: macPaired), at: Date(), care: care, turnId: turnId)
     }
 
     /// -AmikaUITest: a seeded stream (no Bridge), slow enough for a UI test to see the status bar and the cursor.
@@ -1613,6 +1619,18 @@ extension PhoneModel {
     static func recordScreenTiming(_ id: String, _ verdicts: TurnVerdicts) async {
         let timed = verdicts.timing(id)
         PhonePocket.shared.screened(id, ms: timed?.ms, late: timed?.late ?? true)
+    }
+
+    /// A stop phrase took the turn (StopPhrase): her voice stops, a short haptic here, and on a Watch turn the end of a
+    /// stopped turn (StopEnding), which the Watch already takes as Stop. Nothing is shown in Chat or kept.
+    private func endTalkQuietly(_ stop: StopPhrase.Outcome, id: String, sessionId: String, fromWatch: Bool) {
+        PhoneBrain.shared.untimed(id)
+        if streaming.isBusy { stopAmika() }
+        if fromWatch {
+            connectivity.send(.talkReply(StopEnding.watchMessage(id: id, sessionId: sessionId, timestamp: Date().timeIntervalSince1970)))
+        } else {
+            UINotificationFeedbackGenerator().notificationOccurred(stop == .endTalk ? .success : .warning)
+        }
     }
 
     fileprivate func answerOnIPhone(id: String, sessionId: String, text: String?, pcm: Data?, sampleRate: Int,
@@ -1682,6 +1700,15 @@ extension PhoneModel {
         // read here, said with a fixed line like MacAway's. A turn the crisis screening flags books nothing (nil).
         let handsLine = await PhoneHands.shared.line(for: heard, choice: choice, macAway: macAway, bridge: macAway ? nil : (try? client()),
                                                      screened: verdict, turnId: id)
+        // talk-flow item 2: a spoken stop phrase ("that's all", "stop", "never mind"), after the crisis screen (any
+        // verdict and the rule takes nothing) and after the hands (a line from them means they took it). Taken: the talk
+        // ends quietly, nothing goes to her mind, nothing is learned, no turn is kept.
+        // crisis-reach's ruling: only a verdict that came and is clean; a screen still running means not a stop.
+        if text == nil, handsLine == nil, let stop = await StopPhrase.take(heard, verdicts: verdicts, id: id, within: TurnVerdicts.replyWait,
+                                                                               modelOn: PhoneCrisisScreen.shared.status == .on) {
+            endTalkQuietly(stop, id: id, sessionId: sessionId, fromWatch: fromWatch)
+            return true
+        }
         // A flagged turn that also reads as a Mac request: with her mind ready she answers with care, no Mac line first.
         // Which path answers (PhoneTurnRoute): the one decision the eval's turn makes the same way.
         let route = PhoneTurnRoute.of(answerer, handsLine: handsLine, macAway: macAway, paired: paired,

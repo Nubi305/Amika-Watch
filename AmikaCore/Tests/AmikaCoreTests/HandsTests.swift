@@ -360,7 +360,9 @@ struct HandsBookingTests {
             return ids
         }
         let all = try #require(reply("Cancel my reminders", ledger: l))
-        #expect(all.text == "Okay. I cancelled 2 reminders: at 4pm: stretch; tomorrow at 9am: take your pills." && cancelled(all) == ["r1", "r2"])
+        // Round 29: more than one asks first; nothing is cancelled before his yes.
+        #expect(all.text == "Should I cancel both reminders: at 4pm: stretch; tomorrow at 9am: take your pills? Say yes to cancel them, or no to keep them."
+                && cancelled(all).isEmpty && all.confirms.map(\.id) == ["r1", "r2"])
         let one = try #require(reply("delete the reminder to take my pills", ledger: l))
         #expect(one.text == "Okay. I cancelled your reminder tomorrow at 9am." && cancelled(one) == ["r2"])
         let which = try #require(reply("cancel the reminder", ledger: l))

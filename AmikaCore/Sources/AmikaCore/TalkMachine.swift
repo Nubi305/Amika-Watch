@@ -44,6 +44,8 @@ public enum TalkFailure: Sendable, Equatable {
     case micDenied
     case didNotHear
     case tooSlow
+    /// watch-real: the mic watchdog found no buffers or only silence (MicWatchdog). The cause goes to the Lab.
+    case micSilent
     case bridge(String)
 
     /// Spec 16.10 / 22.5 wording.
@@ -54,6 +56,7 @@ public enum TalkFailure: Sendable, Equatable {
         case .micDenied: "Mic not allowed - type instead"
         case .didNotHear: "Couldn't hear you - Try again"
         case .tooSlow: "Amika is taking too long - Try again"
+        case .micSilent: "\(MicFault.message) - type instead"
         case .bridge(let text): text
         }
     }
@@ -86,6 +89,18 @@ public enum TalkEvent: Sendable, Equatable {
     /// v1.5 streaming: her turn was stopped and its end came from the iPhone (error "interrupted"). Whatever of it had
     /// reached the Watch, the turn ends quietly: Thinking or Speaking goes to idle and nothing is spoken.
     case replyCancelled
+    /// watch-real: the Watch app ran again after being suspended (wrist down) while she was thinking. The give-up
+    /// counts from now: her answer, if the iPhone has it, is on its way (ReplyParts.swift), and "taking too long" must
+    /// not come first.
+    case linkResumed
+    /// watch-real: her whole reply's text came by transferUserInfo (the Watch was away): it is shown, nothing is
+    /// spoken, and the turn ends, from Thinking, Speaking or a "taking too long" the Watch had already shown.
+    case wholeTextShown(text: String)
+    /// watch-real: the Watch app was relaunched inside a turn it had open (ReplyReceiver.OpenTurn): it waits for the
+    /// rest of her reply again, from idle, as a slow Thinking.
+    case reopened
+    /// watch-real: the mic watchdog tripped while listening (no buffer within 1 s, or 1.5 s of zeros).
+    case micFault
 }
 
 public struct TalkMachine: Sendable {
@@ -122,6 +137,7 @@ public struct TalkMachine: Sendable {
         if case .audioPlaying(let until) = event {
             audioPlaysUntil = max(audioPlaysUntil ?? until, until)
             if case .thinking = state { state = .speaking(text: "", fallback: false) }  // her text follows, or never comes
+            if state == .failed(.tooSlow) { state = .speaking(text: "", fallback: false) }  // her answer came late
             return false
         }
         switch (state, event) {
@@ -143,6 +159,18 @@ public struct TalkMachine: Sendable {
             else if now - since >= Self.slowAfter { state = .thinking(since: since, slow: true) }
         case (.thinking(_, let slow), .replyProgress):
             state = .thinking(since: now, slow: slow)
+        case (.idle, .reopened):
+            state = .thinking(since: now, slow: true)
+        case (.thinking(_, let slow), .linkResumed):
+            state = .thinking(since: now, slow: slow)
+        case (.failed(.tooSlow), .replyProgress):
+            // watch-real: her answer was only late (a lowered wrist): the turn goes on.
+            state = .thinking(since: now, slow: true)
+        case (.failed(.tooSlow), .reply(let text, let hasAudio, let fallback)):
+            state = .speaking(text: text, fallback: fallback || !hasAudio)
+            if !hasAudio { audioPlaysUntil = nil }
+        case (.thinking, .wholeTextShown), (.speaking, .wholeTextShown), (.failed(.tooSlow), .wholeTextShown):
+            state = .idle
         case (.thinking, .replyCancelled), (.speaking, .replyCancelled):
             state = .idle
         case (.thinking, .stop):
@@ -158,6 +186,9 @@ public struct TalkMachine: Sendable {
             state = .speaking(text: text, fallback: fallback)
         case (.thinking, .timeoutFromPhone):
             state = .failed(.didNotHear)
+        case (.listening, .micFault):
+            state = .failed(.micSilent)
+            return true
         case (.listening, .timeoutFromPhone):
             // The iPhone heard nothing of this turn for 5 s (spec 22.3; audit 22.3-u6): stop the mic, say so now.
             state = .failed(.didNotHear)
