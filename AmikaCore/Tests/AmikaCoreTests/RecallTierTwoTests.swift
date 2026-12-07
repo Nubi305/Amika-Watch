@@ -68,4 +68,19 @@ import Testing
         #expect(got.segments.count == 1 && BrainRecallCare.fallbackLines.contains { $0.text == got.segments[0].text }, "\(got.segments)")
         #expect(got.fired.recall == 1)
     }
+
+    @Test func aHeldRecallTurnStaysDeedCheckedAndKeepsTheHeldFact() async throws {
+        // brain.py's test_a_held_recall_turn_stays_deed_checked_and_keeps_the_held_fact (the lead's ruling, round 37-B)
+        let model = ReplayModel()
+        let session = BrainSession(persona: try BrainPersona(folder: BrainVectors.personaFolder), memory: ReplayMemory(restored: []),
+                                   model: model, maxTurns: 12) { BrainClock(year: 2026, month: 12, day: 3, hour: 21) }
+        model.deltas = [#"[casual_happy]"Okay, noted.""#]
+        _ = await session.turn("My dentist appointment is on Tuesday at 3.", context: "[Context: time 21:00]", turnId: "t1")
+        model.deltas = [#"[casual_happy]"It's on Tuesday at 3. I've set a reminder for it!""#]
+        let got = await session.turn("When's my dentist appointment?", context: "[Context: time 21:01]", turnId: "t2")
+        let said = got.segments.map(\.text)
+        let lines = Set(BrainDeedRules.lines.values.flatMap { $0.map(\.0) })
+        #expect(said.count == 2 && said[0] == "It's on Tuesday at 3." && lines.contains(said[1]), "\(said)")
+        #expect(got.fired.deed == 1 && got.fired.recall == 0)
+    }
 }

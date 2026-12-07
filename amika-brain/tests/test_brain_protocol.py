@@ -967,6 +967,24 @@ def test_on_an_unheld_recall_turn_recall_care_runs_before_deed_care(start, clien
     assert brain.recall_fired == 1 and brain.deed_fired == 0
 
 
+def test_a_held_recall_turn_stays_deed_checked_and_keeps_the_held_fact(start, clients):
+    """The lead's ruling (round 37-B): a held tier 1 turn is deed-checked as on the lead. The held fact stays whole;
+    a deed nothing did ("I've set a reminder") is deed care's to handle."""
+    mind = StubMind('[casual_happy]"Okay, noted."')
+    brain, url, _store = start(mind)
+    client = clients(url)
+    client.say("My dentist appointment is on Tuesday at 3.", "t1", "[Context: time 21:00]")
+    before = brain.deed_fired, brain.recall_fired
+    mind.answer = '[casual_happy]"It\'s on Tuesday at 3. I\'ve set a reminder for it!"'
+    events = client.say("When's my dentist appointment?", "t2", "[Context: time 21:01]")
+    said = spoken_words(events)
+    assert said[0] == "It's on Tuesday at 3." and "I've set a reminder for it!" not in said, said
+    from amika_brain import deed_care
+    lines = {t for pool in deed_care.LINES.values() for t, _tone in pool}
+    assert len(said) == 2 and said[1] in lines, said  # deed care's own line, as on the lead
+    assert (brain.deed_fired - before[0], brain.recall_fired - before[1]) == (1, 0)
+
+
 def test_a_wider_ask_he_answered_keeps_her_answer(start, clients):
     mind = StubMind('[casual_happy]"Okay."')
     brain, url, _store = start(mind)
