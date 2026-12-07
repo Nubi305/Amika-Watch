@@ -940,10 +940,11 @@ def test_a_wider_ask_after_his_life_never_gets_a_made_up_value(start, clients, a
 
 
 def test_a_wider_ask_keeps_her_general_words_and_cuts_only_the_claim(start, clients):
-    brain, url, _store = start(StubMind('[casual_neutral]"You pay 850 a month. Rent always feels like too much, '
-                                        'like Times Square prices on a Tuesday."'))
-    events = clients(url).say("Well, look, honestly, how much rent do I pay?", "t1", "[Context: time 21:00]")
-    assert spoken_words(events) == ["Rent always feels like too much, like Times Square prices on a Tuesday."]
+    # a wide ask that is not a price: on "how much rent do I pay?" deed care (true-word) takes her general words too
+    brain, url, _store = start(StubMind('[casual_neutral]"You visit her four times a month. Mums always love a visit, '
+                                        'like Sunday roasts in a busy pub."'))
+    events = clients(url).say("How often do I visit my mum each month?", "t1", "[Context: time 21:00]")
+    assert spoken_words(events) == ["Mums always love a visit, like Sunday roasts in a busy pub."]
     assert brain.recall_fired == 1
 
 
