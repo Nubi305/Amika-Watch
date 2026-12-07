@@ -408,6 +408,24 @@ What each check needs once the phone is her whole brain:
 - **14. Pocket day:** Mac-free. It lacked why a Talk went unanswered, memory warnings, the prefix path, the crisis
   screen's time on the phone (B6) and tokens/s; Device day adds them.
 
+### 17. Phantom text (iPhone, about 15 minutes; talk-flow)
+
+Does her speech to text give words when nobody spoke? On a macOS runner it could not be measured (run
+47730570740: speech recognition was never allowed there, SpeechTranscriber not available, and the system voice
+could not make babble), so only the phone shows it. A closed list of words to drop is built only from phantoms seen
+here (D-431); none seen, none built.
+
+Three sounds, made up, nobody's voice you know: **silence** (a quiet room), **hum** (a fan on, or a 50/60 Hz tone
+from a second device at a low level; `tools/phantom/phantom.swift` makes the same tones as files on a Mac),
+**babble** (a second device playing a talk show low, across the room).
+
+For each sound, 10 tries: tap Talk on the iPhone (Chat), say nothing, and let the turn end by itself. Then the same
+10 with Voice Chat on the Watch. A try **gave text** when Chat shows a line from you that you did not say. Write
+down any such text exactly: it is what a drop list would hold.
+
+Report: per sound and per device, tries that gave text out of 10, and the texts. Also: whether "Hey Amika"
+woke her on any of them (count it under 9's false wakes too).
+
 ## Checked automatically on CI
 
 The `wc-pair` job of `.github/workflows/ci.yml` pairs an iPhone and a Watch simulator, runs both apps, and has
