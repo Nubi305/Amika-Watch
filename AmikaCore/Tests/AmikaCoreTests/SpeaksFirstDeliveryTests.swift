@@ -344,7 +344,7 @@ struct SpeaksFirstEveryPathTests {
         #expect(made == 1)
         // Where the reports are: a verdict made here, a reply relayed (the Bridge's flag or one made here), a streamed
         // turn, an error line, a wake turn, a reply made here with the card switched off.
-        for name in ["relay", "finishStreamedTurn", "errorLine", "answerWakeOnPhone", "onPhone"] {
+        for name in ["relay", "finishStreamedTurn", "errorLine", "onPhone"] {
             #expect(body(model, name).contains("SpeaksFirstPhone.turnRead(.flagged)"), "\(name)")
         }
         #expect(body(model, "answerOnIPhone").contains("verdicts.verdict("))

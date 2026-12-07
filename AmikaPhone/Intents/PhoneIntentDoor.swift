@@ -1,0 +1,132 @@
+// Written on Linux (docs/DECISIONS.md D-07); compiled by the macOS CI.
+// The app's side of the ways in (docs/briefs/ways-in.md): an intent's words to the one turn door, and a Talk asked
+// from outside (a control, Siri, the Action Button, an amika://talk link) to the Talk button's own path.
+import Foundation
+import SwiftUI
+import AmikaCore
+
+@MainActor
+enum PhoneIntentDoor {
+    /// Set once at launch (AmikaPhoneApp.init): an intent run in the app's process uses the app's one model.
+    static weak var model: PhoneModel?
+
+    /// Said when an intent runs before the app has made its model (not expected: init sets it first).
+    static let notReady = "Amika is still starting. Open Amika, then ask again."
+
+    static func run(_ kind: AmikaIntentKind, words: String?) async -> IntentAnswer {
+        guard let model else { return IntentAnswer(spoken: notReady, open: .home, flagged: false) }
+        return await IntentDoor.run(kind, words: words, door: { await model.intentTurn($0) },
+                                    card: { CrisisCard.forReply($0, settings: model.settings) })
+    }
+
+    /// A flagged turn (or no line back) opens the app where the answer says. `foreground` is the intent's
+    /// continueInForeground; if the system does not allow it, the spoken answer still stands.
+    static func openIfNeeded(_ answer: IntentAnswer, foreground: () async throws -> Void) async throws {
+        guard let link = answer.open else { return }
+        AppNavigator.shared.open(link)  // the tab is chosen first, so the app comes up on it
+        do { try await foreground() } catch { AmikaLog.app.info("intent: app not brought to the front") }
+    }
+
+    /// A Talk asked from outside the app, taken once, when the app is in front: the Talk button's own path.
+    static func takeTalk() {
+        guard let model, let defaults = PetStore.shared, TalkRequestMailbox(defaults: defaults).take() else { return }
+        AppNavigator.shared.tab = .amika
+        model.phoneTalkTapped()
+    }
+}
+
+#if DEBUG && targetEnvironment(simulator)
+/// The Compile probe (AmikaCore IntentProbe; AmikaPhoneUITests WaysInUITests): `-AmikaUITestAsk <words>` runs Ask's
+/// route once through the one door, a few seconds after launch, and shows its summary. DEBUG simulator builds only.
+@MainActor @Observable
+final class IntentProbeRun {
+    static let shared = IntentProbeRun()
+    private(set) var result: String?
+    private var started = false
+
+    func startIfAsked() {
+        guard !started, let words = IntentProbe.words(in: ProcessInfo.processInfo.arguments) else { return }
+        started = true
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(2))  // the model and its door are set up at launch
+            let answer = await PhoneIntentDoor.run(.ask, words: words)
+            result = IntentProbe.summary(answer)
+        }
+    }
+}
+
+struct IntentProbeLine: View {
+    let probe = IntentProbeRun.shared
+    var body: some View {
+        if let result = probe.result {
+            Text(result).font(.caption2).accessibilityIdentifier(IntentProbe.resultId)
+        }
+    }
+}
+#endif
+
+// MARK: - The turn entry
+
+extension PhoneModel {
+    /// How long an intent waits for her line once the screen was clear. NOT MEASURED: how long Siri waits for an
+    /// intent on a real iPhone.
+    static let intentTurnWait: Duration = .seconds(25)
+
+    /// Needs the turn door (TurnDoor.swift and PhoneModel.turn, phone-turn's), which the lead brings onto its branch.
+    /// One turn through the iPhone's one door (`turn(text:pcm:source:onScreened:)`: the steps the Talk button and Send
+    /// take), source `.intent`. The turn's crisis screen comes back as soon as it has run, before her mind answers; her
+    /// line (this turn's own, by ChatLine.turnId) and its kind come after. IntentDoor waits for her line only on `clear`.
+    /// nil when the door took no turn (it returned nil before any screen, as for a caller past its time): the intent
+    /// says so once and never retries. The intent's cancellation reaches the turn's task.
+    func intentTurn(_ text: String) async -> IntentTurnStart? {
+        guard let words = ChatQueue.clean(text) else { return nil }
+        let box = IntentTurnBox()
+        let task = Task { @MainActor [weak self] in
+            let done = await self?.turn(text: words, pcm: nil, source: .intent, onScreened: { box.screened($0) })
+            box.finished(done.map { IntentTurnLine(text: $0.line.text, care: $0.line.care, lineId: $0.line.turnId,
+                                                   kept: $0.kind == .kept) })
+        }
+        let screened = await withTaskCancellationHandler { await box.firstScreen() } onCancel: { task.cancel() }
+        guard let screened else { return nil }
+        return IntentTurnStart(screen: screened) {
+            let clock = ContinuousClock(), deadline = clock.now + Self.intentTurnWait
+            while !box.done, clock.now < deadline, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(100)) }
+            return box.line
+        }
+    }
+}
+
+/// One intent turn's results as the door hands them over: its screen once, then its line. A turn that ended with no
+/// screen told: `unknown` if it left a line, nil (no turn ran) if it left none.
+@MainActor
+final class IntentTurnBox {
+    private var screen: TurnDoor.Screened?
+    private var ended = false
+    private var waiting: CheckedContinuation<TurnDoor.Screened?, Never>?
+    private(set) var done = false
+    private(set) var line: IntentTurnLine?
+
+    /// The first screen decides what the intent says. After `unknown` the door may tell once more (round 32: the screen
+    /// finished late); the intent has already answered with the unscreened line, so nothing more is spoken: the app
+    /// shows the turn, and a card if it flagged, in Chat.
+    func screened(_ result: TurnDoor.Screened) {
+        guard screen == nil, !ended else { return }  // the first tell only
+        screen = result
+        waiting?.resume(returning: result)
+        waiting = nil
+    }
+
+    func finished(_ line: IntentTurnLine?) {
+        self.line = line
+        done = true
+        if screen == nil, line != nil { screened(.unknown) }  // a turn that never reported its screen: not clear
+        ended = true
+        waiting?.resume(returning: screen)  // nil: the door took no turn
+        waiting = nil
+    }
+
+    func firstScreen() async -> TurnDoor.Screened? {
+        if screen != nil || ended { return screen }
+        return await withCheckedContinuation { waiting = $0 }
+    }
+}

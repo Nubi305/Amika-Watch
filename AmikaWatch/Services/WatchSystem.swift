@@ -19,6 +19,15 @@ enum Haptics {
     }
 }
 
-// No WKExtendedRuntimeSession for Talk: it needs a session type declared in WKBackgroundModes that this app does
-// not have, so it would fail on a device. Recording started in the foreground keeps running in the background
-// through the `audio` background mode (F-listening-01; Apple engineer, developer.apple.com/forums/thread/750432).
+// Wrist down during a Talk turn (watch-real, decided 2026-12-06 from Apple's pages, read at the source):
+// - "Each app can only support one type of extended runtime session" and "Select a session type based on the app's
+//   intended use - not based on the features that the session provides" (developer.apple.com/documentation/watchkit/
+//   using-extended-runtime-sessions). The types are self care, mindfulness, physical therapy and smart alarm. This
+//   app's one type is mindfulness, for Breathing (VoiceRouteTests pins one type); a conversation is none of them.
+// - Background sessions "can only monitor workouts, track the user's location, or play audio files" (same page).
+//   Recording started in the foreground keeps running in the background through the `audio` background mode
+//   (F-listening-01; Apple engineer, developer.apple.com/forums/thread/750432). Between the end of recording and her
+//   first voice nothing records or plays, so nothing may hold the app there: with the wrist down it is suspended.
+// So Talk holds no runtime session. Her reply survives the pause instead (AmikaCore ReplyParts.swift): its parts are
+// numbered, the iPhone keeps them until the Watch confirms the last one, the whole text goes by transferUserInfo when
+// the Watch is away, and the Watch asks for what it missed when it runs again. On a real Watch: not measured.

@@ -53,6 +53,7 @@ struct PhonePetWidgetView: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(entry.pet.spokenSummary)
+            .widgetURL(AmikaLinks.phoneWidget.url)  // ways in: a tap opens her (AmikaCore AmikaLink)
     }
 
     @ViewBuilder
@@ -122,5 +123,6 @@ struct AmikaWidgetsBundle: WidgetBundle {
     var body: some Widget {
         AmikaPetWidget()
         AmikaPetLiveActivity()
+        TalkControlPhone()  // ways in: Control Center, the Lock Screen and the Action Button
     }
 }

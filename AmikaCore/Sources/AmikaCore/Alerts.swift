@@ -500,15 +500,10 @@ public enum PhoneTab: String, CaseIterable, Sendable, Hashable {
 public enum DeepLink {
     public static let scheme = "amika"
 
+    /// The tab AmikaLink (the one link type, AmikaLink.swift) gives: home, talk, sparks, approvals, ideas, moment,
+    /// journal, a reminder and any unknown host open the Amika tab.
     public static func tab(for url: URL) -> PhoneTab? {
-        guard url.scheme?.lowercased() == scheme else { return nil }
-        switch (url.host ?? "").lowercased() {
-        case "chat": return .chat
-        case "digest": return .digest
-        case "camera", "look": return .camera
-        case "settings", "pair": return .settings
-        default: return .amika  // home, sparks, approvals, ideas, moment, journal, unknown
-        }
+        AmikaLink(url: url)?.tab
     }
 
     public static func tab(for link: String) -> PhoneTab? {

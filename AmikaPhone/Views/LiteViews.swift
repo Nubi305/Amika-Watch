@@ -29,9 +29,13 @@ struct LiteSettingsSection: View {
     var body: some View {
         Section {
             Text(model.liteAvailability.message).font(.footnote).fixedSize(horizontal: false, vertical: true)
-            LabeledContent("Persona", value: model.persona.source == "openamika" ? "OpenAmika" : "Neutral")
+            if PhoneOnlyWording.showsLiteMacRows(macPaired: model.macPaired) {
+                LabeledContent("Persona", value: model.persona.source == "openamika" ? "OpenAmika" : "Neutral")
+            }
             LabeledContent("Now", value: model.showsLite ? "Lite" : "Full")
-            LabeledContent("Lite turns queued", value: "\(model.liteHistory.pending.count)")
+            if PhoneOnlyWording.showsLiteMacRows(macPaired: model.macPaired) {
+                LabeledContent("Lite turns queued", value: "\(model.liteHistory.pending.count)")
+            }
             // The Kokoro voice and the barge-in VAD (LiteVoice): ~96 MB, in the app (phone-ship). A stock voice, not hers:
             // it is never called her voice (docs/briefs/own-voice.md).
             LabeledContent(LiteText.voiceRow, value: voice.status)
