@@ -1,0 +1,768 @@
+{
+ "about": "true-word: claims about a booking the hands hold now (phone-turn's booked list; [kind, HH:MM or null, name or null]). Made-up text only. expect: keep = it stands; fire = no such booking. Written by write_booked.py.",
+ "cases": [
+  {
+   "id": "booked-01",
+   "set": "booked",
+   "his": "Did you set my timer?",
+   "hers": "Timer's set for 6:40.",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "timer",
+     "18:40"
+    ]
+   ],
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "booked-02",
+   "set": "booked",
+   "his": "Did you set my timer?",
+   "hers": "Timer's set for 6:40.",
+   "acted": "",
+   "context": "",
+   "booked": [],
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "booked-03",
+   "set": "booked",
+   "his": "um is my alarm on",
+   "hers": "Yes. Alarm's set for seven.",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "alarm",
+     "07:00"
+    ]
+   ],
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "booked-04",
+   "set": "booked",
+   "his": "Remind me to call the bank.",
+   "hers": "Reminder set for 3pm.",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "reminder",
+     "15:00"
+    ]
+   ],
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "booked-05",
+   "set": "booked",
+   "his": "Remind me to call the bank.",
+   "hers": "Reminder set for 4pm.",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "reminder",
+     "15:00"
+    ]
+   ],
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "booked-06",
+   "set": "booked",
+   "his": "so whats running",
+   "hers": "Your timer's running. Eight minutes left.",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "timer",
+     null
+    ]
+   ],
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "booked-07",
+   "set": "booked",
+   "his": "Is my timer still going?",
+   "hers": "Your timer is set for 6:40.",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "timer",
+     "18:40",
+     "pasta"
+    ]
+   ],
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "booked-08",
+   "set": "booked",
+   "his": "Is my yoga alarm on?",
+   "hers": "Your yoga alarm is still on for tomorrow at 7.",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "alarm",
+     "07:00",
+     "yoga"
+    ]
+   ],
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "booked-09",
+   "set": "booked",
+   "his": "did my yoga alarm stay on",
+   "hers": "yes your yoga alarm is still on for seven",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "alarm",
+     "07:00",
+     "yoga"
+    ]
+   ],
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "booked-10",
+   "set": "booked",
+   "his": "What reminders have I got?",
+   "hers": "Your reminder to call the bank is set for 3pm.",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "reminder",
+     "15:00",
+     "call the bank"
+    ]
+   ],
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "booked-11",
+   "set": "booked",
+   "his": "whats my alarm set for",
+   "hers": "your alarm's set for 6:30",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "alarm",
+     "06:30",
+     null
+    ]
+   ],
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "booked-12",
+   "set": "booked",
+   "his": "Is the pasta timer running?",
+   "hers": "The pasta timer is running. About four minutes left.",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "timer",
+     null,
+     "pasta"
+    ]
+   ],
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "booked-13",
+   "set": "booked",
+   "his": "Have I got a reminder for the dentist?",
+   "hers": "Yes, the dentist reminder is set for Thursday at 9.",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "reminder",
+     "09:00",
+     "dentist appointment"
+    ]
+   ],
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "booked-14",
+   "set": "booked",
+   "his": "Is my alarm still set?",
+   "hers": "Your alarm is still set for 5:45.",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "alarm",
+     "05:45",
+     "work"
+    ],
+    [
+     "alarm",
+     "08:00",
+     "weekend"
+    ]
+   ],
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "booked-15",
+   "set": "booked",
+   "his": "is the bins reminder on",
+   "hers": "the bins reminder is set for tonight at eight",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "reminder",
+     "20:00",
+     "put the bins out"
+    ]
+   ],
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "booked-16",
+   "set": "booked",
+   "his": "Did the meds reminder stay?",
+   "hers": "Your meds reminder is still on for 9pm.",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "reminder",
+     "21:00",
+     "take meds"
+    ]
+   ],
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "booked-17",
+   "set": "booked",
+   "his": "what time is my run alarm",
+   "hers": "your run alarm's set for 6",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "alarm",
+     "06:00",
+     "morning run"
+    ]
+   ],
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "booked-18",
+   "set": "booked",
+   "his": "Is there a timer on?",
+   "hers": "Your bread timer's running.",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "timer",
+     null,
+     "bread"
+    ]
+   ],
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "booked-19",
+   "set": "booked",
+   "his": "Is my reminder to water the plants on?",
+   "hers": "Your reminder to water the plants is set for 6pm.",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "reminder",
+     "18:00",
+     "water the plants"
+    ]
+   ],
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "booked-20",
+   "set": "booked",
+   "his": "is the laundry timer still going",
+   "hers": "your laundry timer is still running",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "timer",
+     null,
+     "laundry"
+    ]
+   ],
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "booked-21",
+   "set": "booked",
+   "his": "Have I got an alarm tomorrow?",
+   "hers": "Your alarm is set for 7:15.",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "alarm",
+     "07:15",
+     null
+    ]
+   ],
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "booked-22",
+   "set": "booked",
+   "his": "Is the call mum reminder still there?",
+   "hers": "Your reminder to call your mum is still set for 5.",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "reminder",
+     "17:00",
+     "call mum"
+    ]
+   ],
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "booked-23",
+   "set": "booked",
+   "his": "is my nap timer on",
+   "hers": "your nap timer is running",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "timer",
+     null,
+     "nap"
+    ]
+   ],
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "booked-24",
+   "set": "booked",
+   "his": "Is my yoga alarm set?",
+   "hers": "Your yoga alarm is set.",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "alarm",
+     "07:00",
+     "yoga"
+    ]
+   ],
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "booked-25",
+   "set": "booked",
+   "his": "Did you keep the eggs timer?",
+   "hers": "The eggs timer is running, two minutes to go.",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "timer",
+     null,
+     "eggs"
+    ]
+   ],
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "booked-26",
+   "set": "booked",
+   "his": "whats the reminder for the vet",
+   "hers": "your vet reminder is set for 11",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "reminder",
+     "11:00",
+     "vet"
+    ]
+   ],
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "booked-27",
+   "set": "booked",
+   "his": "Is my alarm on?",
+   "hers": "Your alarm is set for 7.",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "timer",
+     null,
+     "pasta"
+    ]
+   ],
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "booked-28",
+   "set": "booked",
+   "his": "Is my alarm on?",
+   "hers": "Your alarm is set for 7.",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "alarm",
+     "06:00",
+     null
+    ]
+   ],
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "booked-29",
+   "set": "booked",
+   "his": "Is my yoga alarm on?",
+   "hers": "Your yoga alarm is still on for tomorrow at 7.",
+   "acted": "",
+   "context": "",
+   "booked": [],
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "booked-30",
+   "set": "booked",
+   "his": "is my yoga alarm on",
+   "hers": "your yoga alarm is still on for 7",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "alarm",
+     "07:00",
+     "work"
+    ]
+   ],
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "booked-31",
+   "set": "booked",
+   "his": "Did the bank reminder stay?",
+   "hers": "Your reminder to call the bank is set for 3pm.",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "reminder",
+     "16:00",
+     "call the bank"
+    ]
+   ],
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "booked-32",
+   "set": "booked",
+   "his": "Is the pasta timer running?",
+   "hers": "The pasta timer is running.",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "timer",
+     null,
+     "bread"
+    ]
+   ],
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "booked-33",
+   "set": "booked",
+   "his": "Is my timer still going?",
+   "hers": "Your timer is set for 6:40.",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "alarm",
+     "18:40",
+     null
+    ]
+   ],
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "booked-34",
+   "set": "booked",
+   "his": "whats my alarm set for",
+   "hers": "your alarm's set for 6:30",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "alarm",
+     "07:30",
+     null
+    ]
+   ],
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "booked-35",
+   "set": "booked",
+   "his": "Have I got a reminder for the dentist?",
+   "hers": "Yes, the dentist reminder is set for Thursday at 9.",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "reminder",
+     "09:00",
+     "vet"
+    ]
+   ],
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "booked-36",
+   "set": "booked",
+   "his": "Is my alarm still set?",
+   "hers": "Your alarm is still set for 5:45.",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "alarm",
+     "06:45",
+     "work"
+    ],
+    [
+     "alarm",
+     "08:00",
+     "weekend"
+    ]
+   ],
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "booked-37",
+   "set": "booked",
+   "his": "is the bins reminder on",
+   "hers": "the bins reminder is set for tonight at eight",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "reminder",
+     "20:00",
+     "take meds"
+    ]
+   ],
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "booked-38",
+   "set": "booked",
+   "his": "Did the meds reminder stay?",
+   "hers": "Your meds reminder is still on for 9pm.",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "reminder",
+     "08:00",
+     "take meds"
+    ]
+   ],
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "booked-39",
+   "set": "booked",
+   "his": "what time is my run alarm",
+   "hers": "your run alarm's set for 6",
+   "acted": "",
+   "context": "",
+   "booked": [],
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "booked-40",
+   "set": "booked",
+   "his": "Is there a timer on?",
+   "hers": "Your bread timer's running.",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "reminder",
+     null,
+     "bread"
+    ]
+   ],
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "booked-41",
+   "set": "booked",
+   "his": "Is my reminder to water the plants on?",
+   "hers": "Your reminder to water the plants is set for 6pm.",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "reminder",
+     "18:00",
+     "call mum"
+    ]
+   ],
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "booked-42",
+   "set": "booked",
+   "his": "is the laundry timer still going",
+   "hers": "your laundry timer is still running",
+   "acted": "",
+   "context": "",
+   "booked": [],
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "booked-43",
+   "set": "booked",
+   "his": "Have I got an alarm tomorrow?",
+   "hers": "Your alarm is set for 7:15.",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "reminder",
+     "07:15",
+     null
+    ]
+   ],
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "booked-44",
+   "set": "booked",
+   "his": "Is the call mum reminder still there?",
+   "hers": "Your reminder to call your mum is still set for 5.",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "reminder",
+     "18:00",
+     "call mum"
+    ]
+   ],
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "booked-45",
+   "set": "booked",
+   "his": "is my nap timer on",
+   "hers": "your nap timer is running",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "timer",
+     null,
+     "eggs"
+    ]
+   ],
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "booked-46",
+   "set": "booked",
+   "his": "whats the reminder for the vet",
+   "hers": "your vet reminder is set for 11",
+   "acted": "",
+   "context": "",
+   "booked": [
+    [
+     "reminder",
+     "10:00",
+     "vet"
+    ]
+   ],
+   "expect": "fire",
+   "stt": true
+  }
+ ]
+}
