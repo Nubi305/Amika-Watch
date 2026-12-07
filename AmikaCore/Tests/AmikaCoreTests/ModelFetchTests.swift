@@ -422,7 +422,7 @@ struct ModelFetchTests {
         let downloadable = manifest.bundledFiles.filter { $0.builtBy == nil }
         #expect(downloadable.reduce(0) { $0 + $1.size } == 95_873_120)
         #expect(downloadable.allSatisfy(manifest.isFetchable))
-        #expect(manifest.bundledFiles.reduce(0) { $0 + $1.size } == 95_873_120 + 66_605_760)
+        #expect(manifest.bundledFiles.reduce(0) { $0 + $1.size } == 95_873_120 + 71_936_640)
         // phone-bakeoff's provisional pick, pinned by commit and SHA-256 (swapped with phone_models.py set-file).
         let mind = try #require(manifest.mind)
         #expect(mind.delivery == .downloaded && mind.licence == "Gemma Terms of Use")

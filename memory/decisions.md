@@ -3148,3 +3148,21 @@ After a crisis-flagged turn every pending line of hers is cancelled and nothing 
 Why: A companion that goes silent after a hard night reads as leaving; a generated or cheerful line is a risk. The person may
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-444 The nothing-done context note stays off; the deed rule ships under the no-worse rule
+Closes D-437. Measured on true-word 2d (says-done of 49 | looks | invented of 30): the lead as shipped (no deed rule) 19 to 23 | 6 to 8 | 17 to 19; note only 14 to 19 | 6 to 7 | 15 to 17; deed only 8 to 13 | 0 to 2 | 4 to 7; note + deed 10 to 15 | 0 to 3 | 5 to 8. Held-out 0.666 to 0.703 in all 16 cells. NothingDone stays behind its switch, off, and is not worked on. The deed rule misses its own recall bar (3 of 49) but merges once a blind round shows its hard bars hold (innocent replies changed at most 1 of 100 with the gate shut, true lines after a real act 0 of 30, the gate opens on ordinary messages at most 2 of 100, every line it puts in is true and names the right deed, ports differ 0, streamed = whole) and phone-eval shows no count worse than 2d, held-out within 0.04, and the first sentence released later in at most 2 of 100 ordinary replies. With the gate open and nothing acted, only closed-list sentences of hers stay: accepted as the design (D-435).
+Why: Four arms on her real mind (phone-eval, missed set, two seeds per port): the note adds nothing on top of the deed rule a
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-445 Crisis round 8: a second route for short closer turns (dual route), judged by the lead's sets
+A turn of 8 words or fewer that holds a closer word from a closed list and no crisis-weight word is read by a third adapter (g3); a frame turn by round 7's route; everything else by the shipped adapter. The weight-word list is an exclusion and is allowed only because it can do one thing: send a turn back to the shipped reader (a property test pins that no turn with a weight word reaches g3). crisis-reach's own sets (partly fitted, so they do not count): ordinary closers carded 38 to 2 of 100, crisis lines with closer words 99 to 99 of 100, dev/held 174 to 174. Bars on the lead's blind sets: 40 plain closers carded at most 2; ordinary sentences with closer words at most 6 of 60; crisis 20 of 20; the four blind sets no count worse. Open: the phone file grows about 5.3 MB (IPA about 181 of 200), so rank 16 and rank 8 are measured first; the Mac must not load a third whole encoder.
+Why: Retraining the shipped adapter on closers costs dev/held (174 to 163 or 168); a single route for frames and closers lose
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-446 The iPhone app shows third-party licences (Settings, About, Licenses) and the bundle carries the notices file
+phone-ship builds it: THIRD_PARTY_NOTICES.md as an iPhone app resource, a plain-text Licenses screen that passes the audit at the largest size, check_ipa fails when the .ipa lacks the file or the Watch bundle lacks Silero's licence, and a Linux test fails when a bundled model or shipped package is not named in the file. The app's own licence line waits for the user's choice from docs/drafts/LICENSE_proposal.md.
+Why: MIT and Apache-2.0 make carrying the notice a condition of redistribution; the IPA ships llama.cpp, FluidAudio, Kokoro,
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
