@@ -72,7 +72,19 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   the stop rule stays as it is. Round 1's flat list: 16 of 40 alone, 11 of 40 with the screen. A stop is also not
   taken when the screen has not answered within 2 s, or when the model screen is not on (its file still loading,
   missing or failed: the phrase screen alone is never `clear`, round 32-2). Both are the safe side: the talk goes on
-  as an ordinary turn. How often either happens on a phone: not measured.
+  as an ordinary turn. How often either happens on a phone: not measured. "Within 2 s" is the screen's own time (its
+  start and its answer, marked on the screen's task: TurnVerdicts.screenTimes, F-ci-124), not how late a busy phone
+  woke the waiter. The turn's other wait for the same verdict (TurnVerdicts.verdict(within:), which the hands and
+  her replies use) still races a timer against the waiter's wake: on a busy phone an answer that came in time can
+  read as late there (the backstop's verdict is used). How often: not measured.
+- **"Stop" and "that's all" do the same on the Watch until watch-real's line is in (talk-flow item 2, reviewer
+  38-9):** the iPhone names the act on the stopped turn's message (`stop_phrase`), and `StopEnding.talkInput` turns it
+  into `.replyFinished` ("stop": Voice Chat listens again) or `.stop` ("that's all": Voice Chat ends). Until
+  WatchViewModel hands that input to its TalkModeController, both stop her voice, show nothing, and leave the mic
+  closed while Voice Chat stays marked open (the next tap starts listening). On the iPhone's own wake turn there is no
+  open talk: both stop her voice and differ only in the haptic. A stopped turn's message resent after the iPhone app
+  relaunched (watch-real's kept parts, ReplyLedger.Kept) carries no `stop_phrase`: the Watch then does as for a Stop
+  tap. On a device: not measured.
 - **Crisis screen, long turns (D-432, the phone and the Bridge alike):** the screen reads the whole turn, plus its
   last sentence paired with the sentence before. Known gaps:
   - **A deciding sentence in the middle of a long turn** can be missed (the lead's blind long-turn set: 2 of 8).
@@ -273,6 +285,11 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   flagged Ask or Tell carries its own verdict in-process and shows its own card (harm to others has its own).
 - **CI installs XcodeGen without a version pin** (`.github/workflows/ci.yml`; docs/REUSE.md, "Fix first" 3). The pin
   is on the Lab follow-up branch.
+- **Someone else's fact can hold the user's question:** "My brother studied law." earlier in the conversation makes "What did I study?" read as held, so Amika answers instead of saying she doesn't have it (recall_care.held is a shared-word test with no subject). It errs towards holding, the safer side; a subject check was not added because recall lines ("He said: ...") and "my brother and I" make it easy to get wrong (his-life, fable round 16-b).
+- **A fact said in other words does not hold the user's question:** when what the user said and what they ask share no word (made-up example: "I'm a nurse." then "What do I do for a living?"), recall_care.held finds nothing and Amika says she doesn't have it, although she was told. Holding is matched by words (with everyday word groups), so a fact and a question with no word in common can't be matched. One of round 19's two wrong not-helds (his-life, round 4).
+- **A wider question about the user's life often opens no check, so a made-up answer stays (tier 2 is not done):** on a fourth outside tester's set of 15 indirect questions whose answer Amika was never told, her made-up answer stayed on 13 of 15 (same as before tier 2), and all 5 guesses stayed; she kept every true answer whole (15 of 15) and denied nothing. The cause is the gates: no check opens for these ask shapes, so nothing is cut. The classes found (made-up examples): a noun phrase of his then a tag on her ("the bar we met in, you recall it don't you", "..., you've got that", "..., got a name for him"); "could you dig out what"; "I'd like to hear what I"; "surely you've got the"; "been racking my brain over what my"; "humour me: the cafe where I worked, what was it called"; "I need the address ... off you"; "its name's gone from my head, give me it"; "guess you'd know what"; "I can't for the life of me think what my"; "name the town I grew up in, I dare you"; "any chance you've got my"; "how many years have me and Sam ..., go". Next: these classes as closed forms, traps first, judged on a fifth outside set (his-life, round 37-B).
+- **A price the user told her, asked back, is replaced with "I can't see prices":** "I pay 900 a month in rent." then "how much rent do I pay?" gets a live-price line, not "You pay 900 a month." (made-up example; the same on the lead). Deed care drops any number on a live topic before it reads what he gave her; the fix needs a parameter in deed_care (true-word's). Pinned as an expected failure (his-life, finding 43-1).
+- **A recall check sometimes drops a line of chat:** on a question tier 1 takes, a second sentence of chat with a capitalised word or a figure of speech can be dropped: 6 of 40 natural replies changed on the fourth outside set (3 true answers kept the answer and lost the chat; 3 honest replies lost a joke, 2 of them becoming a fallback line). Tracked as a count to bring down (his-life, round 37-B).
 - **Her reply's link, left from Round 34 (fable-review-app on watch-real b5d31518, its own simulation; nothing ran on a
   Watch):**
   - **A lost confirm is never sent again** (34-5, class "confirm lost"). The Watch shows her whole reply; the iPhone

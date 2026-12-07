@@ -167,7 +167,11 @@ Settings keys (settings sync, and the Bridge's `/settings` mirror — settings o
   has not answered within 2 s means not a stop, never the backstop's timeout verdict), her
   hands (a line from them means they took it: "cancel" with a booking pending, "never mind" on the which-one slot),
   the stop rule, her mind. Taken: her voice stops, a short haptic, nothing goes to her mind, nothing is learned, no
-  turn is kept; a Watch turn gets the end of a stopped turn (error "interrupted"), as for Stop. Turns the Mac answers
+  turn is kept, and neither the pocket day nor her mail memory counts it (reviewer 38-10; the pocket day closes it as
+  `interrupted`). A Watch turn gets the end of a stopped turn (error "interrupted"), as for Stop, naming the act in
+  the optional key `stop_phrase` ("stop_voice" or "end_talk"); `StopEnding.talkInput` makes "stop" listen again in an
+  open Voice Chat and "that's all" end it (wired on the Watch by watch-real; until then see docs/KNOWN_ISSUES.md). On
+  the iPhone's own wake turn there is no open talk: both stop her voice, with different haptics. Turns the Mac answers
   are not read by it (the iPhone does not transcribe them). Rejected: a stop word found inside a sentence ("stop the
   timer"), and a list of exceptions to it (D-431).
 - **Candidate, not built: a keyword detector on the Watch itself**, so the Watch stops sending speech snippets to

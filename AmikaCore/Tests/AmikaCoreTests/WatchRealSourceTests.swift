@@ -135,7 +135,7 @@ import Testing
     /// PhoneModel any other way.
     @Test func theStopEndingGoesThroughTheLedgerLikeEveryEnding() throws {
         let model = try Self.source("AmikaPhone/Models/PhoneModel.swift")
-        #expect(model.contains("connectivity.send(.talkReply(StopEnding.watchMessage(id: id, sessionId: sessionId,"))
+        #expect(model.contains("connectivity.send(.talkReply(StopEnding.watchMessage(stop, id: id, sessionId: sessionId,"))
         let sends = Self.code(model).filter { $0.contains(".talkReply(") }
         #expect(!sends.isEmpty && sends.allSatisfy { $0.contains("connectivity.send(.talkReply(") })
         #expect(!model.contains("WCSession"))

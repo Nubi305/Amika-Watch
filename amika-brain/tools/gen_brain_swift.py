@@ -178,20 +178,45 @@ def block() -> str:
     let("memoryIrregular", string_map(memory._IRREGULAR), "[String: String]")
     let("memorySynonyms", strings(memory._SYNONYMS))
     # recall_care.py
-    let("recallNotHeld", f"({literal(recall_care.NOT_HELD.text)}, {literal(recall_care.NOT_HELD.tone)})")
-    for name in ("_ASKS", "_PARTICULAR", "_GUESS", "_POINTS", "_NOT_KNOWN", "_HIS", "_SAW", "_SEE", "_WORD", "_CAPITAL",
-                 "_FULL_NAME", "_NAME_SENTENCE", "_PERSON"):
+    let("recallFallback", pairs((x.text, x.tone) for x in recall_care.FALLBACK), "[(String, String)]")
+    for name in ("_ASKS", "_PARTICULAR", "_LIFE", "_COUNT", "_SPOKEN_Q", "_SPOKEN", "_CLAUSE", "_LEAD", "_GUESS", "_POINTS", "_NOT_KNOWN", "_CLAIM", "_ASK_BACK", "_TOKEN", "_VALUE_TOKEN", "_DIGIT", "_DIGITS", "_OPENER", "_EMBEDDED_VERB", "_FAVOURITE", "_MEASURE", "_CAPITAL_RUN", "_HIS", "_SAW", "_SEE", "_WORD", "_CAPITAL",
+                 "_FULL_NAME", "_NAME_SENTENCE", "_PERSON", "_SENTENCE", "_CONFIRM", "_RUN_BREAK",
+                 "_COMMA_CLAUSE", "_COMMA_HEDGE", "_K_DIGITS", "_K_WORDS", "_SCALE_COMMA",
+
+                 "_W_OPEN", "_W_NEVER", "_W_VERB", "_W_FIRST", "_C_FRAME", "_C_NOT_FRAGMENT", "_C_WORD", "_C_FILL",
+                 "_C_VALUE", "_C_COPULA", "_C_HEDGED", "_C_THIRD", "_C_YESNO", "_C_DASH", "_C_GREETING"):
         let("recall" + _camel(name), pat(getattr(recall_care, name)))
     let("recallStop", words(recall_care._STOP))
     let("recallGroups", strings(recall_care._GROUPS))
+    let("recallTenses", string_map(recall_care._TENSES), "[String: String]")
     let("recallPhrases", "[" + ", ".join(f"({pat(p)}, {literal(w)})" for p, w in recall_care._PHRASES) + "]",
         "[(PyRe, String)]")
     let("recallAlways", words(recall_care._ALWAYS))
+    let("recallFunction", words(recall_care._FUNCTION))
+    let("recallTitle", words(recall_care._TITLE))
+    let("recallImperative", words(recall_care._IMPERATIVE))
+    let("recallIndefinite", words(recall_care._INDEFINITE))
+    let("recallWParts", "[" + ", ".join(pat(p) for p in recall_care._W_PARTS) + "]", "[PyRe]")
+    let("recallHonestWords", strings(recall_care._HONEST_WORDS.split()))
+    let("recallNumberWord", "[" + ", ".join(f"{literal(k)}: {v}" for k, v in recall_care._NUMBER_WORD.items()) + "]",
+        "[String: Int]")
+    let("recallTens", words(recall_care._TENS))
+    let("recallTime", str(recall_care.TIME))
+    let("recallHour", "[" + ", ".join(f"{literal(k)}: {v}" for k, v in recall_care._HOUR.items()) + "]", "[String: Int]")
+    let("recallTimeRe", pat(recall_care._TIME))
+    let("recallYearShort", pat(recall_care._YEAR_SHORT))
+    let("recallPeople", pat(recall_care._PEOPLE))
+    let("recallScales", words(recall_care._SCALES))
+    let("recallNotAlone", words(recall_care._NOT_ALONE))
+    let("recallShort", words(f"{a}:{b}" for a, b in recall_care._SHORT))
+    let("recallOrdinary", words(recall_care._ORDINARY))
+    let("recallEmbedded", "[" + ", ".join(f"({pat(p)}, {literal(t)})" for p, t in recall_care._EMBEDDED) + "]",
+        "[(PyRe, String)]")
     # story_care.py
     let("storyNotHis", f"({literal(story_care.NOT_HIS.text)}, {literal(story_care.NOT_HIS.tone)})")
     let("storySections", strings(story_care.STORY_SECTIONS))
     let("storyWords", strings(story_care.STORY_WORDS.values()))
-    for name in ("_SENTENCE", "_HERS", "_HIS", "_ASKED", "_LIFE", "_GUESSING", "_ABOUT_HER"):
+    for name in ("_SENTENCE", "_HERS", "_HIS", "_ASKED", "_LIFE", "_GUESSING", "_ABOUT_HER", "_INBOX"):
         let("story" + _camel(name), pat(getattr(story_care, name)))
     # canon_care.py
     for name in ("_SENTENCE", "_LEAD", "_HERS", "_HIS", "_SAME", "_AGE_WORD"):
