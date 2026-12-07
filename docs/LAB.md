@@ -410,6 +410,9 @@ What each check needs once the phone is her whole brain:
 
 ### 16. Watch voice path (Watch + iPhone, at most 10 minutes; watch-real)
 
+For a person who is not a developer: the same check, step by step with what to tap, see and write down, and the
+sentence to send back, is docs/WATCH_CHECK_16.md.
+
 Nothing in the Watch voice path has run on a real Watch. This script says, line by line, what works there. Each line
 ends with **pass**, **fail** or a number you read out. Before: iPhone app open and unlocked next to you, Watch on
 your wrist, Always Listening **off** unless a step turns it on. The numbers come from Watch Lab > **Watch audio**
