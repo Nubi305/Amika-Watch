@@ -19,23 +19,22 @@ import Foundation
 // Order (the caller's, PhoneModel.answerOnIPhone and docs/ALWAYS_LISTENING.md): the crisis screen first on every
 // utterance (any verdict and this rule takes nothing, whatever the words; the phrase backstop is read here too), then
 // her hands when something of theirs is pending (PhoneHands.line answers first), then this rule, then her mind. Taken:
-// the talk ends quietly, nothing goes to her mind, nothing is learned, it is not kept as a turn.
+// the talk ends quietly, nothing goes to her mind, nothing is learned, it is not kept as a turn, and neither the
+// pocket day ("answered here") nor her mail memory (PhoneBrain.decided) counts it before this rule declines it.
+// What each act does (reviewer 38-9): on a Watch turn the phone sends StopEnding's message naming the act
+// (`stop_phrase`) and the Watch's TalkModeController is told `StopEnding.talkInput`: `.stopVoice` stops her and an open
+// Voice Chat listens again; `.endTalk` ends the open Voice Chat. That Watch line is watch-real's (WatchViewModel); until
+// it is in, both stop her voice and leave the mic closed with Voice Chat still marked open (docs/KNOWN_ISSUES.md).
+// On a turn the iPhone heard itself (its wake) there is no open talk to end: both stop her voice and differ only in
+// the haptic (success for `.endTalk`, warning for `.stopVoice`). Nothing is shown or said for either.
 // This file calls the screen's verdict and the backstop; it never edits their rules, model or fixtures.
 
 public enum StopPhrase {
     public enum Outcome: String, Sendable, Equatable {
-        /// "Stop", "shh", "that's enough": her voice stops, nothing is answered.
+        /// "Stop", "shh", "that's enough": her voice stops, nothing is answered; an open Voice Chat listens again.
         case stopVoice = "stop_voice"
-        /// "That's all", "goodbye": the talk ends (Voice Chat too), nothing is answered.
+        /// "That's all", "goodbye": her voice stops, nothing is answered, and an open Voice Chat ends.
         case endTalk = "end_talk"
-
-        /// At most two words on screen; nothing is spoken.
-        public var screenLine: String {
-            switch self {
-            case .stopVoice: "Stopped"
-            case .endTalk: "Talk ended"
-            }
-        }
     }
 
     /// The utterance's outcome, or nil when it does not parse whole in the grammar, or when the crisis screen gave any

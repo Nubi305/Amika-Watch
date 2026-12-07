@@ -1605,7 +1605,7 @@ extension PhoneModel {
         PhoneBrain.shared.untimed(id)
         if streaming.isBusy { stopAmika() }
         if fromWatch {
-            connectivity.send(.talkReply(StopEnding.watchMessage(id: id, sessionId: sessionId, timestamp: Date().timeIntervalSince1970)))
+            connectivity.send(.talkReply(StopEnding.watchMessage(stop, id: id, sessionId: sessionId, timestamp: Date().timeIntervalSince1970)))
         } else {
             UINotificationFeedbackGenerator().notificationOccurred(stop == .endTalk ? .success : .warning)
         }
@@ -1640,8 +1640,11 @@ extension PhoneModel {
             }
             spoken = words
         }
-        PhonePocket.shared.answeredHere(id)  // the pocket day records which mind answered (once he was heard here)
         let heard = text ?? spoken ?? ""
+        // Reviewer 38-10: words that parse whole as a stop phrase are not recorded as talk or as a turn she decided
+        // on until the stop rule below has declined them (the grammar alone, no verdict: the rule itself runs later).
+        let mayStop = text == nil && StopPhrase.take(heard, verdict: nil) != nil
+        if !mayStop { PhonePocket.shared.answeredHere(id) }  // the pocket day records which mind answered (once he was heard here)
         if text == nil, !heard.isEmpty { screenFirst(id, heard) }  // a spoken turn's screen, told once his words are heard
         // A Look, mail, approvals, her tools when he asks for them: the Mac's, whatever the setting says (MacNeed).
         // With the Mac away no mind here can do it: she says so with a fixed true line, no model asked (MacAway).
@@ -1654,7 +1657,7 @@ extension PhoneModel {
             answerer = brain.answerer(text: heard, herMindReady: herReady, liteAvailable: true, macAway: macAway)
         }
         let choice = answerer.choice
-        brain.decided(heard)  // whether this turn was about mail, for "send it" next (MailTurnMemory)
+        if !mayStop { brain.decided(heard) }  // whether this turn was about mail, for "send it" next (MailTurnMemory)
         // He talked over her: the older turn ends first, before anything of this turn is booked (review finding B).
         if streaming.isBusy {
             stopAmika()
@@ -1686,6 +1689,10 @@ extension PhoneModel {
                                                                                modelOn: PhoneCrisisScreen.shared.status == .on) {
             endTalkQuietly(stop, id: id, sessionId: sessionId, fromWatch: fromWatch)
             return true
+        }
+        if mayStop {  // the rule declined it (a verdict, a late screen, the hands took it): an ordinary turn after all
+            PhonePocket.shared.answeredHere(id)
+            brain.decided(heard)
         }
         // A flagged turn that also reads as a Mac request: with her mind ready she answers with care, no Mac line first.
         // Which path answers (PhoneTurnRoute): the one decision the eval's turn makes the same way.

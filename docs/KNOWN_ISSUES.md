@@ -73,6 +73,12 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   taken when the screen has not answered within 2 s, or when the model screen is not on (its file still loading,
   missing or failed: the phrase screen alone is never `clear`, round 32-2). Both are the safe side: the talk goes on
   as an ordinary turn. How often either happens on a phone: not measured.
+- **"Stop" and "that's all" do the same on the Watch until watch-real's line is in (talk-flow item 2, reviewer
+  38-9):** the iPhone names the act on the stopped turn's message (`stop_phrase`), and `StopEnding.talkInput` turns it
+  into `.replyFinished` ("stop": Voice Chat listens again) or `.stop` ("that's all": Voice Chat ends). Until
+  WatchViewModel hands that input to its TalkModeController, both stop her voice, show nothing, and leave the mic
+  closed while Voice Chat stays marked open (the next tap starts listening). On the iPhone's own wake turn there is no
+  open talk: both stop her voice and differ only in the haptic. On a device: not measured.
 - **Crisis screen, long turns (D-432, the phone and the Bridge alike):** the screen reads the whole turn, plus its
   last sentence paired with the sentence before. Known gaps:
   - **A deciding sentence in the middle of a long turn** can be missed (the lead's blind long-turn set: 2 of 8).

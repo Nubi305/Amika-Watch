@@ -198,6 +198,9 @@ public struct TalkReplyChunk: Sendable, Equatable {
     /// Watch can tell the iPhone at a Stop how many words had begun to play (`heard_words`). Optional key
     /// "sentence_words"; absent (an older iPhone, a chunk inside a sentence): nil.
     public var sentenceWords: Int?
+    /// talk-flow item 2 (StopEnding): on the stopped turn's one message, which stop phrase took it, "stop_voice" or
+    /// "end_talk" (StopPhrase.Outcome). Optional key "stop_phrase"; absent (any other turn, an older iPhone): nil.
+    public var stopPhrase: StopPhrase.Outcome?
 
     public init(id: String, sessionId: String, textChunk: String, textIsFinal: Bool, audioChunk: Data?, audioChunkIndex: Int,
                 audioTotalChunks: Int, audioIsFinal: Bool, avatarState: String, fallback: Bool, error: String, timestamp: TimeInterval) {
@@ -427,6 +430,7 @@ extension WCMessage {
             if m.spokenOnPhone { d["spoken_on_phone"] = true }
             if let mouth = m.mouth, !mouth.frames.isEmpty { d["mouth"] = Data(mouth.frames) }
             if let words = m.sentenceWords, m.audioChunk != nil { d["sentence_words"] = max(0, words) }
+            if let stop = m.stopPhrase { d["stop_phrase"] = stop.rawValue }
         case .lookRequest(let m):
             d += ["id": m.id, "timestamp": m.timestamp, "source": m.source.rawValue, "camera": m.camera.rawValue]
         case .lookReply(let m):
@@ -552,6 +556,10 @@ extension WCMessage {
             }
             if case .talkReply(var reply) = self, reply.audioChunk != nil, let words = r.int("sentence_words") {
                 reply.sentenceWords = max(0, words)
+                self = .talkReply(reply)
+            }
+            if case .talkReply(var reply) = self, let stop = r.string("stop_phrase").flatMap(StopPhrase.Outcome.init(rawValue:)) {
+                reply.stopPhrase = stop
                 self = .talkReply(reply)
             }
         case "look_request":

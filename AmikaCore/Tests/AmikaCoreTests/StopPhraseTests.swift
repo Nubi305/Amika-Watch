@@ -147,13 +147,6 @@ struct StopPhraseTests {
         #expect(StopPhrase.take("thanks", verdict: nil) == nil)
     }
 
-    @Test("The screen line is at most two words")
-    func screenLine() {
-        for outcome in [StopPhrase.Outcome.stopVoice, .endTalk] {
-            #expect(outcome.screenLine.split(separator: " ").count <= 2)
-        }
-    }
-
     @Test("Every list entry is lower case, whole words; no core is also a filler")
     func listIsClean() {
         let fillers = Set(StopPhrase.fillers)
