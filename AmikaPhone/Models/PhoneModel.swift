@@ -211,9 +211,8 @@ final class PhoneModel {
         pushSettings()
         // Easy setup (review E1): with no Mac paired there is no Bridge to report, so the Watch is never told
         // "Bridge offline - Check Mac is on" on the iPhone-only path.
-        if !apiKey.isEmpty {
-            connectivity.sendOrQueue(.bridgeStatus(BridgeStatus(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970,
-                                                                bridgeConnected: bridgeUp, openAmikaConnected: brainUp)))
+        if let report = BridgeStatusReport.message(apiKey: apiKey, bridgeUp: bridgeUp, brainUp: brainUp) {
+            connectivity.sendOrQueue(report)
         }
         await flushIdeas()  // Quick Ideas that waited for the Bridge
     }

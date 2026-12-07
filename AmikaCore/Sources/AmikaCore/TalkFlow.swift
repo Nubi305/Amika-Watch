@@ -66,3 +66,14 @@ public enum StopEnding {
                        timestamp: timestamp)
     }
 }
+
+/// When the iPhone tells the Watch about the Bridge. Only with a Mac paired (an API key saved): with none there is no
+/// Bridge to report, and the Watch's "Bridge offline - Check Mac is on" banner comes only from this message, so a
+/// person who never set up a Mac never sees it (review E1; the lead's no-Mac walk).
+public enum BridgeStatusReport {
+    public static func message(apiKey: String, bridgeUp: Bool, brainUp: Bool,
+                               id: String = UUID().uuidString, at: TimeInterval = Date().timeIntervalSince1970) -> WCMessage? {
+        guard !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        return .bridgeStatus(BridgeStatus(id: id, timestamp: at, bridgeConnected: bridgeUp, openAmikaConnected: brainUp))
+    }
+}
