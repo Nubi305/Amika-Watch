@@ -715,7 +715,7 @@ class AmikaBrain(Brain):
                         self.name_fired += 1
                         log.info("recall care: a name was added to one he gave; it was left out")
                 if recalled and not unheld:
-                    fresh, fired = recall_care.trim(fresh, ground)
+                    fresh, fired, seen = recall_care.trim_held(fresh, ground, seen)  # round 44 (2a): her answer, then claims
                     trimmed = trimmed or fired
                 if wide:
                     fresh, fired, seen = recall_care.cut(fresh, ground, seen)

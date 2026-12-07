@@ -206,6 +206,10 @@ def block() -> str:
     let("recallTimeRe", pat(recall_care._TIME))
     let("recallYearShort", pat(recall_care._YEAR_SHORT))
     let("recallPeople", pat(recall_care._PEOPLE))
+    # round 44: what tells him a fact of his life on an unheld turn, and a name given as his after a held answer
+    let("recallTShapes", "[" + ", ".join(pat(p) for p in recall_care._T_SHAPES) + "]", "[PyRe]")
+    for name in ("_T_GUESS", "_T_NOT", "_T_ASKS", "_T_FROM_WHAT", "_T_HOPE", "_T_OR", "_T_WHICH", "_T_NOT_FRAGMENT", "_HIS_NAME"):
+        let("recall" + "".join(w.title() for w in name.strip("_").split("_")), pat(getattr(recall_care, name)))
     let("recallScales", words(recall_care._SCALES))
     let("recallNotAlone", words(recall_care._NOT_ALONE))
     let("recallShort", words(f"{a}:{b}" for a, b in recall_care._SHORT))

@@ -304,8 +304,9 @@ public final class BrainSession {
                 if didFire { fired.name += 1 }
             }
             if let ground, recalled, !unheld {
-                let (out, didFire) = BrainRecallCare.trim(fresh, ground: ground)
+                let (out, didFire, count) = BrainRecallCare.trimHeld(fresh, ground: ground, seen: seen)  // round 44 (2a)
                 fresh = out
+                seen = count
                 trimmed = trimmed || didFire
             }
             if let ground, wide {
