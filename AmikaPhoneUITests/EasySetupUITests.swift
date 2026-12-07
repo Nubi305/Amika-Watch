@@ -106,9 +106,10 @@ final class EasySetupUITests: XCTestCase {
         "Amika works with just your iPhone and Watch. A Mac can add a bigger brain and your mail, now or later.",
     ]
     private func assertNoMacWords(_ app: XCUIApplication, _ screen: String, file: StaticString = #filePath, line: UInt = #line) {
-        let names = NSPredicate(format: "label CONTAINS 'Bridge' OR label CONTAINS 'Mac'")
-        let found: [String] = (app.staticTexts.matching(names).allElementsBoundByIndex
-            + app.buttons.matching(names).allElementsBoundByIndex).map { $0.label }
+        // A new predicate per query: one NSPredicate sent to two queries is a data race to Swift 6 (Compile 47766809809).
+        func names() -> NSPredicate { NSPredicate(format: "label CONTAINS 'Bridge' OR label CONTAINS 'Mac'") }
+        let found: [String] = (app.staticTexts.matching(names()).allElementsBoundByIndex
+            + app.buttons.matching(names()).allElementsBoundByIndex).map { $0.label }
         let wrong: [String] = found.filter { !Self.optionalMacLabels.contains($0) }
         print("AUDIT-EASYSETUP-NOMAC [\(screen)] Mac or Bridge labels: \(found), not allowed: \(wrong)")
         XCTAssertTrue(wrong.isEmpty, "\(screen) names a Mac or the Bridge with no Mac set up: \(wrong)", file: file, line: line)
