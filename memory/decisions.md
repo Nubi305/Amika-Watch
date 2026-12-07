@@ -3259,3 +3259,9 @@ Tier 2 decisions from lead: C7 out; C4, C8 in; widened C2 lead-in as a closed En
 Why: Lead's order after blind round 31: 6d on 3553945b, one sha; tier 2 only after 6d passes the reviewer
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-449 Her first words (morning line, follow-up) version 1: code picks the opener and the form; no model text
+speaks-first ab7ee56f on phone-eval's 30 blind states (180 calls): her own name as his 0 of 33 and the second flag passes, but made-up memory in 8 of 30 states (a past dated event told as ahead 6; a wish for a past event 4; a friend's trouble given to them 1), the left-alone state rings (third-person fact 3 of 3; two phrasing families 3 of 3 each), nothing-fair mornings 6 own lines of 15, gate cost 16 fair lines. Not merged. Round 3 (plan approved): one opener at most from a closed set of relations (on the day, the day after if not told, an open thread), only from closed positive frames of their own; fixed tone-neutral forms with their own words slotted in by a closed cut; one ask per opener ever; an ask for space holds until they next start a conversation themself and binds the fixed lines too; a told outcome closes the ask. Fair openers per 30 states are tracked, not gated. The lead's to change; the person may overrule.
+Why: Two rounds of gating a free 4B model's morning line missed the bar on fresh states, and the gate dropped more fair lines
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
