@@ -1803,3 +1803,26 @@ No MUST by my scale: nothing false is newly filed, and every count of a wrong li
 **SHOULD 21-2.** 13 of 22 of his own likes outside the frame no longer file, where the lead filed 22; the
 two-verbs-one-pronoun shape is the common one.
 Not checked: the learn call itself, the phone's learner by run, the round 20 sets, the parity fuzz replay.
+
+## parity-guard's round 21 fix at 4d019cb8 against the lead 4872b66b (set 5, and set 4 again)
+
+`docs/reviews/tests-on-parity-guard/likes5/` (98 cases, pushed as e357e2d7 before the sha was fetched; the author
+had seen set 4's classes, these lines are new). Same path and same scoring as set 4.
+
+- Real likes of his file: 40 of 40 (lead 40), 8 of 8 in each of the five classes. Bar met.
+- Liking-word traps filed as his: 3 of 10 (lead 9). Bar (at most 4): met; the goal of 2: not. The three: a like
+  denied in the same line ("I'd love to tell you I enjoy … but I'd be lying"), a question he answers no ("Do I
+  like … ? Not one bit."), a like he has dropped ("liked … at first and now …").
+- Another's like moved onto him: 0 of 13 (lead 3). Onto the relation by this rule: 0. The right answer files 13 of
+  13. Bar met.
+- **His own likes outside the simple frame: lost 9 of 22** (lead 0). Bar (at most 3, no class above 1): **not
+  met**. By class: two verbs under one "I" 3 of 6; an aside between pronoun and verb 2 of 4; an opening hedge 3 of
+  4; his own words quoted or reported 1 of 3; never-praise 0 of 3; fronted ("what I love is …") 0 of 2.
+  The author's own lines keep 18 of 18 in these classes; fresh lines of the same classes do not.
+- Set 4 again at this sha: traps 1 of 10 (was 4); own likes outside the frame lost 10 of 22 (was 13): hedged or
+  quoted 3 of 12, far 7 of 10. Real 40 of 40, moved 0 of 13.
+- Swift = Python: 0 of 98 differ (set 5), 0 of 110 (set 4).
+
+No MUST by my scale (nothing false is newly filed). **SHOULD 21-2 stays open**: the frame is still a list of
+shapes, and a fresh line of a listed class misses it about as often as it hits.
+Not checked: the learn call itself, the phone's learner by run, the round 20 sets, the fuzz replay; the lead's ports.
