@@ -14,8 +14,10 @@ def test_this_repos_notices_name_everything_that_ships():
 
 def test_what_it_looks_for_in_this_repo():
     wanted = notices_coverage.wanted(ROOT)
+    screen = [m for m in json.loads((ROOT / "PhoneModels/phone_models.json").read_text())["models"]
+              if m["role"] == "screen"][0]["version"]  # the routed file's version moves with crisis-reach's rounds
     for name in ("FluidInference/kokoro-82m-coreml", "FluidInference/silero-vad-coreml", "ggml-org/gemma-3-4b-it-GGUF",
-                 "crisis-screen-5c38ec7c-3ad3fbaa-fp16", "swift-crypto 4.5.2", "swift-asn1 1.7.6", "FluidAudio 0.18.5",
+                 screen, "swift-crypto 4.5.2", "swift-asn1 1.7.6", "FluidAudio 0.18.5",
                  "llama.cpp b13004", "given_names.txt", "Silero"):
         assert any(name == w.split(": ", 1)[1] for w in wanted), name
 
