@@ -230,39 +230,42 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **Disk:** whether the disk, an SSD or system copies (File History, Time Machine) keep deleted blocks
   (amika-watch-bridge/README.md).
 - **Logs outside `bridge.log`:** uvicorn's own console tracebacks (docs/SECURITY.md).
-- **Her first words with no Mac (speaks-first):** iOS decides when an app gets time, and her mind runs only while
-  the app is in front (the GPU is not an app's in the background). So her morning line and follow-up are written while
-  Amika is open and idle, at most every 30 minutes, and booked as local notifications. If the app is not opened, nothing
-  of hers is booked: the hourly's "Good morning" still comes. A line written ahead may be a day old when it rings, so it
-  must still be true then: the gate drops a line that names the weather, a score, mail, news, the clock time, a deed
-  ("I set", "I checked") or a memory a morning line was not given, and a follow-up with any word that is not the
-  thing's own, an ask word or a known name (AmikaCore SpeaksFirstGate). The only name she may call him by is the one
-  her memory holds (her own name as an address drops the line; with none held, any name drops it); a morning line
-  with an evening word ("Good evening", "sleep well") or an evening line with a morning word drops; a wish for an
-  event dated before the ring day drops. Her morning line is written only when she has something of his to open
-  with (an event on the ring day or the next, or a due thread); with nothing of his, nothing of hers rings that
-  morning. An ask of his for space (a closed list: "leave me alone", "I need some space", "stop messaging me"; not
-  "leave it alone" or "leave me a note") holds every first word, the fixed check-in too, until he speaks again. How often iOS really gives her the chance: not
-  measured. A line is in neither her history nor her memory until it has rung: it goes in when the app comes to the
-  front after its time, when it rings with the app open, on its Reply, or before his next turn (whichever is first).
-  A line that rang while the app stayed closed and he never answered is filed only then. A turn of his that starts
-  while she writes cancels her writing (her model's reply is stopped); in the Linux test the added wait was 0 ms with
-  a 200 ms token, on a phone not measured. The care hold is lifted only by a turn the full crisis screen read clear;
-  a screen that never ends lifts nothing, and on a phone whose screen file is missing or bad ("phrases only") the hold
-  never lifts (crisis-reach's call: her lines are optional, the screen is not). During the hold her one word is a
-  fixed check-in ("Thinking of you. I'm here whenever you want to talk."), once a flagged episode, at the morning slot
-  at least 8 hours after the flag; it is not sent once the person has talked to her since. A second flag before it
-  rings moves it to the morning slot at least 8 hours after the newest flag: one check-in an episode, never none. A flag the screen gives
-  late is timed by its own turn (crisis-reach), so any later turn of the person's means they talked since: no check-in.
-  The hold reads each turn from the turn door's one hook (PhoneModel `onScreened`, every source): flagged sets it, a
-  clear lifts it (the door says clear only when the model screen is on and read the words in time: a phone whose
-  screen file is missing or bad gives unknown), unknown lifts nothing, and a late tell after unknown is timed by its turn. Other flags (the Bridge's card, the
-  phrase backstop) still set it and are not counted twice in the device day. Delete All clears the hold. A follow-up the gate drops is tried again on another day and given up after
-  two dropped days. With a Bridge that answered within a day the Mac's scheduler counts and the iPhone books nothing;
-  the one day that can hold more than 2: the phone's lines that rang before the Mac answered again, plus the Mac's
-  own (at most 3 moments a day). Her first evening on a simulator (FirstEveningUITests): not measured; Compile's
-  probe skips it, for it needs the first-evening job's pairing link (Compile 47741648011). True-word's deed care is not called on these lines yet (it is on its own branch and
-  skips proactive turns).
+- **Her first words with no Mac (speaks-first):** iOS decides when an app gets time, and her lines are booked as local
+  notifications while Amika is open and idle, at most every 30 minutes. If the app is not opened, nothing of hers is
+  booked: the hourly's "Good morning" still comes. How often iOS really gives her the chance: not measured. Since
+  round 3 (the lead's ruling after phone-eval's rerun) no model text reaches a first word of hers: the code picks one
+  thing of his and how it stands to the day the line rings, and the line is a fixed, tone-neutral form with his own
+  words slotted in ("Good morning. Thinking of you today, with your exam." on its day; "How did your exam go?" the day
+  after; "How's your pottery class going?" for an undated thing still going on). The thing comes only from his own
+  positive frames ("I have a/an/my …", "I'm having/taking/sitting/starting …", "my … is on …", and the third-person
+  mirror her memory stores); another person's event or trouble, "we", a name, a capitalised word, grief or distress
+  open nothing. With nothing of his, nothing of hers rings that morning. Each thing is asked about once, ever; the
+  evening asks how it went today only when it gave no time or its time was at least 2 h before. A thing he has told
+  (one of its words on or after its day, or an outcome like "it went great" first after it) or moved or called off is
+  not asked, and a pending line about it goes when he says so. What can still make a line wrong: her memory's own fact
+  (a mis-dated day, a fact drawn from her reply), another person's event her rules read as his, a move he made in words
+  they do not catch, the phone's time zone changing between writing and ringing. The gate still checks every line as a
+  backstop (every form passes it, by test). A line is in neither her history nor her memory until it has rung: it goes
+  in when the app comes to the front after its time, when it rings with the app open, on its Reply, or before his next
+  turn (whichever is first). An ask of his for space (a closed list: "leave me alone", "I need some space", "don't check
+  on me", "I'll reach out when I'm ready", "give me some time"; not "leave it alone", "give me a minute" or "I'll reach
+  out to my boss when I'm ready"), in any turn, or a fact her memory holds that says it, holds every first word until
+  he starts a conversation of his own (a turn with words at least 1 h after the ask that is not an ask itself). The
+  care hold is lifted only by a turn the full crisis screen read clear; a screen that never ends lifts nothing, and on
+  a phone whose screen file is missing or bad ("phrases only") the hold never lifts (crisis-reach's call: her lines are
+  optional, the screen is not). During the hold her one word is a fixed check-in ("Thinking of you. I'm here whenever
+  you want to talk."), once a flagged episode, at the morning slot at least 8 hours after the flag; it is not sent once
+  the person has talked to her since. A second flag before it rings moves it to the morning slot at least 8 hours after
+  the newest flag: one check-in an episode, never none. A flag the screen gives late is timed by its own turn
+  (crisis-reach), so any later turn of the person's means they talked since: no check-in. The hold reads each turn from
+  the turn door's one hook (PhoneModel `onScreened`, every source): flagged sets it, a clear lifts it (the door says
+  clear only when the model screen is on and read the words in time), unknown lifts nothing, and a late tell after
+  unknown is timed by its turn. Other flags (the Bridge's card, the phrase backstop) still set it and are not counted
+  twice in the device day. Delete All clears the hold. With a Bridge that answered within a day the Mac's scheduler
+  counts and the iPhone books nothing; the one day that can hold more than 2: the phone's lines that rang before the
+  Mac answered again, plus the Mac's own (at most 3 moments a day). Her first evening on a simulator
+  (FirstEveningUITests): not measured; Compile's probe skips it, for it needs the first-evening job's pairing link
+  (Compile 47741648011).
 
 ## Limits of a free Apple ID
 

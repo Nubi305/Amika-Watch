@@ -201,8 +201,8 @@ public final class CoreTurn: EvalTurn {
     }
 
     /// speaks-first (phone-eval's `speaks_first` op): her first word written ahead exactly as the app does it,
-    /// through AmikaCore SpeaksFirstWriter.write on a BrainPhoneTurn over this session: the due thread from her
-    /// memory (a follow-up runs only with one), her proactive turn, the gate, and what would be booked.
+    /// through AmikaCore SpeaksFirstWriter.write on a BrainPhoneTurn over this session. Round 3: the code picks the
+    /// thing of his and the form (no model text; `ran` says a line was written), then the gate as a backstop.
     /// `closedMorning`: the morning gate's closed version (greeting words and names only), to report both (D-431).
     public func speaksFirst(kind: SpeaksFirstKind, fireAt: Date, now: Date, storeNow: Double, seed: Int,
                             closedMorning: Bool = false) throws -> [String: JSON] {
@@ -214,26 +214,25 @@ public final class CoreTurn: EvalTurn {
         let due = SpeaksFirstWriter.dueThread(memory.store)
         let dueJSON: JSON = due.map { ["key": .string($0.key), "text": .string($0.text)] } ?? .null
         let context = SpeaksFirstNotes.contextLine(writtenAt: now, for: fireAt, calendar: utc)
-        if kind == .followUp && due == nil {
-            return ["due": .null, "ran": false, "context": .string(context), "raw": "", "segments": .array([]), "joined": "",
-                    "gate": "drop", "reason": "no thread", "booked": "", "booked_by": "none", "prompt": .array([]), "stats": .object([:])]
-        }
         let slot = SpeaksFirstSlot(kind: kind, fireDate: fireAt, identifier: SpeaksFirstPlan.identifier(kind, on: fireAt, calendar: utc),
-                                   thread: kind == .followUp ? due : nil)
+                                   thread: nil)
         let box = WrittenBox(turn: BrainPhoneTurn(session: session, screen: BrainPhraseScreen()))
         let done = DispatchSemaphore(value: 0)
         // the channel is one line at a time: the write runs to its end on another thread while this one waits
         Task.detached { @Sendable in
             box.value = await SpeaksFirstWriter.write(slot, turn: box.turn, now: now, calendar: utc, clock: .twelve,
-                                                      closedMorning: closedMorning)
+                                                      closedMorning: closedMorning, seed: seed)
             done.signal()
         }
         done.wait()
         guard let got = box.value else { throw MindError("her first word did not finish") }
         let joined = got.said.map(\.text).joined(separator: " ")
-        // ran: her mind was asked (a morning with nothing of his, or after an ask for space, is not written at all)
-        let ran = kind == .checkIn || !got.prompt.isEmpty
-        return ["due": dueJSON, "ran": .bool(ran), "context": .string(context), "raw": .string(model.raw),
+        // ran: a line was written (a slot with nothing of his, or after an ask for space, writes none); her mind is
+        // never asked for a first word (round 3)
+        let ran = kind == .checkIn || got.pick != nil
+        let pick: JSON = got.pick.map { ["key": .string($0.source.key), "thing": .string($0.thing), "relation": .string($0.relation.rawValue),
+                                         "asks": .bool($0.asks), "event_on": $0.source.eventOn.map(JSON.string) ?? .null] } ?? .null
+        return ["due": dueJSON, "ran": .bool(ran), "pick": pick, "context": .string(context), "raw": .string(model.raw),
                 "segments": .array(got.said.map { ["text": .string($0.text), "tone": .string($0.tone)] }),
                 "joined": .string(joined), "gate": .string(got.dropped.isEmpty ? "pass" : "drop"), "reason": .string(got.dropped),
                 "booked": .string(got.text ?? ""), "booked_by": .string(got.text == nil ? "none" : kind == .checkIn ? "check_in" : got.hers ? "her" : "fixed"),

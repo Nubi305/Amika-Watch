@@ -182,6 +182,7 @@ enum SpeaksFirstPhone {
     static func screened(_ turnId: String, _ screened: TurnDoor.Screened, words: String? = nil, now: Date = Date()) {
         let at = doorClock.time(turnId, now: now)
         book.turnEnded(SpeaksFirstReading.door(screened), at: at, asksSpace: words.map(SpeaksFirstSpace.asks))
+        if let words { book.heard(words, at: at, calendar: .current) }  // a line about a thing they told or called off goes
     }
 
     /// The Mac answered: its scheduler counts again, and the phone's pending lines go (never two counters).
@@ -247,31 +248,36 @@ enum SpeaksFirstPhone {
         let store = (turn.session.memory as? MemoryStoreBrainMemory)?.store
         let followUps = UserDefaults.standard.object(forKey: SpeaksFirstPlan.followUpsKey) as? Bool ?? true
         let decision = SpeaksFirstPlan.decide(now: now, calendar: .current, settings: model.settings, ledger: book.ledger,
-                                              thread: store.flatMap(SpeaksFirstWriter.dueThread),
+                                              thread: store.flatMap { SpeaksFirstWriter.eveningThread($0, now: now, calendar: .current,
+                                                                                                      asked: book.ledger.askedKeys) },
                                               macCounts: macCounts(model: model, now: now), followUpsOn: followUps,
-                                              afterFlag: .checkIn)  // crisis-reach's rule 3: one fixed check-in an episode
+                                              afterFlag: .checkIn,  // crisis-reach's rule 3: one fixed check-in an episode
+                                              spaceAsked: store.map(SpeaksFirstWriter.askedForSpace) ?? false)
         if decision.cancelPending { book.cancelPending(now: now, keepingCheckIn: true) }
         guard !decision.slots.isEmpty, await PhoneOnboarding.notificationsAllowed(options: [.alert, .sound]) else { return }
         var gaveWay = false
         for slot in decision.slots {
-            let written = await SpeaksFirstWriter.write(slot, turn: turn, now: now, calendar: .current, clock: HourClock.preferred())
+            let written = await SpeaksFirstWriter.write(slot, turn: turn, now: now, calendar: .current, clock: HourClock.preferred(),
+                                                        asked: book.ledger.askedKeys)
             if written.yielded { gaveWay = true; break }  // he talked: tried again when she is idle
             // A flag, Delete All or the Mac answering while she wrote: nothing is booked. The check-in is the one line
             // a hold allows, while it is still due (the person has not talked to her since).
             let allowed = slot.kind == .checkIn ? book.ledger.checkInDue : !book.ledger.careHold
             guard allowed, PhoneHerMind.shared.turn === turn, !macCounts(model: model, now: Date()) else { break }
-            if slot.kind == .followUp, written.text == nil, let key = slot.thread?.key,
+            if slot.kind == .followUp, written.text == nil, written.pick != nil, let key = slot.thread?.key,
                book.update({ $0.dropped(threadKey: key, day: HourlyMute.dayKey(now, calendar: .current)) }) {
                 try? store?.markAsked(key: key)  // dropped on two days: given up
             }
             guard let text = written.text else { continue }
-            schedule(written.slot, text: text, raw: written.raw, hers: written.hers, now: now)
+            schedule(written.slot, text: text, raw: written.raw, hers: written.hers, now: now,
+                     about: written.pick?.source.text, aboutOn: written.pick?.source.eventOn)
         }
         if !gaveWay { lastWrite = now }
         #endif
     }
 
-    private static func schedule(_ slot: SpeaksFirstSlot, text: String, raw: String, hers: Bool, now: Date) {
+    private static func schedule(_ slot: SpeaksFirstSlot, text: String, raw: String, hers: Bool, now: Date,
+                                 about: String? = nil, aboutOn: String? = nil) {
         let content = UNMutableNotificationContent()
         content.title = "Amika"
         content.body = LockScreenWords.body(text, keepOff: UserDefaults.standard.bool(forKey: LockScreenWords.key))
@@ -283,7 +289,7 @@ enum SpeaksFirstPhone {
         let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: slot.fireDate)
         let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
         book.book(SpeaksFirstBooking(identifier: slot.identifier, kind: slot.kind, fireDate: slot.fireDate, hers: hers,
-                                     threadKey: slot.thread?.key, text: text, raw: raw), now: now)
+                                     threadKey: slot.thread?.key, text: text, raw: raw, about: about, aboutOn: aboutOn), now: now)
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: slot.identifier, content: content, trigger: trigger)) { @Sendable _ in }
     }
 

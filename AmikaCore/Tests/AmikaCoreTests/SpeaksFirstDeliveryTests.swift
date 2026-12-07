@@ -77,7 +77,7 @@ struct SpeaksFirstDeliveryTests {
         // He talks at 22:00: her line for the morning is not in what her model reads, nor in her memory.
         clock.now = at(2026, 12, 7, 22, 0).timeIntervalSince1970
         try await talk(turn, "Going to bed now.")
-        #expect(!(model.prompts.last ?? []).contains { $0.content.contains("slept well") })
+        #expect(!(model.prompts.last ?? []).contains { $0.content.contains("Thinking of you") })
         #expect(turn.session.history.map(\.reply) == ["Night, then."])
         #expect(try store.recentTurns(12).map(\.replyText) == ["Night, then."])
         // It rings at 07:10; he answers at 07:30: her line goes in at its ring time, directly before his words.
@@ -85,7 +85,7 @@ struct SpeaksFirstDeliveryTests {
         try await talk(turn, "Morning! I did.")
         #expect(turn.session.history.map(\.reply) == ["Night, then.", text, "Night, then."])
         let asked = try #require(model.prompts.last)
-        let her = try #require(asked.lastIndex { $0.role == "assistant" && $0.content.contains("slept well") })
+        let her = try #require(asked.lastIndex { $0.role == "assistant" && $0.content.contains("Thinking of you") })
         #expect(her == asked.count - 2)  // her line, then his answer: the last two messages her model reads
         let kept = try store.recentTurns(12)
         #expect(kept.map(\.replyText) == ["Night, then.", text, "Night, then."])
@@ -153,30 +153,18 @@ struct SpeaksFirstDeliveryTests {
     }
 
     @Test func herWritingNeverMakesHimWait() async throws {
-        let token = 200
+        // round 3: her first word is the code's form, so writing it asks her model nothing and holds his turn up for
+        // no token at all (the earlier measure, a stopped model reply, has nothing left to stop).
         let clock = Clock()
         clock.now = at(2026, 12, 7, 20, 0).timeIntervalSince1970
-        let model = SlowModel(tokenMs: token)
+        let model = SlowModel(tokenMs: 200)
         let (turn, _) = try turn(model, clock: clock)
-        let alone = try await firstWords(turn)
-        await turn.settled()
-        // She starts writing tomorrow's morning (60 tokens: 12 s); he talks 3 tokens in.
         let fire = at(2026, 12, 8, 7, 10)
         let slot = SpeaksFirstSlot(kind: .morning, fireDate: fire, identifier: SpeaksFirstPlan.identifier(.morning, on: fire, calendar: cal), thread: nil)
-        let box = UncheckedBox(turn), cal = cal
-        let writing = Task { await SpeaksFirstWriter.write(slot, turn: box.value, now: Date(timeIntervalSince1970: clock.now), calendar: cal, clock: .twelve) }
-        try await Task.sleep(for: .milliseconds(3 * token + token / 2))
-        let during = try await firstWords(turn)
-        let written = await writing.value
-        await turn.settled()
-        // His first words come no later than one token's time beyond what they take alone.
-        #expect(during - alone <= Double(token), "alone \(alone) ms, during her writing \(during) ms")
-        // Her write gave way: nothing to book, the slot is tried again later; her model's reply was stopped.
-        #expect(written.yielded && written.text == nil)
-        #expect(model.stopped >= 1)
-        // Nothing of the line she was writing is in her history.
-        #expect(turn.session.history.allSatisfy { $0.kind == "talk" })
-        print("speaks-first wait: alone \(Int(alone)) ms, during her writing \(Int(during)) ms (token \(token) ms)")
+        let written = await SpeaksFirstWriter.write(slot, turn: turn, now: Date(timeIntervalSince1970: clock.now), calendar: cal, clock: .twelve)
+        #expect(!written.yielded && written.text?.contains("your long walk") == true && written.prompt.isEmpty)
+        #expect(model.stopped == 0)
+        #expect(turn.session.history.isEmpty)
     }
 
     @Test func aWriteWaitingItsPlaceGivesWayToo() async throws {
@@ -338,6 +326,16 @@ struct SpeaksFirstEveryPathTests {
         #expect(hold.contains("SpeaksFirstReading.door(screened)") && !hold.contains("status"))
         // His ask for space, read from his words of the turn (MUST 3 of phone-eval's round).
         #expect(hold.contains("asksSpace: words.map(SpeaksFirstSpace.asks)"))
+        // round 3: his words take back a pending line about a thing he told or called off.
+        #expect(hold.contains("book.heard(words, at: at, calendar: .current)"))
+        // round 3: the plan's follow-up is the code's evening pick, never asked twice; a held fact or an earlier
+        // turn of space holds the plan; the writer is given what was asked; a booking keeps what it is about.
+        let ahead = body(try read("AmikaPhone/Interaction/HeartRelay.swift"), "writeAhead")
+        #expect(ahead.contains("SpeaksFirstWriter.eveningThread($0, now: now, calendar: .current,") && ahead.contains("asked: book.ledger.askedKeys"))
+        #expect(ahead.contains("spaceAsked: store.map(SpeaksFirstWriter.askedForSpace) ?? false"))
+        #expect(ahead.contains("about: written.pick?.source.text, aboutOn: written.pick?.source.eventOn"))
+        #expect(ahead.contains("written.text == nil, written.pick != nil"))  // only a real gate drop counts as a dropped try
+        #expect(!ahead.contains("SpeaksFirstWriter.dueThread"))
         #expect(hold.contains("doorClock.time(turnId, now: now)") && hold.contains("book.turnEnded("))
         #expect(!hold.contains("counted: false"))  // the door's tell is the one that counts
         #expect(body(try read("AmikaPhone/Interaction/HeartRelay.swift"), "turnRead").contains("counted: false"))

@@ -350,23 +350,31 @@ struct SpeaksFirstWriterTests {
     @Test func herMorningLineIsBookedAsHers() async throws {
         let clock = Clock()
         clock.now = at(2026, 12, 7, 20, 0).timeIntervalSince1970
-        let (turn, _) = try turn(SaysModel(#"[casual_smile]"Good morning, you. I hope today is gentle with you.""#), clock: clock)
+        let model = SaysModel(#"[casual_smile]"Good morning, you. I hope today is gentle with you.""#)
+        let (turn, _) = try turn(model, clock: clock)
         let written = await SpeaksFirstWriter.write(morningSlot(at(2026, 12, 8, 7, 10)), turn: turn, now: Date(timeIntervalSince1970: clock.now),
-                                                    calendar: cal, clock: .twelve)
-        #expect(written.hers && written.text == "Good morning, you. I hope today is gentle with you.")
+                                                    calendar: cal, clock: .twelve, seed: 0)
+        // round 3: the code's form with his thing (the helper's walk on the ring day); her mind is not asked
+        let line = "Good morning. Thinking of you today, with your long walk."
+        #expect(written.hers && written.text == line)
+        #expect(model.prompts.isEmpty)
         // Not said yet: in neither her history nor her memory until it rings.
         #expect(turn.session.history.isEmpty)
-        #expect(written.raw == #"[casual_smile]"Good morning, you. I hope today is gentle with you.""#)
+        #expect(written.raw == BrainReply.tagged([BrainSegment(line, BrainRules.defaultEmotion)]))
     }
 
-    @Test func aDeedLineIsDroppedForTheFixedLineAndLeavesHerHistory() async throws {
+    @Test func herModelsDeedLineNeverReachesABooking() async throws {
         let clock = Clock()
         clock.now = at(2026, 12, 7, 20, 0).timeIntervalSince1970
-        let (turn, store) = try turn(SaysModel(#"[casual_smile]"Morning! I set an alarm so you won't be late.""#), clock: clock)
+        let model = SaysModel(#"[casual_smile]"Morning! I set an alarm so you won't be late.""#)
+        let (turn, store) = try turn(model, clock: clock)
         let written = await SpeaksFirstWriter.write(morningSlot(at(2026, 12, 8, 7, 10)), turn: turn, now: Date(timeIntervalSince1970: clock.now),
                                                     calendar: cal, clock: .twelve)
-        #expect(!written.hers && written.dropped == "deed")
-        #expect(written.text == "Good morning. It's 7:10am.")
+        // round 3: no model text in a first word, so no deed of hers can be booked; the line is the code's form
+        #expect(model.prompts.isEmpty && written.hers && written.dropped.isEmpty)
+        #expect(written.text?.contains("your long walk") == true && written.text?.contains("alarm") == false)
+        // the gate still drops a deed, as the backstop it is
+        #expect(SpeaksFirstGate.check("Morning! I set an alarm so you won't be late.", kind: .morning, thread: nil, known: []) == .drop("deed"))
         #expect(turn.session.history.isEmpty)
         #expect(try store.recentTurns(12).isEmpty)
     }
@@ -385,9 +393,10 @@ struct SpeaksFirstWriterTests {
         let slot = SpeaksFirstSlot(kind: .followUp, fireDate: fire, identifier: SpeaksFirstPlan.identifier(.followUp, on: fire, calendar: cal),
                                    thread: thread)
         let written = await SpeaksFirstWriter.write(slot, turn: turn, now: Date(timeIntervalSince1970: clock.now), calendar: cal, clock: .twelve)
-        #expect(written.hers && written.text == "How did the job interview go?")
-        // Her prompt held the thread; nothing is marked asked until the line rings (a line that never rings asks nothing).
-        #expect(model.prompts.last?.last?.content.contains("interview") == true)
+        // round 3: the day after its day, the code's ask with his words; her mind is not asked
+        #expect(written.hers && written.text == "How did your job interview go?", "\(written.dropped)")
+        #expect(written.slot.thread?.key == thread.key && model.prompts.isEmpty)
+        // Nothing is marked asked until the line rings (a line that never rings asks nothing).
         #expect(SpeaksFirstWriter.dueThread(store)?.key == thread.key)
         let kept = try store.recentTurns(12)
         #expect(turn.session.history.isEmpty && kept.count == 1)
@@ -400,7 +409,7 @@ struct SpeaksFirstWriterTests {
         #expect(filed.map(\.identifier) == [slot.identifier])
         #expect(SpeaksFirstWriter.dueThread(store) == nil)
         #expect(book.ledger.askedThreads == [thread.key])
-        #expect(turn.session.history.last?.reply == "How did the job interview go?")
+        #expect(turn.session.history.last?.reply == "How did your job interview go?")
     }
 }
 

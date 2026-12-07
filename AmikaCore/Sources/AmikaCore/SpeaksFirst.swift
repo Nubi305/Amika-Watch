@@ -42,11 +42,15 @@ public struct SpeaksFirstBooking: Codable, Sendable, Equatable {
     public var raw: String
     /// It has rung and is in her history and memory (SpeaksFirstBook.fileRung).
     public var filed: Bool
+    /// The thing of his it is about (his words as her memory holds them) and its day: a turn of his that tells it or
+    /// calls it off before it rings takes it back (round 3). Optional, so an older ledger still reads.
+    public var about: String?
+    public var aboutOn: String?
 
     public init(identifier: String, kind: SpeaksFirstKind, fireDate: Date, hers: Bool, threadKey: String? = nil,
-                text: String = "", raw: String = "", filed: Bool = false) {
+                text: String = "", raw: String = "", filed: Bool = false, about: String? = nil, aboutOn: String? = nil) {
         (self.identifier, self.kind, self.fireDate, self.hers, self.threadKey) = (identifier, kind, fireDate, hers, threadKey)
-        (self.text, self.raw, self.filed) = (text, raw, filed)
+        (self.text, self.raw, self.filed, self.about, self.aboutOn) = (text, raw, filed, about, aboutOn)
     }
 }
 
@@ -145,7 +149,12 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
     /// `asksSpace`: their words asked for space (true), asked nothing of the kind (false), or were not read here (nil:
     /// a backup reading without words leaves it as it was).
     public mutating func turnEnded(_ reading: SpeaksFirstReading, at date: Date, counted: Bool = true, asksSpace: Bool? = nil) {
-        if let asksSpace { spaceAskedAt = asksSpace ? date : nil }
+        if let asksSpace {
+            // An ask holds until they start a conversation of their own: a "thanks" or "bye" just after lifts nothing.
+            if asksSpace { spaceAskedAt = date } else if let asked = spaceAskedAt, date >= asked.addingTimeInterval(SpeaksFirstSpace.lift) {
+                spaceAskedAt = nil
+            }
+        }
         if reading == .flagged && !careHold { episodeStart = date; count("holds") }
         // D-443: one check-in an episode, and it never vanishes. A second flag before the episode's check-in rang:
         // that one is cancelled with everything pending (SpeaksFirstBook), and the episode may book it again, at
@@ -179,6 +188,20 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
         bookings.removeAll { going.contains($0.identifier) }
         return going
     }
+
+    /// His words told the thing a pending line of hers is about, or called it off: that line goes. Returns its ids.
+    @discardableResult
+    public mutating func heard(_ words: String, at date: Date, calendar: Calendar) -> [String] {
+        let going = pending(at: date).filter { b in
+            guard let about = b.about else { return false }
+            return SpeaksFirstOpening.undone(about: about, aboutOn: b.aboutOn, by: words, at: date, calendar: calendar)
+        }.map(\.identifier)
+        bookings.removeAll { going.contains($0.identifier) }
+        return going
+    }
+
+    /// The things asked about or booked to be asked (once each, ever: round 3).
+    public var askedKeys: Set<String> { Set(askedThreads).union(bookings.compactMap(\.threadKey)) }
 
     /// The person talked to her: a pending check-in goes (it never existed). Returns its identifiers.
     @discardableResult
@@ -261,23 +284,43 @@ public struct SpeaksFirstOpener: Sendable, Equatable {
     public init(text: String, eventOn: String?) { (self.text, self.eventOn) = (text, eventOn) }
 }
 
-/// The person asked for space (phone-eval's round, MUST 3): a closed list, read from their last talk. Their words
-/// that only look like it ("leave it alone", "leave me a note", "don't leave me alone") are not.
+/// The person asked for space (phone-eval's rounds): a closed list. Their words that only look like it ("leave it
+/// alone", "leave me a note", "check on me tomorrow", "I'll reach out to my boss when I'm ready", "give me a minute",
+/// "I need some time off work") are not. An ask holds every first word until they next start a conversation
+/// themselves: their first turn with words at least `lift` after the ask that is not itself one (the app has no
+/// conversation boundary of its own, so the lead's 1 h stands for it). A held fact that says it holds the same way.
 public enum SpeaksFirstSpace {
-    static let asks = SpeaksFirstGate.re(#"\b(?:leave me (?:alone|be)|let me be|give me (?:some )?(?:space|room|time alone)|i need (?:some )?(?:space|time alone|to be alone)|i want to be (?:left )?alone|(?:stop|quit) (?:messaging|texting|talking to|bothering|pinging|writing to|calling) me|don'?t (?:message|text|talk to|bother|ping|contact|write to|call) me|do not (?:message|text|talk to|bother|ping|contact|write to|call) me|no more (?:messages|texts|notifications)|back off)\b"#)
+    static let asks = SpeaksFirstGate.re(#"\b(?:leave me (?:alone|be)|let me be|give me (?:some |a little |a bit of |more )?(?:space|room|time(?! to\b)|time alone)|i (?:still |really |just )?need (?:some )?(?:space|time alone|time to myself|time on my own|to be alone)|i (?:still |really |just )?need (?:some )?time(?! off\b)(?! to\b)(?= *(?:$|[.!,]))|i want to be (?:left )?alone|(?:stop|quit) (?:messaging|texting|talking to|bothering|pinging|writing to|calling|checking (?:in )?on) me|don'?t (?:message|text|talk to|bother|ping|contact|write to|call|check (?:in )?on) me|do not (?:message|text|talk to|bother|ping|contact|write to|call|check (?:in )?on) me|no more (?:messages|texts|notifications)|no need to check (?:in )?on me|(?:i'?d|i would) rather not be checked (?:in )?on|i don'?t want to be checked (?:in )?on|back off|i'?ll (?:get in touch|reach out|message you|text you|come to you|talk to you|let you know|be in touch) when i'?m ready(?! to\b))\b"#)
     /// A "don't" or "never" just before the ask turns it round ("please don't leave me alone").
     static let turned = SpeaksFirstGate.re(#"\b(?:don'?t|do not|never|won'?t|please don'?t)\s+(?:\w+\s+)?$"#)
+    /// The same asks as her mind keeps them, in the third person.
+    static let heldAsks = SpeaksFirstGate.re(#"\b(?:(?:he|the person) (?:wants|wanted|asked|needs|needed|would like) (?:to be left alone|some space|space|time alone|some time(?! off)|to be alone|not to be (?:contacted|messaged|checked on))|(?:he|the person) (?:asked|told (?:me|her|amika)) (?:me |her )?(?:to leave (?:him|them) alone|for (?:some )?space|for (?:some )?time|not to (?:message|text|contact|check on) (?:him|them))|(?:he'?d|he would|the person would) rather not be checked on|(?:he'?ll|he will|the person will) (?:reach out|get in touch|be in touch|come back) when (?:he'?s|he is|they'?re|they are) ready)\b"#)
+    /// How long after an ask a turn of theirs counts as a new conversation of their own.
+    public static let lift: TimeInterval = 3600
 
-    public static func asks(_ words: String) -> Bool {
+    public static func asks(_ words: String) -> Bool { matches(asks, words) }
+
+    /// A fact her memory holds says they asked for space.
+    public static func held(_ fact: String) -> Bool { matches(heldAsks, fact) }
+
+    static func matches(_ re: NSRegularExpression, _ words: String) -> Bool {
         let text = words.replacingOccurrences(of: "’", with: "'")
         let range = NSRange(text.startIndex..., in: text)
-        for m in asks.matches(in: text, range: range) {
+        for m in re.matches(in: text, range: range) {
             guard let r = Range(m.range, in: text) else { continue }
             let before = String(text[..<r.lowerBound])
             if SpeaksFirstGate.found(turned, before) { continue }
             return true
         }
         return false
+    }
+
+    /// The newest ask (in a turn of theirs or a held fact) still holds: no turn of theirs with words, not an ask,
+    /// came at least `lift` after it.
+    public static func inForce(heard: [SpeaksFirstHeard], facts: [SpeaksFirstHeard]) -> Bool {
+        let asked = (heard.filter { asks($0.text) } + facts.filter { held($0.text) }).map(\.at).max()
+        guard let asked else { return false }
+        return !heard.contains { $0.at >= asked + lift && !$0.text.trimmingCharacters(in: .whitespaces).isEmpty && !asks($0.text) }
     }
 }
 
@@ -351,9 +394,9 @@ public enum SpeaksFirstPlan {
     /// The iPhone's phone-local switch for follow-ups (UserDefaults; default on).
     public static let followUpsKey = "amika.speaksFirst.followUps"
     /// Settings > Moments, after MomentText.limitFooter.
-    public static let footer = "With no Mac, her own words come from her mind on this iPhone: at most 2 a day, never in "
-        + "quiet hours. After a hard moment, only one short check-in the next morning until you talk to her again. They "
-        + "are written while Amika is open."
+    public static let footer = "With no Mac, her first words come from this iPhone, about something you told her: at most "
+        + "2 a day, never in quiet hours. After a hard moment, only one short check-in the next morning until you talk to "
+        + "her again. Ask for space and she waits for you. They are written while Amika is open."
     /// The notification category: Reply (text input, opens a turn with her) and Open.
     public static let categoryIdentifier = "amika.first"
     public static let threadIdentifier = "amika-first"
@@ -383,7 +426,7 @@ public enum SpeaksFirstPlan {
     /// `thread`: her memory's due thread, nil when none is due or the person has been low lately (memory's rule).
     public static func decide(now: Date, calendar: Calendar, settings: AmikaSettings, ledger: SpeaksFirstLedger,
                               thread: SpeaksFirstThread?, macCounts: Bool, followUpsOn: Bool = true,
-                              afterFlag: SpeaksFirstAfterFlag = .nothing) -> SpeaksFirstDecision {
+                              afterFlag: SpeaksFirstAfterFlag = .nothing, spaceAsked: Bool = false) -> SpeaksFirstDecision {
         if ledger.careHold {
             switch afterFlag {
             case .nothing: return SpeaksFirstDecision(cancelPending: true, slots: [], reason: "care hold")
@@ -396,8 +439,9 @@ public enum SpeaksFirstPlan {
             }
         }
         if macCounts { return SpeaksFirstDecision(cancelPending: false, slots: [], reason: "the Mac counts") }
-        // They asked for space in their last talk: nothing of hers until they speak again (not even a morning).
-        if ledger.spaceAskedAt != nil { return SpeaksFirstDecision(cancelPending: true, slots: [], reason: "asked for space") }
+        // They asked for space (a turn of theirs, or a fact her memory holds, `spaceAsked`): nothing of hers until
+        // they start a conversation of their own again (SpeaksFirstSpace).
+        if ledger.spaceAskedAt != nil || spaceAsked { return SpeaksFirstDecision(cancelPending: true, slots: [], reason: "asked for space") }
         var slots: [SpeaksFirstSlot] = []
         var reasons: [String] = []
         var planned = ledger
@@ -693,9 +737,11 @@ public enum SpeaksFirstGate {
         switch kind {
         case .morning:
             if let opener {
-                // The opener's own thing may be named ("your interview"); the past and any other thing of his may not.
+                // The opener's own thing may be named ("your interview"); any other thing of his may not. The past
+                // only for a thing whose day is behind the ring, or an undated one (round 3: "How did your exam go?").
                 let own = BrainWords.stems(opener.text)
-                if found(past, text) || found(howsThe, text) { return .drop("memory in a morning line") }
+                let behind = opener.eventOn.map { on in ringDay.map { on < $0 } ?? false } ?? true
+                if !behind && (found(past, text) || found(howsThe, text)) { return .drop("memory in a morning line") }
                 let range = NSRange(text.startIndex..., in: text)
                 for m in yourThing.matches(in: text, range: range) {
                     guard let r = Range(m.range(at: 1), in: text) else { continue }
@@ -757,6 +803,8 @@ public struct SpeaksFirstWritten: Sendable, Equatable {
     /// neither).
     public var said: [BrainSegment] = []
     public var prompt: [BrainMessage] = []
+    /// What the code chose (round 3): the thing, how it stands to the ring day, the form's line.
+    public var pick: SpeaksFirstPick?
 }
 
 public enum SpeaksFirstWriter {
@@ -770,82 +818,104 @@ public enum SpeaksFirstWriter {
 
     static let yieldedReason = "his turn came"
 
-    /// The thing of his a morning on `ringDay` (YYYY-MM-DD) may open with: a thread still open, then a fact, whose day
-    /// is the ring's or the day after (the ring's day first); else her memory's due thread. nil: nothing of his.
-    public static func opener(_ store: MemoryStore, ringDay: String) -> SpeaksFirstOpener? {
-        guard let day = MemoryDay.fromISO(ringDay) else { return nil }
-        let days = [day.iso, day.adding(days: 1).iso]
-        let threads = ((try? store.threads()) ?? []).filter { $0.state != "settled" }
-        let facts = (try? store.facts()) ?? []
-        for d in days {
-            if let t = threads.first(where: { $0.eventOn == d }) { return SpeaksFirstOpener(text: t.text, eventOn: d) }
-            if let f = facts.first(where: { $0.eventOn == d }) { return SpeaksFirstOpener(text: f.text, eventOn: d) }
+    /// His talk turns as her memory holds them (newest 400), oldest first.
+    public static func heard(_ store: MemoryStore) -> [SpeaksFirstHeard] {
+        ((try? store.recentTurns(400)) ?? []).filter { $0.kind == "talk" && !$0.userText.isEmpty }
+            .map { SpeaksFirstHeard(text: $0.userText, at: $0.at) }
+    }
+
+    /// The things of his with a day (facts and threads not settled, one per key), and her memory's due undated thread
+    /// on `ringDay` (none when he has been low lately: memory's own rule, read by the peek).
+    public static func sources(_ store: MemoryStore, ringDay: String) -> (dated: [SpeaksFirstSource], open: SpeaksFirstSource?) {
+        let threads = (try? store.threads()) ?? []
+        let settled = Set(threads.filter { $0.state == "settled" }.map(\.key))
+        var dated = threads.filter { $0.state != "settled" && !($0.eventOn ?? "").isEmpty }
+            .map { SpeaksFirstSource(key: $0.key, text: $0.text, eventOn: $0.eventOn, at: $0.saidAt) }
+        let keys = Set(dated.map(\.key))
+        dated += ((try? store.facts()) ?? []).filter { !($0.eventOn ?? "").isEmpty && !settled.contains($0.key) && !keys.contains($0.key) }
+            .map { SpeaksFirstSource(key: $0.key, text: $0.text, eventOn: $0.eventOn, at: $0.at) }
+        var open: SpeaksFirstSource?
+        if let peek = try? store.recall(MemoryRules.followUpPeek, mark: false), !peek.followUp.isEmpty,
+           let day = MemoryDay.fromISO(ringDay), let due = try? store.dueThread(today: day), (due.eventOn ?? "").isEmpty,
+           due.state == "open" {
+            open = SpeaksFirstSource(key: due.key, text: due.text, eventOn: nil, at: due.saidAt)
         }
-        return dueThread(store).map { SpeaksFirstOpener(text: $0.text, eventOn: nil) }
+        return (dated, open)
     }
 
-    /// The person's last talk asked for space (the newest of their turns, not her notes).
+    /// The code's opener for `kind` ringing at `ring` (SpeaksFirstOpening.pick over her memory), or nil.
+    public static func pick(_ store: MemoryStore, kind: SpeaksFirstKind, ring: Date, calendar: Calendar, asked: Set<String>,
+                            seed: Int) -> SpeaksFirstPick? {
+        let found = sources(store, ringDay: SpeaksFirstOpening.iso(ring.timeIntervalSince1970, calendar))
+        let people = ((try? store.people()) ?? []).map(\.name)
+        return SpeaksFirstOpening.pick(kind: kind, ring: ring, calendar: calendar, dated: found.dated, open: found.open,
+                                       heard: heard(store), asked: asked, people: people, seed: seed)
+    }
+
+    /// The thread a follow-up at `ring` would ask about (for the plan), or nil.
+    public static func eveningThread(_ store: MemoryStore, now: Date, calendar: Calendar, asked: Set<String>) -> SpeaksFirstThread? {
+        guard let ring = SpeaksFirstPlan.next(SpeaksFirstPlan.followUpAt, after: now, calendar: calendar),
+              let got = pick(store, kind: .followUp, ring: ring, calendar: calendar, asked: asked, seed: 0) else { return nil }
+        return SpeaksFirstThread(key: got.source.key, text: got.source.text)
+    }
+
+    /// They asked for space, in a turn or a fact her memory holds, and have not started a conversation since.
     public static func askedForSpace(_ store: MemoryStore) -> Bool {
-        let last = ((try? store.recentTurns(12)) ?? []).last { $0.kind == "talk" && !$0.userText.isEmpty }
-        return last.map { SpeaksFirstSpace.asks($0.userText) } ?? false
+        let facts = ((try? store.facts()) ?? []).map { SpeaksFirstHeard(text: $0.text, at: $0.at) }
+        return SpeaksFirstSpace.inForce(heard: heard(store), facts: facts)
     }
 
-    /// Her proactive turn for `slot` on her session, queued on her turn chain as a line that gives way: a turn of his
-    /// that begins meanwhile cancels it (running or waiting), and nothing is booked. Then the gate. The line is in
-    /// neither her history nor her memory afterwards, whatever the gate says: it is filed only once it has rung
-    /// (SpeaksFirstBook.fileRung). Her memory marks no thread asked (a provisional turn); the ledger does, when it
-    /// rings. A morning that fails the gate falls back to the fixed line.
+    /// Her first word for `slot` (round 3): no model text. The code picks one thing of his and the relation, the line
+    /// is a fixed form with its words; the gate stays as a backstop (every form passes it by test). Run on her turn
+    /// chain as a line that gives way: a turn of his that begins meanwhile comes first and nothing is booked. The
+    /// line is in neither her history nor her memory until it rings (SpeaksFirstBook.fileRung). `asked`: things
+    /// already asked or booked to be asked (the ledger's askedKeys); `seed`: which form (by default the ring day's).
     nonisolated(nonsending)
     public static func write(_ slot: SpeaksFirstSlot, turn: BrainPhoneTurn, now: Date, calendar: Calendar,
-                             clock: HourClock, closedMorning: Bool = false) async -> SpeaksFirstWritten {
+                             clock: HourClock, closedMorning: Bool = false, asked: Set<String> = [],
+                             seed: Int? = nil) async -> SpeaksFirstWritten {
         // The check-in is fixed: her model never writes it. It counts toward the day's 2 (the lead).
         if slot.kind == .checkIn { return SpeaksFirstWritten(slot: slot, text: SpeaksFirstCheckIn.text, hers: true, dropped: "") }
         let box = UncheckedBox(turn)
         let out = WrittenBox()
-        let asked = MemoryRules.turnEpoch ?? MemoryRules.forgets
+        let asked0 = MemoryRules.turnEpoch ?? MemoryRules.forgets
         let yielded = SpeaksFirstWritten(slot: slot, text: nil, hers: false, dropped: yieldedReason, yielded: true)
         await turn.chain.thenAside {
-            await MemoryRules.forgettingAgainIfEmptied(since: asked) { () async -> Void in
+            await MemoryRules.forgettingAgainIfEmptied(since: asked0) { () async -> Void in
                 guard !box.value.memoryClosed else { return }
                 if Task.isCancelled { out.set(yielded); return }  // he came while it waited its place
                 let session = box.value.session
-                let store = (session.memory as? MemoryStoreBrainMemory)?.store
-                let ringDay = { () -> String in
-                    let c = calendar.dateComponents([.year, .month, .day], from: slot.fireDate)
-                    return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
-                }()
-                // They asked for space in their last talk: she writes nothing (the plan holds it too).
-                if let store, SpeaksFirstWriter.askedForSpace(store) {
+                guard let store = (session.memory as? MemoryStoreBrainMemory)?.store else {
+                    out.set(SpeaksFirstWritten(slot: slot, text: nil, hers: false, dropped: "no memory")); return
+                }
+                let ringDay = SpeaksFirstOpening.iso(slot.fireDate.timeIntervalSince1970, calendar)
+                if SpeaksFirstWriter.askedForSpace(store) {
                     out.set(SpeaksFirstWritten(slot: slot, text: nil, hers: false, dropped: "asked for space")); return
                 }
-                // A morning of hers only with a thing of his to open with; with nothing of his, nothing of hers.
-                let opener = slot.kind == .morning ? store.flatMap { SpeaksFirstWriter.opener($0, ringDay: ringDay) } : nil
-                if slot.kind == .morning && opener == nil {
-                    out.set(SpeaksFirstWritten(slot: slot, text: nil, hers: false, dropped: "no opener")); return
+                let form = seed ?? (MemoryDay.fromISO(ringDay).map { Int($0.iso.replacingOccurrences(of: "-", with: "")) ?? 0 } ?? 0)
+                guard let got = SpeaksFirstWriter.pick(store, kind: slot.kind, ring: slot.fireDate, calendar: calendar,
+                                                       asked: asked, seed: form) else {
+                    out.set(SpeaksFirstWritten(slot: slot, text: nil, hers: false, dropped: slot.kind == .morning ? "no opener" : "no thread"))
+                    return
                 }
                 let held = session.persona.userName.trimmingCharacters(in: .whitespaces)
-                let id = "first-" + UUID().uuidString
-                let result = await session.turn(SpeaksFirstNotes.note(slot.kind, heldName: held.isEmpty ? nil : held, opener: opener),
-                                                context: SpeaksFirstNotes.contextLine(writtenAt: now, for: slot.fireDate, calendar: calendar),
-                                                proactive: true, provisional: true, turnId: id)
-                session.heard(id, words: 0)  // not said yet: out of her history and memory until it rings
-                if Task.isCancelled { out.set(yielded); return }  // he came while she wrote: his turn goes first
-                let line = result.segments.map(\.text).joined(separator: " ")
-                // The names she holds: her persona's, his, and the people in his facts (a name held there is known).
-                let people = ((try? store?.people()) ?? []).map(\.name)
+                let people = ((try? store.people()) ?? []).map(\.name)
                 let known = Set(session.persona.texts()).union(held.isEmpty ? [] : [held]).union(people)
-                let verdict = SpeaksFirstGate.check(line, kind: slot.kind, thread: slot.thread, known: known, closedMorning: closedMorning,
-                                                    heldName: held.isEmpty ? nil : held, opener: opener, ringDay: ringDay)
+                let thread = SpeaksFirstThread(key: got.source.key, text: got.source.text)
+                let verdict = SpeaksFirstGate.check(got.line, kind: slot.kind, thread: slot.kind == .followUp ? thread : nil, known: known,
+                                                    closedMorning: closedMorning, heldName: held.isEmpty ? nil : held,
+                                                    opener: SpeaksFirstOpener(text: got.source.text, eventOn: got.source.eventOn),
+                                                    ringDay: ringDay)
+                var booked = slot
+                booked.thread = got.asks ? thread : nil  // asked once each, ever: the ledger counts it from its booking
                 switch verdict {
                 case .pass(let text):
-                    let raw = text == line ? BrainReply.tagged(result.segments)
-                        : BrainReply.tagged([BrainSegment(text, result.segments.first?.tone ?? BrainRules.defaultEmotion)])
-                    out.set(SpeaksFirstWritten(slot: slot, text: text, raw: raw, hers: true, dropped: "", said: result.segments,
-                                               prompt: result.messages))
+                    out.set(SpeaksFirstWritten(slot: booked, text: text, raw: BrainReply.tagged([BrainSegment(text, BrainRules.defaultEmotion)]),
+                                               hers: true, dropped: "", said: [BrainSegment(got.line, BrainRules.defaultEmotion)], pick: got))
                 case .drop(let why):
                     out.set(SpeaksFirstWritten(slot: slot, text: slot.kind == .morning
                                                 ? SpeaksFirstGate.fixedMorning(at: slot.fireDate, calendar: calendar, clock: clock) : nil,
-                                               hers: false, dropped: why, said: result.segments, prompt: result.messages))
+                                               hers: false, dropped: why, said: [BrainSegment(got.line, BrainRules.defaultEmotion)], pick: got))
                 }
             }
         }.value
@@ -929,6 +999,11 @@ public final class SpeaksFirstBook: @unchecked Sendable {
     }
 
     public func book(_ booking: SpeaksFirstBooking, now: Date) { update { $0.book(booking, now: now) } }
+
+    /// His words in a turn: a pending line about a thing they told or called off goes, request and words.
+    public func heard(_ words: String, at date: Date, calendar: Calendar) {
+        notifier.removePending(update { $0.heard(words, at: date, calendar: calendar) })
+    }
 
     /// A Forget of the thread `key` (memory-see's Forget calls this with the thread's key): the pending request, the
     /// delivered notification still on screen, and her words in the ledger. A line already filed is in her memory as a

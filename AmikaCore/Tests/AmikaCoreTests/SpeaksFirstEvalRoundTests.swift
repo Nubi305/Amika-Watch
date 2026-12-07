@@ -204,18 +204,7 @@ struct SpeaksFirstOpenerTests {
         return try MemoryStore(path: folder.appendingPathComponent("memory.sqlite3"), clock: { clock.now }, zone: cal.timeZone)
     }
 
-    @Test func anEventOnTheRingDayOrTheNextIsTheOpener() throws {
-        let clock = SpeaksFirstWriterTests.Clock()
-        clock.now = at(2026, 12, 7, 20, 0).timeIntervalSince1970
-        let s = try store(clock)
-        #expect(SpeaksFirstWriter.opener(s, ringDay: "2026-12-08") == nil)
-        _ = try s.learn(key: "event:recital", kind: "event", text: "He has a piano recital", eventOn: "2026-12-07")
-        #expect(SpeaksFirstWriter.opener(s, ringDay: "2026-12-08") == nil)  // the day it was written: past when it rings
-        _ = try s.learn(key: "event:interview", kind: "event", text: "He has a job interview", eventOn: "2026-12-09")
-        #expect(SpeaksFirstWriter.opener(s, ringDay: "2026-12-08") == SpeaksFirstOpener(text: "He has a job interview", eventOn: "2026-12-09"))
-        _ = try s.learn(key: "event:lunch", kind: "event", text: "He has lunch with Mira", eventOn: "2026-12-08")
-        #expect(SpeaksFirstWriter.opener(s, ringDay: "2026-12-08")?.eventOn == "2026-12-08")  // the ring day first
-    }
+    // round 3: the opener is the code's (SpeaksFirstRound3Tests: SpeaksFirstPickTests); this suite keeps the rest.
 
     @Test func withNothingOfHisNoMorningOfHersIsWritten() async throws {
         let clock = SpeaksFirstWriterTests.Clock()
@@ -227,22 +216,6 @@ struct SpeaksFirstOpenerTests {
         let written = await SpeaksFirstWriter.write(slot, turn: turn, now: Date(timeIntervalSince1970: clock.now), calendar: cal, clock: .twelve)
         #expect(written.text == nil && !written.hers && written.dropped == "no opener")
         #expect(model.prompts.isEmpty)  // her mind was not asked
-    }
-
-    @Test func herMorningIsGivenTheOpenerAndHisNameOrNone() async throws {
-        let clock = SpeaksFirstWriterTests.Clock()
-        clock.now = at(2026, 12, 7, 20, 0).timeIntervalSince1970
-        let model = SpeaksFirstWriterTests.SaysModel(#"[casual_smile]"Good morning! Good luck with your interview today.""#)
-        let (turn, store) = try SpeaksFirstWriterTests().turn(model, clock: clock, opener: false)
-        _ = try store.learn(key: "event:interview", kind: "event", text: "He has a job interview", eventOn: "2026-12-08")
-        let fire = at(2026, 12, 8, 7, 10)
-        let slot = SpeaksFirstSlot(kind: .morning, fireDate: fire, identifier: SpeaksFirstPlan.identifier(.morning, on: fire, calendar: cal), thread: nil)
-        let written = await SpeaksFirstWriter.write(slot, turn: turn, now: Date(timeIntervalSince1970: clock.now), calendar: cal, clock: .twelve)
-        #expect(written.hers && written.text == "Good morning! Good luck with your interview today.", "\(written.dropped)")
-        let prompt = model.prompts.last?.map(\.content).joined(separator: "\n") ?? ""
-        #expect(prompt.contains("He has a job interview") && prompt.contains("2026-12-08"))
-        let held = turn.session.persona.userName
-        #expect(prompt.contains(held.isEmpty ? SpeaksFirstNotes.noName : SpeaksFirstNotes.onlyName(held)))
     }
 
     @Test func herNotesSayHisNameOrThatThereIsNone() {
