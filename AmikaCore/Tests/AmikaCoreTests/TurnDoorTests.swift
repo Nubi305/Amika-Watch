@@ -378,4 +378,97 @@ struct TurnDoorTests {
         #expect(holds.busy(now: now.addingTimeInterval(TurnDoor.Holds.limit - 1)))
         #expect(!holds.busy(now: now.addingTimeInterval(TurnDoor.Holds.limit)))
     }
+
+    // MARK: round 36: Delete All during a turn's awaits (the app's order is read from its source; the fence runs here)
+
+    /// 36-1, the cause: the iPhone's own turn began its fence only after the screen, so a Delete All during the screen
+    /// found no turn to fence and the turn ran on whole. Begun before the screen, it is fenced; begun after, it is not.
+    @Test func aTurnBegunBeforeTheScreenIsFencedByADeleteAllDuringIt() {
+        var fence = WatchReplyFence()
+        fence.began("now")  // phoneTurn: before its first await
+        fence.wipe()  // Delete All while the screen reads his words
+        #expect(!fence.current("now"))
+        var old = WatchReplyFence()
+        old.wipe()  // the same Delete All, with the old order: the fence began after it
+        old.began("then")
+        #expect(old.current("then"))  // the bug: nothing of this turn counted as gone
+    }
+
+    /// 36-1: one helper, `gone(id)`, read after each await of a turn before its next step: the screen, her hands, her
+    /// mind (her learn call stopping, her stream, her kept turn), Lite, the Mac. A Delete All during any of them leaves
+    /// no Chat line, no transcript row, no learn call and no reply spoken, because nothing after it runs. Not measured
+    /// on an iPhone: the order is read from the app's source, which compiles only on a Mac.
+    @Test func everyAwaitOfATurnIsFollowedByTheWipeCheck() throws {
+        let model = try PhoneHandsTurnBeginsWiringTests.phoneModel()
+        #expect(model.contains("private func gone(_ id: String) -> Bool { !connectivity.isCurrent(id) }"))
+        // The bodies whose every own await is checked, up to where the Mac's or Lite's reply is relayed (relay(),
+        // relayLite and finishStreamedTurn check the fence themselves).
+        let delegates = ["phoneTurnSteps(", "answerOnIPhone(", "liteText(", "liteAudio(", "liteUnavailable(", "relayLite(",
+                         "relay(", "streamToWatch(", "answerWithLook(", "answerTextSteps(", "answerAudioSteps(", "screenEnds(",
+                         "streaming.run(", "Task.sleep(", "screened: await turnVerdict(id, text)) {"]
+        var unchecked: [String] = []
+        for (function, end) in [("phoneTurn", nil), ("phoneTurnSteps", "var context = context()"), ("answerText", nil),
+                                ("answerTextSteps", "let decision: TurnDecision"), ("answerAudio", nil),
+                                ("answerAudioSteps", "petWaitingOnBridge()"), ("liteText", "liteAvailability = lite.availability"),
+                                ("liteAudio", "} catch LiteError.speechUnavailable")] as [(String, String?)] {
+            var body = try PhoneHandsTurnBeginsWiringTests.body(of: function, in: model)
+            if let end, let at = body.range(of: end) { body = String(body[..<at.lowerBound]) }
+            let lines = body.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+                .filter { !$0.isEmpty && !$0.hasPrefix("//") }
+            for (i, line) in lines.enumerated() where line.contains("await ") {
+                if delegates.contains(where: { line.contains($0) }) { continue }
+                let next = lines.dropFirst(i + 1).prefix(2)
+                if !line.contains("gone(id)"), !next.contains(where: { $0.contains("gone(id)") }) { unchecked.append("\(function): \(line)") }
+            }
+        }
+        #expect(unchecked.isEmpty, "an await with no wipe check after it: \(unchecked)")
+        // Her mind's path: each await before her stream, and each after it before anything is kept or learned.
+        let her = try PhoneHandsTurnBeginsWiringTests.body(of: "answerOnIPhone", in: model)
+        for after in ["plan: await PhonePocket.shared.planNow())", "let words = try? await LiteListener.transcribe(pcm, sampleRate: sampleRate)",
+                      "let verdict = await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait)",
+                      "screened: verdict, turnId: id)", "let (memory, recall) = await brain.memory(for: heard, client: bridge)",
+                      "herEnding.kept = await herTurn.heardKept(id, words: watchStop.words)\n        }",
+                      "await Self.recordScreenTiming(id, verdicts)  // again",
+                      "await herMind.replied("] {
+            let at = try #require(her.range(of: after), "\(after)")
+            let rest = her[at.upperBound...]
+            let nextLines = rest.components(separatedBy: "\n").dropFirst().prefix(2).joined(separator: "\n")
+            #expect(nextLines.contains("gone(id)"), "no wipe check after: \(after)")
+        }
+        // Her clock and fence start only once the turn is known not gone; her stream's end reads both fences.
+        let started = try #require(her.range(of: "brain.started(id, brain: .iPhone)")).lowerBound
+        #expect(try #require(her.range(of: "gone(id)")).lowerBound < started)
+        #expect(her.contains("guard brain.current(id), !gone(id) else { return true }"))
+        #expect(her.range(of: "turnStops[id] = { producer.cancel() }") != nil)  // Delete All stops her stream itself
+    }
+
+    /// 36-1 and 36-2: the iPhone's own turn begins its fence and shows his line before the screen; the steps run only
+    /// if no Delete All came meanwhile. His line before its verdict is in Chat (and Chat's cache) only, both removed
+    /// by Delete All.
+    @Test func theIPhonesTurnBeginsItsFenceAndHisLineBeforeTheScreen() throws {
+        let model = try PhoneHandsTurnBeginsWiringTests.phoneModel()
+        let body = try PhoneHandsTurnBeginsWiringTests.body(of: "phoneTurn", in: model)
+        let began = try #require(body.range(of: "connectivity.began(id)")).lowerBound
+        let line = try #require(body.range(of: "chat.append(ChatLine(fromAmika: false, text: text, at: Date(), turnId: id))")).lowerBound
+        let screen = try #require(body.range(of: "await screenFirst(id, text).value")).lowerBound
+        #expect(began < line && line < screen)
+        #expect(body.contains("if !gone(id) { await phoneTurnSteps(text: text, pcm: pcm, id: id) }"))
+        let steps = try PhoneHandsTurnBeginsWiringTests.body(of: "phoneTurnSteps", in: model)
+        #expect(!steps.contains("chat.append(ChatLine(fromAmika: false, text: text"))  // shown once, not twice
+        #expect(model.contains("PhonePrivateFiles.deleteAll()  // the outbox, Chat's cache"))
+        #expect(model.contains("if !gone(id) { await answerTextSteps(id: id, sessionId: sessionId, text: text) }"))
+        #expect(model.contains("if !gone(id) { await answerAudioSteps(id: id, sessionId: sessionId, pcm: pcm, sampleRate: sampleRate) }"))
+    }
+
+    /// 36-3: a Watch Look, typed or from its Look button, holds the turn door while it runs, as a Watch Talk does.
+    @Test func aWatchLookHoldsTheTurnDoor() throws {
+        let model = try PhoneHandsTurnBeginsWiringTests.phoneModel()
+        for (begin, look) in [("self.watchTurns.begin(request.id, now: Date())", "await answerWithLook(id: request.id, sessionId: request.sessionId, camera: side)"),
+                              ("self.watchTurns.begin(ask.id, now: Date())", "if await lookAsHerTurn(ask) { return }")] {
+            let at = try #require(model.range(of: begin), "\(begin)")
+            let rest = model[at.upperBound...]
+            let held = rest.components(separatedBy: "\n").prefix(3).joined(separator: "\n")
+            #expect(held.contains("defer { self.watchTurns.end(") && held.contains(look), "\(look)")
+        }
+    }
 }

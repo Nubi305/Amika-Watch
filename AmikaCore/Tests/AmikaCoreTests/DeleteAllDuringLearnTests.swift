@@ -273,7 +273,7 @@ struct DeleteAllDuringLearnTests {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
         let model = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
-        #expect(model.contains("if !brain.current(id), fromWatch, !relay.hasSentAnything { PhonePocket.shared.dropped(id) }\n        guard brain.current(id) else { return true }"))
+        #expect(model.contains("if !brain.current(id) || gone(id), fromWatch, !relay.hasSentAnything { PhonePocket.shared.dropped(id) }\n        guard brain.current(id), !gone(id) else { return true }"))
         let pocket = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Services/PhonePocket.swift"), encoding: .utf8)
         #expect(pocket.contains("func dropped(_ id: String) { apply(wake.dropped(turn: id, at: now)) }"))
     }

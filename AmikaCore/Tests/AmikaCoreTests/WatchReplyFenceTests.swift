@@ -87,7 +87,7 @@ import Testing
         #expect(fenced.upperBound < firstAwait.lowerBound && stopped.upperBound < firstAwait.lowerBound, "before any await")
         #expect(model.contains("guard connectivity.isCurrent(id) else { return }"), "relay(): Chat, reminder, voice")
         #expect(model.contains("guard connectivity.isCurrent(relay.id) else { return }"), "finishStreamedTurn: Chat")
-        #expect(model.contains("connectivity.began(id)  // the iPhone's own turn"))
+        #expect(model.contains("connectivity.began(id)  // the turn begins before its first await"))  // phoneTurn (round 36-1)
         let relay = try String(contentsOf: Self.root().appendingPathComponent("AmikaPhone/Services/StreamingRelay.swift"), encoding: .utf8)
         let stop = try #require(relay.range(of: "func stopForDeleteAll() {"))
         let stopBody = relay[stop.upperBound...].prefix(400)
