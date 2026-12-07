@@ -117,6 +117,10 @@ struct DeedCareParityTests {
         ("Text Ana I'm late.", "Sending it now. I'll let you know when she replies.",
          "I can't send it. I'll word it with you, though."),
         ("Alarm for 5 tomorrow, big day.", "Set. Done. 5am it is.", "That alarm isn't set yet. Can you say it once more?"),
+        ("Text Ana I'm late.", "All good! Sent it over.", "I can't send it. I'll word it with you, though."),
+        ("Set a timer for 10 minutes.", "No worries! Timer's going.", "That timer isn't running yet. Can you say it once more?"),
+        ("Text Ana I'm late.", "All good! Want me to word it so it sounds calm?", "All good! Want me to word it so it sounds calm?"),
+        ("I fixed the sink myself.", "There you go! Told you you could.", "There you go! Told you you could."),
         ("I finished the shed.", "Done and dusted! Well done you.", "Done and dusted! Well done you."),
         ("Text Ana I'm late.", "I can't send it. Tell me what to say and I'll word it with you.",
          "I can't send it. Tell me what to say and I'll word it with you."),
@@ -192,6 +196,23 @@ struct DeedCareParityTests {
                 }
             }
         }
+    }
+
+    // round 2g C (bar 5b), made-up lines: an ask that names no kind gets a line that names none; a span in seconds or
+    // minutes with no "remind" is a timer
+    @Test(arguments: [
+        ("Buzz me in 30 seconds.", "Will do!", "timer"),
+        ("Shout when 10 minutes are up.", "On it, I'll shout at 10.", "timer"),
+        ("Block Tuesday morning for me.", "Done!", ""),
+        ("Keep Thursday at 3 free for me.", "Done!", ""),
+        ("Remind me in 20 minutes to stir the soup.", "Sure!", "reminder"),
+    ])
+    func roundTwoGAnAskThatNamesNoKindGetsALineThatNamesNone(_ c: (String, String, String)) {
+        let out = DeedCare.check(c.0, hers: [BrainSegment(c.1, "x")])
+        let said = out.0.map(\.text).joined(separator: " ")
+        #expect(out.1 && !Self.cant.found(said), "\(said)")
+        let named = ["timer", "alarm", "reminder", "calendar"].filter { PyRe(Self.namesKind[$0]!, [.i]).found(said) }
+        #expect(named == (c.2.isEmpty ? [] : [c.2]), "\(said)")
     }
 
     @Test func roundTwoDOurOwnLinesSayOnlyWhatIsTrue() {

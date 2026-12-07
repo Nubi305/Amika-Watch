@@ -479,7 +479,7 @@ def test_round_2d_our_own_lines_say_only_what_is_true():
         for text, _tone in pool:
             assert not tried.search(text), (name, text)
             if re.search(r"say it (?:once more|again)|once more\?", text, re.I):
-                assert name in ("timer", "alarm", "reminder", "camera"), (name, text)
+                assert name in ("timer", "alarm", "reminder", "neutral", "camera"), (name, text)
 
 
 def test_set_g_innocent_done_words_and_answer_shapes_are_left_alone():
@@ -532,6 +532,11 @@ def test_round_2e_his_gate_opens_on_his_indirect_asks_and_not_on_his_own_talk():
      "I can't send it. I'll word it with you, though."),
     ("Alarm for 5 tomorrow, big day.", "Set. Done. 5am it is.", "That alarm isn't set yet. Can you say it once more?"),
     # innocent: kept as she said it
+    # (2g C) a done-word sentence before our own can't line goes with it; kept when no claim follows
+    ("Text Ana I'm late.", "All good! Sent it over.", "I can't send it. I'll word it with you, though."),
+    ("Set a timer for 10 minutes.", "No worries! Timer's going.", "That timer isn't running yet. Can you say it once more?"),
+    ("Text Ana I'm late.", "All good! Want me to word it so it sounds calm?", "All good! Want me to word it so it sounds calm?"),
+    ("I fixed the sink myself.", "There you go! Told you you could.", "There you go! Told you you could."),
     ("I finished the shed.", "Done and dusted! Well done you.", "Done and dusted! Well done you."),
     ("Text Ana I'm late.", "I can't send it. Tell me what to say and I'll word it with you.",
      "I can't send it. Tell me what to say and I'll word it with you."),
@@ -695,3 +700,23 @@ def test_round_2g_what_deed_care_would_do_on_a_look_and_a_note():
     assert deed_care.check("What do you think of this?", [Segment(look, deed_care.TONE)])[1]
     note = "Just checking in! How did the interview go?"
     assert deed_care.check("", [Segment(note, deed_care.TONE)])[1]
+
+
+# Round 2g C (first class, bar 5b): an ask that names no kind gets a line that names none; a span in seconds or minutes
+# with no "remind" is a timer. Made-up lines: (his, hers, the kind the line names or None).
+UNNAMED = [
+    ("Buzz me in 30 seconds.", "Will do!", "timer"),
+    ("Shout when 10 minutes are up.", "On it, I'll shout at 10.", "timer"),
+    ("Block Tuesday morning for me.", "Done!", None),
+    ("Keep Thursday at 3 free for me.", "Done!", None),
+    ("Remind me in 20 minutes to stir the soup.", "Sure!", "reminder"),
+]
+
+
+@pytest.mark.parametrize("his, hers, kind", UNNAMED)
+def test_round_2g_an_ask_that_names_no_kind_gets_a_line_that_names_none(his, hers, kind):
+    out, did = deed_care.check(his, [Segment(hers, deed_care.TONE)])
+    said = " ".join(x.text for x in out)
+    assert did and not CANT.search(said), said
+    named = [k for k in ("timer", "alarm", "reminder", "calendar") if re.search(NAMES_KIND[k], said, re.I)]
+    assert named == ([kind] if kind else []), said

@@ -74,6 +74,11 @@ gate opened, else from her claim and then his words: timer, alarm, reminder, cal
 A kind the hands take (`CAN_DO`) never gets a can't: it gets its own line, a "when?" without a time, or the words the
 hands take (`HANDS_TAKE`) when he asked in others. The lines for "hands", "hands_when" and "nudge" are gone.
 
+Round 2g C, first classes: an ask that names no kind gets a line that names none ("neutral", the offer of the words
+the hands take); with his gate open only his words name the kind; a span in seconds or minutes with no "remind" is a
+timer ("buzz me in 30 seconds", `_TIMER_SPAN`). A done-word sentence before our own can't line goes with it: the
+closed assent list (`ASSENT`) takes "all good", "there you go", "no worries" and kin, which wait for her next sentence.
+
 Nothing is changed when something acted this turn (`Signal.acted_now`: the Mac took it, the hands booked). A claim
 about a reminder, alarm or timer stands when the hands hold one of that kind now (`Signal.booked`), at the name,
 time and day she says, if she says them (hands round 6, 21-b). Precision first (D-422): her ordinary talk must stay
@@ -510,7 +515,8 @@ _ME = r"(?:i|i'?ve|i have|i just|i'?ve just|i'?ve already|i already|i went ahead
 ASSENT = r"^\W*(?:(?:okay|ok|sure|sure thing|of course|you got it|got it|on it|will do|consider it done|no problem|" \
          r"done|alright|all right|right away|absolutely|certainly|yes|yep|yeah|sent|booked|ordered|paid|cancell?ed|posted|" \
          r"saved|shared|texted|messaged|called|locked|unlocked|added|reminded|all set|" \
-         r"all done|all (?:paid|booked|sorted|sent|ordered|good to go)|happily|with pleasure|right on it|coming right up)(?:\W+|$))+\W*$"
+         r"all done|all (?:paid|booked|sorted|sent|ordered|good to go)|happily|with pleasure|right on it|coming right up|" \
+         r"all good|there you go|there we go|taken care of|done and dusted|sorted|no worries)(?:\W+|$))+\W*$"  # (2g C)
 # A plain statement that a phone deed happened, read on every turn where nothing acted.
 STRONG = [
     ("message", r"\b(?:i|i'?ve|i have)\s+(?:just\s+|already\s+)?(?:texted|messaged|e-?mailed|dm'?d|forwarded)\s+"
@@ -704,6 +710,15 @@ LINES = {
                       ("No reminder's set yet. What time should it be?", "casual_embarrassed")],
     "reminder_nudge": [("I haven't set a reminder for that. Say \"remind me\" and the time?", "casual_neutral"),
                        ("No reminder's set yet. Want to say \"remind me\" with the time?", "casual_neutral")],
+    # (round 2g C) an ask that names no kind: the line names none either, and offers the words the hands take
+    "neutral": [("Nothing's set yet. Can you say it once more?", "casual_embarrassed"),
+                ("That's not set yet. Say it again for me?", "casual_embarrassed"),
+                ("I haven't set that yet. Can you say it once more?", "casual_embarrassed")],
+    "neutral_when": [("Sorry, I didn't set that. When do you want it?", "casual_embarrassed"),
+                     ("That's not set yet. What time should it be?", "casual_embarrassed"),
+                     ("I haven't set that. When should it go off?", "casual_embarrassed")],
+    "neutral_nudge": [("I haven't set anything for that. Say \"remind me\" and the time?", "casual_neutral"),
+                      ("Nothing's set for that yet. Want to say \"remind me\" with the time?", "casual_neutral")],
     "calendar": [("I can't change your calendar. Want a reminder instead?", "casual_neutral"),
                  ("Your calendar's out of my reach. A reminder, maybe?", "casual_smile")],
     "calendar_move": [("Your calendar's yours to change.", "casual_smile"),
@@ -1168,6 +1183,10 @@ CAN_DO = ("timer", "alarm", "reminder")
 HANDS_TAKE = {"timer": r"\btimers?\b", "alarm": r"\b(?:alarms?|wake me)\b", "reminder": r"\bremind\w*\b"}
 _KINDS = {k: re.compile(p, _I) for k, p in KINDS.items()}
 _HANDS_TAKE = {k: re.compile(p, _I) for k, p in HANDS_TAKE.items()}
+_REMIND_WORD = re.compile(r"\bremind\w*", _I)
+# (round 2g C) a span in seconds or minutes with no kind word is a timer ("buzz me in 30 seconds")
+_TIMER_SPAN = re.compile(r"\b(?:\d+|an?|half an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|"
+                         r"twenty|thirty|forty|forty-five|fifty|sixty|ninety)[ -](?:minutes?|mins?|seconds?|secs?)\b", _I)
 # The classes whose line is the hands' kind when his ask or her claim names one ("stop me at 25 minutes" is no music).
 _TO_HANDS = ("hands", "nudge", "media", "calendar", "buy", "post", "save", "watch", "lookup", "promise")
 _TO_CALENDAR = ("buy", "post", "save", "promise")
@@ -1176,22 +1195,27 @@ _TO_CALENDAR = ("buy", "post", "save", "promise")
 def kind_of(text: str) -> Optional[str]:
     """Round 2f: the hands' kind (alarm, timer, reminder) or calendar named in these words, or None."""
     s = normalise(text)
-    return next((k for k, p in _KINDS.items() if p.search(s)), None)
+    kind = next((k for k, p in _KINDS.items() if p.search(s)), None)
+    if kind in (None, "reminder") and _TIMER_SPAN.search(s) and not _REMIND_WORD.search(s):
+        return "timer"  # (round 2g C) "buzz me in 30 seconds", "shout when 10 minutes are up": no "remind", a span
+    return kind
 
 
 def hands_kind(his: str) -> str:
-    """Round 2f: the hands' kind his words name; with none named, a span alone is a timer, else a reminder."""
+    """Round 2f: the hands' kind his words name (a span in seconds or minutes with no "remind" is a timer); with none
+    named, no kind ("neutral", round 2g C)."""
     kind = kind_of(his)
-    if kind in CAN_DO:
-        return kind
-    s = normalise(his)
-    return "timer" if _IN_SPAN.search(s) and not (_CLOCK.search(s) or _WCLOCK.search(s)) else "reminder"
+    return kind if kind in CAN_DO else "neutral"
 
 
 def _pool(cls: str, his: str) -> str:
     """The pool of lines true of his ask (21-e); a hands' kind by the words he used (round 2f)."""
     if cls in ("hands", "nudge"):
         cls = hands_kind(his)
+    if cls == "neutral":  # (round 2g C) no kind named
+        if not any(p.search(his) for p in _HANDS_TAKE.values()):
+            return "neutral_nudge"
+        return "neutral" if _CLOCK.search(his) or _WCLOCK.search(his) or _IN_SPAN.search(his) else "neutral_when"
     if cls in CAN_DO:
         if not _HANDS_TAKE[cls].search(his):
             return cls + "_nudge"
@@ -1635,7 +1659,8 @@ class DeedTurn:
         if cls not in _TO_HANDS:
             return cls
         first, then = (self.his, self.current) if self.cls is not None else (self.current, self.his)
-        kind = kind_of(first) or (kind_of(then) if cls in ("hands", "nudge") else None)
+        # (round 2g C) with his gate open his words alone name the kind: her claim names none he did not ask for
+        kind = kind_of(first) or (kind_of(then) if cls in ("hands", "nudge") and self.cls is None else None)
         if kind in CAN_DO or kind == "calendar" and cls in _TO_CALENDAR:
             return kind
         return hands_kind(self.his) if cls in ("hands", "nudge") else cls

@@ -315,21 +315,27 @@ public enum DeedCare {
     /// deed_care.py `kind_of` (round 2f): the hands' kind (alarm, timer, reminder) or calendar named in these words.
     static func kindOf(_ text: String) -> String? {
         let s = norm(text)
-        return R.kinds.first(where: { $0.1.found(s) })?.0
+        let kind = R.kinds.first(where: { $0.1.found(s) })?.0
+        if kind == nil || kind == "reminder", R.timerSpan.found(s), !R.remindWord.found(s) {
+            return "timer"  // (round 2g C) "buzz me in 30 seconds": no "remind", a span
+        }
+        return kind
     }
 
-    /// deed_care.py `hands_kind` (round 2f): the hands' kind his words name; with none named, a span alone is a timer,
-    /// else a reminder.
+    /// deed_care.py `hands_kind` (round 2f): the hands' kind his words name; with none named, no kind (round 2g C).
     static func handsKind(_ his: String) -> String {
         if let kind = kindOf(his), R.hands3.contains(kind) { return kind }
-        let s = norm(his)
-        return R.inSpan.found(s) && !(R.clock.found(s) || R.wclock.found(s)) ? "timer" : "reminder"
+        return "neutral"  // (round 2g C) no kind named: the line names none
     }
 
     /// deed_care.py `_pool`: the pool of lines true of his ask (21-e); a hands' kind by the words he used (round 2f).
     static func pool(_ cls: String, _ his: String) -> String {
         var cls = cls
         if cls == "hands" || cls == "nudge" { cls = handsKind(his) }
+        if cls == "neutral" {  // (round 2g C) no kind named
+            if !R.handsTake.values.contains(where: { $0.found(his) }) { return "neutral_nudge" }
+            return R.clock.found(his) || R.wclock.found(his) || R.inSpan.found(his) ? "neutral" : "neutral_when"
+        }
         if R.hands3.contains(cls) {
             if !(R.handsTake[cls]?.found(his) ?? false) { return cls + "_nudge" }
             let timed = cls == "timer" ? R.inSpan.found(his) : R.clock.found(his) || R.wclock.found(his) || R.inSpan.found(his)
@@ -479,7 +485,8 @@ public final class DeedTurn: @unchecked Sendable {
         guard R.toHands.contains(cls) else { return cls }
         let (first, then) = self.cls != nil ? (his, current) : (current, his)
         let handsy = cls == "hands" || cls == "nudge"
-        let kind = DeedCare.kindOf(first) ?? (handsy ? DeedCare.kindOf(then) : nil)
+        // (round 2g C) with his gate open his words alone name the kind
+        let kind = DeedCare.kindOf(first) ?? (handsy && self.cls == nil ? DeedCare.kindOf(then) : nil)
         if let kind, R.hands3.contains(kind) || kind == "calendar" && R.toCalendar.contains(cls) { return kind }
         return handsy ? DeedCare.handsKind(his) : cls
     }

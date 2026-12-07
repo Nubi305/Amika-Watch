@@ -159,6 +159,9 @@ def render() -> str:
     let("hands3", strings(list(d.CAN_DO)))
     let("toHands", strings(list(d._TO_HANDS)))
     let("toCalendar", strings(list(d._TO_CALENDAR)))
+    # round 2g C
+    let("timerSpan", pat(d._TIMER_SPAN))
+    let("remindWord", pat(d._REMIND_WORD))
     return HEADER + "\n".join(lines) + "\n}\n"
 
 
