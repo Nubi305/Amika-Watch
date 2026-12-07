@@ -327,12 +327,12 @@ struct SpeaksFirstEveryPathTests {
         let closure = String(screen[..<(screen.range(of: "\n    }\n")?.lowerBound ?? screen.endIndex)])
         #expect(closure.contains("let began = Date()") && closure.contains("SpeaksFirstPhone.turnRead(.flagged, at: began)"))
         #expect(!closure.contains(".clear") && !closure.contains("fullScreen"))
-        // The hold reads every turn from the turn door's one hook, wired at launch; a clear counts only with the
-        // screen's own status on (until round 32), and each tell is timed by its turn.
+        // The hold reads every turn from the turn door's one hook, wired at launch, takes the door's verdict as it is
+        // (round 32: clear only from the model screen in time), and each tell is timed by its turn.
         let app = try read("AmikaPhone/AmikaPhoneApp.swift")
         #expect(app.contains("model.onScreened = { id, _, screened in SpeaksFirstPhone.screened(id, screened) }"))
         let hold = body(try read("AmikaPhone/Interaction/HeartRelay.swift"), "screened")
-        #expect(hold.contains("PhoneCrisisScreen.shared.status == .on") && hold.contains("SpeaksFirstReading.door(screened, screenOn: screenOn)"))
+        #expect(hold.contains("SpeaksFirstReading.door(screened)") && !hold.contains("status"))
         #expect(hold.contains("doorClock.time(turnId, now: now)") && hold.contains("book.turnEnded("))
         #expect(!hold.contains("counted: false"))  // the door's tell is the one that counts
         #expect(body(try read("AmikaPhone/Interaction/HeartRelay.swift"), "turnRead").contains("counted: false"))

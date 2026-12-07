@@ -175,12 +175,11 @@ enum SpeaksFirstPhone {
     private static var doorClock = SpeaksFirstDoorClock()
 
     /// The turn door's tell (PhoneModel `onScreened`): every person's turn, all six sources, read once (and again
-    /// after unknown). Timed by the turn's first tell (SpeaksFirstDoorClock). Until the reviewer's round 32 is on the lead, a clear lifts
-    /// the hold only while the crisis screen's own status is on (SpeaksFirstReading.door).
+    /// after unknown). Timed by the turn's first tell (SpeaksFirstDoorClock). The door's verdict as it is: held on
+    /// flagged and unknown, lifted on clear, which the door gives only from the model screen in time (round 32).
     static func screened(_ turnId: String, _ screened: TurnDoor.Screened, now: Date = Date()) {
         let at = doorClock.time(turnId, now: now)
-        let screenOn = PhoneCrisisScreen.shared.status == .on
-        book.turnEnded(SpeaksFirstReading.door(screened, screenOn: screenOn), at: at)
+        book.turnEnded(SpeaksFirstReading.door(screened), at: at)
     }
 
     /// The Mac answered: its scheduler counts again, and the phone's pending lines go (never two counters).

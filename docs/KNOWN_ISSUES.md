@@ -222,8 +222,8 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   at least 8 hours after the flag; it is not sent once the person has talked to her since. A flag the screen gives
   late is timed by its own turn (crisis-reach), so any later turn of the person's means they talked since: no check-in.
   The hold reads each turn from the turn door's one hook (PhoneModel `onScreened`, every source): flagged sets it, a
-  clear lifts it only while the crisis screen's own status is on (until the reviewer's round 32 is on the lead),
-  unknown lifts nothing, and a late tell after unknown is timed by its turn. Other flags (the Bridge's card, the
+  clear lifts it (the door says clear only when the model screen is on and read the words in time: a phone whose
+  screen file is missing or bad gives unknown), unknown lifts nothing, and a late tell after unknown is timed by its turn. Other flags (the Bridge's card, the
   phrase backstop) still set it and are not counted twice in the device day. Delete All clears the hold. A follow-up the gate drops is tried again on another day and given up after
   two dropped days. With a Bridge that answered within a day the Mac's scheduler counts and the iPhone books nothing;
   the one day that can hold more than 2: the phone's lines that rang before the Mac answered again, plus the Mac's

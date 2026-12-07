@@ -65,20 +65,13 @@ public enum SpeaksFirstReading: String, Codable, Sendable, Equatable {
         return fullScreen ? .clear : .unread
     }
 
-    /// The turn door's verdict (TurnDoor.Screened): `flagged` its card when flagged, `clear` when it said clear, both
-    /// nil/false for unknown. `screenOn`: the crisis screen's own status is on now. Until the reviewer's round 32 is
-    /// on the lead, a door clear can come from a missing or bad screen file, so it lifts the hold only with the screen
-    /// on (the lead's caution); unknown lifts nothing.
-    public static func door(flagged: CareNotice?, clear: Bool, screenOn: Bool) -> SpeaksFirstReading {
-        if flagged?.showsCard == true { return .flagged }
-        return clear && screenOn ? .clear : .unread
-    }
-
-    /// A tell of the turn door (PhoneModel `onScreened`, TurnDoor.Screened) as the hold reads it, with the same guard.
-    public static func door(_ screened: TurnDoor.Screened, screenOn: Bool) -> SpeaksFirstReading {
+    /// A tell of the turn door (PhoneModel `onScreened`, TurnDoor.Screened) as the hold reads it: flagged (a card that
+    /// shows) holds, clear lifts, unknown lifts nothing. The door says clear only when the model screen is on and
+    /// read the words in time (reviewer round 32-2), so no guard of speaks-first's own is needed.
+    public static func door(_ screened: TurnDoor.Screened) -> SpeaksFirstReading {
         switch screened {
-        case .flagged(let care): door(flagged: care, clear: false, screenOn: screenOn)
-        case .clear: door(flagged: nil, clear: true, screenOn: screenOn)
+        case .flagged(let care): care.showsCard ? .flagged : .unread
+        case .clear: .clear
         case .unknown: .unread
         }
     }

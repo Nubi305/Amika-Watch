@@ -197,33 +197,33 @@ struct SpeaksFirstCheckInTests {
     }
 }
 
-/// The turn door's verdict (TurnDoor.Screened: flagged / clear / unknown) as her care hold reads it. Until the
-/// reviewer's round 32 is on the lead, the door's clear can come from a missing or bad screen file, so the hold takes
-/// a clear only when the crisis screen's own status is on (the lead's caution); remove `screenOn` when round 32 lands.
+/// The turn door's verdict (TurnDoor.Screened: flagged / clear / unknown) as her care hold reads it. Since the
+/// reviewer's round 32 the door says clear only when the model screen is on and read the words in time, so the hold
+/// takes its verdict as it is: held on flagged and unknown, lifted only on clear (speaks-first's own status guard is
+/// gone).
 @Suite("speaks-first: the turn door's verdict and her care hold")
 struct SpeaksFirstDoorTests {
-    @Test func aDoorClearCountsOnlyWithTheScreenOn() {
+    @Test func theDoorsVerdictDecidesTheHold() {
         let card = CareNotice(categories: [.selfHarm], sources: ["model"])
-        #expect(SpeaksFirstReading.door(flagged: card, clear: false, screenOn: false) == .flagged)
-        #expect(SpeaksFirstReading.door(flagged: card, clear: false, screenOn: true) == .flagged)
-        #expect(SpeaksFirstReading.door(flagged: nil, clear: true, screenOn: true) == .clear)
-        // A clear from a phone whose screen file is missing or bad ("phrases only"): it lifts nothing.
-        #expect(SpeaksFirstReading.door(flagged: nil, clear: true, screenOn: false) == .unread)
-        // Unknown: the screen did not finish in time; nothing is lifted.
-        #expect(SpeaksFirstReading.door(flagged: nil, clear: false, screenOn: true) == .unread)
+        #expect(SpeaksFirstReading.door(.flagged(card)) == .flagged)
+        #expect(SpeaksFirstReading.door(.clear) == .clear)
+        #expect(SpeaksFirstReading.door(.unknown) == .unread)
         // A card without crisis (the medical note) is no flag.
-        #expect(SpeaksFirstReading.door(flagged: CareNotice.medicalOnly, clear: false, screenOn: true) == .unread)
+        #expect(SpeaksFirstReading.door(.flagged(CareNotice.medicalOnly)) == .unread)
+    }
+
+    @Test func aPhrasesOnlyScreenNeverLiftsTheHold() {
+        // The model file missing, not pinned or failed: the phrase screen read the words alone. The door says
+        // unknown (round 32-2), and the hold stays, however many turns.
+        let screened = TurnDoor.Screened.of(screen: .some(nil), modelRead: false, backstop: nil)
+        #expect(screened == .unknown)
         var ledger = SpeaksFirstLedger()
         ledger.turnEnded(.flagged, at: at(2026, 12, 7, 15, 20))
-        ledger.turnEnded(SpeaksFirstReading.door(flagged: nil, clear: true, screenOn: false), at: at(2026, 12, 7, 16, 0))
+        for i in 0..<50 { ledger.turnEnded(SpeaksFirstReading.door(screened), at: at(2026, 12, 7, 16, i)) }
         #expect(ledger.careHold)
-    }
-    @Test func theDoorsTellsMapToTheHold() {
-        let card = CareNotice(categories: [.selfHarm], sources: ["model"])
-        #expect(SpeaksFirstReading.door(.flagged(card), screenOn: false) == .flagged)
-        #expect(SpeaksFirstReading.door(.clear, screenOn: true) == .clear)
-        #expect(SpeaksFirstReading.door(.clear, screenOn: false) == .unread)  // until round 32: phrases-only clear
-        #expect(SpeaksFirstReading.door(.unknown, screenOn: true) == .unread)
+        // The model screen read the next turn in time and found nothing: clear, and the hold lifts.
+        ledger.turnEnded(SpeaksFirstReading.door(.of(screen: .some(nil), modelRead: true, backstop: nil)), at: at(2026, 12, 7, 17, 0))
+        #expect(!ledger.careHold)
     }
 
     @Test func aLateTellIsTimedByTheTurnsFirstTell() {
@@ -244,12 +244,12 @@ struct SpeaksFirstDoorTests {
         var ledger = SpeaksFirstLedger()
         let card = CareNotice(categories: [.selfHarm], sources: ["model"])
         let turn = at(2026, 12, 7, 23, 0)
-        ledger.turnEnded(SpeaksFirstReading.door(.unknown, screenOn: true), at: clock.time("t1", now: turn))
+        ledger.turnEnded(SpeaksFirstReading.door(.unknown), at: clock.time("t1", now: turn))
         #expect(!ledger.careHold)
         // A later turn read clear in full, then t1's late flag: it is t1's, so the hold is on from t1 and the clear
         // after it lifts it (timed by turn).
         ledger.turnEnded(.clear, at: turn.addingTimeInterval(20))
-        ledger.turnEnded(SpeaksFirstReading.door(.flagged(card), screenOn: true),
+        ledger.turnEnded(SpeaksFirstReading.door(.flagged(card)),
                          at: clock.time("t1", now: turn.addingTimeInterval(40)))
         #expect(ledger.lastFlaggedAt == turn)
         #expect(!ledger.careHold)
