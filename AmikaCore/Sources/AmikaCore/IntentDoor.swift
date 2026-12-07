@@ -162,6 +162,16 @@ public enum IntentDoor {
         return parts.joined(separator: " ")
     }
 
+    /// Whether the app itself may speak her reply on a turn (reviewer round 38-5), given Voice and quiet hours already
+    /// allow it. Every turn but an intent's: yes, as before. An intent's turn, by its screen's first tell: `clear`, no
+    /// (Siri's dialog carries her line: heard twice, or Tell's "Got it." over her); `flagged`, no (Siri reads the
+    /// crisis reply; nothing of hers is spoken); `unknown`, yes, as for a typed turn (Siri gave no line of hers, the app
+    /// opens on Chat); not told yet, no.
+    public static func appSpeaks(intentTurn: Bool, firstScreen: TurnDoor.Screened?) -> Bool {
+        guard intentTurn else { return true }
+        return firstScreen == .unknown
+    }
+
     /// The answer once the app was asked to the front: when the system did not bring it (declined, or not allowed),
     /// a line that claimed it opened says where the words are instead.
     public static func afterOpening(_ answer: IntentAnswer, opened: Bool) -> IntentAnswer {

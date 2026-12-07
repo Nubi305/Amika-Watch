@@ -272,6 +272,21 @@ struct IntentDoorTests {
         #expect(plain.care == nil)
     }
 
+    @Test func theAppSpeaksHerReplyOnAnIntentTurnOnlyWhenSiriGaveNoLineOfHers() {
+        // Reviewer round 38-5: Siri's dialog carries her line on clear (the app would make it twice, or speak her
+        // over Tell's "Got it."); on flagged Siri reads the crisis reply and the app speaks nothing of hers; on unknown
+        // Siri said nothing of hers and the app opens on Chat, so it may speak as for a typed turn.
+        #expect(!IntentDoor.appSpeaks(intentTurn: true, firstScreen: .clear))
+        #expect(!IntentDoor.appSpeaks(intentTurn: true, firstScreen: .flagged(CareNotice(categories: [.selfHarm]))))
+        #expect(!IntentDoor.appSpeaks(intentTurn: true, firstScreen: nil))
+        #expect(IntentDoor.appSpeaks(intentTurn: true, firstScreen: .unknown))
+        // Every other turn, as before (Voice and quiet hours decide).
+        let screens: [TurnDoor.Screened?] = [.clear, .unknown, .flagged(CareNotice(categories: [.selfHarm])), nil]
+        for screen in screens {
+            #expect(IntentDoor.appSpeaks(intentTurn: false, firstScreen: screen))
+        }
+    }
+
     @Test func whenTheAppWasNotBroughtToTheFrontNothingSaysItOpened() {
         let unknown = IntentAnswer(spoken: IntentDoor.unscreenedReply, open: .chat(reply: nil), flagged: false)
         #expect(IntentDoor.afterOpening(unknown, opened: true).spoken == IntentDoor.unscreenedReply)
