@@ -43,6 +43,7 @@ struct PetComplicationView: View {
             .containerBackground(.clear, for: .widget)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(entry.pet.spokenSummary)
+            .widgetURL(AmikaLinks.watchComplication.url)  // ways in: a tap opens Talk (AmikaCore AmikaLink)
     }
 
     @ViewBuilder

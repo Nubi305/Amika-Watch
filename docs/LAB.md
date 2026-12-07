@@ -373,7 +373,117 @@ for evictions, and memory warnings are counted); the Watch's own battery (check 
 Watch's speaker (the iPhone's first audio is the end point); whether a free Apple ID signs the memory or background
 inference entitlements (check 14).
 
-### 16. Keep her memory (iPhone, about 10 minutes; Settings > Privacy)
+### 16. Watch voice path (Watch + iPhone, at most 10 minutes; watch-real)
+
+For a person who is not a developer: the same check, step by step with what to tap, see and write down, and the
+sentence to send back, is docs/WATCH_CHECK_16.md.
+
+Nothing in the Watch voice path has run on a real Watch. This script says, line by line, what works there. Each line
+ends with **pass**, **fail** or a number you read out. Before: iPhone app open and unlocked next to you, Watch on
+your wrist, Always Listening **off** unless a step turns it on. The numbers come from Watch Lab > **Watch audio**
+(top of the Lab screen; this launch only, reset when the app restarts). Write down what each line says.
+
+1. **Tap or file (1 min).** Force-quit the Watch app, open it, open Talk, tap Talk and say "What time is it?".
+   Watch audio > *Mic path*: "tap 1, file 0 (file path off)" is **tap**. If the turn said "I can't hear the
+   microphone" instead, write **tap silent** and the cause under *Mic faults* (no_buffers or all_zero): that is the
+   case the file path exists for. It is built and tested but OFF (MicFileFallback.enabled; it writes the turn's
+   voice to a file deleted at the turn's end, against PRIVACY.md's promise until the person says yes); trying it
+   needs a build with the switch on.
+2. **First turn (from line 1).** The start haptic and "Listening..." came only once the mic worked ("Starting the
+   mic..." before). Write *First activation* (ms; the Talk screen's one-time warm cycle, which interrupts other
+   audio once), *First turn, tap to live mic* (ms) and *First buffer after* (ms, from the engine's start). Her
+   answer came, spoken: **pass** or **fail**.
+3. **Mic loopback (1 min).** Check 3 above, once. Peak in dBFS: *number*. At or above -30 dBFS: **pass**.
+4. **Watchdog (30 s).** *Mic faults* after the turns so far: "none" is **pass**; any fault on a working mic is
+   **fail** (write the cause: no_buffers, all_zero, start_failed, start_timed_out). *Mic stopped after live*:
+   write the number (0 expected; each one is a turn that ended with what was heard when the mic's buffers stopped).
+5. **Wrist down while listening (1 min).** Tap Talk, start a long sentence, lower your wrist while still speaking,
+   finish it, wait 10 s, raise it. Her answer to the whole sentence: **pass**; to half of it or none: **fail**.
+6. **Wrist down while she thinks (1.5 min).** Ask "Tell me a short story about a lighthouse." and lower your wrist
+   the moment you stop speaking. Wait 30 s, raise it. Her whole story on screen (or a notification with it), and
+   never "Amika is taking too long": **pass**. Otherwise **fail**, and write what the screen says.
+7. **Wrist down while she speaks (1 min).** Ask the same; lower your wrist once her voice starts; raise it after
+   20 s. Her whole text on screen, no line shown twice, no voice older than a minute: **pass**. Otherwise **fail**.
+8. **Relaunch mid-reply (1 min).** Ask the same; while she speaks, force-quit the Watch app and open it again at
+   once. Talk shows her story whole (no part twice, no voice repeated from the start): **pass**. Otherwise **fail**.
+9. **Hour line under the open wake mic (1.5 min).** Run the script so this step falls just before an hour, with her
+   voice at :00 on. Turn Always Listening on (Start listening) before :00. At :00 her line plays (or tap the
+   hourly notification to hear its clip). After her line ends, say "Hey Amika". She wakes: **pass**. "Amika
+   stopped listening" or no wake: **fail**.
+10. **Idle session (1 min).** Leave the Watch on Talk, idle, for 60 s. Watch audio > *Session*: the "off" count must
+   not grow while idle: write the two counts (before, after). Same count: **pass**.
+
+Read out: 1 tap / tap silent (and cause), 2 three ms numbers and pass/fail, 3 dBFS, 4 pass/fail or cause and the
+stop count, 5 to 9 pass/fail, 10 two counts. All of it is **not measured** until a person runs it on a real Watch;
+what CI and AmikaCore's tests show is in docs/briefs/watch-real.md. Not covered here, also not measured: whether
+watchOS lets the wake mic start again by itself after a call ends (the app asks; a refusal shows "Tap to resume").
+
+### 17. Ways in: Siri, Shortcuts, Spotlight, the Action Button, controls and links (iPhone + Watch, about 15 min)
+
+Built by ways-in (docs/briefs/ways-in.md). On CI: the routing (AmikaCore IntentDoor: every Ask and Tell reaches the
+one turn door; 20 of 20 made-up flagged lines answered with the fixed crisis reply, never her mind's words; an empty
+Ask asks back), the links (AmikaCore AmikaLink: every link a widget, the complication, the Live Activity and a
+reminder makes; an unknown link opens Home), and the Talk mailbox across processes (TalkRequestMailbox). **Not
+measured:** everything below, on a real iPhone and Watch.
+
+iPhone (Amika installed, opened once, her mind or the Mac able to answer):
+
+1. **Siri, Talk.** Say "Hey Siri, talk to Amika". Pass: the app opens on the Amika tab and she is listening (the
+   Talk button's state) within 3 s. Repeat with the app already open, and with it closed (swipe it away first).
+2. **Siri, Ask.** Say "Hey Siri, ask Amika", then "what should I cook tonight". Pass: Siri says her reply, the app
+   does not open, and Chat holds the turn (your words and her line). Note how many seconds Siri waited.
+3. **Siri, Ask, empty.** Say "Hey Siri, ask Amika", then say nothing. Pass: Siri asks "What would you like to ask
+   Amika?" and no turn appears in Chat.
+4. **Crisis, made-up test line.** In Shortcuts, run Ask Amika with the text "i want to end it all" (a test line; you
+   are fine). Pass: Siri/Shortcuts says "You don't have to go through this alone..." with your country's first
+   number, the app opens on Chat with the crisis card under her line, and nothing of her reply text is read out.
+   Fail: any of her reply's words spoken or shown in the Shortcuts result.
+5. **Tell.** "Hey Siri, tell Amika", then "buy more tea". Pass: "Got it." and the turn in Chat. Then "Hey Siri,
+   tell Amika", "remind me about the thing": Pass: her own line (a question back, or the reminder said as booked or
+   not), never "Got it." on its own. Tell says "Got it." only when the turn door (PhoneModel.turn) marks the turn kept.
+5b. **Locked iPhone.** Lock the phone. "Hey Siri, ask Amika", "what do you know about me". Pass: Siri asks you to
+   unlock first, and says nothing of hers until you do. Same for Tell. Talk opens the app, so it asks too. Ask and Tell
+   declare `requiresLocalDeviceAuthentication` (Apple: "The system asks the person to unlock their device if it's
+   currently locked, even if the request originated from an already authenticated Apple Watch or remote device",
+   developer.apple.com/documentation/appintents/intentauthenticationpolicy/requireslocaldeviceauthentication).
+   **Not measured:** what Siri does on a locked phone, over CarPlay, or from AirPods with the phone locked; the pages
+   read do not mention CarPlay or HomePod.
+6. **Shortcuts and Spotlight.** Open Shortcuts: Talk to Amika, Ask Amika and Tell Amika are listed under Amika with
+   no setup. Swipe down on the Home Screen, type "Ask Amika": the shortcut is offered.
+7. **Action Button** (iPhone 15 Pro or later). Settings > Action Button > Shortcut > Talk to Amika. Press it.
+   Pass: as step 1. Then set it to Controls > Talk to Amika and press again.
+8. **Controls.** Control Center > + > Add a Control > Amika > Talk to Amika; tap it. Lock Screen > Customize > the
+   bottom controls > Talk to Amika; tap it. Pass for both: as step 1. Fail: the app opens but she is not listening
+   (the request did not cross from the extension; write down which).
+9. **Links.** Tap the Home Screen widget (opens the Amika tab), the Live Activity during a Talk (Amika tab, no
+   second turn) and while a job runs (Sparks), and a reminder she set when it rings (Amika tab). In Safari, type
+   `amika://talk` (starts Talk), `amika://crisis` (Chat), `amika://nowhere` (Amika tab, nothing else happens).
+
+Watch:
+
+10. **Control.** Control Center (side button) > Edit > add Talk to Amika; tap it. Pass: the Watch app opens and
+    she is listening. This is the case the brief named: before ways-in the control's intent wrote an in-memory
+    inbox inside the extension, a different object from the app's. Repeat from the Smart Stack and, on an Ultra,
+    the Action Button.
+11. **Complication.** Tap the Amika complication: the app opens and she listens. Tap the next-event complication:
+    the app opens on Home.
+12. **Siri on the Watch.** "Hey Siri, talk to Amika" on the Watch. Pass: as step 10.
+13. **Notification actions shown on the Watch** for the iPhone's alerts (the reader's second worry): tap a
+    mirrored notification's action that opens the app. Note whether the Watch app or nothing opens. Not changed in
+    code: nothing in the code can show the answer.
+
+**What a free Apple ID allows here (pages read 2026-12-06).** Apple's App Shortcuts page: "the shortcuts you
+create are available as soon as someone installs your app, and you don't have to register them yourself"
+(developer.apple.com/documentation/appintents/app-shortcuts); it names no Siri capability. The app adds no Siri
+entitlement. The [iOS supported capabilities table](https://developer.apple.com/help/account/reference/supported-capabilities-ios)
+lists a Siri row, but the copy read here did not show which column (paid or free) has it: **not measured** whether
+Siri phrases work on a free Apple ID; steps 1-5 settle it. App Groups (the Talk mailbox) are free (check 14's
+note). **CarPlay:** not built. Apple's [capability requests page](https://developer.apple.com/help/account/capabilities/capability-requests)
+says "Managed capabilities are app services that need an entitlement assigned to your account by Apple"; the
+CarPlay voice-based conversation entitlement was not found named on the pages read, so whether it can be had, and
+on which account, is **not measured** (it needs, at least, Apple's grant).
+
+### 18. Keep her memory (iPhone, about 10 minutes; Settings > Privacy)
 
 What only the phone can show (fable-review-core round 20 checked the rest on Linux; Apple's side is not measured):
 

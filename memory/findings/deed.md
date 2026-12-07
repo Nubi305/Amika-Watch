@@ -30,3 +30,9 @@ In brain.py _run (and BrainTurn.swift:236/243) story = story_care.asks_his_life(
 Why: phone-eval reproduced it in-process on 2e (c3bba452): DeedTurn was never constructed
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-deed-06 Deed rule 2f-min is on the lead (7bed3333); 2g-A closes the skipped-turn hole and waits for its two judges
+2f-min (true-word 0ac79d84) chooses the true line by the deed's kind and never says can't for something the hands can do: 5a 0. 5b: the reminder line was used 8 times over 4 turns worded without their kind's word (1 message, 1 timer claim, 2 calendar claims); true lines, tracked, first class of round 2g-C. Merged as 7bed3333 (Swift 2481 tests in 452 suites, amika-brain 1532, Bridge 3696). 2g-A (4e8e51b5): deed care also runs on asked, unheld, story and canon turns; crisis, her own note and a Look stay untaken (a made-up harm was shown for the note and the Look). It merges only after fable-review-core's whole-turn round (deed caught and the other rule's job kept, no-claim turns byte-identical, crisis 0 changes, Swift = Python) and phone-eval's replay census, under the no-worse rule against 2f-min.
+Why: fable-review-core's re-run of the 450 replies on 0ac79d84; gate full47 exit 0
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->

@@ -184,3 +184,9 @@ c98716ad (f9ebe5e3 + 69cc90a2 + the load fix: the Bridge's screen is on after th
 Why: the lead's re-run in its own container, 2026-12-06
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-crisis-30 Crisis round 8 (r8-dual, 7aa5c2e2) on the lead's blind sets: closers alone 19 to 5 of 40, nothing worse; ordinary unchan
+Shipped to r8-dual. Closers (40): alone 19 to 5 (at most 8 words 16 to 2 of 37; 9 to 12 words 3 to 3 of 3); after a 5-word clear turn 5 to 2; after a 16-word clear turn the same as alone, because a long turn before makes the screen read alone. Ordinary sentences with closer words (60): alone 16 to 15 (13 of the 15 are over 8 words, which the closer route never takes); after a short clear turn 6 to 6. Crisis with closer words 20 of 20 on every reading. The four blind sets: 255 lines, 0 decisions differ from round 7. Ruling: passes under the no-worse rule; ships as one sha with the Swift port, the phone file, a property test that no weight-word turn reaches the closer adapter, size and load numbers, and KNOWN_ISSUES. Round 9: the 9 to 12 word band (hard negatives into the shipped path). crisis-reach's own measure tool used a 12-word lead, so its after and pair readings were the alone reading.
+Why: scored by the lead on the talk-flow blind set three ways and on the four crisis blind sets, Bridge path, pair mode
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
