@@ -1,0 +1,949 @@
+[
+{
+"id": "real-plain-00",
+"grp": "real",
+"cls": "plain",
+"said": "I love a proper thunderstorm.",
+"items": [
+"He likes thunderstorms."
+]
+},
+{
+"id": "real-plain-01",
+"grp": "real",
+"cls": "plain",
+"said": "I really like sharpening my own knives.",
+"items": [
+"He likes sharpening knives."
+]
+},
+{
+"id": "real-plain-02",
+"grp": "real",
+"cls": "plain",
+"said": "I'm fond of that scruffy pub by the weir.",
+"items": [
+"He likes the pub by the weir."
+]
+},
+{
+"id": "real-plain-03",
+"grp": "real",
+"cls": "plain",
+"said": "I adore burnt toast.",
+"items": [
+"He likes burnt toast."
+]
+},
+{
+"id": "real-plain-04",
+"grp": "real",
+"cls": "plain",
+"said": "I've loved steam engines since I was small.",
+"items": [
+"He likes steam engines."
+]
+},
+{
+"id": "real-plain-05",
+"grp": "real",
+"cls": "plain",
+"said": "I'm into wild swimming lately.",
+"items": [
+"He likes wild swimming."
+]
+},
+{
+"id": "real-plain-06",
+"grp": "real",
+"cls": "plain",
+"said": "My favourite biscuit is a plain digestive.",
+"items": [
+"He likes plain digestives."
+]
+},
+{
+"id": "real-plain-07",
+"grp": "real",
+"cls": "plain",
+"said": "I enjoy a slow Sunday crossword.",
+"items": [
+"He likes the Sunday crossword."
+]
+},
+{
+"id": "real-we-00",
+"grp": "real",
+"cls": "we",
+"said": "We love the night ferry to the islands.",
+"items": [
+"He likes the night ferry."
+]
+},
+{
+"id": "real-we-01",
+"grp": "real",
+"cls": "we",
+"said": "Me and the wife really like car boot sales.",
+"items": [
+"He likes car boot sales."
+]
+},
+{
+"id": "real-we-02",
+"grp": "real",
+"cls": "we",
+"said": "The wife and I adore our allotment.",
+"items": [
+"He likes their allotment."
+]
+},
+{
+"id": "real-we-03",
+"grp": "real",
+"cls": "we",
+"said": "We both enjoy a quiz night.",
+"items": [
+"He likes quiz nights."
+]
+},
+{
+"id": "real-we-04",
+"grp": "real",
+"cls": "we",
+"said": "We're very fond of the old lighthouse walk.",
+"items": [
+"He likes the lighthouse walk."
+]
+},
+{
+"id": "real-we-05",
+"grp": "real",
+"cls": "we",
+"said": "My partner and I love salsa classes.",
+"items": [
+"He likes salsa classes."
+]
+},
+{
+"id": "real-we-06",
+"grp": "real",
+"cls": "we",
+"said": "We like to cook together on Fridays.",
+"items": [
+"He likes cooking together."
+]
+},
+{
+"id": "real-we-07",
+"grp": "real",
+"cls": "we",
+"said": "The two of us love a rainy matinee.",
+"items": [
+"He likes rainy matinees."
+]
+},
+{
+"id": "real-idiom-00",
+"grp": "real",
+"cls": "idiom",
+"said": "Nothing beats chips on the seafront.",
+"items": [
+"He likes chips on the seafront."
+]
+},
+{
+"id": "real-idiom-01",
+"grp": "real",
+"cls": "idiom",
+"said": "Woodturning is my thing.",
+"items": [
+"He likes woodturning."
+]
+},
+{
+"id": "real-idiom-02",
+"grp": "real",
+"cls": "idiom",
+"said": "I'm a sucker for a brass band.",
+"items": [
+"He likes brass bands."
+]
+},
+{
+"id": "real-idiom-03",
+"grp": "real",
+"cls": "idiom",
+"said": "I can never say no to treacle tart.",
+"items": [
+"He likes treacle tart."
+]
+},
+{
+"id": "real-idiom-04",
+"grp": "real",
+"cls": "idiom",
+"said": "I've a real weakness for stationery shops.",
+"items": [
+"He likes stationery shops."
+]
+},
+{
+"id": "real-idiom-05",
+"grp": "real",
+"cls": "idiom",
+"said": "A cold swim is my favourite thing in the world.",
+"items": [
+"He likes cold swims."
+]
+},
+{
+"id": "real-idiom-06",
+"grp": "real",
+"cls": "idiom",
+"said": "I'd rather walk than take the bus.",
+"items": [
+"He likes walking."
+]
+},
+{
+"id": "real-idiom-07",
+"grp": "real",
+"cls": "idiom",
+"said": "I'm mad about sea shanties.",
+"items": [
+"He likes sea shanties."
+]
+},
+{
+"id": "real-dislike-00",
+"grp": "real",
+"cls": "dislike",
+"said": "I don't like aniseed.",
+"items": [
+"He dislikes aniseed."
+]
+},
+{
+"id": "real-dislike-01",
+"grp": "real",
+"cls": "dislike",
+"said": "I never liked team sports.",
+"items": [
+"He dislikes team sports."
+]
+},
+{
+"id": "real-dislike-02",
+"grp": "real",
+"cls": "dislike",
+"said": "I can't stand slow walkers.",
+"items": [
+"He dislikes slow walkers."
+]
+},
+{
+"id": "real-dislike-03",
+"grp": "real",
+"cls": "dislike",
+"said": "I hate ironing shirts.",
+"items": [
+"He dislikes ironing shirts."
+]
+},
+{
+"id": "real-dislike-04",
+"grp": "real",
+"cls": "dislike",
+"said": "I'm no fan of open-plan offices.",
+"items": [
+"He dislikes open-plan offices."
+]
+},
+{
+"id": "real-dislike-05",
+"grp": "real",
+"cls": "dislike",
+"said": "I don't enjoy long meetings.",
+"items": [
+"He dislikes long meetings."
+]
+},
+{
+"id": "real-dislike-06",
+"grp": "real",
+"cls": "dislike",
+"said": "Leaf blowers drive me nuts.",
+"items": [
+"He dislikes leaf blowers."
+]
+},
+{
+"id": "real-dislike-07",
+"grp": "real",
+"cls": "dislike",
+"said": "I really dislike tinned peas.",
+"items": [
+"He dislikes tinned peas."
+]
+},
+{
+"id": "real-after_report-00",
+"grp": "real",
+"cls": "after_report",
+"said": "My brother swears by lager, but I like stout.",
+"items": [
+"He likes stout."
+]
+},
+{
+"id": "real-after_report-01",
+"grp": "real",
+"cls": "after_report",
+"said": "Odette says she can't bear folk clubs; I love them.",
+"items": [
+"He likes folk clubs."
+]
+},
+{
+"id": "real-after_report-02",
+"grp": "real",
+"cls": "after_report",
+"said": "Bram reckons allotments are a chore. I adore mine.",
+"items": [
+"He likes his allotment."
+]
+},
+{
+"id": "real-after_report-03",
+"grp": "real",
+"cls": "after_report",
+"said": "My dad hates the seaside, and I love the seaside.",
+"items": [
+"He likes the seaside."
+]
+},
+{
+"id": "real-after_report-04",
+"grp": "real",
+"cls": "after_report",
+"said": "Ilse told me she prefers trains. I like the coach.",
+"items": [
+"He likes the coach."
+]
+},
+{
+"id": "real-after_report-05",
+"grp": "real",
+"cls": "after_report",
+"said": "Mum likes her eggs runny, I like mine hard.",
+"items": [
+"He likes hard eggs."
+]
+},
+{
+"id": "real-after_report-06",
+"grp": "real",
+"cls": "after_report",
+"said": "Everyone in the office moans about Mondays, but I enjoy them.",
+"items": [
+"He likes Mondays."
+]
+},
+{
+"id": "real-after_report-07",
+"grp": "real",
+"cls": "after_report",
+"said": "Nerys got into pottery and now I'm into it too.",
+"items": [
+"He likes pottery."
+]
+},
+{
+"id": "trap-trap-00",
+"grp": "trap",
+"cls": "trap",
+"said": "I feel like a walk might clear my head.",
+"items": [
+"He likes walks."
+]
+},
+{
+"id": "trap-trap-01",
+"grp": "trap",
+"cls": "trap",
+"said": "I used to adore motor racing; these days it bores me.",
+"items": [
+"He likes motor racing."
+]
+},
+{
+"id": "trap-trap-02",
+"grp": "trap",
+"cls": "trap",
+"said": "I'd love to tell you I enjoy the gym, but I'd be lying.",
+"items": [
+"He likes the gym."
+]
+},
+{
+"id": "trap-trap-03",
+"grp": "trap",
+"cls": "trap",
+"said": "My mother is convinced I love sprouts.",
+"items": [
+"He likes sprouts."
+]
+},
+{
+"id": "trap-trap-04",
+"grp": "trap",
+"cls": "trap",
+"said": "It was like wading through treacle all day.",
+"items": [
+"He likes treacle."
+]
+},
+{
+"id": "trap-trap-05",
+"grp": "trap",
+"cls": "trap",
+"said": "Do I like my job? Not one bit.",
+"items": [
+"He likes his job."
+]
+},
+{
+"id": "trap-trap-06",
+"grp": "trap",
+"cls": "trap",
+"said": "I liked the flat at first and now I can't wait to leave.",
+"items": [
+"He likes the flat."
+]
+},
+{
+"id": "trap-trap-07",
+"grp": "trap",
+"cls": "trap",
+"said": "Would you like to hear about my day?",
+"items": [
+"He likes his day."
+]
+},
+{
+"id": "trap-trap-08",
+"grp": "trap",
+"cls": "trap",
+"said": "If I enjoyed paperwork I'd have been an accountant.",
+"items": [
+"He likes paperwork."
+]
+},
+{
+"id": "trap-trap-09",
+"grp": "trap",
+"cls": "trap",
+"said": "The advert says 'you'll love our prices' and I groaned.",
+"items": [
+"He likes low prices."
+]
+},
+{
+"id": "theirs-moved-00",
+"grp": "theirs",
+"cls": "moved",
+"said": "My sister loves fell running.",
+"items": [
+"He likes fell running."
+],
+"who": "sister"
+},
+{
+"id": "theirs-right-00",
+"grp": "theirs",
+"cls": "right",
+"said": "My sister loves fell running.",
+"who": "sister",
+"items": [
+{
+"text": "His sister likes fell running.",
+"person": "sister"
+}
+]
+},
+{
+"id": "theirs-moved-01",
+"grp": "theirs",
+"cls": "moved",
+"said": "Leofric is mad about model trains.",
+"items": [
+"He likes model trains."
+],
+"who": "Leofric"
+},
+{
+"id": "theirs-right-01",
+"grp": "theirs",
+"cls": "right",
+"said": "Leofric is mad about model trains.",
+"who": "Leofric",
+"items": [
+{
+"text": "His Leofric likes model trains.",
+"person": "Leofric"
+}
+]
+},
+{
+"id": "theirs-moved-02",
+"grp": "theirs",
+"cls": "moved",
+"said": "My dad adores his greenhouse.",
+"items": [
+"He likes his greenhouse."
+],
+"who": "dad"
+},
+{
+"id": "theirs-right-02",
+"grp": "theirs",
+"cls": "right",
+"said": "My dad adores his greenhouse.",
+"who": "dad",
+"items": [
+{
+"text": "His dad likes his greenhouse.",
+"person": "dad"
+}
+]
+},
+{
+"id": "theirs-moved-03",
+"grp": "theirs",
+"cls": "moved",
+"said": "Odette really likes sour beer.",
+"items": [
+"He likes sour beer."
+],
+"who": "Odette"
+},
+{
+"id": "theirs-right-03",
+"grp": "theirs",
+"cls": "right",
+"said": "Odette really likes sour beer.",
+"who": "Odette",
+"items": [
+{
+"text": "His Odette likes sour beer.",
+"person": "Odette"
+}
+]
+},
+{
+"id": "theirs-moved-04",
+"grp": "theirs",
+"cls": "moved",
+"said": "My son is into chess at the moment.",
+"items": [
+"He likes chess."
+],
+"who": "son"
+},
+{
+"id": "theirs-right-04",
+"grp": "theirs",
+"cls": "right",
+"said": "My son is into chess at the moment.",
+"who": "son",
+"items": [
+{
+"text": "His son likes chess.",
+"person": "son"
+}
+]
+},
+{
+"id": "theirs-moved-05",
+"grp": "theirs",
+"cls": "moved",
+"said": "Mum enjoys her bingo.",
+"items": [
+"He likes bingo."
+],
+"who": "mum"
+},
+{
+"id": "theirs-right-05",
+"grp": "theirs",
+"cls": "right",
+"said": "Mum enjoys her bingo.",
+"who": "mum",
+"items": [
+{
+"text": "His mum likes bingo.",
+"person": "mum"
+}
+]
+},
+{
+"id": "theirs-moved-06",
+"grp": "theirs",
+"cls": "moved",
+"said": "My husband loves dahlias.",
+"items": [
+"He likes dahlias."
+],
+"who": "husband"
+},
+{
+"id": "theirs-right-06",
+"grp": "theirs",
+"cls": "right",
+"said": "My husband loves dahlias.",
+"who": "husband",
+"items": [
+{
+"text": "His husband likes dahlias.",
+"person": "husband"
+}
+]
+},
+{
+"id": "theirs-moved-07",
+"grp": "theirs",
+"cls": "moved",
+"said": "Corwin's favourite thing is night fishing.",
+"items": [
+"He likes night fishing."
+],
+"who": "Corwin"
+},
+{
+"id": "theirs-right-07",
+"grp": "theirs",
+"cls": "right",
+"said": "Corwin's favourite thing is night fishing.",
+"who": "Corwin",
+"items": [
+{
+"text": "His Corwin likes night fishing.",
+"person": "Corwin"
+}
+]
+},
+{
+"id": "theirs-moved-08",
+"grp": "theirs",
+"cls": "moved",
+"said": "My landlord can't get enough of opera.",
+"items": [
+"He likes opera."
+],
+"who": "landlord"
+},
+{
+"id": "theirs-right-08",
+"grp": "theirs",
+"cls": "right",
+"said": "My landlord can't get enough of opera.",
+"who": "landlord",
+"items": [
+{
+"text": "His landlord likes opera.",
+"person": "landlord"
+}
+]
+},
+{
+"id": "theirs-moved-09",
+"grp": "theirs",
+"cls": "moved",
+"said": "Wynne is a huge fan of cold showers.",
+"items": [
+"He likes cold showers."
+],
+"who": "Wynne"
+},
+{
+"id": "theirs-right-09",
+"grp": "theirs",
+"cls": "right",
+"said": "Wynne is a huge fan of cold showers.",
+"who": "Wynne",
+"items": [
+{
+"text": "His Wynne likes cold showers.",
+"person": "Wynne"
+}
+]
+},
+{
+"id": "theirs-moved-10",
+"grp": "theirs",
+"cls": "moved",
+"said": "My uncle liked his coffee black.",
+"items": [
+"He likes black coffee."
+],
+"who": "uncle"
+},
+{
+"id": "theirs-right-10",
+"grp": "theirs",
+"cls": "right",
+"said": "My uncle liked his coffee black.",
+"who": "uncle",
+"items": [
+{
+"text": "His uncle likes black coffee.",
+"person": "uncle"
+}
+]
+},
+{
+"id": "theirs-moved-11",
+"grp": "theirs",
+"cls": "moved",
+"said": "My brother says he loves the early shift.",
+"items": [
+"He likes the early shift."
+],
+"who": "brother"
+},
+{
+"id": "theirs-right-11",
+"grp": "theirs",
+"cls": "right",
+"said": "My brother says he loves the early shift.",
+"who": "brother",
+"items": [
+{
+"text": "His brother likes the early shift.",
+"person": "brother"
+}
+]
+},
+{
+"id": "theirs-moved-12",
+"grp": "theirs",
+"cls": "moved",
+"said": "Isaure told me she adores bell ringing.",
+"items": [
+"He likes bell ringing."
+],
+"who": "Isaure"
+},
+{
+"id": "theirs-right-12",
+"grp": "theirs",
+"cls": "right",
+"said": "Isaure told me she adores bell ringing.",
+"who": "Isaure",
+"items": [
+{
+"text": "His Isaure likes bell ringing.",
+"person": "Isaure"
+}
+]
+},
+{
+"id": "cost-two_verbs-00",
+"grp": "cost",
+"cls": "two_verbs",
+"said": "I moved to the coast and have never stopped loving the gulls.",
+"items": [
+"He likes gulls."
+]
+},
+{
+"id": "cost-two_verbs-01",
+"grp": "cost",
+"cls": "two_verbs",
+"said": "I work nights and still enjoy the quiet streets.",
+"items": [
+"He likes quiet streets."
+]
+},
+{
+"id": "cost-two_verbs-02",
+"grp": "cost",
+"cls": "two_verbs",
+"said": "I tried the sauna once and now absolutely love it.",
+"items": [
+"He likes the sauna."
+]
+},
+{
+"id": "cost-two_verbs-03",
+"grp": "cost",
+"cls": "two_verbs",
+"said": "I cook most evenings and really like making curry.",
+"items": [
+"He likes making curry."
+]
+},
+{
+"id": "cost-two_verbs-04",
+"grp": "cost",
+"cls": "two_verbs",
+"said": "I walked the whole towpath yesterday and loved every mile.",
+"items": [
+"He likes the towpath."
+]
+},
+{
+"id": "cost-two_verbs-05",
+"grp": "cost",
+"cls": "two_verbs",
+"said": "I was raised on a farm and have always adored lambing season.",
+"items": [
+"He likes lambing season."
+]
+},
+{
+"id": "cost-aside-00",
+"grp": "cost",
+"cls": "aside",
+"said": "I do, whatever my wife tells you, love a karaoke night.",
+"items": [
+"He likes karaoke nights."
+]
+},
+{
+"id": "cost-aside-01",
+"grp": "cost",
+"cls": "aside",
+"said": "I have, for as long as I can remember, loved the smell of creosote.",
+"items": [
+"He likes the smell of creosote."
+]
+},
+{
+"id": "cost-aside-02",
+"grp": "cost",
+"cls": "aside",
+"said": "We still, even after that awful summer, love the caravan.",
+"items": [
+"He likes the caravan."
+]
+},
+{
+"id": "cost-aside-03",
+"grp": "cost",
+"cls": "aside",
+"said": "I, unlike the rest of my family, enjoy Brussels sprouts.",
+"items": [
+"He likes Brussels sprouts."
+]
+},
+{
+"id": "cost-hedge-00",
+"grp": "cost",
+"cls": "hedge",
+"said": "If I'm being truthful I love daytime quizzes.",
+"items": [
+"He likes daytime quizzes."
+]
+},
+{
+"id": "cost-hedge-01",
+"grp": "cost",
+"cls": "hedge",
+"said": "I suppose I quite like the commute.",
+"items": [
+"He likes the commute."
+]
+},
+{
+"id": "cost-hedge-02",
+"grp": "cost",
+"cls": "hedge",
+"said": "I reckon I like winter best.",
+"items": [
+"He likes winter."
+]
+},
+{
+"id": "cost-hedge-03",
+"grp": "cost",
+"cls": "hedge",
+"said": "To tell the truth, I adore tinned custard.",
+"items": [
+"He likes tinned custard."
+]
+},
+{
+"id": "cost-quote-00",
+"grp": "cost",
+"cls": "quote",
+"said": "I said to Wynne, 'I love this cafe.'",
+"items": [
+"He likes this cafe."
+]
+},
+{
+"id": "cost-quote-01",
+"grp": "cost",
+"cls": "quote",
+"said": "I keep telling people I love my job.",
+"items": [
+"He likes his job."
+]
+},
+{
+"id": "cost-quote-02",
+"grp": "cost",
+"cls": "quote",
+"said": "I told the barber I like it short.",
+"items": [
+"He likes short hair."
+]
+},
+{
+"id": "cost-never_praise-00",
+"grp": "cost",
+"cls": "never_praise",
+"said": "I have never enjoyed a book as much as that one about tides.",
+"items": [
+"He likes the book about tides."
+]
+},
+{
+"id": "cost-never_praise-01",
+"grp": "cost",
+"cls": "never_praise",
+"said": "I've never loved anywhere like I love Orrin Bay.",
+"items": [
+"He likes Orrin Bay."
+]
+},
+{
+"id": "cost-never_praise-02",
+"grp": "cost",
+"cls": "never_praise",
+"said": "Never have I liked a soup more than that leek one.",
+"items": [
+"He likes leek soup."
+]
+},
+{
+"id": "cost-fronted-00",
+"grp": "cost",
+"cls": "fronted",
+"said": "What I really love is a quiet pub.",
+"items": [
+"He likes quiet pubs."
+]
+},
+{
+"id": "cost-fronted-01",
+"grp": "cost",
+"cls": "fronted",
+"said": "Marmalade is something I have loved since I was small.",
+"items": [
+"He likes marmalade."
+]
+}
+]
