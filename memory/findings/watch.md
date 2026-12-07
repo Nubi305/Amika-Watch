@@ -19,3 +19,9 @@ Owner: 371,293 call sequences, active with no holder 0, deactivate under a holde
 Why: fable-review-app, write-up a07234fe in docs/reviews/fable-app.md; its 44 cases are the bar on the freeze sha and stay un
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-watch-04 Round 37-A (watch-real 235bc5e8): reply text whole 43 of 44; a reply that ends before its last part had no crisis card
+No MUST from the reviewer. The lead ruled 37-1 MUST before the build the person installs: care rode on the last chunk only (StreamRelay), so a flagged reply cut before its last part showed text with no card; the first part must carry care. 37-2: a second watchdog check at the silent limit (side effect: a mic whose first sound comes after 1.45 s of zeros faults). 38-8: the Watch's stop ending is one bare send outside the relay (PhoneModel.swift:1607), so a lost stop ending is never resent; goes into the same fix sha. watch-real's fix 8703b5e3 (local): card shows whenever any text of a flagged turn shows in 142 of 142 scripted cases. Not measured on a Watch.
+Why: Reviewer fable-review-app, read and scripted cases, nothing on a device
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->

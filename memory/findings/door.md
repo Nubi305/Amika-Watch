@@ -14,3 +14,9 @@ type: findings
 Why: fable-review-app Round 36 at phone-turn d0c79956, by reading only
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-door-03 Round 38-A (ways-in's intents on f2bd43ef): no path past the crisis screen by reading; a turn queued behind another is n
+Her line reaches Siri only on a model-read clear; flagged gives the fixed reply with the first number; unknown opens the app. 38-1 ruled MUST before the build the person installs: the door queues before any read, so crisis words to Ask/Tell behind a running turn get no screen and no card when the turn is dropped after 30 s or cancelled; the phrase backstop must read before the queue for every source (phone-turn). 38-2 the crisis dialog waits behind continueInForeground; 38-3 'opened with the numbers' said before the card is on screen, and the Mac path's failed reply shows no card on a model-only flag (phone-turn); 38-4 an amika://talk link from outside starts the mic; 38-5 an intent's turn is also spoken by the app when Voice is on; 38-6 with no model screen every Ask/Tell is unknown; 38-7 nits. Compile probe 47730681989 (1f899bdf): Ask ran once on the simulator, flagged line → the fixed crisis reply, plain line → the unknown line. Her reply reaching Siri on a clear: not measured (needs the model screen on a real iPhone).
+Why: Reviewer fable-review-app, read only; lead rulings
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->

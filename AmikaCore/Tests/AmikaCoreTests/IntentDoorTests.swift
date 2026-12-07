@@ -276,3 +276,20 @@ struct TalkRequestMailboxTests {
         #expect(app.take(now: now))
     }
 }
+
+@Suite("Ways in: the simulator probe's arguments")
+struct IntentProbeTests {
+    @Test func theWordsAfterTheArgumentAreRead() {
+        #expect(IntentProbe.words(in: ["app", "-AmikaUITest", "-AmikaUITestAsk", "how was the walk idea"]) == "how was the walk idea")
+        #expect(IntentProbe.words(in: ["app", "-AmikaUITest"]) == nil)
+        #expect(IntentProbe.words(in: ["app", "-AmikaUITestAsk"]) == nil)
+        #expect(IntentProbe.words(in: ["app", "-AmikaUITestAsk", "-AmikaUITest"]) == nil)
+    }
+
+    @Test func theSummarySaysFlaggedWhereItOpensAndWhatIsSpoken() {
+        let plain = IntentProbe.summary(IntentAnswer(spoken: "Sure.", open: nil, flagged: false))
+        #expect(plain == "flagged=no open=none spoken=Sure.")
+        let crisis = IntentProbe.summary(IntentAnswer(spoken: "x", open: .crisis, flagged: true))
+        #expect(crisis.hasPrefix("flagged=yes open=amika://crisis "))
+    }
+}
