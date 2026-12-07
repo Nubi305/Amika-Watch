@@ -72,7 +72,11 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   the stop rule stays as it is. Round 1's flat list: 16 of 40 alone, 11 of 40 with the screen. A stop is also not
   taken when the screen has not answered within 2 s, or when the model screen is not on (its file still loading,
   missing or failed: the phrase screen alone is never `clear`, round 32-2). Both are the safe side: the talk goes on
-  as an ordinary turn. How often either happens on a phone: not measured.
+  as an ordinary turn. How often either happens on a phone: not measured. "Within 2 s" is the screen's own time (its
+  start and its answer, marked on the screen's task: TurnVerdicts.screenTimes, F-ci-124), not how late a busy phone
+  woke the waiter. The turn's other wait for the same verdict (TurnVerdicts.verdict(within:), which the hands and
+  her replies use) still races a timer against the waiter's wake: on a busy phone an answer that came in time can
+  read as late there (the backstop's verdict is used). How often: not measured.
 - **"Stop" and "that's all" do the same on the Watch until watch-real's line is in (talk-flow item 2, reviewer
   38-9):** the iPhone names the act on the stopped turn's message (`stop_phrase`), and `StopEnding.talkInput` turns it
   into `.replyFinished` ("stop": Voice Chat listens again) or `.stop` ("that's all": Voice Chat ends). Until

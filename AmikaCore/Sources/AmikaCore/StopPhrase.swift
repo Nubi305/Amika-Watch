@@ -58,22 +58,51 @@ public enum StopPhrase {
     public static func take(_ utterance: String, verdicts: TurnVerdicts, id: String, within seconds: TimeInterval,
                             modelOn: Bool) async -> Outcome? {
         guard take(utterance, verdict: nil) != nil else { return nil }
-        struct Came: Sendable { let care: CareNotice? }
-        let came = await Deadline.value(within: seconds, { Came(care: await verdicts.verdict(id, utterance)) })
-        // The door's reading (TurnDoor.Screened): a stop is taken on `.clear` only; `.unknown` (the screen did not
-        // finish in time) and `.flagged` never are.
-        var screen: CareNotice?? = nil  // nil: the screen did not finish in time
-        if let came { screen = .some(came.care) }
-        // Round 32-2: clear only when the model screen is on and read these very words (not the phrase screen standing
-        // in while its file loads or is missing): a stop said then is not taken.
-        let read = came != nil && modelOn && verdicts.screenRead(id, utterance)
-        let screened = TurnDoor.Screened.of(screen: screen, modelRead: read,
+        // "In time" (F-ci-124) is read from the screen's own marks on the verdicts' clock: when it began and when it
+        // answered, never when this waiter woke. A busy phone that wakes the waiter late still takes a verdict that
+        // came in time; a screen that has not answered `seconds` after it began is late (not a stop, the safe side).
+        let reading = ReadingOf(verdicts: verdicts, id: id, words: utterance)
+        let waitBegan = verdicts.now()
+        wait: while true {
+            let times = verdicts.screenTimes(id, utterance)
+            switch inTime(started: times?.started ?? waitBegan, ended: times?.ended, now: verdicts.now(), within: seconds) {
+            case true?: break wait
+            case false?: return nil
+            case nil:
+                if reading.done && times?.ended == nil { return nil }  // answered with no screen of its own (the backstop)
+                try? await Task.sleep(for: .milliseconds(20))
+            }
+        }
+        let care = await reading.task.value
+        let read = modelOn && verdicts.screenRead(id, utterance)
+        let screened = TurnDoor.Screened.of(screen: .some(care), modelRead: read,
                                             backstop: CrisisBackstop.care(forUserText: utterance, cardEnabled: true))
-        guard allows(screened), let came else { return nil }
-        return take(utterance, verdict: came.care)  // and any verdict at all, card or not, is still not a stop
+        guard allows(screened) else { return nil }
+        return take(utterance, verdict: care)
     }
 
-    /// A stop is taken only on the door's `.clear` (the lead's rule).
+    /// Whether a screen that began at `started` answered within `seconds`: true or false once that is known, nil while
+    /// it may still (no answer yet, and the clock not yet past the bound). An answer's own time decides, not `now`.
+    public static func inTime(started: TimeInterval, ended: TimeInterval?, now: TimeInterval,
+                              within seconds: TimeInterval) -> Bool? {
+        if let ended { return ended - started <= seconds }
+        return now - started > seconds ? false : nil
+    }
+
+    /// The turn's verdict being read (TurnVerdicts.verdict, started or joined), and whether that call has returned.
+    @MainActor
+    private final class ReadingOf {
+        private(set) var done = false
+        var task: Task<CareNotice?, Never>!
+        init(verdicts: TurnVerdicts, id: String, words: String) {
+            task = Task { @MainActor [weak self] in
+                let care = await verdicts.verdict(id, words)
+                self?.done = true
+                return care
+            }
+        }
+    }
+
     public static func allows(_ screened: TurnDoor.Screened) -> Bool { screened == .clear }
 
     // MARK: words

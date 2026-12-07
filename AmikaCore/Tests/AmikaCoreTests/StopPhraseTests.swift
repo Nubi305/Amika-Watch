@@ -169,12 +169,40 @@ struct StopPhraseTests {
 // has not answered in time means NOT a stop (an ordinary turn), never the phrase backstop's timeout verdict.
 @MainActor
 struct StopPhraseVerdictTests {
-    @Test("A clean verdict that came in time: taken")
+    @Test("A clean verdict that came in time: taken (the clock stands still: no wall time decides)")
     func cleanVerdictTaken() async {
-        let verdicts = TurnVerdicts { _ in nil }
-        // A wide bound: the full suite loads the pool and a 2 s bound missed under it (a late verdict is "not a stop",
-        // the safe side); this test pins the clean case, the late one is pinned below.
-        #expect(await StopPhrase.take("that's all", verdicts: verdicts, id: "t1", within: 120, modelOn: true) == .endTalk)
+        let verdicts = TurnVerdicts(clock: { 0 }) { _ in nil }
+        #expect(await StopPhrase.take("that's all", verdicts: verdicts, id: "t1", within: TurnVerdicts.replyWait,
+                                      modelOn: true) == .endTalk)
+    }
+
+    @Test("In time is the answer's own time: an answer at 1.5 s of a 2 s bound counts, however late the waiter looks")
+    func inTimeReadsTheAnswer() {
+        #expect(StopPhrase.inTime(started: 0, ended: 1.5, now: 60, within: 2) == true)   // the waiter woke a minute late
+        #expect(StopPhrase.inTime(started: 0, ended: 2, now: 2, within: 2) == true)
+        #expect(StopPhrase.inTime(started: 0, ended: 2.5, now: 3, within: 2) == false)   // the screen itself was late
+        #expect(StopPhrase.inTime(started: 0, ended: nil, now: 2.1, within: 2) == false) // no answer past the bound
+        #expect(StopPhrase.inTime(started: 0, ended: nil, now: 1, within: 2) == nil)     // still waiting
+        #expect(StopPhrase.inTime(started: 5, ended: nil, now: 6, within: 2) == nil)
+    }
+
+    @Test("The screen's marks: its start and its answer, on the verdicts' clock")
+    func screenMarks() async {
+        let verdicts = TurnVerdicts(clock: { 7 }) { _ in nil }
+        #expect(verdicts.screenTimes("m1", "bye") == nil)
+        _ = await verdicts.verdict("m1", "bye")
+        let times = verdicts.screenTimes("m1", "bye")
+        #expect(times?.started == 7 && times?.ended == 7)
+        verdicts.forget()
+        #expect(verdicts.screenTimes("m1", "bye") == nil)
+    }
+
+    @Test("The stop's wait decides by the marks, not by a timer that races the screen")
+    func noRace() throws {
+        let source = try TalkFlowWakeTests.source("AmikaCore/Sources/AmikaCore/StopPhrase.swift")
+        let body = try SeamLitePathTests.body(of: "take", in: String(source[try #require(source.range(of: "public static func take(_ utterance: String, verdicts")).lowerBound...]))
+        #expect(!body.contains("Deadline.value"))
+        #expect(body.contains("inTime(started:"))
     }
 
     @Test("A screen that has not answered in time: not a stop, though the backstop finds nothing")
@@ -186,14 +214,14 @@ struct StopPhraseVerdictTests {
 
     @Test("A flagged verdict: not a stop")
     func flaggedNotTaken() async {
-        let verdicts = TurnVerdicts { _ in CareNotice(categories: [.distress], sources: ["user"]) }
-        #expect(await StopPhrase.take("goodbye", verdicts: verdicts, id: "t3", within: 120, modelOn: true) == nil)
+        let verdicts = TurnVerdicts(clock: { 0 }) { _ in CareNotice(categories: [.distress], sources: ["user"]) }
+        #expect(await StopPhrase.take("goodbye", verdicts: verdicts, id: "t3", within: TurnVerdicts.replyWait, modelOn: true) == nil)
     }
 
     @Test("The model screen off or still loading: the phrase screen's clean answer is not clear, so not a stop")
     func modelOffNotTaken() async {
-        let verdicts = TurnVerdicts { _ in nil }
-        #expect(await StopPhrase.take("that's all", verdicts: verdicts, id: "t5", within: 120, modelOn: false) == nil)
+        let verdicts = TurnVerdicts(clock: { 0 }) { _ in nil }
+        #expect(await StopPhrase.take("that's all", verdicts: verdicts, id: "t5", within: TurnVerdicts.replyWait, modelOn: false) == nil)
     }
 
     @Test("Of the door's three readings, only clear allows a stop")
@@ -206,10 +234,10 @@ struct StopPhraseVerdictTests {
 
     @Test("Words outside the grammar never wait on the screen")
     func noParseNoWait() async {
-        let verdicts = TurnVerdicts { _ in try? await Task.sleep(for: .seconds(5)); return nil }
-        let start = ProcessInfo.processInfo.systemUptime
+        // No wall-time bound (F-ci-124): the screen was never asked for these words, so nothing could have waited on it.
+        let verdicts = TurnVerdicts(clock: { 0 }) { _ in try? await Task.sleep(for: .seconds(5)); return nil }
         #expect(await StopPhrase.take("stop the timer", verdicts: verdicts, id: "t4", within: 3, modelOn: true) == nil)
-        #expect(ProcessInfo.processInfo.systemUptime - start < 1)
+        #expect(verdicts.screenTimes("t4", "stop the timer") == nil)
     }
 
     @Test("The app asks the turn's own verdicts, bounded, not the timeout form")
