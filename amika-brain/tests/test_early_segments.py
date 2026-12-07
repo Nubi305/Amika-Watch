@@ -161,7 +161,12 @@ def test_every_gate_that_changes_her_words_after_writing_holds_the_turn():
         return (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name)
                 and node.func.value.id == "said" and node.func.attr in ("append", "extend", "insert", "pop", "remove", "clear"))
 
-    rewrites = [n for n in ast.walk(tree) if getattr(n, "lineno", 0) > loop.end_lineno and stores_said(n)]
+    def appends_deed_tail(node):  # deed care's `finish`: her line after what she said, nothing said changed
+        return (isinstance(node, ast.AugAssign) and isinstance(node.op, ast.Add) and "deed" in guards(node)
+                and isinstance(node.value, ast.Name) and node.value.id == "tail")
+
+    rewrites = [n for n in ast.walk(tree) if getattr(n, "lineno", 0) > loop.end_lineno and stores_said(n)
+                and not appends_deed_tail(n)]
     assert len(rewrites) >= 4  # honesty, crisis, recall, story today
     for node in rewrites:
         flags = guards(node)
