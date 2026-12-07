@@ -470,7 +470,7 @@ struct PhoneSettingsView: View {
                     NavigationLink { SetupScreen(model: model) } label: { Text("Setup") }
                         .accessibilityIdentifier("settingsSetup")
                     ForEach(SettingsGroup.allCases) { group in
-                        NavigationLink(value: group) { Text(group.title) }
+                        NavigationLink(value: group) { Text(group.title(macPaired: !model.apiKey.isEmpty)) }
                             .accessibilityIdentifier(group.identifier)
                     }
                 }

@@ -198,6 +198,19 @@ struct EasySetupFlowTests {
         #expect(OnboardingText.title(.watch) == "Your Apple Watch")
         #expect(MacSetupCommand.line.contains("install-amika.sh") && MacSetupCommand.line.hasSuffix("install-amika.sh) --mac-brain-only"))
     }
+
+    /// phone-ship's finding: Settings' root showed "Bridge & Pairing" to a person with no Mac.
+    @Test func settingsMacGroupSaysYourMacWithNoMacPaired() {
+        #expect(SettingsMacGroup.title(macPaired: false) == "Your Mac (optional)")
+        #expect(SettingsMacGroup.title(macPaired: false) == OnboardingText.macTitle)
+        #expect(SettingsMacGroup.sectionHeader(macPaired: false) == "Mac (optional)")
+        for text in [SettingsMacGroup.title(macPaired: false), SettingsMacGroup.sectionHeader(macPaired: false),
+                     SetupStatus.macRow(.notPaired).line] {
+            #expect(!text.contains("Bridge"), "\(text)")
+        }
+        #expect(SettingsMacGroup.title(macPaired: true) == "Bridge & Pairing")
+        #expect(SettingsMacGroup.sectionHeader(macPaired: true) == "Bridge")
+    }
 }
 
 /// The lead's gap check 7 (b): before the 2.5 GB mind is offered, enough memory for it, in plain words, with what she

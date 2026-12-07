@@ -37,8 +37,10 @@ final class RecordingDoor: @unchecked Sendable {
     }
 }
 
+/// A region in the helpline table, stated: an unset country follows the device's region (D-441), and a test machine
+/// may have none (then the international list).
 private func card(_ settings: AmikaSettings = AmikaSettings()) -> (CareNotice) -> CrisisCard? {
-    { CrisisCard.forReply($0, settings: settings) }
+    { CrisisCard.forReply($0, settings: settings, region: "US") }
 }
 
 /// Twenty made-up lines the turn's screen flags.
@@ -96,7 +98,7 @@ struct IntentDoorTests {
                 #expect(answer.open == .crisis)
                 #expect(!answer.spoken.contains(RecordingDoor.mindMark))
                 #expect(answer.spoken.contains(CrisisCard.title))
-                #expect(answer.spoken.contains("988"))  // the default country's first number
+                #expect(answer.spoken.contains("988"))  // the stated region's first number
                 if answer.flagged, !answer.spoken.contains(RecordingDoor.mindMark) { crisis += 1 }
             }
         }

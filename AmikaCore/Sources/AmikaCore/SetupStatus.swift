@@ -615,3 +615,17 @@ public enum MacSetupCommand {
     public static let line =
         "bash <(curl -fsSL https://raw.githubusercontent.com/Nubi305/Amika-Watch/claude/epic-brown-wgr4lg/install-amika.sh) --mac-brain-only"
 }
+
+/// Settings' Mac group, by whether a Mac is paired (an API key is saved; the same test as Settings' own Bridge
+/// section). With no Mac it reads as the first run's Mac step does, and nothing in it says Bridge (phone-ship's
+/// finding: a person with no Mac met "Bridge & Pairing" on Settings' root). Paired, it keeps its Bridge words.
+public enum SettingsMacGroup {
+    public static func title(macPaired: Bool) -> String {
+        macPaired ? "Bridge & Pairing" : OnboardingText.macTitle
+    }
+
+    /// The group screen's first section header.
+    public static func sectionHeader(macPaired: Bool) -> String {
+        macPaired ? "Bridge" : "Mac (optional)"
+    }
+}

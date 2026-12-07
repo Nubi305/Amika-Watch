@@ -615,6 +615,20 @@ final class EasySetupUITests: XCTestCase {
         XCTAssertTrue(app.buttons["liteBannerDone"].waitForExistence(timeout: 10), "Download opens her mind's card")
         app.buttons["liteBannerDone"].tap()
         XCTAssertTrue(hostRequests(app, are: 0, timeout: 2), "opening her mind's card requests nothing")
+
+        // Settings' root with no Mac paired (phone-ship's finding): the Mac group reads as the first run's Mac step,
+        // and neither it nor its screen says Bridge, or that a Bridge is offline.
+        SettingsNav.root(in: app)
+        let macGroup = app.buttons[SettingsNav.Group.bridge.identifier].firstMatch
+        XCTAssertTrue(macGroup.waitForExistence(timeout: 5), "the Mac group on Settings' root")
+        XCTAssertEqual(macGroup.label, "Your Mac (optional)")
+        XCTAssertFalse(labelled(app, "Bridge").exists, "no Bridge on Settings' root with no Mac")
+        shot(app, "settings-root-no-mac")
+        SettingsNav.open(.bridge, in: app)
+        XCTAssertTrue(app.navigationBars.staticTexts["Your Mac (optional)"].firstMatch.waitForExistence(timeout: 5)
+                      || app.navigationBars["Your Mac (optional)"].exists, "the Mac group's screen title")
+        XCTAssertTrue(labelled(app, "Not added. Amika works without it.").exists, "the Setup card's own Mac line")
+        XCTAssertFalse(labelled(app, "Bridge offline").exists, "no Bridge offline with no Mac")
     }
 
     /// The free-space check: short of room, Download waits and says how much to free.
