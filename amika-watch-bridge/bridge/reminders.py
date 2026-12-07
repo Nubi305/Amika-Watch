@@ -107,7 +107,12 @@ _MIND_DOING = re.compile(r"\bmind (\w+ing)\b", re.I)
 _ORDER_ANCHOR = re.compile(
     r"\b(?:(?:would you |do you )?mind (\w+ing)|i (?:need|want|would like) (?:a|an|you to)|i'd like (?:a|an|you to)"
     r"|remind|set|start|put|make|create|wake|cancel|delete|remove|clear|stop|turn|check|read|show|tell|list|give)\b", re.I)
-_SUBJECT_BEFORE = re.compile(r"\b(?:i|we|he|she|they|you|someone|somebody|everyone|nobody|it|who)\s+(?:\w+\s+){0,2}$", re.I)
+# Round 30b (33-4): someone of his is a subject too ("my sister set an alarm"), and an order taken back at its end
+# ("..., scratch that") books nothing (Hands.relations, Hands.takenBack).
+_RELATIONS = r"mum|mom|mother|dad|father|parents?|sister|brother|wife|husband|partner|son|daughter|kids?|child|children|friend|boss|girlfriend|boyfriend|roommate|flatmate|housemate|grandma|grandpa|granny|nan|aunt|uncle|cousin|colleague|coworker|co-worker|neighbou?r|teacher|doctor|nurse|coach|baby|family"
+_SUBJECT_BEFORE = re.compile(r"\b(?:i|we|he|she|they|you|someone|somebody|everyone|nobody|it|who)\s+(?:\w+\s+){0,2}$"
+                             r"|\b(?:my|our|his|her|their|your)\s+(?:\w+\s+)?(?:" + _RELATIONS + r")(?:'s)?\s+(?:\w+\s+){0,1}$", re.I)
+_TAKEN_BACK = re.compile(r"(?:[,.;!?-]|\b(?:oh|actually|wait|hmm|no|nah|nope))\s*(?:(?:oh|actually|wait|hmm|no|nah|nope|on second thought)\b[\s,.!-]*)*(?:don't bother|do not bother|never ?mind|forget it|forget that|forget about it|scratch that|cancel that|don't do (?:it|that)|don't|do not|skip it|leave it|not needed|no need)\W*$", re.I)
 _ASKING_BEFORE = re.compile(r"\b(?:i (?:need|want|would like|guess)|i'd like|mind|can you|could you|would you|will you|if you can|if you could)\b", re.I)
 _BASE_VERB = {
     "setting": "set", "starting": "start", "putting": "put", "making": "make", "waking": "wake", "reminding": "remind",
@@ -115,7 +120,7 @@ _BASE_VERB = {
     "stopping": "stop", "turning": "turn", "checking": "check", "reading": "read", "showing": "show", "telling": "tell",
     "listing": "list", "giving": "give", "creating": "create",
 }
-_TIME_WORD = (r"(?:at|in|on|by|for|this|next|tomorrow|tonight|today|morning|afternoon|evening|noon|midnight|midday|sometime|later"
+_TIME_WORD = (r"(?:at|in|on|by|for|this|next|tomorrow|tonight|today|morning|afternoon|evening|night|noon|midnight|midday|sometime|later"
               r"|please|week|an?|hours?|hrs?|minutes?|mins?|half|monday|tuesday|wednesday|thursday|friday|saturday|sunday"
               r"|a\.?m\.?|p\.?m\.?|o'?clock|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty"
               r"|thirty|forty|fifty|thirteen|fourteen|sixteen|seventeen|eighteen|nineteen"
@@ -145,8 +150,10 @@ _HOUR_WORD = "(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve"
 _SPELLED_HOUR = re.compile(r"\b(at|for|by)\s+" + _HOUR_WORD + r")\b" + _TIME_ENDS, re.I)
 _QUARTER_HOUR = re.compile(r"\b(at|for|by)\s+(?:a\s+)?(quarter|half)\s+(past|after|to)\s+" + _HOUR_WORD + r"|\d{1,2})\b"
                            + _TIME_ENDS, re.I)
-_HOUR_MINUTES = re.compile(r"\b(at|for|by)\s+" + _HOUR_WORD + r"|\d{1,2})\s+(oh\s+(?:" + _UNITS + ")|" + _NUMBER_WORD
-                           + r")\b" + _TIME_ENDS, re.I)
+# Round 30 (29-a): two numbers, "3 45", "6 05", read as 3:45 and 6:05.
+# Round 30b (33-1, 33-2): "3 oh 5" (a digit after oh), and am/pm joined to the minutes: "7 30pm".
+_HOUR_MINUTES = re.compile(r"\b(at|for|by)\s+" + _HOUR_WORD + r"|\d{1,2})\s+(oh\s+(?:" + _UNITS + r"|\d)|" + _NUMBER_WORD
+                           + r"|[0-5]\d)(?:\b|(?=[ap]\.?m\b))" + _TIME_ENDS, re.I)
 _HOUR_WORDS = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]
 
 
@@ -169,6 +176,8 @@ def _quarter(m) -> str:
 
 def _hour_minutes(m) -> str:
     hour, raw = _hour(m.group(2)), m.group(3).lower()
+    if hour is not None and len(raw) == 2 and raw.isdigit():
+        return f"{m.group(1)} {hour}:{int(raw):02d}"
     oh = raw.startswith("oh")
     minute = _number(raw[2:].strip() if oh else raw)
     if hour is None or minute is None or not 1 <= minute <= 59 or oh != (minute < 10):
@@ -181,7 +190,53 @@ def clock_words(text: str) -> str:
     "at six thirty" -> "at 6:30", "a quarter to seven" -> "6:45"), for a reminder order only (HandsReminder.clockWords)."""
     text = _QUARTER_HOUR.sub(_quarter, text)
     text = _HOUR_MINUTES.sub(_hour_minutes, text)
-    return _SPELLED_HOUR.sub(lambda m: f"{m.group(1)} {_hour(m.group(2))}", text)
+    text = _SPELLED_HOUR.sub(lambda m: f"{m.group(1)} {_hour(m.group(2))}", text)
+    text = _PART_OF_DAY.sub(_part_of_day, text)
+    text = _TIME_THEN_DAY_PART.sub(_time_then_day_part, text)
+    return _DAY_PART_THEN_TIME.sub(_day_part_then_time, text)
+
+
+# Round 30: "2:10 in the afternoon", "7 in the morning": the part of the day as am/pm, for a 1-12 hour.
+_PART_OF_DAY = re.compile(r"\b((\d{1,2})(:[0-5]\d)?)\s+in\s+the\s+(morning|afternoon|evening)\b", re.I)
+
+
+def _part_of_day(m: re.Match) -> str:
+    if not 1 <= int(m.group(2)) <= 12:
+        return m.group(0)
+    return m.group(2) + (m.group(3) or "") + ("am" if m.group(4).lower() == "morning" else "pm")
+
+
+# Round 30b (33-3): a part of the day with a day, next to the time (HandsReminder.timeThenDayPart / dayPartThenTime).
+_DAY_WORD = r"(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday|tomorrow|today|this)"
+_TIME_THEN_DAY_PART = re.compile(r"\b(at|for|by)\s+(\d{1,2})(:[0-5]\d)?(\s+(?:on\s+)?" + _DAY_WORD
+                                 + r"\s+(morning|afternoon|evening|night))\b", re.I)
+_DAY_PART_THEN_TIME = re.compile(r"\b((?:on\s+)?" + _DAY_WORD + r"\s+(morning|afternoon|evening|night)\s+(?:at|by)\s+)(\d{1,2})"
+                                 r"(:[0-5]\d)?\b(?![:.]?\d|\s*[ap]\.?m\b|\s*o'?clock)", re.I)
+
+
+def _pm(hour: str, part: str) -> Optional[bool]:
+    h, part = int(hour), part.lower()
+    if not 1 <= h <= 12:
+        return None
+    if part == "morning":
+        return None if h == 12 else False
+    if part == "afternoon":
+        return True
+    return None if h == 12 else True
+
+
+def _time_then_day_part(m: re.Match) -> str:
+    pm = _pm(m.group(2), m.group(5))
+    if pm is None:
+        return m.group(0)
+    return f"{m.group(1)} {m.group(2)}{m.group(3) or ''}{'pm' if pm else 'am'}{m.group(4)}"
+
+
+def _day_part_then_time(m: re.Match) -> str:
+    pm = _pm(m.group(3), m.group(2))
+    if pm is None:
+        return m.group(0)
+    return f"{m.group(1)}{m.group(3)}{m.group(4) or ''}{'pm' if pm else 'am'}"
 
 
 def clauses(text: str) -> list[str]:
@@ -215,6 +270,8 @@ def _has_time(text: str) -> bool:
 
 def asks_for_reminder(text: str) -> bool:
     flat = (text or "").replace("’", "'")
+    if _TAKEN_BACK.search(flat):
+        return False
     parts = clauses(flat)
     for i, clause in enumerate(parts):
         c = order_clause(clause)

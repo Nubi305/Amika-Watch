@@ -23,10 +23,12 @@ private func timer(_ id: String, minutes: Int, name: String? = nil) -> HandsBook
 /// A: gym tomorrow (Wednesday) 6am; B: gym Thursday 6am; C: Friday 7:30am. Asked "cancel my gym alarm", she lists A, B.
 private let blind = [alarm("A", 1, 6, name: "gym"), alarm("B", 2, 6, name: "gym"), alarm("C", 3, 7, 30)]
 
+/// What the order picks: cancelled now, or (round 29: more than one) what she asks him to confirm (HandsRound29Tests:
+/// nothing is cancelled before his yes).
 private func cancelled(_ r: HandsReply?) -> [String] {
     var ids: [String] = []
     for action in r?.actions ?? [] { if case .cancel(let b) = action { ids += b.map(\.id) } }
-    return ids
+    return ids + (r?.confirms.map(\.id) ?? [])
 }
 
 private func booked(_ r: HandsReply?) -> Bool {

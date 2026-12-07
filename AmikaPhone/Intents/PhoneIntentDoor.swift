@@ -2,6 +2,7 @@
 // The app's side of the ways in (docs/briefs/ways-in.md): an intent's words to the one turn door, and a Talk asked
 // from outside (a control, Siri, the Action Button, an amika://talk link) to the Talk button's own path.
 import Foundation
+import SwiftUI
 import AmikaCore
 
 @MainActor
@@ -33,6 +34,36 @@ enum PhoneIntentDoor {
         model.phoneTalkTapped()
     }
 }
+
+#if DEBUG && targetEnvironment(simulator)
+/// The Compile probe (AmikaCore IntentProbe; AmikaPhoneUITests WaysInUITests): `-AmikaUITestAsk <words>` runs Ask's
+/// route once through the one door, a few seconds after launch, and shows its summary. DEBUG simulator builds only.
+@MainActor @Observable
+final class IntentProbeRun {
+    static let shared = IntentProbeRun()
+    private(set) var result: String?
+    private var started = false
+
+    func startIfAsked() {
+        guard !started, let words = IntentProbe.words(in: ProcessInfo.processInfo.arguments) else { return }
+        started = true
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(2))  // the model and its door are set up at launch
+            let answer = await PhoneIntentDoor.run(.ask, words: words)
+            result = IntentProbe.summary(answer)
+        }
+    }
+}
+
+struct IntentProbeLine: View {
+    let probe = IntentProbeRun.shared
+    var body: some View {
+        if let result = probe.result {
+            Text(result).font(.caption2).accessibilityIdentifier(IntentProbe.resultId)
+        }
+    }
+}
+#endif
 
 // MARK: - The turn entry
 

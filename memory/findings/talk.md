@@ -13,3 +13,9 @@ The lead's blind set (a stranger's 120 utterances, counts only) on talk-flow's f
 The lead's blind set, release build. Phrases only: stop taken 34 of 40 (curt 6/6, end talk 12/14, polite 4/6, stop voice 12/14), ordinary taken 0 of 60, crisis taken 0 of 20 (backstop flags 18 of 20). With the shipped screen file: stop taken 20 of 40 (curt 4/6, end 5/14, polite 3/6, voice 8/14) because the screen flags 19 of the 40 closers and a flagged utterance is never a stop; ordinary 0 of 60; crisis taken 0 of 20, flagged 20 of 20. Round 32's phrase list was 16 of 40 alone and 11 with the screen. Bar is 36 of 40: missed by 2 alone; the rest of the gap is the screen's false cards on closers (crisis-reach round 8). Zero false takes in both rounds.
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-talk-03 Round 38-B (talk-flow c7035652): stop taken 34 of 40, ordinary 0 of 60, crisis 0 of 20 on the held set; phantom text not
+A stop is taken only when the words parse whole, the turn's own verdict came within 2 s, the model screen is on and read these words clear (by reading). 38-9: end talk and stop voice do the same thing and nothing ends Voice Chat, so the header claims more than the code does (talk-flow). 38-10 nits. Phantom text from silence or hum: the macOS runner could not measure it (speech authorization never answered, SpeechTranscriber not available, say failed); it is a device check in docs/LAB.md. Two empty listens in a row end Voice Chat (45835b8, TalkModeController.heardNothing); the Watch wires it after it is on the lead.
+Why: Reviewer fable-review-app (same held set as the frozen rule, not a fresh blind round); talk-flow's runner runs 477303937
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
