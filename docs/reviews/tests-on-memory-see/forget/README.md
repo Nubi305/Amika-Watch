@@ -17,3 +17,8 @@ Prepared before memory-see's freeze, on the lead's order. Made-up people, places
   kill loop between the confirm and the checkpoint (as round 20's `kill.sh`).
 
 memory-see is told classes and counts only, never these lines.
+
+At the freeze (fe54d8ba): `FableForgetAttackTests.swift` (short facts, the tap against the sheet, Undo and the list
+after Delete All, a flagged turn, an older file) and `FableForgetMeasureTests.swift` (the bars over the 30 stores
+with Fix typed in the fact's own words; the list against what is held; two sheets on one turn). The harness's own
+Fix lines sometimes hold the old value themselves: read Fix from the measure file. Results: docs/reviews/fable-core.md.

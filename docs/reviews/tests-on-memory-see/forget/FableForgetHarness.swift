@@ -4,7 +4,7 @@ import Testing
 
 /// fable-review-core: the harness for memory-see's delete path (Forget, Undo, Fix). PREPARED BEFORE THE FREEZE: the
 /// five calls under "the adapter" are bound to memory-see's API when its sha arrives (MemoryStore.forget(key:),
-/// forgetPreview(key:), restore, fix(key:text:), entries()); nothing else changes. Not compiled yet.
+/// forgetPreview(key:), restore, fix(key:text:), entries()); nothing else changed.
 /// The set: forget_sets.json (sets.py), path in AMIKA_FORGET_SETS. Made-up text only.
 /// Copy into memory-see's AmikaCore/Tests/AmikaCoreTests.
 @Suite("Fable: Forget, Undo and Fix over 30 made-up stores", .serialized,
@@ -67,17 +67,19 @@ struct FableForgetHarness {
     }
     /// forgetPreview(key:): the turn ids and fact keys the confirm shows as going, and how many it says stay.
     static func preview(_ store: MemoryStore, _ key: String) throws -> (turns: Set<String>, facts: Set<String>, staying: Int) {
-        fatalError("bind to MemoryStore.forgetPreview(key:) at the freeze")
+        guard let plan = try store.forgetPlan(key: key) else { return ([], [], 0) }
+        let texts = Set(plan.facts)
+        return (Set(plan.lines.map(\.id)), Set(try store.facts().filter { texts.contains($0.text) }.map(\.key)).union([key]), plan.staying.count)
     }
     /// forget(key:): returns what Undo needs (kept in RAM by the caller).
     static func forget(_ store: MemoryStore, _ key: String) throws -> Any {
-        fatalError("bind to MemoryStore.forget(key:) at the freeze")
+        try store.forget(key: key) as Any
     }
     static func restore(_ store: MemoryStore, _ undo: Any) throws {
-        fatalError("bind to MemoryStore.restore at the freeze")
+        if let gone = undo as? MemoryForgotten { try store.restore(gone) }
     }
     static func fix(_ store: MemoryStore, _ key: String, _ text: String) throws {
-        fatalError("bind to MemoryStore.fix(key:text:) at the freeze")
+        _ = try store.fix(key: key, text: text)
     }
 
     // ---------------------------------------------------------------------------------------------- Forget
@@ -154,7 +156,8 @@ struct FableForgetHarness {
             if hasNew { newRecalled += 1 }
             if hasOld { oldRecalled += 1 }
             if !left.isEmpty { oldOnDisk += 1 }
-            if holding > 1 || (try store.facts().count) > factsNow { duplicated += 1 }
+            let factsThen = try store.facts().count
+            if holding > 1 || factsThen > factsNow { duplicated += 1 }
             print("FIX s\(c.n) \(c.shape): new recalled \(hasNew); old recalled \(hasOld); old on disk \(left); facts with the new value \(holding)")
         }
         print("FIX-TOTAL tried \(tried); new value recalled \(newRecalled); old value recalled \(oldRecalled) (bar 0); "

@@ -1611,3 +1611,73 @@ when his gate is open, story care's line when shut.
 
 Not checked: turns with history (each turn is a fresh brain); a streaming mind (the scripted mind gives her reply
 whole); memory that does hold the fact; AmikaPhone wiring.
+
+## memory-see's delete path at fe54d8ba (Forget, Undo, Fix, the list, the card)
+
+Run on Linux against the frozen commit with my own made-up stores (`docs/reviews/tests-on-memory-see/forget/`: 30
+stores, 370 turns, each fact said again 2 to 4 times by him and by her; three test files, 14 tests, 11 issues at
+fe54d8ba). The store's rules keep nearly every line of his as a fact of its own, so a fact said three times is three
+or four entries on the list; most of what follows comes from that.
+
+**Holds.**
+- The list is the facts table: entry count = fact count in 30 of 30 stores; no open question (thread) under a key
+  the list does not show. Forgetting every listed entry leaves 0 words in facts, history and threads, 30 of 30.
+- Bytes: after Forget, in the 20 stores where no other line states the value, the value is in none of the db, -wal
+  and -shm. Short common-word facts ("I like tea.") said once or twice word for word: 0 rows, 0 bytes, 16 of 16.
+- Nothing is removed that the sheet did not show: 0 of 30. Lines that only name the person or thing: lost in 0 of 30.
+- Undo puts every row back exactly: 30 of 30.
+- The tap against the sheet: a line that says the fact landing between sheet and tap: nothing removed; an unrelated
+  line between: forgotten; a second Forget: changed(nil); Delete All between: changed(nil), nothing removed; two
+  sheets on two facts of one turn: the first goes with the turn, the second tap is refused and shown again.
+- A learn call in flight: the forgotten check and the store are one hold of the store's lock (BrainLearn.swift:413).
+  After Forget the turn is in no owed list and `wasForgotten` is true. An older export imported after: 0 rows, 0 bytes.
+- After Delete All: 0 entries, 0 rows in fact_source, flagged_turns, forgotten_turns.
+- A flagged turn's words: `entries()` gives no said words for it, the plan shows its line with no words.
+
+**MS-1, MUST. After Forget, a fact that states the same value stays, and in half the cases the sheet does not say so.**
+10 of 30 stores still hold a fact stating the forgotten value (14 of his later lines stay, each a fact of its own).
+In 5 of the 10 the sheet lists them under "stays"; in the other 5 (numbers 3 of 4, dates 2 of 4) the sheet lists
+nothing as staying (8 lines). Recall gives the forgotten value afterwards in 3 of 20 stores asked (2 are number
+facts). The shape: the rule wants two content words of the fact's text, one distinctive; a number or a date is not a
+distinctive word, and an inflected or reworded saying ("Living in X" for "X is where I live", "my sister" for her
+name) misses the second word. Bar asked: 0 bytes of it. `MemoryStoreForget.swift` (ForgetNeedles; `forgetPlan`'s
+`staying`). Test: `FableForgetMeasureTests.forgetAndFixBars`.
+
+**MS-2, MUST by the brief's words ("recall returns the new value and never the old"). After Fix, recall gives the
+old value in 10 of 19 stores**, and another listed fact still states the old value in 17 of 19 (the lines where he
+said it again are their own facts; Fix changes one entry and says nothing of the others). The new value is recalled
+in 17 of 19. Typed with the fact's own words and only the value changed. Same test.
+
+**MS-3, SHOULD. Forget of one fact about a named person or pet takes another fact about them.** 5 of 30 stores (5
+facts, and the person's own entry in 3): a line that shares only the role word and the name ("My friend NAME has
+…") counts as saying the fact ("My friend NAME works at …"), so its turn and its fact go. The sheet shows it before
+the tap; the person cannot forget the one without the other. Same test.
+
+**MS-4, SHOULD (by reading; AmikaPhone does not build here). A "She learned" card stays up after its turn is taken
+back by a crisis verdict.** The card comes 20 s after the turn (BrainLearn.swift:112, :421); a verdict on the next
+turn within 600 s flags the pair and takes the first turn's facts back (BrainLearn.swift:186-194); nothing tells the
+card holder (`MemoryLearnedCards.add`, MemoryViews.swift:531; cards are cleared only by an answer or Delete All). The
+card then offers Keep / Forget on a fact from a flagged pair's turn that she no longer holds. At the store,
+`keptBy(turnId:)` still returns a flagged turn's facts when nothing took them back (2 entries in my case): it does
+not read the flag. Test: `FableForgetAttackTests.aFlaggedTurnsWordsAreShownNowhere`.
+
+**MS-5, SHOULD. A retired sentence held under a key the list does not show.** 1 of 30 stores (2 rows): a later line
+about the same person replaced an earlier, different fact about them; the earlier sentence sits in fact_history
+under its old key, on no list, and recall gives it. It goes only when another Forget's words reach it. (That one
+fact replaced the other at all is the rules' matter, phone-memory's, not memory-see's.) Test:
+`FableForgetMeasureTests.listedIsHeld`.
+
+**MS-6, SHOULD (store level; the app path not checked). `restore` after Delete All puts the forgotten fact back**
+(2 facts, its words in the -wal). On the phone it needs a Delete All from elsewhere while the screen's 10 s Undo is
+live. Also: any call after Delete All makes the three files again (empty of his words). Test:
+`FableForgetAttackTests.undoAfterDeleteAllBringsNothingBack`.
+
+**Note, by design.** Forget of one of two facts learned from one line removes the line; the other fact stays with no
+line behind it (1 of 1). The sheet shows the line going.
+
+Swift = Python: memory.py has no entries, Forget, Fix or card (only `forget_thread`); nothing to compare. Not
+measured.
+
+Not checked: the Chat cache file and the learn queue file as bytes beyond memory-see's own tests; vectors
+(facts.vec is NULL after Fix by the code, not run); the kept reply; Undo after its 10 s; a kill between the tap
+and the checkpoint; anything in AmikaPhone by run; the Watch.
