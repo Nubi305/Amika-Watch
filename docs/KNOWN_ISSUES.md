@@ -260,7 +260,8 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   phrase backstop) still set it and are not counted twice in the device day. Delete All clears the hold. A follow-up the gate drops is tried again on another day and given up after
   two dropped days. With a Bridge that answered within a day the Mac's scheduler counts and the iPhone books nothing;
   the one day that can hold more than 2: the phone's lines that rang before the Mac answered again, plus the Mac's
-  own (at most 3 moments a day). True-word's deed care is not called on these lines yet (it is on its own branch and
+  own (at most 3 moments a day). Her first evening on a simulator (FirstEveningUITests): not measured; Compile's
+  probe skips it, for it needs the first-evening job's pairing link (Compile 47741648011). True-word's deed care is not called on these lines yet (it is on its own branch and
   skips proactive turns).
 
 ## Limits of a free Apple ID
