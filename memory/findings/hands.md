@@ -55,3 +55,8 @@ Lead 5e04156f | 80d8af19. Article asks that ask which one 0 | 5 of 20 (bar 18, m
 Why: Reviewer fable-review-app, 185 fresh lines, write-up b3a09a2d in docs/reviews/fable-app.md; decides the merge and round
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-hands-10 Blind round 33-A on hands round 30: better than the lead on three counts, four faults in what it adds
+fable-review-app, 227 fresh lines by a stranger, phone-hands 24a96f94 beside the lead 9798cb5e (lead | round 30): article cancel asks she asks or acts 8 | 14 of 20 (bar 18); selections right 23 | 27 of 40, wrong 0 | 0 (bar 36); two-number times a wrong time booked 8 | 1 of 10 (bar 0); talk taken 0, questions back 0, all/every talk 0, talk holding undo 0 of 140; non-orders acted 2 | 2 of 40 (a report about someone else with a time; an order taken back in the same line). Undo in time: the six undo wordings taken 30 of 36, all exact; late: nothing changed 72 of 72. Not merged: a selection of two or all after her question cancels with no confirm (6 of 6); Delete All drops wipe()'s line and deletes the ledger that kept the alarms iOS refused to cancel; the Undo button's undo is not filed in her history; act stops at the first refused booking. Ordered round 30b; the same 227 lines are re-run. Its first Compile failed on a missing import in the new button's file (fixed 3121ab52).
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->

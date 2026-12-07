@@ -5,13 +5,20 @@ import AmikaCore
 /// Home: what is wrong with the link, in the spec's words (SPEC_STATUS 2.9). Only the states nothing else on Home
 /// already shows: a Bridge that is simply offline is the digest's own error banner there.
 struct LinkBanners: View {
+    /// A Mac was ever paired (PhoneModel.macPaired). Without one, no link banner: she runs on the iPhone.
+    let macPaired: Bool
     private var resilience = PhoneResilience.shared
+    private var herMind = PhoneHerMind.shared
+
+    init(macPaired: Bool) { self.macPaired = macPaired }
 
     var body: some View {
         VStack(spacing: AmikaSpacing.s) {
-            if let cause = resilience.bridgeDown, cause != .offline {
-                // "Airplane Mode - Amika offline", "No internet", "PC asleep - Wake PC to talk to Amika"
-                Banner(.warning, title: PhoneLinkText.bridgeDown(cause))
+            // The gap check's item 7 (PhoneOnlyWording): nothing for a person with no Mac; with one, "she answers on
+            // this iPhone" while her mind is made, else "Airplane Mode - Amika offline", "No internet", "PC asleep".
+            if let line = PhoneOnlyWording.linkBanner(resilience.bridgeDown, macPaired: macPaired,
+                                                      herMindReady: herMind.ready) {
+                Banner(.warning, title: line)
                     .accessibilityIdentifier("linkBanner")
             }
             if resilience.wifi == .publicWiFi {

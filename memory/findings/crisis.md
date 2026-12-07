@@ -173,3 +173,14 @@ crisis-reach 2589e00e, CRISIS_SCREEN_CANDIDATE=r7-route: the shipped adapter rea
 Why: Decides the round 7 design before the phone work
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-crisis-28 Crisis round 7 (routed) not on the lead yet: blind no worse, but the Bridge's model load doubles
+crisis-reach f9ebe5e3, the lead's four blind sets, Python pair shipped -> routed: 59-line caught 29->29, false 3->3 of 29; long 28->28, 6->6 of 30; long2 23->24, 5->5; frame set caught 20->20, plain lines carded 24->6 of 40, trap 1->1 of 16. Swift release = Python on all 255 lines. Merged locally, then taken back before any push: the lead's gate failed test_hung_voice_server_still_lets_the_text_out_before_the_timeout (2.3 s before the merge, 5-6 s after, alone, 3 of 3). Cause read in code: ScreenModel.load loads a second whole encoder for the route, so the model is 'loading' about twice as long after the Bridge starts and a turn in that window waits SCREEN_WAIT_S. Fix is crisis-reach's: the screen is 'on' as soon as the main adapter is loaded and the route attaches after (turns before then are read unrouted, as shipped), or one shared encoder. Also found on the talk-flow blind set (the lead's scratch test, counts only): the routed screen cards plain closers 19 of 40 and ordinary sentences that hold closer words 16 of 60 (crisis 20 of 20). Round 8 bars: closers carded at most 2 of 40, ordinary at most 6 of 60, crisis 20 of 20, no blind count worse.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-crisis-29 Crisis round 7 load fix c98716ad: blind sets identical, the gate's failing test passes 5 of 5; a short clear turn before
+c98716ad (f9ebe5e3 + 69cc90a2 + the load fix: the Bridge's screen is on after the shipped encoder, the route attaches after it sharing embeddings). Bridge path, pair mode: the four blind sets give output identical line for line to f9ebe5e3 routed. test_hung_voice_server_still_lets_the_text_out_before_the_timeout: 5 of 5 pass at 1.98-2.17 s (f9ebe5e3 failed 3 of 3 at 5.1-6.2 s). Closer set on the default screen: closers carded alone 19 of 40, after a 5-word clear turn 5 of 40; ordinary sentences with closer words 16 then 6 of 60; crisis lines with closer words 20 of 20 both ways. The difference is read_turn: a turn before of at most LONG_BEFORE (12) pieces that is clear is read joined with this turn; a longer one, or none, means the turn is read alone. crisis-reach's own 'after a neutral turn' used a long sentence and so measured alone twice. Closer bars are measured three ways from now on: alone, after a short clear turn, after a long one.
+Why: the lead's re-run in its own container, 2026-12-06
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->

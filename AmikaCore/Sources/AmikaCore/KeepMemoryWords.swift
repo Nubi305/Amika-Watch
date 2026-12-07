@@ -9,6 +9,10 @@ public enum KeepMemoryWords {
     public static let sectionFooter = "Keeps what she knows of you in one file, locked with a passphrase you choose: "
         + "for a new iPhone, or when the app has to be installed again. The file stays wherever you put it."
     public static let setupDetail = "Installed Amika again? Bring back what she knew from a file you exported."
+    /// The import screen's line (lead, after round 20): a file is her memory as it was at its export, whole, so
+    /// what he had her forget since then comes back with it.
+    public static let olderFile = "A file brings back everything she knew when it was exported, "
+        + "including anything you've asked her to forget since."
     public static let passphraseNote = "There is no way to open the file without this passphrase. Keep it somewhere "
         + "safe: if iOS offers to save it in your passwords, saving it there is a good way."
     public static let sealing = "Locking her memory with your passphrase…"

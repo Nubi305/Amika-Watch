@@ -42,7 +42,7 @@ def test_the_file_is_private_to_the_user(home):
 @pytest.mark.parametrize("said, expected", [
     ("My name is Sam.", [("name", "His name is Sam.")]),
     ("Hi! call me Alex", [("name", "His name is Alex.")]),
-    ("Hi! call me alex", []),  # after "call me", only a name typed with a capital (D-431; review 17b-2)
+    ("Hi! call me alex", [("name", "His name is Alex.")]),  # a given name (given_names.txt; round 18)
     ("My favorite color is green.", [("favorite:color", "His favorite color is green.")]),
     ("My dog is called Max.", [("named:dog", "His dog is called Max.")]),
     ("My sister's name is Ana", [("named:sister", "His sister is called Ana.")]),
