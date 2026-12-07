@@ -18,8 +18,9 @@ Near the top there is a small heading **Watch audio** with a few lines under it.
 audio lines". They count from when the app was last opened, so do not close the app between steps unless a step
 says so.
 
-**How to close an app.** These are Apple's own steps. Apple's pages could not be opened from the computer this guide was
-written on, so the wording is Apple's as their search results quote it; check the pages if the Watch looks different:
+**How to close an app.** These are Apple's own steps, not yet tried on a Watch for this guide. Apple's pages could
+not be opened from the computer this guide was written on, so the wording is Apple's as their search results quote
+it; check the pages if the Watch looks different:
 - *Watch* ([Use apps on Apple Watch](https://support.apple.com/en-us/105093),
   [Open apps on Apple Watch](https://support.apple.com/en-us/guide/watch/apda1bf1a95b/watchos)): double-click the
   **Digital Crown** to open the App Switcher, turn the Crown to the Amika card, swipe the card left and tap the **X**
@@ -80,8 +81,10 @@ Watch the Watch for 30 seconds. Then open Amika on the iPhone again and ask the 
   gets no answer. Write down what the Watch showed.
 
 **8. Waking her after Siri (1.5 minutes).** In Settings > **Always Listening**, tap **Start listening**. The line
-under it should say *Listening for "Hey Amika"*. Keep the Amika screen in front. Hold the side button (or raise your
-wrist and say "Siri") and ask Siri "What's the weather?". When Siri is done, go back to Amika's Always Listening
+under it should say *Listening for "Hey Amika"*. Keep the Amika screen in front. Press and hold the **Digital Crown**
+until Siri is listening, and ask Siri "What's the weather?" (Apple's way: [Use Siri on Apple Watch](
+https://support.apple.com/guide/watch/how-to-use-siri-apd02f71f945/watchos); holding the side button shows the power
+sliders instead; not yet tried on a Watch for this guide). When Siri is done, go back to Amika's Always Listening
 screen and wait 10 seconds.
   - *Write down which you see:* *Listening for "Hey Amika"* (she came back by herself), or "Paused - tap to resume"
     (she needs a tap; tapping it should bring her back).

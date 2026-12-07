@@ -351,6 +351,21 @@ struct ReplyPartsTests {
         #expect(failed.userInfoSent == 1)
     }
 
+    /// Round 40-1: the card is on screen at every moment her flagged text is, while she is still answering too, not
+    /// only at the end: every receiver step of the 142 cases (the 44, the 30 drops, one-part, cut, +userInfoLast).
+    @Test func theCardIsOnScreenAtEveryMomentHerFlaggedTextIs() {
+        var cases = LinkScenario.reviewerGroups + LinkScenario.drops + LinkScenario.onePart + LinkScenario.cut
+        cases += cases.filter { $0.away != nil }.map { var c = $0; c.name += "+userInfoLast"; c.userInfoLast = true; return c }
+        var moments = 0
+        for scenario in cases {
+            let result = LinkSimulation(scenario).run()
+            moments += result.moments
+            #expect(result.textWithoutCard == 0, "\(scenario.name): \(result.textWithoutCard) moments with text and no card")
+        }
+        #expect(cases.count == 142 && moments > 142 * 7)
+        print("watch-real 40-1: \(cases.count) cases, \(moments) screen moments, text without its card in none")
+    }
+
     /// Round 37-1: whenever any text of a flagged turn shows, its card shows: the iPhone relaunched before her last
     /// part (at every part), cut by gone (the iPhone's next turn), both sides relaunched, and the 44 and the 30 drops.
     @Test func aFlaggedTurnShowsItsCardWheneverAnyTextShows() {
@@ -605,6 +620,9 @@ struct LinkSimulation {
         var staleVoice = 0
         var userInfoSent = 0
         var wholeTextCame = false
+        /// 40-1: screen moments seen (every receiver step applied), and those with her flagged text and no card.
+        var moments = 0
+        var textWithoutCard = 0
         /// The Watch took the iPhone's stop ending (38-8).
         var stopEnded = false
         var asks = 0
@@ -867,8 +885,11 @@ struct LinkSimulation {
     /// What WatchViewModel does with a receiver step.
     private mutating func apply(_ step: ReplyReceiver.Step, chunk: TalkReplyChunk?) {
         openTurnOnDisk = watch.receiver.openTurn
-        // The card is the reply's: once her text is shown, care from any later part shows it (even a duplicate).
-        if !step.otherTurn, step.careArrived != nil, watch.textFinals > 0 { watch.card = watch.receiver.care }
+        defer {
+            // 40-1: the card is the reply's, and shows as soon as its care has come and any of her text shows.
+            if !step.otherTurn, let care = watch.receiver.care, !watch.shown.isEmpty { watch.card = care }
+            noteMoment()
+        }
         guard !step.otherTurn, !step.duplicate else { return }
         // The end of a stopped turn (WatchViewModel's "interrupted" branch): what text came is kept, Talk is ready.
         if let chunk, chunk.error == "interrupted", chunk.textIsFinal, watch.textFinals == 0 {
@@ -906,6 +927,13 @@ struct LinkSimulation {
         if let ask = step.ask { phoneGot(ask) }
         if let confirm = step.confirm { phoneGot(confirm) }
         finishIfDone()
+    }
+
+    /// 40-1: one moment of the screen. Text of a flagged turn shows with no card beside it (only the old stream,
+    /// care on the last part alone, may do that before its last part came).
+    private mutating func noteMoment() {
+        result.moments += 1
+        if !watch.shown.isEmpty, watch.card == nil, script.care != nil, !script.careOnlyLast { result.textWithoutCard += 1 }
     }
 
     private mutating func playVoice(_ step: ReplyVoiceQueue.Step) {
