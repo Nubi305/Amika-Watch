@@ -49,9 +49,22 @@ import Testing
 
     /// Every line of the iPhone app that makes a talk_reply or look_reply to send goes through the manager's send.
     static let senders = [
-        "AmikaPhone/Models/PhoneModel.swift": 10,  // resend x2, Look answer, relay(), Bridge stream, her mind/Lite,
-                                                   // Look note, Look stream x2, Look answer
+        "AmikaPhone/Models/PhoneModel.swift": 11,  // resend x2, Look answer, relay(), Bridge stream, her mind/Lite,
+                                                   // Look note, Look stream x2, Look answer, a stop phrase's end
+                                                   // (endTalkQuietly, talk-flow)
         "AmikaPhone/Services/Notifications.swift": 2,
+        // watch-real (ReplyParts.swift): the manager numbers a reply (send), resends kept parts (reply_resume) and
+        // sends the whole text by transferUserInfo; each passes `replies.allows` first (checked below).
+        "AmikaPhone/Services/PhoneServices.swift": 5,
+    ]
+
+    /// The manager's own reply lines (watch-real), each behind the gate.
+    static let managerLines = [
+        "deliver(.talkReply(ledger.stamp(chunk).chunk))",
+        "for part in parts where replies.allows(.talkReply(part)) {",
+        "deliver(.talkReply(part))",
+        "replies.allows(.talkReply(whole)) else { return }",
+        "WCSession.default.transferUserInfo(WCMessage.talkReply(whole).dictionary())",
     ]
 
     @Test func everyReplyToTheWatchPassesTheOneGate() throws {
@@ -60,7 +73,8 @@ import Testing
             for line in text.components(separatedBy: "\n") where line.contains(".talkReply(") || line.contains(".lookReply(") {
                 let code = line.trimmingCharacters(in: .whitespaces)
                 if code.hasPrefix("//") || code.hasPrefix("case ") || code.hasPrefix("guard case") || code.hasPrefix("if case") { continue }
-                #expect(code.contains("connectivity.send(.") || code.contains("PhoneConnectivityManager.shared.send(."),
+                let managerLine = path == "AmikaPhone/Services/PhoneServices.swift" && Self.managerLines.contains(code)
+                #expect(code.contains("connectivity.send(.") || code.contains("PhoneConnectivityManager.shared.send(.") || managerLine,
                         "\(path): a reply sent around the gate: \(code)")
                 found[path, default: 0] += 1
             }
@@ -73,6 +87,9 @@ import Testing
         #expect(found == Self.senders, "a sender was added or removed: list it here once it goes through the gate")
         let manager = try String(contentsOf: Self.root().appendingPathComponent("AmikaPhone/Services/PhoneServices.swift"), encoding: .utf8)
         #expect(manager.contains("    func send(_ message: WCMessage) {\n        guard replies.allows(message) else {"))
+        // watch-real: the numbered send is behind send's gate; the whole text and the resends check it themselves.
+        #expect(manager.contains("        guard case .talkReply(let chunk) = message else { return deliver(message) }\n        deliver(.talkReply(ledger.stamp(chunk).chunk))"))
+        #expect(manager.contains("case .parts(let parts):\n                for part in parts where replies.allows(.talkReply(part)) {\n                    deliver(.talkReply(part))"))
         #expect(manager.contains("    func sendOrQueue(_ message: WCMessage) {\n        guard replies.allows(message) else { return }"))
         #expect(manager.contains("        replies.heard(message)  // a Talk, Text or Look from the Watch begins its turn\n        onMessage?(message)"))
     }

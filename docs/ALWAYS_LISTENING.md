@@ -140,8 +140,42 @@ Settings keys (settings sync, and the Bridge's `/settings` mirror — settings o
 - **The Watch relays only when the VAD hears speech.** Rejected: streaming all audio to the iPhone (constant radio
   use, battery).
 - **The iPhone answers on the Watch when reachable**, else records the request (ends 1.5 s after speech, max 10 s)
-  and answers on the iPhone through the same Bridge `/audio` call. Words said in the same breath as "Hey Amika" are
+  and answers on the iPhone by the same route and order as Chat's Talk button (talk-flow item 1,
+  `PhoneModel.answerWakeOnPhone` → `turn(source: .wake)`): her mind on the iPhone first, the Mac only where that path asks it
+  (a Look, mail, her tools, or the "Bigger brain (Mac)" setting with a Mac paired). The Home Talk button takes the same
+  route. A person who never paired a Mac is never shown or told a Mac or Bridge line on that turn (AmikaCore
+  `NoMacText`, on lines the app made only: an error line or the Bridge's own fallback; never Lite's or her mind's
+  words, so "the Brooklyn Bridge" in an answer stays). The wake enters by the iPhone's one turn door
+  (`PhoneModel.turn(text:pcm:source: .wake)`): queued behind a running turn, at most `TurnDoor.queueWait` (30 s). Rejected: the Bridge first with the phone only on its error (the old route: "Check Mac is on" reached
+  people with no Mac). Words said in the same breath as "Hey Amika" are
   not part of the request (the snippet is only for the check): say the phrase, then the request.
+- **Empty listens end Voice Chat** (talk-flow, AmikaCore `TalkModeController`, `.heardNothing`): a listen that heard
+  no speech opens one more, quietly; `emptyListensToEnd` (2) such listens in a row end the talk and the mic stays off.
+  Any turn with speech resets the count; any other failure still ends it at once. The Watch's call (a listen ending
+  `.failed(.didNotHear)` sends `.heardNothing`, not `.turnFailed`) is watch-real's; until then one empty listen ends
+  Voice Chat, as before. On a device: not measured.
+- **Stop phrases end a talk with no touch** (talk-flow item 2, AmikaCore `StopPhrase`): "stop", "shh", "that's all",
+  "never mind", "goodbye": since round 2 a closed grammar over the whole utterance, [filler]* core ([filler]* core)*
+  [filler]*, where cores (two acts: stop her voice, end the talk) and fillers ("hey", "okay", "please", "thanks", "for
+  now", "Amika", "could you") are closed lists and every word must be consumed. A stop word inside a sentence is never
+  enough ("stop the timer", "don't stop" leave words no list holds), and a question is not taken unless it opens as a
+  polite order ("could you stop?") or ends in a tag ("stop, okay?"). Round 1's flat list reached 11 of 40 on the lead's
+  blind set (16 of 40 with nothing flagged by the screen); the grammar's dev set (180 lines by a fresh subagent) went
+  from quiet 26/60, end 34/60 to 59/60 and 60/60, ordinary 0/60 both times. The lead's blind set on the grammar
+  (11a9a0b): 34 of 40 taken alone (bar 36), ordinary 0 of 60, crisis 0 of 20; 20 of 40 with today's crisis screen,
+  which flags 19 of the 40 closers (a flagged utterance is never a stop; docs/KNOWN_ISSUES.md). Order on every spoken iPhone-answered turn: the crisis screen (any verdict and the rule takes nothing; a screen that
+  has not answered within 2 s means not a stop, never the backstop's timeout verdict), her
+  hands (a line from them means they took it: "cancel" with a booking pending, "never mind" on the which-one slot),
+  the stop rule, her mind. Taken: her voice stops, a short haptic, nothing goes to her mind, nothing is learned, no
+  turn is kept; a Watch turn gets the end of a stopped turn (error "interrupted"), as for Stop. Turns the Mac answers
+  are not read by it (the iPhone does not transcribe them). Rejected: a stop word found inside a sentence ("stop the
+  timer"), and a list of exceptions to it (D-431).
+- **Candidate, not built: a keyword detector on the Watch itself**, so the Watch stops sending speech snippets to
+  the iPhone for the check (the battery and radio risk of the snippet relay). Another project's wake design names an
+  open-vocabulary keyword spotter for typed phrases with no training (sherpa), free and with no key, firing only after
+  a few consecutive over-threshold frames, with a sensitivity default chosen because a lower one let near-misses
+  through. Before anyone builds it, the model's licence is read at its source: one ready-made wake model family
+  already checked is non-commercial. Its size, battery and false wakes on a Watch: not measured.
 - **The listening messages are one `WCMessage.listening` case** wrapping `ListeningMessage`, so the shared
   `WCMessage.swift` gets four small additions instead of three cases in every switch (other sessions edit it too).
 - **Wake starts a turn through the TalkModes wake input** (`startTurnFromWakePhrase` → `startTurnFromWake()`), so
