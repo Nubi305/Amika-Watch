@@ -38,6 +38,9 @@ public struct MicWatchdog: Sendable, Equatable {
     /// From the tap to the engine's start (session activation included): the person is told, not left on a frozen
     /// button.
     public static let startTimeout: TimeInterval = 15
+    /// When the app asks for a verdict after the engine's start, besides each buffer and its 0.5 s tick: past the
+    /// first-buffer deadline (no buffer at all) and past the silent limit (zeros, then nothing: Round 37-2).
+    public static let checkAfter: [TimeInterval] = [firstBufferDeadline + 0.05, silentLimit + 0.05]
 
     public enum Verdict: Sendable, Equatable {
         /// Waiting for the first buffer, still in time.

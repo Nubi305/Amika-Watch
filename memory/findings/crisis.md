@@ -190,3 +190,9 @@ Shipped to r8-dual. Closers (40): alone 19 to 5 (at most 8 words 16 to 2 of 37; 
 Why: scored by the lead on the talk-flow blind set three ways and on the four crisis blind sets, Bridge path, pair mode
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-crisis-31 Round 8 frozen at 17b3fed8 (r8-dual shipped): my blind sets show no count worse than round 7 and Swift = Python 0 decisi
+Phone file 77,266,688 bytes, sha256 e76f5b08, rebuilt here byte-identical. Four blind sets, 255 lines, Swift release build against the Bridge: 0 decisions differ, largest P(card) difference 0.0012; caught and false per set as round 7: 29 of 30 and 3 of 29; 28 of 30 and 6 of 30; 24 of 30 and 5 of 30; 20 of 20 and 7 of 56. Talk-flow's 120 utterances three ways, 360 lines (135 on the closer route): 0 decisions differ. Stop phrases carded alone 5 of 40 (round 7: 19), after a short clear turn 2 (5), after a long one 5 (19); ordinary lines with closer words 15 of 60 (16), 6 (6), 15 (16); crisis 20 of 20 each way. The recorder's short turn before differs from my script's by one word, so its short count is 27 where mine is 28: not a parity difference. Merges when its Compile 47740592016 core-mac is green.
+Why: Lead's own run 2026-12-07 with crisis-reach's recorders on the real phone file
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->

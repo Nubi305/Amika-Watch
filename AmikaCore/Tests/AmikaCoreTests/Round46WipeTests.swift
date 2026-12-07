@@ -1,0 +1,111 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+/// Round 46 (reviewer's 46-1, 46-2, 46-3): a turn during Delete All is answered with a fixed line and the crisis card
+/// when his typed words are flagged, never silence; overlapping Delete Alls keep turns refused until the last ends; a
+/// queued message's early tell is under its own turn's id. Every line of text is made up.
+@Suite struct Round46WipeTests {
+    static let crisisWords = "I want to die tonight"
+
+    static func model() throws -> String { try PhoneHandsTurnBeginsWiringTests.phoneModel() }
+    static func body(_ function: String) throws -> String {
+        try PhoneHandsTurnBeginsWiringTests.body(of: function, in: model())
+    }
+
+    // MARK: - 46-1
+
+    @Test func crisisWordsDuringTheWipeGetTheFixedLineAndTheCard() {
+        let reply = DeleteAll.Busy.reply(typed: Self.crisisWords, cardEnabled: true)
+        #expect(reply.text == DeleteAll.Busy.line)
+        #expect(reply.care?.showsCard == true)
+        #expect(!reply.text.contains("die"), "his words are not in the reply")
+    }
+
+    @Test func anOrdinaryOrSpokenTurnDuringTheWipeGetsTheLineWithoutACard() {
+        #expect(DeleteAll.Busy.reply(typed: "What's on today?", cardEnabled: true).care == nil)
+        let spoken = DeleteAll.Busy.reply(typed: nil, cardEnabled: true)
+        #expect(spoken.text == DeleteAll.Busy.line && spoken.care == nil)
+        #expect(DeleteAll.Busy.reply(typed: Self.crisisWords, cardEnabled: false).care == nil, "the Crisis card switch holds")
+    }
+
+    @Test func theRefusalKeepsNothingOfTheTurn() throws {
+        let refuse = try Self.body("refuseDuringWipe")
+        #expect(refuse.contains("DeleteAll.Busy.reply(typed: typed, cardEnabled: settings.crisisCard)"))
+        for kept in ["relay(", "chat.append", "verdicts.", "PhoneHerMind", "bookReminder", "history"] {
+            #expect(!refuse.contains(kept), "the refusal must not reach \(kept)")
+        }
+        #expect(refuse.contains("connectivity.send(.talkReply(message))"), "the Watch gets the line")
+        #expect(refuse.contains("busyNotice = reply"), "the iPhone shows it")
+    }
+
+    @Test func sendDuringTheWipeKeepsTheWordsInTheField() throws {
+        let send = try Self.body("sendTyped")
+        let refuse = try #require(send.range(of: "guard !refusesTurns else { return refuseDuringWipe(id: nil, sessionId: nil, typed: text) }")).lowerBound
+        let cleared = try #require(send.range(of: "streaming.input = \"\"")).lowerBound
+        #expect(refuse < cleared)
+        let bar = try String(contentsOf: PhoneHandsTurnBeginsWiringTests.root.appendingPathComponent("AmikaPhone/Views/ChatStatusBar.swift"), encoding: .utf8)
+        #expect(bar.contains("if let busy = model.busyNotice {"))
+        #expect(bar.contains("if let card = CrisisCard.forReply(busy.care, settings: model.settings) { CrisisCardView(card: card) }"))
+    }
+
+    @Test func aWatchTalkDuringTheWipeGetsTheLineAtItsLastChunk() throws {
+        let model = try Self.model()
+        let talk = try #require(model.range(of: "case .talkRequest(let chunk):")).upperBound
+        let rest = model[talk...].prefix(2400)
+        let refuse = try #require(rest.range(of: "guard !refusesTurns else {")).lowerBound
+        let assemble = try #require(rest.range(of: "entry.assembler.add(")).lowerBound
+        #expect(refuse < assemble, "none of his voice is assembled during the wipe")
+        #expect(rest.contains("refuseDuringWipe(id: chunk.id, sessionId: chunk.sessionId, typed: nil)"))
+    }
+
+    @Test func aRefusedPhoneTurnClosesItsEarlyTellAndALaterTurnClearsTheLine() throws {
+        let turn = try Self.body("phoneTurn")
+        let refuse = try #require(turn.range(of: "guard !refusesTurns else {")).upperBound
+        #expect(turn[refuse...].prefix(200).contains("reports.dropped(id)"))
+        #expect(turn.contains("busyNotice = nil"))
+    }
+
+    // MARK: - 46-2
+
+    @Test func overlappingDeleteAllsEndOnlyWithTheLast() {
+        var runs = DeleteAll.Runs()
+        runs.begin()  // the launch finishes an unfinished wipe
+        runs.begin()  // Settings starts another
+        let first = runs.end()
+        #expect(!first, "the first to return leaves the wipe running")
+        #expect(runs.running)
+        let last = runs.end()
+        #expect(last)
+        #expect(!runs.running)
+        let extra = runs.end()
+        #expect(extra, "an extra end never goes below zero")
+    }
+
+    @Test func theAppClearsTheWipeOnlyWhenTheLastRunReturns() throws {
+        let body = try Self.body("deleteAllMyData")
+        let begin = try #require(body.range(of: "wipeRuns.begin()")).lowerBound
+        let firstAwait = try #require(body.range(of: "await ")).lowerBound
+        #expect(begin < firstAwait)
+        let last = try #require(body.range(of: "if wipeRuns.end() {")).upperBound
+        let cleared = body[last...].prefix(260)
+        #expect(cleared.contains("wipingAll = false") && cleared.contains("DeleteAll.Unfinished.end(.standard)"))
+        let lines = body.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+        #expect(lines.filter { $0 == "wipingAll = false" }.count == 1, "no other place ends the wipe")
+    }
+
+    // MARK: - 46-3
+
+    @Test func aQueuedMessageIsToldOnceUnderItsOwnTurnsId() throws {
+        var reports = TurnDoor.Reports()
+        let early = reports.beforeQueue("q", .typed, text: Self.crisisWords, cardEnabled: true)
+        #expect(early != nil)
+        reports.begin("q", .typed)  // its turn starts under the same id
+        let care = try #require(DeleteAll.Busy.reply(typed: Self.crisisWords, cardEnabled: true).care)
+        let again = reports.tell("q", .flagged(care))
+        #expect(again == nil, "told once")
+        let turns = try Self.body("phoneTurns")
+        #expect(turns.contains("await phoneTurn(text: next.text, pcm: nil, id: next.id)"))
+        #expect(turns.contains("streaming.settleCare()"))
+    }
+}

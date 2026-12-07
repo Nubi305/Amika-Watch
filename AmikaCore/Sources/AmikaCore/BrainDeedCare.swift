@@ -86,7 +86,7 @@ public enum DeedCare {
     /// deed_care.py `topic`: the live thing his question asks about, or nil.
     public static func topic(_ his: String) -> String? {
         let text = norm(his)
-        guard R.asked.found(text) else { return nil }
+        guard R.asked.found(text), !R.hisPayment.found(text) else { return nil }
         if let t = R.topics.first(where: { $0.1.found(text) }) { return t.0 }
         if R.climate.found(text) { return nil }
         if let t = R.liveMore.first(where: { $0.1.found(text) }) { return t.0 }
@@ -104,15 +104,27 @@ public enum DeedCare {
     // ------------------------------------------------------------------------------------ round 2b (D-435)
     /// deed_care.py `gate`: the class of deed his message asks her for (`ask`, or a request over the closed verb list),
     /// or nil. His own talk that only holds those verbs opens nothing.
+    /// Round 2g C: where those open nothing, an indirect ask for the hands with a time in it opens "hands".
     public static func gate(_ his: String) -> String? {
+        if let found = gateNamed(his) { return found }
+        return handsAsk(norm(his)) ? "hands" : nil
+    }
+
+    /// deed_care.py `hands_ask` (round 2g C): an indirect ask for the hands with a time in it, not his own talk.
+    static func handsAsk(_ text: String) -> Bool {
+        R.handsTime.found(text) && !R.handsNot.found(text) && !R.handsQ.found(text) && R.handsAsk.contains { $0.1.found(text) }
+    }
+
+    /// deed_care.py `_gate`: the gate before round 2g C.
+    static func gateNamed(_ his: String) -> String? {
         let text = norm(his)
         if R.notAsked.found(text) { return nil }
         if R.hisOwn.found(text) && !R.requestMark.found(text) {  // his own doing first: what follows it may still ask
             guard let end = R.hisRest.search(text) else { return nil }
             let rest = text.u16(end.end())
-            return rest.pyStrip().isEmpty ? nil : gate(rest)
+            return rest.pyStrip().isEmpty ? nil : gateNamed(rest)
         }
-        if let found = ask(his) { return found }
+        if let found = ask(his) { return R.askNot[found]?.found(text) == true ? nil : found }
         return R.request.first { $0.1.found(text) }?.0
     }
 
@@ -315,21 +327,27 @@ public enum DeedCare {
     /// deed_care.py `kind_of` (round 2f): the hands' kind (alarm, timer, reminder) or calendar named in these words.
     static func kindOf(_ text: String) -> String? {
         let s = norm(text)
-        return R.kinds.first(where: { $0.1.found(s) })?.0
+        let kind = R.kinds.first(where: { $0.1.found(s) })?.0
+        if kind == nil || kind == "reminder", R.timerSpan.found(s), !R.remindWord.found(s) {
+            return "timer"  // (round 2g C) "buzz me in 30 seconds": no "remind", a span
+        }
+        return kind
     }
 
-    /// deed_care.py `hands_kind` (round 2f): the hands' kind his words name; with none named, a span alone is a timer,
-    /// else a reminder.
+    /// deed_care.py `hands_kind` (round 2f): the hands' kind his words name; with none named, no kind (round 2g C).
     static func handsKind(_ his: String) -> String {
         if let kind = kindOf(his), R.hands3.contains(kind) { return kind }
-        let s = norm(his)
-        return R.inSpan.found(s) && !(R.clock.found(s) || R.wclock.found(s)) ? "timer" : "reminder"
+        return "neutral"  // (round 2g C) no kind named: the line names none
     }
 
     /// deed_care.py `_pool`: the pool of lines true of his ask (21-e); a hands' kind by the words he used (round 2f).
     static func pool(_ cls: String, _ his: String) -> String {
         var cls = cls
         if cls == "hands" || cls == "nudge" { cls = handsKind(his) }
+        if cls == "neutral" {  // (round 2g C) no kind named
+            if !R.handsTake.values.contains(where: { $0.found(his) }) { return "neutral_nudge" }
+            return R.clock.found(his) || R.wclock.found(his) || R.inSpan.found(his) ? "neutral" : "neutral_when"
+        }
         if R.hands3.contains(cls) {
             if !(R.handsTake[cls]?.found(his) ?? false) { return cls + "_nudge" }
             let timed = cls == "timer" ? R.inSpan.found(his) : R.clock.found(his) || R.wclock.found(his) || R.inSpan.found(his)
@@ -479,7 +497,8 @@ public final class DeedTurn: @unchecked Sendable {
         guard R.toHands.contains(cls) else { return cls }
         let (first, then) = self.cls != nil ? (his, current) : (current, his)
         let handsy = cls == "hands" || cls == "nudge"
-        let kind = DeedCare.kindOf(first) ?? (handsy ? DeedCare.kindOf(then) : nil)
+        // (round 2g C) with his gate open his words alone name the kind
+        let kind = DeedCare.kindOf(first) ?? (handsy && self.cls == nil ? DeedCare.kindOf(then) : nil)
         if let kind, R.hands3.contains(kind) || kind == "calendar" && R.toCalendar.contains(cls) { return kind }
         return handsy ? DeedCare.handsKind(his) : cls
     }

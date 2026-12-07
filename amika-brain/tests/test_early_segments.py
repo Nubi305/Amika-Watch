@@ -86,7 +86,7 @@ def test_her_reply_and_what_she_remembers_are_as_before(start, clients):
      crisis_care.STAY.text),
     ("Remember the restaurant we went to last month?", "[Context: time 21:00]",
      '[casual_happy]"The ramen place?"[casual_happy]"Yeah, it was so good."[casual_smile]"Let\'s go again."',
-     recall_care.NOT_HELD.text),
+     recall_care.fallback("Remember the restaurant we went to last month?", None)[0].text),
     ("Where do my folks live, do you think?", "[Context: time 21:00]",
      '[casual_neutral]"Kyoto."[casual_neutral]"Always Kyoto."[casual_smile]"Near the old shrine."', story_care.NOT_HIS.text),
 ])

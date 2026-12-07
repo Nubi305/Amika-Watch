@@ -175,7 +175,10 @@ public enum OnboardingStep: Sendable, Equatable, Codable {
     /// `mind`: her mind's download, size and licence first, nothing requested before the tap (D-290). `watch`: the
     /// Watch's state, connected only after a hello round trip (SetupHello). `mac`: optional, "Just my iPhone and Watch"
     /// goes on; "Add my Mac" opens `bridgeSetup`. A flow saved before these steps existed still decodes.
-    case checks, welcome, disclaimer, mind, permission(OnboardingPermission), watch, mac, bridgeSetup, demo, defaults, done
+    /// `crisisCountry`: the helpline country for the crisis card, after Try (so the taps to her first reply stay as
+    /// they were), suggested from the device's region, skippable (the lead's gap check, problem 7 (c)).
+    case checks, welcome, disclaimer, mind, permission(OnboardingPermission), watch, mac, bridgeSetup, demo, crisisCountry,
+         defaults, done
 }
 
 /// Her mind's step: what they chose.
@@ -225,6 +228,8 @@ public enum OnboardingEvent: Sendable, Equatable {
     case checked([OnboardingCheck: CheckStatus])
     case tested(ConnectionTest)
     case tried(DemoTry)
+    /// The helpline country screen's Continue, with the country shown (a CrisisCountry code).
+    case chooseCrisisCountry(String)
 }
 
 public struct OnboardingFlow: Sendable, Equatable, Codable {
@@ -278,7 +283,7 @@ public struct OnboardingFlow: Sendable, Equatable, Codable {
 
     public var canGoNext: Bool {
         switch step {
-        case .checks, .welcome, .disclaimer, .watch, .mac, .demo, .defaults: true
+        case .checks, .welcome, .disclaimer, .watch, .mac, .demo, .crisisCountry, .defaults: true
         case .mind: false  // Download or Later, each its own button
         case .permission(let permission): !asksHere(permission)
         case .bridgeSetup: connection?.bridgeOK == true
@@ -298,7 +303,7 @@ public struct OnboardingFlow: Sendable, Equatable, Codable {
 
     public var canSkip: Bool {
         if case .permission(let permission) = step { return permission.canSkip }
-        return false
+        return step == .crisisCountry
     }
 
     /// True when this device shows the system prompt (or, for Health, the switch that leads to it) for `permission`.
@@ -314,7 +319,8 @@ public struct OnboardingFlow: Sendable, Equatable, Codable {
         case .checks, .welcome, .disclaimer, .done: false
         // Her mind's step has its own way on (Later), so "Demo" is never read before she is chosen.
         case .mind: false
-        case .permission, .watch, .mac, .bridgeSetup, .demo, .defaults: !(connection?.bridgeOK == true || mindChoice == .download)
+        case .permission, .watch, .mac, .bridgeSetup, .demo, .crisisCountry, .defaults:
+            !(connection?.bridgeOK == true || mindChoice == .download)
         }
     }
 
@@ -330,7 +336,7 @@ public struct OnboardingFlow: Sendable, Equatable, Codable {
         // asked again), so it never finishes without her mind's choice.
         switch step {
         case .checks, .welcome, .disclaimer, .mind, .done: break
-        case .permission, .watch, .mac, .bridgeSetup, .demo, .defaults:
+        case .permission, .watch, .mac, .bridgeSetup, .demo, .crisisCountry, .defaults:
             if reason == .firstRun, mindChoice == nil {
                 resumeAfterMind = step  // then back where it stood
                 step = .mind
@@ -392,7 +398,15 @@ public struct OnboardingFlow: Sendable, Equatable, Codable {
         case (.demo, .tried(let what)):
             tried.insert(what)
         case (.demo, .next):
+            step = .crisisCountry
+        case (.crisisCountry, .chooseCrisisCountry(let code)):
+            // The row's value: "" untouched (stays unset, following the region), else the row the person picked.
+            settings.crisisCountry = CrisisCountry.sanitized(code)
             step = .defaults
+        case (.crisisCountry, .next):
+            step = .defaults  // Continue with what the screen set (its picker writes settings.crisisCountry)
+        case (.crisisCountry, .skip):
+            step = .defaults  // nothing chosen: the card keeps its stated default (CrisisCountry.resolve)
         case (.defaults, .next):
             finish(isLive ? .live : .demo)
         case (_, .useDemoMode) where canUseDemoMode:

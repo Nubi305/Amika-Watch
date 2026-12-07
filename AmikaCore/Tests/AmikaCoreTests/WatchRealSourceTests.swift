@@ -104,7 +104,7 @@ import Testing
         #expect(!model.contains { $0.range(of: oneChunk, options: .regularExpression) != nil }, "a card from one chunk")
         #expect(!model.contains { $0.contains("lastReplyMode = r.mode") })
         let cards = model.filter { $0.contains("lastCare = ") }
-        #expect(cards.contains("if !step.otherTurn, step.careArrived != nil, replyTextFinal { lastCare = receiver.care }"))
+        #expect(cards.contains("if !step.otherTurn, let care = receiver.care, !replyText.isEmpty, lastCare != care { lastCare = care }"))  // 40-1
         #expect(cards.contains("lastCare = receiver.care"))
         #expect(model.contains("showWholeText(end, mode: receiver.mode, care: receiver.care)  // 34-4: gone, or the unanswered ask"))
         #expect(model.contains("if let care { lastCare = care }  // even when this text is already shown (34-4)"))
@@ -128,6 +128,26 @@ import Testing
         #expect(model.contains("if let confirm = step.confirm {\n            keepOpenTurn()"))
         let manager = try Self.source("AmikaWatch/Services/AudioManager.swift")
         #expect(manager.contains("let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }\n            let began = type == .began"))
+    }
+
+    /// 38-8: the stop ending goes out like every ending, through PhoneConnectivityManager.send, which numbers and
+    /// keeps it in the ledger (so a lost one is resent, or sent whole as the turn's last part). No reply part leaves
+    /// PhoneModel any other way.
+    @Test func theStopEndingGoesThroughTheLedgerLikeEveryEnding() throws {
+        let model = try Self.source("AmikaPhone/Models/PhoneModel.swift")
+        #expect(model.contains("connectivity.send(.talkReply(StopEnding.watchMessage(stop, id: id, sessionId: sessionId,"))
+        let sends = Self.code(model).filter { $0.contains(".talkReply(") }
+        #expect(!sends.isEmpty && sends.allSatisfy { $0.contains("connectivity.send(.talkReply(") })
+        #expect(!model.contains("WCSession"))
+        let phone = try Self.source("AmikaPhone/Services/PhoneServices.swift")
+        #expect(phone.contains("guard case .talkReply(let chunk) = message else { return deliver(message) }\n        deliver(.talkReply(ledger.stamp(chunk).chunk))"))
+    }
+
+    /// Round 37-2: the mic pipeline asks the watchdog at every one of its checkpoints after the engine's start.
+    @Test func theMicIsCheckedAtEveryWatchdogCheckpoint() throws {
+        let manager = try Self.source("AmikaWatch/Services/AudioManager.swift")
+        #expect(manager.contains("for delay in MicWatchdog.checkAfter {\n            DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + delay) { [weak self] in\n                self?.check(run: id)"))
+        #expect(!manager.contains("MicWatchdog.firstBufferDeadline + 0.05"))
     }
 
     /// Talk holds the session once per turn and lets go once: every playback in a turn goes through holdTalk.

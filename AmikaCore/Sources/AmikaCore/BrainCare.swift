@@ -153,10 +153,8 @@ public enum BrainCrisisCare {
 // ------------------------------------------------------------------------------------------------ recall_care.py
 /// Her words when he asks her to remember something she has nothing of, and a name he gave kept as he gave it.
 public enum BrainRecallCare {
-    static let notHeld = BrainSegment(BrainRules.recallNotHeld.0, BrainRules.recallNotHeld.1)
-
     static func root(_ word: String) -> String {
-        let s = Array(BrainWords.stem(word).unicodeScalars)
+        let s = Array(BrainWords.stem(BrainRules.recallTenses[word] ?? word).unicodeScalars)
         if s.count >= 5 && s[s.count - 1] == s[s.count - 2] && !"aeiou".unicodeScalars.contains(s[s.count - 1]) {
             return String(String.UnicodeScalarView(s.dropLast()))
         }
@@ -182,30 +180,540 @@ public enum BrainRecallCare {
         return keys.subtracting(BrainRules.recallStop)
     }
 
+    /// Is this sentence a question: a "?" at its end, or said as one (no "." or "!" at its end)?
+    static func asked(_ sentence: String) -> Bool {
+        let last = sentence.pyRStrip().unicodeScalars.last
+        return last == "?" || (last != "." && last != "!"
+                               && split(sentence.pyRStrip(), BrainRules.recallClause).contains { BrainRules.recallSpokenQ.found($0) })
+    }
+
+    static func sentences(_ text: String) -> [String] { PyRe(#"[^.!?]+[.!?]*"#).findall(text) }
+
     /// Does he ask her to remember something of his or of theirs?
+    /// His words as one form at every entry (fable 19-b): MemoryRules.straight, and speech's "whats" as "what's".
+    static func norm(_ text: String) -> String {
+        BrainRules.recallSpoken.sub(MemoryRules.straight(text)) { ($0.group(1) ?? "") + "'s" }
+    }
+
     public static func asks(_ text: String) -> Bool {
-        let t = text.replacingOccurrences(of: "’", with: "'", options: .literal)
+        let t = norm(text)
+        return asksPlain(t) || unwrap(t).contains(where: asksPlain)
+    }
+
+    /// Python's re template: \N is group N ("" when it took no part).
+    static func expand(_ template: String, _ m: PyMatch) -> String {
+        var out = "", scalars = Array(template.unicodeScalars), i = 0
+        while i < scalars.count {
+            if scalars[i] == "\\", i + 1 < scalars.count, let d = Int(String(scalars[i + 1])) {
+                out += m.group(d) ?? ""
+                i += 2
+            } else {
+                out.unicodeScalars.append(scalars[i])
+                i += 1
+            }
+        }
+        return out
+    }
+
+    /// His question with its openers taken off, in question order; [] when he used no opener.
+    static func unwrap(_ text: String) -> [String] {
+        guard let m = BrainRules.recallOpener.match(text), !(m.group(0) ?? "").pyStrip().isEmpty else { return [] }
+        let rest = text.u16(m.end()).pyStrip().pyRStrip("?.! ")
+        for (pattern, order) in BrainRules.recallEmbedded where pattern.found(rest) {
+            var done = false
+            let out = pattern.sub(rest) { mm in
+                if done { return mm.group(0)! }
+                done = true
+                return expand(order, mm)
+            }
+            return [out + "?"]
+        }
+        guard let v = BrainRules.recallEmbeddedVerb.match(rest),
+              !["did", "does", "was", "were", "am", "are", "is", "have", "had", "has"].contains(v.group(4)!.pyLower) else {
+            return [rest + "?"]
+        }
+        let verb = v.group(4)!.pyLower, head = v.group(1)! + v.group(2)!, tail = rest.u16(v.end())
+        let bases: [(String, String)]
+        if let base = BrainRules.recallTenses[verb] {
+            bases = [("did", base)]
+        } else if verb.pyEndsWith("ied") {
+            bases = [("did", String(verb.dropLast(3)) + "y")]
+        } else if verb.pyEndsWith("ed") {
+            bases = [("did", String(verb.dropLast(2))), ("did", String(verb.dropLast(1)))]
+        } else {
+            bases = [("do", verb)]
+        }
+        return bases.map { "\(head) \($0.0) \(v.group(3)!) \($0.1)\(tail)?" }
+    }
+
+    static func asksPlain(_ t: String) -> Bool {
+        if BrainRules.recallCount.found(t) { return false }
         guard BrainRules.recallHis.found(t) else { return false }
-        return BrainRules.recallAsks.found(t) || (t.unicodeScalars.contains("?") && BrainRules.recallPoints.found(t))
-            || (t.unicodeScalars.contains("?") && BrainRules.recallParticular.found(t) && !BrainRules.recallGuess.found(t))
+        let isAsked = sentences(t).contains(where: asked)
+        return BrainRules.recallAsks.found(t) || (isAsked && BrainRules.recallPoints.found(t))
+            || (isAsked && (BrainRules.recallParticular.found(t) || BrainRules.recallLife.found(t)
+                            || BrainRules.recallFavourite.found(t) || BrainRules.recallMeasure.found(t))
+                && !BrainRules.recallGuess.found(BrainRules.recallLead.sub(t, "")))
     }
 
     static func statements(_ text: String) -> String {
-        PyRe(#"[^.!?]+[.!?]*"#).findall(text).filter { $0.pyRStrip().unicodeScalars.last != "?" }.joined(separator: " ")
+        sentences(text).filter { !asked($0) }.joined(separator: " ")
+    }
+
+    /// re.split with a pattern that has no groups
+    static func split(_ s: String, _ pattern: PyRe) -> [String] {
+        let ns = s as NSString
+        var out: [String] = [], last = 0
+        for m in pattern.finditer(s) {
+            out.append(ns.substring(with: NSRange(location: last, length: m.start() - last)))
+            last = m.end()
+        }
+        out.append(ns.substring(from: last))
+        return out
+    }
+
+    /// (what he says in this message, what he asks in it)
+    static func own(_ text: String) -> (said: String, asked: String) {
+        var said = [statements(text)], askedParts: [String] = []
+        for sentence in sentences(text) where asked(sentence) {
+            let parts = split(sentence.pyRStrip(), BrainRules.recallClause)
+            if sentence.pyRStrip().unicodeScalars.last == "?" {
+                said += parts.dropLast().filter { !BrainRules.recallSpokenQ.found($0) }
+                askedParts.append(parts.last ?? "")
+            } else {  // said as a question: its clauses that invert are asked, the rest said (19-c)
+                said += parts.filter { !BrainRules.recallSpokenQ.found($0) }
+                askedParts += parts.filter { BrainRules.recallSpokenQ.found($0) }
+            }
+        }
+        return (said.joined(separator: " "), askedParts.joined(separator: " "))
     }
 
     /// Does anything she was given hold it?
     public static func held(_ question: String, said: [String], context: String = "") -> Bool {
-        let kept = said.map(statements).filter { !$0.pyStrip().isEmpty }
+        let question = norm(question), context = norm(context)
+        let kept = said.map { own(norm($0)).said }.filter { !$0.pyStrip().isEmpty }
         if BrainRules.recallSaw.found(context) && BrainRules.recallSee.found(question) { return true }
         if keys(question).isEmpty { return !kept.isEmpty }
+        // what he says in the same message holds it ("I grew up in Bend. Which town did I grow up in?")
+        let mine = own(question)
+        if !keys(mine.asked).isDisjoint(with: keys(mine.said)) { return true }
         var known = keys(context)
         for s in kept { known.formUnion(keys(s)) }
         return !keys(question, widen: true).isDisjoint(with: known)
     }
 
-    public static func repair(_ segments: [BrainSegment]) -> ([BrainSegment], Bool) {
-        BrainRules.recallNotKnown.found(joinedText(segments)) ? (segments, false) : ([notHeld], true)
+    // Round 6 (D-436): one grounding set on every gated turn; a reply that keeps nothing becomes a FALLBACK line.
+    static let honest = Set(BrainRules.recallHonestWords.map(root))
+    public static let fallbackLines = BrainRules.recallFallback.map { BrainSegment($0.0, $0.1) }
+
+    static func fnv(_ text: String) -> UInt32 {
+        var h: UInt32 = 0x811C9DC5
+        for byte in text.utf8 { h = (h ^ UInt32(byte)) &* 0x01000193 }
+        return h
+    }
+
+    /// The line for a recall reply where nothing of hers stays: picked by his words, never the one said last.
+    public static func fallback(_ his: String, last: Int?) -> (BrainSegment, Int) {
+        var i = Int(fnv(MemoryRules.straight(his).pyLower) % UInt32(fallbackLines.count))
+        if i == last { i = (i + 1) % fallbackLines.count }
+        return (fallbackLines[i], i)
+    }
+
+    // A number compares by value, read by one closed grammar on both sides.
+    static func plain(_ words: [String]) -> Int? {
+        var total = 0, current = 0
+        var last: String?
+        for w in words {
+            if w == "and" { continue }
+            let n = BrainRules.recallNumberWord[w]!
+            if BrainRules.recallScales.contains(w) || w == "hundredth" || w == "thousandth" {
+                if n == 100 { current = (current == 0 ? 1 : current) * 100 }
+                else { total += (current == 0 ? 1 : current) * 1000; current = 0 }
+            } else if let l = last, !BrainRules.recallScales.contains(l), l != "oh",
+                      !(BrainRules.recallTens.contains(l) && n < 10) {
+                return nil  // "twenty twenty" is not one plain number
+            } else {
+                current += n
+            }
+            last = w
+        }
+        return total + current
+    }
+
+    /// A run of number words as the numbers in it: one number when it reads as one; else its longest readable pieces,
+    /// left to right (recall_care._pieces).
+    static func pieces(_ run: [String]) -> [Set<Int>] {
+        let whole = readings(run)
+        if !whole.isEmpty { return [whole] }
+        var out: [Set<Int>] = [], i = 0
+        outer: while i < run.count {
+            if run[i] == "and" { i += 1; continue }
+            for j in stride(from: run.count, to: i, by: -1) {
+                var piece = Array(run[i..<j])
+                while piece.last == "and" { piece.removeLast() }
+                let values = piece.isEmpty ? [] : readings(piece)
+                if !values.isEmpty { out.append(values); i = j; continue outer }
+            }
+            i += 1
+        }
+        return out
+    }
+
+    /// Every value a run of number words can mean: read plainly, and as a year said in two pairs.
+    static func readings(_ words: [String]) -> Set<Int> {
+        var out = Set<Int>()
+        if let p = plain(words) { out.insert(p) }
+        let bare = words.filter { $0 != "and" }
+        if bare.count > 1 {
+            for i in 1..<bare.count {
+                if let left = plain(Array(bare[..<i])), let right = plain(Array(bare[i...])),
+                   (10...99).contains(left), right <= 99, !BrainRules.recallScales.contains(bare[i]) {
+                    out.insert(left * 100 + right)
+                }
+            }
+        }
+        return out
+    }
+
+    /// The numbers in a text, each as the set of values it can mean (a lone "one", "first" or "second" only when `alone`).
+    /// Every value a clock time can mean (6b): minutes of the day lifted by recallTime, both halves when no am/pm; a
+    /// time on the hour also holds its hour as a plain number.
+    static func clock(_ h: Int, _ m: Int, _ ap: String?) -> Set<Int> {
+        guard (0...24).contains(h), (0...59).contains(m) else { return [] }
+        let t = BrainRules.recallTime
+        let plain: Set<Int> = m == 0 ? [h] : []
+        if let ap { return plain.union([t + (h % 12 + (ap == "p" ? 12 : 0)) * 60 + m]) }
+        if h > 12 || h == 0 { return plain.union([t + (h % 24) * 60 + m]) }
+        return plain.union([t + (h % 12) * 60 + m, t + (h % 12 + 12) * 60 + m])
+    }
+
+    /// The times of day in a lowered, straight text, and the text with them blanked.
+    static func times(_ text: String) -> (String, [Set<Int>]) {
+        var out: [Set<Int>] = []
+        func hour(_ w: String) -> Int { Int(w) ?? BrainRules.recallHour[w] ?? -1 }
+        let blanked = BrainRules.recallTimeRe.sub(text) { m in
+            if let a = m.group(1) {
+                out.append(clock(Int(a)!, Int(m.group(2)!)!, m.group(3)))
+            } else if let a = m.group(4) {
+                out.append(clock(Int(a)!, 0, m.group(5)))
+            } else if let a = m.group(6) {
+                out.append(clock(hour(a), 0, m.group(7)))
+            } else if let frac = m.group(8) {
+                var h = hour(m.group(10)!), mins = frac == "half" ? 30 : 15
+                if m.group(9) == "to" { h = (h - 1) % 12 == 0 ? 12 : (h - 1) % 12; mins = 60 - mins }
+                out.append((1...12).contains(h) ? clock(h, mins, nil) : [])
+            } else if let a = m.group(11) {
+                out.append(clock(hour(a), 30, nil))
+            } else if let a = m.group(12) {
+                out.append(clock(hour(a), 0, nil))
+            } else if let a = m.group(13), let part = m.group(14) {  // "two in the afternoon", "nine at night" (6d)
+                var h = hour(a), ap: String?
+                if part.contains("morning") {
+                    ap = "a"
+                } else if part.contains("night") && (h == 12 || h <= 4) {
+                    ap = h != 12 ? "a" : nil
+                    h = h == 12 ? 0 : h
+                } else {
+                    ap = "p"
+                }
+                out.append((0...12).contains(h) ? clock(h, 0, ap) : [])
+            }
+            return String(repeating: " ", count: m.group(0)!.utf16.count)
+        }
+        return (blanked, out.filter { !$0.isEmpty })
+    }
+
+    static func numbers(_ text: String, alone: Bool = false) -> [Set<Int>] {
+        var (text, out) = times(MemoryRules.straight(text).pyLower)
+        // a number word that stands for people is not a count (round 35): "you two met", "the three of us" (recall_care._PEOPLE)
+        text = BrainRules.recallPeople.sub(text) { m in
+            let i = [1, 2, 3].first { m.group($0) != nil }!
+            let whole = m.group(0)!, a = m.start(i) - m.start(), b = m.end(i) - m.start()
+            return whole.u16(0, a) + String(repeating: " ", count: b - a) + whole.u16(b)
+        }
+        // thousands said another way (6d, 31-b): "23k", "12.5k", "23 grand"; "twenty-three grand", "thirty-one and a half thousand"
+        text = BrainRules.recallKDigits.sub(text) { m in
+            let value = Double(m.group(1)!)!
+            var values: Set<Int> = [Int((value * 1000).rounded())]
+            if m.group(2) == "k" && value == value.rounded() { values.insert(Int(value)) }
+            out.append(values)
+            return String(repeating: " ", count: m.group(0)!.utf16.count)
+        }
+        text = BrainRules.recallKWords.sub(text) { m in m.group(1)! + (m.group(2) != nil ? " thousand five hundred" : " thousand") }
+        out += BrainRules.recallYearShort.findall(text).map { y in let n = Int(y)!; return [n, 1900 + n, 2000 + n] }
+        text = BrainRules.recallYearShort.sub(text, "   ")
+        out += BrainRules.recallDigits.findall(text).map { $0.replacingOccurrences(of: ",", with: "") }
+            .filter { $0.utf16.count <= 15 }.map { [Int($0)!] }
+        var run: [String] = []
+        var last = 0
+        let found = BrainRules.recallToken.finditer(text)
+        for i in 0...found.count {
+            let m: PyMatch? = i < found.count ? found[i] : nil
+            let token = m?.group(0) ?? ""
+            // "twelve thousand, five hundred" is one number across its comma (6d)
+            let joined = !run.isEmpty && m != nil && ["thousand", "million", "billion"].contains(run.last!)
+                && BrainRules.recallNumberWord[token] != nil
+                && { let gap = text.u16(last, m!.start()); return BrainRules.recallScaleComma.match(gap)?.end() == gap.utf16.count }()
+            if !run.isEmpty, let m, !joined, BrainRules.recallRunBreak.search(text.u16(last, m.start())) != nil {
+                while run.last == "and" { run.removeLast() }  // "three — two brothers" is two numbers (6c)
+                if !run.isEmpty && (alone || !(run.count == 1 && BrainRules.recallNotAlone.contains(run[0]))) {
+                    out += pieces(run)
+                }
+                run = []
+            }
+            if let m { last = m.end() }
+            if BrainRules.recallNumberWord[token] != nil || (token == "and" && !run.isEmpty) {
+                run.append(token)
+                continue
+            }
+            while run.last == "and" { run.removeLast() }
+            if !run.isEmpty && (alone || !(run.count == 1 && BrainRules.recallNotAlone.contains(run[0]))) {
+                out += pieces(run)
+            }
+            run = []
+        }
+        return out.filter { !$0.isEmpty }
+    }
+
+    /// What a recall reply may stand on (D-436): his words and what she was shown this turn.
+    public struct Ground {
+        var words = Set<String>()
+        var names = Set<String>()
+        var numbers = Set<Int>()
+        var shown = Set<String>()
+
+        public init(_ all: [String]) {
+            let texts = all.filter { !$0.isEmpty }
+            for text in texts {
+                for token in BrainRules.recallToken.findall(MemoryRules.straight(text).pyLower) {
+                    words.formUnion([token, root(token)])
+                }
+            }
+            for t in texts {
+                for m in BrainRules.recallCapitalRun.finditer(MemoryRules.straight(t)) {
+                    let low = m.group(0)!.pyLower
+                    if !BrainRules.recallFunction.contains(low) && !honest.contains(root(low))
+                        && !BrainRules.recallOrdinary.contains(low) { names.insert(low) }
+                }
+            }
+            if !texts.isEmpty {
+                // each text read on its own: a year ending one message does not run into the next one's number
+                numbers = texts.reduce(into: Set<Int>()) { $0.formUnion(Ground.numbersIn($1)) }
+                let mine = Set(BrainRules.recallToken.findall(MemoryRules.straight(texts[0]).pyLower).map(root))
+                shown = Set(texts.dropFirst().flatMap { BrainRules.recallToken.findall(MemoryRules.straight($0).pyLower).map(root) })
+                    .subtracting(mine)
+            }
+        }
+
+        private static func numbersIn(_ text: String) -> Set<Int> {
+            BrainRecallCare.numbers(text, alone: true).reduce(into: Set<Int>()) { $0.formUnion($1) }
+        }
+        private func numbersIn(_ text: String) -> Set<Int> { Ground.numbersIn(text) }
+
+        func name(_ low: String) -> Bool {
+            if words.contains(low) || words.contains(root(low)) { return true }
+            for shown in names {
+                if (low.pyLen >= 3 && shown.pyStartsWith(low)) || (shown.pyLen >= 3 && low.pyStartsWith(shown))
+                    || BrainRules.recallShort.contains("\(low):\(shown)") || BrainRules.recallShort.contains("\(shown):\(low)") {
+                    return true
+                }
+            }
+            return false
+        }
+
+        func number(_ values: Set<Int>) -> Bool { !values.isDisjoint(with: numbers) }
+    }
+
+    static func allDigits(_ s: String) -> Bool { !s.isEmpty && s.unicodeScalars.allSatisfy { ("0"..."9").contains($0) } }
+
+    /// Every word of the sentence is a small word, an honest word, a word of what grounds it or a number it holds.
+    static func passes(_ sentence: String, _ ground: Ground) -> Bool {
+        for token in BrainRules.recallToken.findall(MemoryRules.straight(sentence).pyLower) {
+            if BrainRules.recallFunction.contains(token) || BrainRules.recallOrdinary.contains(token)
+                || ground.words.contains(token) || BrainRules.recallNumberWord[token] != nil || allDigits(token) { continue }
+            let r = root(token)
+            if BrainRules.recallFunction.contains(r) || honest.contains(r) || ground.words.contains(r) { continue }
+            if let first = token.unicodeScalars.first, ("0"..."9").contains(first),
+               ["st", "nd", "rd", "th", "am", "pm", "s"].contains(token.pyLStrip("0123456789")) { continue }
+            return false
+        }
+        return !BrainRules.recallClaim.found(MemoryRules.straight(sentence))
+    }
+
+    static func parts(_ text: String) -> [String] {
+        BrainRules.recallSentence.findall(text).map { $0.pyStrip() }.filter { !$0.isEmpty }
+    }
+
+    /// recall_care._CAPITAL_WORD.fullmatch on a _VALUE_TOKEN: a capital A-Z first and no digit
+    static func capital(_ word: String) -> Bool {
+        guard let first = word.unicodeScalars.first, ("A"..."Z").contains(first) else { return false }
+        return !BrainRules.recallDigit.found(word)
+    }
+
+    /// The names in a sentence of hers: its first word only when it stands alone, and not an ordinary word.
+    static func names(_ sentence: String, lead: Bool = true) -> [String] {
+        let sentence = MemoryRules.straight(sentence)
+        let tokens = BrainRules.recallValueToken.finditer(sentence)
+        var out: [String] = []
+        for (i, m) in tokens.enumerated() {
+            let word = m.group(0)!, low = word.pyLower
+            if !capital(word) || BrainRules.recallFunction.contains(low) || honest.contains(root(low))
+                || BrainRules.recallNumberWord[low] != nil || BrainRules.recallTitle.contains(low) { continue }
+            if i == 0 && lead {  // lead false: a sentence's tail, its first word no sentence-first word
+                let after = sentence.u16(m.end()).pyLStrip()
+                if (tokens.count == 1 && BrainRules.recallOrdinary.contains(low)) || BrainRules.recallImperative.contains(low) {
+                    continue  // "Easy."; a verb opening her sentence, "Give Biscuit a cuddle" (round 35)
+                }
+                let first = after.unicodeScalars.first
+                let alone: Bool
+                if let first, ",;:".unicodeScalars.contains(first) {
+                    // a confirm tag, or (6d, 31-a) an ordinary clause of its own: "Marcus, he's doing great."
+                    let rest = String(after.unicodeScalars.dropFirst()).pyLStrip()
+                    alone = BrainRules.recallConfirm.match(rest) != nil
+                        || (BrainRules.recallCommaClause.match(rest) != nil && BrainRules.recallCommaHedge.match(rest) == nil
+                            && !BrainRules.recallIndefinite.contains(low))
+                } else {
+                    alone = first == nil || ".!?".unicodeScalars.contains(first!) || (tokens.count > 1 && capital(tokens[1].group(0)!))
+                }
+                if !alone || BrainRules.recallOrdinary.contains(low) { continue }
+            }
+            out.append(low)
+        }
+        return out
+    }
+
+    /// Every name and number in the sentence stands on what grounds the turn.
+    static func grounded(_ sentence: String, _ ground: Ground) -> Bool {
+        names(sentence).allSatisfy(ground.name) && numbers(sentence).allSatisfy(ground.number)
+    }
+
+    static func keep(_ segments: [BrainSegment], _ ok: (String) -> Bool) -> (kept: [BrainSegment], dropped: Bool) {
+        var kept: [BrainSegment] = [], dropped = false
+        for segment in segments {
+            let all = parts(segment.text), good = all.filter(ok)
+            dropped = dropped || good.count != all.count
+            if !good.isEmpty { kept.append(BrainSegment(good.joined(separator: " "), segment.tone)) }
+        }
+        return (kept, dropped)
+    }
+
+    /// A sentence of hers that answers from what she was shown, not his question: every name and number in it stands
+    /// on the ground, it opens no claim, and it holds a word of what she was shown that is not small or honest (recall_care._answered).
+    static func answered(_ sentence: String, _ ground: Ground) -> Bool {
+        grounded(sentence, ground) && !BrainRules.recallClaim.found(MemoryRules.straight(sentence))
+            && BrainRules.recallToken.findall(MemoryRules.straight(sentence).pyLower).contains {
+            ground.shown.contains(root($0)) && !honest.contains(root($0)) && !BrainRules.recallFunction.contains($0)
+                && !BrainRules.recallOrdinary.contains($0)
+        }
+    }
+
+    /// Her whole reply to a recall question nothing she was given holds: a sentence stays only if every word of it is
+    /// small, honest or grounded, and opens no claim. What stays must say she doesn't have it, ask him back, or answer
+    /// from what grounds the turn; else `line`.
+    public static func repair(_ segments: [BrainSegment], ground: Ground, line: BrainSegment) -> ([BrainSegment], Bool) {
+        if segments.contains(where: { parts($0.text).contains { answered($0, ground) } }) {
+            return check(segments, ground: ground, line: line)  // she answers from what she was shown: held() missed it
+        }
+        let (kept, dropped) = keep(segments) { passes($0, ground) && grounded($0, ground) }
+        let sentences = kept.flatMap { parts($0.text) }
+        let answers = sentences.contains { p in
+            !names(p).isEmpty || !numbers(p).isEmpty
+                || BrainRules.recallToken.findall(MemoryRules.straight(p).pyLower).contains {
+                    ground.shown.contains(root($0)) && !honest.contains(root($0)) && !BrainRules.recallFunction.contains($0)
+                }
+        }
+        let ok = sentences.contains { BrainRules.recallNotKnown.found(MemoryRules.straight($0)) }
+            || sentences.allSatisfy { $0.hasSuffix("?") && BrainRules.recallAskBack.found(MemoryRules.straight($0)) }
+            || answers
+        if sentences.isEmpty || !ok { return ([line], true) }
+        return dropped ? (kept, true) : (segments, false)
+    }
+
+    /// One piece of her streamed reply on a held recall question, sentence by sentence: a sentence with a name or
+    /// number that does not stand on what grounds the turn goes; a segment left empty goes.
+    public static func trim(_ segments: [BrainSegment], ground: Ground) -> ([BrainSegment], Bool) {
+        let (kept, dropped) = keep(segments) { grounded($0, ground) }
+        return dropped ? (kept, true) : (segments, false)
+    }
+
+    // MARK: tier 2 (round 7, D-440): recall_care.asks_wide and recall_care.cut
+
+    static func widePart(_ sentence: String) -> Bool {
+        let s = sentence.pyStrip()
+        var rest = s
+        if let m = BrainRules.recallWOpen.match(s), !m.group(0)!.pyStrip().isEmpty { rest = s.u16(m.end()) }
+        rest = rest.pyStrip()
+        if BrainRules.recallWNever.found(rest) { return false }
+        for (i, part) in BrainRules.recallWParts.enumerated() {
+            guard let m = part.search(rest) else { continue }
+            if [0, 3, 4].contains(i)
+                || (i == 1 && BrainRules.recallWFirst.found(rest.u16(m.end())))
+                || (i == 2 && BrainRules.recallWFirst.found(BrainRules.recallWVerb.sub(rest, ""))) {
+                return true
+            }
+        }
+        return false
+    }
+
+    /// Tier 2's gate: does he ask after a particular of his life in a form tier 1 does not take?
+    public static func asksWide(_ text: String) -> Bool {
+        let t = norm(text)
+        if asks(t) { return false }
+        let parts = sentences(t)
+        return (parts.isEmpty ? [t] : parts).contains(where: widePart)
+    }
+
+    /// A name or number in the text that nothing she was shown holds.
+    static func unshown(_ text: String, _ ground: Ground, lead: Bool = true) -> Bool {
+        names(text, lead: lead).contains { !ground.name($0) } || numbers(text).contains { !ground.number($0) }
+    }
+
+    static func valueFirst(_ text: String, _ ground: Ground) -> Bool {
+        let rest = text.u16(BrainRules.recallCFill.match(text)?.end() ?? 0)
+        guard let m = BrainRules.recallCValue.match(rest) else { return false }
+        return unshown(m.group(0)!, ground, lead: false)
+    }
+
+    static func fragment(_ sentence: String) -> Bool {
+        var s = sentence
+        if let comma = s.range(of: ",") {
+            let tail = String(s[comma.upperBound...]).pyLStrip()
+            if BrainRules.recallConfirm.match(tail) != nil { s = String(s[..<comma.lowerBound]) }
+        }
+        let words = BrainRules.recallCWord.findall(s).count
+        return words > 0 && words <= 9 && !BrainRules.recallCNotFragment.found(s)
+    }
+
+    static func claims(_ sentence: String, _ ground: Ground, first: Bool) -> Bool {
+        let t = BrainRules.recallCDash.sub(MemoryRules.straight(sentence)) { m in m.group(1)! + ", " }
+        if !unshown(t, ground) { return false }
+        if BrainRules.recallCFrame.found(t) || (first && fragment(t)) { return true }
+        if let m = BrainRules.recallCCopula.match(t) ?? BrainRules.recallCHedged.match(t), valueFirst(t.u16(m.end()), ground) {
+            return true
+        }
+        if let m = BrainRules.recallCThird.match(t), unshown(t.u16(m.end()), ground, lead: false) { return true }
+        return t.pyRStrip().hasSuffix("?") && BrainRules.recallCYesno.found(t)
+    }
+
+    /// Tier 2: one piece of her streamed reply, sentence by sentence; a sentence in a claim shape goes. `seen` is how
+    /// many sentences of hers came before, a greeting alone not counted (an answer fragment is only her first).
+    public static func cut(_ segments: [BrainSegment], ground: Ground, seen: Int = 0) -> ([BrainSegment], Bool, Int) {
+        var kept: [BrainSegment] = [], fired = false, seen = seen
+        for segment in segments {
+            var good: [String] = []
+            for part in parts(segment.text) {
+                if claims(part, ground, first: seen == 0) { fired = true } else { good.append(part) }
+                if !BrainRules.recallCGreeting.found(part) { seen += 1 }
+            }
+            if !good.isEmpty { kept.append(BrainSegment(good.joined(separator: " "), segment.tone)) }
+        }
+        return (fired ? kept : segments, fired, seen)
+    }
+
+    /// Her whole reply on a held recall question: trim; if nothing stays, `line`.
+    public static func check(_ segments: [BrainSegment], ground: Ground, line: BrainSegment) -> ([BrainSegment], Bool) {
+        let (kept, dropped) = trim(segments, ground: ground)
+        return kept.isEmpty ? ([line], true) : (kept, dropped)
     }
 
     /// The people (and pets) he named.
@@ -263,8 +771,16 @@ public enum BrainStoryCare {
     }
 
     public static func asksHisLife(_ text: String) -> Bool {
+        guard BrainRules.storyHis.found(text), BrainRules.storyAsked.found(text),
+              BrainRules.storyLife.found(BrainRules.storyInbox.sub(text, " ")) else { return false }
+        return !BrainRules.storyAboutHer.found(BrainRules.storyGuessing.sub(text, " "))
+    }
+
+    /// story_care.py `asks_his_inbox`: an inbox ask that reads as his life only by its sender; her reply decides.
+    public static func asksHisInbox(_ text: String) -> Bool {
         guard BrainRules.storyHis.found(text), BrainRules.storyAsked.found(text), BrainRules.storyLife.found(text) else { return false }
         return !BrainRules.storyAboutHer.found(BrainRules.storyGuessing.sub(text, " "))
+            && !BrainRules.storyLife.found(BrainRules.storyInbox.sub(text, " "))
     }
 
     static func givesHerStory(_ reply: String, his: String, words: [String]) -> Bool {

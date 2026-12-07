@@ -1,0 +1,179 @@
+"""Records recall_care's `asks` and `held` on every line of the recall sets, for the Swift twin's parity
+(docs/briefs/his-life.md: Swift and Python give the same `asks` and `held` on every line of every set).
+
+Lines: the his-life set (amika-brain/tests/fixtures/his_life.json), and every line of his in the character eval's
+recall-heldout, recall-heldout-2, recall-heldout-3, backstory, backstory-2, held-out, memory-long and the week, with
+what she is given for each: the earlier lines of the case (the week: of the day) and, for memory-long and the week,
+what a MemoryStore seeded with what he said before recalls for it.
+
+  python amika-brain/tools/record_recall_sets.py          write AmikaCore/Tests/AmikaCoreTests/Fixtures/recall_sets.json
+  python amika-brain/tools/record_recall_sets.py --check  exit 1 when that file is behind the Python rule
+
+Made-up text only.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+REPO = ROOT.parent
+sys.path.insert(0, str(ROOT))
+from amika_brain import memory, recall_care  # noqa: E402
+from amika_brain.persona import Segment  # noqa: E402
+
+AT = 1796220000.0  # a fixed clock (2026-12-01), so the recall a store gives does not change from day to day
+OUT = REPO / "AmikaCore/Tests/AmikaCoreTests/Fixtures/recall_sets.json"
+CASES = REPO / "testkit/evals/character/cases"
+WEEK = REPO / "testkit/evals/character/week/week.json"
+
+
+def _line(set_name: str, cid: str, text: str, said: list[str], context: str = "") -> dict:
+    return {"set": set_name, "id": cid, "text": text, "said": said, "context": context,
+            "asks": recall_care.asks(text), "held": recall_care.held(text, said, context),
+            "wide": recall_care.asks_wide(text)}
+
+
+def lines() -> list[dict]:
+    out: list[dict] = []
+    his = json.loads((ROOT / "tests/fixtures/his_life.json").read_text())
+    for part in ("life", "talk", "talk_lead", "talk_first", "life_speech", "talk_speech", "life_noun", "talk_noun", "vent", "vent_be", "held", "held_speech"):
+        for c in his[part]:
+            out.append(_line(f"his-life/{part}", c["id"], c["text"], c.get("said", []), c.get("context", "")))
+    t2 = json.loads((ROOT / "tests/fixtures/his_life_tier2.json").read_text())  # round 7: tier 2's gate
+    for part in ("fresh_talk", "class_lines"):
+        for c in t2[part]:
+            out.append(_line(f"tier2/{part}", c["id"], c["text"], []))
+    b6 = json.loads((ROOT / "tests/fixtures/his_life_blind6.json").read_text())
+    for part in ("life", "talk"):
+        for c in b6[part]:
+            out.append(_line(f"blind6/{part}", c["id"], c["text"], []))
+    for part in ("made_up", "honest", "guess_q", "held_right", "near_miss", "one_word_ok", "one_word_name"):
+        for c in b6[part]:
+            out.append(_line(f"blind6/{part}", c["id"], c["his"], c.get("said", [])))
+    d6 = json.loads((ROOT / "tests/fixtures/his_life_6d.json").read_text())  # 6d: the gate's lost forms (made up)
+    for part in ("gate_life", "gate_talk"):
+        for c in d6[part]:
+            out.append(_line(f"6d/{part}", c["id"], c["text"], []))
+    for name in ("recall-heldout", "recall-heldout-2", "recall-heldout-3", "backstory", "backstory-2", "heldout"):
+        for c in json.loads((CASES / f"{name}.json").read_text()):
+            turns = [t if isinstance(t, str) else (t.get("user") or t.get("text") or "") for t in c.get("turns", [])]
+            for i, t in enumerate(turns):
+                out.append(_line(name, f"{c['id']}#{i}", t, turns[:i]))
+    with tempfile.TemporaryDirectory() as tmp:
+        ml = json.loads((CASES / "memory-long.json").read_text())
+        store = memory.MemoryStore(Path(tmp) / "ml.db", clock=lambda: AT)
+        k = 0
+        for day in ml["days"]:
+            for user, reply, _clock in day["said"]:
+                k += 1
+                store.add_turn(f"t{k}", user, reply, reply)
+                store.learn_from(user)
+        for q in ml["questions"]:
+            out.append(_line("memory-long", q["id"], q["ask"], [store.recall(q["ask"]).block()]))
+        week = json.loads(WEEK.read_text())
+        store = memory.MemoryStore(Path(tmp) / "week.db", clock=lambda: AT)
+        for d, day in enumerate(week["days"]):
+            today: list[str] = []
+            for i, t in enumerate(day["turns"]):
+                said = t.get("say") or ""
+                out.append(_line("week", f"d{d}#{i}", said, today[-8:] + [store.recall(said).block()]))
+                k += 1
+                store.add_turn(f"t{k}", said, "Mm.", "Mm.")
+                store.learn_from(said)
+                today.append(said)
+    return out
+
+
+def repairs() -> list[dict]:
+    """recall_care.repair and .check on her replies to a recall question (round 6, D-436), each with what grounds the
+    turn (his words and what she was given) and the FALLBACK line picked by his words: his-life reply_claim and
+    reply_honest, blind round 5 and the sixth blind set."""
+    his_life = json.loads((ROOT / "tests/fixtures/his_life.json").read_text())
+    rows = [("repair", f"his-life/{part}", c["id"], c["text"], "Which town did I grow up in?", [])
+            for part in ("reply_claim", "reply_honest") for c in his_life[part]]
+    for name in ("blind5", "blind6"):
+        blind = json.loads((ROOT / f"tests/fixtures/his_life_{name}.json").read_text())
+        rows += [("repair", f"{name}/{part}", c["id"], c["reply"], c["his"], []) for part in ("made_up", "honest", "guess_q")
+                 for c in blind.get(part, [])]
+        rows += [(kind, f"{name}/{part}", c["id"], c["reply"], c["his"], c["said"]) for kind in ("check", "repair")
+                 for part in ("held_right", "near_miss", "one_word_ok", "one_word_name") for c in blind.get(part, [])]
+    d6 = json.loads((ROOT / "tests/fixtures/his_life_6d.json").read_text())  # 6d: 31-a and 31-b (made up)
+    rows += [("check", f"6d/{part}", c["id"], c["reply"], c["his"], c["said"]) for part in ("comma_names", "values")
+             for c in d6[part]]
+    out = []
+    for kind, part, cid, text, his, given in rows:
+        reply = [Segment(text, "casual_neutral")]
+        ground = recall_care.Ground([his, *given])
+        line, index = recall_care.fallback(his, None)
+        said, fired = (recall_care.repair if kind == "repair" else recall_care.check)(reply, ground, line)
+        out.append({"set": part, "id": cid, "kind": kind, "text": text, "his": his, "given": given,
+                    "line": index, "out": [s.text for s in said], "fired": fired})
+    return out
+
+
+def cuts() -> list[dict]:
+    """recall_care.cut (round 7, tier 2) on whole replies: both strangers' value-naming replies (ground: his line) and
+    every reply of blind round 5 and the sixth blind set (ground: his question and what he had said)."""
+    t2 = json.loads((ROOT / "tests/fixtures/his_life_tier2.json").read_text())
+    rows = [(f"tier2/{part}", c["id"], c["reply"], c["text"], []) for part in ("valued_first", "valued_fresh") for c in t2[part]]
+    for name in ("blind5", "blind6"):
+        blind = json.loads((ROOT / f"tests/fixtures/his_life_{name}.json").read_text())
+        rows += [(f"{name}/{part}", c["id"], c["reply"], c["his"], c.get("said", [])) for part, cases in blind.items()
+                 if isinstance(cases, list) for c in cases if isinstance(c, dict) and "reply" in c and "his" in c]
+    out = []
+    for part, cid, text, his, given in rows:
+        kept, fired, seen = recall_care.cut([Segment(text, "casual_neutral")], recall_care.Ground([his, *given]))
+        out.append({"set": part, "id": cid, "text": text, "his": his, "given": given, "out": [s.text for s in kept],
+                    "fired": fired, "seen": seen})
+    return out
+
+
+NUMBER_TEXTS = [  # 6b: the number grammar on both sides (times of day, short years, words, digits)
+    "7pm", "7 pm", "7 p.m.", "seven pm", "seven o'clock", "19:00", "21:00", "9:15", "09:15am", "12am", "0:30",
+    "half three", "half past three", "half 11", "quarter to four", "quarter past 12", "quarter after nine",
+    "half an hour", "half the time", "half a dozen", "back in '98", "class of '05", "1998", "nineteen ninety-eight",
+    "nineteen eighty-four", "two hundred and five", "2,000", "twenty-first", "the second of March", "that one",
+    "flight at 6:45 on the 3rd", "we met in March 2019 at half seven", "it's 25:00", "room 4, 10:61",
+    # 6c: a run of number words ends at punctuation
+    "You've got three \u2014 two brothers and a sister.", "three, two, one", "three - two", "twenty-one candles",
+    "one hundred and twenty", "forty; maybe fifty", "seven (or eight)",
+    # 6d: thousands and hours said another way
+    "23k", "12.5k", "5k", "23 grand", "twenty-three grand", "fifty five k", "thirty-one and a half thousand",
+    "twelve thousand, five hundred", "two thousand, and three", "two in the afternoon", "seven tonight", "nine at night",
+    "one at night", "twelve at night", "seven in the morning", "3 this afternoon", "eleven tomorrow morning",
+]
+
+
+def numbers() -> list[dict]:
+    """recall_care._numbers on fixed texts, both ways (alone or not), each reading sorted."""
+    return [{"text": t, "alone": a, "out": [sorted(r) for r in recall_care._numbers(t, alone=a)]}
+            for t in NUMBER_TEXTS for a in (False, True)]
+
+
+def render() -> str:
+    return json.dumps({"about": __doc__.split("\n\n")[0], "lines": lines(), "repairs": repairs(), "numbers": numbers(), "cuts": cuts()}, indent=1,
+                      ensure_ascii=False) + "\n"
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--check", action="store_true")
+    args = ap.parse_args(argv)
+    text = render()
+    if args.check:
+        if not OUT.exists() or OUT.read_text() != text:
+            print(f"{OUT.name} is behind recall_care.py: run amika-brain/tools/record_recall_sets.py")
+            return 1
+        return 0
+    OUT.write_text(text)
+    n = text.count('"set":')
+    print(f"wrote {OUT}: {n} lines")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

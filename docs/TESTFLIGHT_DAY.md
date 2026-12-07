@@ -13,13 +13,12 @@ keys, identifiers or agreements). If a page is cut off or a button is missing, S
 page-settings button in the address bar) > **Request Desktop Website**, and zoom in: not measured on a phone.
 
 **Before you start.** Use your own Apple Account (two-factor authentication on), not the spare one from the free
-install. You type its password only on Apple's pages. Her memory on the iPhone **starts over**: the TestFlight app
-comes from another team than the free install, and iOS won't put one over the other, so the free one is deleted
-in step 11 with what it keeps.
-<!-- KEEP-HER-MEMORY: turn this on (and drop "starts over" above) once the Keep her memory build is on the lead branch.
-**Keep her memory first.** In the free Amika: export her memory to Files (it asks for a passphrase; write it
-down). After step 12, in the TestFlight Amika: import that file with the same passphrase.
--->
+install. You type its password only on Apple's pages. The TestFlight app comes from another team than the free
+install, and iOS won't put one over the other, so the free one is deleted in step 11 with what it keeps.
+
+**Keep her memory first.** In the free Amika: Settings > Privacy & Data > **Export her memory…** saves her memory to
+a file in Files, sealed with a passphrase you choose (write it down). After step 12, in the TestFlight Amika:
+Settings > Privacy & Data > **Bring her memory from a file…**, with the same passphrase. Not measured on a phone.
 
 1. **Wait for Apple's confirmation e-mail.** Apple: "If you haven't received a membership confirmation within 24
    hours of your purchase, contact us."
