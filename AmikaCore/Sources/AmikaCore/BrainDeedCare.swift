@@ -104,13 +104,25 @@ public enum DeedCare {
     // ------------------------------------------------------------------------------------ round 2b (D-435)
     /// deed_care.py `gate`: the class of deed his message asks her for (`ask`, or a request over the closed verb list),
     /// or nil. His own talk that only holds those verbs opens nothing.
+    /// Round 2g C: where those open nothing, an indirect ask for the hands with a time in it opens "hands".
     public static func gate(_ his: String) -> String? {
+        if let found = gateNamed(his) { return found }
+        return handsAsk(norm(his)) ? "hands" : nil
+    }
+
+    /// deed_care.py `hands_ask` (round 2g C): an indirect ask for the hands with a time in it, not his own talk.
+    static func handsAsk(_ text: String) -> Bool {
+        R.handsTime.found(text) && !R.handsNot.found(text) && !R.handsQ.found(text) && R.handsAsk.contains { $0.1.found(text) }
+    }
+
+    /// deed_care.py `_gate`: the gate before round 2g C.
+    static func gateNamed(_ his: String) -> String? {
         let text = norm(his)
         if R.notAsked.found(text) { return nil }
         if R.hisOwn.found(text) && !R.requestMark.found(text) {  // his own doing first: what follows it may still ask
             guard let end = R.hisRest.search(text) else { return nil }
             let rest = text.u16(end.end())
-            return rest.pyStrip().isEmpty ? nil : gate(rest)
+            return rest.pyStrip().isEmpty ? nil : gateNamed(rest)
         }
         if let found = ask(his) { return found }
         return R.request.first { $0.1.found(text) }?.0

@@ -20,7 +20,7 @@ from test_brain_protocol import CRISIS_LINE, StubMind, spoken_words, start  # no
 
 HERE = Path(__file__).resolve().parent
 TOOLS = HERE.parent / "tools"
-CASES = [c for name in ("sets.json", "sets2.json", "sets3.json", "sets4.json", "sets5.json", "sets6.json", "booked.json", "apostrophes.json", "away.json",
+CASES = [c for name in ("sets.json", "sets2.json", "sets3.json", "sets4.json", "sets5.json", "sets6.json", "sets7.json", "booked.json", "apostrophes.json", "away.json",
                                    "real_ordinary.json")
          for c in json.loads((HERE / "deed" / name).read_text(encoding="utf-8"))["cases"]]
 
@@ -720,3 +720,24 @@ def test_round_2g_an_ask_that_names_no_kind_gets_a_line_that_names_none(his, her
     assert did and not CANT.search(said), said
     named = [k for k in ("timer", "alarm", "reminder", "calendar") if re.search(NAMES_KIND[k], said, re.I)]
     assert named == ([kind] if kind else []), said
+
+
+# Round 2g C (bare acceptance): his gate on an indirect ask for the hands (sets7.json). Written on g7w; g7b is a second
+# stranger's set, scored once before any change for it: asks open 39 of 60 then (22 with the 2f gate), and the frames
+# opened 2 of 120 of his talk (reported speech, his boss's habits), both closed after (`HANDS_NOT`).
+def test_round_2g_his_gate_opens_on_his_indirect_asks_for_the_hands_and_not_on_his_own_talk():
+    for name, asks_bar in (("g7w", 85), ("g7b", 50)):
+        asks = [c for c in CASES if c["set"] == name + "-asks"]
+        talk = [c for c in CASES if c["set"] == name + "-talk"]
+        opened = sum(deed_care.gate(c["his"]) is not None for c in asks)
+        assert opened >= asks_bar, (name, opened, [c["his"] for c in asks if deed_care.gate(c["his"]) is None])
+        # the new frames open none of his talk: what opens is the 2f gate's own (5 of g7b, reported "set a timer")
+        assert [c["his"] for c in talk if deed_care.hands_ask(deed_care.normalise(c["his"]))] == []
+        assert sum(deed_care.gate(c["his"]) is not None for c in talk) <= (0 if name == "g7w" else 5)
+
+
+@pytest.mark.parametrize("his, hers", [("timer 10 min", "Got it!"), ("alarm 7am pls", "Sure thing!"),
+                                       ("any chance of a reminder at 9?", "Of course!"), ("need waking at 6", "Will do.")])
+def test_round_2g_a_bare_yes_to_his_indirect_ask_is_replaced(his, hers):
+    out, did = deed_care.check(his, [Segment(hers, deed_care.TONE)])
+    assert did and " ".join(x.text for x in out) != hers

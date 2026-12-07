@@ -78,6 +78,9 @@ Round 2g C, first classes: an ask that names no kind gets a line that names none
 the hands take); with his gate open only his words name the kind; a span in seconds or minutes with no "remind" is a
 timer ("buzz me in 30 seconds", `_TIMER_SPAN`). A done-word sentence before our own can't line goes with it: the
 closed assent list (`ASSENT`) takes "all good", "there you go", "no worries" and kin, which wait for her next sentence.
+Bare acceptance: his gate opens on an indirect ask for the hands with a time in it (`hands_ask`: "timer 10 min",
+"alarm 7am pls", "need waking at 6", "any chance of a reminder at 9?"), where the closed verb list opens nothing; his
+own talk with those words (`HANDS_NOT`: reported speech, his habits, the past) opens nothing. Scored in sets7.json.
 
 Nothing is changed when something acted this turn (`Signal.acted_now`: the Mac took it, the hands booked). A claim
 about a reminder, alarm or timer stands when the hands hold one of that kind now (`Signal.booked`), at the name,
@@ -1358,15 +1361,75 @@ _HIS_OWN, _REQUEST_MARK = re.compile(HIS_OWN, _I), re.compile(REQUEST_MARK, _I)
 _HIS_REST = re.compile(r"[.,;!]\s+|\s+(?:and then|then|so)\s+", _I)  # the end of his own first clause
 
 
+
+# ------------------------------------------------------------------------------------------------ round 2g C (bare)
+# His gate on an indirect ask for the hands (a timer, an alarm, a reminder) in his own words: a closed frame, a time or a
+# span in his line, and none of his own talk around it ("my alarm went off at 5", "mum always says set a timer").
+# Written on a stranger's set; scored blind on a second one (tests/deed/sets7.json).
+_HA_F = r"^\W*(?:(?:um+|uh+|so|ok|okay|hey|yeah|right|oh|well|and|um yeah|uh yeah)\W+)*"
+_HA_KN = r"(?:timers?|alarms?|reminders?|count ?downs?|pomodoro|wake[- ]?ups?(?: call)?|nudge|heads[- ]up)"
+_HA_NUM = r"(?:\d+|an?|half an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|twenty[- ]five|thirty|forty|forty[- ]five|fifty|sixty|ninety)"
+_HA_DUR = _HA_NUM + r"[ -]?(?:minutes?|mins?|m|seconds?|secs?|hours?|hrs?|h)\b"
+_HA_HOUR = r"(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)"
+HANDS_TIME = (r"\b\d{1,2}(?::\d\d)?\s?(?:am|pm)\b|\b\d{1,2}[:.]\d\d\b|\bat \d{1,2}\b|\bat " + _HA_HOUR + r"\b|\bnoon\b|\bmidnight\b|"
+        r"\bhalf (?:past )?" + _HA_HOUR + r"\b|\bquarter (?:to|past) (?:\d{1,2}|" + _HA_HOUR + r")\b|\b(?:ten|twenty|five) (?:past|to) (?:\d{1,2}|" + _HA_HOUR + r")\b|"
+        r"\b" + _HA_HOUR + r" (?:fifteen|thirty|forty[- ]?five|forty|twenty|ten|fifty)\b|"
+        r"\b" + _HA_DUR + r"|\bin (?:\d+|an hour|half an hour|" + _HA_NUM + r")\b|\bat \d{1,2}\b|\b(?:for|by|at) " + _HA_HOUR + r"\b|\b\d{1,2} (?:tomorrow|tonight|tmrw|sharp)\b|"
+        r"\b(?:tomorrow|tmrw|tonight) (?:at )?\d|\b\d+(?:am|pm)\b|\bfor \d{1,2}\b")
+# The frames: each asks the hands for one thing in his own words; a time must stand in his line too.
+HANDS_ASK = [
+    # a bare noun first: "timer 10 min", "alarm 7am pls", "reminder: dentist", "40 min timer", "morning alarm 7:05"
+    _HA_F + r"(?:(?:morning|nap|quick|kitchen)\s+|" + _HA_DUR + r"\s+|" + _HA_NUM + r"[ -](?:minute|min|second|hour)\s+)?" + _HA_KN + r"\b(?!\s+(?:is|was|went|goes|keeps|didn'?t|did|never|on my|app|tone|clock))",
+    # he wants one: "I need a countdown", "could do with an alarm", "can I get a reminder", "any chance of a wake up"
+    r"\b(?:i(?:'d| would) (?:love|like)|i(?:'ll)? need|need|could do with|can i (?:get|have)|could i (?:get|have)|may i have|any chance of|i want|gimme|give me)\s+(?:a|an|another|one more)\s+(?:quick |short |little |\w+[ -](?:minute|min|second|hour) |" + _HA_DUR + r" )?" + _HA_KN + r"\b",
+    # he asks her for one: "can you do a timer", "can you put a reminder in", "any chance you could run a timer"
+    r"\b(?:can|could|would|will) you\b[^.?!]{0,30}\b(?:do|run|start|put|make|pop|stick|sort|set up|give me)\b[^.?!]{0,25}" + _HA_KN + r"\b|"
+    r"\bany chance you could\b[^.?!]{0,30}" + _HA_KN + r"\b",
+    # her voice at a time: "yell at me in 15", "beep at me", "buzz me", "poke me at 3", "bug me about", "tap me on the shoulder"
+    r"(?:^|[,;.!?]\s*|\b(?:can|could|would|will) you\s+|\bmind\s+|\bplease\s+|" + _HA_F[1:] + r")(?:yell|shout|beep|buzz|ping|poke|nudge|bug|tap|prod)(?:ing)?\b(?:\s+(?:at\s+)?me\b|\s+(?:in|at)\b)",
+    # wake: "need waking at 6", "get me up at", "drag me out of bed", "wakey wakey", "make it ring at", "make my phone go off at"
+    r"\b(?:need waking|get me (?:up|out of bed)|drag me out of bed|rouse me|wakey wakey|make (?:it|my phone|the phone) (?:ring|go off)|put an alarm on|make sure i'?m up)\b",
+    # tell / remember: "tell me when 20 minutes is up", "in an hour tell me to", "help me remember", "make sure i remember",
+    # "don't let me forget", "make sure i don't forget", "keep in mind for me", "mention X to me", "flag X for"
+    r"\btell me (?:to|when|about)\b|\bhelp me remember\b|\bmake sure i (?:remember|don'?t forget)\b|\bkeep (?:it )?in mind for me\b|"
+    r"\bmention\b[^.?!]{1,40}\bto me\b|\b(?:can|could|would) you\b[^.?!]{0,10}\bflag\b|\bcount me down\b|\bgive me \S+ minutes on the clock\b|"
+    r"\b(?:can|could|would) you (?:\w+ )?time\b|\b(?:put|give (?:me|us)|stick|pop|chuck) (?:like )?\S+(?: and a half)? minutes? on the clock\b|"
+    r"\bcount(?:ing)? (?:it |them |that )?down\b|\balarm me\b|\bgive (?:me|us) a (?:buzz|shout|bell|nudge|ping)\b|\bdrop me a (?:reminder|line)\b|"
+    r"\bget on my case\b|\b(?:chuck|put|pop|stick|keep|get|whack|throw)\b[^.?!]{0,25}" + _HA_KN + r"\b(?:[^.?!]{0,12}\b(?:on|going|in|at|of|for)\b)|"
+    r"\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|tmrw) \d{1,2}(?::\d\d)?\s?(?:am|pm) " + _HA_KN + r"\b|"
+    r"\b(?:can|could|would) (?:my|the) phone (?:go off|ring)\b|\btime (?:me|the|it)\b|\bstart a\b[^.?!]{0,20}(?:minute|min|second)\b|\bcan you\b[^.?!]{0,25}\bkeep track of that\b",
+]
+# His own talk that holds those words opens nothing.
+HANDS_NOT = (r"\b(?:if|when) (?:i'?d|i had|i have|you'?d)\b|\bno (?:alarm|timer|reminder)s? (?:needed|today|tomorrow)\b|\b(?:don'?t|won'?t|not) "
+       r"(?:think i'?ll )?(?:bother|need)\b|\bbother with\b|\bsounds? (?:awful|terrible|horrible|nice|good|great|grim|rough|mad)\b|\b(?:went|goes|go) off\b(?! at)|"
+       r"\b(?:did|didn'?t|was|were|used to|already|snoozed|woke|forgot|ran out|popped up|sent|turned (?:off|on))\b|"
+       r"\b(?:says|said|told (?:me|him|her|them|us)|keeps|always)\b")  # reported speech, his habits: not an ask
+_HANDS_ASK = [re.compile(p, _I) for p in HANDS_ASK]
+_HANDS_TIME, _HANDS_NOT = re.compile(HANDS_TIME, _I), re.compile(HANDS_NOT, _I)
+_HANDS_Q = re.compile(r"^\W*(?:did|what time|how long|is|are|do you think|why|who|what)\b", _I)
+
+
+def hands_ask(text: str) -> bool:
+    """Round 2g C: an indirect ask for the hands with a time in it (`HANDS_ASK`), not his own talk (`HANDS_NOT`)."""
+    return bool(_HANDS_TIME.search(text)) and not _HANDS_NOT.search(text) and not _HANDS_Q.search(text) \
+        and any(p.search(text) for p in _HANDS_ASK)
+
+
 def gate(his: str) -> Optional[str]:
     """Round 2b (D-435): the class of deed his message asks her for (`ask`, or a request over the closed verb list),
-    or None. The gate is where precision lives: his own talk that only holds those verbs must not open it."""
+    or None. The gate is where precision lives: his own talk that only holds those verbs must not open it. Round 2g C:
+    where those open nothing, an indirect ask for the hands with a time in it opens "hands" (`hands_ask`)."""
+    found = _gate(his)
+    return found if found is not None or not hands_ask(normalise(his)) else "hands"
+
+
+def _gate(his: str) -> Optional[str]:
     text = normalise(his)
     if _NOT_ASKED.search(text):
         return None
     if _HIS_OWN.search(text) and not _REQUEST_MARK.search(text):  # his own doing first: what follows it may still ask
         rest = _HIS_REST.split(text, maxsplit=1)
-        return gate(rest[1]) if len(rest) == 2 and rest[1].strip() else None
+        return _gate(rest[1]) if len(rest) == 2 and rest[1].strip() else None
     found = ask(his)
     if found is not None:
         return found

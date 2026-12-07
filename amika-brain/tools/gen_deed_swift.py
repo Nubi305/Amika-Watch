@@ -37,7 +37,7 @@ def render() -> str:
     types = {"named": "[PyRe]", "classes": "[(String, PyRe, PyRe, PyRe, PyRe)]", "pool": "[String: (String, PyRe)]",
              "itCls": "[String: String]", "sees": "[String: PyRe]", "handsTake": "[String: PyRe]",
              "hands3": "[String]", "toHands": "[String]", "toCalendar": "[String]", "num": "[String]", "weekdays": "[String]",
-             **{k: "[(String, PyRe)]" for k in ("handsKind", "askMore", "topics", "liveMore", "strong", "request", "live2b", "shut", "kinds",
+             **{k: "[(String, PyRe)]" for k in ("handsAsk", "handsKind", "askMore", "topics", "liveMore", "strong", "request", "live2b", "shut", "kinds",
                                                 "shutVerb")},
              **{k: "[String: [(String, String)]]" for k in ("lines", "live", "liveLook")}}
 
@@ -162,6 +162,10 @@ def render() -> str:
     # round 2g C
     let("timerSpan", pat(d._TIMER_SPAN))
     let("remindWord", pat(d._REMIND_WORD))
+    let("handsAsk", named((str(i), p) for i, p in enumerate(d._HANDS_ASK)))
+    let("handsTime", pat(d._HANDS_TIME))
+    let("handsNot", pat(d._HANDS_NOT))
+    let("handsQ", pat(d._HANDS_Q))
     return HEADER + "\n".join(lines) + "\n}\n"
 
 
