@@ -245,16 +245,26 @@ final class EasySetupUITests: XCTestCase {
     private func place(_ app: XCUIApplication, _ first: XCUIElement, _ last: XCUIElement, _ name: String,
                        upToLastsTop: Bool = false) {
         func end() -> CGFloat { upToLastsTop ? last.frame.minY : last.frame.maxY }
-        for _ in 0..<6 {
-            waitStill(app, [first, last])
+        func inZone() -> Bool {
             let zone = clearZone(app)
-            let top = first.frame.minY, bottom = end()
-            if top >= zone.top, bottom <= zone.bottom { break }
-            let shift = (zone.top + zone.bottom) / 2 - (top + bottom) / 2  // > 0 moves the content down
-            drag(app, by: shift)
+            return first.frame.minY >= zone.top && end() <= zone.bottom
         }
-        clearTheEdges(app, first, end: end, name)
-        waitStill(app, [first, last])
+        // Up to three rounds: a short drag of the edges' move can land as a fling (probe 47737368071, light: a -15 pt
+        // move took the page about 150 pt and the group out of the zone), so the span is centred again after it.
+        for round in 0..<3 {
+            for _ in 0..<6 {
+                waitStill(app, [first, last])
+                let zone = clearZone(app)
+                let top = first.frame.minY, bottom = end()
+                if top >= zone.top, bottom <= zone.bottom { break }
+                let shift = (zone.top + zone.bottom) / 2 - (top + bottom) / 2  // > 0 moves the content down
+                drag(app, by: shift)
+            }
+            clearTheEdges(app, first, end: end, name)
+            waitStill(app, [first, last])
+            if inZone() { break }
+            print("AUDIT-EASYSETUP-PLACE [\(name)] round \(round + 1): \(first.frame.minY)...\(end()) left the zone after the edges' move: placed again")
+        }
         let zone = clearZone(app)
         print("AUDIT-EASYSETUP-PLACE [\(name)] span \(first.frame.minY)...\(end()) in zone \(zone.top)...\(zone.bottom), tab bar \(AuditRules.tabBarFrame(app))")
         XCTAssertTrue(first.frame.minY >= zone.top && end() <= zone.bottom,
