@@ -38,3 +38,9 @@ Why: Reviewer fable-review-app round 42; lead ruling
 Why: Reviewer fable-review-app round 43
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-door-07 Round 46 (phone-turn 21fa0760): 42-1 fixed by reading; 46-1 MUST: crisis words during the Delete All wipe get no card an
+The new guards in phoneTurn, answerText, answerAudio and the Watch arrivals return before any screen: Send has cleared the field so the words vanish, the Watch waits out its turn. Window: all of deleteAllMyData (two waits up to 20 s, the wipe, the Mac's answer) and a launch that finishes a wipe. Ruled MUST: at each guard the phrase backstop reads typed words (stores nothing), a flag shows the card on the iPhone or sends the Watch a care-only reply; a spoken turn and an ordinary typed line get a fixed deleting line, never silence. 46-2 MUST: two Delete Alls at once, the first to return clears wipingAll and the marker while the other still wipes. 46-3 nit. One more sha, merged with the lead by phone-turn (1 hunk in TurnDoorTests, 7 in PhoneModel.swift where phone-hands' turnId and 3-tuple and ways-in's intentTurns meet its guards; the lead's resolution was sent as a suggestion and is kept in scratch as resolve_phone_turn.py). Compile 47745924745 on 21fa0760.
+Why: Reviewer fable-review-app round 46; lead ruling
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->

@@ -20,3 +20,9 @@ The four checks pass (rule files byte-identical to 6f08b780; held tier 1 deed ca
 Why: Reviewer fable-review-app round 43; lead ruling
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-his-life-04 his-life b5d56b6: wide is out of taken, deed care runs on tier 2 turns; a price he told her is cut on the lead too
+On its 12 lines of the 43-1 class a deed claim goes out 0 on the lead and 0 on b5d56b6, replies identical. The 37-B price case fails on both: deed care's live branch drops any sentence with a number on a live topic before the context is read ('I pay 900 a month in rent' asked back becomes 'I can't see prices'). Bar withdrawn for his-life; sent to true-word (DeedTurn takes what he gave her; a sentence whose numbers and content words are all in it stays). his-life's session may not dispatch a Compile and the lead does not dispatch for a refused session: the sha merges on the reviewer's short pass, the gate and the lead's own Compile, a recorded exception to F-ci-124 (AmikaCore only).
+Why: his-life's report 2026-12-07; lead ruling
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->

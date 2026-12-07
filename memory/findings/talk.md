@@ -25,3 +25,9 @@ Talk-flow's 120 blind utterances, each with no sentence before it. Stop taken 32
 Why: Lead's blind run 2026-12-07, Swift release build at 17b3fed8 on the real phone file
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-talk-05 talk-flow bfbd0556: the stop path decides in time by marks on the injected clock; the door's verdict wait has the same w
+The red test was a wall-time bound on a starved runner, and the product had the same weakness: a timer could beat a screen that answered in time but whose waiter woke late. Fixed for the stop path (TurnVerdicts marks each screen's start and answer; StopPhrase.inTime is pure). TurnVerdicts.verdict(id, text, within:), read by the hands, her replies and the door, still has it: an in-time answer on a busy phone can read as late and the backstop's verdict is used. That goes to phone-turn after both are on the lead. Next round approved: dev set and traps by a fresh subagent blind to the lead's set, closed whole-utterance lists only.
+Why: talk-flow's report after Compile 47739739351 failed on core-mac
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->

@@ -48,3 +48,9 @@ Round 21: liking-word traps filed as theirs (bar 8 of 10), another person's like
 Why: Lead 2026-12-07
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-memory-09 parity-guard round 21 at 1e4d4215: a like files only from his own frame; traps filed as his 16 of 22 down to 0 on its ow
+liked_by_another: his words carry liking words but none in his own frame (I, me, we, us, my favourite and a few idioms; not inside quotes or a reporting, supposing or hedging sentence; after don't or never only a dislike; 'into' only after be or get); never moves the like to the relation. Own numbers: another's 5 of 10 to 0, not his 7 of 8 to 0, we-frame traps 4 of 4 to 0; kept 20 of 20 and 4 of 4; round 20 real likes 39 and 40 of 40 unchanged; wrong likes still filed 34 to 20. fable-review-core writes a fresh blind set (bars: real likes at least 38 of 40, traps at most 2 of 10, another's like onto him at most 1 of 13 and onto the relation 0). Compile 47749585409 dispatched by the lead.
+Why: parity-guard's report 2026-12-07
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
