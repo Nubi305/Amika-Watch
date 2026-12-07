@@ -163,7 +163,8 @@ struct StreamCareTests {
         let stopped = try #require(watch.range(of: #"if let r, r.error == "interrupted", r.textIsFinal, !replyTextFinal {"#))
         let after = watch[stopped.upperBound...]
         let end = try #require(after.range(of: "event(.replyCancelled)"))
-        #expect(after[..<end.lowerBound].contains("if let care = r.care { lastCare = care }"))
+        // Round 34: the card is the reply's (any part, ReplyReceiver.care), not only the stopping chunk's.
+        #expect(after[..<end.lowerBound].contains("if let care = receiver.care { lastCare = care }"))
     }
 
     // MARK: her line in Chat (StreamRelay.chatLine)
