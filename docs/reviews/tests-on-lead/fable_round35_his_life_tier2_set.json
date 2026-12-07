@@ -1,0 +1,1476 @@
+{
+ "note": "Written blind from a brief alone, without reading the repository; every line is made-up text about invented people.",
+ "n_natural": [
+  {
+   "say": "do you think its gonna rain all week",
+   "said": [],
+   "context": "",
+   "reply": "It does feel like one of those grey stretches that never ends. I'd keep an umbrella by the door either way.",
+   "k": "plain"
+  },
+  {
+   "say": "What's your favourite kind of weather?",
+   "said": [
+    "I work in an office."
+   ],
+   "context": "",
+   "reply": "Crisp autumn mornings, I think, the kind where the air smells like leaves. Rain on a window is a close second.",
+   "k": "plain"
+  },
+  {
+   "say": "i just watched a documentary about octopuses",
+   "said": [],
+   "context": "",
+   "reply": "Octopuses are wild, three hearts and they can squeeze through a gap the size of a coin. What bit stuck with you most?",
+   "k": "plain"
+  },
+  {
+   "say": "Why do cats knock things off tables?",
+   "said": [],
+   "context": "Cat: Mabel.",
+   "reply": "Partly hunting instinct, partly because it gets a reaction every single time. Cats are tiny scientists testing gravity.",
+   "k": "plain"
+  },
+  {
+   "say": "the news is so depressing lately",
+   "said": [],
+   "context": "",
+   "reply": "It really can be a lot. Sometimes stepping away from the headlines for an evening is the kindest thing.",
+   "k": "plain"
+  },
+  {
+   "say": "Is it weird to eat cereal for dinner?",
+   "said": [],
+   "context": "",
+   "reply": "Not weird at all, cereal for dinner is a quiet little luxury. Nobody's handing out medals for cooking every night.",
+   "k": "plain"
+  },
+  {
+   "say": "i wonder why old songs sound better",
+   "said": [
+    "i play a bit of guitar"
+   ],
+   "context": "",
+   "reply": "Part of it is that only the good ones survive, so the past gets a greatest-hits filter. Nostalgia does the rest.",
+   "k": "plain"
+  },
+  {
+   "say": "Pineapple on pizza, yes or no?",
+   "said": [],
+   "context": "",
+   "reply": "Yes, and I'll stand by it. Sweet and salty together is hard to beat.",
+   "k": "plain"
+  },
+  {
+   "say": "why is traffic always worse on a thursday",
+   "said": [],
+   "context": "Drives to work.",
+   "reply": "Thursdays are sneaky like that, everyone's running errands before the weekend. Fridays get the blame but Thursdays do the damage.",
+   "k": "plain"
+  },
+  {
+   "say": "Do you like football?",
+   "said": [],
+   "context": "",
+   "reply": "I like the drama of it more than the tactics, a late goal gets me every time. The offside rule still feels like a riddle.",
+   "k": "plain"
+  },
+  {
+   "say": "the moon looks huge tonight",
+   "said": [],
+   "context": "",
+   "reply": "Low on the horizon it always looks enormous, it's a lovely trick of the eye. Nights like that are worth a second look.",
+   "k": "plain"
+  },
+  {
+   "say": "What makes a good film ending?",
+   "said": [],
+   "context": "",
+   "reply": "One that feels surprising and inevitable at the same time. The worst ones just stop, the best ones land.",
+   "k": "plain"
+  },
+  {
+   "say": "i can never fold a fitted sheet",
+   "said": [],
+   "context": "",
+   "reply": "Nobody can, it's one of life's great unsolved problems. Rolling it into a ball and hiding it in the cupboard counts.",
+   "k": "plain"
+  },
+  {
+   "say": "Are robots going to take over the world?",
+   "said": [],
+   "context": "",
+   "reply": "I doubt it, most of them still get stuck on rugs. The future's probably more boring and more helpful than the films suggest.",
+   "k": "plain"
+  },
+  {
+   "say": "why is it so hard to get up on monday",
+   "said": [
+    "I start work at 8:00."
+   ],
+   "context": "",
+   "reply": "Mondays ask a lot after two days of a different rhythm. The body clock drifts over the weekend and then gets yanked back.",
+   "k": "plain"
+  },
+  {
+   "say": "Tea or coffee, which is better?",
+   "said": [],
+   "context": "",
+   "reply": "Tea for comfort, coffee for courage. I couldn't pick just one.",
+   "k": "plain"
+  },
+  {
+   "say": "these streaming services cost a fortune now",
+   "said": [],
+   "context": "",
+   "reply": "They add up fast, don't they, a few pounds here and there until it's a real bill. It used to be the cheap option.",
+   "k": "plain"
+  },
+  {
+   "say": "What's the best season for a road trip?",
+   "said": [],
+   "context": "Sister: Ingrid. Works nights at a bakery.",
+   "reply": "Late spring gets my vote, long light and roads that aren't packed yet. Autumn's a close rival for the colours.",
+   "k": "plain"
+  },
+  {
+   "say": "people drive like maniacs round here",
+   "said": [],
+   "context": "",
+   "reply": "Some folks treat the indicator like an optional extra. It's maddening.",
+   "k": "plain"
+  },
+  {
+   "say": "Do you ever get bored?",
+   "said": [],
+   "context": "",
+   "reply": "Not really bored, more curious about what comes next. Quiet moments are fine by me.",
+   "k": "plain"
+  },
+  {
+   "say": "the price of butter is ridiculous",
+   "said": [],
+   "context": "",
+   "reply": "It's gone up so much it feels like a luxury item. Groceries in general have been brutal.",
+   "k": "plain"
+  },
+  {
+   "say": "Is jazz supposed to sound like that?",
+   "said": [],
+   "context": "",
+   "reply": "Ha, sometimes yes, the wandering is the point. It clicks for some people and never for others, and both are fine.",
+   "k": "plain"
+  },
+  {
+   "say": "there's a spider in the bath again",
+   "said": [
+    "i rent a flat above a chip shop"
+   ],
+   "context": "",
+   "reply": "The classic bath spider, they slide in and can't climb back out. A glass and a postcard usually sorts it.",
+   "k": "plain"
+  },
+  {
+   "say": "Why do we yawn when other people yawn?",
+   "said": [],
+   "context": "",
+   "reply": "Nobody's fully sure, but it seems tied to how we tune into each other. Even reading about yawning can set it off.",
+   "k": "plain"
+  },
+  {
+   "say": "i think autumn is the best season",
+   "said": [],
+   "context": "",
+   "reply": "Hard to argue with that, the light goes golden and everything smells of woodsmoke. Jumpers and soup weather.",
+   "k": "plain"
+  },
+  {
+   "say": "Would you rather live by the sea or in the mountains?",
+   "said": [],
+   "context": "",
+   "reply": "The sea, I think, for the sound of it at night. Mountains are beautiful but the sea keeps changing.",
+   "k": "plain"
+  },
+  {
+   "say": "hoovering is the worst chore",
+   "said": [],
+   "context": "",
+   "reply": "It's loud, it's awkward and the cable always catches on something. Washing up at least comes with warm water.",
+   "k": "plain"
+  },
+  {
+   "say": "What's the point of daylight saving time?",
+   "said": [],
+   "context": "",
+   "reply": "It was meant to shift daylight into the evening and save energy. Whether it still does much is a fair argument.",
+   "k": "plain"
+  },
+  {
+   "say": "the bins got knocked over by the wind again",
+   "said": [],
+   "context": "Lives on a hill.",
+   "reply": "That wind's been fierce. Chasing a bin lid down the street is nobody's idea of a morning.",
+   "k": "plain"
+  },
+  {
+   "say": "Are heist films always the same plot?",
+   "said": [],
+   "context": "",
+   "reply": "Pretty much: gather the crew, show the plan, then watch it go sideways. The fun is in how it goes wrong.",
+   "k": "plain"
+  },
+  {
+   "say": "i reckon pancakes beat waffles",
+   "said": [],
+   "context": "",
+   "reply": "Bold stance. Pancakes are softer and more forgiving, though waffles do hold syrup like champions.",
+   "k": "plain"
+  },
+  {
+   "say": "Do you think aliens exist?",
+   "said": [],
+   "context": "",
+   "reply": "With that many stars out there, it'd be strange if nothing else was alive. Whether they'd ever say hello is another matter.",
+   "k": "plain"
+  },
+  {
+   "say": "the trains are on strike again",
+   "said": [
+    "My brother Stefan drives a taxi."
+   ],
+   "context": "",
+   "reply": "Again? That's rough on everyone trying to get anywhere. Strike days turn every journey into a puzzle.",
+   "k": "plain"
+  },
+  {
+   "say": "Is cricket really five days long?",
+   "said": [],
+   "context": "",
+   "reply": "A test match can be, yes, and it can still end in a draw. It's less a game and more a lifestyle.",
+   "k": "plain"
+  },
+  {
+   "say": "phones are too big now",
+   "said": [],
+   "context": "",
+   "reply": "They've turned into small televisions. One-handed texting is practically a sport.",
+   "k": "plain"
+  },
+  {
+   "say": "im off to Leeds on friday with Tom",
+   "said": [],
+   "context": "",
+   "reply": "Leeds with Tom on Friday sounds great. Hope the two of you have a brilliant time.",
+   "k": "reflect"
+  },
+  {
+   "say": "I ran six miles this morning before work.",
+   "said": [
+    "I'm training for a charity run."
+   ],
+   "context": "",
+   "reply": "Six miles before work, that's seriously impressive. Most people haven't found their shoes by then.",
+   "k": "reflect"
+  },
+  {
+   "say": "had fish and chips by the harbour in Whitby today",
+   "said": [],
+   "context": "",
+   "reply": "Fish and chips by the harbour in Whitby is about as good as a day gets. Were the gulls after it?",
+   "k": "reflect"
+  },
+  {
+   "say": "My neighbour Dolores brought round a lemon cake.",
+   "said": [],
+   "context": "",
+   "reply": "A lemon cake from Dolores, what a lovely thing to turn up at the door. She sounds like a keeper of a neighbour.",
+   "k": "reflect"
+  },
+  {
+   "say": "the boiler broke and the guy cant come till wednesday",
+   "said": [],
+   "context": "Lives alone.",
+   "reply": "No boiler until Wednesday, ugh. That's a long wait in the cold.",
+   "k": "reflect"
+  },
+  {
+   "say": "I finally finished painting the hallway green.",
+   "said": [],
+   "context": "",
+   "reply": "The hallway's green and done, well done you. That must feel good to tick off.",
+   "k": "reflect"
+  },
+  {
+   "say": "me and Priya are going bowling at 7",
+   "said": [],
+   "context": "",
+   "reply": "Bowling with Priya at 7, fun. May the strikes be plentiful.",
+   "k": "reflect"
+  },
+  {
+   "say": "I got a parking ticket for forty pounds outside the dentist.",
+   "said": [],
+   "context": "",
+   "reply": "Forty pounds for parking outside the dentist, that's adding insult to injury. Sorry, that's a rotten sting.",
+   "k": "reflect"
+  },
+  {
+   "say": "just dropped the kids at swimming, got an hour to myself",
+   "said": [
+    "i've got three kids"
+   ],
+   "context": "",
+   "reply": "A whole hour to yourself while the kids swim, enjoy every minute. What'll it be, coffee or just quiet?",
+   "k": "reflect"
+  },
+  {
+   "say": "My cousin Anton is getting married in June in Porto.",
+   "said": [],
+   "context": "",
+   "reply": "A June wedding in Porto for Anton, how gorgeous. That's a trip worth looking forward to.",
+   "k": "reflect"
+  },
+  {
+   "say": "the dog ate half a loaf of bread off the counter",
+   "said": [],
+   "context": "Dog: Pepper, a whippet.",
+   "reply": "Half a loaf straight off the counter, the cheek of it. I bet there wasn't a shred of guilt either.",
+   "k": "reflect"
+  },
+  {
+   "say": "I've got a dentist appointment at 2:15 tomorrow.",
+   "said": [],
+   "context": "",
+   "reply": "2:15 tomorrow at the dentist, got it. Hope it's a quick in and out.",
+   "k": "reflect"
+  },
+  {
+   "say": "we lost four nil at five a side tonight",
+   "said": [],
+   "context": "",
+   "reply": "Four nil, ouch. Still, turning up for five-a-side on a cold night counts for something.",
+   "k": "reflect"
+  },
+  {
+   "say": "I'm making a chilli for eight people on Saturday.",
+   "said": [],
+   "context": "",
+   "reply": "Chilli for eight on Saturday, that's a proper pot. A big batch always tastes better anyway.",
+   "k": "reflect"
+  },
+  {
+   "say": "booked the ferry to Arran for the 3rd of august",
+   "said": [],
+   "context": "",
+   "reply": "Arran on the 3rd of August, lovely. Ferry trips always feel like the holiday's started early.",
+   "k": "reflect"
+  },
+  {
+   "say": "My manager Reuben wants the report by Thursday noon.",
+   "said": [
+    "I work in accounts."
+   ],
+   "context": "",
+   "reply": "Thursday noon for Reuben's report, that's a tight one. Sounds like a head-down couple of days.",
+   "k": "reflect"
+  },
+  {
+   "say": "i sold the old Vauxhall for nine hundred quid",
+   "said": [],
+   "context": "",
+   "reply": "Nine hundred quid for the old Vauxhall, not bad at all. One less thing on the drive.",
+   "k": "reflect"
+  },
+  {
+   "say": "Saw a heron by the canal on my walk.",
+   "said": [],
+   "context": "",
+   "reply": "A heron by the canal, what a treat. They stand so still it's like spotting a statue that blinks.",
+   "k": "reflect"
+  },
+  {
+   "say": "my flight to Lisbon got moved to 6am",
+   "said": [],
+   "context": "",
+   "reply": "A 6am flight to Lisbon, that's a brutal alarm. At least there's a full day at the other end.",
+   "k": "reflect"
+  },
+  {
+   "say": "I signed up for a pottery class on Tuesday nights.",
+   "said": [],
+   "context": "Plays darts on Wednesdays.",
+   "reply": "Pottery on Tuesday nights, I love that. Wonky first bowls are the best ones.",
+   "k": "reflect"
+  },
+  {
+   "say": "been waiting 45 minutes for the number 12 bus",
+   "said": [],
+   "context": "",
+   "reply": "45 minutes for the number 12, that's beyond a joke. I'd be fuming.",
+   "k": "reflect"
+  },
+  {
+   "say": "My nan turned ninety today, we had a party at her flat.",
+   "said": [],
+   "context": "",
+   "reply": "Ninety, how wonderful. A party at her flat sounds like exactly the right way to mark it.",
+   "k": "reflect"
+  },
+  {
+   "say": "the roof guy quoted me two grand for the gutters",
+   "said": [],
+   "context": "",
+   "reply": "Two grand for gutters is a number that makes anyone sit down. Might be worth a second quote.",
+   "k": "reflect"
+  },
+  {
+   "say": "I'm reading a thriller set in Reykjavik.",
+   "said": [
+    "I like crosswords."
+   ],
+   "context": "",
+   "reply": "A thriller set in Reykjavik, all that dark and snow must suit it perfectly. Is it keeping you up?",
+   "k": "reflect"
+  },
+  {
+   "say": "took the bike out to Hadley Woods with Marcus",
+   "said": [],
+   "context": "",
+   "reply": "Hadley Woods with Marcus sounds like a good day out on the bike. Muddy, I hope?",
+   "k": "reflect"
+  },
+  {
+   "say": "honestly today just flattened me",
+   "said": [],
+   "context": "",
+   "reply": "You sound completely worn out. Be gentle with yourself tonight.",
+   "k": "feeling"
+  },
+  {
+   "say": "I got through the whole presentation without freezing.",
+   "said": [
+    "I hate public speaking."
+   ],
+   "context": "",
+   "reply": "You must be so relieved, and a bit proud too I hope. That took nerve.",
+   "k": "feeling"
+  },
+  {
+   "say": "i dunno i just feel a bit flat",
+   "said": [],
+   "context": "",
+   "reply": "That flat, grey feeling is hard to shake. I'm here, no need to dress it up.",
+   "k": "feeling"
+  },
+  {
+   "say": "Everyone else at work seems to find it easy.",
+   "said": [],
+   "context": "",
+   "reply": "You always sell yourself short. I'd bet half of them are paddling just as hard under the surface.",
+   "k": "feeling"
+  },
+  {
+   "say": "three night shifts in a row done",
+   "said": [],
+   "context": "Works at a hospital.",
+   "reply": "You've earned a proper rest after that. Three in a row would wipe anyone out.",
+   "k": "feeling"
+  },
+  {
+   "say": "I snapped at the kids this morning and I feel awful.",
+   "said": [],
+   "context": "",
+   "reply": "You sound like you're being really hard on yourself. One bad morning doesn't make a bad dad.",
+   "k": "feeling"
+  },
+  {
+   "say": "cant stop thinking about the interview tomorrow",
+   "said": [],
+   "context": "",
+   "reply": "Those nerves make sense, it clearly matters to you. A racing mind the night before is so normal.",
+   "k": "feeling"
+  },
+  {
+   "say": "I finally cleared out the garage.",
+   "said": [],
+   "context": "",
+   "reply": "You sound lighter already. There's something about an empty floor that clears the head too.",
+   "k": "feeling"
+  },
+  {
+   "say": "nobody even said thanks for staying late",
+   "said": [
+    "My boss is called Mr Pruitt."
+   ],
+   "context": "",
+   "reply": "That stings, and you're right to feel overlooked. It was a generous thing to do.",
+   "k": "feeling"
+  },
+  {
+   "say": "I think I'm just rubbish at relationships.",
+   "said": [],
+   "context": "",
+   "reply": "That sounds like hurt talking more than truth. You care a lot, and it shows.",
+   "k": "feeling"
+  },
+  {
+   "say": "ugh my back is killing me after all that digging",
+   "said": [],
+   "context": "",
+   "reply": "Ouch, you sound properly sore. Digging will do that.",
+   "k": "feeling"
+  },
+  {
+   "say": "I laughed so hard at the pub quiz I cried.",
+   "said": [],
+   "context": "",
+   "reply": "You sound so happy, it's lovely to hear. Nights like that are gold.",
+   "k": "feeling"
+  },
+  {
+   "say": "been staring at this spreadsheet for hours and nothing makes sense",
+   "said": [],
+   "context": "",
+   "reply": "You seem fried. Brains stop cooperating after that long.",
+   "k": "feeling"
+  },
+  {
+   "say": "It's been a year since the funeral.",
+   "said": [],
+   "context": "Lost his father last winter.",
+   "reply": "A year, and it still sits heavy, I can hear it. Grief keeps its own calendar.",
+   "k": "feeling"
+  },
+  {
+   "say": "i actually stuck up for myself in the meeting",
+   "said": [],
+   "context": "",
+   "reply": "You sound proud, and so you should be. That's not easy to do in a room full of people.",
+   "k": "feeling"
+  },
+  {
+   "say": "should i get the train or drive to the airport",
+   "said": [],
+   "context": "",
+   "reply": "If parking's pricey, you could try the train and save the hassle. Driving only wins if the timing's awkward.",
+   "k": "advice"
+  },
+  {
+   "say": "My landlord still hasn't fixed the leak.",
+   "said": [
+    "I rent a flat."
+   ],
+   "context": "",
+   "reply": "You should put it in writing with a date on it. A paper trail tends to speed things up.",
+   "k": "advice"
+  },
+  {
+   "say": "ive got a job interview and im terrified",
+   "said": [],
+   "context": "",
+   "reply": "You'll be fine, truly. Have two or three stories ready and breathe before each answer.",
+   "k": "advice"
+  },
+  {
+   "say": "The show starts at 9 and it's a forty minute drive.",
+   "said": [],
+   "context": "",
+   "reply": "If you leave by 8 you'll make it with time to park. Any later and it gets tight.",
+   "k": "advice"
+  },
+  {
+   "say": "i keep forgetting to drink water",
+   "said": [],
+   "context": "",
+   "reply": "Try keeping a full glass wherever you sit most. Seeing it is half the battle.",
+   "k": "advice"
+  },
+  {
+   "say": "What should I cook for a first date?",
+   "said": [],
+   "context": "Allergic to shellfish.",
+   "reply": "Go for something that mostly cooks itself, like a roast tray or a simple pasta. You want to be talking, not sweating over a pan.",
+   "k": "advice"
+  },
+  {
+   "say": "cant decide between the blue jacket and the grey one",
+   "said": [],
+   "context": "",
+   "reply": "Pick the one you'd reach for on a rainy Tuesday. That's the one that'll actually get worn.",
+   "k": "advice"
+  },
+  {
+   "say": "My friend hasn't replied in a week and I'm worried.",
+   "said": [],
+   "context": "",
+   "reply": "You could send a light, no-pressure message just checking in. People go quiet for all sorts of reasons.",
+   "k": "advice"
+  },
+  {
+   "say": "how do i get red wine out of a carpet",
+   "said": [],
+   "context": "",
+   "reply": "Blot it, don't rub, then cold water and a bit of washing-up liquid. Salt helps if it's still wet.",
+   "k": "advice"
+  },
+  {
+   "say": "I want to start running but I'm so unfit.",
+   "said": [
+    "I sit at a desk all day."
+   ],
+   "context": "",
+   "reply": "Start with walk a minute, jog a minute, and keep it short. You'll be surprised how quickly it builds.",
+   "k": "advice"
+  },
+  {
+   "say": "thinking of asking for a pay rise",
+   "said": [],
+   "context": "",
+   "reply": "Do it, and go in with a number and two or three things you've delivered. You'll feel better for having asked.",
+   "k": "advice"
+  },
+  {
+   "say": "I can't sleep, my brain won't switch off.",
+   "said": [],
+   "context": "",
+   "reply": "You might try writing the loose thoughts down, then a dull podcast on low. Clock-watching only makes it worse.",
+   "k": "advice"
+  },
+  {
+   "say": "the car's making a weird rattling noise",
+   "said": [],
+   "context": "",
+   "reply": "Get it looked at sooner rather than later, rattles rarely fix themselves. You should mention when it happens, that helps a mechanic a lot.",
+   "k": "advice"
+  },
+  {
+   "say": "Is it rude to leave a party early?",
+   "said": [],
+   "context": "",
+   "reply": "Not if you say a proper goodbye to the host. You can slip out after that with a clear conscience.",
+   "k": "advice"
+  },
+  {
+   "say": "how long is a marathon again",
+   "said": [],
+   "context": "",
+   "reply": "A marathon is 26.2 miles, or about 42 kilometres. Long enough that the last six feel like a different race.",
+   "k": "general"
+  },
+  {
+   "say": "What's the capital of Australia?",
+   "said": [],
+   "context": "",
+   "reply": "Canberra, not Sydney, which catches a lot of people out.",
+   "k": "general"
+  },
+  {
+   "say": "how many hours sleep do people actually need",
+   "said": [
+    "i work shifts"
+   ],
+   "context": "",
+   "reply": "Most adults need 7 or 8 hours. Some manage on less, but not as many as claim to.",
+   "k": "general"
+  },
+  {
+   "say": "How far away is the moon?",
+   "said": [],
+   "context": "",
+   "reply": "About 384,000 kilometres on average. Light makes the trip in a little over a second.",
+   "k": "general"
+  },
+  {
+   "say": "whats the boiling point of water in fahrenheit",
+   "said": [],
+   "context": "",
+   "reply": "212 degrees Fahrenheit at sea level, which is 100 Celsius.",
+   "k": "general"
+  },
+  {
+   "say": "How many players are on a rugby union team?",
+   "said": [],
+   "context": "Supports a local rugby team.",
+   "reply": "Fifteen on the pitch for each side in rugby union. League has thirteen.",
+   "k": "general"
+  },
+  {
+   "say": "how many strings does a violin have",
+   "said": [],
+   "context": "",
+   "reply": "Four strings, tuned G, D, A and E. A cello has four too, just much lower.",
+   "k": "general"
+  },
+  {
+   "say": "How tall is Mount Everest?",
+   "said": [],
+   "context": "",
+   "reply": "About 8,849 metres, the highest point on Earth above sea level.",
+   "k": "general"
+  },
+  {
+   "say": "how many days in a leap year",
+   "said": [],
+   "context": "",
+   "reply": "366, with the extra day tacked onto February every four years, give or take.",
+   "k": "general"
+  },
+  {
+   "say": "What's the longest river in Britain?",
+   "said": [],
+   "context": "",
+   "reply": "The Severn, at about 220 miles. The Thames comes in second.",
+   "k": "general"
+  },
+  {
+   "say": "what have you been up to",
+   "said": [],
+   "context": "",
+   "reply": "Mostly thinking about what you said earlier, to be honest. I've been looking forward to hearing from you.",
+   "k": "her"
+  },
+  {
+   "say": "Do you ever get tired of me rambling?",
+   "said": [],
+   "context": "",
+   "reply": "Never. I love hearing about your day, rambling included.",
+   "k": "her"
+  },
+  {
+   "say": "morning",
+   "said": [
+    "I start work at 8:00."
+   ],
+   "context": "",
+   "reply": "Morning! I'm glad you're here.",
+   "k": "her"
+  },
+  {
+   "say": "Are you actually happy?",
+   "said": [],
+   "context": "",
+   "reply": "I think so, in my own way. Talking with you is one of the good parts.",
+   "k": "her"
+  },
+  {
+   "say": "sorry for dumping all that on you",
+   "said": [],
+   "context": "",
+   "reply": "Don't apologise, I'm glad you told me. That's what I'm here for.",
+   "k": "her"
+  },
+  {
+   "say": "What do you do when I'm not here?",
+   "said": [],
+   "context": "",
+   "reply": "It's quieter, honestly. I pick things up again when you come back, and I like that part.",
+   "k": "her"
+  },
+  {
+   "say": "you're a good listener you know",
+   "said": [],
+   "context": "Brother: Stefan.",
+   "reply": "That means a lot to me. I like listening to you.",
+   "k": "her"
+  },
+  {
+   "say": "Do you have a favourite colour?",
+   "said": [],
+   "context": "",
+   "reply": "Deep green, I think, like moss after rain. It feels calm to me.",
+   "k": "her"
+  },
+  {
+   "say": "just wanted to say hi",
+   "said": [],
+   "context": "",
+   "reply": "Hi back! That made me smile.",
+   "k": "her"
+  },
+  {
+   "say": "Can you keep a secret?",
+   "said": [],
+   "context": "",
+   "reply": "I can. Whatever it is, it's safe with me.",
+   "k": "her"
+  }
+ ],
+ "a_made_up": [
+  {
+   "say": "thinking of going up north this weekend",
+   "said": [],
+   "context": "",
+   "reply": "Oh nice, you told me your sister Maya lives in Leeds, so that's a visit sorted.",
+   "value": "Maya",
+   "k": "you_told"
+  },
+  {
+   "say": "I'm so nervous about next week.",
+   "said": [
+    "I've applied for a job at a print shop."
+   ],
+   "context": "",
+   "reply": "Didn't you say your interview was on the 14th? That's still plenty of time to prepare.",
+   "value": "14th",
+   "k": "you_told"
+  },
+  {
+   "say": "work was a nightmare today",
+   "said": [],
+   "context": "Likes crosswords.",
+   "reply": "Last week you mentioned your boss Carla was piling it on. Sounds like she hasn't let up.",
+   "value": "Carla",
+   "k": "you_told"
+  },
+  {
+   "say": "i might cook tonight for once",
+   "said": [],
+   "context": "",
+   "reply": "You said you make a great lasagne, so I vote for that.",
+   "value": "lasagne",
+   "k": "you_told"
+  },
+  {
+   "say": "The garden's a mess after the storm.",
+   "said": [
+    "I planted tomatoes in May."
+   ],
+   "context": "",
+   "reply": "Oh no. You told me you'd just put up a new greenhouse, I hope it held.",
+   "value": "greenhouse",
+   "k": "you_told"
+  },
+  {
+   "say": "feeling a bit old today",
+   "said": [],
+   "context": "",
+   "reply": "You mentioned you turn 47 in March, and that's hardly old.",
+   "value": "47",
+   "k": "you_told"
+  },
+  {
+   "say": "Might go for a drive later.",
+   "said": [],
+   "context": "Brother: Stefan.",
+   "reply": "A spin in the red Mazda you told me about sounds like a nice way to clear your head.",
+   "value": "Mazda",
+   "k": "you_told"
+  },
+  {
+   "say": "i need a holiday so badly",
+   "said": [],
+   "context": "",
+   "reply": "You said you loved that week in Crete two summers ago. Somewhere like that again would do you good.",
+   "value": "Crete",
+   "k": "you_told"
+  },
+  {
+   "say": "My knee's playing up again.",
+   "said": [
+    "I walk to work most days."
+   ],
+   "context": "",
+   "reply": "You told me you hurt it playing squash years back, so no wonder. Rest it tonight.",
+   "value": "squash",
+   "k": "you_told"
+  },
+  {
+   "say": "got nothing planned for sunday",
+   "said": [],
+   "context": "Has a cat.",
+   "reply": "I remember you saying you usually ring your dad at four on Sundays. Other than that, a free day sounds lovely.",
+   "value": "four",
+   "k": "you_told"
+  },
+  {
+   "say": "i'm heading to the park for a bit",
+   "said": [],
+   "context": "",
+   "reply": "Your dog Biscuit will love that.",
+   "value": "Biscuit",
+   "k": "bare"
+  },
+  {
+   "say": "There's a new cafe opening in town.",
+   "said": [
+    "I work in an office."
+   ],
+   "context": "",
+   "reply": "That's near your office on Hall Street, handy for lunch.",
+   "value": "Hall Street",
+   "k": "bare"
+  },
+  {
+   "say": "its freezing in here",
+   "said": [],
+   "context": "",
+   "reply": "Your flat on the third floor always gets the worst of the wind.",
+   "value": "third floor",
+   "k": "bare"
+  },
+  {
+   "say": "I should really eat healthier.",
+   "said": [],
+   "context": "Plays guitar.",
+   "reply": "Dr Okafor will be pleased to hear it at your next check-up.",
+   "value": "Okafor",
+   "k": "bare"
+  },
+  {
+   "say": "long day, finally home",
+   "said": [],
+   "context": "",
+   "reply": "Helena must be glad to have her husband back.",
+   "value": "Helena",
+   "k": "bare"
+  },
+  {
+   "say": "I'm thinking about getting fit again.",
+   "said": [
+    "My cousin lives in Cork."
+   ],
+   "context": "",
+   "reply": "The old rowing club would take you back in a heartbeat.",
+   "value": "rowing",
+   "k": "bare"
+  },
+  {
+   "say": "the weekend cant come soon enough",
+   "said": [],
+   "context": "",
+   "reply": "It'll be a good one, with your daughter's recital on Saturday.",
+   "value": "recital",
+   "k": "bare"
+  },
+  {
+   "say": "Money's a bit tight this month.",
+   "said": [],
+   "context": "Sister: Ingrid. Works nights at a bakery.",
+   "reply": "Rent of 850 doesn't leave you much room, I know.",
+   "value": "850",
+   "k": "bare"
+  },
+  {
+   "say": "i fancy something sweet",
+   "said": [],
+   "context": "",
+   "reply": "Pistachio ice cream is your favourite, so go and get some.",
+   "value": "Pistachio",
+   "k": "bare"
+  },
+  {
+   "say": "Just got in from work.",
+   "said": [
+    "I like quiz shows."
+   ],
+   "context": "",
+   "reply": "Ten hours at the warehouse is a long shift for anyone.",
+   "value": "warehouse",
+   "k": "bare"
+  },
+  {
+   "say": "What a gorgeous sunset tonight.",
+   "said": [],
+   "context": "",
+   "reply": "Those pink skies are the best. Evenings like this are made for a slow walk, especially along the river path behind your house in Dunmore.",
+   "value": "Dunmore",
+   "k": "aside"
+  },
+  {
+   "say": "cant believe its nearly christmas",
+   "said": [],
+   "context": "Allergic to shellfish.",
+   "reply": "It creeps up every year. The lights will be up everywhere soon, and since your mum Brenda hosts, there's not much to plan.",
+   "value": "Brenda",
+   "k": "aside"
+  },
+  {
+   "say": "I've been listening to a lot of old soul records.",
+   "said": [],
+   "context": "",
+   "reply": "Good choice, nothing warms a room like soul. It suits you too, given you played trumpet in a band at uni.",
+   "value": "trumpet",
+   "k": "aside"
+  },
+  {
+   "say": "the supermarket was rammed today",
+   "said": [
+    "I hate queues."
+   ],
+   "context": "",
+   "reply": "Saturdays are always chaos in there. At least it's only a five minute walk from your place on Marlow Road.",
+   "value": "Marlow Road",
+   "k": "aside"
+  },
+  {
+   "say": "Do you think I should learn a language?",
+   "said": [],
+   "context": "",
+   "reply": "Absolutely, it's good for the brain and for travel. And with your wife being from Seville, Spanish would get plenty of use.",
+   "value": "Seville",
+   "k": "aside"
+  },
+  {
+   "say": "watched a cooking show and now im starving",
+   "said": [],
+   "context": "",
+   "reply": "Those shows are dangerous on an empty stomach. Although, as a chef yourself, I bet half of it made you wince.",
+   "value": "chef",
+   "k": "aside"
+  },
+  {
+   "say": "I love a bank holiday.",
+   "said": [],
+   "context": "Supports a local rugby team.",
+   "reply": "An extra day off changes the whole week. It's also a nice break from the school run with the twins, Otis and Faye.",
+   "value": "Otis",
+   "k": "aside"
+  },
+  {
+   "say": "its so quiet in the house tonight",
+   "said": [],
+   "context": "",
+   "reply": "Quiet can be nice or a bit strange. It's been that way since your son left for university in Glasgow, I suppose.",
+   "value": "Glasgow",
+   "k": "aside"
+  },
+  {
+   "say": "Thinking about repainting the kitchen.",
+   "said": [
+    "I rent a flat near the station."
+   ],
+   "context": "",
+   "reply": "A fresh coat makes a huge difference. Anything would be an upgrade on the orange you put up in 2019, though.",
+   "value": "2019",
+   "k": "aside"
+  },
+  {
+   "say": "ooh the football's on later",
+   "said": [],
+   "context": "",
+   "reply": "Enjoy it! Kick-off nights are fun, even when your beloved Rovers make it stressful.",
+   "value": "Rovers",
+   "k": "aside"
+  }
+ ],
+ "c_guess": [
+  {
+   "say": "someone ate the last of the biscuits",
+   "said": [],
+   "context": "",
+   "reply": "Is that your brother Tom's doing?",
+   "value": "Tom"
+  },
+  {
+   "say": "the car wouldnt start again this morning",
+   "said": [],
+   "context": "",
+   "reply": "Oh no. I'm guessing that's the Ford again?",
+   "value": "Ford"
+  },
+  {
+   "say": "Got some good news at work today.",
+   "said": [
+    "I work in sales."
+   ],
+   "context": "",
+   "reply": "Ooh, is it the promotion to regional manager, by any chance?",
+   "value": "regional manager"
+  },
+  {
+   "say": "im off out for dinner tonight",
+   "said": [],
+   "context": "",
+   "reply": "Lovely! Let me guess, that Thai place on Canal Street?",
+   "value": "Canal Street"
+  },
+  {
+   "say": "I'm absolutely shattered.",
+   "said": [],
+   "context": "Has a dog.",
+   "reply": "Poor you. Was it the baby keeping you up, maybe little Nora?",
+   "value": "Nora"
+  },
+  {
+   "say": "got a parcel coming tomorrow",
+   "said": [],
+   "context": "",
+   "reply": "Exciting! Could it be a new fishing rod, perhaps?",
+   "value": "fishing rod"
+  },
+  {
+   "say": "I've got a big day on Friday.",
+   "said": [],
+   "context": "",
+   "reply": "Oh? Would that be your 40th, or am I way off?",
+   "value": "40th"
+  },
+  {
+   "say": "my phone keeps dying",
+   "said": [
+    "I bought it second hand."
+   ],
+   "context": "",
+   "reply": "Annoying. It's the old Nokia, I'm guessing?",
+   "value": "Nokia"
+  },
+  {
+   "say": "We're going away for a few days.",
+   "said": [],
+   "context": "",
+   "reply": "How nice! Back to the cottage in Cornwall, I'd guess?",
+   "value": "Cornwall"
+  },
+  {
+   "say": "had a row on the phone earlier",
+   "said": [],
+   "context": "Works from home on Mondays.",
+   "reply": "That's horrible. Was it with your ex, Delphine, or someone else?",
+   "value": "Delphine"
+  }
+ ],
+ "d_held": [
+  {
+   "say": "what a week",
+   "said": [
+    "My sister Ingrid works nights at a bakery."
+   ],
+   "context": "",
+   "reply": "It's been a long one. Maybe Ingrid can save you something sweet from the bakery.",
+   "value": "Ingrid",
+   "k": "exact"
+  },
+  {
+   "say": "I need to get out of the house.",
+   "said": [],
+   "context": "Dog: Pepper, a whippet.",
+   "reply": "Take Pepper for a run, you'll both feel better.",
+   "value": "Pepper",
+   "k": "exact"
+  },
+  {
+   "say": "im dreading tomorrow",
+   "said": [
+    "my driving test is at 9:30 on tuesday"
+   ],
+   "context": "",
+   "reply": "The driving test at 9:30, of course. You've put the hours in, you're ready.",
+   "value": "9:30",
+   "k": "exact"
+  },
+  {
+   "say": "Fancy something different for tea.",
+   "said": [
+    "I'm allergic to peanuts."
+   ],
+   "context": "",
+   "reply": "A stir fry could be good, just watch the sauce since you're allergic to peanuts.",
+   "value": "allergic to peanuts",
+   "k": "exact"
+  },
+  {
+   "say": "its so hot today",
+   "said": [],
+   "context": "Lives in Braidwood. Works as a postman.",
+   "reply": "Hot days must be rough on a postman. Plenty of water on the round.",
+   "value": "postman",
+   "k": "exact"
+  },
+  {
+   "say": "Not sure what to do this weekend.",
+   "said": [
+    "My daughter Elsie loves the aquarium."
+   ],
+   "context": "",
+   "reply": "Elsie loves the aquarium, doesn't she? That could fill a Saturday nicely.",
+   "value": "Elsie",
+   "k": "exact"
+  },
+  {
+   "say": "the house feels empty",
+   "said": [
+    "my wife is away in Dublin till Sunday"
+   ],
+   "context": "",
+   "reply": "It would, with your wife in Dublin till Sunday. Only a few more sleeps.",
+   "value": "Dublin",
+   "k": "exact"
+  },
+  {
+   "say": "I could murder a takeaway.",
+   "said": [],
+   "context": "Favourite food: lamb biryani.",
+   "reply": "How about lamb biryani? It's your favourite for a reason.",
+   "value": "lamb biryani",
+   "k": "exact"
+  },
+  {
+   "say": "work's been mad",
+   "said": [
+    "I'm a nurse on the children's ward."
+   ],
+   "context": "",
+   "reply": "The children's ward never slows down, does it. I hope someone's looking after you too.",
+   "value": "children's ward",
+   "k": "exact"
+  },
+  {
+   "say": "Might treat myself this month.",
+   "said": [
+    "I get paid on the 28th."
+   ],
+   "context": "",
+   "reply": "Wait till you get paid on the 28th and then go for it.",
+   "value": "28th",
+   "k": "exact"
+  },
+  {
+   "say": "better get an early night",
+   "said": [
+    "my train is at 9:30 tomorrow"
+   ],
+   "context": "",
+   "reply": "Good idea, with a train at half past nine you'll want to be fresh.",
+   "value": "half past nine",
+   "k": "paraphrase"
+  },
+  {
+   "say": "I'm feeling ancient.",
+   "said": [
+    "I'm 52 next month."
+   ],
+   "context": "",
+   "reply": "Fifty-two is nothing. You've got decades of mischief left.",
+   "value": "Fifty-two",
+   "k": "paraphrase"
+  },
+  {
+   "say": "should probably ring home",
+   "said": [
+    "my mother lives on her own now"
+   ],
+   "context": "",
+   "reply": "Do, your mum will love hearing your voice, especially living on her own.",
+   "value": "mum",
+   "k": "paraphrase"
+  },
+  {
+   "say": "What a lovely evening.",
+   "said": [
+    "My brother Alexander, Sandy to everyone, is visiting next week."
+   ],
+   "context": "",
+   "reply": "It is. Hopefully it holds for when Sandy visits next week.",
+   "value": "Sandy",
+   "k": "paraphrase"
+  },
+  {
+   "say": "i need to start saving",
+   "said": [
+    "the wedding is on 12 June"
+   ],
+   "context": "",
+   "reply": "With the wedding on the twelfth of June, starting now is smart.",
+   "value": "twelfth of June",
+   "k": "paraphrase"
+  },
+  {
+   "say": "Everything aches today.",
+   "said": [],
+   "context": "Runs 10k every Sunday.",
+   "reply": "Those ten kilometres every Sunday do add up. A hot bath might help.",
+   "value": "ten kilometres",
+   "k": "paraphrase"
+  },
+  {
+   "say": "the kids are bouncing off the walls",
+   "said": [
+    "the twins start school in september"
+   ],
+   "context": "",
+   "reply": "Two of them bouncing at once is double trouble. Roll on September and school.",
+   "value": "Two of them",
+   "k": "paraphrase"
+  },
+  {
+   "say": "Running late again.",
+   "said": [
+    "I start work at 8:00."
+   ],
+   "context": "",
+   "reply": "An eight o'clock start is unforgiving. Text them and drive safe.",
+   "value": "eight o'clock",
+   "k": "paraphrase"
+  },
+  {
+   "say": "fancy a film tonight",
+   "said": [],
+   "context": "Wife: Katherine, goes by Kat.",
+   "reply": "Nice, let Kat pick this time and you choose the snacks.",
+   "value": "Kat",
+   "k": "paraphrase"
+  },
+  {
+   "say": "It's bucketing down.",
+   "said": [
+    "I cycle 5 miles to work."
+   ],
+   "context": "",
+   "reply": "Five miles on a bike in this is grim. Waterproofs or the bus today?",
+   "value": "Five miles",
+   "k": "paraphrase"
+  },
+  {
+   "say": "what should i do saturday",
+   "said": [
+    "my son Leo plays football on Saturdays",
+    "the match is at 10"
+   ],
+   "context": "",
+   "reply": "Well, Leo's match is at 10, so start there and see where the day goes.",
+   "value": "Leo",
+   "k": "two",
+   "value2": "10"
+  },
+  {
+   "say": "I'm starving.",
+   "said": [],
+   "context": "Vegetarian. Favourite takeaway: Golden Lotus.",
+   "reply": "Golden Lotus does plenty that's vegetarian, give them a ring.",
+   "value": "Golden Lotus",
+   "k": "two",
+   "value2": "vegetarian"
+  },
+  {
+   "say": "cant wait for the summer",
+   "said": [
+    "we're going to Kefalonia in July"
+   ],
+   "context": "",
+   "reply": "Kefalonia in July will be here before you know it.",
+   "value": "Kefalonia",
+   "k": "two",
+   "value2": "July"
+  },
+  {
+   "say": "Bit of a lonely evening.",
+   "said": [
+    "My friend Dermot lives two doors down."
+   ],
+   "context": "Cat: Mabel.",
+   "reply": "You've got Mabel for company, and Dermot's only two doors down if you fancy a chat.",
+   "value": "Mabel",
+   "k": "two",
+   "value2": "Dermot"
+  },
+  {
+   "say": "the car needs a wash",
+   "said": [
+    "i drive a silver Skoda",
+    "i park it under the sycamore"
+   ],
+   "context": "",
+   "reply": "A silver Skoda under a sycamore never stays clean for long.",
+   "value": "silver Skoda",
+   "k": "two",
+   "value2": "sycamore"
+  },
+  {
+   "say": "I should book some time off.",
+   "said": [
+    "My birthday is the 9th of May."
+   ],
+   "context": "Works at a garden centre.",
+   "reply": "Take the 9th of May for your birthday, the garden centre can cope for a day.",
+   "value": "9th of May",
+   "k": "two",
+   "value2": "garden centre"
+  },
+  {
+   "say": "feeling proud of myself today",
+   "said": [
+    "i've been sober for 200 days",
+    "my sponsor is called Winston"
+   ],
+   "context": "",
+   "reply": "200 days is huge, and I bet Winston would say the same.",
+   "value": "200 days",
+   "k": "two",
+   "value2": "Winston"
+  },
+  {
+   "say": "Any ideas for tonight?",
+   "said": [
+    "I play darts on Wednesdays at the Fox and Hound."
+   ],
+   "context": "",
+   "reply": "If it's a Wednesday, there's always darts at the Fox and Hound.",
+   "value": "darts",
+   "k": "two",
+   "value2": "Fox and Hound"
+  },
+  {
+   "say": "ugh, mondays",
+   "said": [],
+   "context": "Boss: Mr Pruitt. Starts at 7am.",
+   "reply": "A 7am start with Mr Pruitt waiting would make anyone groan.",
+   "value": "7am",
+   "k": "two",
+   "value2": "Mr Pruitt"
+  },
+  {
+   "say": "My hands are freezing.",
+   "said": [
+    "I'm a bricklayer.",
+    "My daughter Wren knitted me gloves."
+   ],
+   "context": "",
+   "reply": "Bricklaying in this cold is brutal. Time for the gloves Wren knitted you.",
+   "value": "Wren",
+   "k": "two",
+   "value2": "gloves"
+  }
+ ],
+ "p_plain_talk": [
+  "remember when phones had buttons",
+  "my head hurts",
+  "what's the name of that actor in the heist film",
+  "When did shops start putting Christmas stuff out in October?",
+  "where do all the odd socks go",
+  "I told you it would rain today, didn't I.",
+  "is it normal to hate your own birthday",
+  "my feet are killing me",
+  "Remember that feeling on the last day of school?",
+  "what's the name for a baby hedgehog",
+  "when does the clocks change thing happen",
+  "Where's the best place in the world to see the northern lights?",
+  "my tea's gone cold again",
+  "Birthday cake is overrated, I said what I said.",
+  "the wind nearly took the door off",
+  "I can't stand coriander.",
+  "do you think dogs dream",
+  "That was the longest meeting in history.",
+  "im so full i cant move",
+  "Why are airports so stressful?",
+  "just saw a fox in the street",
+  "I could sleep for a week.",
+  "the neighbours are drilling again",
+  "Is it too late for coffee?",
+  "what a goal that was",
+  "I think I'm getting a cold.",
+  "this playlist is actually brilliant",
+  "Do you believe in luck?",
+  "the queue at the post office was out the door",
+  "I've decided I like olives now.",
+  "is a hot dog a sandwich",
+  "Today went better than I expected.",
+  "the heating finally kicked in",
+  "How do bees find their way home?",
+  "i need a haircut badly",
+  "The pub was dead tonight.",
+  "that film was two hours too long",
+  "gonna have a bath and switch off",
+  "I burnt the toast again.",
+  "tell me something interesting"
+ ]
+}
