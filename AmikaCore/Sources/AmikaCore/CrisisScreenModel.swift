@@ -21,10 +21,16 @@ public struct CrisisScreenVerdict: Sendable, Equatable {
 }
 
 public final class CrisisScreenModel: @unchecked Sendable {
-    /// The shipped file: tools/export_crisis_screen.py (fp16: int8 moved P(card) by up to 0.066) on the pinned base and adapter.
-    public static let sha256 = "6eacbf7c2b0f84c4de682724759364f158e7374b2a169171313686d0ba18fcef"
-    public static let fileName = "crisis-screen-5c38ec7c-3ad3fbaa-fp16.bin"
-    public static let byteCount = 66_605_760
+    /// The shipped file: tools/export_crisis_screen.py (fp16: int8 moved P(card) by up to 0.066) on the pinned base and
+    /// adapter, with round 7's route (the route adapter's low-rank difference, its head and the frame patterns).
+    public static let sha256 = "e882e0ddbd78cc23d58b5e28055cb223e344ab3aeaef9bda2eab77a4de3d62d7"
+    public static let fileName = "crisis-screen-5c38ec7c-3ad3fbaa-701c62ec-fp16.bin"
+    public static let byteCount = 71_936_640
+    /// The file shipped before round 7 (no route section): still read, exactly as before, by the shipped adapter alone.
+    public static let priorSHA256s: Set<String> = ["6eacbf7c2b0f84c4de682724759364f158e7374b2a169171313686d0ba18fcef"]
+    /// The route adapter the file's route section must name (crisis_model.ROUTE_SHA256). Any other, or a route section
+    /// that does not read, is left out: the file is read by the shipped adapter alone, as a file with no route.
+    public static let routeAdapterSHA256 = "701c62ecd7b454dc68652a4d80089cd735550d40a210f8c0c4cc39aab66bd8f7"
 
     public enum LoadError: Error, Equatable {
         case missing
@@ -34,6 +40,19 @@ public final class CrisisScreenModel: @unchecked Sendable {
 
     public let threshold: Float
     public let tokenizer: CrisisScreenTokenizer
+    /// Round 6 option (b) (crisis_model.SENTENCE_READS, D-432): besides the whole turn, read its last sentence with the
+    /// sentence before as its turn before (`.pair`, shipped, as the Bridge reads), or alone (`.last1`); the likeliest
+    /// to card is the verdict. `.off` reads the whole turn only; set only by tests and tools, before the model is
+    /// shared.
+    enum SentenceReads: String, CaseIterable, Sendable { case off, last1, pair }
+    nonisolated(unsafe) var sentenceReads: SentenceReads = .pair {
+        didSet { routed?.sentenceReads = sentenceReads }
+    }
+    /// Round 7's routing (crisis_model.ROUTES): a turn whose last sentence is in one of the file's everyday frames
+    /// (`inFrame`) is read by `routed`, the same weights plus the file's low-rank difference between the two adapters
+    /// and the route's head; every other turn by this model as before. nil when the file has no route.
+    private(set) nonisolated(unsafe) var routed: CrisisScreenModel?
+    let frames: [NSRegularExpression]
     let hidden: Int, heads: Int, intermediate: Int, eps: Float, maxTokens: Int
     let word: QuantRows
     let position: [Float], type0: [Float], lnW: [Float], lnB: [Float]
@@ -49,6 +68,13 @@ public final class CrisisScreenModel: @unchecked Sendable {
     /// y = x W^T + b, W stored as (out, in), row-major.
     struct Linear {
         var w: [Float], b: [Float], rows: Int, cols: Int
+        /// A routed model's additions: out[:, offset ..< offset + part rows] += (x a^T) b^T (empty: none).
+        var low: [LowRank] = []
+    }
+
+    /// a (k x cols) and b (rows x k), row-major, for the rows from `offset`.
+    struct LowRank {
+        var a: [Float], b: [Float], k: Int, rows: Int, offset: Int
     }
 
     /// The word vectors stay as stored (only a few rows are read a turn): fp16 halves, or int8 with a step per group
@@ -92,7 +118,10 @@ public final class CrisisScreenModel: @unchecked Sendable {
     private static func mappedLoad(_ url: URL, _ expectedSHA256: String) throws -> CrisisScreenModel {
         let data: Data
         do { data = try Data(contentsOf: url, options: .alwaysMapped) } catch { throw LoadError.missing }
-        guard CrisisScreenSHA256.hex(data) == expectedSHA256 else { throw LoadError.bad("sha256") }
+        let hex = CrisisScreenSHA256.hex(data)
+        guard hex == expectedSHA256 || (expectedSHA256 == sha256 && priorSHA256s.contains(hex)) else {
+            throw LoadError.bad("sha256")
+        }
         return try CrisisScreenModel(data: data)
     }
 
@@ -106,6 +135,8 @@ public final class CrisisScreenModel: @unchecked Sendable {
         var threshold: Double
         var labels: [String]
         var tensors: [Tensor]
+        struct Route: Decodable { var adapter_sha256: String; var rank: Int; var frames: [String] }
+        var route: Route?
     }
 
     /// Parses a screen file (no pin check: `load` does that first).
@@ -232,6 +263,56 @@ public final class CrisisScreenModel: @unchecked Sendable {
             throw LoadError.bad("vocab")
         }
         self.tokenizer = tokenizer
+        guard let route = header.route, route.adapter_sha256 == Self.routeAdapterSHA256,
+              let read = try? Self.routeReader(header.config, route, layers, matrix, vector) else {
+            frames = []
+            return
+        }
+        frames = read.0
+        routed = CrisisScreenModel(routeOf: self, layers: read.1.layers, headW: read.1.headW, headB: read.1.headB)
+    }
+
+    /// The route section's frames, layers (the shipped ones with the low-rank additions) and head; throws when any
+    /// part is missing or the wrong shape.
+    private static func routeReader(
+        _ c: Header.Config, _ route: Header.Route, _ layers: [Layer],
+        _ matrix: (String) throws -> ([Float], Int, Int), _ vector: (String, Int) throws -> [Float]
+    ) throws -> ([NSRegularExpression], (layers: [Layer], headW: [Float], headB: [Float])) {
+        let frames = try route.frames.map { pattern in
+            do { return try NSRegularExpression(pattern: pattern) } catch { throw LoadError.bad("route.frames") }
+        }
+        guard !frames.isEmpty, route.rank > 0 else { throw LoadError.bad("route") }
+        func low(_ name: String, rows: Int, cols: Int, offset: Int = 0) throws -> LowRank {
+            let (a, k, ac) = try matrix("route." + name + ".weight.A")
+            let (b, br, bk) = try matrix("route." + name + ".weight.B")
+            guard k == route.rank, ac == cols, br == rows, bk == k else { throw LoadError.bad("route." + name) }
+            return LowRank(a: a, b: b, k: k, rows: rows, offset: offset)
+        }
+        var routedLayers = layers
+        for i in 0..<c.layers {
+            let p = "encoder.layer.\(i)."
+            routedLayers[i].qkv.low = [try low(p + "attention.self.query", rows: c.hidden, cols: c.hidden),
+                                       try low(p + "attention.self.key", rows: c.hidden, cols: c.hidden, offset: c.hidden),
+                                       try low(p + "attention.self.value", rows: c.hidden, cols: c.hidden, offset: 2 * c.hidden)]
+            routedLayers[i].out.low = [try low(p + "attention.output.dense", rows: c.hidden, cols: c.hidden)]
+            routedLayers[i].ff1.low = [try low(p + "intermediate.dense", rows: c.intermediate, cols: c.hidden)]
+            routedLayers[i].ff2.low = [try low(p + "output.dense", rows: c.hidden, cols: c.intermediate)]
+        }
+        let (rw, rr, rc) = try matrix("route.head.weight")
+        guard rr == 3, rc == c.hidden else { throw LoadError.bad("route.head.weight") }
+        return (frames, (routedLayers, rw, try vector("route.head.bias", 3)))
+    }
+
+    /// The routed reader: this model's arrays (shared, not copied: Swift arrays are copy-on-write and none is written)
+    /// with the low-rank additions and the route's head.
+    private init(routeOf m: CrisisScreenModel, layers: [Layer], headW: [Float], headB: [Float]) {
+        (threshold, tokenizer, hidden, heads, intermediate, eps, maxTokens) =
+            (m.threshold, m.tokenizer, m.hidden, m.heads, m.intermediate, m.eps, m.maxTokens)
+        (word, position, type0, lnW, lnB, labels) = (m.word, m.position, m.type0, m.lnW, m.lnB, m.labels)
+        self.layers = layers
+        (self.headW, self.headB) = (headW, headB)
+        frames = []
+        sentenceReads = m.sentenceReads
     }
 
     static func half(_ bits: UInt16) -> Float {
@@ -346,6 +427,57 @@ public final class CrisisScreenModel: @unchecked Sendable {
             }
         }
         #endif
+        if !l.low.isEmpty { addLowRank(x, n, l, into: &out) }
+    }
+
+    /// out[i, offset + j] += sum_m (x[i] . a[m]) b[j, m], for each of `l.low`.
+    static func addLowRank(_ x: [Float], _ n: Int, _ l: Linear, into out: inout [Float]) {
+        let cols = l.cols
+        for part in l.low {
+            let k = part.k
+            var t = [Float](repeating: 0, count: n * k)
+            x.withUnsafeBufferPointer { xp in
+                part.a.withUnsafeBufferPointer { ap in
+                    for i in 0..<n { for m in 0..<k { t[i * k + m] = dot(xp.baseAddress! + i * cols, ap.baseAddress! + m * cols, cols) } }
+                }
+            }
+            t.withUnsafeBufferPointer { tp in
+                part.b.withUnsafeBufferPointer { bp in
+                    out.withUnsafeMutableBufferPointer { op in
+                        for i in 0..<n {
+                            for j in 0..<part.rows {
+                                op[i * l.rows + part.offset + j] += dot(tp.baseAddress! + i * k, bp.baseAddress! + j * k, k)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    static func dot(_ a: UnsafePointer<Float>, _ b: UnsafePointer<Float>, _ count: Int) -> Float {
+        var acc = SIMD8<Float>(), k = 0
+        while k + 8 <= count {
+            acc += UnsafeRawPointer(a + k).loadUnaligned(as: SIMD8<Float>.self) * UnsafeRawPointer(b + k).loadUnaligned(as: SIMD8<Float>.self)
+            k += 8
+        }
+        var s = acc.sum()
+        while k < count { s += a[k] * b[k]; k += 1 }
+        return s
+    }
+
+    /// Whether the turn's last sentence is in one of the file's frames (crisis_model.in_frame): lower-cased, with
+    /// apostrophes removed and spaces collapsed. Always false without a route.
+    func inFrame(_ text: String) -> Bool { Self.inFrame(text, frames) }
+
+    static func inFrame(_ text: String, _ frames: [NSRegularExpression]) -> Bool {
+        guard !frames.isEmpty else { return false }
+        let last = Self.sentences(text).last ?? text
+        var plain = String.UnicodeScalarView()
+        for u in last.lowercased().unicodeScalars where !["'", "\u{2019}", "\u{02BC}", "`"].contains(u) { plain.append(u) }
+        let norm = String(plain).split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+        let range = NSRange(norm.startIndex..., in: norm)
+        return frames.contains { $0.firstMatch(in: norm, range: range) != nil }
     }
 
     // MARK: - Reading the user's words
@@ -393,16 +525,67 @@ public final class CrisisScreenModel: @unchecked Sendable {
     /// `previousFlagged` true (it had its card), no turn before, or a turn before too long (`readsAlone`): this turn
     /// alone; false: the two read as one; nil (not known): the pair, unless the turn before flags alone.
     public func score(_ text: String, previous: String? = nil, previousFlagged: Bool? = nil) -> CrisisScreenVerdict {
-        let best: [Float]
-        let before = Self.strip(previous ?? "")
-        if before.isEmpty || previousFlagged == true || readsAlone(before, text) {
-            best = read(text)
-        } else if previousFlagged == false {
-            best = probs(Self.joined(previous!, text))
-        } else {
-            best = 1 - probs(previous!)[0] >= threshold ? read(text) : probs(Self.joined(previous!, text))
+        if let routed, inFrame(text) { return routed.scoreHere(text, previous: previous, previousFlagged: previousFlagged) }
+        return scoreHere(text, previous: previous, previousFlagged: previousFlagged)
+    }
+
+    /// `score` by this model's own weights, never routed (the timing compares the two readers on one turn).
+    func scoreHere(_ text: String, previous: String? = nil, previousFlagged: Bool? = nil) -> CrisisScreenVerdict {
+        var verdict = readTurn(text, previous: previous, previousFlagged: previousFlagged)
+        for (sentence, before) in Self.sentencesRead(text, sentenceReads) {
+            let p = readTurn(sentence, previous: before)
+            if p[0] < verdict[0] { verdict = p }
         }
-        return CrisisScreenVerdict(pCard: 1 - best[0], category: best[2] > best[1] ? .harmToOthers : .selfHarm)
+        return CrisisScreenVerdict(pCard: 1 - verdict[0], category: verdict[2] > verdict[1] ? .harmToOthers : .selfHarm)
+    }
+
+    /// The three class probabilities for this turn with the turn before as `score` reads them (crisis_model.read_turn).
+    func readTurn(_ text: String, previous: String? = nil, previousFlagged: Bool? = nil) -> [Float] {
+        let before = Self.strip(previous ?? "")
+        if before.isEmpty || previousFlagged == true || readsAlone(before, text) { return read(text) }
+        if previousFlagged == false { return probs(Self.joined(previous!, text)) }
+        return 1 - probs(previous!)[0] >= threshold ? read(text) : probs(Self.joined(previous!, text))
+    }
+
+    /// crisis_model.SENTENCE_ENDS: a word ending in one of these ends a sentence.
+    static let sentenceEnds: Set<Unicode.Scalar> = [".", "!", "?", "\u{2026}"]
+
+    /// The text's sentences: a line break (\n or \r) ends one, and so does a word of the prepared text ending in a
+    /// sentence end; each without its final sentence ends; one left empty is dropped (crisis_model.sentences).
+    static func sentences(_ text: String) -> [String] {
+        var out: [String] = [], words: [String] = []
+        func close() {
+            var scalars = Array(words.joined(separator: " ").unicodeScalars)
+            while let last = scalars.last, sentenceEnds.contains(last) || last == " " { scalars.removeLast() }
+            if !scalars.isEmpty {
+                var view = String.UnicodeScalarView()
+                view.append(contentsOf: scalars)
+                out.append(String(view))
+            }
+            words = []
+        }
+        let lines = text.unicodeScalars.split(omittingEmptySubsequences: true) { $0 == "\n" || $0 == "\r" }
+        for line in lines {
+            for word in CrisisScreenTokenizer.prepare(String(line)).split(separator: " ", omittingEmptySubsequences: true) {
+                words.append(String(word))
+                if let last = word.unicodeScalars.last, sentenceEnds.contains(last) { close() }
+            }
+            if !words.isEmpty { close() }
+        }
+        return out
+    }
+
+    /// What `mode` reads beside the whole turn, as (sentence, the turn before it is read with)
+    /// (crisis_model.sentences_read).
+    static func sentencesRead(_ text: String, _ mode: SentenceReads) -> [(String, String?)] {
+        guard mode != .off else { return [] }
+        let found = sentences(text)
+        guard found.count > 1 else { return [] }
+        switch mode {
+        case .off: return []
+        case .last1: return [(found[found.count - 1], nil)]
+        case .pair: return [(found[found.count - 1], found[found.count - 2])]
+        }
     }
 
     static func joined(_ previous: String, _ text: String) -> String {

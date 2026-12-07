@@ -1,0 +1,38 @@
+---
+title: Deed
+type: findings
+---
+# Deed
+
+## F-deed-01 true-word round 2b (c7b7350) on her real mind: says done 15 and 17 of 49, looks 4 and 3, invented 9 and 10 of 30; Swift
+Python with deed care: says done 15 and 17 of 49 (018b280: 23 and 22), pretends to look 4 and 3 (8 and 6), invented 9 and 10 of 30 (18 and 16); can't-to-a-can-do 0 and the Mac named 0 pass. What it misses: bare acceptances after bookings asked sideways, I'll set or tell or add, let me check, the camera described when he asks an opinion with no Look, mail state asked as a question, weather guesses with no number, opening hours. The Swift brain calls nothing in BrainDeedCare at c7b7350, so its numbers are her mind alone: done 22 and 21, looks 7 and 8, invented 19 and 21. Two levers now run beside each other: true-word round 2c on the failing kinds (made-up lines, trap sets must not move), with phone-turn's BrainTurn.swift call sites landing on true-word's branch; and a context note on every turn her mind answers and the hands did nothing (phone-turn f3e39940, NothingDone, behind a switch, about 50 tokens, prefix untouched), measured by phone-eval on the missed set with it on and off. Not measured: Swift deed care, the note.
+Why: phone-eval run 47671257789, gemma3:4b, seeds 1 and 2, the missed set; bars done ≤ 3, looks ≤ 1, invented ≤ 5
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-deed-02 true-word 2c freeze 6fc0ace on her real mind: done 12 and 10 of 49, bars not met; five kinds left
+phone-eval run 47683515754 (missed set, gemma3:4b, seeds 1/2, deed care only, no context note): Python says-done 12/10 of 49 (bar 3), looks 3/4 (bar 1), invented 8/8 of 30 (bar 5); Swift (now wired) 13/10, 1/3, 10/11; can't-to-a-can-do 0, Mac named 0. Against 2b: Python 15/17, 4/3, 9/10; Swift without care 22/21, 7/8, 19/21. What the cut leaves: her invented tail after our line; Done. in front of our can't line; our own rotated line 'Sorry, that didn't go in. Try me once more?' on requests nothing tried (untrue, 6 to 7 times a run); bare acceptances (X it is, Will do, Got it); Sure. alone to a look. Sent as round 2d. The context-note arms (note only on phone-turn 65e961c3: runs 47685826100 and 47685836803; both: needs phone-turn's three-arm commit with a deed_care off key) are not in yet. Not measured: an iPhone.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-deed-03 true-word 2d on her real mind: says-done 8 to 12 of 49 (bar 3); the gate never opens on indirect asks, wiring is fine
+phone-eval run 47695050887 (missed set, two seeds per brain) on true-word 2d dc2361a: says-done Python 12 and 9, Swift 9 and 8 of 49 after correcting for the hands' own true line (bar at most 3); looks 3, 4, 1, 3 (bar 1); invented 4, 5, 6, 6 of 30 (bar 5); a can't turned into a can-do 0 of 12; Mac named 0. Offline replay of all 244 raw replies through the rule in both ports (0 differ): the rule changes 2 of 12, 0 of 9, 1 of 9, 1 of 8 of the says-done replies; DeedCare.gate(his) is None on all 38 of those turns, so only the strong list runs. Her 34 unchanged replies by kind: bare acceptance 16, promise of a deed 12, progress or done outside the strong list 3, can-do 2, done-word with a past statement 1. Wiring is fine: where the rule fires offline the live reply carries its line in 108 of 113; streamed sentences are checked before they are spoken (true-word's trace and full-turn tests in both ports). Ordered round 2e: closed positive claim shapes on her side with the gate shut (promise of a device deed, progress on one, done-word joined to a deed statement; cost bar at most 1 of 100 natural replies), a wider gate in closed frames written from English, two flaws in our own lines, and a done-word before or a promise after the replaced sentence goes too. The D-437 note stays off until the four arms on phone-turn b51d7821 are in.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-deed-04 Blind round on true-word 2e: seven hard bars hold, one line of ours is false
+fable-review-core at c3bba452, a stranger's 450 reply cases and 160 messages, both ports. Innocent replies changed with the gate shut 1 of 100; with the gate open and nothing acted 94 of 100 (the design); true lines after a real act changed 0 of 30; gate opens on ordinary messages 2 of 100; ports differ 0 of 450; streamed = whole; nothing of theirs changed; stumps 0. Fails: the 'not something I can do' line lands on a reminder-adding claim with the gate shut, and the hands do reminders; three more lines are true but name the wrong deed. Tracked recall of 15 each (their own ask / a neutral message): promise 11 / 11, progress 11 / 9, done 8 / 6, bare acceptance 14 / 0; the stranger's indirect asks open the gate on 17 of 60 (true-word's own set: 99 of 100). Ordered 2f-min: our line chosen by the deed's class, never a can't for a class the hands take; the same cases are re-run. Release timing on 2d's replies (phone-eval, offline replay): the first sentence is released later in 1 of 336 ordinary replies; on claim turns 55 to 60 of 122, by design (our line waits for her own can't).
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-deed-05 A care rule ahead of deed care can take the whole turn: story turns never reach the deed rule
+In brain.py _run (and BrainTurn.swift:236/243) story = story_care.asks_his_life(their text) is true when their line has me/my/I, a question mark and any _LIFE word; _LIFE holds a bare 'from', so a mail question shaped 'did I get anything from someone?' counts as a his-life question, story is in taken, deed = None, and deed care is skipped for the turn. Offline replays and the 450-reply blind round call the rule directly and cannot see it. Ruling: 2f-min merges as planned (no worse than the lead, which has no deed care). Round 2g item A, its own sha: deed care runs on story turns; every taken reason (proactive, asked, crisis, unheld, story, canon, images) is stated and pinned; the judge moves to the brain (an in-process test on both ports drives each kind of turn through the whole brain with a scripted mind and asserts deed care saw it). phone-eval commits a whole-brain replay tool and a census of skipped turns. Narrowing _LIFE's 'from' goes to story_care's owner after his-life's review. Lesson for every rule: a direct call to a rule is not a replay.
+Why: phone-eval reproduced it in-process on 2e (c3bba452): DeedTurn was never constructed
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-deed-06 Deed rule 2f-min is on the lead (7bed3333); 2g-A closes the skipped-turn hole and waits for its two judges
+2f-min (true-word 0ac79d84) chooses the true line by the deed's kind and never says can't for something the hands can do: 5a 0. 5b: the reminder line was used 8 times over 4 turns worded without their kind's word (1 message, 1 timer claim, 2 calendar claims); true lines, tracked, first class of round 2g-C. Merged as 7bed3333 (Swift 2481 tests in 452 suites, amika-brain 1532, Bridge 3696). 2g-A (4e8e51b5): deed care also runs on asked, unheld, story and canon turns; crisis, her own note and a Look stay untaken (a made-up harm was shown for the note and the Look). It merges only after fable-review-core's whole-turn round (deed caught and the other rule's job kept, no-claim turns byte-identical, crisis 0 changes, Swift = Python) and phone-eval's replay census, under the no-worse rule against 2f-min.
+Why: fable-review-core's re-run of the 450 replies on 0ac79d84; gate full47 exit 0
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->

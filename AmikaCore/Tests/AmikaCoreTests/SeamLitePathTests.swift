@@ -121,7 +121,7 @@ struct SeamLitePathTests {
         #expect(relay.contains("TurnOrigin(sessionId: sessionId)") && relay.contains("origin.repliesToWatch"),
                 "a reply made on the iPhone does not know where the turn came from")
         #expect(try Self.body(of: "onPhone", in: source).contains("CrisisBackstop.screened("))
-        #expect(try Self.body(of: "phoneTurn", in: source).contains("TurnOrigin.phoneSessionId(turnId: id)"))
+        #expect(try Self.body(of: "phoneTurnSteps", in: source).contains("TurnOrigin.phoneSessionId(turnId: id)"))
     }
 
     // MARK: Delete All and what the iPhone holds only in memory (v1.5: the queue of typed messages)

@@ -78,6 +78,7 @@ jobs:
       - run: python3 .github/scripts/lint_unwrapped_self.py  # `self?.` after `guard let self`: a compile error app code only meets on macOS
       - run: python3 .github/scripts/lint_core_access.py  # app code uses only public AmikaCore names (else Xcode: 'inaccessible due to internal')
       - run: python3 .github/scripts/lint_test_waits.py  # a test's wait polls and gives up at 600 s, not sooner (F-ci-113)
+      - run: python3 .github/scripts/lint_apostrophes.py  # her memory's rules read his words with apostrophe marks straightened
       - name: "Security scans (docs/SECURITY.md): bandit against the triaged baseline, pip-audit"
         run: |
           cd amika-watch-bridge && bandit -q -r bridge main.py -b bandit-baseline.json
@@ -118,10 +119,12 @@ jobs:
           xcodebuild -version
           xcodebuild -showsdks | grep -E "iphonesimulator|watchsimulator"
           .github/scripts/install_xcodegen.sh
+      # Watched (.github/scripts/swift_test_watch.sh): scheduled run 47668427792 went silent 78 s into the tests and
+      # ran into this step's limit with nothing to read. A stall now prints a stack sample of the test process.
       - name: AmikaCore swift test
         if: matrix.shard == 'rest'
         timeout-minutes: 15
-        run: cd AmikaCore && swift test
+        run: .github/scripts/swift_test_watch.sh
       # llama.cpp's XCFramework for her mind (AmikaCore/MindLlama, D-271): the release's ios-arm64 and macOS slices,
       # pinned by SHA-256, and a simulator slice built from the same pinned commit (tools/mind/fetch_llama_xcframework.sh).
       # Cached by the script's hash (the pin is in it); the lead branch's cache reaches every branch.

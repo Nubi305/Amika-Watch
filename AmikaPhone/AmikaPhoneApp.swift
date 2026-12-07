@@ -9,6 +9,7 @@ struct AmikaPhoneApp: App {
     init() {
         // Spec 22.1: activate WatchConnectivity on launch, before any UI.
         PhoneConnectivityManager.shared.activate()
+        PhoneMemoryFiles.sweepAtLaunch()  // Keep her memory: no unsealed copy outlives a killed export or import
         let model = PhoneModel()
         SystemVoice.warmUp()  // the system voice is looked up off main before she first reads aloud (Shared/SystemVoice)
         PhoneCrisisScreen.warmUp()  // the crisis screen's model read off main; without it the phrases screen alone
@@ -16,9 +17,12 @@ struct AmikaPhoneApp: App {
         AmikaNotifications.shared.attach(model)
         AlertsFetcher.shared.attach(model)
         HourlyClipRenderer.shared.attach(model)  // hourly: her line as a clip for the Watch (docs/HOURLY.md)
+        PhoneMemoryKeeper.attach(model)  // Keep her memory: Delete All's state, and what an import clears
         PhoneOnboarding.shared.attach(model)  // first run (spec 16.2): shown until finished, resumes where it stopped
         DayContextRelay.shared.attach(model)  // calendar, weather, home (docs/CONTEXT.md)
         DeviceDiagnostics.shared.start()  // MetricKit crash and hang reports, kept on this iPhone (Debug Info)
+        PhoneIntentDoor.model = model  // ways in: Siri, Shortcuts and the controls reach this one model (AmikaPhone/Intents)
+        PhoneTalkIntent.inApp = { PhoneIntentDoor.takeTalk() }
         _model = State(initialValue: model)
     }
 
@@ -28,10 +32,29 @@ struct AmikaPhoneApp: App {
                 DesignShowcase().amikaTheme()
             } else {
                 PhoneFirstRunGate(model: model) { PhoneRootView(model: model) }
-                    .onOpenURL { AppNavigator.shared.open($0) }  // the amika:// scheme (Info.plist CFBundleURLTypes)
+                    .onOpenURL {  // the amika:// scheme (Info.plist CFBundleURLTypes), read by AmikaCore AmikaLink
+                        AppNavigator.shared.open($0)
+                        PhoneIntentDoor.takeTalk()  // amika://talk: the Talk button's own path
+                    }
+                    // and an .amikamemory file opened in Amika (Info.plist UTExportedTypeDeclarations): Keep her memory
+                    .sheet(item: Bindable(AppNavigator.shared).memorySheet) { sheet in
+                        // Its own .amikaTheme(): this sheet hangs outside PhoneRootView's, and without it the rows were
+                        // the system's light ones under the dark palette's white text (Compile 47673338827's shot).
+                        Group {
+                            switch sheet.kind {
+                            case .export: KeepMemoryExportSheet { AppNavigator.shared.memoryLine = $0 }
+                            case let .bring(file): KeepMemoryImportSheet(opened: file)
+                            }
+                        }
+                        .amikaTheme()
+                    }
                     .crashPrompt()  // resilience: "Amika crashed last time - Send report?" (spec 21.1)
                     // Amika Pet: a Live Activity can only start in front, so try again when the app comes to the front.
-                    .onChange(of: scenePhase) { _, phase in if phase == .active { model.publishPet() } }
+                    .onChange(of: scenePhase) { _, phase in
+                        guard phase == .active else { return }
+                        model.publishPet()
+                        PhoneIntentDoor.takeTalk()  // ways in: a Talk asked by a control, Siri or the Action Button
+                    }
             }
         }
         // Hourly (docs/HOURLY.md): re-book the iPhone's own hours on each return to the foreground and at its

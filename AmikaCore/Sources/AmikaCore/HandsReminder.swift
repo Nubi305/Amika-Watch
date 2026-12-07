@@ -151,7 +151,7 @@ public enum HandsReminder {
     static let timeAfter = HandsPattern(patterns[11])
     static let timeBefore = HandsPattern(patterns[12])
 
-    static var allPatternsCompile: Bool { (patterns + bookPatterns).allSatisfy(HandsPattern.compiles) }
+    static var allPatternsCompile: Bool { (patterns + bookPatterns).allSatisfy(HandsPattern.compiles) && joinWord.regex != nil && tail.regex != nil }
 
     /// Who does the verb (D-421) and something to book (D-422, round 4): "remind me" asks for a reminder only in an
     /// order to her (Hands.orderClause: it may follow fillers, not a subject, not a negation), and only with a time AND
@@ -161,7 +161,7 @@ public enum HandsReminder {
     /// tonight, it was so bad" (a time is the object, not the when), "remind me that it gets better" are talk. Judged
     /// with the Bridge on one set (Fixtures/hands_talk_sets.json).
     public static func asks(_ text: String) -> Bool {
-        let flat = text.replacingOccurrences(of: "\u{2019}", with: "'")
+        let flat = MemoryRules.straight(text)
         let parts = Hands.clauses(flat)
         for (i, clause) in parts.enumerated() {
             guard let c = Hands.orderClause(clause) else { continue }
@@ -179,11 +179,20 @@ public enum HandsReminder {
         return false
     }
 
+    /// A word that may be part of a time phrase (reminders.py `_TIME_WORD`).
+    static let timeWord = #"(?:at|in|on|by|for|this|next|tomorrow|tonight|today|morning|afternoon|evening|noon|midnight|midday|sometime|later|please|week|an?|hours?|hrs?|minutes?|mins?|half|monday|tuesday|wednesday|thursday|friday|saturday|sunday|a\.?m\.?|p\.?m\.?|o'?clock|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|thirteen|fourteen|sixteen|seventeen|eighteen|nineteen|(?:twenty|thirty|forty|fifty)-(?:one|two|three|four|five|six|seven|eight|nine)|quarter|past|oh|\d[\w:.]*)"#
+    /// Round 26 (reminders.py `_JOINER`, `_TAIL`): what joins the order to what he wants, and a time at its very end.
+    static let joinWord = HandsPattern(#"\b(to|that|about|of)\b\s+"#)
+    static let tail = HandsPattern(#"(?:\s+"# + timeWord + #")+[^\w]*$"#)
+    /// A time at the end of what he wants opens with a time word of its own ("at 5", "tomorrow at 5", "in 20 minutes",
+    /// "5pm"), never with a bare weekday or number: "the meeting moved to thursday" keeps its Thursday.
+    static let tailOpens = HandsPattern(#"^\s+(?:at|by|in|on|tomorrow|tonight|today|this|next|noon|midnight|midday|\d{1,2}(?:[:.]\d{2})?\s*[ap]\.?m\b)"#)
+
     static let bookPatterns: [String] = {
-        let timeWord = #"(?:at|in|on|by|for|this|next|tomorrow|tonight|today|morning|afternoon|evening|noon|midnight|midday|sometime|later|please|week|an?|hours?|hrs?|minutes?|mins?|half|monday|tuesday|wednesday|thursday|friday|saturday|sunday|a\.?m\.?|p\.?m\.?|o'?clock|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|thirteen|fourteen|sixteen|seventeen|eighteen|nineteen|(?:twenty|thirty|forty|fifty)-(?:one|two|three|four|five|six|seven|eight|nine)|quarter|past|oh|\d[\w:.]*)"#
+        let timeWord = Self.timeWord
         let order = #"\b(?:remind(?:ing)? me|set (?:a|an|me a) reminder|reminder)"#
         // Where a spelled-out time ends: "at nine tonight", "for seven.", "by eight to call"; not "for one thing".
-        let timeEnds = #"(?=\s*(?:$|[,.;!?]|a\.?m\b|p\.?m\b|o'?clock\b|tonight\b|tomorrow\b|today\b|this\b|in the\b|on\b|to\b|and\b|please\b|then\b|sharp\b|remind\b|wake\b))"#
+        let timeEnds = #"(?=\s*(?:$|[,.;!?]|a\.?m\b|p\.?m\b|o'?clock\b|tonight\b|tomorrow\b|today\b|this\b|in the\b|on\b|to\b|and\b|please\b|then\b|sharp\b|remind\b|wake\b|every\b|each\b|daily\b|for\b))"#
         let hourWord = "(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve"
         // What is booked is a thing, not a time: "remind me about tonight" is not "remind me tonight about ...".
         let thing = #"\s+(?!(?:tomorrow|tonight|today|yesterday|noon|midnight|midday|last|next|this\s+(?:morning|afternoon|evening|week|weekend))\b)\w"#  // "about Sunday dinner" is a thing
@@ -357,6 +366,42 @@ public enum HandsReminder {
         return (nil, rest)
     }
 
+    /// reminders.py `_when_slotted` (round 26): the time comes from the time slot only, before what he wants to be
+    /// reminded of or at its very end ("to call mom at 5"). A time word inside what ("about the noon meeting") stays in
+    /// it and is never the time. Two times in the slot, or none there: no time (she asks).
+    static func whenSlotted(_ text: String, _ clock: HandsClock) -> (Date?, String) {
+        let ns = text as NSString
+        let from = intent.search(text).map { $0.range.location + $0.range.length } ?? 0
+        guard let regex = joinWord.regex,
+              let j = regex.firstMatch(in: text, range: NSRange(location: from, length: ns.length - from)) else { return when(text, clock) }
+        let head = ns.substring(to: j.range.location)
+        let joined = ns.substring(with: j.range)
+        let what = " " + ns.substring(from: j.range.location + j.range.length)
+        var tailText = ""
+        var whatText = String(what.dropFirst())
+        let w = what as NSString
+        var range: NSRange? = tail.search(what)?.range
+        // Not opening with a time word: drop its first word and try what is left of it.
+        while let r = range, !tailOpens.matches(w.substring(with: r)) {
+            let first = (w.substring(with: r) as NSString).range(of: #"^\s+\S+"#, options: .regularExpression)
+            let start = r.location + (first.location == NSNotFound ? r.length : first.length)
+            guard start < w.length, let regex = tail.regex,
+                  let next = regex.firstMatch(in: what, range: NSRange(location: start, length: w.length - start)) else { range = nil; break }
+            range = next.range
+        }
+        if let r = range {
+            let found = w.substring(with: r)
+            if hasTime(found) {
+                tailText = found
+                whatText = w.substring(to: r.location)
+            }
+        }
+        let (moment, slotRest) = when(head + " " + tailText, clock)
+        let rest = slotRest + " " + joined + whatText
+        if moment != nil, [at, bare, named, inPhrase].contains(where: { $0.matches(slotRest) }) { return (nil, rest) }
+        return (moment, rest)
+    }
+
     /// reminders.py `_what`: what to be reminded of and the word that joins it ("to", or "about" for "about"/"of").
     static func what(_ rest: String) -> (joiner: String, what: String) {
         let words = polite.sub(" ", intent.sub(" ", rest))
@@ -387,7 +432,7 @@ public enum HandsReminder {
     /// and is within the next 48 hours. `id` names the notification (a new UUID per request).
     public static func answer(_ text: String, clock: HandsClock, id: String = UUID().uuidString) -> HandsReminderAnswer? {
         guard asks(text) else { return nil }
-        let (moment, rest) = when(clockWords(text), clock)
+        let (moment, rest) = whenSlotted(clockWords(text), clock)
         guard let moment, moment > clock.now, moment.timeIntervalSince(clock.now) <= maxAhead else {
             return HandsReminderAnswer(text: cannotSet)
         }
@@ -408,6 +453,6 @@ public enum HandsReminder {
 
     /// What he asked to be reminded of, whatever the time words say (also on the "I can't set that one" path).
     public static func askedFor(_ text: String) -> String {
-        what(when(text, HandsClock(now: Date(), timeZone: TimeZone(secondsFromGMT: 0) ?? .current)).1).what
+        what(whenSlotted(text, HandsClock(now: Date(), timeZone: TimeZone(secondsFromGMT: 0) ?? .current)).1).what
     }
 }

@@ -138,6 +138,7 @@ public final class MemoryStore: @unchecked Sendable {
             at REAL NOT NULL,
             replaced_at REAL NOT NULL
         );
+        CREATE INDEX IF NOT EXISTS fact_history_key ON fact_history (key);
         CREATE TABLE IF NOT EXISTS meta (name TEXT PRIMARY KEY, value TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS threads (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -280,6 +281,7 @@ public final class MemoryStore: @unchecked Sendable {
         self.zone = zone
         self.clockFunction = clock
         try open()
+        MemoryStore.sweepSnapshots(beside: path)
         MemoryRules.forgetCachedTextOnMemoryWarning()
         protectionObserver = notifications.addObserver(
             forName: MemoryStore.protectedDataAvailable, object: nil, queue: nil) { [weak self] _ in
@@ -334,7 +336,90 @@ public final class MemoryStore: @unchecked Sendable {
         try db.script(MemoryStore.takeBackLog)
         self.db = db
         index = nil
+        try rekeyMarks()
         try backfill()
+    }
+
+    /// memory.py `_rekey_marks`: once per store, the facts, history and threads filed under a key from before
+    /// cc219285 move to the key their words have now (MemoryRules.straightKey). Where two rows meet, the newer fact is
+    /// kept and the older one's words go to its history (not when they are the same words in another mark); of two
+    /// threads the older is kept, at the further of the two states, so she does not ask twice. The take-back record
+    /// follows the keys it names (a write still inside CrisisScreen.pairWindow can be taken back after the move).
+    private func rekeyMarks() throws {
+        if !(try read("SELECT 1 FROM meta WHERE name = 'straight_keys' AND value = '2'")).isEmpty { return }  // 2: and people
+        try atomically {
+            // memory.py `_move_keys`: each key's rows move together, to the key read from the first of them whose
+            // words made that key (the fact, the thread, then the history from the oldest); every moving key goes to a
+            // key of its own first, so a key one row leaves is free for another (round 17-1, 17-3, 17-4, 17-5).
+            var moves: [(String, String)] = []
+            // keys as their code points, as Python's str and SQLite's text compare them: a String would hold "é" and
+            // "e" + combining acute as one key (review 17b-1)
+            var keys: [String] = []
+            var seenKeys: Set<[UInt32]> = []
+            for row in try read("SELECT key FROM facts UNION SELECT key FROM threads ORDER BY key") {
+                guard let key = row[0].text, seenKeys.insert(key.unicodeScalars.map(\.value)).inserted else { continue }
+                keys.append(key)
+            }
+            keys.sort { $0.unicodeScalars.map(\.value).lexicographicallyPrecedes($1.unicodeScalars.map(\.value)) }
+            for key in keys {
+                let texts = try read("SELECT text FROM facts WHERE key = ? ORDER BY id", [.text(key)])
+                    + read("SELECT text FROM threads WHERE key = ? ORDER BY id", [.text(key)])
+                var new = texts.lazy.compactMap { $0[0].text }.compactMap { MemoryRules.keyNow(key, $0) }.first
+                let prefix = key.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? key
+                if new == nil, MemoryRules.rekeyed.contains(prefix) {
+                    new = try read("SELECT text FROM fact_history WHERE key = ? ORDER BY at, id", [.text(key)])
+                        .lazy.compactMap { $0[0].text }.compactMap { MemoryRules.keyNow(key, $0) }.first
+                }
+                if let new, !new.unicodeScalars.elementsEqual(key.unicodeScalars) { moves.append((key, new)) }
+            }
+            for (i, (old, _)) in moves.enumerated() {
+                for table in ["facts", "fact_history", "threads"] {
+                    try write("UPDATE \(table) SET key = ? WHERE key = ?", [.text("\u{0}rekey:\(i)"), .text(old)])
+                }
+                try write("UPDATE takeback SET key = ? WHERE key = ? AND tbl IN ('facts', 'threads')", [.text("\u{0}rekey:\(i)"), .text(old)])
+            }
+            for (i, (_, new)) in moves.enumerated() {
+                let old = "\u{0}rekey:\(i)"
+                let mine = try read("SELECT id, kind, text, at FROM facts WHERE key = ?", [.text(old)]).first
+                let there = try read("SELECT id, kind, text, at FROM facts WHERE key = ?", [.text(new)]).first
+                let factsMet = mine != nil && there != nil
+                if let mine, let there {
+                    let (newer, older) = (mine[3].real ?? 0) > (there[3].real ?? 0) ? (mine, there) : (there, mine)
+                    if MemoryRules.straight(older[2].text ?? "") != MemoryRules.straight(newer[2].text ?? "") {
+                        try write("INSERT INTO fact_history (key, kind, text, at, replaced_at) VALUES (?, ?, ?, ?, ?)",
+                                  [.text(new), older[1], older[2], older[3], newer[3]])
+                    }
+                    try write("DELETE FROM facts WHERE id = ?", [older[0]])
+                    try write("UPDATE facts SET key = ? WHERE id = ?", [.text(new), newer[0]])
+                } else if let mine {
+                    try write("UPDATE facts SET key = ? WHERE id = ?", [.text(new), mine[0]])
+                }
+                try write("UPDATE fact_history SET key = ? WHERE key = ?", [.text(new), .text(old)])
+                let mineT = try read("SELECT id, said_at, state, asked_at, settled_at FROM threads WHERE key = ?", [.text(old)]).first
+                let thereT = try read("SELECT id, said_at, state, asked_at, settled_at FROM threads WHERE key = ?", [.text(new)]).first
+                let threadsMet = mineT != nil && thereT != nil
+                if let mineT, let thereT {
+                    let order = { (t: [MemoryValue]) in (t[1].real ?? 0, t[0].int ?? 0) }
+                    let (first, second) = order(mineT) <= order(thereT) ? (mineT, thereT) : (thereT, mineT)
+                    let step = { (t: [MemoryValue]) in ["open": 0, "asked": 1, "settled": 2][t[2].text ?? ""] ?? 0 }
+                    let on = step(second) > step(first) ? second : first
+                    let state = on[2].text ?? "open"
+                    let asked = [first[3].real, second[3].real].compactMap { $0 }.min()
+                    try write("DELETE FROM threads WHERE id = ?", [second[0]])
+                    try write("UPDATE threads SET key = ?, state = ?, asked_at = ?, settled_at = ? WHERE id = ?",
+                              [.text(new), .text(state), state != "open" ? asked.map(MemoryValue.real) ?? .null : .null,
+                               state == "settled" ? on[4] : .null, first[0]])
+                } else if let mineT {
+                    try write("UPDATE threads SET key = ? WHERE id = ?", [.text(new), mineT[0]])
+                }
+                // a take-back record of rows merged into others would take the others too (round 17-6): it goes
+                for (table, met) in [("facts", factsMet), ("threads", threadsMet)] where !met {
+                    try write("UPDATE OR IGNORE takeback SET key = ? WHERE key = ? AND tbl = ?", [.text(new), .text(old), .text(table)])
+                }
+                try write("DELETE FROM takeback WHERE key = ? AND tbl IN ('facts', 'threads')", [.text(old)])
+            }
+            try write("INSERT OR REPLACE INTO meta (name, value) VALUES ('straight_keys', '2')")
+        }
     }
 
     /// The protection her memory's files get on the iPhone and Watch: readable once he has unlocked the phone after
@@ -557,15 +642,19 @@ public final class MemoryStore: @unchecked Sendable {
                 try write("UPDATE facts SET text = ?, vec = NULL WHERE key = ?", [.text(MemoryRules.personLine(name, "old " + middle)), pkey])
             }
         }
-        // Over the cap: the oldest facts the mind inferred go first, then the oldest things he said. Core facts,
-        // people and events still to come stay.
+        try trimFacts(at: at)
+        return true
+    }
+
+    /// Over the cap: the oldest facts the mind inferred go first, then the oldest things he said. Core facts,
+    /// people and events still to come stay.
+    private func trimFacts(at: Double) throws {
         let extra = Int(try read("SELECT COUNT(*) FROM facts")[0][0].int ?? 0) - maxFacts
         if extra > 0 {
             try write("DELETE FROM facts WHERE id IN (SELECT id FROM facts WHERE kind NOT IN ('core', 'person') "
                       + "AND NOT (event_on IS NOT NULL AND event_on >= ?) "
                       + "ORDER BY (kind = 'learned') DESC, at ASC LIMIT ?)", [.text(day(at).iso), .int(Int64(extra))])
         }
-        return true
     }
 
     /// Move a fact to history: it is no longer true, and never goes into her prompt again.
@@ -608,7 +697,7 @@ public final class MemoryStore: @unchecked Sendable {
         for id in index.persons.sorted() {
             let f = index.entries[id]!.fact
             guard let name = f.person else { continue }
-            out[name.lowercased()] = MemoryStore.relation(of: name, in: f.text)
+            out[MemoryRules.straight(name).lowercased()] = MemoryStore.relation(of: name, in: f.text)  // one person whatever the mark (round 17)
         }
         index.peopleMap = out
         return out
@@ -697,10 +786,10 @@ public final class MemoryStore: @unchecked Sendable {
             let settled = try settleFrom(userText, at: at)
             var known = try peopleMap()
             for (name, relation) in MemoryRules.peopleFrom(userText, known: Dictionary(uniqueKeysWithValues: known.items)) {
-                let key = "person:\(name.lowercased())"
+                let key = "person:\(MemoryRules.straight(name).lowercased())"
                 count += try learn(key: key, kind: "person", text: MemoryRules.personLine(name, relation), at: at, person: name) ? 1 : 0
                 keys.insert(key)
-                known[name.lowercased()] = relation
+                known[MemoryRules.straight(name).lowercased()] = relation
             }
             for (key, kind, text) in MemoryRules.factsFrom(userText) {
                 count += try learn(key: key, kind: kind, text: text, at: at) ? 1 : 0
@@ -837,6 +926,7 @@ public final class MemoryStore: @unchecked Sendable {
     /// that write's, and stays.
     private func takeBack(writes filter: String, _ params: [MemoryValue]) throws -> Int {
         lock.lock(); defer { lock.unlock() }
+        defer { scrub() }
         return try atomically {
             let wids = try read("SELECT DISTINCT wid FROM takeback WHERE \(filter) ORDER BY wid DESC", params).compactMap { $0[0].int }
             if wids.isEmpty { return 0 }
@@ -935,7 +1025,15 @@ public final class MemoryStore: @unchecked Sendable {
             }
             for (key, text) in derived { try unlearnChange(key: key, text: text, since: last.saidAt, until: at) }
         }
+        scrub()
         return true
+    }
+
+    /// Deleted words gone from the disk too, not only from the rows (fable-review-core round 15-3): `secure_delete`
+    /// (set at open) zeroes what a delete frees, and the checkpoint writes that into the database file and empties the
+    /// write-ahead log, which still held the words as they were. After "Forget that", a take-back and an import.
+    private func scrub() {
+        _ = try? db?.query("PRAGMA wal_checkpoint(TRUNCATE)")
     }
 
     /// memory.py `_CHANGED_LIFE`: the facts a move or a new job makes, by their key and the end of their words.
@@ -977,10 +1075,36 @@ public final class MemoryStore: @unchecked Sendable {
             let forgotten = try read("SELECT id FROM fact_history WHERE key = ? AND text = ? ORDER BY id DESC LIMIT 1",
                                      [.text(key), .text(derived)]).first?[0]
             let prior = try forgotten.flatMap { id in
-                try read("SELECT kind, text, at FROM fact_history WHERE key = ? AND id < ? AND text != ? ORDER BY id DESC LIMIT 1",
+                try read("SELECT kind, text, at, id, replaced_at FROM fact_history WHERE key = ? AND id < ? AND text != ? ORDER BY id DESC LIMIT 1",
                          [.text(key), id, .text(derived)]).first
             }
             if let prior {
+                // That turn now replaced the prior fact itself: taken back, the prior fact's history row goes with it,
+                // and for a job, the people the forgotten job made "his old boss" are his boss again (round 15).
+                let mine = "FROM takeback t WHERE t.tbl = 'facts' AND t.key = ? AND t.text = ?"
+                let none = "NOT EXISTS (SELECT 1 FROM takeback u WHERE u.wid = t.wid AND u.tbl = ? AND u.key = ?)"
+                var undo: [(tbl: String, key: String, existed: Int64, with: [MemoryValue])] = [
+                    ("fact_history", String(prior[3].int ?? -1), 0, [])]
+                if key == "work" {
+                    for row in try read("SELECT h.id, h.key, h.text, f.id, f.kind, f.at, f.event_on, f.person FROM fact_history h "
+                                        + "JOIN facts f ON f.key = h.key WHERE h.kind = 'person' AND h.replaced_at = ? "
+                                        + "AND f.text LIKE '% is his old %'", [prior[4]]) {
+                        undo.append(("facts", row[1].text ?? "", 1, [row[3], row[4], row[2], row[5], row[6], row[7]]))
+                        undo.append(("fact_history", String(row[0].int ?? -1), 0, []))
+                    }
+                }
+                for u in undo {
+                    if u.existed == 0 {
+                        try write("INSERT INTO takeback (wid, written_at, turn_id, source, recorded_at, tbl, key, existed) "
+                                  + "SELECT t.wid, t.written_at, t.turn_id, t.source, t.recorded_at, ?, ?, 0 \(mine) AND \(none)",
+                                  [.text(u.tbl), .text(u.key), .text(key), .text(derived), .text(u.tbl), .text(u.key)])
+                    } else {
+                        try write("INSERT INTO takeback (wid, written_at, turn_id, source, recorded_at, tbl, key, existed, rid, kind, text, at, "
+                                  + "event_on, person, vec) SELECT t.wid, t.written_at, t.turn_id, t.source, t.recorded_at, ?, ?, 1, ?, ?, ?, ?, ?, ?, "
+                                  + "NULL \(mine) AND \(none)",
+                                  [.text(u.tbl), .text(u.key)] + u.with + [.text(key), .text(derived), .text(u.tbl), .text(u.key)])
+                    }
+                }
                 try write("UPDATE takeback SET kind = ?, text = ?, at = ?, event_on = NULL, person = NULL, vec = NULL "
                           + "WHERE tbl = 'facts' AND key = ? AND text = ?", [prior[0], prior[1], prior[2], .text(key), .text(derived)])
             } else {
@@ -1049,9 +1173,9 @@ public final class MemoryStore: @unchecked Sendable {
                 default: continue
                 }
                 let text = MemoryRules.oneLine(item["text"]?.string ?? "")
-                if Py.len(text) < 8 || MemoryRules.words(text).count < 2 { continue }
+                if Py.len(text) < 8 || (MemoryRules.words(text).count < 2 && !(said != nil && MemoryRules.oneName(text))) { continue }
                 if let said {
-                    if !MemoryRules.unsaid(text, said: said).isEmpty { continue }
+                    if !MemoryRules.unsaid(text, said: said).isEmpty || MemoryRules.unframedName(text, said: said) || MemoryRules.datedPlace(text) { continue }
                     if let person = item["person"]?.string, !MemoryRules.unsaid(person, said: said, initial: true).isEmpty { continue }
                 }
                 if item["date"]?.string == nil, let iso = MemoryRules.isoGroup.search(text)?.group(1) { item["date"] = .string(iso) }
@@ -1061,8 +1185,8 @@ public final class MemoryStore: @unchecked Sendable {
                     let clean = Py.strip(name)
                     if MemoryStore.personName.fullmatch(clean) != nil, Py.len(relation) > 0, Py.len(relation) <= 40,
                        let lastWord = Py.split(name).last, !MemoryRules.notAName.contains(lastWord),
-                       !(try peopleMap()).contains(clean.lowercased()) {
-                        count += try learn(key: "person:\(clean.lowercased())", kind: "person",
+                       !(try peopleMap()).contains(MemoryRules.straight(clean).lowercased()) {
+                        count += try learn(key: "person:\(MemoryRules.straight(clean).lowercased())", kind: "person",
                                            text: MemoryRules.personLine(clean, MemoryRules.oneLine(relation, limit: 40).lowercased()),
                                            at: at, person: clean) ? 1 : 0
                     }
@@ -1447,20 +1571,161 @@ public final class MemoryStore: @unchecked Sendable {
     @discardableResult
     public func importMacStore(from source: URL) throws -> (turns: Int, facts: Int) {
         lock.lock(); defer { lock.unlock() }
-        let now = try counts()
-        let threadCount = try read("SELECT COUNT(*) FROM threads")[0][0].int ?? 0
-        guard now.turns == 0 && now.facts == 0 && threadCount == 0 else {
+        guard try isEmpty() else {
             throw MemoryDBError(description: "her memory on this iPhone is not empty: nothing was imported")
         }
+        return try importTables(from: source)
+    }
+
+    /// No turns, facts or threads: a fresh install's memory, or one after Delete All.
+    private func isEmpty() throws -> Bool {
+        let now = try counts()
+        let threadCount = try read("SELECT COUNT(*) FROM threads")[0][0].int ?? 0
+        return now.turns == 0 && now.facts == 0 && threadCount == 0
+    }
+
+    // ------------------------------------------------------------------------------------------------ keep her memory
+
+    /// "Keep her memory": her whole memory sealed with their passphrase (MemoryExport), for them to keep. In it: turns,
+    /// facts, fact_history, threads, meta (her learn state) and sqlite_sequence, as the file holds them. Not in it: the
+    /// take-back record and the owed turns (the crisis screen's bookkeeping for the minutes after a write), and what she
+    /// keeps in RAM to be quick (made again from the rows).
+    public func exportMemory(passphrase: String, sealer: MemorySealer, iterations: UInt32 = MemoryExport.iterations) throws -> Data {
+        guard passphrase.count >= MemoryExport.minimumPassphrase else { throw MemoryExport.Failure.shortPassphrase }
+        let snapshot = snapshotFile("export")
+        defer { MemoryStore.removeSnapshot(snapshot) }
+        do {
+            lock.lock(); defer { lock.unlock() }
+            try write("VACUUM INTO ?", [.text(snapshot.path)])
+            try? protecting(snapshot.deletingLastPathComponent(), [snapshot])
+        }
+        do {
+            let copy = try MemoryDB(path: snapshot.path)
+            try copy.query("DROP TABLE IF EXISTS takeback")
+            try copy.query("DROP TABLE IF EXISTS owed")
+            try copy.query("VACUUM")
+            copy.close()
+        }
+        // Read, removed, then sealed: the unsealed file is gone before the key's slow derivation (review round 15-2).
+        let plain = try Data(contentsOf: snapshot)
+        MemoryStore.removeSnapshot(snapshot)
+        return try MemoryExport.seal(plain, passphrase: passphrase, sealer: sealer, iterations: iterations)
+    }
+
+    /// Brings back a memory they exported. Into an empty memory (a fresh install) it goes straight in; a memory that
+    /// already holds something is replaced only when `replacing` is true (the screen asks them first, naming what goes):
+    /// never a merge (facts are one per key, and threads and history hang on them, so a merge would pick winners they
+    /// never sees), never a silent overwrite. Nothing changes unless all of it comes in. Returns the turns and facts
+    /// she holds afterwards.
+    @discardableResult
+    public func importMemory(_ file: Data, passphrase: String, sealer: MemorySealer, replacing: Bool = false) throws -> (turns: Int, facts: Int) {
+        try importMemory(opened: try MemoryExport.open(file, passphrase: passphrase, sealer: sealer), replacing: replacing)
+    }
+
+    /// The same with the file already opened (MemoryExport.open, the slow part): the app opens it before it stops her
+    /// turns, so a wrong passphrase stops nothing (PhoneHerMind.replaceMemory).
+    @discardableResult
+    public func importMemory(opened memory: Data, replacing: Bool = false) throws -> (turns: Int, facts: Int) {
+        guard memory.starts(with: Data("SQLite format 3\u{0}".utf8)) else { throw MemoryExport.Failure.damaged }
+        lock.lock(); defer { lock.unlock() }
+        if let blocked = try blocked(replacing: replacing) { throw blocked }
+        let snapshot = snapshotFile("import")
+        defer { MemoryStore.removeSnapshot(snapshot) }
+        // Written in place under the swept name, never `.atomic`: Foundation's atomic write puts the bytes under a
+        // temporary name of its own first (".dat.nosync…" on Linux; Apple's name and place: not measured), which a
+        // kill left in her folder unsealed (fable-review-core 20-1). The class is set as the file is made, as hers.
+        try memory.write(to: snapshot, options: [.withoutOverwriting, .completeFileProtectionUntilFirstUserAuthentication])
+        try? protecting(snapshot.deletingLastPathComponent(), [snapshot])
+        do {
+            return try importTables(from: snapshot, clearing: ["takeback", "owed"])
+        } catch let error as MemoryDBError where MemoryStore.notHerMemory(error.description) {
+            throw MemoryExport.Failure.damaged  // nothing came in: one transaction
+        }
+    }
+
+    /// Her memory unsealed for a moment (an export before it is sealed, an import before it comes in): beside her own
+    /// file, in her protected folder, never the shared temporary folder; gone when the call ends, and swept at the
+    /// next open when the app was killed in between (Delete All takes the folder with it).
+    private func snapshotFile(_ kind: String) -> URL {
+        path.deletingLastPathComponent().appendingPathComponent("\(MemoryStore.snapshotPrefix)\(kind)-\(UUID().uuidString).sqlite3")
+    }
+
+    static let snapshotPrefix = "amika-keep-"
+
+    /// What a killed export or import left beside her file: at each open, and at the app's launch (review round 15-2)
+    /// before her memory is opened. Two rules, so it does not hang on anyone's temporary name (fable-review-core 20-1):
+    /// every name under `snapshotPrefix` (with SQLite's side files), and, beside her memory (HerMemoryFiles.fileName:
+    /// her folder holds one database, hers), any other file that is a SQLite database by its first 16 bytes, whatever
+    /// it is called. Her own file and its side files stay, and so do files that are not databases (the learn queue's
+    /// JSON). A store under another name (a test's, or a Mac file beside one) is left its neighbours.
+    public static func sweepSnapshots(beside file: URL) {
+        let folder = file.deletingLastPathComponent(), mine = file.lastPathComponent
+        let header = Data("SQLite format 3\u{0}".utf8)
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [] {
+            let url = folder.appendingPathComponent(name)
+            if name.hasPrefix(snapshotPrefix) { try? FileManager.default.removeItem(at: url); continue }
+            if mine != HerMemoryFiles.fileName || name == mine || name.hasPrefix(mine + "-") { continue }
+            guard let handle = try? FileHandle(forReadingFrom: url) else { continue }
+            let first = (try? handle.read(upToCount: header.count)) ?? nil
+            try? handle.close()
+            if first == header {
+                for suffix in ["", "-journal", "-wal", "-shm"] {
+                    try? FileManager.default.removeItem(at: URL(fileURLWithPath: url.path + suffix))
+                }
+            }
+        }
+    }
+
+    /// A file whose rows break her memory's rules (a constraint, a damaged page) is a damaged file, not a full disk.
+    static func notHerMemory(_ said: String) -> Bool {
+        let lower = said.lowercased()
+        return lower == "that file is not her memory" || lower.contains("constraint") || lower.contains("malformed")
+            || lower.contains("not a database") || lower.contains("datatype mismatch")
+    }
+
+    /// Why an import would stop before it starts: her memory holds something and they have not said to replace it.
+    public func importBlocked(replacing: Bool) throws -> MemoryExport.Failure? {
+        lock.lock(); defer { lock.unlock() }
+        return try blocked(replacing: replacing)
+    }
+
+    private func blocked(replacing: Bool) throws -> MemoryExport.Failure? {
+        guard !replacing, !(try isEmpty()) else { return nil }
+        let now = try counts()
+        return .notEmpty(facts: now.facts, turns: now.turns)
+    }
+
+    private static func removeSnapshot(_ url: URL) {
+        for suffix in ["", "-journal", "-wal", "-shm"] {
+            try? FileManager.default.removeItem(at: URL(fileURLWithPath: url.path + suffix))
+        }
+    }
+
+    /// Tests only (internal, nil in the app): thrown inside the import's transaction once the re-key is done, to show
+    /// it all comes back out. Not under DEBUG: CI's phone-memory job builds the tests in release.
+    var importFaultAfterRekey: (any Error)?
+
+    /// Her memory's tables from another file of the same schema (an older file without the newer columns too), in one
+    /// transaction: what she held before is gone only if all of it comes in.
+    private func importTables(from source: URL, clearing extra: [String] = []) throws -> (turns: Int, facts: Int) {
         guard FileManager.default.fileExists(atPath: source.path) else { throw MemoryDBError(description: "no file to import") }
         let db = try conn()
+        // The file is not hers until it is checked: SQL functions in its schema (a view's, a trigger's, a generated
+        // column's) do not run while it is attached, and a damaged file stops here, before anything is deleted.
+        let trusted = try db.query("PRAGMA trusted_schema").first?[0].int ?? 1
+        try db.query("PRAGMA trusted_schema = OFF")
+        defer { _ = try? db.query("PRAGMA trusted_schema = \(trusted == 0 ? "OFF" : "ON")") }
         try db.query("ATTACH DATABASE ? AS mac", [.text(source.path)])
         defer { _ = try? db.query("DETACH DATABASE mac") }
+        guard (try? db.query("PRAGMA mac.quick_check"))?.first?[0].text == "ok" else {
+            throw MemoryDBError(description: "that file is not her memory")
+        }
         let present = Set(try db.query("SELECT name FROM mac.sqlite_master WHERE type = 'table'").compactMap { $0[0].text })
         guard present.contains("turns"), present.contains("facts") else {
             throw MemoryDBError(description: "that file is not her memory")
         }
         try atomically {
+            for table in extra { try write("DELETE FROM main.\(table)") }
             for table in MemoryStore.tables {  // all of them: an older file has no meta, and her life memory comes after
                 try write("DELETE FROM main.\(table)")
                 guard present.contains(table) else { continue }
@@ -1473,10 +1738,34 @@ public final class MemoryStore: @unchecked Sendable {
                 try write("DELETE FROM main.sqlite_sequence")
                 try write("INSERT INTO main.sqlite_sequence (name, seq) SELECT name, seq FROM mac.sqlite_sequence")
             }
+            // A file from before cc219285 holds its keys as memory.py filed them then: re-keyed by the store's own
+            // entry point, in this same transaction (fable-review-core's re-key items 1 and 2). The flag it reads is the
+            // file's, as meta came in above; a re-key that fails takes the import back with it, and nothing has read
+            // or written the rows in between (backfill and recall come after).
+            try rekeyMarks()
+            // Her caps, as her next turn and next fact would apply them (fable-review-core 20-2): a file made with
+            // other caps does not leave her holding more than hers.
+            try write("DELETE FROM turns WHERE id <= (SELECT MAX(id) FROM turns) - ?", [.int(Int64(keepTurns))])
+            try trimFacts(at: clockFunction())
+            if let fault = importFaultAfterRekey { throw fault }  // the tests' abort after the re-key (KeepMemoryReKeyTests)
         }
-        try db.query("DETACH DATABASE mac")
-        try backfill()
-        return try counts()
+        // Committed: her memory is the file's now. A failure from here on is not "nothing was changed".
+        do {
+            try db.query("DETACH DATABASE mac")
+            forgetWords()  // what she kept in RAM of the memory that was here
+            try backfill()
+            scrub()
+            return try counts()
+        } catch {
+            forgetWords()
+            throw ReplacedThenFailed(error: error)
+        }
+    }
+
+    /// The import committed (her memory is the file's) and a step after it failed: her life memory's fill or the count.
+    public struct ReplacedThenFailed: Error, CustomStringConvertible {
+        public let error: any Error
+        public var description: String { "her memory was replaced, then: \(error)" }
     }
 
     /// Every row, in a form the vector recorder writes the same (tools/memory_vectors.py `canonical_dump`).

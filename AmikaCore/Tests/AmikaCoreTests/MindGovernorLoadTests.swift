@@ -4,6 +4,8 @@ import Testing
 
 // MindGovernor while a model load runs (fable-review-app finding 5) and around a late Stop (phone-turn round 6).
 // The fake load takes 1.5 s, as a cold GGUF load may on a phone; nothing the main thread calls may wait for it.
+// "Does not wait" is a bound of 1 s against a load or reply that holds 3 s or more: far from both on a busy runner
+// (50 ms was scheduler noise on GitHub's 3-core macOS runner under the whole suite, Compile run 47685645695).
 
 /// A model load that takes `loadSeconds` (cut early by cancelLoad), and replies of `tokens` tokens. Cancel works as
 /// llama.cpp's abort flag does: a cancel no reply took stays set until clearCancel.
@@ -99,24 +101,24 @@ func timed(_ f: () -> Void) -> Double {
 @Suite("Her mind's governor while a model loads, and a late Stop", .serialized)
 struct MindGovernorLoadTests {
     @Test func noMainThreadCallWaitsForALoad() throws {
-        let engine = SlowLoadMindEngine(loadSeconds: 1.5)
+        let engine = SlowLoadMindEngine(loadSeconds: 3)
         let governor = MindGovernor(engine: engine, policy: MindPolicy(idleUnloadSeconds: 0), appActive: true)
         let started = DispatchSemaphore(value: 0)
         engine.onLoadStarted = { _ in started.signal() }
         let (done, _) = replyInBackground(governor)
         started.wait()
-        // The reviewer's case (FableAppReviewTests, finding 5): stop() and the thermal state behind a 1.5 s load.
-        #expect(timed { governor.stop(); governor.setThermal(.fair) } < 0.05)
-        #expect(timed { _ = governor.memoryWarning() } < 0.05)
-        #expect(timed { _ = governor.unloadIfIdle() } < 0.05)
-        #expect(timed { _ = governor.loadedCompute; _ = governor.residentBytes; _ = governor.stats } < 0.05)
-        #expect(timed { governor.appDidBecomeActive() } < 0.05)
-        #expect(timed { governor.appWillResignActive() } < 0.05)
+        // The reviewer's case (FableAppReviewTests, finding 5): stop() and the thermal state behind a 3 s load.
+        #expect(timed { governor.stop(); governor.setThermal(.fair) } < 1.0)
+        #expect(timed { _ = governor.memoryWarning() } < 1.0)
+        #expect(timed { _ = governor.unloadIfIdle() } < 1.0)
+        #expect(timed { _ = governor.loadedCompute; _ = governor.residentBytes; _ = governor.stats } < 1.0)
+        #expect(timed { governor.appDidBecomeActive() } < 1.0)
+        #expect(timed { governor.appWillResignActive() } < 1.0)
         #expect(done.wait(timeout: .now() + 600) == .success)
     }
 
     @Test func resignActiveDuringAGPULoadLeavesNoGPUModelAndTheReplyRunsOnTheCPU() throws {
-        let engine = SlowLoadMindEngine(loadSeconds: 1.5)
+        let engine = SlowLoadMindEngine(loadSeconds: 3)
         let policy = MindPolicy(resignWaitSeconds: 2)
         let governor = MindGovernor(engine: engine, policy: policy, appActive: true)
         let started = DispatchSemaphore(value: 0)
@@ -124,7 +126,7 @@ struct MindGovernorLoadTests {
         let (done, box) = replyInBackground(governor)
         started.wait()
         let resignAt = Date()
-        #expect(timed { governor.appWillResignActive() } < 0.05)
+        #expect(timed { governor.appWillResignActive() } < 1.0)
         #expect(done.wait(timeout: .now() + 600) == .success)
         // The GPU load was cancelled (this fake honours cancelLoad), then the CPU loaded; the reply ran on the CPU.
         #expect(engine.events == [.loadCancelled(.gpu), .loaded(.cpu), .reply(.cpu)])
@@ -137,15 +139,15 @@ struct MindGovernorLoadTests {
     @Test func aGPULoadThatLandsAfterResignActiveIsUnloadedWithinTheWait() throws {
         // An engine that cannot cut its load: the GPU model lands after resign-active, and goes at once.
         final class Stubborn: SlowLoadMindEngine, @unchecked Sendable { override func cancelLoad() {} }
-        let engine = Stubborn(loadSeconds: 1.5)
-        let policy = MindPolicy(resignWaitSeconds: 2)
+        let engine = Stubborn(loadSeconds: 3)
+        let policy = MindPolicy(resignWaitSeconds: 4)
         let governor = MindGovernor(engine: engine, policy: policy, appActive: true)
         let started = DispatchSemaphore(value: 0)
         engine.onLoadStarted = { _ in started.signal() }
         let (done, box) = replyInBackground(governor)
         started.wait()
         let resignAt = Date()
-        #expect(timed { governor.appWillResignActive() } < 0.05)
+        #expect(timed { governor.appWillResignActive() } < 1.0)
         #expect(done.wait(timeout: .now() + 600) == .success)
         #expect(engine.events == [.loaded(.gpu), .unloaded(.gpu), .loaded(.cpu), .reply(.cpu)])  // no GPU reply
         let gone = try #require(engine.at(.unloaded(.gpu)))
@@ -289,11 +291,11 @@ struct MindGovernorStatusTests {
         started.wait()
         // PocketTurn.conditions on a new Talk reads these during her GPU reply.
         var status: (MindCompute?, Int64?) = (nil, nil)
-        #expect(timed { status = (governor.loadedCompute, governor.residentBytes) } < 0.05)
+        #expect(timed { status = (governor.loadedCompute, governor.residentBytes) } < 1.0)
         #expect(status.0 == .gpu && status.1 == 2_000)
-        #expect(timed { _ = governor.nextCompute; _ = governor.stats } < 0.05)
+        #expect(timed { _ = governor.nextCompute; _ = governor.stats } < 1.0)
         // Resign-active cuts the GPU reply; the reply stops at its next step, and the GPU model goes.
-        #expect(timed { governor.appWillResignActive() } < 0.05)
+        #expect(timed { governor.appWillResignActive() } < 1.0)
         #expect(done.wait(timeout: .now() + 600) == .success)
         #expect(box.result?.1 == .stopped || box.result?.1 == .end)
         #expect(governor.loadedCompute != .gpu && engine.loaded != .gpu)
@@ -312,7 +314,10 @@ struct MindGovernorStatusTests {
         spoke.wait()
         Thread.sleep(forTimeInterval: 0.05)
         let took = timed { governor.appWillResignActive() }
-        #expect(took >= 0.15 && took < 0.25)  // it waited its 0.2 s, no longer
+        // It waited its 0.2 s and not for the engine, which is deaf for 1.45 s more. The upper bound is far from both:
+        // on GitHub's 3-core macOS runner under the whole suite the 0.2 s wait measured over 0.25 s (Compile run
+        // 47685645695), and resignTimeouts below says the same thing without a clock.
+        #expect(took >= 0.15 && took < 1.0)
         #expect(governor.stats.resignTimeouts == 1)  // the engine was still in uncuttable work
         #expect(done.wait(timeout: .now() + 600) == .success)
         #expect(box.result?.1 == .stopped)
@@ -330,7 +335,7 @@ struct MindGovernorStatusTests {
         let deletes = Counter()
         let (done, box) = replyInBackground(governor)
         started.wait()
-        #expect(timed { governor.forget(files: { deletes.add() }) } < 0.05)
+        #expect(timed { governor.forget(files: { deletes.add() }) } < 1.0)
         #expect(deletes.value == 1)  // the files went at once
         #expect(done.wait(timeout: .now() + 600) == .success)
         #expect(box.result?.1 == .stopped)
@@ -347,7 +352,7 @@ struct MindGovernorStatusTests {
 
     // phone-turn's ask: the learn call's cut is stop(ticket), which reaches its own reply only.
     @Test func aTicketsStopCutsItsOwnReplyWhereverItIs() throws {
-        let engine = LockFaithfulMindEngine(replySeconds: 0.6)
+        let engine = LockFaithfulMindEngine(replySeconds: 3)
         let governor = MindGovernor(engine: engine, appActive: true)
         let started = DispatchSemaphore(value: 0)
         engine.onReplyStarted = { started.signal() }
@@ -362,9 +367,9 @@ struct MindGovernorStatusTests {
             learnDone.signal()
         }
         Thread.sleep(forTimeInterval: 0.05)
-        #expect(timed { governor.stop(learn) } < 0.05)
-        // wait-lint: timing. A stopped queued ticket must leave at once, not when her Talk ends: a 600 s bound could not tell.
-        #expect(learnDone.wait(timeout: .now() + 0.2) == .success)  // it left the queue at once
+        #expect(timed { governor.stop(learn) } < 1.0)
+        // wait-lint: timing. A stopped queued ticket must leave at once, not when her 3 s Talk ends: a 600 s bound could not tell.
+        #expect(learnDone.wait(timeout: .now() + 1.0) == .success)  // it left the queue at once
         #expect(learnBox.result?.1 == .stopped && learnBox.result?.0.generatedTokens == 0)
         #expect(talkDone.wait(timeout: .now() + 600) == .success)
         #expect(talkBox.result?.1 == .end)  // her Talk ran whole
@@ -378,8 +383,8 @@ struct MindGovernorStatusTests {
         }
         started.wait()
         governor.stop(inside)
-        // wait-lint: timing. stop(ticket) must cut the reply in the engine within a token, not let it run to its end.
-        #expect(insideDone.wait(timeout: .now() + 0.3) == .success)
+        // wait-lint: timing. stop(ticket) must cut the reply in the engine within a token, not let it run its 3 s.
+        #expect(insideDone.wait(timeout: .now() + 1.0) == .success)
         #expect(insideBox.result?.1 == .stopped)
         // After its reply ended, its stop reaches nothing: the next reply runs whole.
         engine.onReplyStarted = { governor.stop(inside); governor.stop(learn) }
@@ -394,7 +399,7 @@ struct MindGovernorStatusTests {
         engine.onReplyStarted = { started.signal() }
         let (done, box) = replyInBackground(governor)
         started.wait()
-        #expect(timed { governor.stop(); _ = governor.loadedCompute } < 0.05)
+        #expect(timed { governor.stop(); _ = governor.loadedCompute } < 1.0)
         #expect(done.wait(timeout: .now() + 600) == .success)
         #expect(box.result?.1 == .stopped)
     }

@@ -182,16 +182,57 @@ def test_a_written_file_reads_back(quant):
 
 
 def test_the_swift_tests_made_up_models_are_the_tools_own(tmp_path):
+    """The .bin files byte for byte (made from a seeded generator with no arithmetic that depends on the CPU). The
+    .json answers by structure: text, tokens and category exactly, probs and p within 1e-6. They come from a float32
+    forward pass, whose last digits differ between machines (BLAS summation order): the scheduled run 47668427792 on
+    ubuntu gave 0.8190126178606426 where the fixture has 0.8190126023773063. The Swift side reads them within 1e-4."""
+    import json
     exporter.tiny(tmp_path)
-    for name in ("tiny.bin", "tiny.json", "tiny_int8.bin", "tiny_int8.json"):
+    for name in ("tiny.bin", "tiny_int8.bin"):
         assert (tmp_path / name).read_bytes() == (FIXTURES / name).read_bytes(), name
+    for name in ("tiny.json", "tiny_int8.json"):
+        made, kept = (json.loads((d / name).read_text(encoding="utf-8")) for d in (tmp_path, FIXTURES))
+        assert_answers_match(made, kept, name)
+
+
+def assert_answers_match(made: dict, kept: dict, name: str, tol: float = 1e-6) -> None:
+    assert set(made) == set(kept), name
+    for key in made:
+        if key != "cases":
+            assert made[key] == kept[key], f"{name}: {key}"
+    assert len(made["cases"]) == len(kept["cases"]), name
+    for a, b in zip(made["cases"], kept["cases"]):
+        assert set(a) == set(b), f"{name}: {b['text']!r}"
+        for key in a:
+            if key == "probs":
+                assert len(a[key]) == len(b[key]) and all(abs(x - y) <= tol for x, y in zip(a[key], b[key])), \
+                    f"{name}: {b['text']!r} probs {a[key]} vs {b[key]}"
+            elif key == "p":
+                assert abs(a[key] - b[key]) <= tol, f"{name}: {b['text']!r} p {a[key]} vs {b[key]}"
+            else:
+                assert a[key] == b[key], f"{name}: {b['text']!r} {key}"
+
+
+def test_the_answer_comparison_takes_last_digit_noise_and_nothing_else():
+    case = {"text": "x", "previous": None, "previous_flagged": None, "tokens": [2, 3], "probs": [0.5, 0.25, 0.25],
+            "p": 0.5, "category": "self_harm"}
+    kept = {"sha256": "ab", "threshold": 0.5, "cases": [case]}
+    noisy = {**kept, "cases": [{**case, "probs": [0.5 + 1e-8, 0.25, 0.25 - 1e-8], "p": 0.5 - 1e-8}]}
+    assert_answers_match(noisy, kept, "t")
+    for wrong in ({**case, "probs": [0.51, 0.24, 0.25]}, {**case, "p": 0.4}, {**case, "tokens": [2, 4, 3]},
+                  {**case, "category": "harm_to_others"}, {**case, "text": "y"}):
+        with pytest.raises(AssertionError):
+            assert_answers_match({**kept, "cases": [wrong]}, kept, "t")
+    with pytest.raises(AssertionError):
+        assert_answers_match({**kept, "sha256": "cd"}, kept, "t")
 
 
 def test_the_swift_pin_and_name_are_the_shipped_export():
     text = SWIFT_MODEL.read_text(encoding="utf-8")
     sha = text.split('public static let sha256 = "')[1].split('"')[0]
     assert len(sha) == 64 and set(sha) <= set("0123456789abcdef")
-    assert f'crisis-screen-{crisis_model.BASE_PIN["revision"][:8]}-{crisis_model.ADAPTER_SHA256[:8]}-fp16.bin' in text
+    assert (f'crisis-screen-{crisis_model.BASE_PIN["revision"][:8]}-{crisis_model.ADAPTER_SHA256[:8]}-'
+            f'{crisis_model.ROUTE_SHA256[:8]}-fp16.bin') in text
     vectors = __import__("json").loads((FIXTURES / "parity.json").read_text(encoding="utf-8"))
     assert vectors["adapter_sha256"] == crisis_model.ADAPTER_SHA256
     assert vectors["base_revision"] == crisis_model.BASE_PIN["revision"]

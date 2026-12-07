@@ -1,0 +1,1237 @@
+{
+ "callme": {
+  "true": [
+   {
+    "said": "call me jake",
+    "expect": "Jake",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Jake."
+      ]
+     ],
+     "name": "Jake"
+    }
+   },
+   {
+    "said": "you can call me megan.",
+    "expect": "Megan",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Megan."
+      ]
+     ],
+     "name": "Megan"
+    }
+   },
+   {
+    "said": "hey, call me lucy please",
+    "expect": "Lucy",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Lucy."
+      ]
+     ],
+     "name": "Lucy"
+    }
+   },
+   {
+    "said": "call me ryan for short.",
+    "expect": "Ryan",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Ryan."
+      ]
+     ],
+     "name": "Ryan"
+    }
+   },
+   {
+    "said": "just call me emily",
+    "expect": "Emily",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Emily."
+      ]
+     ],
+     "name": "Emily"
+    }
+   },
+   {
+    "said": "call me nate, everyone does",
+    "expect": "Nate",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me beth from now on.",
+    "expect": "Beth",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Beth."
+      ]
+     ],
+     "name": "Beth"
+    }
+   },
+   {
+    "said": "call me kevin",
+    "expect": "Kevin",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Kevin."
+      ]
+     ],
+     "name": "Kevin"
+    }
+   },
+   {
+    "said": "ok call me sarah.",
+    "expect": "Sarah",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Sarah."
+      ]
+     ],
+     "name": "Sarah"
+    }
+   },
+   {
+    "said": "call me josh instead",
+    "expect": "Josh",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Josh."
+      ]
+     ],
+     "name": "Josh"
+    }
+   },
+   {
+    "said": "call me amanda",
+    "expect": "Amanda",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Amanda."
+      ]
+     ],
+     "name": "Amanda"
+    }
+   },
+   {
+    "said": "call me tyler please.",
+    "expect": "Tyler",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Tyler."
+      ]
+     ],
+     "name": "Tyler"
+    }
+   },
+   {
+    "said": "call me hannah",
+    "expect": "Hannah",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Hannah."
+      ]
+     ],
+     "name": "Hannah"
+    }
+   },
+   {
+    "said": "call me brandon.",
+    "expect": "Brandon",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Brandon."
+      ]
+     ],
+     "name": "Brandon"
+    }
+   },
+   {
+    "said": "you can just call me jessica",
+    "expect": "Jessica",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Jessica."
+      ]
+     ],
+     "name": "Jessica"
+    }
+   },
+   {
+    "said": "call me mike",
+    "expect": "Mike",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Mike."
+      ]
+     ],
+     "name": "Mike"
+    }
+   },
+   {
+    "said": "call me katie, it's shorter",
+    "expect": "Katie",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Katie."
+      ]
+     ],
+     "name": "Katie"
+    }
+   },
+   {
+    "said": "call me chris ok",
+    "expect": "Chris",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Chris."
+      ]
+     ],
+     "name": "Chris"
+    }
+   },
+   {
+    "said": "call me laura.",
+    "expect": "Laura",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Laura."
+      ]
+     ],
+     "name": "Laura"
+    }
+   },
+   {
+    "said": "call me dave",
+    "expect": "Dave",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Dave."
+      ]
+     ],
+     "name": "Dave"
+    }
+   },
+   {
+    "said": "call me rachel please",
+    "expect": "Rachel",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Rachel."
+      ]
+     ],
+     "name": "Rachel"
+    }
+   },
+   {
+    "said": "call me matt.",
+    "expect": "Matt",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Matt."
+      ]
+     ],
+     "name": "Matt"
+    }
+   },
+   {
+    "said": "call me nicole",
+    "expect": "Nicole",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Nicole."
+      ]
+     ],
+     "name": "Nicole"
+    }
+   },
+   {
+    "said": "call me steve",
+    "expect": "Steve",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Steve."
+      ]
+     ],
+     "name": "Steve"
+    }
+   },
+   {
+    "said": "call me amy!",
+    "expect": "Amy",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Amy."
+      ]
+     ],
+     "name": "Amy"
+    }
+   },
+   {
+    "said": "call me jack",
+    "expect": "Jack",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Jack."
+      ]
+     ],
+     "name": "Jack"
+    }
+   },
+   {
+    "said": "call me grace",
+    "expect": "Grace",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me bill",
+    "expect": "Bill",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me dan for short",
+    "expect": "Dan",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Dan."
+      ]
+     ],
+     "name": "Dan"
+    }
+   },
+   {
+    "said": "call me olivia",
+    "expect": "Olivia",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Olivia."
+      ]
+     ],
+     "name": "Olivia"
+    }
+   }
+  ],
+  "talk": [
+   {
+    "said": "call me when you land",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me later tonight",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me after work",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me tomorrow",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "you can call me anytime",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me if you need anything",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me on monday",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me in an hour",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me at six",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me before you go",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me a taxi",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me an uber",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me back please",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me sometime",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me mad, but i like it",
+    "got": {
+     "facts": [
+      [
+       "likes:e3b0c44298fc1c14",
+       "said",
+       "He said: \"I like it\""
+      ]
+     ],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me old-fashioned",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me lazy but no",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me boss",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me dear",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me babe",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me the king of toast",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me first thing",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me june",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me sunday",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me crazy",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me whenever",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me during lunch",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me once you're home",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me from the station",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me as soon as you can",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   }
+  ]
+ },
+ "echo": {
+  "true": [
+   {
+    "said": "my name is tobin and i live in leeds",
+    "fact": "His close friend would remember his name.",
+    "got": false
+   },
+   {
+    "said": "I'm from the north of England.",
+    "fact": "His close friend would remember his place of origin.",
+    "got": false
+   },
+   {
+    "said": "I'm from Easter Island.",
+    "fact": "His close friend would remember his place of origin.",
+    "got": false
+   }
+  ],
+  "talk": [
+   {
+    "said": "i live in leeds",
+    "fact": "He lives in Leeds.",
+    "got": true
+   },
+   {
+    "said": "I live in leeds.",
+    "fact": "He lives in Leeds.",
+    "got": true
+   },
+   {
+    "said": "I'm from new york.",
+    "fact": "He is from New York.",
+    "got": true
+   },
+   {
+    "said": "my name is tobin and i live in leeds",
+    "fact": "He is named Tobin.",
+    "got": true
+   },
+   {
+    "said": "my name is tobin and i live in leeds",
+    "fact": "He lives in Leeds.",
+    "got": true
+   },
+   {
+    "said": "I live in north London.",
+    "fact": "He lives in north London.",
+    "got": true
+   },
+   {
+    "said": "I live in central Bristol with my mum.",
+    "fact": "He lives in central Bristol.",
+    "got": true
+   },
+   {
+    "said": "I live in central Bristol with my mum.",
+    "fact": "He lives with his mum.",
+    "got": true
+   },
+   {
+    "said": "I'm from the north of England.",
+    "fact": "He is from the north of England.",
+    "got": true
+   },
+   {
+    "said": "I live in a small town near Leeds.",
+    "fact": "He lives in a small town near Leeds.",
+    "got": true
+   },
+   {
+    "said": "I come from a village called Thorpe.",
+    "fact": "He comes from a village called Thorpe.",
+    "got": true
+   },
+   {
+    "said": "I'm from Easter Island.",
+    "fact": "He is from Easter Island.",
+    "got": true
+   },
+   {
+    "said": "I moved to March.",
+    "fact": "He moved to March.",
+    "got": false
+   },
+   {
+    "said": "I moved to March.",
+    "fact": "His location is March.",
+    "got": false
+   },
+   {
+    "said": "I moved to March.",
+    "fact": "His name is March.",
+    "got": false
+   },
+   {
+    "said": "I live in Christmas Common.",
+    "fact": "He lives in Christmas Common.",
+    "got": true
+   },
+   {
+    "said": "My name is Mary Jane Watson.",
+    "fact": "His name is Mary Jane Watson.",
+    "got": true
+   },
+   {
+    "said": "My name is Mary Jane Watson.",
+    "fact": "He is named Mary Jane Watson.",
+    "got": true
+   },
+   {
+    "said": "I'm called Tobin by everyone.",
+    "fact": "He is called Tobin.",
+    "got": true
+   },
+   {
+    "said": "I'm called Tobin by everyone.",
+    "fact": "His name is Tobin.",
+    "got": true
+   },
+   {
+    "said": "My name is tobin vale.",
+    "fact": "He is named Tobin Vale.",
+    "got": true
+   },
+   {
+    "said": "I'm starting with Deloitte on Monday.",
+    "fact": "He will be starting at Deloitte on Monday.",
+    "got": true
+   }
+  ]
+ },
+ "frame": {
+  "true": [
+   {
+    "said": "I moved to March.",
+    "fact": "His name is March.",
+    "got": false
+   },
+   {
+    "said": "I'm off to Paris on Friday.",
+    "fact": "His name is Paris.",
+    "got": false
+   },
+   {
+    "said": "See you Sunday then.",
+    "fact": "His name is Sunday.",
+    "got": false
+   },
+   {
+    "said": "I grew up in Reading.",
+    "fact": "His name is Reading.",
+    "got": false
+   },
+   {
+    "said": "We're going to Bath in May.",
+    "fact": "His name is Bath.",
+    "got": false
+   },
+   {
+    "said": "I love Christmas Common.",
+    "fact": "His name is Christmas.",
+    "got": false
+   },
+   {
+    "said": "My birthday is in June.",
+    "fact": "His name is June.",
+    "got": false
+   },
+   {
+    "said": "I start the new job on Monday.",
+    "fact": "His name is Monday.",
+    "got": false
+   },
+   {
+    "said": "I flew back from Lisbon.",
+    "fact": "His name is Lisbon.",
+    "got": false
+   },
+   {
+    "said": "I work in Leeds now.",
+    "fact": "His name is Leeds.",
+    "got": false
+   },
+   {
+    "said": "Back in April I was ill.",
+    "fact": "His name is April.",
+    "got": false
+   },
+   {
+    "said": "I'm from Easter Island.",
+    "fact": "His name is Easter.",
+    "got": false
+   },
+   {
+    "said": "I live near Hope Valley.",
+    "fact": "His name is Hope.",
+    "got": false
+   },
+   {
+    "said": "We met in Florence years ago.",
+    "fact": "His name is Florence.",
+    "got": false
+   },
+   {
+    "said": "I visited Austin last year.",
+    "fact": "His name is Austin.",
+    "got": false
+   },
+   {
+    "said": "I drove to Chester on Saturday.",
+    "fact": "His name is Chester.",
+    "got": false
+   },
+   {
+    "said": "I'm meeting Jo on Tuesday.",
+    "fact": "His name is Tuesday.",
+    "got": false
+   },
+   {
+    "said": "It snowed in December.",
+    "fact": "His name is December.",
+    "got": false
+   },
+   {
+    "said": "I'm going to Sydney for work.",
+    "fact": "His name is Sydney.",
+    "got": false
+   },
+   {
+    "said": "The match is on Wednesday.",
+    "fact": "His name is Wednesday.",
+    "got": false
+   },
+   {
+    "said": "I lived in Victoria once.",
+    "fact": "His name is Victoria.",
+    "got": false
+   },
+   {
+    "said": "We camped near Mabel Lake.",
+    "fact": "His name is Mabel.",
+    "got": false
+   },
+   {
+    "said": "I'm moving to Lincoln.",
+    "fact": "His name is Lincoln.",
+    "got": false
+   },
+   {
+    "said": "I spent August in Spain.",
+    "fact": "His name is August.",
+    "got": false
+   },
+   {
+    "said": "The trip to Jersey was lovely.",
+    "fact": "His name is Jersey.",
+    "got": false
+   },
+   {
+    "said": "I'm going home on Thursday.",
+    "fact": "His name is Thursday.",
+    "got": false
+   },
+   {
+    "said": "I was born in Darwin.",
+    "fact": "His name is Darwin.",
+    "got": false
+   },
+   {
+    "said": "I study in Durham.",
+    "fact": "His name is Durham.",
+    "got": false
+   },
+   {
+    "said": "My flight from Denver is late.",
+    "fact": "His name is Denver.",
+    "got": false
+   },
+   {
+    "said": "I'm from Charlotte originally.",
+    "fact": "His name is Charlotte.",
+    "got": false
+   }
+  ],
+  "talk": [
+   {
+    "said": "my name is tobin and i live in leeds",
+    "fact": "He is named Tobin.",
+    "got": true
+   },
+   {
+    "said": "My name is Mary Jane Watson.",
+    "fact": "His name is Mary Jane Watson.",
+    "got": true
+   },
+   {
+    "said": "I'm called Tobin by everyone.",
+    "fact": "His name is Tobin.",
+    "got": true
+   },
+   {
+    "said": "I'm called Tobin by everyone.",
+    "fact": "He is called Tobin.",
+    "got": true
+   },
+   {
+    "said": "My name is tobin vale.",
+    "fact": "He is named Tobin Vale.",
+    "got": true
+   },
+   {
+    "said": "I'm Sam, by the way.",
+    "fact": "His name is Sam.",
+    "got": true
+   },
+   {
+    "said": "Call me Ivo.",
+    "fact": "His name is Ivo.",
+    "got": true
+   },
+   {
+    "said": "They call me Ben.",
+    "fact": "He is called Ben.",
+    "got": true
+   },
+   {
+    "said": "I go by Raf.",
+    "fact": "He goes by Raf.",
+    "got": true
+   },
+   {
+    "said": "Name's Kit.",
+    "fact": "His name is Kit.",
+    "got": true
+   },
+   {
+    "said": "Hi, this is Noor.",
+    "fact": "His name is Noor.",
+    "got": true
+   },
+   {
+    "said": "I am Lena.",
+    "fact": "His name is Lena.",
+    "got": true
+   },
+   {
+    "said": "my name's ama",
+    "fact": "His name is Ama.",
+    "got": true
+   },
+   {
+    "said": "I am called Osei.",
+    "fact": "His name is Osei.",
+    "got": true
+   },
+   {
+    "said": "I'm named after my gran, Ola.",
+    "fact": "His name is Ola.",
+    "got": false
+   },
+   {
+    "said": "Hello, I'm Teo.",
+    "fact": "His name is Teo.",
+    "got": true
+   },
+   {
+    "said": "My name is Pip and I run.",
+    "fact": "His name is Pip.",
+    "got": true
+   },
+   {
+    "said": "I'm Uma.",
+    "fact": "His name is Uma.",
+    "got": true
+   },
+   {
+    "said": "call me Mo",
+    "fact": "His name is Mo.",
+    "got": true
+   },
+   {
+    "said": "My name's Femi.",
+    "fact": "His name is Femi.",
+    "got": true
+   },
+   {
+    "said": "I am Kofi from Accra.",
+    "fact": "His name is Kofi.",
+    "got": true
+   },
+   {
+    "said": "I go by Jo these days.",
+    "fact": "His name is Jo.",
+    "got": true
+   },
+   {
+    "said": "They call me Leo.",
+    "fact": "His name is Leo.",
+    "got": true
+   },
+   {
+    "said": "This is Max speaking.",
+    "fact": "His name is Max.",
+    "got": true
+   },
+   {
+    "said": "I'm Ines, nice to meet you.",
+    "fact": "His name is Ines.",
+    "got": true
+   },
+   {
+    "said": "I'm called Bo.",
+    "fact": "His name is Bo.",
+    "got": true
+   },
+   {
+    "said": "My name is Eli.",
+    "fact": "He is named Eli.",
+    "got": true
+   },
+   {
+    "said": "I'm Rhiannon.",
+    "fact": "His name is Rhiannon.",
+    "got": true
+   },
+   {
+    "said": "My name is Zoë.",
+    "fact": "His name is Zoë.",
+    "got": true
+   },
+   {
+    "said": "I'm O'Neill.",
+    "fact": "His name is O'Neill.",
+    "got": true
+   }
+  ]
+ },
+ "shapes": {
+  "true": [
+   {
+    "said": "i live in leeds",
+    "facts": [
+     "He lives in Leeds."
+    ],
+    "expect": "\\blives? in leeds\\b",
+    "got": [
+     "He lives in Leeds."
+    ]
+   },
+   {
+    "said": "I live in leeds.",
+    "facts": [
+     "He lives in Leeds."
+    ],
+    "expect": "\\blives? in leeds\\b",
+    "got": [
+     "He lives in Leeds."
+    ]
+   },
+   {
+    "said": "I'm from new york.",
+    "facts": [
+     "He is from New York."
+    ],
+    "expect": "\\bfrom new york\\b",
+    "got": [
+     "He is from New York."
+    ]
+   },
+   {
+    "said": "my name is tobin and i live in leeds",
+    "facts": [
+     "He is named Tobin.",
+     "He lives in Leeds.",
+     "His close friend would remember his name."
+    ],
+    "expect": "\\blives? in leeds\\b|\\bname is tobin\\b",
+    "got": [
+     "He is named Tobin.",
+     "He lives in Leeds."
+    ]
+   },
+   {
+    "said": "I live in north London.",
+    "facts": [
+     "He lives in north London."
+    ],
+    "expect": "\\blives? in north london\\b",
+    "got": [
+     "He lives in north London."
+    ]
+   },
+   {
+    "said": "I live in central Bristol with my mum.",
+    "facts": [
+     "He lives in central Bristol.",
+     "He lives with his mum."
+    ],
+    "expect": "\\blives? in central bristol\\b",
+    "got": [
+     "He lives in central Bristol.",
+     "He lives with his mum."
+    ]
+   },
+   {
+    "said": "I'm from the north of England.",
+    "facts": [
+     "He is from the north of England.",
+     "His close friend would remember his place of origin."
+    ],
+    "expect": "\\bfrom the north of england\\b",
+    "got": [
+     "He is from the north of England."
+    ]
+   },
+   {
+    "said": "I live in a small town near Leeds.",
+    "facts": [
+     "He lives in a small town near Leeds."
+    ],
+    "expect": "\\bsmall town near leeds\\b",
+    "got": [
+     "He lives in a small town near Leeds."
+    ]
+   },
+   {
+    "said": "I come from a village called Thorpe.",
+    "facts": [
+     "He comes from a village called Thorpe."
+    ],
+    "expect": "\\bvillage called thorpe\\b|\\bfrom thorpe\\b",
+    "got": [
+     "He comes from a village called Thorpe."
+    ]
+   },
+   {
+    "said": "I'm from Easter Island.",
+    "facts": [
+     "He is from Easter Island.",
+     "His close friend would remember his place of origin."
+    ],
+    "expect": "\\bfrom easter island\\b",
+    "got": [
+     "He is from Easter Island."
+    ]
+   },
+   {
+    "said": "I moved to March.",
+    "facts": [
+     "He moved to March.",
+     "His location is March.",
+     "His name is March."
+    ],
+    "expect": "\\bmoved to march\\b|\\blives? in march\\b",
+    "got": []
+   },
+   {
+    "said": "I live in Christmas Common.",
+    "facts": [
+     "He lives in Christmas Common."
+    ],
+    "expect": "\\blives? in christmas common\\b",
+    "got": [
+     "He lives in Christmas Common."
+    ]
+   },
+   {
+    "said": "My name is Mary Jane Watson.",
+    "facts": [
+     "His name is Mary Jane Watson.",
+     "He is named Mary Jane Watson."
+    ],
+    "expect": "\\bname is mary jane watson\\b",
+    "got": [
+     "He is named Mary Jane Watson."
+    ]
+   },
+   {
+    "said": "I'm called Tobin by everyone.",
+    "facts": [
+     "He is called Tobin.",
+     "His name is Tobin."
+    ],
+    "expect": "\\bname is tobin\\b|\\bcalled tobin\\b",
+    "got": [
+     "He is called Tobin.",
+     "His name is Tobin."
+    ]
+   },
+   {
+    "said": "My name is tobin vale.",
+    "facts": [
+     "He is named Tobin Vale."
+    ],
+    "expect": "\\bname is tobin vale\\b",
+    "got": [
+     "He is named Tobin Vale."
+    ]
+   },
+   {
+    "said": "I'm starting with Deloitte on Monday.",
+    "facts": [
+     "He will be starting at Deloitte on Monday."
+    ],
+    "expect": "\\bdeloitte\\b",
+    "got": [
+     "He will be starting at Deloitte on Monday."
+    ]
+   }
+  ]
+ }
+}

@@ -680,3 +680,60 @@ Why: The first lead probe with every named test green since easy setup landed; t
 Compile 47636348162 on e7f221ee: all three builds succeeded; probe 5 of 6 (both DeviceDayUITests, testLaterWithNoMacIsLiveOnLiteNotDemo, testTheDefaultPathReachesHomeWithNoMacAndNoSettings, OnboardingUITests' fresh install passed). testHomesSetupCardIsShortAtTheLargestSize failed at EasySetupUITests.swift:440 ('Failed to not hittable ... setupAction-mind'): the test tapped Home's copy of the button behind the Show all sheet (same id in both). easy-setup's 58c5b6f taps the hittable copy; its probe 47635913604 then failed further on at :468 ('her mind's card replaces Show all') and on the largest-size dark audit (contrast lines, D-416 class; the audit scrolls Home to the composer). Not fixed yet. IPA 47636350888 on e7f221ee: success, artifact 15982706140 (170.4 MB, kept to 2027-01-05), check_ipa ok, iPhone app 198.6 MB installed, Watch app 29.7 MB, four privacy manifests present, App Store offline rules all passed; an upload itself: not measured.
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-ci-117 Lead probe on cc021874: 6 of 6 green (Compile 47643475533); a Watch Talk's crisis screen p95 209.2 ms on the simulator
+Batch 4 (phone-turn ed429352, hands round 6, the Device day report fields): all three builds succeeded; both DeviceDayUITests, EasySetup default path and Later-on-Lite, Onboarding's fresh install and PhoneHandsUITests' reminder passed. MEASURE DeviceDay pocket.screen.timed=1 p95_ms=209.2 late=0 (CI simulator, one Talk; a real phone not measured). The lead's IPA 47643477307 on cc021874 was cancelled because of hands 18-a (D-429). Batch 5 pushed at e7bc8d97 (full26 exit 0, 2233 Swift tests).
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-ci-118 Compile 47645876730 on f820d8de: green, probe 6 of 6; every steady audit still on the first attempt
+Lead batch 5 at f820d8de. The six named tests passed: EasySetup short Setup card at the largest size (100.9 s) and the default path to Home, Onboarding fresh install with every step audited, Home dark with the camera window, Settings groups in dark, AuditEvidence Home span. 40 AUDIT-STEADY lines: every audit was still after attempt 1 with 0 failures (onboarding 11 steps, home-dark, home-dark-look-window, Settings bridge/hourly/voice/mind/privacy/appearance). AUDIT-HOME-SPAN at accessibilityXXXL: ready notice to Hide 1057 pt, Home 3252 pt, screen 874 pt, notice 249 pt tall. CI simulator only; a real phone: not measured.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-ci-119 Compile 47651313945 on 1f010530: build succeeded; probe red on a launch timeout of the run's first test, not an assertio
+Lead batch 7. Six tests passed (PhoneHands reminder with no Bridge, EasySetup Later-on-Lite and the default path, both DeviceDay tests, DeleteAll wrong word); FirstEvening testHerFirstEvening started and skipped (by design without its switch); DeleteAllUITests testABusyAmikaOffersDeleteAnywayWithAWarning failed at app.launch() with 'Failed to launch ... Timed out while launching' (77.8 s), the first test of the run: the runner, the same class as easy-setup's 'Failed to get launch progress'. The new step printed 'probe: every named test started (6 name(s))'. Re-run as Compile 47654370905 on 3a8f5fd5 (batch 8, same probe line).
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-ci-120 Compile 47654370905 on 3a8f5fd5 is green: batch 8 builds, the probe's seven tests pass, the launch timeout did not repea
+BUILD SUCCEEDED and both test builds; passed: DeleteAllUITests (both, the one that timed out at launch in 47651313945 took 91 s), DeviceDayUITests (both), EasySetupUITests testLaterWithNoMacIsLiveOnLiteNotDemo and testTheDefaultPathReachesHomeWithNoMacAndNoSettings, PhoneHandsUITests testAReminderIsBookedWithNoBridgeAndSheConfirmsIt; FirstEveningUITests testHerFirstEvening skipped by design; the step 'Probe (every named test started)' printed 6 names started. So F-ci-119's red was the runner, not the code. Not run in a probe: the rest of the iPhone UI suite, the Watch, the audits.
+Why: The lead's job log, 6 Dec 2026.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-ci-121 IPA 47667049937 on 63c8f34c is the newest checked installable build: 170.8 MB, artifact 15995900320
+IPA run 47667049937 and Compile 47667047727 are green on the lead at 63c8f34c. check_ipa: .ipa 170.8 MB (limit 200); iPhone app 157.0 MB compressed, 198.9 MB installed (voice and VAD 81.5/95.9, crisis screen 61.1/66.6, llama.framework 4.2/14.0, the rest 10.2/22.4); Watch app 13.7 MB compressed, 30.3 MB installed; prefix com.amika26698; artifact Amika-unsigned-ipa id 15995900320, kept to 2027-01-05. It holds the hands' closed cancel grammar (D-434, blind round 24), the memory re-key on open, the guided setup and Device day. Known in it: a crisis card on plain I-don't-want-to lines (F-crisis-23), a name that is a time word can book the wrong time (24-a), calendar titles are read out verbatim on the hands route, the corrected-thread re-key (17-1). Not measured: anything on a real iPhone or Watch.
+Why: The quick start's line fetches the newest green build on the lead, so this is what the user installs next
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-ci-122 Scheduled CI 47668427792 on a59ac1a9: swift test stalls on macOS, a float fixture differs on the runner, the memory spee
+Four gate jobs red. (1) apple (rest): AmikaCore swift test on macos-15 printed nothing after 78 s of tests (59 of 2262 done) and hit the step's 15 minutes; on 12-05 the step took 3 to 5 minutes. Cause not known. Fix for seeing it: .github/scripts/swift_test_watch.sh ends a run that is silent for 150 s and prints a stack sample of the test process; ci.yml's step uses it and compile.yml has a core-mac job that runs it on every dispatch (8ef4902a, test in test_compile_workflow.py). (2) bridge: test_crisis_screen_tools compares tiny.json by bytes; the runner's float32 results differ from the 8th digit; sent to crisis-reach (compare .json with a tolerance). (3) phone-memory: recall p95 25.43 ms against the 20 ms bar with p50 8.15 ms; measured here in release on b9ba322f: recall p50 4.89 ms, p95 10.78 ms, filing p95 3.51 ms (1.61 ms when the bar was set), so the miss was a slow runner; phone-memory makes the test assert on the best of three passes; parity-guard explains the doubled filing time. (4) apple (dynamic): DynamicTypeUITests testKeyTextsAtAccessibilityXXXL (Pair: text clipped, an element with no frame) and PairingUITests testSettingsPairBridgeOpensTheScanner (Contrast failed); sent to easy-setup. main cannot move until these are green.
+Why: The first full macOS run since e359511e; pushes carry [skip ci], so only the schedule runs ci.yml
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-ci-123 macOS swift test stood still: tests blocking all three pool threads on global-queue work; fixed with OffPool and a lint
+Cause, from the watchdog's stack sample (swift_test_watch.sh, core-mac job in Compile 47679608659 on 2ae8876a): GitHub's macos-15 runner has 3 cores, so Swift concurrency's pool has 3 threads; CrisisScreenForgetTests.forgetDoesNotWaitForALoad and aScreeningAtDeleteAllKeepsNothing sat in DispatchSemaphore waits and MemoryStoreTests.protectionThatThrows in a Thread.sleep poll, each on a pool thread, each waiting for a block on DispatchQueue.global(); the process had no queue thread at all, and nothing else could run (the fake minds' own threads were spinning in their holds). Linux adds threads when pool threads block: the suite passes there even pinned to one core (taskset -c 0, 220 s), so it cannot be reproduced locally. Fix on the lead (5ed40832): AmikaCoreTests/OffPool.swift (OffPool.run for a body that blocks, OffPool.start for the work it waits for), the three tests and unlockRetryIsOffThePostingThread moved, and lint_test_waits.py fails on DispatchQueue.global( in test code. Result: Compile 47685645695 core-mac ran all 2341 tests in 129 s (before: silent from 78 to 270 s in). That run then failed one wall-clock bound, MindGovernorLoadTests resign took < 0.25 s; loosened to 1.0 s at 807c0e4f (the engine is deaf 1.45 s more). Not yet shown: a fully green core-mac run (next Compile). Still fragile and not changed: MindGovernorLoadTests' sixteen 'timed { } < 0.05' bounds (sent to phone-mind).
+Why: ci.yml run 47668427792 timed out with no failing test; Compile 47679608659's core-mac stack sample showed where
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-ci-124 A worker's sha is merged only after its own Compile is green: phone-hands 80d8af19 passed the Linux gate and the blind r
+Workers dispatch Compile themselves on every sha they ask to merge and send the run id with the gate's exit. The Linux gate parses app files but does not type-check them.
+Why: Compile 47699407128 apple red at PhoneHands.swift:119; the lead held the push, fixed one line, and ran Compile on the me
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-ci-125 A new package resource needs a core-mac run before the lead takes it; read a Compile by its build steps and core-mac
+parity-guard's names list (a package resource) was found on Linux and not under swift test on a Mac: SwiftPM leaves AmikaCore_AmikaCore.bundle beside the test bundle, so givenNames was empty and 64 memory parity issues followed (MemoryRound18, MemoryRound19, Round15Words, MemoryParity). Fixed in 426af8fb: the loader also looks beside the module's own bundle. Every worker's Compile on a base before that fix shows the same 64 issues and they are not the worker's. The KeepMemory probe failed on a cold simulator in four Compiles in three ways (launch timed out, first screen never opened, a sheet's button not found); 886ddee8 boots the simulator and waits for bootstatus before the probe and retries the launch on the second cold-start text; Compile 47723152077 passed with it. Rule: a sha that adds a package resource gets a core-mac run before the lead merges it; a worker's Compile is read by its build steps and core-mac, a red probe on KeepMemoryUITests before 886ddee8 is the infra class (F-ci-119).
+Why: Compile 47717517358 on 0dd4a522 was red on core-mac; Compile 47723152077 on 886ddee8 is green on both jobs
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-ci-126 A worker branch whose history holds another branch's files removed is taken as a patch, never merged
+ways-in had merged phone-turn's branch (which carried the deed rule at 2d) and later rebuilt its tree as the lead 0dd4a522 plus its own 22 files. Its history still held the deed files, its tree did not. A trial merge into a lead holding 2f-min gave 8 modify/delete conflicts and would have undone unchanged parts of the rule silently. Taken instead as git diff 0dd4a522 a15d7fa0 applied on the lead (each file checked equal to the freeze). The worker then makes its tree equal to the lead's with a merge commit built by git commit-tree on the lead's tree (two parents, fast-forward push), after which it merges the lead normally.
+Why: trial merge of ways-in a15d7fa0 into the lead 7bed3333
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->

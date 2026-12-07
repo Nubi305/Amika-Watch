@@ -47,8 +47,12 @@ targets:
       - path: PhoneModels
         type: folder
         buildPhase: resources
+      - path: THIRD_PARTY_NOTICES.md  # Settings > About > Licenses (check_ipa.py fails a build without it)
+        buildPhase: resources
     dependencies:
       - package: AmikaCore
+      - package: AmikaCore
+        product: AmikaSeal  # Keep her memory's ciphers: CryptoKit on iOS (swift-crypto is Linux only, links nothing here)
       - package: AmikaVoiceKit
       - package: MindLlama
         product: MindLlama
@@ -139,6 +143,7 @@ targets:
     sources:
       - AmikaWidgets
       - Shared
+      - AmikaPhone/Intents/PhoneTalkIntent.swift  # the Talk control's OpenIntent, in the app and here (TalkControlPhone.swift)
       # Its privacy manifest (required-reason APIs; docs/TESTFLIGHT_RULES.md), copied to the bundle's root.
       - path: Config/Privacy/AmikaWidgets/PrivacyInfo.xcprivacy
         buildPhase: resources
