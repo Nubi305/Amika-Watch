@@ -338,10 +338,13 @@ struct ReplyPartsTests {
     /// dropped stop ending is resent, and the Watch leaves "thinking" in every case, with no text, voice or card.
     @Test func aDroppedStopEndingIsResentAndTheWatchLeavesThinking() {
         var ledger = ReplyLedger()
-        let stop = ledger.stamp(StopEnding.watchMessage(id: "turn", sessionId: "s", timestamp: 0), at: 0).chunk
+        let stop = ledger.stamp(StopEnding.watchMessage(.endTalk, id: "turn", sessionId: "s", timestamp: 0), at: 0).chunk
         #expect(stop.part == 0 && stop.lastPart)
         let whole = ledger.dropped(id: "turn", lastPart: true, reachable: true)
         #expect(whole?.error == "interrupted" && whole?.textIsFinal == true && whole?.wholeText == true)
+        // The phrase that took the turn rides the whole-text copy too (the lead, at the seam with talk-flow): the
+        // Watch ends or reopens its Voice Chat from it (StopEnding.talkInput), also when the first send was lost.
+        #expect(whole?.stopPhrase == .endTalk && whole.flatMap(StopEnding.talkInput(after:)) != nil)
         #expect(ledger.resend(id: "turn", after: -1, at: 1) == .parts([stop]))
         for scenario in LinkScenario.stopEnding {
             let result = LinkSimulation(scenario).run()
@@ -474,7 +477,7 @@ struct ReplyScript {
     var text: String { stopEnding ? "" : onePart ? Self.oneLine : Self.wholeText }
     var voices: [Int] { onePart || stopEnding ? [] : [0, 1, 2, 3] }
     var parts: [TalkReplyChunk] {
-        if stopEnding { return [StopEnding.watchMessage(id: "turn", sessionId: "s", timestamp: 0)] }
+        if stopEnding { return [StopEnding.watchMessage(.stopVoice, id: "turn", sessionId: "s", timestamp: 0)] }
         if onePart {
             var only = TalkReplyChunk(id: "turn", sessionId: "s", textChunk: Self.oneLine, textIsFinal: true, audioChunk: nil,
                                       audioChunkIndex: 0, audioTotalChunks: 0, audioIsFinal: true, avatarState: "happy",

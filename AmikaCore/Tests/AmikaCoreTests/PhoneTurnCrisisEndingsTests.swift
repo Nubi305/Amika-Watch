@@ -91,7 +91,7 @@ struct PhoneTurnCrisisEndingsTests {
         var on = AmikaSettings()
         on.crisisCard = true
         for line in Self.quiet {
-            for reply in [TalkResponse.lite("I'm here with you."), .lite(LiteText.refused),
+            for reply in [TalkResponse.lite("I'm here with you."), .lite(LiteText.refused(macPaired: false)),
                           TalkResponse(text: "Bridge offline - Check Mac is on", avatarState: "sad", fallback: true, error: "bridge")] {
                 let screened = CrisisBackstop.screened(reply, userText: line, verdict: Self.verdict, settings: on)
                 #expect(screened.care?.showsCard == true, "\(reply.error) \(line)")

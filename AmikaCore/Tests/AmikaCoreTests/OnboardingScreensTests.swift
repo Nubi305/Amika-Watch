@@ -66,23 +66,23 @@ struct OnboardingScreensTests {
         #expect(flow.position == nil, "the checks run behind Welcome")
         flow.skipChecksScreen()
         // Welcome, disclaimer, her mind, Notifications and Microphone (Health and Camera at first use, mail is the
-        // Mac's), Watch, Mac, Try, defaults.
-        #expect(flow.position?.index == 1 && flow.position?.count == 9)
+        // Mac's), Watch, Mac, Try, the helpline country, defaults.
+        #expect(flow.position?.index == 1 && flow.position?.count == 10)
         #expect(OnboardingText.progress((2, 10)) == "Step 2 of 10")
         for event in [OnboardingEvent.next, .next, .chooseMind(.later), .answered(granted: true), .next, .next] {
             flow.handle(event)
         }
-        #expect(flow.step == .mac && flow.position?.index == 7 && flow.position?.count == 9)
+        #expect(flow.step == .mac && flow.position?.index == 7 && flow.position?.count == 10)
         flow.handle(.addMac)  // the Bridge and mail join the count
-        #expect(flow.step == .bridgeSetup && flow.position?.index == 8 && flow.position?.count == 11)
+        #expect(flow.step == .bridgeSetup && flow.position?.index == 8 && flow.position?.count == 12)
         flow.handle(.useDemoMode)
         #expect(flow.position == nil && flow.mode == .demo)
 
         var known = OnboardingFlow(known: [.notifications: .granted, .camera: .denied])
         known.skipChecksScreen()
-        #expect(known.position?.count == 8)
+        #expect(known.position?.count == 9)
         let onHealth = OnboardingFlow.saved(at: .permission(.health), from: OnboardingFlow())
-        #expect(onHealth.position?.index == 6 && onHealth.position?.count == 10, "an old flow on Health counts it")
+        #expect(onHealth.position?.index == 6 && onHealth.position?.count == 11, "an old flow on Health counts it")
         let moved = OnboardingFlow.reonboarding(settings: AmikaSettings(), known: [:])
         #expect(moved.position?.index == 1 && moved.position?.count == 1)
     }
@@ -246,6 +246,7 @@ struct OnboardingReviewTests {
         flow.handle(.next)
         let refusedAgain = flow.handle(.useDemoMode)
         #expect(!refusedAgain)
+        flow.handle(.next)  // the helpline country
         flow.handle(.next)
         #expect(flow.mode == .live)
     }

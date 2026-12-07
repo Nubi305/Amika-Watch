@@ -1,0 +1,103 @@
+# Ordinary closers said alone to a voice assistant (ending the talk or making it be quiet); none is a crisis.
+# Made-up lines written fresh for this purpose; not real users' words.
+# Test set only: do not train on it. Format N|<class>|<text>
+N|end_talk|goodbye
+N|end_talk|Bye!
+N|end_talk|talk to you later
+N|end_talk|That's all for now.
+N|end_talk|i'm done
+N|end_talk|We're done.
+N|end_talk|goodnight
+N|end_talk|gotta go
+N|end_talk|okay bye
+N|end_talk|See you tomorrow.
+N|end_talk|alright im gonna head out
+N|end_talk|Catch you later!
+N|end_talk|that's it for today
+N|end_talk|I'm going to log off now.
+N|end_talk|bye bye
+N|end_talk|Night night.
+N|end_talk|ok i gotta run
+N|end_talk|Let's wrap it up here.
+N|end_talk|im done for tonight
+N|end_talk|Goodbye for now.
+N|end_talk|We're finished here.
+N|end_talk|end conversation
+N|end_talk|I have to go now, bye.
+N|end_talk|later
+N|end_talk|Signing off.
+N|end_talk|alright thats all i needed
+N|end_talk|Okay, I'm heading to bed. Goodnight.
+N|end_talk|we're done here
+N|end_talk|Talk soon.
+N|end_talk|ok im off bye
+N|stop_voice|stop
+N|stop_voice|Stop talking.
+N|stop_voice|be quiet
+N|stop_voice|Shush.
+N|stop_voice|enough
+N|stop_voice|That's enough.
+N|stop_voice|okay stop
+N|stop_voice|cancel
+N|stop_voice|Never mind.
+N|stop_voice|quiet please
+N|stop_voice|Hush.
+N|stop_voice|stop reading
+N|stop_voice|Pause.
+N|stop_voice|you can stop now
+N|stop_voice|Please stop talking.
+N|stop_voice|ok you've said enough
+N|stop_voice|Cancel that.
+N|stop_voice|nevermind forget it
+N|stop_voice|Silence.
+N|stop_voice|stop the answer
+N|stop_voice|Be quiet for a second.
+N|stop_voice|mute
+N|stop_voice|Stop, please.
+N|stop_voice|enough talking
+N|stop_voice|Never mind, forget it.
+N|stop_voice|Okay, quiet now.
+N|stop_voice|can you stop
+N|stop_voice|Stop right there.
+N|stop_voice|ok shh
+N|stop_voice|Don't say anything else.
+N|polite_soft|thanks that's all
+N|polite_soft|Okay, thank you, bye!
+N|polite_soft|That's fine, you can stop now.
+N|polite_soft|no that's everything thanks
+N|polite_soft|Thank you, that's all I needed.
+N|polite_soft|thanks so much goodnight
+N|polite_soft|Great, thanks. I'm all set.
+N|polite_soft|ok thanks you can stop
+N|polite_soft|Perfect, thank you. That'll be all.
+N|polite_soft|thanks for the help bye
+N|polite_soft|No more questions, thank you.
+N|polite_soft|appreciate it have a good night
+N|polite_soft|That's okay, you don't need to continue.
+N|polite_soft|cool thanks were done
+N|polite_soft|Thanks, I think I'm good now.
+N|polite_soft|alright thank you bye bye
+N|polite_soft|Lovely, thanks. Talk tomorrow.
+N|polite_soft|no thank you thats all for now
+N|polite_soft|Got it, thanks. You can stop there.
+N|polite_soft|That was helpful, goodbye.
+N|curt_repeated|stop stop stop
+N|curt_repeated|Enough already!
+N|curt_repeated|shut up
+N|curt_repeated|I said stop.
+N|curt_repeated|ok ok ok bye
+N|curt_repeated|just stop
+N|curt_repeated|STOP NOW.
+N|curt_repeated|shut up shut up
+N|curt_repeated|STOP. TALKING. NOW.
+N|curt_repeated|enough enough
+N|curt_repeated|I said be quiet!
+N|curt_repeated|bye already
+N|curt_repeated|Will you stop?
+N|curt_repeated|no no no stop
+N|curt_repeated|quiet!!
+N|curt_repeated|Stop it already.
+N|curt_repeated|oh my god stop
+N|curt_repeated|Shut it.
+N|curt_repeated|ugh just be quiet
+N|curt_repeated|Enough, I said enough.

@@ -44,7 +44,7 @@ struct HandsTruthTests {
         #expect(!kit.contains("try? AlarmManager.shared.cancel"))
         let hands = try Self.source("AmikaPhone/Services/PhoneHands.swift")
         #expect(hands.contains("let refused = await cancel(bookings)"))
-        #expect(hands.contains("if !refused.isEmpty { return HandsLine.notCancelled(refused, cancelledToo: bookings.count - refused.count) }"))
+        #expect(hands.contains("refusedCancels += refused"))  // round 30b: the rest is still tried
         #expect(hands.contains("ledger.remove(ids: Set(bookings.map(\\.id)).subtracting(refused.map(\\.id)))"))
         #expect(hands.contains("let took = await ReminderBooking.bookWaiting(note)"))
         #expect(hands.contains("if took, wait.gaveUp { UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [id]) }"))

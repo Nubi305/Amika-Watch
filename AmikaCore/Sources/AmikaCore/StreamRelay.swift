@@ -338,10 +338,13 @@ public struct ChatStatus: Sendable, Equatable {
 public struct QueuedMessage: Sendable, Equatable, Identifiable {
     public let id: String
     public var text: String
+    /// Round 42-2: the phrase backstop's flag on these words, read when they entered the queue (nil: not flagged).
+    public var care: CareNotice?
 
-    public init(id: String, text: String) {
+    public init(id: String, text: String, care: CareNotice? = nil) {
         self.id = id
         self.text = text
+        self.care = care
     }
 }
 
@@ -352,8 +355,19 @@ public struct ChatQueue: Sendable, Equatable {
     public static let textMax = 2_000
 
     public private(set) var items: [QueuedMessage] = []
+    /// Round 42-2: the crisis card for typed words read as they were sent while she was busy, shown at once (not
+    /// when their turn starts). Also when the queue was full and the words stayed in the field. A tap on Cancel never
+    /// takes it away: it goes only at `settle()`, once a waiting turn has ended (round 46-3: its line has the card by
+    /// then) and no message still waiting is flagged, or when the queue is cleared (Delete All).
+    public private(set) var care: CareNotice?
 
     public init() {}
+
+    /// The phrase backstop on typed words as they enter the queue, with the user's Crisis card switch.
+    public static func screen(_ text: String, cardEnabled: Bool) -> CareNotice? {
+        guard let care = CrisisBackstop.care(forUserText: text, cardEnabled: cardEnabled), care.showsCard else { return nil }
+        return care
+    }
 
     public var count: Int { items.count }
     public var isFull: Bool { items.count >= Self.limit }
@@ -366,14 +380,21 @@ public struct ChatQueue: Sendable, Equatable {
 
     /// False when the text is empty or the queue is full (the field keeps the text).
     @discardableResult
-    public mutating func add(_ text: String, id: String) -> Bool {
-        guard !isFull, let clean = Self.clean(text) else { return false }
-        items.append(QueuedMessage(id: id, text: clean))
+    public mutating func add(_ text: String, id: String, care: CareNotice? = nil) -> Bool {
+        guard let clean = Self.clean(text) else { return false }
+        if let care { self.care = care }  // full or not: the card shows now
+        guard !isFull else { return false }
+        items.append(QueuedMessage(id: id, text: clean, care: care))
         return true
     }
 
     public mutating func next() -> QueuedMessage? {
         items.isEmpty ? nil : items.removeFirst()
+    }
+
+    /// A waiting turn has ended: the card goes unless a message still waiting is flagged.
+    public mutating func settle() {
+        if !items.contains(where: { $0.care != nil }) { care = nil }
     }
 
     public mutating func cancel(_ id: String) {
@@ -390,6 +411,7 @@ public struct ChatQueue: Sendable, Equatable {
 
     public mutating func removeAll() {
         items.removeAll()
+        care = nil
     }
 }
 

@@ -765,7 +765,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         screen._model_state("on")
         # Round 7's route attaches after the screen is on (the first turns after start never wait for it): a turn
         # before then is read unrouted, as round 6 read every turn. The Lab shows which (screen_route).
-        if crisis_model.ROUTE_PATH is None:
+        if crisis_model.ROUTE_PATH is None and crisis_model.CLOSER_PATH is None:
             return
         screen.route_status = "loading"
         try:

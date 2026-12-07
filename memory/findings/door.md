@@ -20,3 +20,27 @@ Her line reaches Siri only on a model-read clear; flagged gives the fixed reply 
 Why: Reviewer fable-review-app, read only; lead rulings
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-door-04 Round 39 (phone-turn 9d57259d): 36-1/2/3 fixed by reading; words waiting in the door's queue survive Delete All
+Delete All during the screen's 2 s leaves nothing for a turn already begun, any source. 39-1 ruled MUST before the build the person installs: turn() queues with no fence, Delete All clears Send's queue but not doorWaiters, so an Ask, a notification Reply or a wake waiting behind a running turn starts after the wipe and is shown, sent and filed. Goes into phone-turn's round 38 sha with 38-1 (phrase backstop before the queue), 38-3b and the Delete All order. The model screen before the queue is deferred: it would move TurnVerdicts' newest and weaken the running turn's late card; words dropped after 30 s in the queue are read by the phrase list only (KNOWN_ISSUES).
+Why: Reviewer fable-review-app, read only; lead ruling
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-door-05 Round 42 (phone-turn 171a948b): 38-1, 38-3b, 39-1, 39-3 hold; 42-1 MUST: her mind can be remade during the now-async Del
+Making Delete All await the learner's wipe opened a window: prepareIfReady can remake her mind on the memory being deleted. Ordered as one sha: lettingGo set for the whole wipe, turns refused while wipingAll, a wipe marker so a relaunch mid-wipe finishes the wipe, 42-2 (typed Send's queue left unread), 42-4 nit. 42-3 (a flagged turn the door drops shows nothing: the door's global hook has no listener) is ways-in's once both are on the lead. Compile 47740572042 on 171a948b was green; the fix sha needs its own.
+Why: Reviewer fable-review-app round 42; lead ruling
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-door-06 Round 43: ways-in a16aa8ae confirmed by reading, no MUST; 43-3 the crisis sheet can wait behind another open sheet
+38-2, 38-3a, 38-4, 38-5 and the international reply hold. 43-3 (SHOULD, not measured): the crisis sheet is one of two sheets on the root, so with another sheet open amika://crisis may show the card only after that one closes. 43-4 (nit): a flagged intent's card sheet is in memory only. Both go to ways-in's next sha with 42-3, after phone-turn's door fixes are on the lead. The lead's Compile 47740230639 on 0b2b93a6 ran the WaysInUITests probe: both tests passed.
+Why: Reviewer fable-review-app round 43
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-door-07 Round 46 (phone-turn 21fa0760): 42-1 fixed by reading; 46-1 MUST: crisis words during the Delete All wipe get no card an
+The new guards in phoneTurn, answerText, answerAudio and the Watch arrivals return before any screen: Send has cleared the field so the words vanish, the Watch waits out its turn. Window: all of deleteAllMyData (two waits up to 20 s, the wipe, the Mac's answer) and a launch that finishes a wipe. Ruled MUST: at each guard the phrase backstop reads typed words (stores nothing), a flag shows the card on the iPhone or sends the Watch a care-only reply; a spoken turn and an ordinary typed line get a fixed deleting line, never silence. 46-2 MUST: two Delete Alls at once, the first to return clears wipingAll and the marker while the other still wipes. 46-3 nit. One more sha, merged with the lead by phone-turn (1 hunk in TurnDoorTests, 7 in PhoneModel.swift where phone-hands' turnId and 3-tuple and ways-in's intentTurns meet its guards; the lead's resolution was sent as a suggestion and is kept in scratch as resolve_phone_turn.py). Compile 47745924745 on 21fa0760.
+Why: Reviewer fable-review-app round 46; lead ruling
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->

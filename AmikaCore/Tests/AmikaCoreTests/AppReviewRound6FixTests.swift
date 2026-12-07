@@ -263,7 +263,7 @@ struct PocketScreenTimingWiring {
         let screened = try #require(lite.range(of: "let screened = await turnVerdict(id, text)"))
         let recorded = try #require(lite.range(of: "await Self.recordScreenTiming(id, verdicts)"))
         #expect(screened.upperBound <= recorded.lowerBound, "recorded after the screen")
-        #expect(lite.contains("screened: screened)"))
+        #expect(lite.contains("screened: screened, turnId: id)"))  // round 30b: the hands line carries the turn id
         let phone = try body("private func onPhone(")
         #expect(phone.components(separatedBy: "await Self.recordScreenTiming(id, verdicts)").count == 3)
         #expect(phone.contains("verdicts.timing(id) != nil"), "no record of a screen that never ran")

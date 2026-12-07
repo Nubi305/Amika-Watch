@@ -194,6 +194,7 @@ public struct ReplyLedger: Sendable {
         whole.mode = mode
         whole.care = care
         whole.spokenOnPhone = finalPart.spokenOnPhone
+        whole.stopPhrase = finalPart.stopPhrase  // a stop ending sent whole still says which phrase took the turn
         whole.part = finalPart.part  // the part that completed her text: the whole text stands for every part through it
         wholePart = finalPart.part
         whole.lastPart = false
