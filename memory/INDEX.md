@@ -38,7 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
   - R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
   - R-013 Use the Opus model; Fable 5.2 is also available, to review work or for anything else it's needed for
-- `decisions.md`: 469 decisions
+- `decisions.md`: 477 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -508,6 +508,14 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-448 Crisis round 9 plan approved with five conditions
   - D-23600 Round 9 crisis-reach plan approved by the lead, with conditions
   - D-1502 list: at accessibility XXXL, Settings > Setup is audited in its first group only (a known limit of the audit)
+  - D-1800 recall_care._LIFE: a question for a fact of his own life is a recall question; his same message holds it by exact words
+  - D-1801 his-life round 4: a noun head counts only from a closed positive list; one normalisation at both entries
+  - D-1802 his-life round 5: her reply to a recall question passes by a closed allow-list (D-435)
+  - D-1803 his-life round 6 (D-436): one ground per gated turn, fallback lines, numbers by value, names by form
+  - D-1804 His-life value grounding leaves lower-case jobs and blood types to tier 1
+  - D-1805 Tier 2: the shape 4 keep-list is dead; her side cuts only closed positive claim shapes
+  - D-1806 His-life round 7 tier 2 shapes frozen at af5fd04 (C7, C4 out; greeting not her first)
+  - D-1807 His-life round 6d pushed as 0177b30 (gate superset, 31-a, 31-b); tier 2 waits to be rebuilt on 6d
 - `findings/apps.md`: 35 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -976,11 +984,14 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-hands-09 Blind round 29 on phone-hands 80d8af19: hard bars hold, no count worse than the lead; selections and article asks miss b
   - F-hands-10 Blind round 33-A on hands round 30: better than the lead on three counts, four faults in what it adds
   - F-hands-11 Round 37-C (phone-hands 2a136b5f): every merge bar met on the same 227 lines
-- `findings/his-life.md`: 4 findings
+- `findings/his-life.md`: 7 findings
   - F-his-life-01 his-life 6d on round 31's 296 lines: one gated count worse, a year in words with and
   - F-his-life-02 Round 37-B (his-life 6f08b780): D-442 met on 296 lines; tier 2's gates do not open on blind indirect asks
   - F-his-life-03 Round 43 (his-life 9b65083): 43-1, a tier 2 turn skips deed care, so a deed claim goes out 7 of 10 where the lead lets o
   - F-his-life-04 his-life b5d56b6: wide is out of taken, deed care runs on tier 2 turns; a price he told her is cut on the lead too
+  - F-his-life-1800 _numbers joined number words across a dash or comma (round 6/6b, both ports)
+  - F-his-life-1801 his-life freeze: 6d + tier 2 + widened lead-in in one sha; blind6 now seen for tier 2
+  - F-his-life-1802 Year in words: no failure inside one text; ground read per text, unreadable runs read as pieces (36ffcd7)
 - `findings/install.md`: 6 findings
   - F-install-1600 WatchBridge 0.1.8 takes no file on its command line and has no URL scheme; its release files are pinned by our own downl
   - F-install-1601 The apps have no asset catalog and no app icon: TestFlight's first upload would be refused

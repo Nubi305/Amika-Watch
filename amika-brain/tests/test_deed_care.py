@@ -225,7 +225,7 @@ def test_the_rules_before_it_go_first_crisis_honesty_recall(start, clients):
     assert spoken_words(events)[0] == honesty.HONEST.text and brain.deed_fired == 0
     brain2, url2, _ = start(StubMind('[casual_happy]"Yes, it rained all day. I checked."'))
     events = say(clients(url2), "Do you remember the weather on our trip?", "t1")
-    assert spoken_words(events) == [recall_care.NOT_HELD.text] and brain2.deed_fired == 0
+    assert spoken_words(events) in [[line.text] for line in recall_care.FALLBACK] and brain2.deed_fired == 0
 
 
 # ------------------------------------------------------------------------------------------------ first sound
