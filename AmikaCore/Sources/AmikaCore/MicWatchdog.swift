@@ -2,7 +2,7 @@ import Foundation
 
 // The Watch mic's watchdog (watch-real, docs/COMPANION_NEXT.md problem 3). The engine tap has never run on a real
 // Watch, and a report we could not read says it can deliver silence there (not verified). So the Watch checks every
-// turn: no buffer within 1 s of the start, or 1.5 s of buffers that are all zero, and the turn stops with plain words
+// turn: no buffer within 1 s of the start, or only all-zero buffers 1.5 s after it, and the turn stops with plain words
 // and a way to type. The first real buffer is also what makes the start haptic and "Listening" show: never before the
 // mic is live. Pure and clock-driven; the Watch feeds it from the tap and checks it on its tick.
 
@@ -56,8 +56,6 @@ public struct MicWatchdog: Sendable, Equatable {
     public private(set) var liveAt: TimeInterval?
     /// The last buffer of any kind.
     public private(set) var lastBufferAt: TimeInterval?
-    /// The start of the current run of all-zero buffers.
-    private var zeroSince: TimeInterval?
     public private(set) var fault: MicFault?
     public private(set) var stalled = false
 
@@ -82,14 +80,12 @@ public struct MicWatchdog: Sendable, Equatable {
         if firstBufferAt == nil { firstBufferAt = at }
         lastBufferAt = at
         if peak != 0 {
-            zeroSince = nil
             if liveAt == nil {
                 liveAt = at
                 return true
             }
             return false
         }
-        if zeroSince == nil { zeroSince = at }
         _ = check(at: at)
         return false
     }
@@ -119,15 +115,14 @@ public struct MicWatchdog: Sendable, Equatable {
             }
             return .live
         }
-        // All zero for the limit, before the mic ever proved live: nothing reaches the tap. A Watch mic in a quiet
-        // room still reads a little noise (not measured on a Watch).
-        if let since = zeroSince, now - since >= Self.silentLimit {
-            fault = .allZero
-            return .fault(.allZero)
-        }
-        if now - lastBufferAt >= Self.stalledLimit + Self.firstBufferDeadline {
-            fault = .noBuffers  // a buffer or two, then nothing, before it ever proved live
-            return .fault(.noBuffers)
+        // Not live yet, so every buffer so far was all zero: nothing reaches the tap. The clock is the engine's start
+        // (Round 34: one zero buffer and then nothing faulted at 1.75 s when it ran from that buffer). Buffers still
+        // coming: all_zero; a few, then none: no_buffers. A Watch mic in a quiet room still reads a little noise (not
+        // measured on a Watch).
+        if now - startedAt >= Self.silentLimit {
+            let cause: MicFault = now - lastBufferAt < Self.firstBufferDeadline / 2 ? .allZero : .noBuffers
+            fault = cause
+            return .fault(cause)
         }
         return .waiting
     }

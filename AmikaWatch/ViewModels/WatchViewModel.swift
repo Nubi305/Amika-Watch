@@ -1696,6 +1696,9 @@ extension WatchViewModel {
     /// What a receiver step means here (the same order as LinkSimulation.apply in WatchRealLinkTests).
     fileprivate func applyReply(_ step: ReplyReceiver.Step, chunk r: TalkReplyChunk?) {
         defer { keepOpenTurn() }
+        // Round 34: the crisis card is the reply's, not one chunk's. Care that comes after her text is shown (a later
+        // part, even one seen before) shows the card now.
+        if !step.otherTurn, step.careArrived != nil, replyTextFinal { lastCare = receiver.care }
         guard !step.otherTurn, !step.duplicate else { return }
         if let r {
             replySpokenOnPhone = r.spokenOnPhone
@@ -1711,7 +1714,7 @@ extension WatchViewModel {
                 streaming.append(step.textDelta)
             }
             replyTextFinal = true
-            if let care = r.care { lastCare = care }  // he stopped her; the card his words are due still shows
+            if let care = receiver.care { lastCare = care }  // he stopped her; the card his words are due still shows
             if !replyText.isEmpty {
                 streaming.finish(fullText: replyText)
                 lastAmikaText = replyText
@@ -1747,15 +1750,15 @@ extension WatchViewModel {
             }
         }
         if let end = step.endWithText {
-            showWholeText(end, mode: r?.mode, care: r?.care)
+            showWholeText(end, mode: receiver.mode, care: receiver.care)  // 34-4: gone, or the unanswered ask
         } else if step.textNowFinal {
             replyTextFinal = true
             streaming.finish(fullText: replyText)
             if let r {
                 petReplyAvatar = AvatarState(bridge: r.avatarState)
-                lastReplyMode = r.mode
-                UserDefaults.standard.set(r.mode.rawValue, forKey: "amika.lastReplyMode")  // the badge survives a relaunch
-                lastCare = r.care
+                lastReplyMode = receiver.mode  // 34-1: from any part, not the one that completed her text
+                UserDefaults.standard.set(receiver.mode.rawValue, forKey: "amika.lastReplyMode")  // the badge survives a relaunch
+                lastCare = receiver.care
             }
             lastAmikaText = replyText
             UserDefaults.standard.set(replyText, forKey: Keys.lastText)
@@ -1778,12 +1781,16 @@ extension WatchViewModel {
     /// A step's ask (a skipped number, a stall) and confirm (every part came: the iPhone may let go) go to the iPhone.
     fileprivate func sendReplyLink(_ step: ReplyReceiver.Step) {
         if let ask = step.ask { connectivity.send(.replyLink(ask), onError: AmikaLog.sendFailed("reply_resume")) }
-        if let confirm = step.confirm { connectivity.send(.replyLink(confirm), onError: AmikaLog.sendFailed("reply_confirm")) }
+        if let confirm = step.confirm {
+            keepOpenTurn()  // 34-9: the settled turn is off disk before the iPhone lets go, so a kill between never reopens it
+            connectivity.send(.replyLink(confirm), onError: AmikaLog.sendFailed("reply_confirm"))
+        }
     }
 
     /// Her whole reply's text ends the turn: nothing more can come (the iPhone let go, or did not answer an ask for
     /// 5 s). Shown once, in place of what had come; a notification when the app is in the background; nothing spoken.
     fileprivate func showWholeText(_ text: String, mode: ReplyMode?, care: CareNotice?) {
+        if let care { lastCare = care }  // even when this text is already shown (34-4)
         if !replyTextFinal || replyText != text {
             let wasFinal = replyTextFinal
             replyTextFinal = true
@@ -1793,7 +1800,6 @@ extension WatchViewModel {
                 lastReplyMode = mode
                 UserDefaults.standard.set(mode.rawValue, forKey: "amika.lastReplyMode")
             }
-            if let care { lastCare = care }
             lastAmikaText = replyText
             UserDefaults.standard.set(replyText, forKey: Keys.lastText)
             if !wasFinal {

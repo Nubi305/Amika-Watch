@@ -13,6 +13,9 @@ import Foundation
 //  - A new turn forgets the last one on both sides: its unplayed voice is dropped.
 //  - The Watch keeps the open turn's id and how far it got (numbers, never words) across a relaunch; the iPhone keeps
 //    the turn's text (never voice) across its own.
+//  - The crisis card is part of the reply, not of one chunk (Round 34, 34-1/34-2/34-4): care, mode and fallback go
+//    on every part once known, on every resend, with the whole text and with the kept text; the Watch shows the
+//    card when any part or the whole text carried it (`ReplyReceiver.care`).
 
 /// Watch <-> iPhone messages about a reply's parts.
 public enum ReplyLinkMessage: Sendable, Equatable {
@@ -99,8 +102,32 @@ public struct ReplyLedger: Sendable {
     private var wholePart: Int?
     /// Audio index -> part, so the resend of a lost voice chunk (chunk_missing) keeps its number.
     private var audioParts: [Int: Int] = [:]
+    /// The reply's own marks, from whichever part carried them (care rides on the last chunk, StreamRelay): they go
+    /// on every part sent or resent after, and with the whole text and the kept text.
+    public private(set) var care: CareNotice?
+    public private(set) var mode: ReplyMode = .full
+    public private(set) var fallback = false
+    /// The reply's error ("interrupted", ...), for the whole text and the kept text.
+    public private(set) var error = ""
 
     public init() {}
+
+    /// Takes the reply's marks from a part.
+    private mutating func note(_ chunk: TalkReplyChunk) {
+        if let c = chunk.care { care = c }
+        if chunk.mode != .full { mode = chunk.mode }
+        fallback = fallback || chunk.fallback
+        if !chunk.error.isEmpty { error = chunk.error }
+    }
+
+    /// A part as it goes out: with the reply's care, mode and fallback, whichever part brought them.
+    private func dressed(_ chunk: TalkReplyChunk) -> TalkReplyChunk {
+        var out = chunk
+        if out.care == nil { out.care = care }
+        if out.mode == .full { out.mode = mode }
+        out.fallback = out.fallback || fallback
+        return out
+    }
 
     /// What the iPhone should do with a talk_reply it is about to send.
     public struct Stamped: Sendable, Equatable {
@@ -115,6 +142,7 @@ public struct ReplyLedger: Sendable {
     public mutating func stamp(_ chunk: TalkReplyChunk, at now: TimeInterval = Date().timeIntervalSince1970) -> Stamped {
         if chunk.id != turnId { start(chunk.id) }
         prune(at: now)
+        note(chunk)
         if chunk.audioChunk != nil, let part = audioParts[chunk.audioChunkIndex], part < parts.count {
             var again = chunk
             again.part = part
@@ -123,7 +151,7 @@ public struct ReplyLedger: Sendable {
                 again.audioChunk = Data()
                 again.voiceDropped = true
             }
-            return Stamped(chunk: again, resend: true)
+            return Stamped(chunk: dressed(again), resend: true)
         }
         var numbered = chunk
         numbered.part = parts.count
@@ -138,15 +166,17 @@ public struct ReplyLedger: Sendable {
             textFinal = chunk.textIsFinal
         }
         boundVoice()
-        return Stamped(chunk: numbered, resend: false)
+        return Stamped(chunk: dressed(numbered), resend: false)
     }
 
     /// A part of turn `id` could not be sent. `reachable`: whether the Watch counted as reachable then. Returns the
     /// whole-text message to send by transferUserInfo when it is due now: the Watch is away, her text is complete and
     /// it has not gone yet. With the Watch reachable (one failed send while it is awake) nothing goes by
-    /// transferUserInfo: the Watch sees the skipped number and asks for it, and her voice is not cut.
-    public mutating func dropped(id: String, reachable: Bool = false) -> TalkReplyChunk? {
-        guard id == turnId, !confirmed, !reachable else { return nil }
+    /// transferUserInfo: the Watch sees the skipped number and asks for it, and her voice is not cut. Except when
+    /// the failed part was the turn's last (`lastPart`, Round 34-3): no later part shows the Watch a gap, so a
+    /// one-part reply would never be asked for; the whole text goes, and the Watch asks for whatever it still lacks.
+    public mutating func dropped(id: String, lastPart: Bool = false, reachable: Bool = false) -> TalkReplyChunk? {
+        guard id == turnId, !confirmed, !reachable || lastPart else { return nil }
         missedSend = true
         return wholeTextIfDue()
     }
@@ -158,10 +188,10 @@ public struct ReplyLedger: Sendable {
         let finalPart = parts.first(where: \.textIsFinal) ?? last
         var whole = TalkReplyChunk(id: id, sessionId: finalPart.sessionId, textChunk: text, textIsFinal: true, audioChunk: nil,
                                    audioChunkIndex: 0, audioTotalChunks: 0, audioIsFinal: true,
-                                   avatarState: finalPart.avatarState, fallback: finalPart.fallback, error: finalPart.error,
+                                   avatarState: finalPart.avatarState, fallback: fallback, error: error,
                                    timestamp: finalPart.timestamp)
-        whole.mode = finalPart.mode
-        whole.care = finalPart.care
+        whole.mode = mode
+        whole.care = care
         whole.spokenOnPhone = finalPart.spokenOnPhone
         whole.part = finalPart.part  // the part that completed her text: the whole text stands for every part through it
         wholePart = finalPart.part
@@ -186,7 +216,8 @@ public struct ReplyLedger: Sendable {
         prune(at: now)
         var out: [TalkReplyChunk] = []
         if restored, let whole = restoredWholeText() { out.append(whole) }
-        return .parts(out + parts.filter { ($0.part ?? -1) > after }.map { part in
+        return .parts(out + parts.filter { ($0.part ?? -1) > after }.map { kept in
+            let part = dressed(kept)
             guard part.audioChunkIndex <= voiceAfter, part.audioChunk != nil, !part.voiceDropped else { return part }
             var placeOnly = part
             placeOnly.audioChunk = Data()
@@ -225,6 +256,12 @@ public struct ReplyLedger: Sendable {
         public var sessionId: String
         public var avatarState: String
         public var entries: [Entry]
+        /// The reply's marks (Round 34-2): the crisis card survives an iPhone relaunch with her text. Absent in what
+        /// an older build kept.
+        public var care: CareNotice?
+        public var mode: ReplyMode?
+        public var fallback: Bool?
+        public var error: String?
     }
 
     /// The turn to keep across a relaunch; nil when there is none (confirmed, or nothing sent).
@@ -234,7 +271,7 @@ public struct ReplyLedger: Sendable {
                     entries: parts.map {
                         Kept.Entry(text: $0.textChunk, textIsFinal: $0.textIsFinal, audioIndex: $0.audioChunk == nil ? nil : $0.audioChunkIndex,
                                    audioIsFinal: $0.audioIsFinal, lastPart: $0.lastPart)
-                    })
+                    }, care: care, mode: mode, fallback: fallback, error: error)
     }
 
     /// The iPhone app was relaunched inside a turn: her text as it was kept, every voice only holding its place, and,
@@ -243,6 +280,10 @@ public struct ReplyLedger: Sendable {
     public init(restoring kept: Kept, at now: TimeInterval = Date().timeIntervalSince1970) {
         turnId = kept.id
         restored = true
+        care = kept.care
+        mode = kept.mode ?? .full
+        fallback = kept.fallback ?? false
+        error = kept.error ?? ""
         var nextAudio = 0
         for (i, entry) in kept.entries.enumerated() {
             var part = TalkReplyChunk(id: kept.id, sessionId: kept.sessionId, textChunk: entry.text, textIsFinal: entry.textIsFinal,
@@ -282,7 +323,9 @@ public struct ReplyLedger: Sendable {
         guard let id = turnId, let final = parts.first(where: \.textIsFinal), !text.isEmpty else { return nil }
         var whole = TalkReplyChunk(id: id, sessionId: final.sessionId, textChunk: text, textIsFinal: true, audioChunk: nil,
                                    audioChunkIndex: 0, audioTotalChunks: 0, audioIsFinal: true, avatarState: final.avatarState,
-                                   fallback: false, error: "", timestamp: final.timestamp)
+                                   fallback: fallback, error: error, timestamp: final.timestamp)
+        whole.mode = mode
+        whole.care = care
         whole.part = final.part
         whole.wholeText = true
         return whole
@@ -365,6 +408,13 @@ public struct ReplyReceiver: Sendable, Equatable {
     public private(set) var confirmedThrough: Int?
     /// A part with no number came (an older iPhone): text in arrival order, no asks.
     private var unnumbered = false
+    /// The reply's crisis care, from any part or the whole text (Round 34): the card shows when any of them had it,
+    /// whichever part completed her text or ended the turn.
+    public private(set) var care: CareNotice?
+    /// The reply's mode (lite, on iPhone), from any part; full when none said otherwise.
+    public private(set) var mode: ReplyMode = .full
+    /// Any part said she fell back.
+    public private(set) var fallback = false
 
     public init() {}
 
@@ -387,6 +437,9 @@ public struct ReplyReceiver: Sendable, Equatable {
         public var confirm: ReplyLinkMessage?
         /// No part can come any more: end the turn showing this text (nothing more is spoken).
         public var endWithText: String?
+        /// The reply's care came with this step for the first time (a part after her text was already complete
+        /// may bring it, even one seen before): show the card now if her text is already shown.
+        public var careArrived: CareNotice?
 
         public init() {}
     }
@@ -432,7 +485,8 @@ public struct ReplyReceiver: Sendable, Equatable {
             step.otherTurn = true
             return step
         }
-        guard let part = chunk.part else { return receiveUnnumbered(chunk) }
+        step.careArrived = note(chunk)
+        guard let part = chunk.part else { return receiveUnnumbered(chunk, step) }
         if settled || complete {
             step.duplicate = true
             return step
@@ -544,8 +598,17 @@ public struct ReplyReceiver: Sendable, Equatable {
 
     // MARK: -
 
-    private mutating func receiveUnnumbered(_ chunk: TalkReplyChunk) -> Step {
-        var step = Step()
+    /// Takes the reply's marks from a part of this turn; the care when it is new.
+    private mutating func note(_ chunk: TalkReplyChunk) -> CareNotice? {
+        if chunk.mode != .full { mode = chunk.mode }
+        fallback = fallback || chunk.fallback
+        guard let c = chunk.care, care == nil else { return nil }
+        care = c
+        return c
+    }
+
+    private mutating func receiveUnnumbered(_ chunk: TalkReplyChunk, _ first: Step) -> Step {
+        var step = first
         unnumbered = true
         step.take = true
         guard !textDone else { return step }

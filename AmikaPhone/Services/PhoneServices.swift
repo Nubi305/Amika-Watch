@@ -32,22 +32,20 @@ final class PhoneConnectivityManager: NSObject {
     /// transferUserInfo; a Watch that comes back asks for what it missed (reply_resume).
     /// Its text (never her voice) is kept across a relaunch of the iPhone app (reviewer round 30: a restored iPhone
     /// ends the Watch's turn with "text whole"); let go on the Watch's confirm and on Delete All.
+    /// Round 34-6: her text is kept in the app's private files (out of backups, protected like the other stores,
+    /// removed with the folder by Delete All), no longer in UserDefaults; what an older build left there is moved once.
     private var ledger = PhoneConnectivityManager.restoredLedger()
     nonisolated private static let keptKey = "amika.replyKept"
 
     nonisolated private static func restoredLedger() -> ReplyLedger {
-        guard let data = UserDefaults.standard.data(forKey: keptKey),
+        guard let data = PhonePrivateFiles.read(PrivateFiles.replyKept, migrating: keptKey),
               let kept = try? JSONDecoder().decode(ReplyLedger.Kept.self, from: data) else { return ReplyLedger() }
         return ReplyLedger(restoring: kept)
     }
 
     /// The ledger's text, saved after every change (nothing once the turn is let go).
     private func keepLedger() {
-        if let kept = ledger.kept, let data = try? JSONEncoder().encode(kept) {
-            UserDefaults.standard.set(data, forKey: Self.keptKey)
-        } else {
-            UserDefaults.standard.removeObject(forKey: Self.keptKey)
-        }
+        PhonePrivateFiles.write(PrivateFiles.replyKept, ledger.kept.flatMap { try? JSONEncoder().encode($0) })
     }
 
     /// The iPhone starts a turn of its own (one whose replies may go to the Watch).
@@ -130,10 +128,11 @@ final class PhoneConnectivityManager: NSObject {
 
     /// A reply part did not reach the Watch: once her text is complete, her whole text goes by transferUserInfo
     /// (queued; delivered when the Watch app runs, where it shows as a notification). Once per turn.
-    /// With the Watch reachable (a send failed while it is awake) nothing goes: the Watch asks for the part.
+    /// With the Watch reachable (a send failed while it is awake) nothing goes: the Watch asks for the part. Unless
+    /// it was the turn's last part (34-3): no later part would show the Watch the gap, so the whole text goes.
     private func sendWholeTextIfDue(after message: WCMessage, activated: Bool) {
         guard case .talkReply(let chunk) = message, activated,
-              let whole = ledger.dropped(id: chunk.id, reachable: WCSession.default.isReachable),
+              let whole = ledger.dropped(id: chunk.id, lastPart: chunk.lastPart, reachable: WCSession.default.isReachable),
               replies.allows(.talkReply(whole)) else { return }
         WCSession.default.transferUserInfo(WCMessage.talkReply(whole).dictionary())
         keepLedger()

@@ -96,6 +96,40 @@ import Testing
         }
     }
 
+    /// Round 34 (34-1, 34-4): the Watch takes the crisis card, and the reply's mode, from the reply (any part, the
+    /// whole text), never from the one chunk that completed her text or ended the turn.
+    @Test func theCardIsTheReplysNotOneChunks() throws {
+        let model = Self.code(try Self.source("AmikaWatch/ViewModels/WatchViewModel.swift"))
+        let oneChunk = #"\br\??\.(care|mode)\b"#
+        #expect(!model.contains { $0.range(of: oneChunk, options: .regularExpression) != nil }, "a card from one chunk")
+        #expect(!model.contains { $0.contains("lastReplyMode = r.mode") })
+        let cards = model.filter { $0.contains("lastCare = ") }
+        #expect(cards.contains("if !step.otherTurn, step.careArrived != nil, replyTextFinal { lastCare = receiver.care }"))
+        #expect(cards.contains("lastCare = receiver.care"))
+        #expect(model.contains("showWholeText(end, mode: receiver.mode, care: receiver.care)  // 34-4: gone, or the unanswered ask"))
+        #expect(model.contains("if let care { lastCare = care }  // even when this text is already shown (34-4)"))
+    }
+
+    /// Round 34-3 and 34-6 on the iPhone: a failed send tells the ledger whether it was the last part; her kept text
+    /// lives in the private files (out of backups), not in UserDefaults, and Delete All lets it go.
+    @Test func theIPhoneKeepsHerTextPrivatelyAndKnowsALastPartFailed() throws {
+        let phone = try Self.source("AmikaPhone/Services/PhoneServices.swift")
+        #expect(phone.contains("ledger.dropped(id: chunk.id, lastPart: chunk.lastPart, reachable: WCSession.default.isReachable)"))
+        #expect(phone.contains("PhonePrivateFiles.read(PrivateFiles.replyKept, migrating: keptKey)"))
+        #expect(phone.contains("PhonePrivateFiles.write(PrivateFiles.replyKept, ledger.kept.flatMap { try? JSONEncoder().encode($0) })"))
+        #expect(!Self.code(phone).contains { $0.contains("keptKey") && $0.contains("UserDefaults") })
+        #expect(phone.contains("ledger = ReplyLedger()  // watch-real: no kept part of her reply survives Delete All\n        keepLedger()"))
+        #expect(PrivateFiles.all.contains(PrivateFiles.replyKept))
+    }
+
+    /// Round 34-9: the open turn leaves disk before its confirm goes. 34-8: only a known interruption type counts.
+    @Test func theConfirmGoesAfterTheTurnIsOffDiskAndOnlyKnownInterruptionsCount() throws {
+        let model = try Self.source("AmikaWatch/ViewModels/WatchViewModel.swift")
+        #expect(model.contains("if let confirm = step.confirm {\n            keepOpenTurn()"))
+        let manager = try Self.source("AmikaWatch/Services/AudioManager.swift")
+        #expect(manager.contains("let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }\n            let began = type == .began"))
+    }
+
     /// Talk holds the session once per turn and lets go once: every playback in a turn goes through holdTalk.
     @Test func talkHoldsTheSessionOncePerTurn() throws {
         let model = Self.code(try Self.source("AmikaWatch/ViewModels/WatchViewModel.swift"))

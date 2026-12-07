@@ -207,14 +207,130 @@ struct ReplyPartsTests {
             g.1 += 1
             if result.passes { g.0 += 1 } else { Issue.record("failed: \(scenario.name) -> \(result)") }
             if group == "send-fails-awake" || group == "duplicate" || group == "swapped" {
-                // 30-1: with the Watch awake nothing goes by transferUserInfo and none of her voice is cut.
-                #expect(result.userInfoSent == 0 && result.voicePlayed.sorted() == [0, 1, 2, 3], "\(scenario.name)")
+                // 30-1: with the Watch awake nothing goes by transferUserInfo and none of her voice is cut; 34-3: but
+                // the last part's failed send does send the whole text, since no later part shows the Watch a gap.
+                let lastFailed = scenario.failSends.contains(ReplyScript().parts.count - 1)
+                #expect(result.userInfoSent == (lastFailed ? 1 : 0) && result.voicePlayed.sorted() == [0, 1, 2, 3], "\(scenario.name)")
             }
+            #expect(result.cardShownWhereDue, "34: no crisis card in \(scenario.name)")
             byGroup[group] = g
         }
         let passed = byGroup.values.reduce(0) { $0 + $1.0 }
         #expect(passed == 44)
         print("watch-real link cases: \(passed) of 44; " + byGroup.keys.sorted().map { "\($0) \(byGroup[$0]!.0)/\(byGroup[$0]!.1)" }.joined(separator: ", "))
+    }
+
+    // MARK: - Round 34 (fable-review-app on b5d31518)
+
+    /// 34-1: the last part (with the care) comes before an earlier part, which is then recovered and completes her
+    /// text. The card is the reply's: it shows, whichever part completed her text.
+    @Test func theCardShowsWhenTheLastPartCameBeforeARecoveredOne() {
+        var ledger = ReplyLedger()
+        var receiver = ReplyReceiver()
+        receiver.begin("turn")
+        var sent: [TalkReplyChunk] = []
+        for chunk in ReplyScript().parts { sent.append(ledger.stamp(chunk, at: 0).chunk) }
+        var careSeenAt: Int?
+        for (i, part) in sent.enumerated() where i != 4 {  // part 4 (her text's end) is lost
+            let step = receiver.receive(part, at: Double(i))
+            if step.careArrived != nil { careSeenAt = i }
+        }
+        #expect(careSeenAt == 6 && receiver.care == ReplyScript.care)
+        let recovered = ledger.resend(id: "turn", after: 3, at: 7).parts.first { $0.part == 4 }
+        let step = receiver.receive(try! #require(recovered), at: 7)
+        #expect(step.textNowFinal)
+        #expect(recovered?.care == ReplyScript.care, "a resend carries the reply's care")
+        #expect(receiver.care == ReplyScript.care, "the Watch shows the card from any part")
+    }
+
+    /// 34-1, every order: the care on the last part shows for any delivery order of the seven parts' first sends
+    /// (5,040 orders), whichever part completes her text.
+    @Test func theCardShowsForEveryOrderOfTheParts() {
+        var ledger = ReplyLedger()
+        var parts: [TalkReplyChunk] = []
+        for chunk in ReplyScript().parts { parts.append(ledger.stamp(chunk, at: 0).chunk) }
+        var orders = 0
+        var shown = 0
+        func permute(_ rest: [Int], _ order: [Int]) {
+            guard !rest.isEmpty else {
+                orders += 1
+                var receiver = ReplyReceiver()
+                receiver.begin("turn")
+                var textShown = false
+                var card: CareNotice?
+                for i in order {
+                    let step = receiver.receive(parts[i], at: 1)
+                    if step.careArrived != nil, textShown { card = receiver.care }
+                    if step.textNowFinal || step.endWithText != nil { textShown = true; card = receiver.care }
+                }
+                if card == ReplyScript.care, receiver.settled { shown += 1 }
+                return
+            }
+            for (k, i) in rest.enumerated() {
+                var left = rest
+                left.remove(at: k)
+                permute(left, order + [i])
+            }
+        }
+        permute(Array(parts.indices), [])
+        #expect(orders == 5_040 && shown == 5_040)
+    }
+
+    /// 34-2: the iPhone relaunched after the last part: the kept text keeps the reply's care, mode and fallback, and
+    /// the whole text and every resent part carry them. A kept turn from an older build (no care) still loads.
+    @Test func theKeptTextKeepsTheCard() throws {
+        var ledger = ReplyLedger()
+        var parts = ReplyScript().parts
+        parts[0].mode = .phone
+        parts[2].fallback = true
+        for chunk in parts { _ = ledger.stamp(chunk, at: 0) }
+        let data = try JSONEncoder().encode(try #require(ledger.kept))
+        var restored = ReplyLedger(restoring: try JSONDecoder().decode(ReplyLedger.Kept.self, from: data), at: 5)
+        let sent = restored.resend(id: "turn", after: -1, at: 5).parts
+        let whole = try #require(sent.first)
+        #expect(whole.wholeText && whole.care == ReplyScript.care && whole.mode == .phone && whole.fallback)
+        #expect(sent.allSatisfy { $0.care == ReplyScript.care && $0.mode == .phone })
+        var older = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        for key in ["care", "mode", "fallback", "error"] { older[key] = nil }
+        let oldKept = try JSONDecoder().decode(ReplyLedger.Kept.self, from: JSONSerialization.data(withJSONObject: older))
+        #expect(oldKept.care == nil && ReplyLedger(restoring: oldKept).kept?.entries.count == 7)
+    }
+
+    /// 34-4: a reply ended by "gone", or by the unanswered ask, still knows its care.
+    @Test func aReplyEndedByGoneOrTheWaitKeepsItsCard() {
+        var ledger = ReplyLedger()
+        var sent: [TalkReplyChunk] = []
+        for chunk in ReplyScript().parts { sent.append(ledger.stamp(chunk, at: 0).chunk) }
+        var whole = sent[6]  // the whole text, as the iPhone makes it once a part was missed
+        whole.textChunk = ReplyScript.wholeText
+        whole.wholeText = true
+        whole.part = 4
+        for end in ["gone", "wait"] {
+            var receiver = ReplyReceiver()
+            receiver.begin("turn")
+            _ = receiver.receive(sent[0], at: 1)
+            _ = receiver.receive(whole, at: 2)
+            let step = end == "gone" ? receiver.phoneGone(id: "turn", at: 3) : receiver.tick(at: 2 + ReplyReceiver.answerWait)
+            #expect(step.endWithText == ReplyScript.wholeText && receiver.care == ReplyScript.care, "\(end)")
+        }
+        // And the iPhone's whole text carries the care even when her text ended before the part that had it.
+        var early = ReplyLedger()
+        for chunk in ReplyScript().parts { _ = early.stamp(chunk, at: 0) }
+        #expect(early.dropped(id: "turn", reachable: false)?.care == ReplyScript.care)
+    }
+
+    /// 34-3: a one-part reply whose only send fails while the Watch is awake is not lost: no later part shows the
+    /// Watch a gap, so the iPhone sends the whole text, and the Watch ends whole, with its card.
+    @Test func aOnePartReplyWhoseSendFailsAwakeIsNotLost() {
+        var ledger = ReplyLedger()
+        let only = ledger.stamp(ReplyScript(onePart: true).parts[0], at: 0).chunk
+        #expect(only.lastPart)
+        #expect(ledger.dropped(id: "turn", lastPart: false, reachable: true) == nil)  // a part before the last: asked for
+        #expect(ledger.dropped(id: "turn", lastPart: true, reachable: true)?.textChunk == ReplyScript.oneLine)
+        for scenario in LinkScenario.onePart {
+            let result = LinkSimulation(scenario).run()
+            if !result.passes { Issue.record("failed: \(scenario.name) -> \(result)") }
+        }
     }
 
     @Test func aLateAnswerAfterTooLongIsStillShown() {
@@ -248,9 +364,29 @@ extension ReplyLedger.Resend {
 // MARK: - the fake link
 
 /// Her reply as the iPhone streams it: text and voice parts interleaved, the text final at part 4, the voice's end last.
+/// Round 34: the crisis care rides on the last chunk, as StreamRelay sends it. `onePart`: a reply of one text part,
+/// final, with no voice (34-3).
 struct ReplyScript {
     static let wholeText = "Hi there, it's a made-up line."
+    static let oneLine = "Just one made-up line."
+    static let care = CareNotice(categories: [.selfHarm])
+    var onePart = false
+    var care: CareNotice? = ReplyScript.care
+    var text: String { onePart ? Self.oneLine : Self.wholeText }
+    var voices: [Int] { onePart ? [] : [0, 1, 2, 3] }
     var parts: [TalkReplyChunk] {
+        if onePart {
+            var only = TalkReplyChunk(id: "turn", sessionId: "s", textChunk: Self.oneLine, textIsFinal: true, audioChunk: nil,
+                                      audioChunkIndex: 0, audioTotalChunks: 0, audioIsFinal: true, avatarState: "happy",
+                                      fallback: false, error: "", timestamp: 0)
+            only.care = care
+            return [only]
+        }
+        var all = standard
+        all[all.count - 1].care = care
+        return all
+    }
+    private var standard: [TalkReplyChunk] {
         func text(_ s: String, final: Bool) -> TalkReplyChunk {
             TalkReplyChunk(id: "turn", sessionId: "s", textChunk: s, textIsFinal: final, audioChunk: nil, audioChunkIndex: 0,
                            audioTotalChunks: -1, audioIsFinal: false, avatarState: "happy", fallback: false, error: "", timestamp: 0)
@@ -287,6 +423,7 @@ struct LinkScenario {
     var phoneMovesOn = false
     /// The queued whole text is delivered after the Watch's ask and its answer.
     var userInfoLast = false
+    var script = ReplyScript()
 
     enum Back: Equatable {
         /// 1.5 s later: under the Watch's 2 s suspended gap.
@@ -312,6 +449,17 @@ struct LinkScenario {
         return out
     }
 
+    /// 34-3: the one-part reply through the link's troubles.
+    static var onePart: [LinkScenario] {
+        let one = ReplyScript(onePart: true)
+        return [LinkScenario(name: "one-part#send-fails-awake", failSends: [0], script: one),
+                LinkScenario(name: "one-part#link-down", linkDown: 0...0, script: one),
+                LinkScenario(name: "one-part#wrist-down", away: (0, .afterLast), script: one),
+                LinkScenario(name: "one-part#watch-relaunched", watchRelaunch: 0, script: one),
+                LinkScenario(name: "one-part#phone-relaunched", phoneRelaunch: 0, script: one),
+                LinkScenario(name: "one-part#clean", script: one)]
+    }
+
     static var reviewerGroups: [LinkScenario] {
         var out: [LinkScenario] = []
         for k in 0...6 { out.append(LinkScenario(name: "send-fails-awake#\(k)", failSends: [k])) }
@@ -334,7 +482,7 @@ struct LinkScenario {
 /// received, its sends fail; transferUserInfo waits in a queue and is delivered when the app runs again.
 struct LinkSimulation {
     let scenario: LinkScenario
-    let script = ReplyScript()
+    var script: ReplyScript { scenario.script }
 
     struct Result: CustomStringConvertible {
         var text = ""
@@ -352,17 +500,23 @@ struct LinkSimulation {
         var phoneLetGo = false
         var watchAtRest = false
         var expectedText = ReplyScript.wholeText
+        var expectedVoice = [0, 1, 2, 3]
         var mustLetGo = true
+        /// Round 34: the crisis card the Watch shows beside her reply, and the one due (nil: none due).
+        var card: CareNotice?
+        var expectedCard: CareNotice?
+        var cardShownWhereDue: Bool { card == expectedCard }
 
         var passes: Bool {
             text == expectedText && !saidTooLong && spokenTwice == 0 && textShownTwice == 0 && staleVoice == 0
-                && (voicePlayed.sorted() == [0, 1, 2, 3] || wholeTextCame || expectedText != ReplyScript.wholeText)
-                && watchAtRest && (phoneLetGo || !mustLetGo)
+                && (voicePlayed.sorted() == expectedVoice || wholeTextCame || expectedText != ReplyScript.wholeText)
+                && watchAtRest && (phoneLetGo || !mustLetGo) && cardShownWhereDue
         }
 
         var description: String {
             "text=\"\(text)\" tooLong=\(saidTooLong) twice=\(spokenTwice)/\(textShownTwice) voice=\(voicePlayed) stale=\(staleVoice) "
-                + "userInfo=\(userInfoSent) whole=\(wholeTextCame) asks=\(asks) letGo=\(phoneLetGo) rest=\(watchAtRest)"
+                + "userInfo=\(userInfoSent) whole=\(wholeTextCame) asks=\(asks) letGo=\(phoneLetGo) rest=\(watchAtRest) "
+                + "card=\(card != nil)/\(expectedCard != nil)"
         }
     }
 
@@ -375,6 +529,8 @@ struct LinkSimulation {
         var textFinals = 0
         var finishedVoice = false
         var lastTick: TimeInterval = 0
+        /// The crisis card on screen (WatchViewModel.lastCare).
+        var card: CareNotice?
     }
 
     private var phone = ReplyLedger()
@@ -451,12 +607,22 @@ struct LinkSimulation {
         if !running { advance(to: lastSend + 10); comeBack() }
         advance(to: now + 20)  // her voice ends, the Watch settles
         result.text = watch.shown
+        result.card = watch.card
+        result.expectedText = script.text
+        result.expectedVoice = script.voices
+        result.expectedCard = script.care
         result.phoneLetGo = phone.confirmed || phone.turnId == nil  // a relaunched iPhone with nothing kept holds nothing
         result.watchAtRest = !TurnEndWatch.inTurn(watch.talk.state)
         if let k = scenario.phoneRelaunch, !script.parts[...k].contains(where: \.textIsFinal) {
             result.expectedText = script.parts[...k].map(\.textChunk).joined()
         }
-        if scenario.phoneMovesOn { result.mustLetGo = false }
+        if let k = scenario.phoneRelaunch, !script.parts[...k].contains(where: { $0.care != nil }) {
+            result.expectedCard = nil  // the part that carried it was never made: no card is due
+        }
+        if scenario.phoneMovesOn {
+            result.mustLetGo = false
+            result.expectedCard = nil  // the iPhone moved on before the part with the care was made
+        }
         return result
     }
 
@@ -468,7 +634,7 @@ struct LinkSimulation {
         if chunk.audioChunk != nil, stampedAt[chunk.audioChunkIndex] == nil { stampedAt[chunk.audioChunkIndex] = now }
         let failsAwake = scenario.failSends.contains(index)
         guard reachable, !failsAwake else {
-            if let whole = phone.dropped(id: chunk.id, reachable: failsAwake && reachable) {
+            if let whole = phone.dropped(id: chunk.id, lastPart: stamped.chunk.lastPart, reachable: failsAwake && reachable) {
                 userInfo.append(whole)
                 result.userInfoSent += 1
             }
@@ -566,6 +732,8 @@ struct LinkSimulation {
     }
 
     private mutating func tick() {
+        // transferUserInfo reaches a Watch app that runs with the link up (how soon on a real Watch: not measured).
+        if reachable, !userInfo.isEmpty, !scenario.userInfoLast { deliverUserInfo() }
         watch.talk.handle(.tick, now: now)
         if watch.talk.state == .failed(.tooSlow) { result.saidTooLong = true }
         apply(watch.receiver.tick(at: now), chunk: nil)
@@ -588,6 +756,8 @@ struct LinkSimulation {
     /// What WatchViewModel does with a receiver step.
     private mutating func apply(_ step: ReplyReceiver.Step, chunk: TalkReplyChunk?) {
         openTurnOnDisk = watch.receiver.openTurn
+        // The card is the reply's: once her text is shown, care from any later part shows it (even a duplicate).
+        if !step.otherTurn, step.careArrived != nil, watch.textFinals > 0 { watch.card = watch.receiver.care }
         guard !step.otherTurn, !step.duplicate else { return }
         if let replaced = step.textReplaced { watch.shown = replaced }
         if !step.textDelta.isEmpty {
@@ -602,10 +772,12 @@ struct LinkSimulation {
         }
         if let end = step.endWithText {
             if step.textNowFinal { watch.textFinals += 1 }
+            watch.card = watch.receiver.care
             watch.shown = end
             watch.talk.handle(.wholeTextShown(text: end), now: now)
         } else if step.textNowFinal {
             watch.textFinals += 1
+            watch.card = watch.receiver.care
             watch.talk.handle(.reply(text: watch.shown, hasAudio: watch.voice.hasAudio || step.textReplaced != nil, fallback: false),
                               now: now)
         }

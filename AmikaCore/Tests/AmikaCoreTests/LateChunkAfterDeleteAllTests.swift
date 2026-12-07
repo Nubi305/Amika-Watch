@@ -65,7 +65,10 @@ struct LateChunkAfterDeleteAllTests {
         let apply = try #require(watch.range(of: "fileprivate func applyReply(_ step: ReplyReceiver.Step, chunk r: TalkReplyChunk?) {"))
         let applyEnd = try #require(watch.range(of: "fileprivate func keepOpenTurn()", range: apply.upperBound..<watch.endIndex))
         let handled = watch[apply.upperBound..<applyEnd.lowerBound]
-        #expect(handled.hasPrefix("\n        defer { keepOpenTurn() }\n        guard !step.otherTurn, !step.duplicate else { return }"))
+        // Round 34: the card line before the guard also needs a step of this turn (a wipe's fresh receiver has none).
+        #expect(handled.hasPrefix("\n        defer { keepOpenTurn() }\n"))
+        #expect(handled.contains("        if !step.otherTurn, step.careArrived != nil, replyTextFinal { lastCare = receiver.care }\n"
+            + "        guard !step.otherTurn, !step.duplicate else { return }"))
         for effect in ["Keys.lastText", "amika.lastReplyMode", "transcript.append", "replay.finish", "notifyReplyIfInBackground",
                        "player.speak"] {
             #expect(handled.contains(effect), "\(effect) is outside the matched turn")

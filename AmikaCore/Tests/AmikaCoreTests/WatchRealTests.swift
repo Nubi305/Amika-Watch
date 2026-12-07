@@ -307,6 +307,27 @@ struct MicWatchdogTests {
         #expect(result.liveAt == nil)  // no start haptic for a dead mic
     }
 
+    /// Round 34: one zero buffer (or a few), then nothing, before the mic ever proved live, faults within 1.5 s of
+    /// the engine's start too, wherever in that second the buffers came (the reviewer found 1.75 s), on a tick of any
+    /// phase.
+    @Test func oneZeroBufferThenNothingFaultsWithinOneAndAHalfSeconds() {
+        var worst = 0.0
+        for arrival in stride(from: 0.0, to: 1.0, by: 0.01) {
+            for count in 1...3 {
+                for phase in [0.0, 0.013, 0.031, 0.049] {
+                    var dog = MicWatchdog(startedAt: 0)
+                    for k in 0..<count { dog.buffer(peak: 0, at: arrival + Double(k) * 0.064) }
+                    var t = phase
+                    while t < 5, dog.check(at: t) == .waiting { t += 0.05 }
+                    guard case .fault = dog.check(at: t) else { Issue.record("no fault: \(arrival) x\(count)"); continue }
+                    worst = max(worst, t)
+                }
+            }
+        }
+        #expect(worst <= MicWatchdog.silentLimit + 0.05, "worst \(worst)")
+        print("watch-real watchdog: one zero buffer then nothing, worst fault at \(String(format: "%.2f", worst)) s")
+    }
+
     @Test func noBuffersAtAllIsReportedAtOneSecond() {
         let result = run(peaks: { _ in nil })
         #expect(result.verdict == .fault(.noBuffers))
