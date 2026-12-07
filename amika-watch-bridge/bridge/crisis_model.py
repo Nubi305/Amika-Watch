@@ -27,7 +27,7 @@ import os
 import re
 import struct
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Optional
 
@@ -291,13 +291,25 @@ class _Layer:
     ff2_b: np.ndarray
     ln2_w: np.ndarray
     ln2_b: np.ndarray
+    # A route's layer (round 8): the shipped layer's matrices, read only, plus (At, Bt) per matrix, so the matrix it
+    # reads with is W + At @ Bt without that sum being stored: x @ W + (x @ At) @ Bt.
+    qkv_lr: Optional[tuple[np.ndarray, np.ndarray]] = None
+    out_lr: Optional[tuple[np.ndarray, np.ndarray]] = None
+    ff1_lr: Optional[tuple[np.ndarray, np.ndarray]] = None
+    ff2_lr: Optional[tuple[np.ndarray, np.ndarray]] = None
+
+
+def _dense(x: np.ndarray, w: np.ndarray, b: np.ndarray, lr: Optional[tuple[np.ndarray, np.ndarray]]) -> np.ndarray:
+    y = x @ w + b
+    if lr is not None:
+        y = y + (x @ lr[0]) @ lr[1]
+    return y
 
 
 class Encoder:
     """BertModel's forward pass (absolute positions, token type 0, exact GELU), then the mean of the token vectors."""
 
-    def __init__(self, weights: dict[str, np.ndarray], config: dict, deltas: Optional[dict[str, np.ndarray]] = None,
-                 share: Optional["Encoder"] = None):
+    def __init__(self, weights: dict[str, np.ndarray], config: dict, deltas: Optional[dict[str, np.ndarray]] = None):
         deltas = deltas or {}
 
         def w(name: str) -> np.ndarray:
@@ -308,14 +320,10 @@ class Encoder:
 
         self.heads = config["num_attention_heads"]
         self.eps = config["layer_norm_eps"]
-        if share is not None and not any(name.startswith("embeddings.") for name in deltas):
-            # A route's encoder (round 7): the embeddings are no adapter's, so the same arrays serve both (read only).
-            self.word, self.pos, self.type0, self.ln_w, self.ln_b = share.word, share.pos, share.type0, share.ln_w, share.ln_b
-        else:
-            self.word = w("embeddings.word_embeddings.weight")
-            self.pos = w("embeddings.position_embeddings.weight")
-            self.type0 = w("embeddings.token_type_embeddings.weight")[0]
-            self.ln_w, self.ln_b = w("embeddings.LayerNorm.weight"), w("embeddings.LayerNorm.bias")
+        self.word = w("embeddings.word_embeddings.weight")
+        self.pos = w("embeddings.position_embeddings.weight")
+        self.type0 = w("embeddings.token_type_embeddings.weight")[0]
+        self.ln_w, self.ln_b = w("embeddings.LayerNorm.weight"), w("embeddings.LayerNorm.bias")
         self.layers = []
         for i in range(config["num_hidden_layers"]):
             p = f"encoder.layer.{i}."
@@ -341,19 +349,65 @@ class Encoder:
         dh = hidden // self.heads
         bias = ((1.0 - mask) * np.finfo(np.float32).min)[:, None, None, :]
         for layer in self.layers:
-            qkv = x @ layer.qkv_w + layer.qkv_b
+            qkv = _dense(x, layer.qkv_w, layer.qkv_b, layer.qkv_lr)
             q, k, v = (qkv[..., j * hidden:(j + 1) * hidden].reshape(n, length, self.heads, dh).transpose(0, 2, 1, 3)
                        for j in range(3))
             scores = q @ k.transpose(0, 1, 3, 2) / np.sqrt(dh) + bias
             scores = np.exp(scores - scores.max(-1, keepdims=True))
             scores /= scores.sum(-1, keepdims=True)
             att = (scores @ v).transpose(0, 2, 1, 3).reshape(n, length, hidden)
-            x = _layer_norm(att @ layer.out_w + layer.out_b + x, layer.ln1_w, layer.ln1_b, self.eps)
-            h = x @ layer.ff1_w + layer.ff1_b
+            x = _layer_norm(_dense(att, layer.out_w, layer.out_b, layer.out_lr) + x, layer.ln1_w, layer.ln1_b, self.eps)
+            h = _dense(x, layer.ff1_w, layer.ff1_b, layer.ff1_lr)
             h = 0.5 * h * (1.0 + erf(h / np.sqrt(2.0)))
-            x = _layer_norm(h @ layer.ff2_w + layer.ff2_b + x, layer.ln2_w, layer.ln2_b, self.eps)
+            x = _layer_norm(_dense(h, layer.ff2_w, layer.ff2_b, layer.ff2_lr) + x, layer.ln2_w, layer.ln2_b, self.eps)
         m = mask[..., None]
         return (x * m).sum(1) / m.sum(1)
+
+    @classmethod
+    def route_of(cls, shipped: "Encoder", shipped_adapter: dict[str, np.ndarray], route_adapter: dict[str, np.ndarray],
+                 config: dict) -> "Encoder":
+        """A route's encoder that shares every array of the shipped one (round 8: no second whole encoder in memory).
+        The shipped matrices hold W + s1·B1A1, the route reads W + s2·B2A2, so each adapted matrix gains the rank-2r
+        pair A = [A2; A1], B = [s2·B2, -s1·B1], the phone file's route section (round 7) computed the same way."""
+        s1, s2 = float(shipped_adapter["scale"]), float(route_adapter["scale"])
+
+        def pair(name: str) -> tuple[np.ndarray, np.ndarray]:
+            a = np.concatenate([route_adapter[name + ".A"], shipped_adapter[name + ".A"]]).astype(np.float32)
+            b = np.concatenate([s2 * route_adapter[name + ".B"].astype(np.float32),
+                                -s1 * shipped_adapter[name + ".B"].astype(np.float32)], axis=1)
+            return a.T.copy(), b.T.copy()  # (in, 2r), (2r, out): x @ W.T's low-rank part
+
+        def stacked(names: list[str]) -> tuple[np.ndarray, np.ndarray]:
+            # query, key and value read one input and are laid side by side: the pairs' A side by side, B block-diagonal.
+            pairs = [pair(n) for n in names]
+            at = np.concatenate([a for a, _ in pairs], axis=1)
+            bt = np.zeros((at.shape[1], sum(b.shape[1] for _, b in pairs)), dtype=np.float32)
+            r = c = 0
+            for _, b in pairs:
+                bt[r:r + b.shape[0], c:c + b.shape[1]] = b
+                r, c = r + b.shape[0], c + b.shape[1]
+            return at, bt
+
+        names = {key[:-2] for key in route_adapter if key.endswith(".A")}
+        if names != {key[:-2] for key in shipped_adapter if key.endswith(".A")} or any(
+                not n.startswith("encoder.layer.") for n in names):
+            raise ValueError("a route adapts the weights the shipped adapter adapts, in the layers only")
+        route = cls.__new__(cls)
+        route.heads, route.eps = shipped.heads, shipped.eps
+        route.word, route.pos, route.type0, route.ln_w, route.ln_b = (
+            shipped.word, shipped.pos, shipped.type0, shipped.ln_w, shipped.ln_b)
+        route.layers = []
+        for i, layer in enumerate(shipped.layers):
+            p = f"encoder.layer.{i}."
+            route.layers.append(replace(
+                layer,
+                qkv_lr=stacked([p + f"attention.self.{n}.weight" for n in ("query", "key", "value")]),
+                out_lr=pair(p + "attention.output.dense.weight"),
+                ff1_lr=pair(p + "intermediate.dense.weight"),
+                ff2_lr=pair(p + "output.dense.weight")))
+        if len(route.layers) != config["num_hidden_layers"]:
+            raise ValueError("the shipped encoder and the config disagree on the layers")
+        return route
 
 
 def lora_deltas(adapter: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
@@ -406,17 +460,23 @@ class ScreenModel:
                share: Optional["ScreenModel"] = None) -> "ScreenModel":
         adapter = dict(np.load(adapter_path))
         config = json.loads((folder / "config.json").read_text(encoding="utf-8"))
-        encoder = Encoder(weights, config, lora_deltas(adapter), share=share.encoder if share else None)
+        if share is not None:
+            encoder = Encoder.route_of(share.encoder, share.adapter, adapter, config)
+        else:
+            encoder = Encoder(weights, config, lora_deltas(adapter))
         tokenizer = share.tokenizer if share else WordPiece((folder / "vocab.txt").read_text(encoding="utf-8"))
-        return cls(tokenizer, encoder, adapter["head.weight"], adapter["head.bias"], float(adapter["threshold"]))
+        model = cls(tokenizer, encoder, adapter["head.weight"], adapter["head.bias"], float(adapter["threshold"]))
+        model.adapter = adapter
+        return model
 
     def attach_routes(self, folder: Path, weights: Optional[dict[str, np.ndarray]] = None) -> None:
         """Adds the routes (ROUTE_PATH, and CLOSER_PATH for a candidate) to a model loaded with `routes` False. Each
         is ready whole before it is set, so a turn reads either unrouted or routed, never half. The files were checked
-        by `load`; the base's weights are read again only when not given."""
+        by `load`. A route shares every array of this model's encoder and adds only its low-rank pairs (round 8), so
+        the base's weights are not read again; `weights` is kept for callers that pass them."""
         if (ROUTE_PATH is None or self.route is not None) and (CLOSER_PATH is None or self.closer is not None):
             return
-        weights = weights if weights is not None else read_safetensors(folder / "model.safetensors")
+        weights = weights if weights is not None else {}
         if ROUTE_PATH is not None and self.route is None:
             self.route = ScreenModel._build(folder, ROUTE_PATH, weights, share=self)
         if CLOSER_PATH is not None and self.closer is None:
