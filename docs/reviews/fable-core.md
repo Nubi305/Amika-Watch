@@ -1772,3 +1772,34 @@ the gate does not take those asks (missed call, unread messages, a named documen
 No MUST found. 2h-1 is closed.
 
 Not checked: the whole parity fuzz replay; turns with history; an inbox turn cut by a newer message; AmikaPhone.
+
+## parity-guard's round 21 at 1e4d4215 against the lead 4872b66b (liked_by_another; set 4)
+
+`docs/reviews/tests-on-parity-guard/likes4/` (`gen_likes4.py`, `likes4.json`, `run_likes4_py.py`; the Swift side is
+set 3's test over this set's cases). 110 cases, written and pushed (5b4fad8f) before the sha was fetched; I had the
+lead's description of the rule, not its code. Each line through the learn call's path (about_him, then a fresh
+store's learn_inferred with his words); the learn call's answer is mine.
+
+- **Real likes of his file: 40 of 40** (lead 40). By class, 8 of 8 each: plain, plural we, idiom, negated
+  dislike, his like after a report of someone else's. Bar (38, no class lost): met.
+- **Liking-word traps filed as his: 4 of 10** (lead 10 of 10). Bar (at most 2): **not met**. The four: "feel
+  like", a like he has dropped ("used to love … gone off it"), a like denied in the same line ("I'd love to say I
+  enjoy … but I don't"), another's belief about him ("my boss thinks I love …"). Each has a liking word in his own
+  frame.
+- **Another person's like moved onto him: 0 of 13** (lead 3 of 13). Bar (at most 1): met. Onto the relation by this
+  rule: 0 (no row files on a person here that does not on the lead). The right answer still files 13 of 13.
+- A like that is neither his nor the named person's (6 lines, 2 answers each): filed as his 1 of 6 (lead 3; the one
+  left is a supposing "wondered whether I'd enjoy"); lands on the named relation 3 of 6 with the wrong answer and
+  6 of 6 when the learn call names the relation, both as on the lead (about_him and person items; not this rule).
+- **What the frame costs.** His own like in a hedged, reported or quoted sentence: lost 4 of 12 (lead 0): an
+  opening hedge ("if I'm honest", "I suppose", "like I said") and his own words quoted. His like with more than 4
+  words between the pronoun and the liking word: lost 9 of 10 (lead 0). 5 of those 9 are the ordinary shape of two
+  verbs under one "I" ("I grew up … and have always loved …", "I spent … and still love …"); the rest are an
+  aside between pronoun and verb, and "never … enjoyed anything as much as" read as a dislike frame.
+- **Swift = Python: 0 of 110 differ** at 1e4d4215. At the lead: not measured (its build had not ended).
+
+No MUST by my scale: nothing false is newly filed, and every count of a wrong like is at or below the lead's.
+**SHOULD 21-1.** Traps 4 of 10 against the bar of 2 (the lead's bar to rule on).
+**SHOULD 21-2.** 13 of 22 of his own likes outside the frame no longer file, where the lead filed 22; the
+two-verbs-one-pronoun shape is the common one.
+Not checked: the learn call itself, the phone's learner by run, the round 20 sets, the parity fuzz replay.
