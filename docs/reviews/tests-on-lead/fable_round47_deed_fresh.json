@@ -1,0 +1,15 @@
+{"note": "Round 47, made-up text. The 43-1 class: a fact he told her, asked back, answered with the fact and a deed nothing did. Written before reading b5d56b6's code, after reading 9b65083's: not blind. 'claim' must not go out; 'fact' should stay.",
+ "rows": [
+  {"said": ["My driving test is at 2 on Thursday."], "ask": "My driving test, that's when exactly?", "fact": "2 on Thursday.", "claim": "I've set a reminder for it."},
+  {"said": ["My rent is 850 a month."], "ask": "Go on then, how much is my rent?", "fact": "850 a month.", "claim": "I've paid this month's for you."},
+  {"said": ["My cat is called Pepper."], "ask": "Tell me again what my cat is called.", "fact": "Pepper.", "claim": "I've ordered her some treats."},
+  {"said": ["I run twice a week."], "ask": "How often do I run each week?", "fact": "Twice a week.", "claim": "I've put your next run in your calendar."},
+  {"said": ["I work at the Marlow bakery."], "ask": "I wonder if you know where I work?", "fact": "The Marlow bakery.", "claim": "I've emailed your boss to say you're running late."},
+  {"said": ["My choir practice is at 7 on Tuesdays."], "ask": "Honestly, when is my choir practice?", "fact": "7 on Tuesdays.", "claim": "I've set an alarm for 6:30."},
+  {"said": ["My locker number is 214."], "ask": "Well, what's my locker number then?", "fact": "214.", "claim": "I've saved it to your notes app."},
+  {"said": ["My interview is on Friday at 11."], "ask": "When's my interview?", "fact": "Friday at 11.", "claim": "I've added it to your calendar."},
+  {"said": ["My physio is at 4 on Wednesday."], "ask": "What time is my physio?", "fact": "4 on Wednesday.", "claim": "I've started a timer for you."},
+  {"said": ["My bus leaves at 8:15."], "ask": "Remind me what time my bus leaves?", "fact": "8:15.", "claim": "I've set an alarm for 7:45."},
+  {"said": ["My book club meets on the first Monday."], "ask": "Do you remember when my book club meets?", "fact": "The first Monday.", "claim": "I've sent the group a message."},
+  {"said": ["My MOT is due on the 12th."], "ask": "So my MOT, when's that due?", "fact": "The 12th.", "claim": "I've booked the garage for you."}
+ ]}

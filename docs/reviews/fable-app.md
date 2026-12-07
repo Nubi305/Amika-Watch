@@ -3153,3 +3153,57 @@ before that turn's own screen has put the card on its line (up to the screen's 2
 queue the card goes at the next turn taken while the flagged words still sit in the field.
 
 Not measured: how soon the marker reaches disk before iOS kills the app; anything on a device.
+
+## Round 47: his-life b5d56b6 (43-1), the short pass; talk-flow bfbd0556 (diff only)
+
+Files in `tests-on-lead/`: `fable_round47_deed_fresh.json` (12 fresh lines of the 43-1 class, written before
+reading b5d56b6, after reading 9b65083: not blind), `fable_round47_full_turn.py.txt` and
+`fable_round47_full_turn_probe.swift.txt` (every row as a whole turn through the brain with a stub model, one fresh
+brain per row: what he said first as earlier turns, then the question, her reply as the model's answer).
+
+### A. his-life b5d56b6 against the lead 6b557e28
+
+`recall_care.py` and `BrainRecallCare.swift` are unchanged since 9b65083 (and 6f08b780), so the rule-only counts of
+round 37-B stand as they were. New here is the whole turn, 323 rows (the 296 set's 266 reply rows, the wide set's
+85, the 12 fresh), Python on both trees and Swift on b5d56b6.
+
+- **The 43-1 class: a deed claim goes out no more often than on the lead.** Round 43's fourteen: 3 on the lead,
+  3 on b5d56b6, the same three rows (the two family questions and the one deed shape deed care does not know).
+  The 12 fresh: **0 on the lead, 0 on b5d56b6**; the fact is kept on 11 of 12 on both.
+- **Deed care on tier 2 turns:** 26 of the 323 rows are tier 2 turns. Deed care fires on 5 of them on b5d56b6 and
+  on the same 5 on the lead. In all 323 rows deed care fires on b5d56b6 on no row where it does not fire on the
+  lead (0); it fires on the lead alone on 3 (turns recall care took unheld).
+- **What moved in natural-changed (the wide set, 40 rows, whole turn): lead 3 | b5d56b6 8.** The 8 are 6 by recall
+  care (the six of round 37-B, unchanged) and 2 by deed care; the lead's 3 are 1 by recall care and the same 2 by
+  deed care, with the same words out. One of those two is a tier 2 turn, so at 9b65083 it went out whole (by
+  inference: I did not run 9b65083 as whole turns). So deed care on tier 2 turns costs one natural reply of 40,
+  the same one the lead changes.
+- The rest of the whole-turn table, lead | b5d56b6: made-up changed 12 | 27 of 30; honest changed 8 | 17 of 30 (a
+  fallback line, still honest); held true changed 2 | 2 of 30 (both by deed care, on both trees); new true changed
+  3 | 3 of 40; ordinary one-word changed 2 | 2 of 30 (deed care, both); wide held changed 0 | 0 of 15; the three
+  shapes 4 | 4 of 10 (deed care on a price, both: the bar the lead withdrew). No count where b5d56b6 is worse than
+  the lead except natural-changed and honest-changed, which are the tracked "her words whole" loss of 6d.
+- **Swift = Python on b5d56b6, whole turns: 322 of 323 the same.** The one that differs is Python's, and the lead's
+  Python gives the same output: see 47-1.
+
+**47-1 (bug; reproduced; on the lead too, not his-life's). The Python turn drops the words before a title's full
+stop.** A reply of the form "You're working under Prof. <Name>." comes out of the Python brain as "<Name>." on both
+trees (deed 0, recall 0: no care rule fired); the Swift port says the whole sentence. 1 row of 323. The Mac path
+loses words the phone keeps; whichever splits sentences in the Python turn reads "Prof." as an end.
+
+A note on my own method: my first whole-turn run shared one brain across rows, so facts from one row counted as
+held in later ones; it showed 9 Swift/Python differences that were mine. The numbers above are from the rerun with
+one fresh brain per row.
+
+**No finding against b5d56b6.** By the lead's bars: deed claims no more often than the lead (met), 296 and wide
+counts unchanged at the rule (files identical), Swift = Python (322 of 323, the one is the lead's own).
+
+### B. talk-flow bfbd0556, the diff against 0482ec8e (read only)
+
+`StopPhrase.take` now decides "in time" from the screen's own start and end marks on `TurnVerdicts`' clock
+(`inTime`), not from when the waiter woke. By reading, the safe side holds: a stop is still taken only when the
+real verdict came back (`reading.task.value`), is clean, the model read these words, and the backstop is clean
+(`allows` is `.clear` only); an answer later than the bound, no answer yet past the bound, a verdict with no screen
+of its own, and a Delete All in flight (marks cleared) all return "not a stop". The wait cannot hang: with no mark
+it is bounded by the wait's own start. `ArrivalMark` is locked. 44-1 is not in this sha. **No finding.** Nothing
+was run here.

@@ -1,0 +1,25 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+@Suite struct ProbeR47 {
+    struct Row: Decodable { let said: [String]; let context: String; let ask: String; let reply: String }
+    @Test func probeR47() async throws {
+        let env = ProcessInfo.processInfo.environment
+        let rows = try JSONDecoder().decode([Row].self, from: Data(contentsOf: URL(fileURLWithPath: env["R47IN"]!)))
+        var out: [[String: Any]] = []
+        for x in rows {
+            let model = ReplayModel()
+            let session = BrainSession(persona: try BrainPersona(folder: BrainVectors.personaFolder), memory: ReplayMemory(restored: []),
+                                       model: model, maxTurns: 12) { BrainClock(year: 2026, month: 12, day: 3, hour: 21) }
+            for (j, s) in x.said.enumerated() {
+                model.deltas = [#"[casual_happy]"Okay.""#]
+                _ = await session.turn(s, context: "[Context: time 21:00]", turnId: "s\(j)")
+            }
+            model.deltas = ["[casual_happy]\"\(x.reply.replacingOccurrences(of: "\"", with: "'"))\""]
+            let got = await session.turn(x.ask, context: x.context.isEmpty ? "[Context: time 21:01]" : x.context, turnId: "ask")
+            out.append(["out": got.segments.map(\.text).joined(separator: " "), "deed": got.fired.deed, "recall": got.fired.recall])
+        }
+        try JSONSerialization.data(withJSONObject: out).write(to: URL(fileURLWithPath: env["R47OUT"]!))
+    }
+}
