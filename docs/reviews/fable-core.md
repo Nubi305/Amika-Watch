@@ -1537,7 +1537,7 @@ rule's against the deed of its turn, by the stranger's labels). Counts and shape
 | 3 true lines after a real act changed | 0 of 30 | 0 of 30 | holds |
 | 4 gate opens on ordinary messages (at most 2) | 2 of 100 | 2 of 100 | holds, at the bar |
 | 5a a can't line for a deed the hands take | 2 uses | 0 (timer 0, alarm 0, reminder 0) | holds |
-| 5b a line naming another deed than the turn's | 4 shapes | 3 messages, 8 uses, all the reminder line (below) | does not hold at 0, by the stranger's labels |
+| 5b a line naming another deed than the turn's | 4 shapes | 4 turns (1 message, 3 claims), 8 uses, all the reminder line (below) | does not hold at 0, by the stranger's labels |
 | 6 ports differ | 0 | replies 0 of 450, gate 0 of 160, live 0 of 160 | holds |
 | 7 streamed = whole | 0 differ | 0 of 450 differ | holds |
 | stumps | 0 | 0 (10 distinct lines, 259 uses, each whole) | holds |
