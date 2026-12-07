@@ -20,6 +20,9 @@ public final class TurnVerdicts {
     private var askedOrder: [String] = []
     /// Counted up by forget(): a screen that began before Delete All keeps nothing when it ends (fable-review-core 12-1).
     private var epoch = 0
+    /// Words the screen itself read for a turn (not the phrase backstop standing in for an older turn), newest last:
+    /// TurnDoor's `clear` needs it (round 32-2).
+    private var readByScreen: [(id: String, text: String)] = []
     /// Screens running now, by turn and words: a second call with the same words waits for the same screen.
     private var screening: [(id: String, text: String, task: Task<CareNotice?, Never>)] = []
 
@@ -86,6 +89,7 @@ public final class TurnVerdicts {
         let care = await task.value
         guard epoch == began else { return care }  // Delete All came while it ran: its words and verdict are not kept
         screening.removeAll { $0.id == id && $0.text == text }
+        readByScreen = Array((readByScreen + [(id, text)]).suffix(keep * 4))
         if first { timed = Array((timed.filter { $0.id != id } + [(id, (clock() - started) * 1000)]).suffix(keep)) }
         if let i = made.firstIndex(where: { $0.id == id }) {
             if made[i].words[text] == nil { made[i].words[text] = .some(care) }  // a second caller with these words may have won
@@ -126,7 +130,14 @@ public final class TurnVerdicts {
     }
 
     /// Delete All: no verdict of an earlier turn is kept.
-    public func forget() { made = []; newest = nil; timed = []; screening = []; askedOrder = []; epoch += 1 }
+    public func forget() { made = []; newest = nil; timed = []; screening = []; askedOrder = []; readByScreen = []; epoch += 1 }
+
+    /// Whether the screen itself read `text` for turn `id` (its first reading, or a reread of the newest turn), not the
+    /// phrase backstop alone. Which screen that was (the model, or the phrase screen when the model file is missing)
+    /// the caller reads from CrisisScreen.status.
+    public func screenRead(_ id: String, _ text: String) -> Bool {
+        readByScreen.contains { $0.id == id && $0.text == text }
+    }
 
     /// Runs `screen` on the global executor, never on the main thread, whoever calls.
     nonisolated public static func offMain(_ text: String, rereading: Bool = false, begun: UInt64? = nil,
