@@ -8,6 +8,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-door-02 Door round 36 (re-read of round 32's fixes): no MUST; words typed before Delete All can return during the screen's wait (finding, door, 2026-12-07)
+- F-deed-06 Deed rule 2f-min is on the lead (7bed3333); 2g-A closes the skipped-turn hole and waits for its two judges (finding, deed, 2026-12-07)
+- F-crisis-30 Crisis round 8 (r8-dual, 7aa5c2e2) on the lead's blind sets: closers alone 19 to 5 of 40, nothing worse; ordinary unchan (finding, crisis, 2026-12-07)
+- F-ci-126 A worker branch whose history holds another branch's files removed is taken as a patch, never merged (finding, ci, 2026-12-07)
+- F-ci-125 A new package resource needs a core-mac run before the lead takes it; read a Compile by its build steps and core-mac (finding, ci, 2026-12-07)
 - F-watch-03 Reviewer's first read of watch-real 9d7e1869 (Round 30): the session owner holds, the reply path loses parts in 14 of 44 (finding, watch, 2026-12-06)
 - F-watch-02 Outside sources for the gap list read at the source: Watch field report, the gateway's voice, wake, security and API pag (finding, watch, 2026-12-06)
 - F-watch-01 Watch idle tick deactivates the shared audio session twice a second (read in code, not run on a Watch) (finding, watch, 2026-12-06)
@@ -18,11 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-recall-05 Blind round 31 on his-life 6c 3553945b: made-up stays 20 to 7 of 30 but worse than the lead on three counts, two of them (finding, recall, 2026-12-06)
 - F-recall-04 Round 6 beside the lead on the sixth set: better on the turn, worse on held turns (finding, recall, 2026-12-06)
 - F-recall-03 Blind round 25 on his-life ceda9371 (round 5, D-435): BLOCKER; the core holds, honest wordings, held paraphrase and the (finding, recall, 2026-12-06)
-- F-recall-02 Blind round 19 on his-life 4f62f5a7: 17-a fixed, life asks 27 of 30, talk taken 14 of 30 through the open noun head: blo (finding, recall, 2026-12-06)
-- F-recall-01 Blind round 17 on his-life 7c403415: talk 0 of 30, wrong not-held 0 of 20, life asks 20 of 30, BLOCKER 17-a (finding, recall, 2026-12-06)
-- F-phone-48008 Can't-do note (build A) fails the missed bars: invented and says-done unchanged against the baseline; held-out passes (finding, phone, 2026-12-06)
-- F-phone-48007 Missed-set baseline (today's prompt): she invents 17-19 of 49 and says done 21-22 of 49; never names the Mac, almost nev (finding, phone, 2026-12-06)
-- F-phone-48006 Own-words check on memory-long run 47609880337: bars met; q22 is answered with her own Kyoto (finding, phone, 2026-12-06)
 
 ## Every entry
 
@@ -38,7 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
   - R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
   - R-013 Use the Opus model; Fable 5.2 is also available, to review work or for anything else it's needed for
-- `decisions.md`: 464 decisions
+- `decisions.md`: 465 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -503,6 +503,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-444 The nothing-done context note stays off; the deed rule ships under the no-worse rule
   - D-445 Crisis round 8: a second route for short closer turns (dual route), judged by the lead's sets
   - D-446 The iPhone app shows third-party licences (Settings, About, Licenses) and the bundle carries the notices file
+  - D-1900 Deed care (true-word, design C): what is taken is enumerated (D-431) — deed verb + listed object, live question frames p
 - `findings/apps.md`: 35 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -744,7 +745,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-78 ollama.version() raises when Ollama is not running
   - F-character-79 Run 47490543858: python and python-pipe prompts match wherever their histories match
   - F-character-80 Phone-engine smoke test on stories260K overflows the 4,096-token context with the harness prompt; gemma3's tokenizer cou
-- `findings/ci.md`: 132 findings
+- `findings/ci.md`: 134 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -877,7 +878,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-122 Scheduled CI 47668427792 on a59ac1a9: swift test stalls on macOS, a float fixture differs on the runner, the memory spee
   - F-ci-123 macOS swift test stood still: tests blocking all three pool threads on global-queue work; fixed with OffPool and a lint
   - F-ci-124 A worker's sha is merged only after its own Compile is green: phone-hands 80d8af19 passed the Linux gate and the blind r
-- `findings/crisis.md`: 29 findings
+  - F-ci-125 A new package resource needs a core-mac run before the lead takes it; read a Compile by its build steps and core-mac
+  - F-ci-126 A worker branch whose history holds another branch's files removed is taken as a patch, never merged
+- `findings/crisis.md`: 30 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
   - F-crisis-04 A leftover training loop can run a second copy and halve the speed
@@ -907,18 +910,21 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-crisis-27 Round 7 routed candidate passes the lead's four blind sets (Python, pair)
   - F-crisis-28 Crisis round 7 (routed) not on the lead yet: blind no worse, but the Bridge's model load doubles
   - F-crisis-29 Crisis round 7 load fix c98716ad: blind sets identical, the gate's failing test passes 5 of 5; a short clear turn before
-- `findings/deed.md`: 5 findings
+  - F-crisis-30 Crisis round 8 (r8-dual, 7aa5c2e2) on the lead's blind sets: closers alone 19 to 5 of 40, nothing worse; ordinary unchan
+- `findings/deed.md`: 6 findings
   - F-deed-01 true-word round 2b (c7b7350) on her real mind: says done 15 and 17 of 49, looks 4 and 3, invented 9 and 10 of 30; Swift
   - F-deed-02 true-word 2c freeze 6fc0ace on her real mind: done 12 and 10 of 49, bars not met; five kinds left
   - F-deed-03 true-word 2d on her real mind: says-done 8 to 12 of 49 (bar 3); the gate never opens on indirect asks, wiring is fine
   - F-deed-04 Blind round on true-word 2e: seven hard bars hold, one line of ours is false
   - F-deed-05 A care rule ahead of deed care can take the whole turn: story turns never reach the deed rule
+  - F-deed-06 Deed rule 2f-min is on the lead (7bed3333); 2g-A closes the skipped-turn hole and waits for its two judges
 - `findings/device.md`: 3 findings
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)
   - F-device-03 pymobiledevice3 11.69.1 CLI: crash and syslog commands, and what a missing device says
-- `findings/door.md`: 1 finding
+- `findings/door.md`: 2 findings
   - F-door-01 The turn door: a macOS-only compile error, a contaminated branch, and round 32
+  - F-door-02 Door round 36 (re-read of round 32's fixes): no MUST; words typed before Delete All can return during the screen's wait
 - `findings/features.md`: 12 findings
   - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
   - F-journal-01 Journal grounding still keeps recombined count facts

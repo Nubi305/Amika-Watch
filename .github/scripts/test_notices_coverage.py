@@ -20,6 +20,9 @@ def test_what_it_looks_for_in_this_repo():
                  screen, "swift-crypto 4.5.2", "swift-asn1 1.7.6", "FluidAudio 0.18.5",
                  "llama.cpp b13004", "given_names.txt", "Silero"):
         assert any(name == w.split(": ", 1)[1] for w in wanted), name
+    # The crisis screen's version changes with every crisis round (round 7's routed file broke a pinned name here):
+    # whatever phone_models.json ships must be looked for, by its family name.
+    assert any(w.split(": ", 1)[1].startswith("crisis-screen-5c38ec7c-") for w in wanted), wanted
 
 
 def tree(tmp_path: Path, notices: str) -> Path:
