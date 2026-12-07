@@ -1743,7 +1743,7 @@ extension PhoneModel {
         // 38-3b: the turn's own screen on his typed words (made once per turn by screenFirst, so read at once here), so
         // a flag only the model screen gave shows its card on the error line too, not the phrase backstop's alone.
         var turnVerdict: CareNotice?
-        if let text { turnVerdict = await verdicts.verdict(id, text, within: TurnVerdicts.replyWait) }
+        if let text { turnVerdict = held(await verdicts.verdict(id, text, within: TurnVerdicts.replyWait)) }
         guard !gone(id) else { return }  // 36-1: no fallback, Lite turn or error line for a turn Delete All came during
         // Nothing of hers came: Lite Amika answers when it can, else the line says what is wrong.
         switch liteSwitch.record(outcome, now: nowStamp) {
