@@ -1,4 +1,4 @@
-# Watch check 16: does her voice work on a real Watch? (about 10 minutes)
+# Watch check 16: does her voice work on a real Watch? (about 12 minutes, plus one at the next hour)
 
 This is docs/LAB.md check 16 for someone who is not a developer. No tools and no computer are needed: just the Watch,
 the iPhone and something to write on. Everything below has only been tested in simulators and on Linux. Until a person
@@ -9,19 +9,32 @@ runs this on a real Watch, every line stays **not measured**.
 - The iPhone is unlocked and next to you, with the Amika app open.
 - The Watch is on your wrist and the Amika app is installed on it.
 - You are somewhere quiet enough to talk.
-- Do this a few minutes before the hour (for example 9:52), because step 7 needs the clock to reach :00.
+- You can start at any time. Step 10 is done at the next :00, whenever that comes; steps 1 to 9 do not wait for it.
 - On the Watch, in Amika's Settings (the gear), open **Amika at :00** and start it, so she speaks at the hour. On
-  the iPhone, Always Listening must be allowed. You turn Always Listening on yourself in step 7, not before.
+  the iPhone, Always Listening must be allowed. You turn Always Listening on yourself in step 8, not before.
 
 **Where the numbers are.** On the Watch: open Amika, tap the gear (**Settings**), scroll to the bottom, tap **Lab**.
 Near the top there is a small heading **Watch audio** with a few lines under it. This guide calls that "the Watch
 audio lines". They count from when the app was last opened, so do not close the app between steps unless a step
 says so.
 
+**How to close an app.** These are Apple's own steps. Apple's pages could not be opened from the computer this guide was
+written on, so the wording is Apple's as their search results quote it; check the pages if the Watch looks different:
+- *Watch* ([Use apps on Apple Watch](https://support.apple.com/en-us/105093),
+  [Open apps on Apple Watch](https://support.apple.com/en-us/guide/watch/apda1bf1a95b/watchos)): double-click the
+  **Digital Crown** to open the App Switcher, turn the Crown to the Amika card, swipe the card left and tap the **X**
+  (on some watchOS versions the button says **Delete**). The App Switcher opens from the Digital Crown, not the side
+  button. If Amika is frozen and the App Switcher does not help, Apple's way is: with Amika open, hold
+  the side button until the sliders appear, then hold the Digital Crown until the watch face comes back.
+- *iPhone* ([Close an app on your iPhone](https://support.apple.com/en-us/109359)): swipe up from the bottom of the
+  screen and pause in the middle, swipe left or right to the Amika card, then swipe up on the card.
+
+Apple says there is normally no reason to close an app. Steps 1, 6 and 7 close one on purpose, to see what Amika does.
+
 ## The steps
 
-**1. First talk (2 minutes).** Close the Amika app on the Watch completely: press the side button, swipe the Amika
-card left, tap the X. Open Amika again. Tap **Tap to Talk**.
+**1. First talk (2 minutes).** Close the Amika app on the Watch (see "How to close an app": double-click
+the Digital Crown, swipe the Amika card left, tap X). Open Amika again. Tap **Tap to Talk**.
 - *You should see:* "Starting the mic..." for a moment, then "Listening...", with a tap on your wrist when it changes.
 - Say: "What time is it?"
 - *You should hear:* her answer, spoken aloud.
@@ -43,8 +56,8 @@ such as "Tell me something nice about the sea and also about the mountains". Hal
 talking until you finish, wait 10 seconds, then raise your wrist.
 - *Pass:* she answers the whole sentence. *Fail:* she answers only half of it, or nothing.
 
-**4. Wrist down while she thinks (1.5 minutes).** Tap **Tap to Talk** and say: "Tell me a short story about a
-lighthouse." Lower your arm the moment you stop talking. Wait 30 seconds, then raise your wrist.
+**4. Wrist down while she thinks (1 minute).** Tap **Tap to Talk** and say: "Tell me a short story about a
+lighthouse." Lower your arm the moment you stop talking. Wait 20 seconds, then raise your wrist.
 - *Pass:* the whole story is on the screen, or in a notification. *Fail:* it says "Amika is taking too long", or the
   story is cut off. Write down what the screen says.
 
@@ -53,27 +66,37 @@ arm. Raise it after 20 seconds.
 - *Pass:* the whole story is on the screen, no line appears twice, and she does not start the story over from the
   beginning. *Fail:* anything else. Write down what you saw.
 
-**6. Close the app while she speaks (1 minute).** Ask the same story again. While she is speaking, close the app
-completely (side button, swipe left, X) and open it again right away.
+**6. Close the app while she speaks (1 minute).** Ask the same story again. While she is speaking, close the Watch app
+(double-click the Digital Crown, swipe the Amika card left, tap X) and open it again right away.
 - *Pass:* the story is there whole, no part is shown twice, and her voice does not repeat from the start. *Fail:*
   anything else.
 
-**7. Waking her after the hour and after Siri (2 minutes).** In Settings > **Always Listening**, tap
-**Start listening**. The line under it should say *Listening for "Hey Amika"*.
-- **a. The hour.** Wait for :00. Her hour line plays. (If it comes as a notification instead, tap it to hear it.)
-  When her line has finished, say "Hey Amika".
-  - *Pass:* she wakes. *Fail:* nothing happens, or a notification says "Amika stopped listening".
-- **b. After Siri.** Keep the Amika screen in front. Hold the side button (or raise your wrist and say "Siri") and ask
-  Siri "What's the weather?". When Siri is done, go back to Amika's Always Listening screen and wait 10 seconds.
+**7. The iPhone app closes while she answers (1 minute).** On the Watch, ask the same story again. As soon as
+the first words of the story show on the Watch, close the Amika app on the **iPhone** (see "How to close an app").
+Watch the Watch for 30 seconds. Then open Amika on the iPhone again and ask the Watch "What time is it?".
+- *Pass:* the words already on the Watch stay there, no line appears twice, within 30 seconds the Watch stops waiting
+  (it shows the story so far, or says the iPhone is not connected), and the last question gets an answer.
+  *Fail:* the screen goes blank, a line repeats, it still says she is thinking after 30 seconds, or the last question
+  gets no answer. Write down what the Watch showed.
+
+**8. Waking her after Siri (1.5 minutes).** In Settings > **Always Listening**, tap **Start listening**. The line
+under it should say *Listening for "Hey Amika"*. Keep the Amika screen in front. Hold the side button (or raise your
+wrist and say "Siri") and ask Siri "What's the weather?". When Siri is done, go back to Amika's Always Listening
+screen and wait 10 seconds.
   - *Write down which you see:* *Listening for "Hey Amika"* (she came back by herself), or "Paused - tap to resume"
     (she needs a tap; tapping it should bring her back).
   - Then say "Hey Amika". *Pass:* she wakes, with or without the tap.
-- When you are done, tap **Stop listening** if you don't want Always Listening left on.
+- Leave Always Listening on for step 10.
 
-**8. Quiet minute (1 minute).** Open the Watch audio lines and read **Session**, for example "Session: 5 on, 4 off,
+**9. Quiet minute (1 minute).** Open the Watch audio lines and read **Session**, for example "Session: 5 on, 4 off,
 6 turns ended". Write down the "off" number. Leave the Watch alone for 60 seconds, with Amika open and no talking.
 Read **Session** again.
 - *Pass:* the "off" number did not change.
+
+**10. At the next hour (1 minute, whenever :00 comes).** Always Listening is still on from step 8. At :00 her hour
+line plays. (If it comes as a notification instead, tap it to hear it.) When her line has finished, say "Hey Amika".
+- *Pass:* she wakes. *Fail:* nothing happens, or a notification says "Amika stopped listening".
+- When you are done, tap **Stop listening** if you don't want Always Listening left on.
 
 ## What to send back
 
@@ -81,8 +104,8 @@ Fill this in and send it as one message (copy it, change only what is in bracket
 
 > Watch check 16 on watchOS [version], Amika version [number]: mic [tap / tap silent: cause], first activation [ms],
 > tap to live mic [ms], first buffer [ms], faults [none / word], level [dBFS]; wrist-down speak [pass/fail], think
-> [pass/fail], speaks [pass/fail], relaunch [pass/fail]; hour wake [pass/fail]; after Siri [came back / tap to
-> resume] and wake [pass/fail]; quiet minute off [before]→[after].
+> [pass/fail], speaks [pass/fail], relaunch [pass/fail]; iPhone closed mid-answer [pass/fail: what showed]; after Siri
+> [came back / tap to resume] and wake [pass/fail]; quiet minute off [before]→[after]; hour wake [pass/fail].
 
 The watchOS version is in the Watch app on the iPhone: General > About. The Amika version is the **Version** line
 near the bottom of the Watch's Amika Settings.
@@ -93,8 +116,24 @@ near the bottom of the Watch's Amika Settings.
   it is switched **off** (it would write the turn's voice to a file, which PRIVACY.md does not allow until the person
   says yes). Trying it needs a build with the switch on.
 - **First activation** is the one-time warm-up of the Talk screen. It interrupts any other audio once.
-- 7b is the only place anyone checks whether watchOS lets the wake mic come back by itself after an interruption.
+- Step 8 is the only place anyone checks whether watchOS lets the wake mic come back by itself after an interruption.
   The app only asks. This guide checks it with the app in front; with the app in the background it stays **not
   measured**.
 - What CI and the tests already show is in docs/briefs/watch-real.md. The developer's version of these steps is
   docs/LAB.md check 16.
+
+## What this script cannot show
+
+These faults are covered only by the tests on Linux and in CI. On a real Watch they stay **not measured**, and this
+script does not try them:
+- **The crisis card after a fault.** The card that comes with a worrying message, when that message's reply is cut by a
+  lost part, the iPhone going away or closing mid-reply, or both apps relaunching. Nobody should have to say worrying
+  words to test an app, so no step here does; step 7 shows the same fault with an ordinary story only.
+- **A lost or late part of a reply** while both apps stay open (the 30 drop cases and the reviewer's 44). A person
+  cannot make the link drop one part on purpose.
+- **An idle hour.** Whether the Watch's audio stays off and the battery holds over an hour or a day of Always
+  Listening. Step 9 checks one quiet minute only.
+- **Amika in the background.** Whether watchOS lets the wake mic come back by itself after Siri or a call while Amika
+  is not in front, and whether a reply that arrives while Amika is in the background is all there when she is opened.
+- **A microphone that starts late or fails partway.** The app gives the mic 1.5 seconds to send sound; a real mic that
+  is silent longer than that is reported as a fault (docs/KNOWN_ISSUES.md). Step 1 shows only whether it worked once.

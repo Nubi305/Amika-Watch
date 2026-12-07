@@ -229,7 +229,7 @@ struct ReplyPartsTests {
         var receiver = ReplyReceiver()
         receiver.begin("turn")
         var sent: [TalkReplyChunk] = []
-        for chunk in ReplyScript().parts { sent.append(ledger.stamp(chunk, at: 0).chunk) }
+        for chunk in ReplyScript(careOnlyLast: true).parts { sent.append(ledger.stamp(chunk, at: 0).chunk) }
         var careSeenAt: Int?
         for (i, part) in sent.enumerated() where i != 4 {  // part 4 (her text's end) is lost
             let step = receiver.receive(part, at: Double(i))
@@ -248,7 +248,7 @@ struct ReplyPartsTests {
     @Test func theCardShowsForEveryOrderOfTheParts() {
         var ledger = ReplyLedger()
         var parts: [TalkReplyChunk] = []
-        for chunk in ReplyScript().parts { parts.append(ledger.stamp(chunk, at: 0).chunk) }
+        for chunk in ReplyScript(careOnlyLast: true).parts { parts.append(ledger.stamp(chunk, at: 0).chunk) }  // the hard case
         var orders = 0
         var shown = 0
         func permute(_ rest: [Int], _ order: [Int]) {
@@ -333,6 +333,68 @@ struct ReplyPartsTests {
         }
     }
 
+    /// Round 37-1: whenever any text of a flagged turn shows, its card shows: the iPhone relaunched before her last
+    /// part (at every part), cut by gone (the iPhone's next turn), both sides relaunched, and the 44 and the 30 drops.
+    @Test func aFlaggedTurnShowsItsCardWheneverAnyTextShows() {
+        var cases = LinkScenario.reviewerGroups + LinkScenario.drops + LinkScenario.onePart + LinkScenario.cut
+        cases += cases.filter { $0.away != nil }.map { var c = $0; c.name += "+userInfoLast"; c.userInfoLast = true; return c }
+        var shown = 0
+        var byClass: [String: (Int, Int)] = [:]
+        for scenario in cases {
+            let result = LinkSimulation(scenario).run()
+            let group = String(scenario.name.prefix { $0 != "#" })
+            var g = byClass[group, default: (0, 0)]
+            g.1 += 1
+            if result.text.isEmpty || result.card == ReplyScript.care { g.0 += 1; shown += 1 } else {
+                Issue.record("no card beside her text: \(scenario.name) -> \(result)")
+            }
+            byClass[group] = g
+        }
+        #expect(shown == cases.count)
+        for scenario in LinkScenario.cut {
+            let result = LinkSimulation(scenario).run()
+            #expect(!result.text.isEmpty && result.text == result.expectedText, "\(scenario.name): \(result)")
+        }
+        print("watch-real 37-1: card where any text shows \(shown) of \(cases.count); "
+              + byClass.keys.sorted().map { "\($0) \(byClass[$0]!.0)/\(byClass[$0]!.1)" }.joined(separator: ", "))
+    }
+
+    /// Round 37-1 on the iPhone: the stream's first part carries the turn's verdict when the door screened it first,
+    /// and a Bridge care event that comes later rides on the parts after it.
+    @Test func theStreamsFirstPartCarriesTheVerdict() {
+        var relay = StreamRelay(id: "t", sessionId: "s")
+        relay.screened = ReplyScript.care
+        let first = relay.consume(.text("Hi there, "), now: 1)
+        #expect(!first.isEmpty && first.allSatisfy { $0.care?.showsCard == true })
+        var plain = StreamRelay(id: "u", sessionId: "s")
+        #expect(plain.consume(.text("Hello. "), now: 1).allSatisfy { $0.care == nil })
+        var off = StreamRelay(id: "v", sessionId: "s")
+        off.screened = ReplyScript.care
+        off.crisisCard = false
+        #expect(off.consume(.text("Hello. "), now: 1).allSatisfy { $0.care == nil }, "the switch off: no card")
+    }
+
+    /// The old stream (care on the last chunk alone): what the ledger and the Watch still do with it. A card once
+    /// shown is never taken back by a part with none or a weaker one.
+    @Test func aCardIsNeverTakenBackByALaterPart() {
+        var receiver = ReplyReceiver()
+        receiver.begin("turn")
+        var ledger = ReplyLedger()
+        var parts: [TalkReplyChunk] = []
+        for chunk in ReplyScript(careOnlyLast: true).parts { parts.append(ledger.stamp(chunk, at: 0).chunk) }
+        _ = receiver.receive(parts[6], at: 1)
+        var weaker = parts[0]
+        weaker.care = CareNotice(categories: [], kind: "medical", notes: ["medical"])
+        _ = receiver.receive(weaker, at: 2)
+        #expect(receiver.care == ReplyScript.care)
+        _ = ledger.stamp(weaker, at: 3)
+        #expect(ledger.care == ReplyScript.care)
+        for scenario in LinkScenario.reviewerGroups.map({ var c = $0; c.script.careOnlyLast = true; return c }) {
+            let result = LinkSimulation(scenario).run()
+            if !result.passes { Issue.record("old stream: \(scenario.name) -> \(result)") }
+        }
+    }
+
     @Test func aLateAnswerAfterTooLongIsStillShown() {
         var talk = TalkMachine()
         talk.handle(.typedSent, now: 0)
@@ -364,14 +426,16 @@ extension ReplyLedger.Resend {
 // MARK: - the fake link
 
 /// Her reply as the iPhone streams it: text and voice parts interleaved, the text final at part 4, the voice's end last.
-/// Round 34: the crisis care rides on the last chunk, as StreamRelay sends it. `onePart`: a reply of one text part,
-/// final, with no voice (34-3).
+/// Round 37-1: the crisis care rides on every chunk from the first, as StreamRelay sends it now (the verdict is known
+/// before her first word); `careOnlyLast` is the old stream (Round 34), care on the last chunk alone. `onePart`: a
+/// reply of one text part, final, with no voice (34-3).
 struct ReplyScript {
     static let wholeText = "Hi there, it's a made-up line."
     static let oneLine = "Just one made-up line."
     static let care = CareNotice(categories: [.selfHarm])
     var onePart = false
     var care: CareNotice? = ReplyScript.care
+    var careOnlyLast = false
     var text: String { onePart ? Self.oneLine : Self.wholeText }
     var voices: [Int] { onePart ? [] : [0, 1, 2, 3] }
     var parts: [TalkReplyChunk] {
@@ -383,7 +447,7 @@ struct ReplyScript {
             return [only]
         }
         var all = standard
-        all[all.count - 1].care = care
+        for i in all.indices where !careOnlyLast || i == all.count - 1 { all[i].care = care }
         return all
     }
     private var standard: [TalkReplyChunk] {
@@ -458,6 +522,16 @@ struct LinkScenario {
                 LinkScenario(name: "one-part#watch-relaunched", watchRelaunch: 0, script: one),
                 LinkScenario(name: "one-part#phone-relaunched", phoneRelaunch: 0, script: one),
                 LinkScenario(name: "one-part#clean", script: one)]
+    }
+
+    /// 37-1: a reply cut before its last part.
+    static var cut: [LinkScenario] {
+        var out: [LinkScenario] = []
+        for k in 0...5 { out.append(LinkScenario(name: "phone-relaunched-before-last#\(k)", phoneRelaunch: k)) }
+        for k in [1, 3, 5] { out.append(LinkScenario(name: "both-relaunched#\(k)", watchRelaunch: k, phoneRelaunch: k)) }
+        out.append(LinkScenario(name: "cut-by-gone#5", away: (5, .afterLast), phoneMovesOn: true))
+        out.append(LinkScenario(name: "cut-by-gone#2", away: (2, .afterLast), phoneMovesOn: true))
+        return out
     }
 
     static var reviewerGroups: [LinkScenario] {
@@ -617,11 +691,11 @@ struct LinkSimulation {
             result.expectedText = script.parts[...k].map(\.textChunk).joined()
         }
         if let k = scenario.phoneRelaunch, !script.parts[...k].contains(where: { $0.care != nil }) {
-            result.expectedCard = nil  // the part that carried it was never made: no card is due
+            result.expectedCard = nil  // the part that carried it was never made: no card is due (old stream only)
         }
         if scenario.phoneMovesOn {
             result.mustLetGo = false
-            result.expectedCard = nil  // the iPhone moved on before the part with the care was made
+            if script.careOnlyLast { result.expectedCard = nil }  // the old stream: the part with the care was never made
         }
         return result
     }

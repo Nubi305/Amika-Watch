@@ -130,6 +130,13 @@ import Testing
         #expect(manager.contains("let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }\n            let began = type == .began"))
     }
 
+    /// Round 37-2: the mic pipeline asks the watchdog at every one of its checkpoints after the engine's start.
+    @Test func theMicIsCheckedAtEveryWatchdogCheckpoint() throws {
+        let manager = try Self.source("AmikaWatch/Services/AudioManager.swift")
+        #expect(manager.contains("for delay in MicWatchdog.checkAfter {\n            DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + delay) { [weak self] in\n                self?.check(run: id)"))
+        #expect(!manager.contains("MicWatchdog.firstBufferDeadline + 0.05"))
+    }
+
     /// Talk holds the session once per turn and lets go once: every playback in a turn goes through holdTalk.
     @Test func talkHoldsTheSessionOncePerTurn() throws {
         let model = Self.code(try Self.source("AmikaWatch/ViewModels/WatchViewModel.swift"))

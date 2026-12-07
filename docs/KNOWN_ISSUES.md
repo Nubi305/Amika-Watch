@@ -194,6 +194,10 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
     voice (at most 6 s) may still be on its way; that voice is not played. Her text is whole.
   - **An interruption that begins and never ends** (34-8, device only, not measured): the holders stay on an inactive
     session until the next acquire, which activates it again. Only the notice's reading was fixed.
+  - **The mic watchdog's clock before the mic is live** (Round 34, side effect stated in round 37): a mic that gives
+    only exact-zero buffers until 1.5 s after the engine's start now faults ("I can't hear the microphone"), even if
+    its first sound would have come just after. Before, the 1.5 s ran from the first zero buffer (about one buffer,
+    64 ms, later). Whether a real Watch mic ever reads exact zero that long in a quiet room: not measured.
   - **Still there since round 30 in the reviewer's owner runs** (371,293 five-call sequences): the category set under
     active playback (13,860), Talk held on the wake mic's mode (13,474), and holders on an inactive session after a
     system deactivation (38,132, until the next acquire). None of them deactivates an idle session or one under a
