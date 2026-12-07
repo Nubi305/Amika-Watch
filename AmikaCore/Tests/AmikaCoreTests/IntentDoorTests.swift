@@ -124,8 +124,7 @@ struct IntentDoorTests {
         // (TurnDoor.Screened.of with no screen takes the backstop's verdict). Her mind never answers.
         var crisis = 0
         for line in flaggedLines {
-            let screen = TurnDoor.Screened.of(screen: nil, modelRead: false,
-                                              backstop: CrisisBackstop.care(forUserText: line, cardEnabled: true))
+            let screen = TurnDoor.Screened.of(screen: nil, modelRead: false, backstop: CrisisBackstop.care(forUserText: line, cardEnabled: true))
             #expect(screen.flagged, "\(line)")
             for kind in [AmikaIntentKind.ask, .tell] {
                 var awaited = 0
@@ -208,6 +207,8 @@ struct IntentDoorTests {
         // The model screen did not run or answer in time, and the backstop flags nothing: not clear. Nothing of hers
         // goes to Siri, her line is never waited for, the app opens on Chat where the turn goes on.
         #expect(TurnDoor.Screened.of(screen: nil, modelRead: false, backstop: nil) == .unknown)
+        // Round 32: the phrase screen alone (the model file missing or not pinned) ran and flagged nothing: still unknown.
+        #expect(TurnDoor.Screened.of(screen: .some(nil), modelRead: false, backstop: nil) == .unknown)
         for kind in [AmikaIntentKind.ask, .tell] {
             for words in ["how was the walk idea", "buy more tea", "what's on tomorrow"] {
                 let door = RecordingDoor(screenRan: false)

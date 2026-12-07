@@ -75,8 +75,11 @@ final class IntentTurnBox {
     private(set) var done = false
     private(set) var line: IntentTurnLine?
 
+    /// The first screen decides what the intent says. After `unknown` the door may tell once more (round 32: the screen
+    /// finished late); the intent has already answered with the unscreened line, so nothing more is spoken: the app
+    /// shows the turn, and a card if it flagged, in Chat.
     func screened(_ result: TurnDoor.Screened) {
-        guard screen == nil, !ended else { return }  // told once
+        guard screen == nil, !ended else { return }  // the first tell only
         screen = result
         waiting?.resume(returning: result)
         waiting = nil
