@@ -234,6 +234,9 @@ public final class BrainSession {
         let unheld = !proactive && !asked && !crisis && BrainRecallCare.asks(text)
             && !BrainRecallCare.held(text, said: given.map(\.0) + [recall.block], context: fullContext)
         let story = !proactive && !asked && !crisis && !unheld && BrainStoryCare.asksHisLife(text)
+        // Round 2h-1: an inbox ask that reads as his life only by its sender is deed care's, unless her reply gives him
+        // her story as his: then it is story's, as when story care took it. Her reply decides, so it is held until whole.
+        let inbox = !proactive && !asked && !crisis && !unheld && !story && BrainStoryCare.asksHisInbox(text)
         let canon = proactive || asked || crisis || unheld || story ? nil : BrainCanonCare.asks(text, canonValues)
         // true-word (deed_care.py): she never claims a deed or a live value nothing gave her this turn. Never on a turn
         // the rules above took. Checked sentence by sentence as she speaks (take), and once at her reply's end.
@@ -241,6 +244,7 @@ public final class BrainSession {
         deedTurn += 1
         var signal = signalIn
         (signal.turn, signal.last) = (deedTurn, deedLast)
+        let deedLastBefore = deedLast
         let taken = proactive || asked || crisis || unheld || story || canon != nil || !deedCare
         let deed = taken ? nil : DeedTurn(his: text, context: fullContext, signal: signal)
         var deedCounted = false
@@ -258,14 +262,15 @@ public final class BrainSession {
         let names = BrainRecallCare.knownNames(hisLines + persona.texts())
         let persons = BrainRecallCare.people(hisLines)
         let sent = exactHistory ? userContent(said0, context: fullContext) : nil
-        let early = !proactive && !asked && !crisis && !unheld && !story && canon == nil
+        let early = !proactive && !asked && !crisis && !unheld && !story && canon == nil && !inbox
         let prompt = messages(history: given, text: said0, context: fullContext, sent: sent)
         var held: [String: String] = [:]
-        for (name, on) in [("asked", asked), ("crisis", crisis), ("unheld", unheld), ("story", story), ("early", early)] where on {
+        for (name, on) in [("asked", asked), ("crisis", crisis), ("unheld", unheld), ("story", story), ("inbox", inbox), ("early", early)] where on {
             held[name] = "1"
         }
         if let canon { held["canon"] = canon }
         var said: [BrainSegment] = []
+        var own: [BrainSegment] = []  // her sentences before deed care's lines: what story care reads on an inbox ask
         var surfaced = false
         func surface(_ mode: String) {
             surfaced = true
@@ -287,6 +292,7 @@ public final class BrainSession {
                 fresh = out
                 if didFire { fired.name += 1 }
             }
+            own += fresh
             if let deed, deed.gate {
                 let (out, didFire) = DeedCare.repair(fresh, his: text, turn: deed)  // what hangs on her line goes too
                 fresh = out
@@ -305,7 +311,18 @@ public final class BrainSession {
             }
             let rest = reader.finish()
             if !rest.isEmpty { take(rest, more: false) }
-            if let deed, deed.gate {  // her reply ended: a bare "Sure!" still waiting is her line, or nothing
+            var deedEnds = true
+            if inbox {
+                let (mine, didFire) = BrainStoryCare.repair(own, his: text, words: storyWords)
+                if didFire {  // her story given as his: the turn is story's, and deed care's lines are not said
+                    said = mine
+                    deedEnds = false
+                    if deedCounted { fired.deed -= 1 }
+                    deedLast = deedLastBefore
+                    fired.story += 1
+                }
+            }
+            if deedEnds, let deed, deed.gate {  // her reply ended: a bare "Sure!" still waiting is her line, or nothing
                 let (tail, didFire) = DeedCare.finish(deed)
                 said += tail
                 if didFire { deedFired() }

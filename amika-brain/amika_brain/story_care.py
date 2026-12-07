@@ -47,12 +47,20 @@ _ABOUT_HER = re.compile(r"\b(?:you|your|yours|you'?re|you'?ve|you'?d)\b", _I)
 # someone ("Did I get anything from Sam?", "Any mail from my mum?", "Has my sister texted?"). The sender is not his
 # life, so the rest of that sentence is set aside before his life is looked for; a wh-question ("What did I get from
 # my dad's side?", "Where am I from?") never opens this way and stays his.
+_THING = r"(?:anything|something|any(?: new| more)?(?: \w+){1,2}|an? (?:new )?\w+(?: \w+)?|word|news|mail|post|messages?)"
 _INBOX = re.compile(r"(?:^|[.!?]\s*)(?:(?:hey|so|and|oh|um|ok|okay|quick one|amika),? )*"
-                    r"(?:(?:did|have|has) (?:i|we) (?:get|got|gotten|receive|received|had) "
-                    r"(?:anything|something|any(?: new| more)? \w+|an? (?:new )?\w+|word|news|mail|post)(?: back)? from|"
+                    # not his past: a life question about it holding a text or call verb stays his ("did my parents
+                    # text me a lot when I was at school?")
+                    r"(?![^.!?]*\b(?:when i (?:was|lived|moved|went)|as a (?:kid|child|teenager)|growing up|back then|"
+                    r"used to|always|every (?:day|week|year|birthday|time)|years ago|when we lived|at school|in school|"
+                    r"little)\b)"
+                    r"(?:(?:did|have|has|do) (?:i|we) (?:get|got|gotten|receive|received|had|have) " + _THING +
+                    r"(?: new)?(?: back)? from|"
                     r"(?:did|have|has) (?:i|we) (?:hear|heard)(?: back| anything| something| any \w+)? from|"
-                    r"any(?:thing)?(?: new)?(?: \w+)? from|"
-                    r"is there (?:anything|something|any(?: new)? \w+|an? (?:new )?\w+)(?: new)? from|"
+                    r"any(?:thing)?(?: new)?(?: \w+){0,2} from|"
+                    r"(?:is|was) there " + _THING + r"(?: new)? from|"
+                    r"(?:did|has|have) (?:anything|something|any(?: \w+){1,2}|an? \w+(?: \w+)?|the \w+(?: from [\w' ]+?)?|"
+                    r"(?:my |our )?[\w']+'s \w+) (?:come in|came in|come through|come|arrive|arrived|turn(?:ed)? up|got here)\b|"
                     r"(?:did|has|have) (?:my |the |our )?[\w']+(?: [\w']+)? (?:texted|text|emailed|email|messaged|message|"
                     r"replied|reply|written back|wrote back|write back|got back to me|gotten back to me|get back to me))"
                     r"[^.!?]*", _I)
@@ -75,6 +83,15 @@ def asks_his_life(text: str) -> bool:
     if not (_HIS.search(text) and _ASKED.search(text) and _LIFE.search(_INBOX.sub(" ", text))):
         return False
     return not _ABOUT_HER.search(_GUESSING.sub(" ", text))
+
+
+def asks_his_inbox(text: str) -> bool:
+    """An ask about his inbox that reads as one about his life only by its sender ("Did I get anything from my mum?"):
+    not story's turn by his words. Her reply decides (round 2h-1): if it gives her story as his, story care owns it."""
+    text = text or ""
+    if not (_HIS.search(text) and _ASKED.search(text) and _LIFE.search(text)):
+        return False
+    return not _ABOUT_HER.search(_GUESSING.sub(" ", text)) and not _LIFE.search(_INBOX.sub(" ", text))
 
 
 def gives_her_story(reply: str, his_text: str, words: list[str]) -> bool:

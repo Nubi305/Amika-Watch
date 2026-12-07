@@ -268,6 +268,13 @@ public enum BrainStoryCare {
         return !BrainRules.storyAboutHer.found(BrainRules.storyGuessing.sub(text, " "))
     }
 
+    /// story_care.py `asks_his_inbox`: an inbox ask that reads as his life only by its sender; her reply decides.
+    public static func asksHisInbox(_ text: String) -> Bool {
+        guard BrainRules.storyHis.found(text), BrainRules.storyAsked.found(text), BrainRules.storyLife.found(text) else { return false }
+        return !BrainRules.storyAboutHer.found(BrainRules.storyGuessing.sub(text, " "))
+            && !BrainRules.storyLife.found(BrainRules.storyInbox.sub(text, " "))
+    }
+
     static func givesHerStory(_ reply: String, his: String, words: [String]) -> Bool {
         let mine = words.filter { !PyRe(#"\b"# + $0 + #"\b"#, [.i]).found(his) }
         guard !mine.isEmpty else { return false }

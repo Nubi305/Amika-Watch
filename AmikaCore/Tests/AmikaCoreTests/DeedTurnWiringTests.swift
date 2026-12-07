@@ -85,6 +85,19 @@ struct DeedTurnWiringTests {
         #expect(!r.segments.map(\.text).joined(separator: " ").contains(claim), "\(r.segments)")
     }
 
+    /// Round 2h-1: her reply decides the owner of an inbox ask. Her story given as his: story care's, as on 2f-min, and
+    /// deed care's line is not said; an inbox claim alone: deed care's (the test above).
+    @Test(arguments: ["Did I get anything from my mum?", "Any mail from my grandma?"])
+    func anInboxAskWhoseReplyGivesHerStoryAsHisIsStorys(_ his: String) async throws {
+        #expect(BrainStoryCare.asksHisInbox(his) && !BrainStoryCare.asksHisLife(his))
+        let (s, _) = try session("[casual_happy]\"Yes, a box of dango from Kyoto. Lovely.\"")
+        let r = await s.turn(his, context: "")
+        let words = r.segments.map(\.text).joined(separator: " ")
+        #expect(r.fired.story == 1 && r.fired.deed == 0, "\(words)")
+        #expect(!words.contains("Kyoto") && !words.contains("dango") && words.contains(BrainRules.storyNotHis.0), "\(words)")
+        #expect(surfaced(r).allSatisfy { !$0.contains("Kyoto") }, "\(surfaced(r))")
+    }
+
     @Test(arguments: claims)
     func roundTwoGACrisisTurnIsCrisisCaresAlone(_ claim: String) async throws {
         let context = "[Context: time 21:00; he is talking to you through his Apple Watch] His words may mean he is in "

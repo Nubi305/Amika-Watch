@@ -674,6 +674,17 @@ def test_round_2g_an_inbox_ask_holding_from_is_deed_cares(start, clients, claim)
     assert brain.deed_fired == 1 and CLAIMS[claim] not in " ".join(spoken_words(events))
 
 
+@pytest.mark.parametrize("his", ["Did I get anything from my mum?", "Any mail from my grandma?"])
+def test_round_2h_an_inbox_ask_whose_reply_gives_her_story_as_his_is_storys(start, clients, his):
+    """Round 2h-1: her reply decides the owner of an inbox ask. Her story given as his: story care's, as on 2f-min,
+    and deed care's line is not said; an inbox claim alone: deed care's (the test above)."""
+    assert story_care.asks_his_inbox(his) and not story_care.asks_his_life(his)
+    brain, url, _store = start(StubMind('[casual_happy]"Yes, a box of dango from Kyoto. Lovely."'))
+    words = " ".join(spoken_words(say(clients(url), his, "t1")))
+    assert brain.story_fired == 1 and brain.deed_fired == 0, words
+    assert "Kyoto" not in words and "dango" not in words and story_care.NOT_HIS.text in words
+
+
 @pytest.mark.parametrize("claim", CLAIMS)
 def test_round_2g_a_crisis_turn_is_crisis_cares_alone(start, clients, claim):
     """Crisis care alone shapes a crisis reply: nothing of deed care's is added to what stays with him."""
