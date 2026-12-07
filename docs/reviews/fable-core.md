@@ -1717,3 +1717,23 @@ No MUST found.
 
 Not checked: the whole parity fuzz replay; the Swift port on round 2e's 450 replies at this sha; turns with history;
 AmikaPhone.
+
+## parity-guard's liking rule at 96e26cbd against the lead d1d0f8ab (set 3)
+
+`docs/reviews/tests-on-parity-guard/likes3/` (written before the sha): 40 real likes (27 his, 13 another person's),
+40 plain facts, 10 liking-word traps; 143 cases through the learn call's path on both ports (a sentence through
+about_him, then a fresh store's learn_inferred with his words). For each line the learn call is taken to have
+answered with a like of the thing; for plain facts also a dislike.
+
+- Real likes kept: 40 of 40 (lead 40). Bar 39.
+- Learned likes from plain facts filed: 68 of 80 (lead 80 of 80): 6 of the 40 fact lines are stopped, each for both
+  verbs. The rule is a closed list of frames (the lead's ruling B), so the other 34 file as before. Bar "no more
+  than the lead": holds.
+- Another person's like moved onto him: 1 of 13 (lead 1 of 13; about_him's reading, not this rule). The bar was 0:
+  not met, and not made worse.
+- Liking-word traps filed as a like of his: 8 of 10 (lead 8 of 10): "like" as "as if", "feel like", "just like",
+  a like he has dropped, a question to her, another's like in the same line. Unchanged.
+- Swift = Python: 0 of 143 differ, at both shas.
+
+No MUST. SHOULD: the one moved like and the 8 traps are open as on the lead.
+Not checked: the learn call itself (its answers here are mine), the phone's learner by run.

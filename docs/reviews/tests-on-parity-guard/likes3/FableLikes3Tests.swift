@@ -20,7 +20,10 @@ struct FableLikes3Tests {
             defer { store.close() }
             let said = c["said"] as? String ?? ""
             // the learn call's path: a sentence passes MemoryLearnCall.his first (another's fact is re-filed or dropped)
-            let raw = (c["items"] as! [Any]).flatMap { (/bin/bash as? String).map { MemoryLearnCall.his([/bin/bash], said: said) as [Any] } ?? [/bin/bash] }
+            var raw: [Any] = []
+            for item in c["items"] as! [Any] {
+                if let sentence = item as? String { raw += MemoryLearnCall.his([sentence], said: said) as [Any] } else { raw.append(item) }
+            }
             let items = try raw.map { try JSONDecoder().decode(MemoryJSON.self, from: JSONSerialization.data(withJSONObject: $0, options: [.fragmentsAllowed])) }
             let count = items.isEmpty ? 0 : try store.learnInferred(items, at: 1_800_000_000, said: c["said"] as? String)
             let facts = try store.facts().map { [String($0.key.split(separator: ":").first ?? ""), $0.text] }.sorted { $0[0] + $0[1] < $1[0] + $1[1] }
