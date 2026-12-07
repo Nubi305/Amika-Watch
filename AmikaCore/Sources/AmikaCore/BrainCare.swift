@@ -561,7 +561,9 @@ public enum BrainRecallCare {
                 || BrainRules.recallNumberWord[low] != nil || BrainRules.recallTitle.contains(low) { continue }
             if i == 0 && lead {  // lead false: a sentence's tail, its first word no sentence-first word
                 let after = sentence.u16(m.end()).pyLStrip()
-                if tokens.count == 1 && BrainRules.recallOrdinary.contains(low) { continue }
+                if (tokens.count == 1 && BrainRules.recallOrdinary.contains(low)) || BrainRules.recallImperative.contains(low) {
+                    continue  // "Easy."; a verb opening her sentence, "Give Biscuit a cuddle" (round 35)
+                }
                 let first = after.unicodeScalars.first
                 let alone: Bool
                 if let first, ",;:".unicodeScalars.contains(first) {

@@ -194,6 +194,7 @@ def block() -> str:
     let("recallAlways", words(recall_care._ALWAYS))
     let("recallFunction", words(recall_care._FUNCTION))
     let("recallTitle", words(recall_care._TITLE))
+    let("recallImperative", words(recall_care._IMPERATIVE))
     let("recallIndefinite", words(recall_care._INDEFINITE))
     let("recallWParts", "[" + ", ".join(pat(p) for p in recall_care._W_PARTS) + "]", "[PyRe]")
     let("recallHonestWords", strings(recall_care._HONEST_WORDS.split()))

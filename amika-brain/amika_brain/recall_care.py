@@ -883,6 +883,13 @@ _COMMA_HEDGE = re.compile(r"(?:he|she|they|we|you|i|it|that|this)(?:'d|\s+(?:wou
                           r"tells|mentioned|mean[st]?|hope[sd]?|wonder(?:s|ed)?|assume[sd]?|gather)\b|"
                           r"(?:it|that|this)(?:'s|\s+is|\s+was)\s+(?:likely|possible|probably|hard|tough|fair|true|funny|odd|"
                           r"strange|weird|okay|ok|fine|alright)\b", _I)
+# A capitalised verb opening her sentence is not a name (round 35): "Give Biscuit a cuddle from me." Closed list; verbs
+# that are also first names (Rob, Mark, Will, Pat, Grant, Sue, Bill) are left out.
+_IMPERATIVE = frozenset("""
+    give tell send pass hug kiss pet scratch rub squeeze wish say ask take bring let call text ring phone thank remind
+    show feed walk hold keep make get treat spoil cuddle enjoy have congratulate greet tickle watch wake go come meet
+    check try buy grab save leave put sneak slip stroke brush bathe groom ruffle boop high-five
+""".split())
 _INDEFINITE = frozenset("""
     nobody somebody someone anyone everyone everybody anybody noone somewhere anywhere everywhere nowhere something
     anything everything nothing himself herself themselves myself yourself ourselves itself
@@ -909,7 +916,7 @@ def _names(sentence: str, lead: bool = True) -> list[str]:
             continue
         if i == 0 and lead:  # lead=False: the words are a sentence's tail, its first word no sentence-first word
             after = sentence[m.end():].lstrip()
-            if len(tokens) == 1 and low in _ORDINARY:
+            if (len(tokens) == 1 and low in _ORDINARY) or low in _IMPERATIVE:
                 continue
             if after and after[0] in ",;:":
                 rest = after[1:].lstrip()
