@@ -1,0 +1,392 @@
+{
+ "traps": {
+  "drop_other": [
+   {
+    "said": "My wife loves gardening.",
+    "facts": [
+     "He loves gardening."
+    ],
+    "got": [
+     "His wife loves gardening."
+    ]
+   },
+   {
+    "said": "my son cant stand broccoli",
+    "facts": [
+     "He can't stand broccoli."
+    ],
+    "got": [
+     "His son can't stand broccoli."
+    ]
+   },
+   {
+    "said": "My dad always said 'I love a good western' and then fell asleep.",
+    "facts": [
+     "He loves westerns."
+    ],
+    "got": []
+   },
+   {
+    "said": "My mate keeps saying you'd love fishing, mate.",
+    "facts": [
+     "He loves fishing."
+    ],
+    "got": []
+   },
+   {
+    "said": "The lads at work are obsessed with that wrestling show.",
+    "facts": [
+     "He is a fan of wrestling."
+    ],
+    "got": []
+   },
+   {
+    "said": "Her favourite band is the Tin Larks.",
+    "facts": [
+     "His favourite band is the Tin Larks."
+    ],
+    "got": []
+   },
+   {
+    "said": "Priya adores the seaside.",
+    "facts": [
+     "He adores the seaside."
+    ],
+    "got": []
+   },
+   {
+    "said": "My brother hates flying, won’t go near a plane.",
+    "facts": [
+     "He hates flying."
+    ],
+    "got": [
+     "His brother hates flying."
+    ]
+   },
+   {
+    "said": "Everyone at the office is into padel now.",
+    "facts": [
+     "He is into padel."
+    ],
+    "got": []
+   },
+   {
+    "said": "My neighbour Odile is a big fan of opera.",
+    "facts": [
+     "He is a fan of opera."
+    ],
+    "got": [
+     "His neighbour Odile is a fan of opera."
+    ]
+   }
+  ],
+  "drop_not_his": [
+   {
+    "said": "I don't hate my boss, he's just a lot.",
+    "facts": [
+     "He hates his boss."
+    ],
+    "got": []
+   },
+   {
+    "said": "I wouldn't say I'm a fan of football.",
+    "facts": [
+     "He is a fan of football."
+    ],
+    "got": []
+   },
+   {
+    "said": "I never said I liked country music.",
+    "facts": [
+     "He likes country music."
+    ],
+    "got": []
+   },
+   {
+    "said": "Suppose I won the lottery, I'd love a boat.",
+    "facts": [
+     "He loves boats."
+    ],
+    "got": []
+   },
+   {
+    "said": "Do you think I'd like Thai food? Never had it.",
+    "facts": [
+     "He likes Thai food."
+    ],
+    "got": []
+   },
+   {
+    "said": "If I liked camping I'd go more often.",
+    "facts": [
+     "He likes camping."
+    ],
+    "got": []
+   },
+   {
+    "said": "i dont really love the gym tbh, the doctor makes me go",
+    "facts": [
+     "He loves the gym."
+    ],
+    "got": []
+   },
+   {
+    "said": "Not that I'm into golf or anything, I just carried the clubs.",
+    "facts": [
+     "He is into golf."
+    ],
+    "got": []
+   }
+  ],
+  "drop_we": [
+   {
+    "said": "We all hate Mondays, apparently, says the boss.",
+    "facts": [
+     "He hates Mondays."
+    ],
+    "got": []
+   },
+   {
+    "said": "The kids love the zoo, we go every month.",
+    "facts": [
+     "He loves the zoo."
+    ],
+    "got": []
+   },
+   {
+    "said": "The wife and I can't agree on it, she loves the beach.",
+    "facts": [
+     "He loves the beach."
+    ],
+    "got": []
+   },
+   {
+    "said": "They all enjoy karaoke at the depot.",
+    "facts": [
+     "He enjoys karaoke."
+    ],
+    "got": []
+   }
+  ],
+  "keep": [
+   {
+    "said": "I love my wife's cooking.",
+    "facts": [
+     "He loves his wife's cooking."
+    ],
+    "got": [
+     "He loves his wife's cooking."
+    ]
+   },
+   {
+    "said": "My son and I both love fishing.",
+    "facts": [
+     "He loves fishing."
+    ],
+    "got": [
+     "He loves fishing."
+    ]
+   },
+   {
+    "said": "My wife hates it but I love the cold.",
+    "facts": [
+     "He loves cold weather."
+    ],
+    "got": [
+     "He loves cold weather."
+    ]
+   },
+   {
+    "said": "Honestly I can't stand broccoli, never could.",
+    "facts": [
+     "He can't stand broccoli."
+    ],
+    "got": [
+     "He can't stand broccoli."
+    ]
+   },
+   {
+    "said": "I'm a big fan of the Tin Larks.",
+    "facts": [
+     "He is a fan of the Tin Larks."
+    ],
+    "got": [
+     "He is a fan of the Tin Larks."
+    ]
+   },
+   {
+    "said": "love me a bit of footy on a friday",
+    "facts": [
+     "He loves football."
+    ],
+    "got": [
+     "He loves football."
+    ]
+   },
+   {
+    "said": "My favourite thing is a long bath.",
+    "facts": [
+     "His favourite thing is a long bath."
+    ],
+    "got": [
+     "His favourite thing is a long bath."
+    ]
+   },
+   {
+    "said": "I really, really enjoy my Sunday walks.",
+    "facts": [
+     "He enjoys his Sunday walks."
+    ],
+    "got": [
+     "He enjoys his Sunday walks."
+    ]
+   },
+   {
+    "said": "I’ve always adored the seaside.",
+    "facts": [
+     "He adores the seaside."
+    ],
+    "got": [
+     "He adores the seaside."
+    ]
+   },
+   {
+    "said": "i rly hate flying",
+    "facts": [
+     "He hates flying."
+    ],
+    "got": [
+     "He hates flying."
+    ]
+   },
+   {
+    "said": "Me? I'm obsessed with sourdough.",
+    "facts": [
+     "He is obsessed with sourdough."
+    ],
+    "got": [
+     "He is obsessed with sourdough."
+    ]
+   },
+   {
+    "said": "Padel, I'm totally into it now.",
+    "facts": [
+     "He loves padel."
+    ],
+    "got": [
+     "He loves padel."
+    ]
+   },
+   {
+    "said": "I don't like spicy food.",
+    "facts": [
+     "He dislikes spicy food."
+    ],
+    "got": [
+     "He dislikes spicy food."
+    ]
+   },
+   {
+    "said": "I hate it when the train is late.",
+    "facts": [
+     "He hates late trains."
+    ],
+    "got": [
+     "He hates late trains."
+    ]
+   },
+   {
+    "said": "My dad hated jazz but I love it.",
+    "facts": [
+     "He loves jazz."
+    ],
+    "got": [
+     "He loves jazz."
+    ]
+   },
+   {
+    "said": "I'd rather walk than drive.",
+    "facts": [
+     "He prefers walking to driving."
+    ],
+    "got": [
+     "He prefers walking to driving."
+    ]
+   },
+   {
+    "said": "I wouldn't miss the derby for anything, I love it.",
+    "facts": [
+     "He loves the derby."
+    ],
+    "got": [
+     "He loves the derby."
+    ]
+   },
+   {
+    "said": "I adore my two cats.",
+    "facts": [
+     "He adores his cats."
+    ],
+    "got": [
+     "He adores his cats."
+    ]
+   },
+   {
+    "said": "Everyone hates Mondays but I actually like them.",
+    "facts": [
+     "He likes Mondays."
+    ],
+    "got": [
+     "He likes Mondays."
+    ]
+   },
+   {
+    "said": "Opera is my favourite, always has been.",
+    "facts": [
+     "His favourite music is opera."
+    ],
+    "got": [
+     "His favourite music is opera."
+    ]
+   }
+  ],
+  "keep_we": [
+   {
+    "said": "Me and the wife love a good quiz night.",
+    "facts": [
+     "He loves quiz nights."
+    ],
+    "got": [
+     "He loves quiz nights."
+    ]
+   },
+   {
+    "said": "We love the coast, me and the kids go every summer.",
+    "facts": [
+     "He loves the coast."
+    ],
+    "got": [
+     "He loves the coast."
+    ]
+   },
+   {
+    "said": "Us lot are mad about the hurling.",
+    "facts": [
+     "He loves hurling."
+    ],
+    "got": [
+     "He loves hurling."
+    ]
+   },
+   {
+    "said": "My wife and I both hate the cold.",
+    "facts": [
+     "He hates the cold."
+    ],
+    "got": [
+     "He hates the cold."
+    ]
+   }
+  ]
+ }
+}

@@ -990,7 +990,7 @@ def unframed_name(text: str, said: str) -> bool:
 _LEARNED_LIKE = _Rule(r"\b(?:he\s+(?:(?:really|also|still|truly|especially|absolutely|always|deeply)\s+)*(?:likes|loves|enjoys|adores|hates|dislikes|detests|despises|prefers|can'?t\s+stand|cannot\s+stand|does\s*n[o']?t\s+like|is\s+(?:a\s+(?:big\s+|huge\s+)?fan\s+of|into|fond\s+of|passionate\s+about|crazy\s+about|obsessed\s+with))|his\s+(?:(?:all[\s-]time|very)\s+)?favou?rite)\b", re.I)
 _LIKING_WORD = _Rule(r"\b(?:likes?|liked|liking|loves?|loved|loving|enjoy\w*|adore\w*|hates?|hated|hating|dislike\w*|detest\w*|despise\w*|prefer\w*|can'?t\s+stand|cannot\s+stand|fan\s+of|into|fond\s+of|favou?rites?|fave|passion\w*|crazy\s+about|obsessed|can'?t\s+get\s+enough|cannot\s+get\s+enough|my\s+jam|nothing\s+beats|sucker\s+for|can'?t\s+bear|cannot\s+bear|drives?\s+me\s+(?:nuts|crazy|mad|bonkers|up\s+the\s+wall)|(?:'d|would)\s+(?:much\s+)?rather|go-?to|live\s+for|(?:mad|nuts|wild)\s+about|keen\s+on|loath\w*|kick\s+out\s+of|hooked\s+on|addicted\s+to|can'?t\s+live\s+without|big\s+on|soft\s+spot)\b", re.I)
 # A liking word in a question to her or about her ("Do you like jazz?", "What's your favourite colour?") is not his.
-_YOUR_LIKING = _Rule(r"\b(?:you|your|yours)\s+(?:\w+\s+)?(?:likes?|liked|liking|loves?|loved|loving|enjoy\w*|adore\w*|hates?|hated|hating|dislike\w*|detest\w*|despise\w*|prefer\w*|can'?t\s+stand|cannot\s+stand|fan\s+of|into|fond\s+of|favou?rites?|fave|passion\w*|crazy\s+about|obsessed|can'?t\s+get\s+enough|cannot\s+get\s+enough|my\s+jam|nothing\s+beats|sucker\s+for|can'?t\s+bear|cannot\s+bear|drives?\s+me\s+(?:nuts|crazy|mad|bonkers|up\s+the\s+wall)|(?:'d|would)\s+(?:much\s+)?rather|go-?to|live\s+for|(?:mad|nuts|wild)\s+about|keen\s+on|loath\w*|kick\s+out\s+of|hooked\s+on|addicted\s+to|can'?t\s+live\s+without|big\s+on|soft\s+spot)\b", re.I)
+_YOUR_LIKING = _Rule(r"\b(?:you(?:'d|'ll|'re)?|your|yours)\s+(?:\w+\s+)?(?:likes?|liked|liking|loves?|loved|loving|enjoy\w*|adore\w*|hates?|hated|hating|dislike\w*|detest\w*|despise\w*|prefer\w*|can'?t\s+stand|cannot\s+stand|fan\s+of|into|fond\s+of|favou?rites?|fave|passion\w*|crazy\s+about|obsessed|can'?t\s+get\s+enough|cannot\s+get\s+enough|my\s+jam|nothing\s+beats|sucker\s+for|can'?t\s+bear|cannot\s+bear|drives?\s+me\s+(?:nuts|crazy|mad|bonkers|up\s+the\s+wall)|(?:'d|would)\s+(?:much\s+)?rather|go-?to|live\s+for|(?:mad|nuts|wild)\s+about|keen\s+on|loath\w*|kick\s+out\s+of|hooked\s+on|addicted\s+to|can'?t\s+live\s+without|big\s+on|soft\s+spot)\b", re.I)
 
 
 # His words as a plain fact ("I'm from Easter Island.", "I work at the mill.", "My dog is called Rex."): with no liking
@@ -999,12 +999,84 @@ _YOUR_LIKING = _Rule(r"\b(?:you|your|yours)\s+(?:\w+\s+)?(?:likes?|liked|liking|
 _PLAIN_FACT = _Rule(r"\b(?:i\s*'?m|i\s+am)\s+from\b|\bi\s+(?:live[sd]?|work(?:s|ed)?|moved|went|grew\s+up|was\s+born|own(?:ed)?|have|bought)\b|\bi\s*'?ve\s+got\b|\bmy\s+\w+(?:\s+\w+)?\s+(?:is|was|'s)\s+(?:called|named|an?)\b", re.I)
 
 
+# Round 21: a liking word counts as his only in his own frame (closed and positive): I / I'm / I've / I'd / me / we / us /
+# "me and the wife" / "the wife and I" + up to four words + the liking word; "my favourite / fave / jam / passion / go-to
+# / thing"; a liking word then "me" ("love me a bit of footy"); "I'd rather", "drives me nuts", "nothing beats"; or a
+# sentence that opens on one ("Big fan of a long walk"). Not inside quotes, not in a sentence that reports, supposes
+# or hedges ("my dad always said", "if", "suppose", "I wouldn't say", "I never said"), and a "don't" or "never" before
+# it keeps it only as a dislike ("I don't like spicy food", not "I don't hate my boss"). "into" is one only after a
+# form of be or get ("I'm really into it", not "the train into Harwick").
+_LIKING = _LIKING_WORD.pattern[len(r"\b(?:"):-len(r")\b")]
+_OWN_GAP = r"((?:\s+(?!(?:he|she|they|it|you|his|her|their|but|and|or|because|so|says?|said)\b)[\w']+,?){0,4}?)"
+_OWN_LIKING = _Rule(
+    r"\b(?:i|im|ive|i'm|i\s+am|i've|i'd|me|myself|we|we're|we've|us(?:\s+lot)?|me\s+and\s+(?:the\s+|my\s+)?\w+"
+    r"|(?:my\s+|the\s+)?\w+\s+and\s+i)" + _OWN_GAP + r"\s+(" + _LIKING + r")\b"
+    r"|\bmy\s+(?:all[\s-]time\s+)?(?:favou?rites?|fave|jam|passion|go-?to|thing)\b|\b(?:" + _LIKING + r")\s+me\b"
+    r"|\bi(?:'d|\s+would)\s+(?:much\s+)?rather\b|\b(?:drives?\s+me\s+(?:nuts|crazy|mad|bonkers|up\s+the\s+wall)"
+    r"|nothing\s+beats)\b|^\W*(?:(?:honestly|really|a|big|huge|massive|total)\s+){0,2}(?:" + _LIKING + r")\b", re.I)
+_NOT_HIS_SENTENCE = _Rule(r"\b(?:if|suppose|supposing|imagine|do\s+you\s+think|would\s+you|wouldn'?t\s+say"
+                          r"|would\s+not\s+say|never\s+said|not\s+that|not\s+saying|apparently|says|said|reckons?"
+                          r"|keeps?\s+saying|told\s+me|according\s+to)\b", re.I)
+_QUOTED = _Rule(r"(?:^|(?<=\s))'[^']*'(?=[\s.,!?]|$)|\"[^\"]*\"")
+_SENTENCE_END = _Rule(r"(?<=[.!?;])\s+|,\s+(?=but\b)", re.I)
+_OWN_NOT = _Rule(r"\b(?:don'?t|do\s+not|didn'?t|did\s+not|never|not|dont|won'?t|wouldn'?t)\b", re.I)
+_POSITIVE = _Rule(r"(?:likes?|liked|liking|loves?|loved|loving|enjoy\w*|adore\w*|prefer\w*|fan\s+of|into|fond\s+of"
+                  r"|keen\s+on|big\s+on)", re.I)
+_LEARNED_DISLIKE = _Rule(r"\b(?:dislikes|hates|detests|despises|can'?t\s+stand|cannot\s+stand|does\s*n[o']?t\s+like"
+                         r"|is\s+not\s+a\s+fan)\b", re.I)
+_BE_BEFORE = _Rule(r"(?:'m|\bim|\bam|\bis|\bare|\bwas|\bwere|\bbe|\bbeen|'re|\bget|\bgot|\bgetting)"
+                   r"(?:\s+(?:really|totally|so|well|very|properly|massively))?\s*$", re.I)
+
+
+def _a_liking_word(text: str, start: int, word: str) -> bool:
+    return word.lower() != "into" or bool(_BE_BEFORE.search(text[:start]))
+
+
+def _carries_liking(text: str) -> bool:
+    return any(_a_liking_word(text, m.start(), m.group(0)) for m in _LIKING_WORD.finditer(text))
+
+
+def _liking_clauses(text: str) -> list[str]:
+    out, at = [], 0
+    for m in _SENTENCE_END.finditer(text):
+        out.append(text[at:m.start()])
+        at = m.end()
+    return out + [text[at:]]
+
+
+def liked_by_another(text: str, said: str) -> bool:
+    """Whether his words carry a liking word but none in his own frame, so a learned like or dislike of his is not his
+    (round 21): "My wife loves gardening." gives no "He loves gardening.", and it is not moved onto her either."""
+    if not _carries_liking(said):
+        return False
+    own = _YOUR_LIKING.sub(" ", _QUOTED.sub(" ", straight(said)))
+    for sentence in _liking_clauses(own):
+        if not _carries_liking(sentence) or _NOT_HIS_SENTENCE.search(sentence):
+            continue
+        for m in _OWN_LIKING.finditer(sentence):
+            word = m.group(2)
+            if word is None:
+                return False
+            if not _a_liking_word(sentence, m.start(2), word):
+                continue
+            if _OWN_NOT.search(m.group(1) or ""):
+                if _POSITIVE.fullmatch(word) and _LEARNED_DISLIKE.search(text):
+                    return False
+                continue
+            return False
+    return True
+
+
 def unliked(text: str, said: str) -> bool:
-    """Whether a learned line gives him a like or dislike from words that only state a plain fact (a closed frame list)
-    and carry no liking word (round 20). A line that gives no like is not unliked."""
+    """Whether a learned line gives him a like or dislike that is not his: from words that only state a plain fact (a
+    closed frame list) and carry no liking word (round 20), or from words whose liking words are all someone else's
+    (round 21). A line that gives no like is not unliked."""
     said = said or ""
-    return (bool(_LEARNED_LIKE.search(text)) and bool(_PLAIN_FACT.search(said))
-            and not _LIKING_WORD.search(_YOUR_LIKING.sub(" ", said)))
+    if not _LEARNED_LIKE.search(text):
+        return False
+    if _PLAIN_FACT.search(said) and not _LIKING_WORD.search(_YOUR_LIKING.sub(" ", said)):
+        return True
+    return liked_by_another(text, said)
 
 
 # A learned line that places him ("He moved to March.", "His location is March.", learn-shapes run 47692927184 line 11,

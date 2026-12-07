@@ -1271,15 +1271,68 @@ public enum MemoryRules {
     static let learnedLike = PyRegex(#"\b(?:he\s+(?:(?:really|also|still|truly|especially|absolutely|always|deeply)\s+)*(?:likes|loves|enjoys|adores|hates|dislikes|detests|despises|prefers|can'?t\s+stand|cannot\s+stand|does\s*n[o']?t\s+like|is\s+(?:a\s+(?:big\s+|huge\s+)?fan\s+of|into|fond\s+of|passionate\s+about|crazy\s+about|obsessed\s+with))|his\s+(?:(?:all[\s-]time|very)\s+)?favou?rite)\b"#, ignoreCase: true)
     static let likingWord = PyRegex(#"\b(?:likes?|liked|liking|loves?|loved|loving|enjoy\w*|adore\w*|hates?|hated|hating|dislike\w*|detest\w*|despise\w*|prefer\w*|can'?t\s+stand|cannot\s+stand|fan\s+of|into|fond\s+of|favou?rites?|fave|passion\w*|crazy\s+about|obsessed|can'?t\s+get\s+enough|cannot\s+get\s+enough|my\s+jam|nothing\s+beats|sucker\s+for|can'?t\s+bear|cannot\s+bear|drives?\s+me\s+(?:nuts|crazy|mad|bonkers|up\s+the\s+wall)|(?:'d|would)\s+(?:much\s+)?rather|go-?to|live\s+for|(?:mad|nuts|wild)\s+about|keen\s+on|loath\w*|kick\s+out\s+of|hooked\s+on|addicted\s+to|can'?t\s+live\s+without|big\s+on|soft\s+spot)\b"#, ignoreCase: true)
     /// memory.py `_YOUR_LIKING`: a liking word in a question to her or about her is not his.
-    static let yourLiking = PyRegex(#"\b(?:you|your|yours)\s+(?:\w+\s+)?(?:likes?|liked|liking|loves?|loved|loving|enjoy\w*|adore\w*|hates?|hated|hating|dislike\w*|detest\w*|despise\w*|prefer\w*|can'?t\s+stand|cannot\s+stand|fan\s+of|into|fond\s+of|favou?rites?|fave|passion\w*|crazy\s+about|obsessed|can'?t\s+get\s+enough|cannot\s+get\s+enough|my\s+jam|nothing\s+beats|sucker\s+for|can'?t\s+bear|cannot\s+bear|drives?\s+me\s+(?:nuts|crazy|mad|bonkers|up\s+the\s+wall)|(?:'d|would)\s+(?:much\s+)?rather|go-?to|live\s+for|(?:mad|nuts|wild)\s+about|keen\s+on|loath\w*|kick\s+out\s+of|hooked\s+on|addicted\s+to|can'?t\s+live\s+without|big\s+on|soft\s+spot)\b"#, ignoreCase: true)
+    static let yourLiking = PyRegex(#"\b(?:you(?:'d|'ll|'re)?|your|yours)\s+(?:\w+\s+)?(?:likes?|liked|liking|loves?|loved|loving|enjoy\w*|adore\w*|hates?|hated|hating|dislike\w*|detest\w*|despise\w*|prefer\w*|can'?t\s+stand|cannot\s+stand|fan\s+of|into|fond\s+of|favou?rites?|fave|passion\w*|crazy\s+about|obsessed|can'?t\s+get\s+enough|cannot\s+get\s+enough|my\s+jam|nothing\s+beats|sucker\s+for|can'?t\s+bear|cannot\s+bear|drives?\s+me\s+(?:nuts|crazy|mad|bonkers|up\s+the\s+wall)|(?:'d|would)\s+(?:much\s+)?rather|go-?to|live\s+for|(?:mad|nuts|wild)\s+about|keen\s+on|loath\w*|kick\s+out\s+of|hooked\s+on|addicted\s+to|can'?t\s+live\s+without|big\s+on|soft\s+spot)\b"#, ignoreCase: true)
 
-    /// memory.py `unliked`: a learned like or dislike that his own words carry no liking word for.
     /// memory.py `_PLAIN_FACT`: his words as a plain fact, a closed frame list (round 20, the lead's ruling (B)).
     static let plainFact = PyRegex(#"\b(?:i\s*'?m|i\s+am)\s+from\b|\bi\s+(?:live[sd]?|work(?:s|ed)?|moved|went|grew\s+up|was\s+born|own(?:ed)?|have|bought)\b|\bi\s*'?ve\s+got\b|\bmy\s+\w+(?:\s+\w+)?\s+(?:is|was|'s)\s+(?:called|named|an?)\b"#, ignoreCase: true)
 
-    /// memory.py `unliked`: a learned like or dislike from words that only state a plain fact and carry no liking word.
+    /// memory.py `_OWN_LIKING` and the rules round 21 reads it with: a liking word counts as his only in his own frame,
+    /// not inside quotes, not in a sentence that reports, supposes or hedges, kept after "don't" only as a dislike, and
+    /// "into" only after a form of be or get.
+    static let ownLiking = PyRegex(#"\b(?:i|im|ive|i'm|i\s+am|i've|i'd|me|myself|we|we're|we've|us(?:\s+lot)?|me\s+and\s+(?:the\s+|my\s+)?\w+|(?:my\s+|the\s+)?\w+\s+and\s+i)((?:\s+(?!(?:he|she|they|it|you|his|her|their|but|and|or|because|so|says?|said)\b)[\w']+,?){0,4}?)\s+(likes?|liked|liking|loves?|loved|loving|enjoy\w*|adore\w*|hates?|hated|hating|dislike\w*|detest\w*|despise\w*|prefer\w*|can'?t\s+stand|cannot\s+stand|fan\s+of|into|fond\s+of|favou?rites?|fave|passion\w*|crazy\s+about|obsessed|can'?t\s+get\s+enough|cannot\s+get\s+enough|my\s+jam|nothing\s+beats|sucker\s+for|can'?t\s+bear|cannot\s+bear|drives?\s+me\s+(?:nuts|crazy|mad|bonkers|up\s+the\s+wall)|(?:'d|would)\s+(?:much\s+)?rather|go-?to|live\s+for|(?:mad|nuts|wild)\s+about|keen\s+on|loath\w*|kick\s+out\s+of|hooked\s+on|addicted\s+to|can'?t\s+live\s+without|big\s+on|soft\s+spot)\b|\bmy\s+(?:all[\s-]time\s+)?(?:favou?rites?|fave|jam|passion|go-?to|thing)\b|\b(?:likes?|liked|liking|loves?|loved|loving|enjoy\w*|adore\w*|hates?|hated|hating|dislike\w*|detest\w*|despise\w*|prefer\w*|can'?t\s+stand|cannot\s+stand|fan\s+of|into|fond\s+of|favou?rites?|fave|passion\w*|crazy\s+about|obsessed|can'?t\s+get\s+enough|cannot\s+get\s+enough|my\s+jam|nothing\s+beats|sucker\s+for|can'?t\s+bear|cannot\s+bear|drives?\s+me\s+(?:nuts|crazy|mad|bonkers|up\s+the\s+wall)|(?:'d|would)\s+(?:much\s+)?rather|go-?to|live\s+for|(?:mad|nuts|wild)\s+about|keen\s+on|loath\w*|kick\s+out\s+of|hooked\s+on|addicted\s+to|can'?t\s+live\s+without|big\s+on|soft\s+spot)\s+me\b|\bi(?:'d|\s+would)\s+(?:much\s+)?rather\b|\b(?:drives?\s+me\s+(?:nuts|crazy|mad|bonkers|up\s+the\s+wall)|nothing\s+beats)\b|^\W*(?:(?:honestly|really|a|big|huge|massive|total)\s+){0,2}(?:likes?|liked|liking|loves?|loved|loving|enjoy\w*|adore\w*|hates?|hated|hating|dislike\w*|detest\w*|despise\w*|prefer\w*|can'?t\s+stand|cannot\s+stand|fan\s+of|into|fond\s+of|favou?rites?|fave|passion\w*|crazy\s+about|obsessed|can'?t\s+get\s+enough|cannot\s+get\s+enough|my\s+jam|nothing\s+beats|sucker\s+for|can'?t\s+bear|cannot\s+bear|drives?\s+me\s+(?:nuts|crazy|mad|bonkers|up\s+the\s+wall)|(?:'d|would)\s+(?:much\s+)?rather|go-?to|live\s+for|(?:mad|nuts|wild)\s+about|keen\s+on|loath\w*|kick\s+out\s+of|hooked\s+on|addicted\s+to|can'?t\s+live\s+without|big\s+on|soft\s+spot)\b"#, ignoreCase: true)
+    static let notHisSentence = PyRegex(#"\b(?:if|suppose|supposing|imagine|do\s+you\s+think|would\s+you|wouldn'?t\s+say|would\s+not\s+say|never\s+said|not\s+that|not\s+saying|apparently|says|said|reckons?|keeps?\s+saying|told\s+me|according\s+to)\b"#, ignoreCase: true)
+    static let quoted = PyRegex(#"(?:^|(?<=\s))'[^']*'(?=[\s.,!?]|$)|\"[^\"]*\""#)
+    static let likingSentenceEnd = PyRegex(#"(?<=[.!?;])\s+|,\s+(?=but\b)"#, ignoreCase: true)
+    static let ownNot = PyRegex(#"\b(?:don'?t|do\s+not|didn'?t|did\s+not|never|not|dont|won'?t|wouldn'?t)\b"#, ignoreCase: true)
+    static let positiveLiking = PyRegex(#"(?:likes?|liked|liking|loves?|loved|loving|enjoy\w*|adore\w*|prefer\w*|fan\s+of|into|fond\s+of|keen\s+on|big\s+on)"#, ignoreCase: true)
+    static let learnedDislike = PyRegex(#"\b(?:dislikes|hates|detests|despises|can'?t\s+stand|cannot\s+stand|does\s*n[o']?t\s+like|is\s+not\s+a\s+fan)\b"#, ignoreCase: true)
+    static let beBefore = PyRegex(#"(?:'m|\bim|\bam|\bis|\bare|\bwas|\bwere|\bbe|\bbeen|'re|\bget|\bgot|\bgetting)(?:\s+(?:really|totally|so|well|very|properly|massively))?\s*$"#, ignoreCase: true)
+
+    /// memory.py `_a_liking_word`.
+    static func aLikingWord(_ text: String, _ start: String.Index, _ word: String) -> Bool {
+        word.lowercased() != "into" || beBefore.test(String(text[..<start]))
+    }
+
+    /// memory.py `_carries_liking`.
+    static func carriesLiking(_ text: String) -> Bool {
+        likingWord.finditer(text).contains { aLikingWord(text, $0.start, $0.group(0) ?? "") }
+    }
+
+    /// memory.py `_liking_clauses`.
+    static func likingClauses(_ text: String) -> [String] {
+        var out: [String] = [], at = text.startIndex
+        for m in likingSentenceEnd.finditer(text) {
+            out.append(String(text[at..<m.start]))
+            at = m.end
+        }
+        return out + [String(text[at...])]
+    }
+
+    /// memory.py `liked_by_another`: his words carry a liking word but none in his own frame (round 21).
+    public static func likedByAnother(_ text: String, said: String) -> Bool {
+        guard carriesLiking(said) else { return false }
+        let own = yourLiking.sub(quoted.sub(straight(said), " "), " ")
+        for sentence in likingClauses(own) {
+            if !carriesLiking(sentence) || notHisSentence.test(sentence) { continue }
+            for m in ownLiking.finditer(sentence) {
+                guard let word = m.group(2), let start = m.start(2) else { return false }
+                if !aLikingWord(sentence, start, word) { continue }
+                if ownNot.test(m.group(1) ?? "") {
+                    if positiveLiking.fullmatch(word) != nil && learnedDislike.test(text) { return false }
+                    continue
+                }
+                return false
+            }
+        }
+        return true
+    }
+
+    /// memory.py `unliked`: a learned like or dislike from words that only state a plain fact and carry no liking word
+    /// (round 20), or whose liking words are all someone else's (round 21).
     public static func unliked(_ text: String, said: String) -> Bool {
-        learnedLike.test(text) && plainFact.test(said) && !likingWord.test(yourLiking.sub(said, " "))
+        guard learnedLike.test(text) else { return false }
+        if plainFact.test(said) && !likingWord.test(yourLiking.sub(said, " ")) { return true }
+        return likedByAnother(text, said: said)
     }
 
     /// memory.py `_LEARNED_PLACE`: a learned line that places him, and the word it places him at (round 19).

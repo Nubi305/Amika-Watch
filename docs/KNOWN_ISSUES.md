@@ -183,13 +183,19 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **Keep her memory: the format number is the only guard against a newer app's keys** (round 20, by reading). A
   format-1 file whose keys follow a later rule (`straight_keys` above '2') would be re-keyed back to today's rule and
   marked '2'. The next change to how facts are keyed must raise `MemoryExport`'s format with it.
-- **Her memory still files most likes and dislikes he never said** (round 20, the lead's ruling (B); made-up
-  blind sets, `Fixtures/round20.json`). The learn call writes likes he did not express ("He loves bakeries." from "I
-  live above a bakery."). Her memory drops one only when his words are a plain fact from a closed frame list ("I'm
-  from", "I live", "I work", "I moved", "I went", "I grew up", "I was born", "I own", "I have", "I bought", "I've
-  got", "my X is called / named / a") with no liking word in them. On the fresh blind set, 34 of 40 such likes still
-  file (round 19: 39 of 40), and 40 of 40 real likes still file. A wider liking-word list cost 28 of 40 real likes
-  there, so it was dropped. Next: a line in the learn prompt, judged by phone-eval's learn sets.
+- **Her memory still files many likes and dislikes he never said** (rounds 20 and 21; made-up blind sets,
+  `Fixtures/round20.json`). The learn call writes likes he did not express ("He loves bakeries." from "I live above a
+  bakery."). Her memory drops one when his words are a plain fact from a closed frame list ("I'm from", "I live", "I
+  work", "I moved", "I went", "I grew up", "I was born", "I own", "I have", "I bought", "I've got", "my X is called /
+  named / a") with no liking word in them (round 20), or when every liking word in them is someone else's, negated,
+  supposed, reported or a question to her (round 21: "My wife loves gardening.", "I don't hate my boss"). On blind
+  set B (tuned on since), 20 of 40 such likes are still filed as his (round 19: 39, round 20: 34) and 40 of 40 real
+  likes file; all 20 come from words with no liking word in them ("Went to a jazz night" gives "He loves jazz.").
+  Next: a line in the learn prompt, judged by phone-eval's learn sets.
+- **A learned "He is into X." with a one-word X never files** (found in round 21, older than it: "I'm totally into
+  padel" gives nothing for "He is into padel."; "He is into vinyl records, especially soul." files). The learn
+  call's line is dropped before the like rules read it, apparently as too short once its common words are counted
+  out (not traced further).
 - **A parent's habit, told as a memory, becomes that parent's present liking** (round 20, a class, not built). The
   learn call turns a habit he remembers into a liking: "My mother used to bake rye bread every Sunday." files "His
   mother loves rye bread." (made-up example). The like-and-dislike rule reads only likes about him.
