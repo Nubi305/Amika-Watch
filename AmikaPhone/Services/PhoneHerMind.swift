@@ -209,13 +209,18 @@ final class PhoneHerMind {
     /// (the model) stays loaded. Its weights hold nothing of his, but its state does: her persona carries his name and
     /// city, and the KV cache her last prompt. That goes with PhoneMindFiles.deleteAll, which PhoneModel's Delete All
     /// calls: the prefix files, and every mind alive forgets its prompt (phone-mind's MindGovernor.forget, review P-2).
-    func wipe() {
+    /// Round 38-C: the learner's wipe ends before her files go, so nothing of his is written back after them (its
+    /// learn queue file was saved again when a call in flight ended between the files going and a wipe started on a
+    /// task of its own; killed then, it stayed). Once its wipe has ended, nothing of the old learner writes: every
+    /// write of a call in flight reads the epoch the wipe moved. Then the store closes and the files go.
+    func wipe() async {
         turn = nil
         let learner = learner
+        let store = store
         self.learner = nil
-        Task { await learner?.wipe() }  // what waits is dropped; a call in flight stores nothing (the store is closed)
+        self.store = nil
+        await learner?.wipe()  // what waits is dropped and its queue file removed; a call in flight stores nothing
         store?.close()
-        store = nil
         PhoneMemoryFiles.deleteAll()
     }
 }
@@ -234,6 +239,6 @@ final class PhoneHerMind {
     func heard() async {}
     func replied(_ kept: BrainKeptTurn?, verdict: CareNotice?) async {}
     func heardCut(_ turnId: String, kept: BrainKeptTurn?) async {}
-    func wipe() { PhoneMemoryFiles.deleteAll() }
+    func wipe() async { PhoneMemoryFiles.deleteAll() }
 }
 #endif

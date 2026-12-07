@@ -53,12 +53,14 @@ struct DeleteAllDuringLearnTests {
                      file: LearnQueueFile(folder: folder))
     }
 
-    /// PhoneHerMind.wipe, in its order: the learner's wipe started and not waited for, the store closed, the folder gone.
+    /// PhoneHerMind.wipe, in its order (round 38-C): the learner's wipe ends, then the store closes and the folder goes,
+    /// so nothing of the old learner writes after the files are gone.
     static func herMindWipe(_ learner: BrainLearner, _ store: MemoryStore, _ folder: URL) -> Task<Void, Never> {
-        let wiping = Task { await learner.wipe() }
-        store.close()
-        try? FileManager.default.removeItem(at: folder)
-        return wiping
+        Task {
+            await learner.wipe()
+            store.close()
+            try? FileManager.default.removeItem(at: folder)
+        }
     }
 
     /// Her next Talk after Delete All, as PhoneHerMind.prepareIfReady makes it: a new store and learner in the same
@@ -312,10 +314,10 @@ struct DeleteAllDuringLearnTests {
             .deletingLastPathComponent().deletingLastPathComponent()
         let model = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
         let mindFiles = try #require(model.range(of: "PhoneMindFiles.deleteAll()"))
-        let herMind = try #require(model.range(of: "PhoneHerMind.shared.wipe()"))
+        let herMind = try #require(model.range(of: "await PhoneHerMind.shared.wipe()"))
         #expect(mindFiles.lowerBound < herMind.lowerBound)
         let her = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Services/PhoneHerMind.swift"), encoding: .utf8)
-        let wipe = try #require(her.range(of: "func wipe() {\n        turn = nil"))
+        let wipe = try #require(her.range(of: "func wipe() async {\n        turn = nil"))
         let body = String(her[wipe.lowerBound...].prefix(600))
         let order = ["self.learner = nil", "await learner?.wipe()", "store?.close()", "PhoneMemoryFiles.deleteAll()"]
         let at = order.compactMap { body.range(of: $0)?.lowerBound }

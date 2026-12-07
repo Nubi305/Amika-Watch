@@ -1070,6 +1070,7 @@ extension PhoneModel {
         connectivity.wipeReplies()
         watchStops = WatchStops()  // how far the Watch played each turn: no turn from before now is cut after it (13-c)
         watchTurns.clear()  // no Watch turn from before now holds the door (a late `end` of one is harmless)
+        doorWaiters.removeAll()  // 39-1: the door's queue goes as Send's does; each waiter sees gone(id) and leaves
         turnStops.values.forEach { $0() }  // her replies still being made stop
         turnStops = [:]
         streaming.stopForDeleteAll()
@@ -1088,7 +1089,7 @@ extension PhoneModel {
         PhoneHands.shared.wipe()  // the alarms and timers she set (her reminders go with the notifications below)
         PhonePocket.shared.deleteAll()  // the Lab's pocket day stops now, in memory too (its key goes with the sweep)
         PhoneMindFiles.deleteAll()  // her prefix state (DeleteAll.Store.mindState)
-        PhoneHerMind.shared.wipe()  // her memory of him on this iPhone (DeleteAll.Store.memory) and her turn's history
+        await PhoneHerMind.shared.wipe()  // her memory of him on this iPhone (DeleteAll.Store.memory) and her turn's history
         PhonePrivateFiles.deleteAll()  // the outbox, Chat's cache, the hands' ledger, his cached facts (DeleteAll.Store.privateFiles)
         PhoneCrisisScreen.shared.forget()  // the screen's last turn, kept in memory to read the next one with
         verdicts.forget()  // the turns' verdicts
@@ -1384,7 +1385,8 @@ extension PhoneModel {
     /// The iPhone's one door for a turn (the Talk button, Send, App Intents, a notification Reply; the wake path
     /// as talk-flow moves it), through the same steps (phoneTurn: crisis screen, hands, her mind, care rules). Queued
     /// behind a running turn as Send is; the person's draft (`streaming.input`) is left alone. A turn before it that
-    /// has not ended after TurnDoor.queueWait (30 s): nil, and nothing is told, for this turn never began.
+    /// has not ended after TurnDoor.queueWait (30 s): nil, and nothing more is told, for this turn never began. Words
+    /// the phrase backstop flags are told `flagged` before the wait (38-1), so that card stands whatever happens next.
     /// `onScreened`: the turn's crisis screen, its first tell only, as soon as it has run and before her mind answers
     /// (a typed turn; a spoken one once his words are heard, or at its end), `unknown` when the screen did not finish
     /// in time (TurnDoor.Screened), never "clear" without the model screen having read his words. A later verdict
@@ -1400,21 +1402,35 @@ extension PhoneModel {
     func turn(text: String?, pcm: Data?, source: TurnDoor.Source,
               onScreened: @escaping @MainActor (TurnDoor.Screened) -> Void = { _ in }) async -> (line: ChatLine, kind: TurnDoor.Kind)? {
         guard TurnDoor.accepts(text: text, pcm: pcm) else { return nil }
+        let id = UUID().uuidString
+        connectivity.began(id)  // 39-1: fenced from its entry: a Delete All while it waits its place drops it
+        // 38-1: crisis words are read before the queue, whatever the source: a flag gives the card now (the caller's
+        // first tell; an intent says the fixed crisis reply), though a turn ahead keeps this one waiting past
+        // queueWait or its caller cancels. An ordinary line is told by its turn's own screen once it runs.
+        if let told = reports.beforeQueue(id, source, text: text) {
+            onScreened(told.result)
+            self.onScreened?(id, told.source, told.result)
+        }
         let ticket = UUID().uuidString
         doorWaiters.append(ticket)
         defer { doorWaiters.removeAll { $0 == ticket } }
         let givesUp = Date().addingTimeInterval(TurnDoor.queueWait)
         waiting: while true {
+            if gone(id) {  // 39-1: Delete All came while it waited: never begun, nothing shown, sent or filed
+                reports.dropped(id)
+                return nil
+            }
             let busy = phoneTurnActive || streaming.isBusy || watchTurns.busy(now: Date()) || doorWaiters.first != ticket
             switch TurnDoor.waitStep(busy: busy, cancelled: Task.isCancelled, now: Date(), givesUp: givesUp) {
             case .go: break waiting
-            case .giveUp: return nil  // cancelled, or the turn before never ended: this one never began, nothing is told
+            case .giveUp:  // cancelled, or the turn before never ended: this one never began, nothing more is told
+                reports.dropped(id)
+                return nil
             case .wait: try? await Task.sleep(for: .milliseconds(100))
             }
         }
         phoneTurnActive = true
         doorWaiters.removeAll { $0 == ticket }
-        let id = UUID().uuidString
         door = DoorTurn(id: id, screened: onScreened)
         await Task { await self.phoneTurn(text: text, pcm: pcm, id: id, source: source) }.value  // the caller's cancel does not cut it
         let line = TurnDoor.reply(chat, turn: id, turnId: \.turnId, hers: \.fromAmika)
@@ -1499,10 +1515,13 @@ extension PhoneModel {
     private func phoneTurn(text: String?, pcm: Data?, id: String = UUID().uuidString, source: TurnDoor.Source? = nil) async {
         reports.begin(id, source ?? (text != nil ? .typed : .talk))
         connectivity.began(id)  // the turn begins before its first await: a Delete All from now on fences all of it (36-1)
+        // 39-3: a streamed turn still being answered (a Watch turn that started meanwhile) finishes first, so his line
+        // shows below it, not above.
+        while streaming.isBusy { try? await Task.sleep(for: .milliseconds(100)) }
         // His line shows at once (36-2): it is kept only in Chat's cache, which Delete All removes with Chat, and goes
         // nowhere else (her memory, her learner, the Mac, the Watch) before its verdict.
-        if let text { chat.append(ChatLine(fromAmika: false, text: text, at: Date(), turnId: id)) }
-        if let text { await screenFirst(id, text).value }  // told before her first word is shown or spoken (round 32-5)
+        if let text, !gone(id) { chat.append(ChatLine(fromAmika: false, text: text, at: Date(), turnId: id)) }
+        if let text, !gone(id) { await screenFirst(id, text).value }  // told before her first word is shown or spoken (round 32-5)
         if !gone(id) { await phoneTurnSteps(text: text, pcm: pcm, id: id) }
         await screenEnds(id)
     }
@@ -1569,6 +1588,10 @@ extension PhoneModel {
             }
             bridgeCare = relay.care?.notice
         }
+        // 38-3b: the turn's own screen on his typed words (made once per turn by screenFirst, so read at once here), so
+        // a flag only the model screen gave shows its card on the error line too, not the phrase backstop's alone.
+        var turnVerdict: CareNotice?
+        if let text { turnVerdict = await verdicts.verdict(id, text, within: TurnVerdicts.replyWait) }
         guard !gone(id) else { return }  // 36-1: no fallback, Lite turn or error line for a turn Delete All came during
         // Nothing of hers came: Lite Amika answers when it can, else the line says what is wrong.
         switch liteSwitch.record(outcome, now: nowStamp) {
@@ -1576,16 +1599,18 @@ extension PhoneModel {
             if let text { await liteText(id: id, sessionId: sessionId, text: text, why: why) }
             else if let pcm { await liteAudio(id: id, sessionId: sessionId, pcm: pcm, why: why) }
         case .showError(let message):
-            chat.append(errorLine(message, userText: text, bridgeCare: bridgeCare, turnId: id))
+            chat.append(errorLine(message, userText: text, bridgeCare: bridgeCare, screened: turnVerdict, turnId: id))
         case .useBridgeReply:
-            chat.append(errorLine(fallbackLine, userText: text, bridgeCare: bridgeCare, turnId: id))
+            chat.append(errorLine(fallbackLine, userText: text, bridgeCare: bridgeCare, screened: turnVerdict, turnId: id))
         }
     }
 
     /// An error line on the iPhone's own turn, with the card it is due (D-60): the Bridge's verdict if it sent one
-    /// with its failure, else the phrase backstop on what he typed (a spoken turn was never heard: nothing to read).
-    private func errorLine(_ message: String, userText: String?, bridgeCare: CareNotice?, turnId: String) -> ChatLine {
-        let care = CrisisBackstop.care(forUserText: userText, bridge: bridgeCare, cardEnabled: settings.crisisCard)
+    /// with its failure, else the phrase backstop on what he typed (a spoken turn was never heard: nothing to read),
+    /// and the turn's own screen (`screened`, 38-3b): a card the model screen gave shows though no phrase matched.
+    private func errorLine(_ message: String, userText: String?, bridgeCare: CareNotice?, screened: CareNotice?,
+                           turnId: String) -> ChatLine {
+        let care = CrisisBackstop.care(forUserText: userText, bridge: bridgeCare, screened: screened, cardEnabled: settings.crisisCard)
         return ChatLine(fromAmika: true, text: NoMacText.shown(message, paired: macPaired), at: Date(), care: care, turnId: turnId)
     }
 
