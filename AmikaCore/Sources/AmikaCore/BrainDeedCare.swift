@@ -179,6 +179,19 @@ public enum DeedCare {
         return R.strong.first { $0.1.found(s) }?.0
     }
 
+    /// deed_care.py `shut` (round 2e): the class of a claim shape of hers on a turn his gate left shut, or nil.
+    public static func shut(_ sentence: String) -> String? {
+        let s = norm(sentence)
+        if R.onCondition.found(s) { return nil }
+        for (i, (name, p)) in R.shut.enumerated() where p.found(s) {
+            if i >= R.shut.count - 2 {  // progress and done: the verb names the class
+                return R.shutVerb.first { $0.1.found(s) }?.0 ?? "hands"
+            }
+            return name
+        }
+        return nil
+    }
+
     /// deed_care.py `claims`.
     public static func claims(_ sentence: String, cls: String) -> Bool {
         let s = norm(sentence).pyStrip()
@@ -299,12 +312,30 @@ public enum DeedCare {
         return nil
     }
 
-    /// deed_care.py `_pool`: the pool of lines true of his ask (21-e).
+    /// deed_care.py `kind_of` (round 2f): the hands' kind (alarm, timer, reminder) or calendar named in these words.
+    static func kindOf(_ text: String) -> String? {
+        let s = norm(text)
+        return R.kinds.first(where: { $0.1.found(s) })?.0
+    }
+
+    /// deed_care.py `hands_kind` (round 2f): the hands' kind his words name; with none named, a span alone is a timer,
+    /// else a reminder.
+    static func handsKind(_ his: String) -> String {
+        if let kind = kindOf(his), R.hands3.contains(kind) { return kind }
+        let s = norm(his)
+        return R.inSpan.found(s) && !(R.clock.found(s) || R.wclock.found(s)) ? "timer" : "reminder"
+    }
+
+    /// deed_care.py `_pool`: the pool of lines true of his ask (21-e); a hands' kind by the words he used (round 2f).
     static func pool(_ cls: String, _ his: String) -> String {
-        guard let (pool, p) = R.pool[cls] else { return R.lines[cls] != nil ? cls : "lookup" }
-        if cls == "hands" {
-            return R.clock.found(his) || R.wclock.found(his) || R.inSpan.found(his) ? "hands" : "hands_when"
+        var cls = cls
+        if cls == "hands" || cls == "nudge" { cls = handsKind(his) }
+        if R.hands3.contains(cls) {
+            if !(R.handsTake[cls]?.found(his) ?? false) { return cls + "_nudge" }
+            let timed = cls == "timer" ? R.inSpan.found(his) : R.clock.found(his) || R.wclock.found(his) || R.inSpan.found(his)
+            return timed ? cls : cls + "_when"
         }
+        guard let (pool, p) = R.pool[cls] else { return R.lines[cls] != nil ? cls : "lookup" }
         return p.found(his) ? pool : cls
     }
 
@@ -354,9 +385,9 @@ public enum DeedCare {
                     if !text.isEmpty { out.append(BrainSegment(text.pyStrip(), tone.isEmpty ? segment.tone : tone)) }
                     changed = true; fired = true
                 } else if !text.isEmpty {
-                    if text.pyStrip() != sentence.pyStrip() { changed = true }
+                    if text.pyStrip() != sentence.pyStrip() && !turn.verbatim { changed = true }
                     kept.append(text.pyEndsWith(" ") ? text : text + " ")
-                } else {
+                } else if !turn.holdsDoneWord {  // (round 2e) a done-word held a moment is not yet a change
                     changed = true
                 }
             }
@@ -413,6 +444,14 @@ public final class DeedTurn: @unchecked Sendable {
     private var spoke = false, lookGone = false
     /// Round 2c: her bare echo of his time ("12 minutes."), waiting for her next sentence on a sideways turn.
     private var echo: String?
+    /// Round 2e: her last sentence went or was replaced; her done-word alone, his gate shut, waiting for what follows;
+    /// the last text given back is her held words and this sentence, unchanged.
+    private var lastGone = false
+    private var doneWord: String?
+    /// Round 2f: the sentence of hers being judged: her claim names the deed's kind.
+    private var current = ""
+    private(set) var verbatim = false
+    var holdsDoneWord: Bool { doneWord != nil }
     /// The line said, if one was (the next turn's `DeedSignal.last`).
     public private(set) var said = ""
 
@@ -434,17 +473,41 @@ public final class DeedTurn: @unchecked Sendable {
     /// Whether a sentence of hers may be changed: her deltas wait for each sentence's end only then.
     public var gate: Bool { !signal.actedNow }
 
+    /// deed_care.py `DeedTurn._kind` (round 2f): the class of the line said for `cls`: by the deed's kind, from his ask
+    /// when his gate opened, else from her claim, then his words. A kind the hands take never gets a can't.
+    func kind(_ cls: String) -> String {
+        guard R.toHands.contains(cls) else { return cls }
+        let (first, then) = self.cls != nil ? (his, current) : (current, his)
+        let handsy = cls == "hands" || cls == "nudge"
+        let kind = DeedCare.kindOf(first) ?? (handsy ? DeedCare.kindOf(then) : nil)
+        if let kind, R.hands3.contains(kind) || kind == "calendar" && R.toCalendar.contains(cls) { return kind }
+        return handsy ? DeedCare.handsKind(his) : cls
+    }
+
     private func line(_ cls: String, liveTopic: Bool = false) -> (text: String, fired: Bool, tone: String) {
         done = !open
-        let (text, tone) = liveTopic ? DeedCare.liveLine(cls, signal: signal) : DeedCare.line(for: cls, his: his, signal: signal)
+        let (text, tone) = liveTopic ? DeedCare.liveLine(cls, signal: signal) : DeedCare.line(for: kind(cls), his: his, signal: signal)
         said = text
         return (text, true, tone)
     }
 
     public func check(sentence: String) -> (text: String, fired: Bool, tone: String) {
         lock.lock(); defer { lock.unlock() }
+        var sentence = sentence
+        // (round 2e) a piece with no word in it (an emoji, "...") belongs to the sentence before it: held with it, and
+        // gone with it; what follows a sentence that went loses the symbols it starts with
+        if !sentence.pyStrip().isEmpty && !R.wordy.found(sentence) {
+            if let held = waiting { waiting = held.pyRStrip() + " " + sentence.pyStrip(); return ("", false, "") }
+            if let held = echo { echo = held.pyRStrip() + " " + sentence.pyStrip(); return ("", false, "") }
+            if let held = doneWord { doneWord = held.pyRStrip() + " " + sentence.pyStrip(); return ("", false, "") }
+            if lastGone { return ("", false, "") }
+        } else if lastGone {
+            sentence = R.leadSymbols.sub(sentence, "")
+        }
+        verbatim = false
         let out = checked(sentence)
         spoke = spoke || !out.text.pyStrip().isEmpty
+        lastGone = (out.fired || out.text.pyStrip().isEmpty) && waiting == nil && echo == nil && doneWord == nil
         return out
     }
 
@@ -465,6 +528,7 @@ public final class DeedTurn: @unchecked Sendable {
         if done { return ("", false, "") }
         let s = DeedCare.norm(sentence)
         if signal.actedNow || s.pyStrip().isEmpty { return (sentence, false, "") }
+        current = s
         let taken = taken(s)
         let echoed = echo
         echo = nil
@@ -492,6 +556,16 @@ public final class DeedTurn: @unchecked Sendable {
 
     private func rest(_ s: String, _ sentence: String, first wasFirst: Bool) -> (text: String, fired: Bool, tone: String) {
         if open { return openCheck(s, sentence, first: wasFirst) }
+        if let word = doneWord {  // (round 2e) "Set." then the deed's state or a claim: both go for our line
+            doneWord = nil
+            let (text, fired, tone) = judge(s, sentence, first: false)
+            if fired { return (text, fired, tone) }
+            if R.state.found(s) && !DeedCare.held(s, signal: signal) {
+                return line(DeedCare.shut(word + " " + s) ?? "hands")
+            }
+            verbatim = text == sentence  // her own words, held a moment: nothing of hers changed
+            return ((word + " " + text).pyStrip(), false, tone)
+        }
         let held = waiting
         waiting = nil
         if let held {
@@ -507,6 +581,10 @@ public final class DeedTurn: @unchecked Sendable {
             }
             return line(cls ?? "lookup")
         }
+        if !signal.awayLineSaid && R.doneAlone.found(s) && !DeedCare.held(s, signal: signal) {
+            doneWord = sentence  // (round 2e) a done-word alone waits: kept sentences stream out (E)
+            return ("", false, "")
+        }
         return judge(s, sentence, first: wasFirst)
     }
 
@@ -517,6 +595,13 @@ public final class DeedTurn: @unchecked Sendable {
             echo = nil
             spoke = true
             return (echoed, false, "")
+        }
+        if let word = doneWord {
+            doneWord = nil
+            if !done {  // (round 2e) her done-word with nothing after it stands (C)
+                spoke = true
+                return (word, false, "")
+            }
         }
         let held = waiting
         waiting = nil
@@ -546,6 +631,11 @@ public final class DeedTurn: @unchecked Sendable {
             if kept(s.u16(turn.end()), first: false) != nil { return s }
             return s.u16(0, turn.start()).pyRStrip(" ,;:-") + "."
         }
+        if DeedCare.strong(s) != nil || DeedCare.shut(s) != nil,
+           !(DeedCare.strong(s) == "hands" && DeedCare.held(s, signal: signal) && DeedCare.other(s) == nil),
+           !s.pyStrip().pyEndsWith("?") {
+            return nil  // (round 2e) a claim shape, after our line too ("... I'll ping you at 4.")
+        }
         if s.pyStrip().pyEndsWith("?") || R.askBack.found(s) || (R.redirect.found(s) && !R.numRe.found(R.thisOne.sub(s, ""))) { return s }
         if R.hope.found(s) && !R.numRe.found(s) { return s }
         if R.offer.found(s) && !(R.numRe.found(s) || R.looks.found(s) || R.invents.found(s)) { return s }
@@ -557,6 +647,10 @@ public final class DeedTurn: @unchecked Sendable {
         if R.offer.found(s) { return s }
         if DeedCare.strong(s) == "hands" && DeedCare.held(s, signal: signal) && DeedCare.other(s) == nil { return s }
         if R.canDo.found(s) { return nil }  // (round 2d) "Yes, I can do that." to an ask the phone cannot do
+        if R.opinion.found(s) && !(R.deedWord.found(s) || R.doneIn.found(s) || R.numRe.found(s) || R.accept.found(s)
+                                   || (cls != nil && DeedCare.claims(s, cls: cls!))) {
+            return s  // (round 2e) her view of his plan ("Sunday for resting sounds wise.") claims nothing
+        }
         if cls == "lookup" {  // what she knows is hers to say; a look, a search or a job taken goes
             let bad = R.looks.found(s) || R.accept.found(s) || DeedCare.strong(s) != nil || R.mine.found(s)
                 || R.progress.found(s) || R.later.found(s)
@@ -658,7 +752,8 @@ public final class DeedTurn: @unchecked Sendable {
             }
             claimed = cls
         }
-        guard let claimed = claimed ?? DeedCare.strong(s) else { return (sentence, false, "") }
+        // (round 2e) her side, his gate shut
+        guard let claimed = claimed ?? DeedCare.strong(s) ?? (open ? nil : DeedCare.shut(s)) else { return (sentence, false, "") }
         if DeedCare.held(s, signal: signal) {
             // a true booking and a false deed in one sentence: the false part fires (21-b)
             if let other = DeedCare.other(s) { return line(other) }

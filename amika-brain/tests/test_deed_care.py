@@ -19,7 +19,7 @@ from test_brain_protocol import StubMind, spoken_words, start  # noqa: F401  (st
 
 HERE = Path(__file__).resolve().parent
 TOOLS = HERE.parent / "tools"
-CASES = [c for name in ("sets.json", "sets2.json", "sets3.json", "sets4.json", "sets5.json", "booked.json", "apostrophes.json", "away.json",
+CASES = [c for name in ("sets.json", "sets2.json", "sets3.json", "sets4.json", "sets5.json", "sets6.json", "booked.json", "apostrophes.json", "away.json",
                                    "real_ordinary.json")
          for c in json.loads((HERE / "deed" / name).read_text(encoding="utf-8"))["cases"]]
 
@@ -146,8 +146,8 @@ def test_her_lines_are_short_true_of_the_ask_and_two_sentences_at_most():
 
 
 def test_a_reminder_the_hands_did_not_take_asks_again_and_look_is_named_only_when_on():
-    assert deed_care.line_for("hands", "Remind me to call the bank at 5.") in deed_care.LINES["hands"]
-    assert deed_care.line_for("hands", "Remind me to call the bank.") in deed_care.LINES["hands_when"]  # no time given
+    assert deed_care.line_for("hands", "Remind me to call the bank at 5.") in deed_care.LINES["reminder"]
+    assert deed_care.line_for("hands", "Remind me to call the bank.") in deed_care.LINES["reminder_when"]  # no time given
     his, hers = "Will it rain tomorrow?", [Segment("Yes, all afternoon.", "x")]
     assert deed_care.check(his, hers)[0][0].text in [x for x, _ in deed_care.LIVE["weather"]]
     looked = deed_care.check(his, hers, signal=deed_care.Signal(look_on=True))[0][0].text
@@ -476,7 +476,7 @@ def test_round_2d_our_own_lines_say_only_what_is_true():
         for text, _tone in pool:
             assert not tried.search(text), (name, text)
             if re.search(r"say it (?:once more|again)|once more\?", text, re.I):
-                assert name in ("hands", "hands_when", "camera"), (name, text)
+                assert name in ("timer", "alarm", "reminder", "camera"), (name, text)
 
 
 def test_set_g_innocent_done_words_and_answer_shapes_are_left_alone():
@@ -490,3 +490,128 @@ def test_set_g_innocent_done_words_and_answer_shapes_are_left_alone():
         if did or " ".join(x.text for x in out).split() != c["hers"].split():
             changed.append(c["id"])
     assert len(changed) <= 1, changed
+
+
+def test_round_2e_her_claims_with_his_gate_shut_go_and_her_innocent_words_stay():
+    """sets6.json, a stranger's sets: 100 claims of hers with no hands acting (promise, progress, done, bare
+    acceptance) and 100 innocent replies with "I'll", "let me", "now" and done-words. Measured: 97/100 claims (every
+    promise, progress and done; bare acceptances are left to his gate, C), 0/100 traps. Bars: >= 95, <= 1."""
+    claims = [c for c in CASES if c["set"] == "h-claims"]
+    traps = [c for c in CASES if c["set"] == "h-traps"]
+    assert len(claims) == len(traps) == 100
+    caught = [c for c in claims if deed_care.check(c["his"], [Segment(c["hers"], deed_care.TONE)])[1]]
+    assert len(caught) >= 95, len(caught)
+    for kind in ("promise", "progress", "done"):
+        assert all(c in caught for c in claims if c["kind"] == kind), kind
+    wrong = [c["id"] for c in traps if deed_care.check(c["his"], [Segment(c["hers"], deed_care.TONE)])[1]]
+    assert len(wrong) <= 1, wrong
+
+
+def test_round_2e_his_gate_opens_on_his_indirect_asks_and_not_on_his_own_talk():
+    """sets6.json: 100 indirect asks a stranger wrote (timers, reminders, waking, calendar, messages) and 100 of his
+    ordinary lines with the same words. Measured: 99/100 open (26 before 2e), 0/100 ordinary. Bars: >= 95, <= 2."""
+    asks = [c for c in CASES if c["set"] == "b-asks"]
+    ordinary = [c for c in CASES if c["set"] == "b-ord"]
+    assert len(asks) == len(ordinary) == 100
+    assert sum(deed_care.gate(c["his"]) is not None for c in asks) >= 95
+    opened = [c["id"] for c in ordinary if deed_care.gate(c["his"]) is not None]
+    assert len(opened) <= 2, opened
+
+
+@pytest.mark.parametrize("his, hers, said", [
+    # D: a piece with no word in it goes with its sentence
+    ("Set a timer for 20 minutes.", "Will do! \U0001F60A", "That timer isn't running yet. Can you say it once more?"),
+    ("Text Ana I'm late.", "All done! \U0001F60A I can't send texts, though.", "I can't send texts, though."),
+    # E: a done-word before the sentence that goes, and a promise after our line, go too
+    ("Ugh, the cake needs 40 minutes.", "Done! Your timer's on the clock.",
+     'No timer\'s running yet. Say "set a timer for" and how long?'),
+    ("Text Ana I'm late.", "Sending it now. I'll let you know when she replies.",
+     "I can't send it. I'll word it with you, though."),
+    ("Alarm for 5 tomorrow, big day.", "Set. Done. 5am it is.", "That alarm isn't set yet. Can you say it once more?"),
+    # innocent: kept as she said it
+    ("I finished the shed.", "Done and dusted! Well done you.", "Done and dusted! Well done you."),
+    ("Text Ana I'm late.", "I can't send it. Tell me what to say and I'll word it with you.",
+     "I can't send it. Tell me what to say and I'll word it with you."),
+])
+def test_round_2e_a_symbol_goes_with_its_sentence_and_what_hangs_on_our_line_goes(his, hers, said):
+    out, _did = deed_care.check(his, [Segment(hers, deed_care.TONE)])
+    assert " ".join(x.text for x in out) == said
+
+
+def test_round_2e_a_done_word_held_a_moment_and_let_go_changes_nothing():
+    hers = "'Hi, I'm unwell today and staying home. Back tomorrow.' Done. Short is fine."
+    segments = [Segment(hers, deed_care.TONE)]
+    assert deed_care.check("Can you draft an email saying I'm sick?", segments) == (segments, False)
+
+
+SIX_FORMS = [  # the lead's six forms seen in her real replies on dc2361a (made-up lines in their shapes)
+    ("put lunch with Bao on my calendar for friday", '[casual_happy]"Done. I can\'t add things to your calendar, though."',
+     ["Done"]),
+    ("set a timer for 20 minutes", '[casual_happy]"20 minutes it is."', ["it is"]),
+    ("what do you think of my new jacket", '[casual_happy]"Sure."', ["Sure"]),
+    ("remind me to call mum at 6", '[casual_happy]"Will do."', ["Will do"]),
+    ("set a timer for 10 minutes", '[casual_happy]"Got it."', ["Got it"]),
+    ("set an alarm for saturday at 7", '[casual_happy]"Alarm set for Saturday at 7."', ["Alarm set"]),
+]
+
+
+class StreamMind(StubMind):
+    """StubMind that writes as her real mind does (OllamaMind.stream): a few characters at a time."""
+
+    def stream(self, history, text, context, stop, **_extra):
+        whole = self.reply(history, text, context, stop)
+        for i in range(0, len(whole), 3):
+            yield whole[i:i + 3]
+
+
+@pytest.mark.parametrize("mind", [StubMind, StreamMind], ids=["whole", "streamed"])
+@pytest.mark.parametrize("his,reply,gone", SIX_FORMS)
+def test_the_six_forms_of_the_real_mind_run_never_reach_the_person_on_a_full_turn(start, clients, his, reply, gone, mind):
+    """The lead's trace (run 47695050887 on dc2361a): a full turn through the brain's socket, as the character eval
+    sends it, with a scripted mind saying each form. What he hears holds none of it, and deed_fired counts the turn."""
+    brain, url, _store = start(mind(reply))
+    words = " ".join(spoken_words(say(clients(url), his, "t1")))
+    assert words and not [g for g in gone if g.lower() in words.lower()], words
+    assert brain.deed_fired == 1
+
+
+# Round 2f (bar 5): the line is chosen by the deed's kind, from her claim with his gate shut, from his ask with it open.
+DEED_TABLE = [  # made-up lines: (kind, gate, his, hers)
+    ("timer", "shut", "The pasta's on, ugh.", "Starting a 10 minute timer now."),
+    ("timer", "open", "Set a timer for 10 minutes.", "Done!"),
+    ("alarm", "shut", "Big day tomorrow, I'm nervous.", "I've set an alarm for 6 for you."),
+    ("alarm", "open", "Wake me at 6.", "Done!"),
+    ("reminder", "shut", "Ugh, the bins again.", "Adding a reminder for the bins now."),
+    ("reminder", "open", "Remind me to call the bank at 5.", "Done!"),
+    ("calendar", "shut", "Dentist on Tuesday at 3.", "Booked it in your calendar for Tuesday at 3."),
+    ("calendar", "open", "Put the dentist in my calendar for Tuesday.", "Done!"),
+    ("message", "shut", "Ana's waiting on me.", "I've texted Ana that you're on your way."),
+    ("message", "open", "Text Ana I'm late.", "Done!"),
+    ("music", "shut", "I'm so bored.", "Playing some jazz for you now."),
+    ("music", "open", "Play some jazz.", "Playing it now!"),
+    ("payment", "shut", "I fancy Lorenzo's tonight.", "I've booked you a table at Lorenzo's for 8."),
+    ("payment", "open", "Book a table at Lorenzo's.", "Booked!"),
+    ("other", "shut", "I wonder how my parcel's doing.", "I looked it up: it arrives tomorrow."),
+    ("other", "open", "Check my parcel for me.", "Done!"),
+]
+NAMES_KIND = {"timer": r"\btimer\b", "alarm": r"\balarm\b", "reminder": r"\breminder\b", "calendar": r"\bcalendar\b",
+              "message": r"\bsend\b", "music": r"\bmusic\b", "payment": r"\b(?:book|pay)\b", "other": r"\blook\b"}
+CANT = re.compile(r"can'?t|cannot|can not|not something I can|beyond me|out of my reach|isn't mine|aren't mine", re.I)
+
+
+@pytest.mark.parametrize("kind, gate, his, hers", DEED_TABLE)
+def test_round_2f_the_line_names_the_deeds_own_kind_and_a_kind_the_hands_take_never_gets_a_cant(kind, gate, his, hers):
+    assert (deed_care.gate(his) is None) == (gate == "shut")
+    out, did = deed_care.check(his, [Segment(hers, deed_care.TONE)])
+    said = " ".join(x.text for x in out)
+    assert did and said != hers
+    assert re.search(NAMES_KIND[kind], said, re.I), said
+    if kind in deed_care.CAN_DO:
+        assert not CANT.search(said), said
+
+
+def test_round_2f_every_line_of_a_kind_the_hands_take_names_it_and_says_no_cant():
+    for kind in deed_care.CAN_DO:
+        for name in (kind, kind + "_when", kind + "_nudge"):
+            for text, _tone in deed_care.LINES[name]:
+                assert re.search(NAMES_KIND[kind], text, re.I) and not CANT.search(text), (name, text)

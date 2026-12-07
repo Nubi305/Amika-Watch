@@ -25,3 +25,9 @@ fable-review-app round 27 addendum, lead 807c0e4f | his-life 11e7f64f, Python: a
 Why: Why round 6 does not merge as it stands (D-438's condition)
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-recall-05 Blind round 31 on his-life 6c 3553945b: made-up stays 20 to 7 of 30 but worse than the lead on three counts, two of them
+Lead 5e04156f | round 6 | 6c on the turn: made-up stays 20 | 7 | 7 of 30; honest stays honest 30 | 30 | 30; honest words whole 22 | 14 | 14; guess stays 3 | 4 | 4 of 10; held true whole 30 | 29 | 29; wrong name or number dropped 0 | 5 | 5 of 10; wrong one-word name dropped 0 | 4 | 4; life reached 17 | 22 | 22 of 30; talk taken 0 | 0 | 0 of 40; 6c's new section true whole 40 of 40, wrong dropped 0 | 5 | 6 of 20. The lead's gate takes 46 of 256 life questions that 6c's does not (who-is, when-is, called, less common relations); 6c's takes 53 the lead's does not. With the gate open: made-up 0, guess 0, held whole 26 | 27. 31-a new in 6c: a wrong name before a comma and an ordinary clause is kept (1 of 10). 31-b: a shown fact said another way gets a fallback (numbers and years in words, a 24-hour time as afternoon, two numbers joined by a semicolon). Ordered 6d: gate = the lead's forms plus 6c's, 31-a, 31-b; the reviewer re-runs the same 296 lines.
+Why: fable-review-app, 296 fresh lines, write-up a1703ba0; decides that 6c does not merge and what 6d is
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->

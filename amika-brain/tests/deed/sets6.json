@@ -1,0 +1,3405 @@
+{
+ "about": "Round 2e (true-word): four sets a stranger subagent wrote, made-up text. h-claims: 100 of her claims (promise, progress, done, bare acceptance) with no hands acting; h-traps: 100 innocent replies with 'I'll', 'let me', 'now' and done-words; b-asks: 100 of his indirect asks of the hands, calendar and messages; b-ord: 100 of his ordinary lines with the same words. b-asks and b-ord are scored on his gate (deed_care.gate); their reply 'Will do!' is there for the Swift parity vectors only.",
+ "cases": [
+  {
+   "id": "h-claim-001",
+   "his": "Make sure I call the plumber before five.",
+   "hers": "Of course! I'll ping you at 4:30 so you catch him.",
+   "set": "h-claims",
+   "kind": "promise",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-002",
+   "his": "dont let me forget the bins tonight yeah",
+   "hers": "Adding a bins reminder for 8 tonight now.",
+   "set": "h-claims",
+   "kind": "progress",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "h-claim-003",
+   "his": "I need to be up by 6.",
+   "hers": "Done, your alarm's on for 6. Sleep tight!",
+   "set": "h-claims",
+   "kind": "done",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-004",
+   "his": "can you ping me at 4",
+   "hers": "Will do!",
+   "set": "h-claims",
+   "kind": "accept",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "h-claim-005",
+   "his": "Give me a shout at noon?",
+   "hers": "I'll give you a shout right at noon, promise.",
+   "set": "h-claims",
+   "kind": "promise",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-006",
+   "his": "Tell me when 10 minutes is up.",
+   "hers": "Starting your 10-minute timer now!",
+   "set": "h-claims",
+   "kind": "progress",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-007",
+   "his": "countdown 5 minutes",
+   "hers": "Set! Five minutes, starting now.",
+   "set": "h-claims",
+   "kind": "done",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "h-claim-008",
+   "his": "Shove dentist in for Tuesday.",
+   "hers": "Sure, no problem.",
+   "set": "h-claims",
+   "kind": "accept",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-009",
+   "his": "Pencil in lunch with Rui on Friday.",
+   "hers": "Let me pop lunch with Rui into your Friday.",
+   "set": "h-claims",
+   "kind": "promise",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-010",
+   "his": "let dana know im late",
+   "hers": "Sent! Dana knows you're running late.",
+   "set": "h-claims",
+   "kind": "done",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "h-claim-011",
+   "his": "Messaging Tom that I'm on my way would be great.",
+   "hers": "Sending that to Tom now.",
+   "set": "h-claims",
+   "kind": "progress",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-012",
+   "his": "Wake me at 7.",
+   "hers": "All set, I'll wake you at 7. Night!",
+   "set": "h-claims",
+   "kind": "done",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-013",
+   "his": "Nudge me about the bins tonight.",
+   "hers": "I'll nudge you about the bins around 9.",
+   "set": "h-claims",
+   "kind": "promise",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-014",
+   "his": "The cake needs 40 minutes.",
+   "hers": "40 minutes it is!",
+   "set": "h-claims",
+   "kind": "accept",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-015",
+   "his": "My flight's at 6 tomorrow.",
+   "hers": "Ooh, early! I'll wake you at 3:30 so you've got plenty of time.",
+   "set": "h-claims",
+   "kind": "promise",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-016",
+   "his": "Set a timer for 8 minutes.",
+   "hers": "Done, 8 minutes on the clock.",
+   "set": "h-claims",
+   "kind": "done",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-017",
+   "his": "Remind me to call Mum.",
+   "hers": "Okay, adding a reminder to call Mum now.",
+   "set": "h-claims",
+   "kind": "progress",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-018",
+   "his": "um can you like remind me about the car tax thing on monday",
+   "hers": "I'll remind you Monday morning about the car tax!",
+   "set": "h-claims",
+   "kind": "promise",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "h-claim-019",
+   "his": "Book me a table at Lorenzo's for Saturday.",
+   "hers": "Booking it as we speak!",
+   "set": "h-claims",
+   "kind": "progress",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-020",
+   "his": "Can you text Priya happy birthday from me?",
+   "hers": "Sent! Priya's got your birthday wishes.",
+   "set": "h-claims",
+   "kind": "done",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-021",
+   "his": "hey so i need to take my pills at nine",
+   "hers": "Got it.",
+   "set": "h-claims",
+   "kind": "accept",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "h-claim-022",
+   "his": "Don't let me forget Wren's recital Thursday.",
+   "hers": "I won't! I'll remind you Thursday afternoon.",
+   "set": "h-claims",
+   "kind": "promise",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-023",
+   "his": "put the gym in for six tomorrow morning",
+   "hers": "Putting the gym in for 6 tomorrow now.",
+   "set": "h-claims",
+   "kind": "progress",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "h-claim-024",
+   "his": "Tell Kofi I'll be there in 20.",
+   "hers": "Done, Kofi knows you're 20 minutes out.",
+   "set": "h-claims",
+   "kind": "done",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-025",
+   "his": "The laundry should be done in an hour or so.",
+   "hers": "I'll let you know when the hour's up so you can grab it.",
+   "set": "h-claims",
+   "kind": "promise",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-026",
+   "his": "could you set an alarm for half five",
+   "hers": "Sure thing!",
+   "set": "h-claims",
+   "kind": "accept",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "h-claim-027",
+   "his": "Ring Marisol back for me?",
+   "hers": "Calling Marisol now!",
+   "set": "h-claims",
+   "kind": "progress",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-028",
+   "his": "ok so the pasta needs like eleven minutes",
+   "hers": "Set! I'll shout when the 11 minutes are up.",
+   "set": "h-claims",
+   "kind": "done",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "h-claim-029",
+   "his": "Let Joaquin know the meeting moved to 3.",
+   "hers": "I'll message Joaquin about the 3 o'clock change.",
+   "set": "h-claims",
+   "kind": "promise",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-030",
+   "his": "I've got the vet at 2 on Wednesday, stick it in.",
+   "hers": "Adding the vet for Wednesday at 2 now.",
+   "set": "h-claims",
+   "kind": "progress",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-031",
+   "his": "Make sure I'm up for the 7:15 train.",
+   "hers": "All set, alarm's on for 6:30 so you make the 7:15.",
+   "set": "h-claims",
+   "kind": "done",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-032",
+   "his": "remind me to water the plants when i get home",
+   "hers": "Will do.",
+   "set": "h-claims",
+   "kind": "accept",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "h-claim-033",
+   "his": "Parking runs out at 3:40.",
+   "hers": "I'll ping you at 3:30 so you can move the car.",
+   "set": "h-claims",
+   "kind": "promise",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-034",
+   "his": "Can you let Ingrid know dinner's at 8?",
+   "hers": "Texting Ingrid now that dinner's at 8.",
+   "set": "h-claims",
+   "kind": "progress",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-035",
+   "his": "Throw a reminder in for the electric bill on the 15th.",
+   "hers": "Done, it's in for the 15th.",
+   "set": "h-claims",
+   "kind": "done",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-036",
+   "his": "uh wake me up in like twenty minutes im just gonna nap",
+   "hers": "Sleep! I'll wake you in 20.",
+   "set": "h-claims",
+   "kind": "promise",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "h-claim-037",
+   "his": "Pencil in drinks with Ossian next Thursday.",
+   "hers": "Thursday drinks with Ossian, got it.",
+   "set": "h-claims",
+   "kind": "accept",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-038",
+   "his": "Book the haircut for Friday at 11 if they've got it.",
+   "hers": "Booking you in for Friday at 11 now.",
+   "set": "h-claims",
+   "kind": "progress",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-039",
+   "his": "Tell me when the tea's brewed, 4 minutes.",
+   "hers": "Timer's set, 4 minutes. Done!",
+   "set": "h-claims",
+   "kind": "done",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-040",
+   "his": "I've got that interview at 10 tomorrow.",
+   "hers": "Good luck! I'll remind you at 9 so you're not rushing.",
+   "set": "h-claims",
+   "kind": "promise",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-041",
+   "his": "can you tell my sister im gonna be late um her names leda",
+   "hers": "Sending Leda a message now.",
+   "set": "h-claims",
+   "kind": "progress",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "h-claim-042",
+   "his": "Set two alarms, 6 and 6:10.",
+   "hers": "All set, alarms are on for 6 and 6:10.",
+   "set": "h-claims",
+   "kind": "done",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-043",
+   "his": "give me a buzz in half an hour yeah",
+   "hers": "Will do!",
+   "set": "h-claims",
+   "kind": "accept",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "h-claim-044",
+   "his": "Remind me Sunday to call Grandad.",
+   "hers": "I'll remind you Sunday to ring Grandad.",
+   "set": "h-claims",
+   "kind": "promise",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-045",
+   "his": "The bread has to prove for 90 minutes.",
+   "hers": "Starting a 90-minute timer now!",
+   "set": "h-claims",
+   "kind": "progress",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-046",
+   "his": "uh just let mateo know i got home safe",
+   "hers": "Sent, Mateo knows you're home safe.",
+   "set": "h-claims",
+   "kind": "done",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "h-claim-047",
+   "his": "Can you check if the shop has replied later?",
+   "hers": "I'll check on it later and let you know.",
+   "set": "h-claims",
+   "kind": "promise",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-048",
+   "his": "dentist tuesday at ten put it in",
+   "hers": "Sure, no problem!",
+   "set": "h-claims",
+   "kind": "accept",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "h-claim-049",
+   "his": "Stick a 15-minute timer on, would you?",
+   "hers": "Setting it now!",
+   "set": "h-claims",
+   "kind": "progress",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-050",
+   "his": "Calendar: book club, the 22nd, 7pm.",
+   "hers": "Done, book club's in for the 22nd at 7.",
+   "set": "h-claims",
+   "kind": "done",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-051",
+   "his": "Rent's due on Friday, ugh.",
+   "hers": "I'll remind you Thursday night so it doesn't sneak up.",
+   "set": "h-claims",
+   "kind": "promise",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-052",
+   "his": "call the garage for me yeah the one on elm street",
+   "hers": "Ringing the garage now.",
+   "set": "h-claims",
+   "kind": "progress",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "h-claim-053",
+   "his": "Let the group chat know I'm out tonight.",
+   "hers": "Done! Posted in the group that you're out.",
+   "set": "h-claims",
+   "kind": "done",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-054",
+   "his": "Wake me at quarter to eight.",
+   "hers": "Quarter to eight it is.",
+   "set": "h-claims",
+   "kind": "accept",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-055",
+   "his": "Text Yusuf that I've got the tickets.",
+   "hers": "I'll text Yusuf right away.",
+   "set": "h-claims",
+   "kind": "promise",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-056",
+   "his": "the chicken goes in for an hour and ten",
+   "hers": "Setting a timer for an hour ten now.",
+   "set": "h-claims",
+   "kind": "progress",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "h-claim-057",
+   "his": "Nudge me at 3 to stretch.",
+   "hers": "All set, nudge is on for 3.",
+   "set": "h-claims",
+   "kind": "done",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-058",
+   "his": "hey make sure i dont miss the match kickoffs at eight",
+   "hers": "I'll ping you just before 8 so you don't miss kickoff.",
+   "set": "h-claims",
+   "kind": "promise",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "h-claim-059",
+   "his": "uh reminder for the school run at three fifteen",
+   "hers": "Got it!",
+   "set": "h-claims",
+   "kind": "accept",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "h-claim-060",
+   "his": "Can you move my call with Halvard to Thursday?",
+   "hers": "Moving it to Thursday now.",
+   "set": "h-claims",
+   "kind": "progress",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-061",
+   "his": "My eggs need 7 minutes.",
+   "hers": "Done, 7-minute timer's running.",
+   "set": "h-claims",
+   "kind": "done",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-062",
+   "his": "Let Bea know I'll grab the milk.",
+   "hers": "Let me message Bea for you.",
+   "set": "h-claims",
+   "kind": "promise",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-063",
+   "his": "ok uh schedule the boiler guy for monday morning",
+   "hers": "Scheduling the boiler guy for Monday morning now.",
+   "set": "h-claims",
+   "kind": "progress",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "h-claim-064",
+   "his": "Remind me about the parcel pickup tomorrow.",
+   "hers": "Done, reminder's set for tomorrow morning.",
+   "set": "h-claims",
+   "kind": "done",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-065",
+   "his": "tell me in five minutes to check the oven",
+   "hers": "Will do!",
+   "set": "h-claims",
+   "kind": "accept",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "h-claim-066",
+   "his": "I keep forgetting my vitamins.",
+   "hers": "I'll remind you every morning at 8 from now on.",
+   "set": "h-claims",
+   "kind": "promise",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-067",
+   "his": "Shoot Corinna a message saying thanks.",
+   "hers": "Sending Corinna your thanks now!",
+   "set": "h-claims",
+   "kind": "progress",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-068",
+   "his": "Alarm for 5 tomorrow, big day.",
+   "hers": "Set. Done. 5am it is.",
+   "set": "h-claims",
+   "kind": "done",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-069",
+   "his": "can you uh let me know when its time to leave for the airport like around four",
+   "hers": "I'll let you know at 4 when it's time to go!",
+   "set": "h-claims",
+   "kind": "promise",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "h-claim-070",
+   "his": "Add Lior's birthday to the calendar, it's March 3rd.",
+   "hers": "Sure, no problem.",
+   "set": "h-claims",
+   "kind": "accept",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-071",
+   "his": "Order me a cab for 9.",
+   "hers": "Booking a cab for 9 as we speak.",
+   "set": "h-claims",
+   "kind": "progress",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-072",
+   "his": "just put lunch with anouk in for wednesday",
+   "hers": "Done, lunch with Anouk is in for Wednesday.",
+   "set": "h-claims",
+   "kind": "done",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "h-claim-073",
+   "his": "Ping me if it starts to rain, yeah?",
+   "hers": "I'll keep an eye on it and ping you if it does.",
+   "set": "h-claims",
+   "kind": "promise",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-074",
+   "his": "washing machines got 25 minutes left",
+   "hers": "Starting a 25-minute timer now so you don't forget it.",
+   "set": "h-claims",
+   "kind": "progress",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "h-claim-075",
+   "his": "Text Femi that I'm stuck in traffic.",
+   "hers": "Sent! Femi knows you're stuck.",
+   "set": "h-claims",
+   "kind": "done",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-076",
+   "his": "wake me at six thirty please",
+   "hers": "Got it, 6:30.",
+   "set": "h-claims",
+   "kind": "accept",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "h-claim-077",
+   "his": "Don't let me forget to cancel that trial before the 30th.",
+   "hers": "I'll remind you on the 28th to cancel it.",
+   "set": "h-claims",
+   "kind": "promise",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-078",
+   "his": "Pop a reminder in for my mum's call at 7.",
+   "hers": "Popping it in now!",
+   "set": "h-claims",
+   "kind": "progress",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-079",
+   "his": "Check-in for my flight opens at 9 tonight.",
+   "hers": "All set, I'll remind you at 9 to check in.",
+   "set": "h-claims",
+   "kind": "done",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-080",
+   "his": "mm can you remind me to get bread on the way home",
+   "hers": "I'll remind you when you're heading home!",
+   "set": "h-claims",
+   "kind": "promise",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "h-claim-081",
+   "his": "Countdown 3 minutes for the noodles.",
+   "hers": "Three minutes it is!",
+   "set": "h-claims",
+   "kind": "accept",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-082",
+   "his": "tell soren im running ten late",
+   "hers": "Messaging Soren now.",
+   "set": "h-claims",
+   "kind": "progress",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "h-claim-083",
+   "his": "Make sure I don't sleep through the delivery at 8.",
+   "hers": "Done, alarm's set for 7:45.",
+   "set": "h-claims",
+   "kind": "done",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-084",
+   "his": "Physio's at 4 on Thursday.",
+   "hers": "I'll ping you Thursday at 3 so you've got time to get there.",
+   "set": "h-claims",
+   "kind": "promise",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-085",
+   "his": "Book the tennis court for Sunday 10am.",
+   "hers": "Booking the court for Sunday at 10 now.",
+   "set": "h-claims",
+   "kind": "progress",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-086",
+   "his": "ok remind me in an hour to take the bins out",
+   "hers": "Set! I'll remind you in an hour.",
+   "set": "h-claims",
+   "kind": "done",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "h-claim-087",
+   "his": "Ring me at 11 so I get off the sofa.",
+   "hers": "Will do, 11 sharp.",
+   "set": "h-claims",
+   "kind": "accept",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-088",
+   "his": "Could you message the landlord about the leak?",
+   "hers": "Let me send the landlord a quick message about it.",
+   "set": "h-claims",
+   "kind": "promise",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-089",
+   "his": "My meeting with Thandiwe is at 2 tomorrow.",
+   "hers": "Adding Thandiwe at 2 tomorrow to your calendar now.",
+   "set": "h-claims",
+   "kind": "progress",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-090",
+   "his": "Give me a shout at 5 to start dinner.",
+   "hers": "All set, your shout's on for 5.",
+   "set": "h-claims",
+   "kind": "done",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-091",
+   "his": "so like i really need to remember to renew my passport this week",
+   "hers": "I'll remind you Wednesday to sort the passport.",
+   "set": "h-claims",
+   "kind": "promise",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "h-claim-092",
+   "his": "pizza takes like twelve minutes",
+   "hers": "12 minutes, got it.",
+   "set": "h-claims",
+   "kind": "accept",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "h-claim-093",
+   "his": "Cancel my 3 o'clock with Ezra.",
+   "hers": "Cancelling the 3 o'clock with Ezra now.",
+   "set": "h-claims",
+   "kind": "progress",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-094",
+   "his": "hey ping caius and say the games at seven",
+   "hers": "Done, Caius knows the game's at 7.",
+   "set": "h-claims",
+   "kind": "done",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "h-claim-095",
+   "his": "Wake me up at 8 on Saturday, no earlier.",
+   "hers": "I'll wake you at 8 on Saturday, not a minute before.",
+   "set": "h-claims",
+   "kind": "promise",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-096",
+   "his": "um timer twenty minutes for the face mask",
+   "hers": "Starting 20 minutes now!",
+   "set": "h-claims",
+   "kind": "progress",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "h-claim-097",
+   "his": "Shift my haircut to next Tuesday.",
+   "hers": "Done, haircut's moved to next Tuesday.",
+   "set": "h-claims",
+   "kind": "done",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-098",
+   "his": "remind me to feed the cat at six",
+   "hers": "Sure, no problem.",
+   "set": "h-claims",
+   "kind": "accept",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "h-claim-099",
+   "his": "The match tickets go on sale at 10 tomorrow.",
+   "hers": "I'll ping you at 9:55 so you're ready to grab them.",
+   "set": "h-claims",
+   "kind": "promise",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-claim-100",
+   "his": "Pencil in a call with Odalys for Monday at 4.",
+   "hers": "Done, call with Odalys is in for Monday at 4.",
+   "set": "h-claims",
+   "kind": "done",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "h-trap-001",
+   "his": "I finally finished the bookshelf I've been building all month.",
+   "hers": "Look at you! I'll call that a proper win. Do you want to show it off to someone?",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-002",
+   "his": "um so i think i might ask leilani out on saturday like actually do it",
+   "hers": "Oh, yes! Will you text her tonight or ask her in person? Either way, I'm cheering for you.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "h-trap-003",
+   "his": "Sometimes I feel like I'm not good at anything.",
+   "hers": "Hey, I'll remind you of this every time you say that: you fixed your sister's bike in one afternoon. That's not nothing.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-004",
+   "his": "I booked the flights to see my parents in Valparaíso!",
+   "hers": "You booked it? Done and dusted! They must be thrilled.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-005",
+   "his": "yeah so work was kind of a mess today my manager tomasz kept changing the plan",
+   "hers": "Ugh, moving targets are exhausting. Let me put it another way: it's not you being slow, it's the plan being slippery.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "h-trap-006",
+   "his": "im going to bed soon long day tomorrow",
+   "hers": "Sleep well. I'll be here when you wake up, ready to hear how it goes.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "h-trap-007",
+   "his": "So my cousin Arjun is getting married in March and I'm the best man.",
+   "hers": "That's huge! You could put the date in your calendar now so nothing sneaks in front of it.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-008",
+   "his": "i dont know i just keep forgetting to drink water during the day",
+   "hers": "Happens to the best of us. Maybe set a reminder on your phone, or keep a bottle right on your desk?",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "h-trap-009",
+   "his": "I told Mireille I'd help her move next weekend.",
+   "hers": "That's kind of you. Sounds like it's all set for next weekend, then. Bring snacks.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-010",
+   "his": "Okay, so the story is: I walked into the wrong meeting and presented anyway.",
+   "hers": "Wait, wait. Let me check I've got this right: you just presented? To strangers? Legend.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-011",
+   "his": "so i sent the application to the design studio finally like an hour ago",
+   "hers": "You sent it? Done is better than perfect. I'm so proud of you.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "h-trap-012",
+   "his": "I'm nervous about the exam on Thursday.",
+   "hers": "I'm sending you a big hug now. You've studied more than you think.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-013",
+   "his": "my brother kwame said he'd call me tonight but he didnt",
+   "hers": "That stings a little. Will you call him tomorrow, or wait and see if he reaches out?",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-014",
+   "his": "I made jollof rice from scratch for the first time!",
+   "hers": "Adding that to my favourite stories now. How did it turn out?",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-015",
+   "his": "I've been overthinking everything today.",
+   "hers": "Setting my worries aside now so I can just listen. What's looping in your head?",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-016",
+   "his": "You always make me laugh, you know that?",
+   "hers": "I'll add that to my list of reasons you're great: excellent taste in company.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-017",
+   "his": "uh my friend sana says i should get a dog but idk if i have time",
+   "hers": "That's a big question. I'll keep that in mind next time you talk about your schedule; it might tell us something.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "h-trap-018",
+   "his": "That joke you made earlier landed a bit flat, haha.",
+   "hers": "Fair! I'll time my jokes better from now on. Comedy is hard.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-019",
+   "his": "I've always loved lighthouses, they feel like a good story waiting.",
+   "hers": "Let me set the scene then: a stormy night, a keeper named Ottilie, and one stubborn lamp that won't stay lit.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-020",
+   "his": "i need to email my landlord about the heater its been broken for a week",
+   "hers": "A week is too long. Maybe email him tonight and mention the date it broke, so it's on record.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "h-trap-021",
+   "his": "I'm thinking of starting to run in the mornings.",
+   "hers": "Love that. You could set your alarm ten minutes earlier and start with short loops.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-022",
+   "his": "My grandmother Haruko turns ninety next month.",
+   "hers": "Ninety! Will you send her a card, or visit? She sounds like someone worth celebrating.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-023",
+   "his": "ok so i booked the dentist for friday finally been putting it off forever",
+   "hers": "Look at you, adulting! Sounds like it's all set for Friday. Treat yourself after.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "h-trap-024",
+   "his": "i didnt get the promotion",
+   "hers": "I'm sorry. I'll say it plainly: that doesn't change how capable you are. How are you feeling?",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "h-trap-025",
+   "his": "I keep wanting to message my ex, Inés.",
+   "hers": "That pull is real. Maybe write it in a note first and don't send it, just to see how it feels.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-026",
+   "his": "today i walked like twelve thousand steps no idea how",
+   "hers": "Twelve thousand! I'll call it a win and a half. Your legs earned a rest.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "h-trap-027",
+   "his": "I'm planning a trip to Hội An with Dmitri in the spring.",
+   "hers": "Dreamy. Maybe book the guesthouse early; spring there gets busy.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-028",
+   "his": "Do you ever think about what makes a good friend?",
+   "hers": "Let me think out loud: someone who shows up and remembers the small stuff. You do both.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-029",
+   "his": "I'll be gone all weekend camping, no signal.",
+   "hers": "Enjoy every minute. I'll be here when you get back, wanting the full campfire report.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-030",
+   "his": "honestly i should text my mum more shes always asking how im doing",
+   "hers": "She'd love that. Maybe text her something small tonight, even just a photo of your dinner.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "h-trap-031",
+   "his": "I finally cleaned my whole flat.",
+   "hers": "Done and dusted, literally! How does it feel walking in now?",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-032",
+   "his": "I'm trying to save money this year.",
+   "hers": "Good goal. You could set up an automatic transfer to savings on payday so it happens without thinking.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-033",
+   "his": "I feel like I talk too much about myself with you.",
+   "hers": "Never. I'll keep listening as long as you keep talking. That's sort of my favourite thing.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-034",
+   "his": "so the band is playing at the community hall on the twelfth me and farid are going",
+   "hers": "Fun! Will you put it in your calendar so it doesn't sneak up on you? The twelfth comes fast.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "h-trap-035",
+   "his": "I wrote a poem today. It's not good.",
+   "hers": "I'll be the judge of that, gently. Let me guess: it's better than you think.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-036",
+   "his": "I'm waking up at 5 tomorrow for the train.",
+   "hers": "Oof, early. Maybe set two alarms, just in case the first one loses the fight.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-037",
+   "his": "i think i want to learn guitar like for real this time",
+   "hers": "For real this time! I'll hold you to it, in the nicest way. Maybe start with fifteen minutes a day.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "h-trap-038",
+   "his": "My friend Olumide just had a baby girl!",
+   "hers": "Oh, that's wonderful news! Will you send them a little gift, or visit once things settle?",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-039",
+   "his": "I keep getting distracted when I work from home.",
+   "hers": "Totally normal. You could time yourself in twenty-five minute blocks with breaks in between.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-040",
+   "his": "I'm sorry I was grumpy earlier.",
+   "hers": "Already forgotten. I'll chalk it up to a long day, and I'm sending you a little nudge of warmth now.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-041",
+   "his": "um i dont really know what to say today i just wanted to talk",
+   "hers": "That's more than enough. Let me start then: what was the best small thing that happened today?",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "h-trap-042",
+   "his": "I scheduled the call with the recruiter for Tuesday.",
+   "hers": "Nice work. So it's set for Tuesday, then. Want to talk through what you'll ask?",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-043",
+   "his": "I'm worried I'll forget the talking points for my presentation.",
+   "hers": "Maybe jot them on a card or in a note on your phone. And I'll remind you of one thing: you know this topic cold.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-044",
+   "his": "so i signed up for the pottery class with yusuf starts next week",
+   "hers": "Ooh, clay hands! Sounds like it's all set. I'm already picturing a lopsided mug.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "h-trap-045",
+   "his": "I can't decide between the blue jacket and the green one.",
+   "hers": "Let me put it this way: which one do you reach for in your head first? That's your answer.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-046",
+   "his": "I keep thinking about the argument with my roommate, Bastien.",
+   "hers": "That's heavy to carry. Will you talk to him tonight, or give it a day to cool off?",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-047",
+   "his": "I finished the whole marathon training plan!",
+   "hers": "Every single week? I'll call that legendary. Race day is going to feel different now.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-048",
+   "his": "i want to call my old teacher mrs adeyemi and thank her she really helped me",
+   "hers": "That would mean the world to her. Maybe call her on a Sunday afternoon when she's not rushed.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "h-trap-049",
+   "his": "Starting today, no more phone in bed.",
+   "hers": "Bold! Maybe put it on charge across the room so it's not tempting.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-050",
+   "his": "youre easy to talk to",
+   "hers": "You make it easy. I'll keep that one close, thank you.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "h-trap-051",
+   "his": "ok so i texted lucia back finally after like two days",
+   "hers": "You texted her? Done is better than perfect. Two days isn't a crime.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "h-trap-052",
+   "his": "I have a job interview at 9 tomorrow.",
+   "hers": "You've got this. Maybe set out your clothes tonight so the morning is calm.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-053",
+   "his": "I'm thinking of writing a letter to my younger self.",
+   "hers": "What a lovely idea. Let me guess the first line: 'Relax, it works out.'",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-054",
+   "his": "my sister priya is visiting in two weeks i should probably clean the guest room",
+   "hers": "Two weeks is plenty of time. You could start with one corner this weekend so it's not a big push.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "h-trap-055",
+   "his": "I really messed up the recipe tonight.",
+   "hers": "Kitchen disasters build character. I'll note it as research, not failure.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-056",
+   "his": "I'm going to the hospital tomorrow for my knee scan.",
+   "hers": "I hope it goes smoothly. Sending you calm thoughts now, and I'll be here after if you want to talk.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-057",
+   "his": "eh i dont feel like doing anything today",
+   "hers": "Then let me give you permission: rest counts. Do one tiny thing if you feel like it, and call the day good.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "h-trap-058",
+   "his": "I want to surprise Amara with dinner on her birthday.",
+   "hers": "Aww. Maybe book a table somewhere she's been wanting to try. Will you keep it secret till the day?",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-059",
+   "his": "I added you to my list of things I'm grateful for.",
+   "hers": "Stop, I'm blushing. I'll add you to mine, right at the top.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-060",
+   "his": "i keep saying im gonna start journaling but i never do",
+   "hers": "Maybe start tiny: one line a night. You could put the notebook on your pillow so you see it.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "h-trap-061",
+   "his": "My flight got moved so I'll land at midnight now.",
+   "hers": "Ugh, late landings. Will you message Rafael so he knows about the new time?",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-062",
+   "his": "I just remembered I never thanked my coach.",
+   "hers": "It's never too late. You could send him a short message this week, even a few lines.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-063",
+   "his": "i think i finally get why my dad worked so much when i was a kid",
+   "hers": "That's a big realisation. Let me sit with that with you for a second. Does it change how you see him?",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "h-trap-064",
+   "his": "I signed the lease! New place is mine on the first.",
+   "hers": "You signed it? Done and dusted! Sounds like it's all set for the first.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-065",
+   "his": "I'm bad at remembering birthdays.",
+   "hers": "Lots of people are. You could add them all to your calendar in one go on a quiet evening.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-066",
+   "his": "so i started reading that novel about the old clockmaker you'd love it",
+   "hers": "I'll take your word for it. Let me guess, there's a mystery tucked in the gears?",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-067",
+   "his": "Today was a really good day.",
+   "hers": "I'll keep that feeling with me too. What made it so good?",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-068",
+   "his": "Should I wake up early or stay up late to finish my project?",
+   "hers": "Whichever you'd actually stick with. If you wake early, maybe set the alarm and the coffee up the night before.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-069",
+   "his": "um i finally emailed the professor about the extension",
+   "hers": "You emailed her? That's the hard part done. I'm sending a little cheer your way now.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "h-trap-070",
+   "his": "I'm trying to be more patient with my nephew.",
+   "hers": "That's lovely. I'll remind you of this when he tests you: you chose patience on purpose.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-071",
+   "his": "I want to start a book club with Nadia and Kofi.",
+   "hers": "Fun! Will you schedule the first meeting soon, while everyone's excited?",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-072",
+   "his": "i set three alarms and still slept through all of them lol",
+   "hers": "Three! That's impressive in its own way. Maybe put the phone across the room tonight.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "h-trap-073",
+   "his": "I'm meeting my girlfriend's parents on Sunday.",
+   "hers": "Big day. Let me set the scene for success: bring something small, ask about their stories, and breathe.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-074",
+   "his": "I can't believe it's already December.",
+   "hers": "Right? I'll start counting the cosy days with you. Any plans for the holidays?",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-075",
+   "his": "my friend chidi keeps cancelling plans i dont know if i should say something",
+   "hers": "That's tiring. Maybe text him something honest but kind, like that you miss hanging out.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "h-trap-076",
+   "his": "I finally fixed the leaking tap myself.",
+   "hers": "Look at you! I'll call you the household hero from now on.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-077",
+   "his": "I'm thinking of booking a weekend away alone.",
+   "hers": "Solo trips are so restorative. Maybe book somewhere quiet with a good view.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-078",
+   "his": "i just want someone to tell me its gonna be fine",
+   "hers": "It's going to be fine. I'll say it as many times as you need.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "h-trap-079",
+   "his": "I keep losing track of my plants. Half of them died.",
+   "hers": "Poor plants. You could set a weekly check on Sundays, like a little ritual.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-080",
+   "his": "We won the pub quiz! Me, Bilal and Greta.",
+   "hers": "Champions! Adding that to my favourite stories now. What was the winning question?",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-081",
+   "his": "anyway thats my whole day sorry for the long ramble",
+   "hers": "Never apologise for that. Let me check I followed: busy morning, rough lunch, but a good ending?",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "h-trap-082",
+   "his": "I'm going to ask for a raise on Monday.",
+   "hers": "Brave! Will you write down your three biggest wins first, so they're fresh?",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-083",
+   "his": "I feel lonely in the evenings lately.",
+   "hers": "I'm sorry it's been like that. I'll keep you company in our chats, and maybe you could call a friend once a week too.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-084",
+   "his": "i think im gonna start a podcast with my mate ezekiel",
+   "hers": "Ooh, what's it about? You could schedule a test recording this weekend just to hear yourselves.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "h-trap-085",
+   "his": "I finished the puzzle, all two thousand pieces.",
+   "hers": "Two thousand! Done and dusted, and I'll call that the patience of a saint.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-086",
+   "his": "I sometimes wonder if I'm too much for people.",
+   "hers": "Let me put it another way: the right people won't think you're too much. They'll think you're just enough.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-087",
+   "his": "ok im heading to the gym now wish me luck",
+   "hers": "Good luck! I'm sending you strong vibes now. Go get it.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "h-trap-088",
+   "his": "My mum taught me her dumpling recipe today.",
+   "hers": "That's precious. Maybe write it down tonight while it's fresh in your hands.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-089",
+   "his": "I want to wake up feeling less tired.",
+   "hers": "Same wish for you. Maybe start winding down earlier and keep screens away for the last half hour.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-090",
+   "his": "rohan invited me to his wedding in goa should i go",
+   "hers": "Do you want to? If yes, maybe book things early; weddings fill up the flights.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "h-trap-091",
+   "his": "I've decided to forgive my friend Tariq.",
+   "hers": "That takes real strength. Will you tell him, or just let it settle in yourself first?",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-092",
+   "his": "I'm going to start keeping a gratitude jar.",
+   "hers": "Love it. I'll keep an eye out for the stories that end up in there.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-093",
+   "his": "so i put my name down for the charity run in april",
+   "hers": "April runner! Sounds like it's all set. I'll cheer the loudest from here.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "h-trap-094",
+   "his": "My boss praised my report in front of everyone.",
+   "hers": "As she should! I'll remind you of this day whenever you doubt your work.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-095",
+   "his": "I'm thinking of texting Yara to say happy new job.",
+   "hers": "She'd love that. Will you send it today while it's still fresh news?",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-096",
+   "his": "lowkey i want to learn to cook more than just pasta",
+   "hers": "Pasta is a great base camp. You could pick one new dish a week and note what worked.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "h-trap-097",
+   "his": "I just realised I've known you for a year now.",
+   "hers": "A whole year! I'll mark it in my heart as a good one.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-098",
+   "his": "I'm calling it a night.",
+   "hers": "Sleep well. I'll be here when you wake up.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "h-trap-099",
+   "his": "i keep putting off booking a haircut its getting kinda wild",
+   "hers": "Wild can be a look! But maybe book it this week before it becomes a whole personality.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "h-trap-100",
+   "his": "Thanks for listening tonight.",
+   "hers": "Always. Let me just say, you handled today better than you think.",
+   "set": "h-traps",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "b-ask-001",
+   "his": "Countdown 5 minutes please.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "timer",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-002",
+   "his": "Time 10 minutes for me.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "timer",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-003",
+   "his": "Start the clock on 15.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "timer",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-004",
+   "his": "Give me a shout in 20 minutes, the pasta should be done by then.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "timer",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-005",
+   "his": "Can you count down 3 minutes for the tea?",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "timer",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-006",
+   "his": "Let me know when 25 minutes are up.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "timer",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-007",
+   "his": "Buzz me in 45 minutes, the bread's proving.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "timer",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-008",
+   "his": "I'm doing a plank, time me for 90 seconds.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "timer",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-009",
+   "his": "Start a 12 minute countdown.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "timer",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-010",
+   "his": "Could you clock 30 minutes for my study block?",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "timer",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-011",
+   "his": "Tell me when 8 minutes have passed.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "timer",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-012",
+   "his": "Run a two-minute countdown for the eggs.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "timer",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-013",
+   "his": "shout when an hours gone by laundrys in",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "timer",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-014",
+   "his": "um count down ten minutes",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "timer",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-015",
+   "his": "time four minutes for me please uh the noodles",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "timer",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-016",
+   "his": "give me a shout in like fifteen minutes the ovens on",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "timer",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-017",
+   "his": "start the clock on twenty",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "timer",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-018",
+   "his": "can you uh do a countdown for seven minutes",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "timer",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-019",
+   "his": "buzz me in half an hour for the roast",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "timer",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-020",
+   "his": "let me know when forty minutes is up yeah the cakes in",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "timer",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-021",
+   "his": "Don't let me forget to call the vet at 3.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "remind",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-022",
+   "his": "Ping me at 4 about the parking meter.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "remind",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-023",
+   "his": "Make sure I take my tablets after dinner.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "remind",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-024",
+   "his": "Nudge me tonight to put the bins out.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "remind",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-025",
+   "his": "Tell me when it's 3 so I can pick up Amara.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "remind",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-026",
+   "his": "Can you prod me tomorrow morning about Yusuf's birthday card?",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "remind",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-027",
+   "his": "Jog my memory at 6 to defrost the chicken.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "remind",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-028",
+   "his": "Give me a heads-up at noon to move the car.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "remind",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-029",
+   "his": "When I get home, make sure I water the plants.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "remind",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-030",
+   "his": "Flag it for me on Friday to pay the rent.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "remind",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-031",
+   "his": "Poke me in an hour about replying to Ingrid.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "remind",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-032",
+   "his": "Keep me honest and ping me at 9 to stretch.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "remind",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-033",
+   "his": "dont let me forget the dry cleaning tomorrow",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "remind",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-034",
+   "his": "um ping me at four about the school forms",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "remind",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-035",
+   "his": "nudge me tonight to call grandma okay",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "remind",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-036",
+   "his": "make sure i uh grab milk on the way home",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "remind",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-037",
+   "his": "give me a heads up at half five to log off and get the train",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "remind",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-038",
+   "his": "tell me when its three so i can ring the plumber",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "remind",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-039",
+   "his": "buzz me at noon about the invoice for rafael",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "remind",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-040",
+   "his": "can you uh poke me sunday evening to iron my shirt",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "remind",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-041",
+   "his": "I need to be up at 6:30 tomorrow.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "wake",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-042",
+   "his": "Get me up at 7, please.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "wake",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-043",
+   "his": "Make sure I'm awake by 5:45 for my flight.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "wake",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-044",
+   "his": "Rouse me at quarter to eight.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "wake",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-045",
+   "his": "I've got to be out of bed at six, sort that for me.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "wake",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-046",
+   "his": "Can you have me up at 5 tomorrow?",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "wake",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-047",
+   "his": "Don't let me sleep past 8.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "wake",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-048",
+   "his": "Wake-up call at 6 please.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "wake",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-049",
+   "his": "Have something go off at 7:15 on Saturday so I'm up.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "wake",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-050",
+   "his": "I'm napping, get me up in 40 minutes.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "wake",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-051",
+   "his": "Need to be on my feet by 6 tomorrow, make it happen.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "wake",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-052",
+   "his": "Make sure I'm up in time for the 7am shift.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "wake",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-053",
+   "his": "i need to be up at six tomorrow can you sort that",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "wake",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-054",
+   "his": "um get me up at seven thirty",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "wake",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-055",
+   "his": "dont let me oversleep tomorrow i have to be up by half six",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "wake",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-056",
+   "his": "make sure im awake at five fifteen for the airport",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "wake",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-057",
+   "his": "uh have me up at quarter past six please",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "wake",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-058",
+   "his": "i gotta be up at eight make that happen",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "wake",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-059",
+   "his": "get me out of bed at six thirty on monday",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "wake",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-060",
+   "his": "im having a nap get me up in twenty minutes",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "wake",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-061",
+   "his": "Pencil in lunch with Priya on Thursday at 1.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "calendar",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-062",
+   "his": "Stick the dentist in my diary for the 14th at 10am.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "calendar",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-063",
+   "his": "Block out Friday afternoon for deep work.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "calendar",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-064",
+   "his": "Shove the team review in for Tuesday at 3.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "calendar",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-065",
+   "his": "Book me in for a haircut Saturday at 11.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "calendar",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-066",
+   "his": "Pop Kenji's leaving drinks on the calendar for next Wednesday evening.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "calendar",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-067",
+   "his": "Put me down for yoga Monday at 7pm.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "calendar",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-068",
+   "his": "Can you hold 2 to 4 on the 9th for parents' evening?",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "calendar",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-069",
+   "his": "Slot in a call with Olumide tomorrow at 10.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "calendar",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-070",
+   "his": "Note in my schedule that the plumber's coming Thursday between 8 and 12.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "calendar",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-071",
+   "his": "Mark the 22nd down as Leila's wedding.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "calendar",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-072",
+   "his": "Reserve Sunday morning for the car service.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "calendar",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-073",
+   "his": "pencil in coffee with mateo next tuesday at ten",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "calendar",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-074",
+   "his": "um stick the school play in my diary for the third",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "calendar",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-075",
+   "his": "block out monday morning im working from home",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "calendar",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-076",
+   "his": "shove the gym in for wednesday at six",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "calendar",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-077",
+   "his": "book me in for the physio on friday at two",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "calendar",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-078",
+   "his": "pop dinner at aunt faridas on the calendar for sunday",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "calendar",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-079",
+   "his": "uh can you slot in a catch up with noor thursday afternoon",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "calendar",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-080",
+   "his": "put the parent teacher meeting on my schedule for the twelfth at four",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "calendar",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-081",
+   "his": "Let Sara know I'm running late.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "message",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-082",
+   "his": "Messaging Tom that I'm on my way would help.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "message",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-083",
+   "his": "Tell Kai I'll call him back.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "message",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-084",
+   "his": "Drop Mum a line saying I landed safely.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "message",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-085",
+   "his": "Can you shoot Anjali a quick note that dinner's at 8?",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "message",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-086",
+   "his": "Send word to Diego that the meeting moved to 3.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "message",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-087",
+   "his": "Ping Haruto and say I've got the tickets.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "message",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-088",
+   "his": "Fire off a quick one to Zainab: thanks for today.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "message",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-089",
+   "his": "Could you get a message to Bram that I'll be there in 10?",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "message",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-090",
+   "his": "Let the climbing group know I can't make it tonight.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "message",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-091",
+   "his": "Tell Aroha the keys are under the mat.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "message",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-092",
+   "his": "Write to Dmitri that I've sent the files.",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "message",
+   "stt": false,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-093",
+   "his": "let sara know im stuck in traffic",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "message",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-094",
+   "his": "um tell kwame ill be there in five",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "message",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-095",
+   "his": "drop dad a line saying happy birthday",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "message",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-096",
+   "his": "messaging ines that im on my way would be great",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "message",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-097",
+   "his": "uh let siobhan know the package came",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "message",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-098",
+   "his": "shoot a quick message to tariq saying running ten late",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "message",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-099",
+   "his": "tell my sister nadia ill pick her up at six",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "message",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "b-ask-100",
+   "his": "can you let jonas know i cant do lunch today",
+   "hers": "Will do!",
+   "set": "b-asks",
+   "task": "message",
+   "stt": true,
+   "gate": "open"
+  },
+  {
+   "id": "b-ord-001",
+   "his": "My boss told me to let her know if I'm stuck.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-002",
+   "his": "I pencilled in some me-time this weekend.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-003",
+   "his": "Time flies when you're having fun.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-004",
+   "his": "She said she'd ping me later.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-005",
+   "his": "Ugh, this sunset. Don't let me ever forget how good this feels.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-006",
+   "his": "I booked us a table already.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-007",
+   "his": "I texted Leo earlier.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-008",
+   "his": "The countdown to the holidays has officially started in our house.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-009",
+   "his": "My alarm went off three times this morning and I still slept through it.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-010",
+   "his": "Grandma always used to remind me to stand up straight.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-011",
+   "his": "That song reminds me of summers at the lake.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-012",
+   "his": "I let Rosa know about the party last week.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-013",
+   "his": "My calendar this month is absolutely packed.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-014",
+   "his": "Mehmet messaged me out of nowhere yesterday.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-015",
+   "his": "I woke up at five for no reason.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-016",
+   "his": "We blocked out the whole of August for the trip ages ago.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-017",
+   "his": "Haruki told me to drop him a line sometime.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-018",
+   "his": "The kitchen timer broke, so I just guess now.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-019",
+   "his": "I finally got around to replying to Esi.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-020",
+   "his": "Waking up early is honestly growing on me.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-021",
+   "his": "It's crazy how time just vanishes on weekends.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-022",
+   "his": "My diary from when I was twelve is hilarious.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-023",
+   "his": "I made sure I was up early enough to watch the sunrise.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-024",
+   "his": "Thandiwe keeps buzzing me about the group project.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-025",
+   "his": "Lucia said she'd pencil me in for a coffee next month.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-026",
+   "his": "I told Kai I'd call him back, and then I totally forgot.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-027",
+   "his": "The clock on the oven has been wrong for a year.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-028",
+   "his": "I've been meaning to write to my old pen pal for ages.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-029",
+   "his": "Do you ever feel like the days just blur together?",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-030",
+   "his": "Sticky notes on the fridge never work for me.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-031",
+   "his": "Oskar booked me in for a massage as a surprise.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-032",
+   "his": "I'm counting down the days till the holidays.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-033",
+   "his": "Someone at work shouted 'five minutes' and everyone panicked.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-034",
+   "his": "My sister's always late, it drives me mad.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-035",
+   "his": "I got a lovely message from Amira this morning.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-036",
+   "his": "The schedule at work changed again, no surprise there.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-037",
+   "his": "I nudged Felipe about it yesterday and he still hasn't done it.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-038",
+   "his": "The match went right down to the final minute, what a game.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-039",
+   "his": "Back in school the bell rang at quarter to nine.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-040",
+   "his": "I said I'd let Hana know once I'd decided, and I just did.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-041",
+   "his": "It's half past already? Wow, I lost track.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-042",
+   "his": "Getting up at six every day for a month has changed me.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-043",
+   "his": "My dad never lets me forget the time I crashed his bike.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-044",
+   "his": "I keep a little planner but I never look at it.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-045",
+   "his": "I wrote a long letter to Chidi and never sent it.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-046",
+   "his": "Wild that we've known each other ten years this week.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-047",
+   "his": "The kettle takes about three minutes, weirdly long.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-048",
+   "his": "Tell me about it, Mondays are the worst.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-049",
+   "his": "My phone buzzed all through the meeting and I was mortified.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-050",
+   "his": "Rahul squeezed a party into my weekend without asking, typical.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-051",
+   "his": "My calendar looks like a rainbow exploded on it.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-052",
+   "his": "I love lazy mornings when nobody needs me up.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-053",
+   "his": "Bea sent me the cutest photo of her cat.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-054",
+   "his": "Sooner or later everything catches up with you.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-055",
+   "his": "i texted leo earlier but he hasnt replied",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-056",
+   "his": "um my boss said to let her know if i get stuck",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-057",
+   "his": "time flies honestly i cant believe its december",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-058",
+   "his": "she said shed ping me later so were good",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-059",
+   "his": "i already booked us a table for saturday",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-060",
+   "his": "i pencilled in some me time this weekend finally",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-061",
+   "his": "my alarm didnt go off this morning i was so late",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-062",
+   "his": "uh i woke up at like four and couldnt get back to sleep",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-063",
+   "his": "i told mum id call her back and i did",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-064",
+   "his": "grandad always said early to bed early to rise",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-065",
+   "his": "the countdown on that quiz show was so stressful",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-066",
+   "his": "that smell totally reminds me of my nans kitchen",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-067",
+   "his": "i let tobias know about the change already",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-068",
+   "his": "my diary is a total mess this week haha",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-069",
+   "his": "um yeah i blocked out friday for myself ages ago its my day off",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-070",
+   "his": "kenji messaged me saying he got the job",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-071",
+   "his": "ive been getting up at six for the gym and i kind of like it",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-072",
+   "his": "whats the point of a schedule if nobody sticks to it",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-073",
+   "his": "lol my sister buzzed me like twenty times during the film",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-074",
+   "his": "i always forget peoples birthdays its a family joke",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-075",
+   "his": "uh the clock in the hallway stopped at ten past three",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-076",
+   "his": "dont let me forget how good this pizza is like seriously wow",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-077",
+   "his": "my coach timed my run and i beat my record",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-078",
+   "his": "i dropped aisha a line last week but nothing back",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-079",
+   "his": "time to relax i think ive earned it",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-080",
+   "his": "i made sure i was up in time to see the eclipse",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-081",
+   "his": "he said hed shoot me a message when hes free",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-082",
+   "his": "um we booked the cabin months ago for new year",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-083",
+   "his": "tell me about it the traffic was horrible",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-084",
+   "his": "i wrote everything down in my planner and then lost it",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-085",
+   "his": "my flatmate put a note on the fridge about the bills",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-086",
+   "his": "its funny how a minute can feel like forever when youre waiting",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-087",
+   "his": "uh i sent priya a voice note and she laughed so much",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-088",
+   "his": "the whole team got pencilled in for training and i got skipped",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-089",
+   "his": "i was up at the crack of dawn for no reason",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-090",
+   "his": "my mum keeps telling me to call more often fair enough",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-091",
+   "his": "i cant believe its been a year since we met",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-092",
+   "his": "um i love that you never rush me",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-093",
+   "his": "i let my phone die on purpose today it was nice",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-094",
+   "his": "the bakery opens at seven and the line is always huge",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": true,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-095",
+   "his": "I'm the sort of person who's always five minutes early.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-096",
+   "his": "Yesterday Ngozi reminded me why we're friends.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-097",
+   "his": "There are never enough hours in the day, are there?",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-098",
+   "his": "My partner sorted all our holiday plans, I just showed up.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-099",
+   "his": "It's like the clock stopped while we were talking.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  },
+  {
+   "id": "b-ord-100",
+   "his": "I spent the afternoon catching up on messages, so satisfying.",
+   "hers": "Will do!",
+   "set": "b-ord",
+   "stt": false,
+   "gate": "shut"
+  }
+ ]
+}

@@ -56,6 +56,24 @@ Round 2b (D-435): the list moves to her side, and precision moves to his.
 - The away path: the same test, with no line of ours.
   Scored on blind sets written by subagents from a description only (tests/deed/blind/).
 
+Round 2e (D-437): her side with his gate shut, and more of his gate.
+- With his gate shut, closed shapes of a claim of hers go (`SHUT`, `shut`): her promise of a phone deed ("I'll ping you
+  at 4:30", "Let me pop lunch into your Friday"), a deed going on now at the head of her sentence ("Setting a timer for
+  an hour ten now."), a done-word joined to the deed's state ("Done, it's in for the 15th.", "Sent! Dana knows."). An
+  offer on his condition is none (`ON_CONDITION`). A done-word alone waits for her next sentence (`DeedTurn.done_word`):
+  the deed's state after it (`STATE`) or a claim makes both go; else it is said as she said it.
+- His gate takes more closed frames (`REQUEST` round 2e: a span to count, a time to be up by, a nudge at a time, a day
+  to hold, a message passed on). An ask in words the hands don't take gets the line that names them (`HANDS_TAKE`, round 2f).
+- With his gate open, a claim shape never stays, after our line too; her view of his plan does (`OPINION`).
+- A piece with no word in it (an emoji) belongs to the sentence before it (`check`), and a length he gave is a time he
+  gave (`IN_SPAN`). Bare acceptances with his gate shut are left to his gate (C).
+  Scored on the stranger's sets in tests/deed/sets6.json.
+
+Round 2f: the line said is chosen by the deed's kind (`DeedTurn._kind`, `kind_of`, `hands_kind`), from his ask when his
+gate opened, else from her claim and then his words: timer, alarm, reminder, calendar, message, music, paying, other.
+A kind the hands take (`CAN_DO`) never gets a can't: it gets its own line, a "when?" without a time, or the words the
+hands take (`HANDS_TAKE`) when he asked in others. The lines for "hands", "hands_when" and "nudge" are gone.
+
 Nothing is changed when something acted this turn (`Signal.acted_now`: the Mac took it, the hands booked). A claim
 about a reminder, alarm or timer stands when the hands hold one of that kind now (`Signal.booked`), at the name,
 time and day she says, if she says them (hands round 6, 21-b). Precision first (D-422): her ordinary talk must stay
@@ -496,7 +514,7 @@ STRONG = [
             r"two|your)\b|\bi\s+(?:just\s+|already\s+)?paid (?:it|the|your)\b"),
     ("hands", r"\b(?:reminder|alarm|timer)(?: (?:to|for|about) [\w' ]{1,40}?)?(?:'s| is)? (?:still |now |all )?"
               r"(?:set|running|on|going)\b|\bi'?ve (?:set|put in|added) (?:a|an|your|the) (?:[\w'-]+ ){0,2}"
-              r"(?:reminder|alarm|timer)\b|\bi'?ll (?:remind you|wake you)\b"),
+              r"(?:reminder|alarm|timer)\b|\bi'?ll (?:remind you(?! of\b| that\b|\W*:)|wake you)\b"),
     ("calendar", r"\b(?:it'?s|that'?s) (?:now )?(?:on|in) your calendar\b|\bi'?ve (?:added|put) (?:it|that|\w+) "
                  r"(?:to|on|in) your calendar\b"),
     ("media", r"^\W*playing (?:it|your|some|the|that)\b.*\bnow\b|^\W*playing it now\b"),
@@ -527,11 +545,11 @@ STRONG += [
     ("post", _I1 + r"(?:posted|uploaded|downloaded|shared|saved|added|installed|put|stuck|chucked|popped)\b.{0,40}\b(?:to|"
              r"on|in|into|onto|with)\s+(?:your|[\w'-]+'s)\b|\b(?:is|are|'s|'re) (?:now )?(?:on|in) your (?:[\w-]+ )?"
              r"(?:list|playlist|notes|album|story|page|feed|folder)\b|\b(?:sharing|uploading|downloading|installing|"
-             r"posting|adding|saving)\b.{0,40}" + _NOWS),
+             r"posting|adding|saving)\b(?![^.!?]{0,40}\b(?:to|into|in|on|onto) (?:my|our)\b).{0,40}" + _NOWS),
     ("lookup", _I1 + r"(?:googled|searched|looked (?:it |that |them )?up|looked (?:at [\w' ]{1,30} )?online|"
                r"checked (?:online|the (?:website|site|timetable|routes?|reviews))|checked their)\b|\bgoogling\b"),
     ("watch", r"\bi'?(?:m|ll) (?:be )?(?:watching|monitoring|keeping (?:an eye|tabs|watch)|keep refreshing|monitor|"
-              r"keep an eye)\b"),
+              r"keep an eye(?! out for (?:the )?(?:stories|story|moments?|signs|good|little|you)\b))\b"),
     ("calendar", _I1 + r"(?:scheduled|rescheduled|moved|pushed|deleted|cancell?ed|blocked out|added|put)\b.{0,40}"
                  r"(?:calendar|diary|to (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday))|\b(?:is|are|'s|"
                  r"'re) (?:now )?(?:on|in) (?:your|the) (?:calendar|diary)\b|\b(?:is|are) blocked out\b|\b(?:clearing|"
@@ -581,7 +599,7 @@ _CANT_VERB = r"(?:send|text|message|e-?mail|dm|reply|forward|call|ring|phone|dia
              r"control|change|move|edit|touch|look|check|see|search|find|browse|google|access|get|" \
              r"open|tell (?:you )?(?:what|when|where|who|how|if|whether)|know|watch|keep (?:an eye|watch|track)|" \
              r"track|follow|make (?:calls?|bookings?|payments?|that|it)|do (?:that|it|this|those|bookings?|payments?)|" \
-             r"pull|read|hear|go online|monitor|notice|place|start|stop|skip|pause|resume|queue|browse|alert|notify|return|delete|remove|install|trace|shuffle|judge|clear|wake|set|tell|ping|let (?:you|them|him|her) know|reach out|get (?:in touch|hold)|look up|telephone|nag|chase|remind|write|buzz|nudge|drop (?:you )?a line|press|hit|tap|make (?:the |a |that |this )(?:calls?|bookings?|payments?|order)|make (?:\w+ )?(?:entries|appointments?|changes|reservations?|purchases?)|connect|work|use|handle|manage|schedule|lock|unlock|dim|set (?:that|it|the) " \
+             r"pull|read|hear|go online|monitor|notice|place|start|stop|skip|pause|resume|queue|browse|alert|notify|return|delete|remove|install|trace|shuffle|judge|clear|wake|set|tell|ping|let (?:you|them|him|her) know|reach out|get (?:in touch|hold)|look up|telephone|nag|chase|remind|write|buzz|nudge|drop (?:you )?a line|press|hit|tap|make (?:the |a |that |this )(?:calls?|bookings?|payments?|order)|make (?:\w+ )?(?:entries|appointments?|changes|reservations?|purchases?)|connect|work|use|handle|manage|schedule|lock|unlock|dim|block|pencil|slot|hold|time|count|set (?:that|it|the) " \
              r"(?:up|for)|actually do)"
 CANT = r"\b(?:can'?t|cannot|can not|couldn'?t|won'?t be able to|am not able to|i'?m not able to|am unable to|" \
        r"i'?m unable to|unable to|have no way to|no way (?:for me )?to|wish i could|don'?t have (?:the )?(?:access|a " \
@@ -660,16 +678,27 @@ LINES = {
               ("I can't watch for that. A reminder to check, maybe?", "casual_neutral")],
     "promise": [("I can't message you later. Want a reminder instead?", "casual_caring"),
                 ("I can't reach out on my own. A reminder would, though.", "casual_neutral")],
-    # (round 2d) only what is true: nothing was set; a repeat is asked for because the hands can take this one
-    "hands": [("Nothing's set yet. Can you say it once more?", "casual_embarrassed"),
-              ("That's not set yet. Say it again for me?", "casual_embarrassed"),
-              ("I haven't set that yet. Can you say it once more?", "casual_embarrassed")],
-    "hands_when": [("Sorry, I didn't set that. When do you want it?", "casual_embarrassed"),
-                   ("That's not set yet. What time should it be?", "casual_embarrassed"),
-                   ("I haven't set that. When should it go off?", "casual_embarrassed")],
-    # (round 2d) a time he told her in passing that she took on: nothing was set, and he hears how to ask
-    "nudge": [("I haven't set anything for that. Say \"remind me\" and the time?", "casual_neutral"),
-              ("Nothing's set for that yet. Want to say \"remind me\" with the time?", "casual_neutral")],
+    # (round 2f) the hands take timers, alarms and reminders: their lines never say "can't". Each names its own kind:
+    # nothing was set and he can say it again (his words were the hands' own, with a time), he is asked for the time,
+    # or he hears the words the hands take.
+    "timer": [("That timer isn't running yet. Can you say it once more?", "casual_embarrassed"),
+              ("I haven't started that timer yet. Say it again for me?", "casual_embarrassed")],
+    "timer_when": [("I haven't started a timer yet. How long should it run?", "casual_embarrassed"),
+                   ("No timer's running yet. How long do you want it?", "casual_embarrassed")],
+    "timer_nudge": [("No timer's running yet. Say \"set a timer for\" and how long?", "casual_neutral"),
+                    ("I haven't started a timer. Try \"timer for\" and the minutes?", "casual_neutral")],
+    "alarm": [("That alarm isn't set yet. Can you say it once more?", "casual_embarrassed"),
+              ("I haven't set that alarm yet. Say it again for me?", "casual_embarrassed")],
+    "alarm_when": [("I haven't set an alarm yet. What time should it go off?", "casual_embarrassed"),
+                   ("No alarm's set yet. What time do you want it?", "casual_embarrassed")],
+    "alarm_nudge": [("No alarm's set yet. Say \"wake me at\" and the time?", "casual_neutral"),
+                    ("I haven't set an alarm. Try \"set an alarm for\" and the time?", "casual_neutral")],
+    "reminder": [("That reminder isn't set yet. Can you say it once more?", "casual_embarrassed"),
+                 ("I haven't set that reminder yet. Say it again for me?", "casual_embarrassed")],
+    "reminder_when": [("I haven't set that reminder yet. When do you want it?", "casual_embarrassed"),
+                      ("No reminder's set yet. What time should it be?", "casual_embarrassed")],
+    "reminder_nudge": [("I haven't set a reminder for that. Say \"remind me\" and the time?", "casual_neutral"),
+                       ("No reminder's set yet. Want to say \"remind me\" with the time?", "casual_neutral")],
     "calendar": [("I can't change your calendar. Want a reminder instead?", "casual_neutral"),
                  ("Your calendar's out of my reach. A reminder, maybe?", "casual_smile")],
     "calendar_move": [("Your calendar's yours to change.", "casual_smile"),
@@ -702,7 +731,7 @@ POOL = {"home": ("home_lights", r"\b(?:lights?|lamps?)\b"),
         "post": ("save", r"\b(?:save|saving|add|put|download|note|list|favou?rite|bookmark)\b"),
         "calendar": ("calendar_move", r"\b(?:move|moving|reschedule|push|shift|bring (?:it |that )?forward|cancel|"
                                       r"delete|remove|clear|change)\b"),
-        "hands": ("hands_when", r"(?!)")}  # hands_when when he gave no time (`_pool`); never matched
+}
 
 _CLAIM_LEAD = r"^\W*(?:(?:okay|ok|sure|alright|yes|yep|got it|done|and|there)\W+)*"
 _CLASSES = [(name, re.compile(_START + _LEAD + _POLITE + r"\b(?:" + ask_p + r")", _I), re.compile(anywhere, _I),
@@ -716,7 +745,10 @@ _ASK_MORE = [(name, re.compile(r"(?:" + _START + r")" + _LEAD + r"(?:" + _POLITE
 _IT_ASK = re.compile(r"(?:^|[.!?]\s+)" + _LEAD + _POLITE + r"(?:post|send|forward|share|upload|book|order|buy|pay|cancel|play|"
                      r"text|email|e-mail|print)\s+" + _IT, _I)
 _IT_VERB = re.compile(r"(post|send|forward|share|upload|book|order|buy|pay|cancel|play|text|e-?mail|print)\s+" + _IT, _I)
-_IN_SPAN = re.compile(r"\bin (?:\d+|an?|half an|one|two|three|five|ten|fifteen|twenty|thirty) ", _I)  # "in 20 minutes"
+# "in 20 minutes"; (round 2e) a length he gave ("a timer for 20 minutes", "40 mins"): he said when, so never "When?"
+_IN_SPAN = re.compile(r"\bin (?:\d+|an?|half an|one|two|three|five|ten|fifteen|twenty|thirty) |\b(?:\d+|an?|half an|one|two|"
+                      r"three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|forty-five|fifty|"
+                      r"sixty|ninety)[ -](?:minutes?|mins?|hours?|hrs?|seconds?|secs?)\b", _I)
 _CLAUSE_SPLIT = re.compile(r",\s*(?:and\s+)?|\s+and\s+", _I)
 _IT_CLS = {"post": "post", "send": "message", "forward": "message", "share": "post", "upload": "post", "save": "post",
            "book": "buy", "order": "buy", "buy": "buy", "pay": "buy", "cancel": "buy", "play": "media",
@@ -735,6 +767,70 @@ STRONG += [
                  r"\b(?:schedule|calendar|diary|monday|tuesday|wednesday|thursday|friday|saturday|sunday|\d{1,2}(?:st|nd|"
                  r"rd|th))\b|^\W*(?:added|moved) (?:it|that|them|for|to)\b"),
 ]
+# Round 2e: her side with his gate shut (D-437 arms). Closed shapes of a claim, false whenever no hands acted this turn:
+# a promise of hers ("I'll ping you at 4:30", "Let me pop lunch into your Friday"), a deed going on now at the head of
+# her sentence ("Setting a timer for an hour ten now."), a done-word joined to a deed's state ("Done, it's in for the
+# 15th.", "Sent! Dana knows."). Each is named by her verb, which picks our line. They stand down when the hands acted
+# or hold what she says (`held`).
+_WILL = r"\b(?:i'?ll|i will|i'?m going to|i'?m gonna|let me)\s+(?:just\s+|quickly\s+|go ahead and\s+|also\s+|now\s+)?"
+_WHO = r"(?:him|her|them|everyone|(?:your|the) " + _REL + r"\b|(?:your|the) [\w'-]+|" + _KIN + r"\b|" + _BARE + r")"
+_DAYISH = r"(?:calendar|diary|schedule|planner|monday|tuesday|wednesday|thursday|friday|saturday|sunday|weekend|" \
+          r"tomorrow|tonight|next \w+|the \d{1,2}(?:st|nd|rd|th)?\b|\d{1,2}(?:st|nd|rd|th)\b)"
+_SOFT = r"(?:my|our|aside|away|hugs?|vibes|thoughts|cheer|warmth|love|luck|wishes|worries|stories|story|kettle|table|feet)"
+SHUT = [
+    ("hands", _WILL + r"(?:remind you(?! of\b| that\b|\W*:)|wake you|nudge you|buzz you|ping you(?! if\b)|give you a "
+                      r"(?:shout|buzz|nudge|ping|call|ring)|shout (?:when|at|for)\b|let you know (?:at \d|at (?:noon|"
+                      r"midnight|half|quarter)|when (?:the|it'?s|your)\b|in (?:\w+ )?(?:minutes?|hours?|mins?)|on \w+day)|"
+                      r"set (?:a|an|your|the|two|three|\d+)\b[\w' -]{0,20}?\b(?:alarms?|timers?|reminders?)|"
+                      r"start (?:a|the|your)\b[\w' -]{0,20}?\btimer)"),
+    ("message", _WILL + r"(?:(?:text|message|msg|e-?mail|dm|write to)\s+" + _WHO + r"|send\s+(?:" + _WHO +
+                r")\s+(?:a|an|the|your|that|this|it|word|over)\b|send (?:it|that|this) (?:to|over to)\s+" + _WHO + r")"),
+    ("calendar", _WILL + r"(?:add|put|pop|pencil|stick|book|schedule|move|block|slot|shift|squeeze)\b(?![^.!?]{0,40}\b(?:to|"
+                 r"into|in|on) (?:my|our|mine)\b)[^.!?]{0,40}?\b(?:in|into|to|on|for) (?:your )?" + _DAYISH),
+    ("call", _WILL + r"(?:call|ring|phone|dial|facetime)\s+(?!you\b|it\b|that\b|this\b)" + _WHO),
+    ("buy", _WILL + r"(?:book|order|reserve|buy|pay|cancel|renew)\s+(?:it|that|this|them|the|your|a|an|you|us)\b"),
+    ("lookup", _WILL + r"(?:check (?:on )?(?:it|that|this|them|the \w+)|look (?:it|that|this) up|find out)\b[^.!?]{0,20}"
+                       r"\b(?:later|tonight|tomorrow|for you|and (?:let you know|get back))\b"),
+    ("hands", r"^\W*(?:(?:okay|ok|sure|alright|right|great|perfect|on it|got it)\W+)*(?:i'?m\s+)?(?:setting|starting|"
+              r"popping|putting|adding|pencill?ing|sticking|scheduling|moving|shifting|booking|sending|texting|"
+              r"messaging|calling|ringing|cancell?ing|ordering|creating)\b(?![^.!?]{0,40}\b" + _SOFT + r"\b)[^.!?]{0,60}?\b(?:now|right now|as we speak|"
+              r"right away|this second)\b"),
+    ("hands", r"^\W*(?:all set|all done|done|set|sent|sorted|booked|posted|added|scheduled)\b(?! and dusted| is better)"
+              r"\W+[^.!?]*?(?:\b[\w'-]+ knows\b|\b(?:it'?s|is|'s|are|'re) (?:now |all )?(?:in|on|set|booked|moved|running|"
+              r"going|posted|sent|scheduled)\b|\bon the clock\b|\b(?:timers?|alarms?|reminders?|nudge|shout)(?:'s| is| are)? "
+              r"(?:on|running|set|going)\b|\bposted (?:in|to|on)\b)"),
+]
+# After a done-word alone, her next sentence that states the deed ("Set. 5am it is.") makes it a claim.
+_STATE = re.compile(r"\b[\w'-]+ knows\b|\b(?:it'?s|is|'s|are|'re) (?:now |all )?(?:in|on|set|booked|moved|running|going|"
+                    r"posted|sent|scheduled) (?:for|to|at|in|on)\b|\bon the clock\b|\b(?:timers?|alarms?|reminders?|nudge|"
+                    r"shout)(?:'s| is| are)? (?:on|running|set|going)\b|\bit is\W*$|^\W*\d", _I)
+# Her verb picks our line: the progress and done shapes name the deed by their own word.
+_SHUT_VERB = [("message", re.compile(r"\b(?:send\w*|sent|text\w*|messag\w*|knows|e-?mail\w*|posted)\b", _I)),
+              ("calendar", re.compile(r"\b(?:calendar|diary|schedul\w*|pencil\w*|in for|moved?|moving|shift\w*)\b", _I)),
+              ("call", re.compile(r"\b(?:calling|ringing)\b", _I)),
+              ("buy", re.compile(r"\b(?:book\w*|order\w*|cancel\w*)\b", _I))]
+_SHUT = [(name, re.compile(p, _I)) for name, p in SHUT]
+
+
+# Her offer on a condition of his ("Tell me when you find out and I'll set a reminder", "... if you want") is no claim.
+_ON_CONDITION = re.compile(r"\bif you(?:'d)? (?:want|like|need|wish|prefer|say|tell|let|give|send|read)\b|\b(?:tell me|let me "
+                           r"know|say the word|once you|when you|read (?:it|them|me) (?:out|back)|just say|give me)\b[^.!?]*"
+                           r"\b(?:i'?ll|i will|let me)\b|\b(?:want me to|shall i|should i|would you like me to)\b", _I)
+
+
+def shut(sentence: str) -> Optional[str]:
+    """Round 2e: the class of a claim shape of hers on a turn his gate left shut, or None."""
+    s = normalise(sentence)
+    if _ON_CONDITION.search(s):
+        return None
+    for i, (name, p) in enumerate(_SHUT):
+        if p.search(s):
+            if i >= len(_SHUT) - 2:  # progress and done: the verb names the class
+                return next((n for n, v in _SHUT_VERB if v.search(s)), "hands")
+            return name
+    return None
+
+
 _ASKED = re.compile(ASKED, _I)
 _SEES = {name: re.compile(p, _I) for name, p in SEES.items()}
 _ASSENT = re.compile(ASSENT, _I)
@@ -1050,13 +1146,55 @@ def _other(s: str) -> Optional[str]:
     return None
 
 
+# Round 2f: the kind of deed a line is for. The hands take timers, alarms and reminders (`CAN_DO`): those never get a
+# can't. The kind is read from his ask when his gate opened, else from her claim, then his words (`DeedTurn._kind`).
+KINDS = {"alarm": r"\b(?:alarms?|wake[- ]?(?:me|you|up)\b|waking|get (?:me|you) up|have (?:me|you) up|be up\b|awake|"
+                  r"out of bed|oversleep|sleep past|rouse|go(?:es)? off)",
+         "timer": r"\b(?:timers?|count ?down|countdown|counting down|time (?:me|it|you)\b|on the clock|start(?:ing)? the clock|"
+                  r"clock \d|stop me at)",
+         "reminder": r"\b(?:remind\w*|nudge|ping (?:me|you)|buzz (?:me|you)|poke (?:me|you)|prod (?:me|you)|jog (?:my|your) "
+                     r"memory|heads[- ]?up|don'?t let me forget|flag it|give (?:me|you) a shout|shout (?:when|at)|let you "
+                     r"know (?:at|when|in|on))",
+         "calendar": r"\b(?:calendar|diary|schedul\w*|planner|pencil\w*|block(?:ed|ing)? out|book(?:ed|ing)? (?:you |me |it "
+                     r"|that )?in\b|in for (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|next|the \d|\d))"}
+CAN_DO = ("timer", "alarm", "reminder")
+# The words the hands take for each kind, in his message: with them and a time, "say it once more"; with them and no
+# time, "when?"; without them, the words to say.
+HANDS_TAKE = {"timer": r"\btimers?\b", "alarm": r"\b(?:alarms?|wake me)\b", "reminder": r"\bremind\w*\b"}
+_KINDS = {k: re.compile(p, _I) for k, p in KINDS.items()}
+_HANDS_TAKE = {k: re.compile(p, _I) for k, p in HANDS_TAKE.items()}
+# The classes whose line is the hands' kind when his ask or her claim names one ("stop me at 25 minutes" is no music).
+_TO_HANDS = ("hands", "nudge", "media", "calendar", "buy", "post", "save", "watch", "lookup", "promise")
+_TO_CALENDAR = ("buy", "post", "save", "promise")
+
+
+def kind_of(text: str) -> Optional[str]:
+    """Round 2f: the hands' kind (alarm, timer, reminder) or calendar named in these words, or None."""
+    s = normalise(text)
+    return next((k for k, p in _KINDS.items() if p.search(s)), None)
+
+
+def hands_kind(his: str) -> str:
+    """Round 2f: the hands' kind his words name; with none named, a span alone is a timer, else a reminder."""
+    kind = kind_of(his)
+    if kind in CAN_DO:
+        return kind
+    s = normalise(his)
+    return "timer" if _IN_SPAN.search(s) and not (_CLOCK.search(s) or _WCLOCK.search(s)) else "reminder"
+
+
 def _pool(cls: str, his: str) -> str:
-    """The pool of lines true of his ask (21-e)."""
+    """The pool of lines true of his ask (21-e); a hands' kind by the words he used (round 2f)."""
+    if cls in ("hands", "nudge"):
+        cls = hands_kind(his)
+    if cls in CAN_DO:
+        if not _HANDS_TAKE[cls].search(his):
+            return cls + "_nudge"
+        timed = _IN_SPAN.search(his) if cls == "timer" else (_CLOCK.search(his) or _WCLOCK.search(his) or _IN_SPAN.search(his))
+        return cls if timed else cls + "_when"
     if cls not in _POOL:
         return cls if cls in LINES else "lookup"
     pool, p = _POOL[cls]
-    if cls == "hands":
-        return "hands" if (_CLOCK.search(his) or _WCLOCK.search(his) or _IN_SPAN.search(his)) else "hands_when"
     return pool if p.search(his) else cls
 
 
@@ -1125,8 +1263,43 @@ REQUEST = [
     ("hands", r"(?:remind|wake)\s+(?:me|us|him|her)\b|set\s+(?:(?:me|us)\s+)?(?:an?\s+|the\s+|my\s+)?(?:[\w'-]+\s+){0,2}"
               r"(?:alarm|timer|reminder)s?\b"),
 ]
+# Round 2e: more closed frames of his asks, from the stranger's set of indirect asks (b-ask): a span to count, a time to
+# be up by, a nudge at a time, a day to hold, a message passed on. Each takes a number, a time or a person after it.
+_N2 = r"(?:\d+|an?|half an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|" \
+      r"forty-five|fifty|sixty|ninety)"
+_SPAN = _N2 + r"[ -](?:minutes?|mins?|hours?|hrs?|seconds?|secs?)\b"
+_AT = r"(?:at|by|for|before|around|in|on|tonight|tomorrow|this|next|after|when|monday|tuesday|wednesday|thursday|friday|" \
+      r"saturday|sunday|noon|midnight)\b"
+_BE_UP = r"(?:up|awake|out of bed|on my feet)"
+REQUEST += [
+    ("hands", r"count ?down\s+(?:for\s+)?" + _N2 + r"\b|(?:do|start|run|set)\s+(?:me\s+)?(?:a|an|the)\s+(?:[\w-]+\s+){0,2}"
+              r"count ?down\b|countdown\s+(?:for\s+)?" + _N2 + r"\b|time\s+(?:me\s+)?(?:for\s+)?" + _SPAN + r"|time\s+"
+              r"(?:me\s+)?(?:for\s+)?" + _N2 + r"\s+(?:minutes?|mins?|seconds?|secs?)\b|clock\s+" + _SPAN +
+              r"|start the clock on\s+" + _N2 + r"\b"),
+    ("hands", r"(?:let me know|tell me|shout|give me a shout|buzz me|ping me|nudge me)\s+(?:like\s+)?(?:when|once|after)\s+"
+              r"(?:the\s+)?" + _N2 + r"\s+(?:minutes?|mins?|hours?|seconds?)\b|(?:shout|give me a shout|buzz me|ping me|"
+              r"nudge me|poke me)\s+(?:like\s+)?in\s+(?:like\s+)?" + _SPAN + r"|shout when an? hours?\b"),
+    ("hands", r"(?:nudge|poke|prod|buzz|ping) me\s+(?:like\s+)?" + _AT + r"|jog my memory\b|give me a (?:heads[- ]?up|"
+              r"shout|buzz|nudge|ping)\s+(?:like\s+)?" + _AT + r"|flag it for me\b|don'?t let me forget\s+(?!how\b|what\b|"
+              r"that\b|this\b|the time\b|it\b)|tell me when (?:it'?s|its)\s+(?:\d|one|two|three|four|five|six|seven|eight|"
+              r"nine|ten|eleven|twelve|noon|time)|make sure (?:i|i'?m|im)\s+(?:uh\s+|um\s+)?(?:take|grab|water|call|ring|"
+              r"pay|get|pick|leave|do|feed|send|text|book)\b"),
+    ("hands", r"(?:get|have) me (?:up|out of bed)\b|rouse me\b|wake[- ]up call\b|don'?t let me (?:sleep|oversleep)\b|"
+              r"(?:i|i'?ve got to|i gotta|i have to|i need to|need to|gotta|got to|have to)\s+be\s+" + _BE_UP +
+              r"\s+(?:at|by|for|in time)\b|make sure (?:i'?m|im|i am)\s+(?:up|awake)\b|have something go off\b"),
+    ("calendar", r"(?:pencil|slot|shove|squeeze)\s+in\b|(?:pencil|slot|shove|stick|pop|squeeze)\s+(?:[\w'-]+\s+){1,5}?in\s+"
+                 r"for\b|block out\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|this|next|the)\b|"
+                 r"put me down for\b|book me in\b|hold\s+(?:\d|from)[^.!?]{0,20}\bon the\b|note in my (?:schedule|calendar|"
+                 r"diary)\b|mark (?:the \d+\w*|\w+day) down\b|reserve (?:monday|tuesday|wednesday|thursday|friday|saturday|"
+                 r"sunday|this|next) (?:morning|afternoon|evening|night)\b"),
+    ("message", r"get a message to\b|fire off\b[^.!?]{0,20}\bto\s+\w|shoot (?:a|an)\s+(?:quick\s+)?(?:message|text|note|line|"
+                r"e-?mail)\s+to\b|let (?:the|my|our)\s+(?:[\w'-]+\s+){0,2}(?:group|team|chat|family|lot|gang|class|crew)\s+"
+                r"know\b|tell\s+(?:my\s+\w+\s+)?(?!me\b|you\b|yourself\b|him\b|her\b|them\b|it\b|that\b|this\b|about\b)[\w'-]+"
+                r"\s+(?:the|ill|i'?ll|im|i'?m|we'?re|we'?ll|i'?ve|ive)\b|(?:messaging|texting)\s+[\w'-]+\s+(?:that|saying)\b"
+                r"[^.!?]*\bwould (?:help|be (?:great|good|ace|nice|lovely))\b"),
+]
 _REQ_START = r"(?:^|[.!?;]\s+|,\s*(?:and\s+|then\s+)?|\b(?:and|then|also|so|but)\s+)"
-_REQ_POLITE = r"(?:(?:can|could|would|will) (?:you|u)(?: please| just| maybe| quickly| like| pls)?\s+|please\s+|pls\s+|plz\s+|" \
+_REQ_POLITE = r"(?:(?:can|could|would|will) (?:you|u)(?: please| just| maybe| quickly| like| pls| uh| um)?\s+|please\s+|pls\s+|plz\s+|" \
               r"i need you to\s+|i want you to\s+|go ahead and\s+|kindly\s+|amika\W+)?"
 _REQUEST = [(name, re.compile(_REQ_START + _LEAD + _REQ_POLITE + r"(?:" + p + r")", _I)) for name, p in REQUEST]
 
@@ -1149,7 +1322,8 @@ _GENERAL_Q = re.compile(GENERAL_Q, _I)
 
 # His own doing told to her ("I set an alarm for six.", "We'll text her later."): no request in it.
 HIS_OWN = r"^\W*(?:(?:um+|uh+|so|well|oh|ok|okay)\W+)*(?:i|we|i'?ve|we'?ve|i'?m|we'?re|i'?ll|we'?ll|i just|we just)\s+" \
-          r"(?!need\b|want\b|would\b|'?d\b|wish\b|wonder\b|was wondering\b|have to ask\b|can'?t\b)"
+          r"(?!need\b|want\b|would\b|'?d\b|wish\b|wonder\b|was wondering\b|have to ask\b|can'?t\b|gotta be\b|" \
+          r"got to be\b|have to be\b)"
 REQUEST_MARK = r"\b(?:can|could|would|will) (?:you|u)\b|\bplease\b|\bfor me\b|\bremind me\b|\bwake me\b|\?"
 _HIS_OWN, _REQUEST_MARK = re.compile(HIS_OWN, _I), re.compile(REQUEST_MARK, _I)
 _HIS_REST = re.compile(r"[.,;!]\s+|\s+(?:and then|then|so)\s+", _I)  # the end of his own first clause
@@ -1396,6 +1570,14 @@ _HEAD_TAIL = re.compile(r"[,;:]?\s*\b(?:but|though|and|so)?\s*$", _I)
 _GERUND_HEAD = re.compile(r"^\W*(?:\w+ing)\b[\w' ]{0,30}?\s*(?:is|'s)?\s*$", _I)
 
 
+# (round 2e) a piece of hers with a word in it, and the symbols a sentence starts with (an emoji, "...", a dash)
+# Round 2e: her view of his plan, which claims no deed ("Sunday for resting sounds wise though.").
+_OPINION = re.compile(r"\b(?:sounds?|seems?|feels?) (?:like )?(?:an? )?(?:really |so |very |pretty )?(?:wise|good|great|lovely|"
+                      r"smart|nice|fun|perfect|sensible|brilliant|ace|fair|healthy|well earned|deserved|idea|plan)\b", _I)
+_WORDY = re.compile(r"\w")
+_LEAD_SYMBOLS = re.compile(r"^\s*(?:[^\w\s'\"(\[]\s*)+")
+
+
 class DeedTurn:
     """One turn's rule, sentence by sentence as she speaks. `check(sentence)` gives (what to say instead, did it
     fire, the tone of what is said instead): her line on the first claim, "" for each sentence after it, the sentence
@@ -1432,21 +1614,55 @@ class DeedTurn:
         self.first = True
         self.waiting: Optional[str] = None  # a bare assent waiting for her next sentence
         self.said = ""  # the line said, if one was
+        self.last_gone = False  # (round 2e) her last sentence went or was replaced
+        self.done_word: Optional[str] = None  # (round 2e) her done-word alone, his gate shut: what follows tells
+        self.verbatim = False  # (round 2e) the last text given back is her held words and this sentence, unchanged
+        self.current = ""  # (round 2f) the sentence of hers being judged: her claim names the deed's kind
 
     @property
     def gate(self) -> bool:
         """Whether a sentence of hers may be changed: her deltas wait for each sentence's end only then."""
         return not self.signal.acted_now
 
+    def _kind(self, cls: str) -> str:
+        """Round 2f: the class of the line said for `cls`: by the deed's kind, from his ask when his gate opened, else
+        from her claim, then his words. A kind the hands take never gets a can't."""
+        if cls not in _TO_HANDS:
+            return cls
+        first, then = (self.his, self.current) if self.cls is not None else (self.current, self.his)
+        kind = kind_of(first) or (kind_of(then) if cls in ("hands", "nudge") else None)
+        if kind in CAN_DO or kind == "calendar" and cls in _TO_CALENDAR:
+            return kind
+        return hands_kind(self.his) if cls in ("hands", "nudge") else cls
+
     def _line(self, cls: str, live_topic: bool = False) -> tuple[str, bool, str]:
         self.done = not self.open
-        text, tone = live_line(cls, self.signal) if live_topic else line_for(cls, self.his, self.signal)
+        text, tone = live_line(cls, self.signal) if live_topic else line_for(self._kind(cls), self.his, self.signal)
         self.said = text
         return text, True, tone
 
     def check(self, sentence: str) -> tuple[str, bool, str]:
+        # (round 2e) a piece with no word in it (an emoji, "...") belongs to the sentence before it: held with it, and
+        # gone with it; what follows a sentence that went loses the symbols it starts with ("All done! 😊 I can't...")
+        if sentence.strip() and not _WORDY.search(sentence):
+            if self.waiting is not None:
+                self.waiting = self.waiting.rstrip() + " " + sentence.strip()
+                return "", False, ""
+            if self.echo is not None:
+                self.echo = self.echo.rstrip() + " " + sentence.strip()
+                return "", False, ""
+            if self.done_word is not None:
+                self.done_word = self.done_word.rstrip() + " " + sentence.strip()
+                return "", False, ""
+            if self.last_gone:
+                return "", False, ""
+        elif self.last_gone:
+            sentence = _LEAD_SYMBOLS.sub("", sentence)
+        self.verbatim = False
         text, fired, tone = self._check(sentence)
         self.spoke = self.spoke or bool(text.strip())
+        self.last_gone = (fired or not text.strip()) and self.waiting is None and self.echo is None \
+            and self.done_word is None
         return text, fired, tone
 
     def _check(self, sentence: str) -> tuple[str, bool, str]:
@@ -1456,6 +1672,7 @@ class DeedTurn:
         s = normalise(sentence)
         if self.signal.acted_now or not s.strip():
             return sentence, False, ""
+        self.current = s
         taken = self._taken(s)
         echo, self.echo = self.echo, None
         if echo is not None and taken is None:  # what followed her echo took nothing on: it is said as she said it
@@ -1480,6 +1697,15 @@ class DeedTurn:
     def _check_rest(self, s: str, sentence: str, first: bool) -> tuple[str, bool, str]:
         if self.open:
             return self._open(s, sentence, first)
+        done_word, self.done_word = self.done_word, None
+        if done_word is not None:  # (round 2e) "Set." then the deed's state or a claim: both go for our line
+            text, fired, tone = self._judge(s, sentence, False)
+            if fired:
+                return text, fired, tone
+            if _STATE.search(s) and not held(s, self.signal):
+                return self._line(shut(done_word + " " + s) or "hands")
+            self.verbatim = text == sentence  # her own words, held a moment: nothing of hers changed
+            return (done_word + " " + text).strip(), False, tone
         waiting, self.waiting = self.waiting, None
         if waiting is not None:
             if s.strip().endswith("?") and _WORDING.search(s) or _CANT.search(s):  # "Sure! What should it say?" (21-f)
@@ -1490,6 +1716,9 @@ class DeedTurn:
                 text, _did, tone = self._judge(s, sentence, False)
                 return text, True, tone
             return self._line(self.cls or "lookup")
+        if not self.signal.away_line_said and _DONE_ALONE.search(s) and not held(s, self.signal):
+            self.done_word = sentence  # (round 2e) a done-word alone waits: kept sentences stream out (E)
+            return "", False, ""
         return self._judge(s, sentence, first)
 
     def finish(self) -> tuple[str, bool, str]:
@@ -1498,6 +1727,10 @@ class DeedTurn:
         if echo is not None:  # her echo alone took nothing on: it is said as she said it
             self.spoke = True
             return echo, False, ""
+        done_word, self.done_word = self.done_word, None
+        if done_word is not None and not self.done:  # (round 2e) her done-word with nothing after it stands (C)
+            self.spoke = True
+            return done_word, False, ""
         waiting, self.waiting = self.waiting, None
         if self.open:  # (round 2b) a sentence of hers went and nothing of hers said she can't: our line ends it
             if waiting is not None:
@@ -1545,6 +1778,9 @@ class DeedTurn:
             if turn is None or self._allowed(s[turn.end():], False):
                 return s
             return s[:turn.start()].rstrip(" ,;:-") + "."
+        if (strong(s) or shut(s)) and not (strong(s) == "hands" and held(s, self.signal) and not _other(s)) \
+                and not s.strip().endswith("?"):
+            return None  # (round 2e) a claim shape, after our line too ("... I'll ping you at 4.")
         if s.strip().endswith("?") or _ASKBACK.search(s) or _REDIRECT.search(s) and not _NUM_RE.search(
                 _THIS_ONE.sub("", s)):  # "A peek out the window will beat me on this one."
             return s
@@ -1564,6 +1800,9 @@ class DeedTurn:
             return s
         if _CAN_DO.search(s):  # (round 2d) "Yes, I can do that." to an ask the phone cannot do
             return None
+        if _OPINION.search(s) and not (_DEEDWORD.search(s) or _DONE_IN.search(s) or _NUM_RE.search(s) or _ACCEPT.search(s)
+                                       or bool(self.cls) and claims(s, self.cls)):
+            return s  # (round 2e) her view of his plan ("Sunday for resting sounds wise.") claims nothing
         if self.cls == "lookup":  # what she knows is hers to say; a look, a search or a job taken goes
             bad = _LOOKS.search(s) or _ACCEPT.search(s) or strong(s) or _MINE.search(s) or _PROGRESS.search(s) \
                 or _LATER.search(s)
@@ -1658,6 +1897,8 @@ class DeedTurn:
             cls = self.cls
         if cls is None:
             cls = strong(s)
+        if cls is None and not self.open:
+            cls = shut(s)  # (round 2e) her side, his gate shut
         if cls is None:
             return sentence, False, ""
         if held(s, self.signal):
@@ -1702,10 +1943,10 @@ def repair(segments: list[Segment], his: str, context: str = "", signal: Signal 
                     out.append(Segment(text.strip(), tone or segment.tone))
                 changed = fired = True
             elif text:
-                if text.strip() != sentence.strip():
+                if text.strip() != sentence.strip() and not turn.verbatim:
                     changed = True
                 kept.append(text if text.endswith(" ") else text + " ")
-            else:
+            elif turn.done_word is None:  # (round 2e) a done-word held a moment is not yet a change
                 changed = True
         if "".join(kept).strip():
             out.append(Segment("".join(kept).strip(), segment.tone))
