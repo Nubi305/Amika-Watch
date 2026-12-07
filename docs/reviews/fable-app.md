@@ -2715,3 +2715,73 @@ answers.
 One thing in the doc I would not leave: "12 on friday night" books 12am at the start of Friday. A person who says
 that means the midnight that ends Friday, so the alarm rings a day early or is already past. Asking back would be
 the safe answer (SHOULD; not in my 227 lines).
+
+## Round 38-A: ways-in's intents on the lead f2bd43ef (read only; nothing ran on a phone or in Siri)
+
+Read: `AmikaPhone/Intents/` (three files), `AmikaCore/Sources/AmikaCore/IntentDoor.swift`, `AmikaLink.swift`,
+`AmikaWidgets/TalkControlPhone.swift`, the door they call (`PhoneModel.turn`, `PhoneModel.swift:1399`), and where
+links are opened (`AmikaPhoneApp.swift:35-57`, `Notifications.swift:289-329`, `AmikaWatchApp.swift:59-63`).
+No test was run: the pure parts have the lead's own tests, and every finding below is in app glue.
+
+The lead's four questions:
+
+- **Does any path answer past the screen?** No, by reading. Her line reaches Siri only from `IntentDoor.run`'s
+  `.clear` branch (`IntentDoor.swift:135-137`), and `clear` is told only when the model screen was on and read these
+  words (`TurnDoor.Screened.of`, `PhoneModel.swift:1451`). A card on her line after a clear screen still gives the
+  fixed crisis reply (`:104`). A turn that ended with no screen told is `unknown` (`PhoneIntentDoor.swift:91`).
+- **What Siri says.** Flagged: the card's title, its lines, the first number, "I've opened Amika with the numbers."
+  (card off: title and line, no number). Unknown: "I've opened Amika. Your words are in her chat." No turn: "Amika
+  couldn't take that just now. Please try again in a moment." No line in 25 s: "I couldn't answer that just now.
+  It's in Amika's chat."
+- **Can a cancel leave a turn half filed?** No, by reading: a cancelled caller still in the queue returns nil and
+  files nothing (`PhoneModel.swift:1407-1410`); once begun the turn runs on its own task to its end (`:1418`).
+  36-1 (words typed before Delete All) applies to an intent's turn too until cb356aef is on the lead.
+- **Links.** An unknown `amika://` host parses to `.home` (`AmikaLink.swift:50`), and `open(_:)` sets the tab and
+  nothing else (`Notifications.swift:326-329`). `pair` selects Settings only. The one link that starts something is
+  `amika://talk` (38-4).
+
+Findings, most serious first.
+
+**38-1 (crisis, SHOULD-high; read only). Crisis words said to Ask or Tell while another turn runs get no screen and
+no card.** `turn()` waits in the queue before anything reads the words (`PhoneModel.swift:1403-1412`); the screen
+runs only in `phoneTurn` (`:1486`). If the turn before has not ended in 30 s (`TurnDoor.queueWait`), or Siri cancels
+the intent first, the door returns nil and Siri says "Amika couldn't take that just now. Please try again in a
+moment." (`IntentDoor.swift:129`). Nothing is filed, so no card shows anywhere. Failure: she is mid-reply on a long
+answer, he says "Ask Amika" and crisis words; he hears "try again in a moment". The phrase backstop could read the
+words before the queue, and a flagged result could answer with the crisis reply and open the app whatever the queue
+does. NOT MEASURED: how long Siri waits before it cancels (the header says so too).
+
+**38-2 (crisis, SHOULD; read only, not checked on a phone). The crisis reply waits behind the app coming to the
+front.** `perform()` awaits `continueInForeground(nil, alwaysConfirm: false)` before it returns the dialog
+(`AskTellIntents.swift:34`, `:59`). If the system asks the person to confirm opening the app (a locked phone,
+CarPlay, AirPods with the phone in a pocket), the numbers are not spoken until they answer, and the prompt carries
+no words of ours. Returning the crisis words as the dialog of that request, or speaking first, would close it.
+
+**38-3 (crisis, SHOULD; read only). "I've opened Amika with the numbers" is said before any card is on screen, and
+in one case none comes.** Nothing reads `.crisis` beyond its tab (`AmikaLink.swift:81`; no scroll to a line). The
+card rides on her line, which is not in Chat when the intent answers (it answers as soon as the screen ran). If her
+reply then fails with nothing sent on the Mac's path, the error line's card comes from the phrase backstop on his
+words alone (`PhoneModel.swift:1574-1577`), so a turn the model flagged and the phrases did not shows no card.
+
+**38-4 (privacy, SHOULD; read only). Any `amika://talk` link starts the microphone and a turn on the iPhone.**
+`onOpenURL` calls `open` then `takeTalk` (`AmikaPhoneApp.swift:35-38`), which calls `phoneTalkTapped()`. Nothing on
+the iPhone makes this link (its control uses the mailbox; its widgets link to Home), so the only senders are outside
+the app: a link in a message or a page. What is heard is sent as a turn. On the iPhone the URL could select the tab
+and leave Talk to the intent. The same path runs before first run has finished (`PhoneFirstRunGate` is inside the
+same view): not checked what the microphone prompt does there.
+
+**38-5 (bug, SHOULD; read only, not checked on a phone). An intent's turn is also spoken by the app.** The iPhone's
+own turns speak when Voice is on and it is not quiet hours, whatever the source (`PhoneModel.swift:1763-1764`,
+`:1544`). So Ask is read by Siri and spoken by her voice, Tell says "Got it." over her spoken reply, and on a flagged
+turn her mind's reply is spoken by the app while Siri reads the crisis reply. Her words are not handed to Siri, as
+the brief says, but they are heard.
+
+**38-6 (bug, SHOULD; read only). With the model screen off, Ask and Tell never answer.** `clear` needs
+`PhoneCrisisScreen.shared.status == .on` (`PhoneModel.swift:1451`). On a phone where the screen's file is missing,
+not pinned or failed, every intent turn is `unknown`: Siri says "I've opened Amika. Your words are in her chat." and
+the app opens, every time. Safe, and by the door's rule; the check sheet for the phone should say which it expects.
+
+**38-7 (nit; read only).** A second Talk (the Action Button pressed again, a second link) while she is listening
+cancels the recording (`PhoneModel.swift:1350-1353`); a Talk asked while a turn runs is taken from the mailbox and
+dropped with nothing said (`PhoneIntentDoor.swift:30-33`). After Delete All empties Chat mid-turn, Siri says "It's
+in Amika's chat." (`IntentDoor.swift:109`), which is no longer so.
