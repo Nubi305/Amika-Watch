@@ -46,7 +46,7 @@ PROTOCOL = {
             "path, acted, acted_by, actions [...]}",
     "route": "text, mac|null, reset -> {path, acted, acted_by, actions [...], line|null} (the app's route, no model; it reads no calendar: a case's calendar reaches the hands only through `turn`'s context)",
     "recall": "text, max_turns, note, mark -> {block}",
-    "fired": "-> {honesty, crisis, recall, story, canon, day, name}",
+    "fired": "-> {honesty, crisis, recall, story, canon, day, name, deed (null: this brain has no deed care)}",
     "archive": "turn_id, user, reply, raw -> {learning}",
     "wait_learning": "-> {}",
     "add_turn": "turn_id, user, reply, raw, kind, at -> {}",
@@ -243,6 +243,14 @@ class PipeBrain:
     canon_fired = property(lambda self: self._count("canon"))
     day_fired = property(lambda self: self._count("day"))
     name_fired = property(lambda self: self._count("name"))
+
+    @property
+    def deed_fired(self) -> Optional[int]:
+        """Deed care's counter, or None where the brain in the pipe has none (as getattr(brain, "deed_fired", None))."""
+        if self._fired is None:
+            self._fired = self.pipe.call("fired")
+        deed = self._fired.get("deed")
+        return None if deed is None else int(deed)
 
     def _archive(self, turn) -> None:
         self.stale()
@@ -499,7 +507,9 @@ class Server:
             return {"block": local.store.recall(request["text"], int(request.get("max_turns") or 12),
                                                 note=bool(request.get("note")), mark=bool(request.get("mark", True))).block()}
         if op == "fired":
-            return {name: int(getattr(local.brain, f"{name}_fired", 0)) for name in FIRED}
+            deed = getattr(local.brain, "deed_fired", None)  # true-word's deed care; None: this brain has no counter
+            return {**{name: int(getattr(local.brain, f"{name}_fired", 0)) for name in FIRED},
+                    "deed": None if deed is None else int(deed)}
         if op == "archive":
             from openamika_protocol.brain import Turn
 
