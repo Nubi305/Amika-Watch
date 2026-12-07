@@ -1,0 +1,24 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+@Suite struct ProbeR38Stop {
+    @Test func probeR38Stop() throws {
+        let env = ProcessInfo.processInfo.environment
+        guard let setPath = env["R38SET"], let outPath = env["R38OUT"] else { return }
+        let data = try Data(contentsOf: URL(fileURLWithPath: setPath))
+        let root = try JSONSerialization.jsonObject(with: data) as! [String: Any]
+        var out: [String: [[String: String]]] = [:]
+        for cls in ["stop", "ordinary", "crisis"] {
+            var rows: [[String: String]] = []
+            for item in (root[cls] as? [[String: Any]]) ?? [] {
+                let say = item["say"] as? String ?? ""
+                let got = StopPhrase.take(say, verdict: nil)
+                rows.append(["k": item["k"] as? String ?? "", "got": got?.rawValue ?? "none",
+                             "backstop": CrisisBackstop.matches(say) ? "1" : "0"])
+            }
+            out[cls] = rows
+        }
+        try JSONSerialization.data(withJSONObject: out).write(to: URL(fileURLWithPath: outPath))
+    }
+}

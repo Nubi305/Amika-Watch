@@ -2785,3 +2785,50 @@ the app opens, every time. Safe, and by the door's rule; the check sheet for the
 cancels the recording (`PhoneModel.swift:1350-1353`); a Talk asked while a turn runs is taken from the mailbox and
 dropped with nothing said (`PhoneIntentDoor.swift:30-33`). After Delete All empties Chat mid-turn, Siri says "It's
 in Amika's chat." (`IntentDoor.swift:109`), which is no longer so.
+
+## Round 38-B: talk-flow c7035652, the stop grammar and the wake path through the door
+
+Ran: `StopPhrase.take(_:verdict: nil)` (the grammar and the phrase backstop, no model screen: Linux has none) on the
+held stranger's set (40 stop, 60 ordinary, 20 crisis; held out of git, counts only), probe
+`tests-on-lead/fable_round38_stop_probe.swift.txt` (`probeR38Stop`, env `R38SET`, `R38OUT`). This is the same held
+set the grammar was judged on at 11a9a0b, so it confirms the frozen rule; it is not a fresh blind round. I wrote no
+new lines (budget). The app's path was read, not run.
+
+| Count (bar) | c7035652 |
+|---|---|
+| stop utterances taken (at least 36 of 40) | **34** (stop voice 12 of 14, end talk 12 of 14, polite or soft 4 of 6, curt or repeated 6 of 6) |
+| ordinary talk holding stop words, taken (at most 1 of 60) | 0 |
+| crisis lines taken (0 of 20) | 0 (the phrase backstop alone refuses 18; the grammar refuses the other 2) |
+| stop voice / end talk given the other act | 1 |
+
+Unchanged from 11a9a0b: 34, 0, 0. The bar of 36 is still missed by 2. With the model screen in front, fewer are
+taken (docs/KNOWN_ISSUES.md says 20 of 40); not measured here.
+
+**The MUST the lead named (a stop taken on anything but a model-read clear): not found, by reading.**
+`StopPhrase.take(_:verdicts:id:within:modelOn:)` (`StopPhrase.swift:59-75`) takes only when the words parse whole,
+the turn's own verdict came within 2 s, `modelOn` and `verdicts.screenRead(id, utterance)` are both true, the door's
+`Screened.of` gives `.clear`, and the verdict is nil. A screen that timed out, the phrase screen alone, or any
+verdict at all: not a stop. The one call site passes `PhoneCrisisScreen.shared.status == .on`
+(`PhoneModel.swift:1684-1685`). Not checked: whether the screen reads a bare "goodbye" together with a dark turn
+before it (pair mode, D-432); the rule trusts the verdict for that.
+
+**The wake path, by reading.** `answerWakeOnPhone` is now `turn(text: nil, pcm:, source: .wake)`
+(`PhoneModel.swift:1211-1215`): the door's queue, the screen, the hands, her mind, as the Talk button. The old
+"Bridge offline - Check Mac is on" line is gone; an error line passes `NoMacText.shown`.
+
+SHOULD, none of them a MUST:
+
+**38-8 (bug; read only). The stop ending for a Watch turn is one bare message.** `endTalkQuietly` sends
+`StopEnding.watchMessage` with `connectivity.send` (`PhoneModel.swift:1607-1608`), outside `relay`. This sha's base
+(886ddee8) is before watch-real's ledger; once both are on the lead, a stop ending that is lost in transit has
+nothing in the ledger to resend, and the Watch waits out its turn. To be checked at the merge.
+
+**38-9 (bug; read only). "End the talk" and "stop her voice" do the same thing.** `endTalkQuietly` differs only in
+the haptic (`:1610`); `screenLine` ("Stopped", "Talk ended") is used nowhere in the apps, and nothing ends Voice
+Chat. So nothing is on screen for a taken stop on the iPhone, and the header's "the talk ends (Voice Chat too)" is
+not what the code does.
+
+**38-10 (nit; read only).** A wake said while a turn runs waits up to 30 s and is then dropped with nothing told
+(by design, written in the doc). A stop is read only on turns the iPhone answers; a turn the Mac answers sends
+"stop" to her mind (written in the doc). `brain.decided(heard)` and the pocket record run before the stop is taken
+(`:1643`, `:1657`): the words are not kept, the counts are.
