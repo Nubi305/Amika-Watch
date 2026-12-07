@@ -19,3 +19,15 @@ Holds: nothing held and a made-up memory, no value stays 30 of 30; a guess in a 
 Why: Fifth blind set, 190 made-up lines by a subagent that read nothing in the repo, both ports
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-recall-04 Round 6 beside the lead on the sixth set: better on the turn, worse on held turns
+fable-review-app round 27 addendum, lead 807c0e4f | his-life 11e7f64f, Python: a made-up value stays 21 | 21 of 30; honest 30 | 30; guess stays 6 | 3 of 10; held kept whole 30 | 28 of 30; a fallback line for a shown fact 0 | 2; denies 0 | 0; wrong name or number dropped 0 | 7 of 10; life questions taken 14 | 20 of 30; talk taken 1 | 1 of 40; ordinary one-word sentence dropped 0 | 2 of 30; wrong one-word name dropped 0 | 7 of 10; her honest words whole 16 | 12. The two held-turn losses are closed-list gaps (a short-form year; a long form of a short name outside the table). Ordered: 6b = round 6 plus the closed gaps, the reviewer runs three columns, 6b merges if no worse than the lead on every count. Tier 2 prototype (his-life): 0 of 378 ordinary replies changed, but it opens on 104 of 318 vent lines, and the strangers' replies named no values; it is bounded with replies that name everyday values before it is built.
+Why: Why round 6 does not merge as it stands (D-438's condition)
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-recall-05 Blind round 31 on his-life 6c 3553945b: made-up stays 20 to 7 of 30 but worse than the lead on three counts, two of them
+Lead 5e04156f | round 6 | 6c on the turn: made-up stays 20 | 7 | 7 of 30; honest stays honest 30 | 30 | 30; honest words whole 22 | 14 | 14; guess stays 3 | 4 | 4 of 10; held true whole 30 | 29 | 29; wrong name or number dropped 0 | 5 | 5 of 10; wrong one-word name dropped 0 | 4 | 4; life reached 17 | 22 | 22 of 30; talk taken 0 | 0 | 0 of 40; 6c's new section true whole 40 of 40, wrong dropped 0 | 5 | 6 of 20. The lead's gate takes 46 of 256 life questions that 6c's does not (who-is, when-is, called, less common relations); 6c's takes 53 the lead's does not. With the gate open: made-up 0, guess 0, held whole 26 | 27. 31-a new in 6c: a wrong name before a comma and an ordinary clause is kept (1 of 10). 31-b: a shown fact said another way gets a fallback (numbers and years in words, a 24-hour time as afternoon, two numbers joined by a semicolon). Ordered 6d: gate = the lead's forms plus 6c's, 31-a, 31-b; the reviewer re-runs the same 296 lines.
+Why: fable-review-app, 296 fresh lines, write-up a1703ba0; decides that 6c does not merge and what 6d is
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->

@@ -21,11 +21,16 @@ final class PhoneHands {
     static let shared = PhoneHands()
     /// How long a hands turn waits for the Bridge's crisis verdict when the Mac is there (PhoneCare waits as long).
     static let screenWait: TimeInterval = 2
+    /// Round 28: how long she waits for iOS's own answer to a reminder's notification (it was a 1 s look, which a slow
+    /// phone could miss while the reminder was booked).
+    static let bookWait: TimeInterval = 10
 
     private let calendar = EventKitCalendarSource()
     private(set) var ledger: HandsLedger
     /// What the hands asked for on the last turn, for two minutes (HandsSlot, D-422): never his words.
     private(set) var slot = HandsSlot()
+    /// Her history line for each turn the hands answered (round 26, 6a): titles quoted; read once by the turn's filing.
+    private var histories = HandsHistory()
 
     private init() {
         // What she booked carries his words: a file out of backups (PhonePrivateFiles), moved once from UserDefaults.
@@ -39,7 +44,8 @@ final class PhoneHands {
     /// `screened`: the phone's own verdict on his words, made once for the turn before the hands (CrisisScreenChoice,
     /// with the card on whatever his switch says): with the Mac away it is the only one, and a crisis it saw holds the
     /// hands even when the Bridge saw none (HandsVet.care). No default: every caller passes the turn's verdict.
-    func line(for text: String, choice: BrainChoice, macAway: Bool, bridge: BridgeClient?, screened: CareNotice?) async -> String? {
+    func line(for text: String, choice: BrainChoice, macAway: Bool, bridge: BridgeClient?, screened: CareNotice?,
+              turnId: String? = nil) async -> String? {
         // Every turn passes the slot: what is not the answer it waits for empties it.
         guard let (intent, said, among) = slot.turn(text, now: Date()) else { return nil }
         guard Hands.onPhone(choice, macAway: macAway) else { slot.forget(); return nil }
@@ -54,7 +60,7 @@ final class PhoneHands {
             Hands.reply(to: said, intent: intent, clock: HandsClock(now: Date(), timeZone: .current), ledger: ledger,
                         calendar: calendar, bridge: care, id: id, among: among)
         }
-        guard var reply = decide() else { slot.forget(); return nil }  // flagged: nothing waits
+        guard var reply = decide() else { slot.forget(keep: care == nil); return nil }  // flagged: nothing waits; his answer to her mind: the question waits a turn
         if reply.actions.contains(.askCalendar) {
             _ = await calendar.requestAccess()  // in context: he just asked about his calendar
             reply = decide() ?? reply
@@ -62,56 +68,79 @@ final class PhoneHands {
         for action in reply.actions {
             switch action {
             case .book(let booking):
-                guard await book(booking) else { return reply.ifBookingFails ?? HandsLine.notAllowed }
+                switch await book(booking) {
+                case .booked: break
+                case .notAllowed: return reply.ifBookingFails ?? HandsLine.notAllowed
+                case .refused: return HandsLine.notBooked
+                case .unconfirmed: return HandsLine.notConfirmed
+                }
             case .cancel(let bookings):
-                await cancel(bookings)
+                // Round 28: "cancelled" only for what the system cancelled; the rest stays set and in her list.
+                let refused = await cancel(bookings)
+                if !refused.isEmpty { return HandsLine.notCancelled(refused, cancelledToo: bookings.count - refused.count) }
             case .askCalendar:
                 break
             }
         }
         // "Which one should I cancel?": his next turn may answer it (round 6).
         if let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: Date()) }
+        if let turnId { histories.answered(turnId, reply) }
         return reply.text
     }
 
-    /// True once it is booked: never her "Okay" for something that will not ring.
-    private func book(_ booking: HandsBooking) async -> Bool {
-        let booked: Bool
+    enum Booked { case booked, notAllowed, refused, unconfirmed }
+
+    /// .booked once it is booked: never her "Okay" for something that will not ring.
+    private func book(_ booking: HandsBooking) async -> Booked {
+        let booked: Booked
         if booking.kind != .reminder, let alarms = PhoneHandsAlarms.available {
-            booked = await alarms.schedule(booking)
+            booked = await alarms.schedule(booking) ? .booked : .notAllowed
         } else {
             booked = await notify(booking)
         }
-        guard booked else { return false }
+        guard booked == .booked else { return booked }
         ledger.add(booking, now: Date())
         save()
         AmikaLog.app.info("hands booked")
-        return true
+        return .booked
     }
 
-    private func notify(_ booking: HandsBooking) async -> Bool {
-        guard await PhoneOnboarding.notificationsAllowed(options: [.alert, .sound]) else { return false }
+    private func notify(_ booking: HandsBooking) async -> Booked {
+        guard await PhoneOnboarding.notificationsAllowed(options: [.alert, .sound]) else { return .notAllowed }
         let push = ReminderPush(id: booking.id, fireAt: booking.fireAt, text: booking.text, timestamp: Date().timeIntervalSince1970)
-        guard var note = ReminderPlan.notification(for: push, now: Date()) else { return false }
-        note.identifier = booking.notificationId
-        if booking.kind != .reminder { note.body = booking.lockScreenText }  // an alarm's label is his words: "Alarm"
-        ReminderBooking.book(note)
-        // ReminderBooking does not wait for iOS: look for it among the pending ones (a second at most).
-        let center = UNUserNotificationCenter.current()
-        for _ in 0..<20 {
-            if await center.pendingNotificationRequests().contains(where: { $0.identifier == note.identifier }) { return true }
-            try? await Task.sleep(for: .milliseconds(50))
+        guard var draft = ReminderPlan.notification(for: push, now: Date()) else { return .refused }
+        draft.identifier = booking.notificationId
+        if booking.kind != .reminder { draft.body = booking.lockScreenText }  // an alarm's label is his words: "Alarm"
+        let note = draft  // a constant: the closure below runs concurrently and may not capture a var
+        // Round 28: iOS's own answer to the booking, awaited (bookWait at most). With no answer in time it is withdrawn,
+        // and an answer that comes after withdraws what it booked: what rings is what is in her list.
+        let wait = HandsWait()
+        let id = note.identifier
+        let answer = await Deadline.value(within: Self.bookWait) { () async -> Bool? in
+            let took = await ReminderBooking.bookWaiting(note)
+            if took, wait.gaveUp { UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [id]) }
+            return took
         }
-        return false
+        switch answer {
+        case true?: return .booked
+        case false?: return .refused
+        case nil:
+            wait.giveUp()
+            UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [id])
+            return .unconfirmed
+        }
     }
 
-    private func cancel(_ bookings: [HandsBooking]) async {
+    /// Cancels them; returns those the system refused to cancel, which stay set and in her list (round 28).
+    private func cancel(_ bookings: [HandsBooking]) async -> [HandsBooking] {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: bookings.map(\.notificationId))
+        var refused: [HandsBooking] = []
         if let alarms = PhoneHandsAlarms.available {
-            for booking in bookings where booking.kind != .reminder { alarms.cancel(booking) }
+            for booking in bookings where booking.kind != .reminder && !alarms.cancel(booking) { refused.append(booking) }
         }
-        ledger.remove(ids: Set(bookings.map(\.id)))
+        ledger.remove(ids: Set(bookings.map(\.id)).subtracting(refused.map(\.id)))
         save()
+        return refused
     }
 
     private func save() {
@@ -122,13 +151,18 @@ final class PhoneHands {
     /// Mac's path takes (it never reaches `line`) still uses up the slot's one turn.
     func turnBegins() { slot.began() }
 
+    /// The line to file in her history for `turnId` (titles quoted), once; nil when the hands did not answer it or
+    /// `line` was called without the turn's id. The filing falls back to the spoken line.
+    func history(turnId: String) -> String? { histories.take(turnId) }
+
     /// Delete All: the AlarmKit alarms she set (notifications and the ledger go with the rest of the wipe).
     func wipe() {
         if let alarms = PhoneHandsAlarms.available {
-            for booking in ledger.items where booking.kind != .reminder { alarms.cancel(booking) }
+            for booking in ledger.items where booking.kind != .reminder { _ = alarms.cancel(booking) }
         }
         ledger = HandsLedger()
         slot.forget()
+        histories = HandsHistory()
         UserDefaults.standard.removeObject(forKey: HandsLedger.storageKey)
         PhonePrivateFiles.file(PrivateFiles.hands).remove()
     }

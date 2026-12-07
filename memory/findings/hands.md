@@ -43,3 +43,20 @@ A booking lost 0 of 190. Non-orders: cancel 0 of 40, lists and arms the slot 6 o
 Why: D-429 blind round before the merge; the same set also run on 1292f7e5
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-hands-08 Blind round 28 on phone-hands ac02d49e: hard bars hold, selections and one name miss
+fable-review-app round 28, 205 fresh lines: a booking lost 0 of 318; acts on a non-order 0 of 50; talk, question, hedged pick, never mind on the answer turn 0; wrong selections 0; reminders wrong time 0 of 20; kept slot right 22 of 24, wrong 0. Missed: selections right 13 of 40 as written and 29 of 40 with the asks normalised (bar 36); one wrong name spoken (a three-word name after named, ending in a common noun, is cut short). New class: a cancel order with the indefinite article reads the article as a name (20 of the 40 asks), and one of my/the <kind>s is not taken (6 of 40); nothing is cancelled in either. Merge rule set by the lead: c344b1cb merges when the reviewer's run of the lead's tree on the same set shows it no worse on every count; the classes went to phone-hands with bars for a fresh set (selections >= 36 of 40 as written, cut or wrong name 0 of 20, article asks which one >= 18 of 20).
+Why: Decides the merge rule for c344b1cb and the next hands round
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-hands-09 Blind round 29 on phone-hands 80d8af19: hard bars hold, no count worse than the lead; selections and article asks miss b
+Lead 5e04156f | 80d8af19. Article asks that ask which one 0 | 5 of 20 (bar 18, miss). Selections right 5 | 14 of 40 (bar 36, miss), wrong 0 | 0, the ask never armed the question 32 | 17. Cut or wrong name 2 | 0 of 20. Non-orders that act 0 of 40, not-all lines that cancel 0 of 15, talk after her question that cancels 0 of 20, cancelled outside what she listed 0 of 185: all zero on both. Reminders right 8 | 8 of 10, plain orders 9 | 9 of 10. Older than the round, on both trees: 29-a a time said as two numbers with a space is booked on the hour (3 of 3, 30 or 45 minutes early); 29-b the gate's verb list is narrower than the parser's and has no polite tail or opener, so a stranger's cancel ask goes to her mind. By reading: Delete All drops the alarm cancel's result (PhoneHands.swift:158-161); any thrown error counts as refused (PhoneHandsAlarmKit.swift:60-68); the AlarmKit booking has no wait bound. Merge rule applied: no worse than the lead on any count and Compile green. Round 30 bars: article asks 18 of 20, selections 36 of 40 with 0 wrong, two-number times 10 of 10, every zero stays zero.
+Why: Reviewer fable-review-app, 185 fresh lines, write-up b3a09a2d in docs/reviews/fable-app.md; decides the merge and round
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-hands-10 Blind round 33-A on hands round 30: better than the lead on three counts, four faults in what it adds
+fable-review-app, 227 fresh lines by a stranger, phone-hands 24a96f94 beside the lead 9798cb5e (lead | round 30): article cancel asks she asks or acts 8 | 14 of 20 (bar 18); selections right 23 | 27 of 40, wrong 0 | 0 (bar 36); two-number times a wrong time booked 8 | 1 of 10 (bar 0); talk taken 0, questions back 0, all/every talk 0, talk holding undo 0 of 140; non-orders acted 2 | 2 of 40 (a report about someone else with a time; an order taken back in the same line). Undo in time: the six undo wordings taken 30 of 36, all exact; late: nothing changed 72 of 72. Not merged: a selection of two or all after her question cancels with no confirm (6 of 6); Delete All drops wipe()'s line and deletes the ledger that kept the alarms iOS refused to cancel; the Undo button's undo is not filed in her history; act stops at the first refused booking. Ordered round 30b; the same 227 lines are re-run. Its first Compile failed on a missing import in the new button's file (fixed 3121ab52).
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->

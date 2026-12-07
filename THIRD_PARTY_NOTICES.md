@@ -32,6 +32,69 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
+## Code that ships inside the apps
+
+Read at each project's own pinned source on 2026-12-06 (raw.githubusercontent.com at the tag the build uses).
+
+### llama.cpp (her mind on the iPhone)
+
+- Ships as `llama.framework` in the iPhone app: the official `llama-b13004-xcframework.zip` release of
+  https://github.com/ggml-org/llama.cpp, pinned by SHA-256 in `tools/mind/fetch_llama_xcframework.sh` (tag `b13004`).
+- License: MIT, `LICENSE` at tag b13004, "Copyright (c) 2023-2026 The ggml authors" (full text below).
+- Inside it, ggml's CPU matrix code `ggml/src/ggml-cpu/llamafile/sgemm.cpp` carries its own MIT notice,
+  "Copyright 2024 Mozilla Foundation" (read at tag b13004; same MIT terms as below). Whether that file is compiled
+  into the release XCFramework's arm64 slice: not verified.
+- Any other third-party code in llama.cpp's tree, and whether it is linked into `llama.framework`: not read, not
+  verified (the release's own file list was not inspected here).
+
+```
+MIT License
+
+Copyright (c) 2023-2026 The ggml authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### FluidAudio (her voice on the iPhone, and Silero VAD)
+
+- Linked into the iPhone app through `AmikaVoiceKit` (Swift package https://github.com/FluidInference/FluidAudio,
+  `exact: "0.18.5"`, the TTS trait only).
+- License: Apache License 2.0, `LICENSE` at tag v0.18.5 (the standard text; its appendix's copyright line is left as
+  the template's placeholder, so the file names no copyright holder). No `NOTICE` file at that tag (404), so
+  Apache 2.0's section 4(d) has no NOTICE text to carry. Its `Package.swift` at v0.18.5 declares no package
+  dependencies of its own.
+- Full text: https://www.apache.org/licenses/LICENSE-2.0 (the same text as FluidAudio's `LICENSE`).
+
+## Her mind's model (downloaded, not bundled)
+
+- `gemma-3-4b-it-Q4_K_M.gguf` from https://huggingface.co/ggml-org/gemma-3-4b-it-GGUF at revision
+  d0976223747697cb51e056d85c532013931fe52e (`PhoneModels/phone_models.json`, id `mind`; provisional until the phone
+  bake-off). The iPhone downloads it from Hugging Face after the person agrees; it is not in the app or in this
+  repository.
+- Its model card (README at that repository, read 2026-12-06) says `license: gemma` and links its "Terms of Use" to
+  https://ai.google.dev/gemma/terms and the "Gemma Prohibited Use Policy" to
+  https://ai.google.dev/gemma/prohibited_use_policy.
+- **Not read:** the Gemma Terms of Use and the Prohibited Use Policy themselves (ai.google.dev is not reachable from
+  the session that wrote this). What they ask of an app that has a person's phone download the model (a notice, a
+  copy of the terms, passing on the use restrictions) is therefore **not verified** here; read them before any
+  release beyond the person's own devices.
+
 ## Model files bundled in the iPhone app
 
 The iPhone app carries these model files (`PhoneModels/voice`, fetched at build time from the pinned revisions in
@@ -43,14 +106,33 @@ The iPhone app carries these model files (`PhoneModels/voice`, fetched at build 
   Apache License 2.0). Full text: https://www.apache.org/licenses/LICENSE-2.0
 - Silero VAD v6.2.1, Core ML conversion: https://huggingface.co/FluidInference/silero-vad-coreml at revision
   b419383c55c110e2c9271fa6ee0ea83d03c70d96. MIT License (Silero VAD by Silero Team, https://github.com/snakers4/silero-vad).
-- The crisis screen (`crisis/crisis-screen-5c38ec7c-3ad3fbaa-fp16.bin`): BAAI/bge-small-en-v1.5
+- The crisis screen (`crisis/crisis-screen-5c38ec7c-3ad3fbaa-701c62ec-fp16.bin`): BAAI/bge-small-en-v1.5
   (https://huggingface.co/BAAI/bge-small-en-v1.5 at revision 5c38ec7c405ec4b44b94cc5a9bb96e735b38267a, MIT License,
   by the Beijing Academy of Artificial Intelligence) with this repository's adapter
-  (`amika-watch-bridge/bridge/crisis_screen_adapter.npz`, trained on made-up lines only) merged into its weights and
+  (`amika-watch-bridge/bridge/crisis_screen_adapter.npz`, trained on made-up lines only) merged into its weights, and the
+  route adapter (`amika-watch-bridge/bridge/crisis_screen_route_adapter.npz`, also made-up lines only) kept beside them
+  as a low-rank difference, and
   written as fp16 by `amika-watch-bridge/tools/export_crisis_screen.py`. Built at build time
   (`.github/scripts/build_crisis_screen.sh`), SHA-256 checked; not in this repository.
+
+## Given names list
+
+`AmikaCore/Sources/AmikaCore/Resources/given_names.txt` (in this repository and the apps; read by `memory.py` and
+`MemoryRules.swift`) is built by `tools/given_names.py` from:
+
+- US Census Bureau 1990 given names (`dist.male.first`, `dist.female.first`): a US Government work, public domain.
+  Taken from the copies in the PyPI package `names` 0.3.0 by Trey Hunner (https://pypi.org/project/names/0.3.0/, MIT
+  License).
+- WordNet 3.1 by Princeton University (npm package `wordnet-db` 3.1.14, MIT License for the package), used only when
+  the list is built, to take out common English words; no WordNet text is in the list or the apps. WordNet License:
+  https://wordnet.princeton.edu/license-and-commercial-use ("WordNet 3.1 Copyright 2011 by Princeton University. All
+  rights reserved.", with permission to use, copy, modify and distribute for any purpose, without fee).
 
 ## Not bundled
 
 - Live2D Cubism Core and the Cubism Web framework (the optional Live2D view, docs/ALIVE.md) are not in this
   repository or the apps: the Bridge serves the user's own OpenAmika copies at run time, under Live2D's own license.
+- swift-crypto 4.5.2 (https://github.com/apple/swift-crypto, Apache-2.0) and its dependency swift-asn1 1.7.6
+  (https://github.com/apple/swift-asn1, Apache-2.0) give AmikaCore's AmikaSeal target (the ciphers of "Keep her
+  memory") CryptoKit's API on Linux only (`condition: .when(platforms: [.linux])`), so it is built and tested there.
+  On iOS, watchOS and macOS AmikaSeal uses the system's CryptoKit: neither package ships in the apps.

@@ -18,8 +18,13 @@ enum HandsNames {
         "set", "running", "current", "ringing", "alarm", "alarms", "timer", "timers", "reminder", "reminders",
     ] + weekdays + weekdays.map { $0 + "'s" } + ["tomorrow's", "today's", "tonight's"])
 
+    /// Words that describe the booking, not name it, when they open the words before the noun: "a new pasta timer" is
+    /// named pasta (round 26).
+    static let describing: Set<String> = ["new", "another", "quick", "short", "little", "big", "other", "extra"]
+
     static func isName(_ phrase: String) -> String? {
-        let words = phrase.lowercased().split(separator: " ").map(String.init)
+        var words = phrase.lowercased().split(separator: " ").map(String.init)
+        while words.count > 1, let f = words.first, describing.contains(f) { words.removeFirst() }
         guard !words.isEmpty, words.count <= 3 else { return nil }
         for w in words {
             if notNames.contains(w) || w.first?.isNumber == true || HandsReminder.number(w) != nil
@@ -32,7 +37,7 @@ enum HandsNames {
         // 0: "an alarm called school run", "a timer named pasta"
         #"\b(?:called|named|labell?ed)\s+["'“]?([a-z][\w'-]*(?:\s+[a-z][\w'-]*){0,2}?)["'”]?(?=\s+(?:for|at|in|on|to|tomorrow|tonight|please|and)\b|\s*[.,;!?]|\s*$)"#,
         // 1: "the pasta timer", "my gym alarm", "the school run alarm"
-        #"\b(?:a|an|the|my|our|your|that|this)\s+([a-z][\w'-]*(?:\s+[a-z][\w'-]*)?)\s+(?:timer|alarm)s?\b"#,
+        #"\b(?:a|an|the|my|our|your|that|this)\s+([a-z][\w'-]*(?:\s+[a-z][\w'-]*){0,2})\s+(?:timer|alarm)s?\b"#,
         // 2: "a timer for the eggs", "an alarm for school at 7", "the alarm for my run"
         #"\b(?:timer|alarm)s?\s+for\s+(?:the\s+|my\s+)?([a-z][\w'-]*(?:\s+[a-z][\w'-]*)?)(?=\s*(?:$|[,.;!?]|\b(?:at|in|on|tomorrow|tonight|for|please|by|off|and)\b))"#,
         // 3: a clock time in words right before the noun: "my seven a.m. alarm", "the six thirty alarm", "the quarter
@@ -90,7 +95,8 @@ enum HandsNames {
     /// the seven alarm at 6:30am. A name that starts with a time or day word runs through such words ("called noon
     /// friday", "labelled tomorrow morning"); one that starts with another word stops at the first ("called gym
     /// tomorrow at 6" is the gym alarm tomorrow). It ends at a joining word or a stop; at most 3 words.
-    static let labelOpen = HandsPattern(#"\b(?:called|named|label(?:l?ed)?|titled)\s+"#)
+    /// Round 26: also "call it", "name it", "label it" after the order ("set an alarm for 6am and call it gym").
+    static let labelOpen = HandsPattern(#"\b(?:(?:call|name|label|title)\s+(?:it|that)|called|named|label(?:l?ed)?|titled)\s+"#)
     static let quoted = HandsPattern(#""([^"]{1,40})""#)
     static let nameEnds: Set<String> = ["for", "at", "in", "on", "by", "to", "and", "please", "with", "from", "starting", "every",
                                         "each", "that", "which", "so", "because", "but", "then", "thanks", "thank"]
@@ -134,7 +140,7 @@ enum HandsNames {
             var words: [(String, Int)] = []
             let scanner = tail as NSString
             var i = 0
-            while i < scanner.length, words.count < 4 {
+            while i < scanner.length, words.count < 6 {
                 while i < scanner.length, scanner.character(at: i) == 32 { i += 1 }
                 let start = i
                 while i < scanner.length, let u = UnicodeScalar(scanner.character(at: i)),
@@ -143,17 +149,33 @@ enum HandsNames {
                 words.append((scanner.substring(with: NSRange(location: start, length: i - start)).lowercased(), i))
                 if i < scanner.length, scanner.character(at: i) != 32 { break }  // a comma or a stop ends it
             }
+            // Round 28: an article opening the name is not part of it ("named the morning dog walk" is "morning dog walk").
+            if words.count > 1, ["the", "a", "an"].contains(words[0].0) { words.removeFirst() }
             guard let first = words.first, !nameEnds.contains(first.0) else { return nil }
             // A name that starts with a time word runs through time words and then ordinary ones ("morning run"); an
             // ordinary one stops at the first time word ("gym" in "gym tomorrow").
             var timeRun = timeWord(first.0)
             var taken = 1
-            while taken < min(words.count, 3) {
+            while taken < min(words.count, 4) {
                 let w = words[taken].0
+                // Round 26: "in"/"on" inside a name when one plain word follows and ends what he said ("called bread
+                // in oven"); with anything after it, or a time word, it ends the name as before.
+                if (w == "in" || w == "on"), taken + 2 <= 3, taken + 1 < words.count, words.count == taken + 2 {
+                    let next = words[taken + 1]
+                    let rest = scanner.substring(from: next.1).trimmingCharacters(in: CharacterSet(charactersIn: " .!?"))
+                    if rest.isEmpty, !timeWord(next.0), !nameEnds.contains(next.0),
+                       !["the", "my", "your", "this", "that"].contains(next.0) {
+                        taken += 2
+                        break
+                    }
+                }
                 if nameEnds.contains(w) || (!timeRun && timeWord(w)) { break }
                 if timeRun && !timeWord(w) { timeRun = false }
                 taken += 1
             }
+            // Round 28: never a name cut short. When what follows the words taken is not a word that ends a name (a
+            // joining word, a time, the end), the name runs on past what she can keep: no name is read.
+            if taken < words.count, taken == 4, !nameEnds.contains(words[taken].0), !timeWord(words[taken].0) { return nil }
             let name = words[..<taken].map(\.0).joined(separator: " ")
             let end = words[taken - 1].1
             return (name, tidy(ns.replacingCharacters(in: NSRange(location: m.range.location, length: m.range.length + end), with: " ")))
@@ -166,12 +188,26 @@ enum HandsNames {
         return nil
     }
 
+    /// Round 26: a reminder he named rather than said what of ("set a reminder for 5pm labelled pills"): the same order
+    /// with the name as what to be reminded about, or nil when that is no reminder order either. Swift only: the
+    /// Bridge's reminders.py does not read it (not measured there).
+    static func labelledReminder(_ text: String) -> String? {
+        guard !HandsReminder.asks(text), let l = labelled(text) else { return nil }
+        let order = "\(l.rest) about \(l.name)"
+        return HandsReminder.asks(order) ? order : nil
+    }
+
+    static let weekdayName = HandsPattern(#"\b(?:a|an|my|the)\s+(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\s+alarm\s+(?:for|on)\s+(?:next\s+|this\s+)?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b"#)
+
     /// The name he gave a timer or an alarm, or nil.
     static func name(in text: String) -> String? {
         let flat = spelledBeforeNoun(MemoryRules.straight(text))
         for pattern in [called, forAfterTime, afterDuration, before, forWhat] {
             if let m = pattern.search(flat), let phrase = m.group(1), let name = isName(phrase) { return name }
         }
+        // Round 28: a weekday right before "alarm" names it when another weekday, after "for" / "on", is its day: "a
+        // friday alarm for thursday at 8am" is the friday alarm on Thursday. One weekday alone is the day, never a name.
+        if let m = weekdayName.search(flat.lowercased()), let named = m.group(1), let day = m.group(2), named != day { return named }
         return nil
     }
 

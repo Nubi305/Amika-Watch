@@ -92,7 +92,8 @@ public struct RouteMirror: Sendable, Equatable {
                     if let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: now) }
                     handsLine = reply.text
                 } else {
-                    slot.forget()
+                    // PhoneHands.line: his words go to her mind; an unflagged turn's question waits one more turn.
+                    slot.forget(keep: !careShown)
                 }
             } else {
                 slot.forget()
