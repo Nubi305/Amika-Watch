@@ -255,23 +255,25 @@ struct PhoneMemoryTests {
 
 @Suite("Phone brain: filing her turns")
 struct PhoneTurnOutboxTests {
+    /// The outbox drops a turn older than a week, so these tests read their own clock, five minutes after the turns' date.
+    let now = Date(timeIntervalSince1970: 1_796_252_700)  // 2026-12-02T23:05:00Z
     func turn(_ id: String, user: String = "hi", amika: String = "hello") -> PhoneTurn {
         PhoneTurn(turnId: id, sessionId: "phone-\(id)", user: user, amika: amika, at: "2026-12-02T23:00:00Z")
     }
 
     @Test func boundedDedupedAndKeepsItsOrderThroughAFailedUpload() {
         var box = PhoneTurnOutbox()
-        box.append(turn("a"))
-        box.append(turn("a"))  // the same turn twice: once
-        box.append(turn("empty", user: " "))
-        box.append(turn("empty2", amika: ""))
+        box.append(turn("a"), now: now)
+        box.append(turn("a"), now: now)  // the same turn twice: once
+        box.append(turn("empty", user: " "), now: now)
+        box.append(turn("empty2", amika: ""), now: now)
         #expect(box.pending.map(\.turnId) == ["a"])
-        for i in 0..<(PhoneTurnOutbox.capacity + 2) { box.append(turn("t\(i)")) }
+        for i in 0..<(PhoneTurnOutbox.capacity + 2) { box.append(turn("t\(i)"), now: now) }
         #expect(box.pending.count == PhoneTurnOutbox.capacity && box.dropped == 3 && box.pending.first?.turnId == "t2")
         let batch = box.drain()
         #expect(box.isEmpty && batch.count == PhoneTurnOutbox.capacity)
-        box.append(turn("newer"))
-        box.restore(batch)
+        box.append(turn("newer"), now: now)
+        box.restore(batch, now: now)
         #expect(box.pending.last?.turnId == "newer" && box.pending.count == PhoneTurnOutbox.capacity)
         box.wipe()
         #expect(box == PhoneTurnOutbox())
@@ -279,7 +281,7 @@ struct PhoneTurnOutboxTests {
 
     @Test func survivesARelaunchAndDeleteAllWipesEveryKeyOfThisPath() throws {
         var box = PhoneTurnOutbox()
-        box.append(turn("a"))
+        box.append(turn("a"), now: now)
         let data = try JSONEncoder().encode(box)
         #expect(try JSONDecoder().decode(PhoneTurnOutbox.self, from: data) == box)
         let keys = [BrainSetting.storageKey, BrainSpeed.storageKey, PhoneMemoryCache.storageKey, PhoneTurnOutbox.storageKey]
