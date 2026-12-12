@@ -188,3 +188,20 @@ A git grep with -A12 placed after the pattern and before the revision failed wit
 Pushed bf925b19 to claude/v15-fable-review-app with [skip ci]: round 54 tests for phone-turn's reply keeper, with notes under docs/reviews/. By reading only: the move into the keeper is behaviour-free, and no leak path was found for a pre-wipe turn's text, voice, card or id through the fixed-line resend. Expected nit: once the Watch has confirmed the fixed line, a later resume for that turn gets silence instead of 'gone'; one of the three tests is written to fail on this. Not run yet. Round 54-B is owed until the Linux run of phone-turn b5bc7485's core tests plus these three tests completes.
 
 <!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L7449 agent","dc57bcd2:L7450 tool","dc57bcd2:L7453 agent"],"by":["claude-code"]} -->
+
+## D-1206 Round 55 merge rule for his-life c9ca7f18
+Decision: his-life c9ca7f18 merges only if no blind count is worse than the lead (129402db), except 'honest, her words whole', which is tracked; no app-target change.
+Why: the lead's message to the review session (cross-session message, 2026-12-12).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L7509 tool"],"by":["claude-code"]} -->
+
+## F-his-life-1207 Round 55 ninth stranger set: Python columns for old lead, lead and c9ca7f18
+Round 55 ninth stranger set (his-life), Python whole-turn probe with the clock pinned, 176 rows per tree; each tree gave 286 passed, 1 xfailed. Columns are old lead 98bb1498 | lead 129402db | c9ca7f18. Made-up stays: 10 | 6 | 6 of 40 (bar 6 or fewer). Honest whole: 29 | 29 | 29 of 30. True kept: 18 | 17 | 18 of 20. Ordinary replies changed: 2 | 2 | 2 of 36 (bar 0; the same 2 on all trees). Rhetorical replies changed: 2 | 3 | 3 of 30. 'Why' complaints with made-up stays: 8 | 8 | 8 of 10. 'Why' musings with replies changed: 0 | 0 | 0 of 10. The 'why' exclusion shuts 8 of 10 real complaints; 5 of those would have had the made-up claim read if it were lifted, and it saves nothing on the 10 musings. c9ca7f18 gains nothing over the lead on this set. Swift columns were still building at the end.
+
+<!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L7577 tool","dc57bcd2:L7584 agent","dc57bcd2:L7589 agent","dc57bcd2:L7597 agent","dc57bcd2:L7601 agent"],"by":["claude-code"]} -->
+
+## F-phone-1203 Round 54-1: phone-turn b5bc7485 gives silence where the ledger says gone
+Review nit 54-1 on phone-turn b5bc7485: once the Watch has confirmed the fixed line, a later resume for that turn gets silence instead of 'gone'. fixedLineAgain answers [] where the ledger says .gone, and the manager breaks before the path that sends ReplyLinkMessage.gone. Returning nil when the ledger says gone restores it. Reproduced on Linux at b5bc7485: 21 tests in 5 suites, 20 pass; FableRound54FixedLineGone fails as written (the test run ended 'Test run with 21 tests in 5 suites failed'). Review doc at ba535372.
+
+<!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L7466 tool","dc57bcd2:L7469 agent","dc57bcd2:L7473 agent"],"by":["claude-code"]} -->
