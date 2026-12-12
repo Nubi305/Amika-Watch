@@ -85,8 +85,16 @@ public enum AmikaLink: Sendable, Equatable, Hashable {
         }
     }
 
-    /// True when opening the link starts a listening turn (only Talk does).
-    public var startsTalk: Bool { self == .talk }
+    /// What opening the link does in the app (reviewer round 38-4, D-447). A link never starts the microphone, not
+    /// even amika://talk: it opens the Amika tab, where the Talk button is; listening starts only from Amika's own
+    /// intent or control (TalkRequestMailbox), never from a URL any app or web page can open. Before first run is
+    /// finished a link changes nothing (first run stays on screen), except that amika://crisis still shows the card:
+    /// the numbers never wait behind first run.
+    public func action(firstRunDone: Bool) -> LinkAction {
+        let crisis = self == .crisis
+        guard firstRunDone else { return LinkAction(tab: nil, showsCrisisCard: crisis) }
+        return LinkAction(tab: tab, showsCrisisCard: crisis)
+    }
 
     /// An id from a link: letters, digits, `-`, `_` and `.` (not dots alone), at most 128 characters; anything else is not an id.
     static func cleanId(_ raw: String) -> String? {
@@ -119,5 +127,17 @@ public enum AmikaLinks {
         if identifier == EveningSummaryPlan.identifier { return eveningSummary }
         if identifier.hasPrefix(ReminderPlan.prefix) { return reminder(String(identifier.dropFirst(ReminderPlan.prefix.count))) }
         return .home
+    }
+}
+
+/// What a link does in the app: the tab it selects (nil: none, first run stays) and whether the crisis card shows at
+/// once, by itself (reviewer round 38-3a: the numbers do not wait for her line in Chat). There is no field that starts
+/// the microphone: no link can (D-447).
+public struct LinkAction: Sendable, Equatable {
+    public var tab: PhoneTab?
+    public var showsCrisisCard: Bool
+
+    public init(tab: PhoneTab?, showsCrisisCard: Bool) {
+        (self.tab, self.showsCrisisCard) = (tab, showsCrisisCard)
     }
 }

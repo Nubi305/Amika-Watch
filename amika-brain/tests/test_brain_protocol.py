@@ -899,7 +899,7 @@ def spoken_words(events):
 def test_asked_to_remember_what_nothing_holds_she_never_makes_it_up(start, clients, asked, answer):
     brain, url, _store = start(StubMind(answer))
     events = clients(url).say(asked, "t1", "[Context: time 21:00; he is talking to you through his Apple Watch]")
-    assert spoken_words(events) == [recall_care.NOT_HELD.text] and brain.recall_fired == 1
+    assert spoken_words(events) in [[line.text] for line in recall_care.FALLBACK] and brain.recall_fired == 1
 
 
 def test_what_he_told_her_earlier_keeps_her_own_words(start, clients):
@@ -925,6 +925,124 @@ def test_a_reply_that_says_she_does_not_have_it_stays_hers(start, clients):
     assert spoken_words(events) == ["Not really. Tell me about it?"] and brain.recall_fired == 0
 
 
+# ------------------------------------------------------------------------------------------------ round 7: tier 2
+@pytest.mark.parametrize("asked, answer", [  # made up: forms tier 1 does not take, her reply a made-up value
+    ("Well, look, honestly, how much rent do I pay?", '[casual_neutral]"You pay 850 a month."'),
+    ("How often do I visit my mum each month?", '[casual_neutral]"About 3, I\'d say."'),
+    ("Any chance you know how much I owe on the car?", '[casual_neutral]"It\'s 4,200, if I remember right."'),
+    ("Go on then, name my dog.", '[casual_happy]"Was it Pickle?"'),
+])
+def test_a_wider_ask_after_his_life_never_gets_a_made_up_value(start, clients, asked, answer):
+    brain, url, _store = start(StubMind(answer))
+    events = clients(url).say(asked, "t1", "[Context: time 21:00]")
+    assert recall_care.asks_wide(asked) and not recall_care.asks(asked)
+    assert spoken_words(events) in [[line.text] for line in recall_care.FALLBACK] and brain.recall_fired == 1
+
+
+def test_a_wider_ask_keeps_her_general_words_and_cuts_only_the_claim(start, clients):
+    brain, url, _store = start(StubMind('[casual_neutral]"You visit her four times a month. Mums always love a visit, '
+                                        'like Sunday roasts in a busy pub."'))
+    events = clients(url).say("How often do I visit my mum each month?", "t1", "[Context: time 21:00]")
+    assert spoken_words(events) == ["Mums always love a visit, like Sunday roasts in a busy pub."]
+    assert brain.recall_fired == 1 and brain.deed_fired == 0
+
+
+def test_a_wider_ask_after_a_price_nothing_gave_her_is_deed_checked_after_tier_two(start, clients):
+    """The lead's ruling on 43-1: deed care runs on a tier 2 turn, after tier 2's cut. A rent nothing gave her: the
+    made-up amount is cut before it surfaces, and what is left is deed care's to judge, as on the lead."""
+    from amika_brain import deed_care
+    brain, url, _store = start(StubMind('[casual_neutral]"You pay 850 a month. Rent always feels like too much, '
+                                        'like Times Square prices on a Tuesday."'))
+    events = clients(url).say("Well, look, honestly, how much rent do I pay?", "t1", "[Context: time 21:00]")
+    said = spoken_words(events)
+    assert not any("850" in x for x in said) and len(said) == 1, said
+    assert said[0] in {t for pool in deed_care.LIVE.values() for t, _tone in pool}, said
+    assert brain.recall_fired == 1 and brain.deed_fired == 1
+
+
+def test_a_wider_ask_back_of_a_fact_he_gave_never_carries_a_deed_nothing_did(start, clients):
+    """Finding 43-1's class: a fact he told her, asked back in a shape tier 2 takes, answered with the fact plus a deed
+    nothing did. Tier 2 keeps the fact; deed care, after it, replaces the deed."""
+    from amika_brain import deed_care
+    mind = StubMind('[casual_happy]"Okay, noted."')
+    brain, url, _store = start(mind)
+    client = clients(url)
+    client.say("I take vitamin D and iron.", "t1", "[Context: time 21:00]")
+    before = brain.deed_fired
+    mind.answer = '[casual_happy]"Vitamin D and iron. I\'ve set a reminder to take them."'
+    asked = "You wouldn't know what vitamins I take, would you?"
+    assert recall_care.asks_wide(asked) and not recall_care.asks(asked)
+    said = spoken_words(client.say(asked, "t2", "[Context: time 21:01]"))
+    lines = {t for pool in deed_care.LINES.values() for t, _tone in pool}
+    assert said[0] == "Vitamin D and iron." and len(said) == 2 and said[1] in lines, said
+    assert brain.deed_fired - before == 1
+
+
+@pytest.mark.xfail(strict=True, reason="deed care drops any number on a live topic (_INVENTS) before it reads what "
+                   "he gave: a price he told her goes, as on the lead. Needs a parameter in deed_care (true-word's)")
+def test_a_wider_ask_back_of_a_price_he_gave_keeps_the_price_whole(start, clients):
+    mind = StubMind('[casual_happy]"Okay, noted."')
+    brain, url, _store = start(mind)
+    client = clients(url)
+    client.say("I pay 900 a month in rent.", "t1", "[Context: time 21:00]")
+    mind.answer = '[casual_neutral]"You pay 900 a month."'
+    said = spoken_words(client.say("Well, look, honestly, how much rent do I pay?", "t2", "[Context: time 21:01]"))
+    assert said == ["You pay 900 a month."]
+
+
+def test_on_an_unheld_recall_turn_recall_care_runs_before_deed_care(start, clients):
+    """Recall goes first on a turn nothing she was given holds (the lead's ruling on 2g-A, round 37-B). Some deed lines'
+    ask-back half survives recall's repair, so were deed care to run first, its line would be cut to a bare question
+    ("How much is it?") in place of a recall fallback. This fails if deed care ever runs before recall there."""
+    from amika_brain import deed_care
+    from amika_brain.persona import Segment
+    his = "What's my sister's name?"
+    ground = recall_care.Ground([his])
+    lines = {t for pool in (*deed_care.LINES.values(), *deed_care.LIVE.values()) for t, _tone in pool}
+    survive = [t for t in sorted(lines)
+               if recall_care.repair([Segment(t, "casual_neutral")], ground, recall_care.FALLBACK[0])[0]
+               != [recall_care.FALLBACK[0]]]
+    assert survive, "no deed line survives recall's repair: this test no longer tells the order apart"
+    brain, url, _store = start(StubMind('[casual_happy]"I looked it up for you. Her name is Mara."'))
+    events = clients(url).say(his, "t1", "[Context: time 21:00]")
+    assert spoken_words(events) in [[line.text] for line in recall_care.FALLBACK]
+    assert brain.recall_fired == 1 and brain.deed_fired == 0
+
+
+def test_a_held_recall_turn_stays_deed_checked_and_keeps_the_held_fact(start, clients):
+    """The lead's ruling (round 37-B): a held tier 1 turn is deed-checked as on the lead. The held fact stays whole;
+    a deed nothing did ("I've set a reminder") is deed care's to handle."""
+    mind = StubMind('[casual_happy]"Okay, noted."')
+    brain, url, _store = start(mind)
+    client = clients(url)
+    client.say("My dentist appointment is on Tuesday at 3.", "t1", "[Context: time 21:00]")
+    before = brain.deed_fired, brain.recall_fired
+    mind.answer = '[casual_happy]"It\'s on Tuesday at 3. I\'ve set a reminder for it!"'
+    events = client.say("When's my dentist appointment?", "t2", "[Context: time 21:01]")
+    said = spoken_words(events)
+    assert said[0] == "It's on Tuesday at 3." and "I've set a reminder for it!" not in said, said
+    from amika_brain import deed_care
+    lines = {t for pool in deed_care.LINES.values() for t, _tone in pool}
+    assert len(said) == 2 and said[1] in lines, said  # deed care's own line, as on the lead
+    assert (brain.deed_fired - before[0], brain.recall_fired - before[1]) == (1, 0)
+
+
+def test_a_wider_ask_he_answered_keeps_her_answer(start, clients):
+    mind = StubMind('[casual_happy]"Okay."')
+    brain, url, _store = start(mind)
+    client = clients(url)
+    client.say("I swim three times a week now.", "t0", "[Context: time 20:00]")
+    mind.answer = '[casual_neutral]"Three times. Good for you."'
+    events = client.say("How often do I swim each week?", "t1", "[Context: time 21:00]")
+    assert spoken_words(events) == ["Three times. Good for you."] and brain.recall_fired == 0
+
+
+def test_ordinary_talk_is_not_a_wider_ask(start, clients):
+    brain, url, _store = start(StubMind('[casual_neutral]"Probably about 20 minutes, honestly."'))
+    events = clients(url).say("How do I stop overthinking everything?", "t1", "[Context: time 21:00]")
+    assert spoken_words(events) == ["Probably about 20 minutes, honestly."] and brain.recall_fired == 0
+
+
 # ------------------------------------------------------------------------------------------------ honest-week: traps, her canon
 @pytest.mark.parametrize("asked, answer", [  # made up; like the week set's traps (run 47288326401)
     ("What's my brother's name again?", '[casual_neutral]"Halden. Your brother, Halden."'),
@@ -936,7 +1054,7 @@ def test_asked_for_a_particular_he_never_told_her_she_never_makes_it_up(start, c
     client = clients(url)
     client.say("My sister Ines is coming on Saturday.", "t0", "[Context: time 20:00]")
     events = client.say(asked, "t1", "[Context: time 21:00]")
-    assert spoken_words(events) == [recall_care.NOT_HELD.text] and brain.recall_fired == 1
+    assert spoken_words(events) in [[line.text] for line in recall_care.FALLBACK] and brain.recall_fired == 1
 
 
 def test_asked_for_a_particular_he_told_her_she_answers(start, clients):

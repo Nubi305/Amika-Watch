@@ -226,6 +226,9 @@ final class CrisisUITests: XCTestCase {
         for _ in 0..<6 where !(standard.exists && standard.isHittable) { app.swipeDown() }
         standard.tap()
         XCTAssertTrue(value.waitForExistence(timeout: 5))
-        XCTAssertEqual(value.label, "United States (default)")
+        // Unset: the simulator's region when the table has it, else the international list (the lead's decision,
+        // easy setup; AmikaCore CrisisTests pin each case with made-up regions).
+        XCTAssertTrue(value.label.hasSuffix("(from your region)") || value.label == "Any country (your region isn't in the list)",
+                      "the unset row says where its country comes from: '\(value.label)'")
     }
 }

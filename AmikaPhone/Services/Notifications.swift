@@ -321,10 +321,27 @@ final class AppNavigator {
         if let link = AmikaLink(string: link) { open(link) }
     }
 
-    /// The one link type (AmikaCore AmikaLink, ways-in): the tab, and for amika://talk a listening turn, asked through
-    /// the same mailbox a control's intent uses (PhoneIntentDoor.takeTalk starts it once the app is in front).
-    func open(_ link: AmikaLink) {
-        tab = link.tab
-        if link.startsTalk, let defaults = PetStore.shared { TalkRequestMailbox(defaults: defaults).request() }
+    /// amika://crisis on screen (reviewer round 38-3a): the card at once, by itself, not waiting for her line in Chat.
+    var crisisCard: ShownCrisisCard?
+
+    /// The one link type (AmikaCore AmikaLink, ways-in), as AmikaLink.action says: the tab, and for amika://crisis the
+    /// card. A link never starts the microphone (D-447): amika://talk opens the Amika tab, where the Talk button is.
+    /// Before first run is finished a link changes no tab (first run stays on screen); the crisis card still shows.
+    /// `care`: the verdict when the link comes from a flagged intent turn in this process (its own card: harm to others
+    /// has its own); a bare link has none and shows the self-harm card.
+    func open(_ link: AmikaLink, care: CareNotice? = nil) {
+        let action = link.action(firstRunDone: PhoneOnboarding.shared.firstRunDone)
+        if let tab = action.tab { self.tab = tab }
+        // The card the app shows for a crisis verdict, with the person's settings (country, card on or off).
+        if action.showsCrisisCard, let settings = PhoneIntentDoor.model?.settings,
+           let card = CrisisCard.forReply(care ?? CareNotice(categories: [.selfHarm]), settings: settings) {
+            crisisCard = ShownCrisisCard(card: card)
+        }
     }
+}
+
+/// The crisis card a link put on screen (AppNavigator.crisisCard).
+struct ShownCrisisCard: Identifiable {
+    let id = UUID()
+    let card: CrisisCard
 }

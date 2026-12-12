@@ -27,6 +27,12 @@ def test_turn_vectors_are_current():
     assert run.returncode == 0, run.stdout + run.stderr[-2000:]
 
 
+def test_recall_set_vectors_are_current():
+    """his-life (docs/briefs/his-life.md): recall_care's asks and held on every line of the recall sets."""
+    run = check("record_recall_sets.py")
+    assert run.returncode == 0, run.stdout + run.stderr[-2000:]
+
+
 def test_context_vectors_are_current():
     run = check("record_context.py")
     assert run.returncode == 0, run.stdout + run.stderr[-2000:]

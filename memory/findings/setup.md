@@ -21,3 +21,9 @@ Chosen wins, else the region when the table has it, else the international list;
 Why: Reviewer fable-review-app, read only; lead ruling
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-setup-07 Round 45: easy-setup 3a20670c clear (41-1, 41-2, 41-3 fixed by reading)
+First run's helpline row opens on the unset value and Continue untouched leaves the country unset (D-441); the Lite refusal names the Mac only with one paired; the international notes no longer say 'Numbers for'. Merges on Compile 47744152816. Not measured: the screen on a device.
+Why: Reviewer fable-review-app round 45
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->

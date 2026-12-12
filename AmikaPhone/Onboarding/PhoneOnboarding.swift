@@ -301,6 +301,15 @@ final class PhoneOnboarding {
 
     // MARK: - Step 4: try her out
 
+    /// Her mind's state for the no-Mac "Say hi" line: ready, downloading (with its percent when known), or not here.
+    static func firstReplyMind(_ download: MindDownload) -> OnboardingText.FirstReplyMind {
+        if download.ready { return .ready }
+        guard download.running || download.done != nil else { return .notDownloaded }
+        let total: Int = download.total
+        let percent: Int? = download.done.flatMap { done in total > 0 ? min(99, done * 100 / total) : nil }
+        return .downloading(percent: percent)
+    }
+
     func tryOut(_ what: DemoTry) async {
         guard let model, let flow, flow.step == .demo, busyTry == nil else { return }
         busyTry = what
@@ -310,12 +319,12 @@ final class PhoneOnboarding {
         case .talk where !live:
             // No Mac: the path that is real now, on this iPhone (her mind when ready, else Lite), labelled. Never a
             // canned line shown as her mind. The turn speaks for itself as any typed turn does.
-            if let line = await model.firstRunPhoneTurn(DemoMode.sayHi) {
-                let label = OnboardingText.tryLabel(herMind: line.mode == .phone)  // her mind only when she answered (E10)
-                tryResults[.talk] = "\(label): \(line.text)"
-            } else {
-                tryResults[.talk] = "\(OnboardingText.tryLabel(herMind: false)): \(BridgeError.unreachable("").userMessage)"
-            }
+            // Her mind only when she answered (E10). A person who never paired a Mac never reads Mac wording here
+            // (the lead's gap check, problem 7 (a)): no reply, or the Bridge's error line, becomes a plain line about
+            // her mind instead (OnboardingText.firstReplyWithNoMac, AmikaCore's FirstReplyWithNoMacTests).
+            let line = await model.firstRunPhoneTurn(DemoMode.sayHi)
+            tryResults[.talk] = OnboardingText.firstReplyWithNoMac(reply: line.map { ($0.text, $0.mode) },
+                                                                   mind: Self.firstReplyMind(MindDownload.shared))
             send(.tried(.talk))
         case .talk:
             let reply = await model.firstRunTalk(DemoMode.sayHi)

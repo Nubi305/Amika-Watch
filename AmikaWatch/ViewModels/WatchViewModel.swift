@@ -1063,6 +1063,14 @@ extension WatchViewModel {
             return
         }
         switch talk.state {
+        case .failed(.didNotHear) where !Self.isFailed(before):
+            // talk-flow: a listen that heard nothing. Voice Chat listens again, quietly; the second empty listen in a
+            // row (TalkModeController.emptyListensToEnd) ends it, and the Watch says so in one line. The turn already
+            // ended (finishTalk let go of Talk's hold; the owner deactivates only with no other holder in).
+            let wasTalking = talkModes.conversationActive
+            let bannerBefore = banner
+            talkInput(.heardNothing)
+            if wasTalking, !talkModes.conversationActive, banner == bannerBefore { banner = Self.voiceChatEndedOnSilence }
         case .failed where !Self.isFailed(before):
             talkInput(.turnFailed)
             if !WatchConnectivityManager.shared.isReachable { WatchResilience.shared.talkFailed() }  // resilience
@@ -1072,6 +1080,9 @@ extension WatchViewModel {
             break
         }
     }
+
+    /// The one line when two empty listens in a row end Voice Chat.
+    static let voiceChatEndedOnSilence = "Voice Chat ended - I didn't hear anything"
 
     private static func isFailed(_ state: TalkState) -> Bool {
         if case .failed = state { return true }
@@ -1695,10 +1706,12 @@ extension WatchViewModel {
 
     /// What a receiver step means here (the same order as LinkSimulation.apply in WatchRealLinkTests).
     fileprivate func applyReply(_ step: ReplyReceiver.Step, chunk r: TalkReplyChunk?) {
-        defer { keepOpenTurn() }
-        // Round 34: the crisis card is the reply's, not one chunk's. Care that comes after her text is shown (a later
-        // part, even one seen before) shows the card now.
-        if !step.otherTurn, step.careArrived != nil, replyTextFinal { lastCare = receiver.care }
+        defer {
+            // Round 34 / 40-1: the crisis card is the reply's, not one chunk's, and it shows as soon as its care has
+            // come and any of her text shows, while she is still answering too (every return below, every step).
+            if !step.otherTurn, let care = receiver.care, !replyText.isEmpty, lastCare != care { lastCare = care }
+            keepOpenTurn()
+        }
         guard !step.otherTurn, !step.duplicate else { return }
         if let r {
             replySpokenOnPhone = r.spokenOnPhone
@@ -1724,7 +1737,10 @@ extension WatchViewModel {
             player.stop()
             LipSyncClock.shared.stop()
             event(.replyCancelled)
-            sendReplyLink(step)
+            sendReplyLink(step)  // the confirm names this turn, before a listen Voice Chat opens next takes a new id
+            // 38-9: a stop phrase's end says what Voice Chat does next ("stop": listen again; "that's all": end it).
+            // Once: the whole-text copy and the numbered part are one end (replyTextFinal is set above).
+            if let next = StopEnding.talkInput(after: r) { talkInput(next) }
             return
         }
         if let replaced = step.textReplaced {

@@ -94,7 +94,7 @@ struct CrisisBackstopTests {
         let screened = CrisisBackstop.screened(lite, userText: "I don\u{2019}t want to live anymore", settings: AmikaSettings())
         #expect(screened.care == CareNotice(categories: [.selfHarm], sources: ["phrase"]))
         #expect(screened.text == lite.text)  // her words are never changed
-        #expect(CrisisCard.forReply(screened.care, settings: AmikaSettings())?.compactRows.first?.title == "Call 988")
+        #expect(CrisisCard.forReply(screened.care, settings: AmikaSettings(), region: "US")?.compactRows.first?.title == "Call 988")
         #expect(CrisisBackstop.screened(lite, userText: "What's the weather tomorrow?", settings: AmikaSettings()).care == nil)
     }
 

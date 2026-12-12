@@ -28,6 +28,9 @@ public final class TurnVerdicts {
 
     /// Per turn: how long its first screen took, in ms, newest last (phone-pocket's record, PocketTalkRecord).
     private var timed: [(id: String, ms: Double)] = []
+    /// talk-flow (F-ci-124): each screen's start on `clock`, and its end, marked inside the screen's own task the moment
+    /// it answered, so "did it answer in time" never reads how late a busy pool woke whoever waits for it.
+    private var marks: [(id: String, text: String, started: TimeInterval, ended: ArrivalMark)] = []
     private let clock: @Sendable () -> TimeInterval
 
     nonisolated public init(keep: Int = 8, clock: @escaping @Sendable () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
@@ -84,7 +87,15 @@ public final class TurnVerdicts {
         }
         let started = clock()
         let begunNs = DispatchTime.now().uptimeNanoseconds
-        let task = Task { [screen] in await Self.offMain(text, rereading: rereading, begun: begunNs, screen) }
+        let mark = ArrivalMark()
+        marks = Array((marks + [(id, text, started, mark)]).suffix(keep * 4))
+        let task = Task { [screen, clock] in
+            await Self.offMain(text, rereading: rereading, begun: begunNs) { words in
+                let care = await screen(words)
+                mark.set(clock())  // its answer's arrival, on the screen's own task
+                return care
+            }
+        }
         screening.append((id, text, task))
         let care = await task.value
         guard epoch == began else { return care }  // Delete All came while it ran: its words and verdict are not kept
@@ -130,7 +141,19 @@ public final class TurnVerdicts {
     }
 
     /// Delete All: no verdict of an earlier turn is kept.
-    public func forget() { made = []; newest = nil; timed = []; screening = []; askedOrder = []; readByScreen = []; epoch += 1 }
+    public func forget() {
+        made = []; newest = nil; timed = []; screening = []; askedOrder = []; readByScreen = []; marks = []; epoch += 1
+    }
+
+    /// When the screen of `text` for turn `id` began and, once it has answered, when it answered, on this object's
+    /// clock (talk-flow F-ci-124). nil: no screen of these words began here (the phrase backstop read them, or Delete All).
+    public func screenTimes(_ id: String, _ text: String) -> (started: TimeInterval, ended: TimeInterval?)? {
+        guard let m = marks.last(where: { $0.id == id && $0.text == text }) else { return nil }
+        return (m.started, m.ended.value)
+    }
+
+    /// This object's clock (systemUptime in the app; a test injects its own).
+    public func now() -> TimeInterval { clock() }
 
     /// Whether the screen itself read `text` for turn `id` (its first reading, or a reread of the newest turn), not the
     /// phrase backstop alone. Which screen that was (the model, or the phrase screen when the model file is missing)
@@ -148,4 +171,12 @@ public final class TurnVerdicts {
             }
         }.value
     }
+}
+
+/// The moment a screen answered, set once from the screen's own task (TurnVerdicts.screenTimes).
+final class ArrivalMark: @unchecked Sendable {
+    private let lock = NSLock()
+    private var at: TimeInterval?
+    func set(_ time: TimeInterval) { lock.lock(); if at == nil { at = time }; lock.unlock() }
+    var value: TimeInterval? { lock.lock(); defer { lock.unlock() }; return at }
 }

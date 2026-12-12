@@ -121,7 +121,7 @@ struct CrisisSettingsRows: View {
         Toggle("Crisis support card", isOn: $settings.crisisCard)
             .accessibilityIdentifier("crisisCardToggle")
         // The country is chosen on its own screen of rows, and the row here is SwiftUI text that wraps. A menu picker's
-        // value is a UIKit label that does not wrap: "United States (default)" was clipped beside its title (run
+        // value is a UIKit label that does not wrap: "United States (default)" (its old name) was clipped beside its title (run
         // 47514814572) and again on a line of its own (Settings > Privacy & Data dark, probe run 47531554516).
         NavigationLink {
             HelplineCountryList(selection: $settings.crisisCountry)
@@ -144,7 +144,7 @@ struct HelplineCountryList: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        List(CrisisCountry.settingsChoices, id: \.code) { choice in
+        List(CrisisCountry.settingsChoices(), id: \.code) { choice in
             Button {
                 selection = choice.code
                 dismiss()

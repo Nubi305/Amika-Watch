@@ -34,7 +34,7 @@ struct AmikaPhoneApp: App {
                 PhoneFirstRunGate(model: model) { PhoneRootView(model: model) }
                     .onOpenURL {  // the amika:// scheme (Info.plist CFBundleURLTypes), read by AmikaCore AmikaLink
                         AppNavigator.shared.open($0)
-                        PhoneIntentDoor.takeTalk()  // amika://talk: the Talk button's own path
+                        PhoneIntentDoor.takeTalk()  // a Talk an intent or control asked for (a link never starts it)
                     }
                     // and an .amikamemory file opened in Amika (Info.plist UTExportedTypeDeclarations): Keep her memory
                     .sheet(item: Bindable(AppNavigator.shared).memorySheet) { sheet in
@@ -49,6 +49,13 @@ struct AmikaPhoneApp: App {
                         .amikaTheme()
                     }
                     .crashPrompt()  // resilience: "Amika crashed last time - Send report?" (spec 21.1)
+                    // amika://crisis (ways-in, reviewer round 38-3a): the card at once, over whatever is on screen,
+                    // first run included. On a background view: one .sheet per view (the memory sheet is above).
+                    .background {
+                        Color.clear.sheet(item: Bindable(AppNavigator.shared).crisisCard) { shown in
+                            CrisisLinkSheet(card: shown.card).amikaTheme()
+                        }
+                    }
                     #if DEBUG && targetEnvironment(simulator)
                     .overlay(alignment: .top) { IntentProbeLine() }  // ways-in's Compile probe (-AmikaUITestAsk)
                     .task { IntentProbeRun.shared.startIfAsked() }

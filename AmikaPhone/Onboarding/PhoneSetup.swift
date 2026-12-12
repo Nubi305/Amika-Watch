@@ -25,6 +25,8 @@ final class PhoneSetup {
     private(set) var hello = SetupHello()
     private(set) var link = WatchLink(supported: false, activated: false, paired: false, appInstalled: false, reachable: false)
     private(set) var freeBytes: Int64?
+    /// What the app may still allocate (os_proc_available_memory), nil off a device: her mind's memory check.
+    private(set) var availableMemory: UInt64?
     /// "Her mind is ready": shown once on Home when the download ends while the app runs.
     var mindReadyNotice = false
     /// The Setup card's open sheet (her mind's card, the Mac, renewing the install).
@@ -140,10 +142,13 @@ final class PhoneSetup {
     }
 
     func refreshFreeSpace() {
-        if uiTest {  // UI tests: a fixed answer (-AmikaUITestLowSpace: 2 GB free, short of her mind's file and margin)
+        if uiTest {  // UI tests: a fixed answer (-AmikaUITestLowSpace: 2 GB free, short of her mind's file and margin;
+                     // -AmikaUITestLowMemory: 2 GB for the app, under her mind's measured peak; else not measured)
             freeBytes = arguments.contains("-AmikaUITestLowSpace") ? 2_000_000_000 : nil
+            availableMemory = arguments.contains("-AmikaUITestLowMemory") ? 2_000_000_000 : nil
             return
         }
+        availableMemory = PhonePocket.availableMemory()
         let home = URL(fileURLWithPath: NSHomeDirectory())
         let values = try? home.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
         freeBytes = values?.volumeAvailableCapacityForImportantUsage

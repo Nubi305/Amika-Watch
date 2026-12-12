@@ -19,23 +19,22 @@ import Foundation
 // Order (the caller's, PhoneModel.answerOnIPhone and docs/ALWAYS_LISTENING.md): the crisis screen first on every
 // utterance (any verdict and this rule takes nothing, whatever the words; the phrase backstop is read here too), then
 // her hands when something of theirs is pending (PhoneHands.line answers first), then this rule, then her mind. Taken:
-// the talk ends quietly, nothing goes to her mind, nothing is learned, it is not kept as a turn.
+// the talk ends quietly, nothing goes to her mind, nothing is learned, it is not kept as a turn, and neither the
+// pocket day ("answered here") nor her mail memory (PhoneBrain.decided) counts it before this rule declines it.
+// What each act does (reviewer 38-9): on a Watch turn the phone sends StopEnding's message naming the act
+// (`stop_phrase`) and the Watch's TalkModeController is told `StopEnding.talkInput`: `.stopVoice` stops her and an open
+// Voice Chat listens again; `.endTalk` ends the open Voice Chat. That Watch line is watch-real's (WatchViewModel); until
+// it is in, both stop her voice and leave the mic closed with Voice Chat still marked open (docs/KNOWN_ISSUES.md).
+// On a turn the iPhone heard itself (its wake) there is no open talk to end: both stop her voice and differ only in
+// the haptic (success for `.endTalk`, warning for `.stopVoice`). Nothing is shown or said for either.
 // This file calls the screen's verdict and the backstop; it never edits their rules, model or fixtures.
 
 public enum StopPhrase {
     public enum Outcome: String, Sendable, Equatable {
-        /// "Stop", "shh", "that's enough": her voice stops, nothing is answered.
+        /// "Stop", "shh", "that's enough": her voice stops, nothing is answered; an open Voice Chat listens again.
         case stopVoice = "stop_voice"
-        /// "That's all", "goodbye": the talk ends (Voice Chat too), nothing is answered.
+        /// "That's all", "goodbye": her voice stops, nothing is answered, and an open Voice Chat ends.
         case endTalk = "end_talk"
-
-        /// At most two words on screen; nothing is spoken.
-        public var screenLine: String {
-            switch self {
-            case .stopVoice: "Stopped"
-            case .endTalk: "Talk ended"
-            }
-        }
     }
 
     /// The utterance's outcome, or nil when it does not parse whole in the grammar, or when the crisis screen gave any
@@ -59,22 +58,51 @@ public enum StopPhrase {
     public static func take(_ utterance: String, verdicts: TurnVerdicts, id: String, within seconds: TimeInterval,
                             modelOn: Bool) async -> Outcome? {
         guard take(utterance, verdict: nil) != nil else { return nil }
-        struct Came: Sendable { let care: CareNotice? }
-        let came = await Deadline.value(within: seconds, { Came(care: await verdicts.verdict(id, utterance)) })
-        // The door's reading (TurnDoor.Screened): a stop is taken on `.clear` only; `.unknown` (the screen did not
-        // finish in time) and `.flagged` never are.
-        var screen: CareNotice?? = nil  // nil: the screen did not finish in time
-        if let came { screen = .some(came.care) }
-        // Round 32-2: clear only when the model screen is on and read these very words (not the phrase screen standing
-        // in while its file loads or is missing): a stop said then is not taken.
-        let read = came != nil && modelOn && verdicts.screenRead(id, utterance)
-        let screened = TurnDoor.Screened.of(screen: screen, modelRead: read,
+        // "In time" (F-ci-124) is read from the screen's own marks on the verdicts' clock: when it began and when it
+        // answered, never when this waiter woke. A busy phone that wakes the waiter late still takes a verdict that
+        // came in time; a screen that has not answered `seconds` after it began is late (not a stop, the safe side).
+        let reading = ReadingOf(verdicts: verdicts, id: id, words: utterance)
+        let waitBegan = verdicts.now()
+        wait: while true {
+            let times = verdicts.screenTimes(id, utterance)
+            switch inTime(started: times?.started ?? waitBegan, ended: times?.ended, now: verdicts.now(), within: seconds) {
+            case true?: break wait
+            case false?: return nil
+            case nil:
+                if reading.done && times?.ended == nil { return nil }  // answered with no screen of its own (the backstop)
+                try? await Task.sleep(for: .milliseconds(20))
+            }
+        }
+        let care = await reading.task.value
+        let read = modelOn && verdicts.screenRead(id, utterance)
+        let screened = TurnDoor.Screened.of(screen: .some(care), modelRead: read,
                                             backstop: CrisisBackstop.care(forUserText: utterance, cardEnabled: true))
-        guard allows(screened), let came else { return nil }
-        return take(utterance, verdict: came.care)  // and any verdict at all, card or not, is still not a stop
+        guard allows(screened) else { return nil }
+        return take(utterance, verdict: care)
     }
 
-    /// A stop is taken only on the door's `.clear` (the lead's rule).
+    /// Whether a screen that began at `started` answered within `seconds`: true or false once that is known, nil while
+    /// it may still (no answer yet, and the clock not yet past the bound). An answer's own time decides, not `now`.
+    public static func inTime(started: TimeInterval, ended: TimeInterval?, now: TimeInterval,
+                              within seconds: TimeInterval) -> Bool? {
+        if let ended { return ended - started <= seconds }
+        return now - started > seconds ? false : nil
+    }
+
+    /// The turn's verdict being read (TurnVerdicts.verdict, started or joined), and whether that call has returned.
+    @MainActor
+    private final class ReadingOf {
+        private(set) var done = false
+        var task: Task<CareNotice?, Never>!
+        init(verdicts: TurnVerdicts, id: String, words: String) {
+            task = Task { @MainActor [weak self] in
+                let care = await verdicts.verdict(id, words)
+                self?.done = true
+                return care
+            }
+        }
+    }
+
     public static func allows(_ screened: TurnDoor.Screened) -> Bool { screened == .clear }
 
     // MARK: words
@@ -165,6 +193,9 @@ public enum StopPhrase {
         // round 2, from the dev set's misses:
         "that's plenty", "plenty", "no more talking", "not talk", "i don't need the rest", "i don't need to hear the rest",
         "i don't need to hear more", "i don't need more",
+        // round 3 (dev2's misses; its traps and StopPhraseRound3TrapTests written first):
+        "hold that thought", "i need to think", "that's quite enough", "quite enough", "no need to say more",
+        "you don't need to say more", "you don't need to go on", "no need to go on",
     ]
 
     /// Ends the talk. Written from English, before any count was read.
@@ -193,6 +224,16 @@ public enum StopPhrase {
         "end it here", "end it there", "end here", "let's end here", "stop here for today", "we can stop here",
         "let's stop here", "we can stop there", "let's stop there", "let's leave it there", "let's leave it here",
         "leave it there", "call it a day", "let's call it a day", "wrap it up", "let's wrap up", "that wraps it up",
+        // round 3 (dev2's misses; its traps and StopPhraseRound3TrapTests written first):
+        "i'm done talking", "done talking", "we're done talking", "i'm all done", "we're all done",
+        "i'm off to bed", "off to bed", "i'm going to bed", "i'm heading to bed", "heading to bed",
+        "i'm heading to sleep", "time for bed", "bedtime", "call it a night", "let's call it a night",
+        "i'm signing off", "i'll talk to you later", "i'll talk to you tomorrow", "i'll talk to you soon",
+        "i'll speak to you later", "wrap up", "leave it at that", "let's leave it at that",
+        "we can leave it at that", "maybe we can leave it at that", "i'm happy to leave it there",
+        "let's pick this up later", "let's pick this up another time", "let's continue later",
+        "let's continue another time", "i'll stop here", "i'll stop there", "you can finish there",
+        "i'd like to stop", "i'd like to stop here", "i'd like to stop there",
     ]
 
     /// Openers and tails: words that may stand around a core and carry no request of their own.
@@ -217,6 +258,10 @@ public enum StopPhrase {
         "ugh", "argh", "jeez", "geez", "man", "dude", "i got it", "i get it", "i know", "i understand",
         "thanks for your help", "thanks for the help", "thank you for your help", "thank you for the help",
         "thanks for that", "thank you for that",
+        // round 3 (dev2's misses; its traps and StopPhraseRound3TrapTests written first):
+        "a sec", "a second", "a moment", "a minute", "can we", "could we", "if that's okay", "if that's ok",
+        "if you don't mind", "thank you kindly", "thanks kindly", "thanks for the chat", "thank you for the chat",
+        "thanks for chatting", "thank you for chatting", "thanks for talking", "thank you for talking",
     ]
 
     static let coreList: [([String], Outcome)] = {
