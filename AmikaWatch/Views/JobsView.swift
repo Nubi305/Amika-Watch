@@ -49,5 +49,6 @@ struct JobsView: View {
             }
         }
         .onAppear { model.refresh() }
+        .overlay { ApprovalOverlay() }  // needs-you: a reopened card shows over this pushed screen
     }
 }

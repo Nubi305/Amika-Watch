@@ -62,7 +62,8 @@ struct NeedsYouWatchRow: View {
     @Bindable var model = NeedsYouWatchModel.shared
 
     var body: some View {
-        Group {
+        ZStack {
+            Color.clear.frame(width: 1, height: 1).allowsHitTesting(false).accessibilityHidden(true)  // so .task runs at 0 too
             if let title = NeedsYouRow.title(count: model.count) {
                 NavigationLink { NeedsYouWatchList(model: model) } label: {
                     Label(title, systemImage: "tray.full").font(.footnote)
@@ -71,7 +72,7 @@ struct NeedsYouWatchRow: View {
                 .accessibilityIdentifier("needsYouRow")
             }
         }
-        .onAppear { model.refresh() }
+        .task { model.refresh() }
     }
 }
 
@@ -89,6 +90,7 @@ struct NeedsYouWatchList: View {
                     }
                     ForEach(item.answers, id: \.self) { answer in
                         Button(answer.label) { model.answer(item, answer) }
+                            .buttonStyle(.bordered)  // each its own target: a row tap does not fire them all
                             .font(.caption)
                             .accessibilityIdentifier("\(answer.key)-\(item.id)")
                     }
@@ -97,6 +99,7 @@ struct NeedsYouWatchList: View {
         }
         .navigationTitle("Needs you")
         .onAppear { model.refresh() }
+        .overlay { ApprovalOverlay() }  // a reopened card shows over this pushed screen, not under it on Home
     }
 
     private func status(_ item: NeedsYouWristItem) -> String? {

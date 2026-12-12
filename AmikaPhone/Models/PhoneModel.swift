@@ -1189,7 +1189,6 @@ extension PhoneModel {
         ideaRelay.wipe()
         URLCache.shared.removeAllCachedResponses()  // the Bridge's own session keeps none; anything else (review N5)
         SparksModel.shared.wipe()  // approvals, jobs and helpers on screen (re-review note 5)
-        PhoneNeedsYou.shared.wipe()  // what waits on them (needs-you.json goes with the private files below too)
         await HourlyClipRenderer.shared.wipe()  // Library/Sounds and its pending notifications
         await AmikaNotifications.shared.wipe()  // alert notifications and the pending Look
         AlertsFetcher.shared.wipe()  // the alerts cursor (AmikaNotifications.wipe does it too; harmless twice)
@@ -1198,6 +1197,7 @@ extension PhoneModel {
         PhonePresence.shared.wipe()  // her acknowledgment clips, here and on the Watch (DeleteAll.Store.presenceClips)
         DeviceDiagnostics.shared.deleteAll()  // MetricKit crash and hang reports (DeleteAll.Store.diagnostics)
         let handsKept = PhoneHands.shared.wipe()  // the alarms and timers she set (her reminders go with the notifications below)
+        PhoneNeedsYou.shared.wipe()  // what waits on them, after the hands' ledger is empty (needs-you.json goes with the private files below too)
         PhonePocket.shared.deleteAll()  // the Lab's pocket day stops now, in memory too (its key goes with the sweep)
         PhoneMindFiles.deleteAll()  // her prefix state (DeleteAll.Store.mindState)
         await PhoneHerMind.shared.wipe()  // her memory of him on this iPhone (DeleteAll.Store.memory) and her turn's history

@@ -42,7 +42,7 @@ struct NeedsYouView: View {
                 ForEach(groups, id: \.key) { group in
                     Section {
                         ForEach(group.items) { item in
-                            NeedsYouRowView(item: item) { answer in answer(item, answer) }
+                            NeedsYouRowView(item: item) { choice in self.answer(item, choice) }
                         }
                     } header: {
                         if let kind = group.kind { Text(kind.heading) }
@@ -90,6 +90,7 @@ struct NeedsYouView: View {
 private struct NeedsYouRowView: View {
     let item: NeedsYouItem
     let act: (NeedsYouAnswer) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -103,9 +104,11 @@ private struct NeedsYouRowView: View {
             if item.kind == .approval, item.state == .open, let detail = item.detail, !detail.isEmpty {
                 Text(detail).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) { buttons }
+            // Chosen by text size, laid out once (not ViewThatFits: check_guards.py no_view_that_fits_on_iphone).
+            if typeSize >= .xLarge || item.answers.count > 2 {
                 VStack(alignment: .leading, spacing: 8) { buttons }
+            } else {
+                HStack(spacing: 8) { buttons }
             }
         }
         .padding(.vertical, 4)

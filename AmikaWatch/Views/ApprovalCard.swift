@@ -256,7 +256,7 @@ struct ApprovalCardView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(approval.title).font(.headline).lineLimit(3)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(approval.detail).font(.footnote).foregroundStyle(.secondary).lineLimit(3)
+                    Text(approval.detail).font(.footnote).foregroundStyle(.secondary)  // whole: what is offered for Approve is read
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

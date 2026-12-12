@@ -79,7 +79,9 @@ final class PhoneHands {
         }
         if let failed = await act(reply) {
             outcomes.record(turnId, .refused)
-            PhoneNeedsYou.shared.couldNot(turn: turnId ?? id, asked: text, line: failed)  // needs-you: what waits on them
+            if read != nil, reply.actions.contains(where: { if case .book = $0 { true } else { false } }) {
+                PhoneNeedsYou.shared.couldNot(turn: turnId ?? id, asked: text, line: failed)  // needs-you: a booking that waits on them
+            }
             return failed
         }
         outcomes.record(turnId, HandsOutcome.of(reply, intent: read?.0))

@@ -47,6 +47,7 @@ final class PhoneNeedsYou {
     /// Reads every source now: fired reminders from the hands' ledger, the approvals as fetched (Mac paired and the
     /// last fetch fine; else approval items stay as they are), and what they told her since a didNotKnow.
     func refresh(now: Date = Date()) {
+        guard !DeleteAll.Unfinished.pending(.standard) else { return }  // nothing is read back in while Delete All runs
         let sparks = SparksModel.shared
         let paired = (phone?.macPaired ?? false) || sparks.uiTestMode  // a UI test seeds approvals with no Bridge
         let approvals: [Approval]? = paired && sparks.error == nil ? sparks.approvals : nil
@@ -103,6 +104,7 @@ final class PhoneNeedsYou {
     /// The person answered `id` (the list screen, a notification, the Watch). Does what the store says.
     func answer(_ id: String, _ answer: NeedsYouAnswer, now: Date = Date()) async {
         refresh(now: now)  // a reminder that came due since the last read is listed before it is answered
+        let before = list  // a value: Later that iOS does not take puts the item back as it was
         let effect = list.answer(id, answer, now: now, timeZone: .current)
         save(now: now)
         switch effect {
@@ -110,7 +112,10 @@ final class PhoneNeedsYou {
             break
         case .rebook(let source, let at):
             // Later: through the hands' own booking path and ledger, never a second path.
-            await PhoneHands.shared.rebook(source: source, at: at, now: now)
+            if !(await PhoneHands.shared.rebook(source: source, at: at, now: now)) {
+                list = before  // not booked again (notifications off, iOS refused): the reminder still waits, listed
+                save(now: Date())
+            }
         case .openChat(let filled):
             phone?.streaming.input = filled  // filled, never sent
             askedAbove = nil
@@ -147,6 +152,7 @@ final class PhoneNeedsYou {
             refresh()
         case .answer(_, _, let item, let answer):
             if answer == .openOnPhone {
+                AppNavigator.shared.tab = .amika  // the list's sheet hangs off Home's helpers row
                 AppNavigator.shared.needsYouShown = true
                 return
             }
