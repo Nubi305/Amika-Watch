@@ -645,3 +645,13 @@ In full check_all runs, these passed alone 5 of 5 times but failed once each in 
 Hand-over IPA run 49014852948 on e57f47fa: job ipa success, publish skipped. .ipa 183.4 MB (limit 200.0 MB). iPhone app without the Watch app: 167.8 MB compressed, 212.0 MB installed (her voice and VAD 81.5 / 95.9; crisis screen 70.9 / 77.3; llama.framework 4.2 / 14.0; the rest 11.2 / 24.8). Watch app: 15.5 MB compressed, 34.7 MB installed. Artifact Amika-unsigned-ipa id 16633759840, 183323654 bytes, kept to 2027-01-11. Nothing measured on a real device.
 
 <!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L6126 tool","5e21f526:L6129 tool","5e21f526:L6133 tool"],"by":["claude-code"]} -->
+
+## F-build-1500 Xcode's type checker times out on a chained expression in the iPhone UI tests; Linux cannot see it
+Run 47652931773 (b3eb5fb7) did not build: EasySetupUITests.swift:145 gave 'unable to type-check this expression in reasonable time' on a chained map, filter and max. Linux swift cannot compile the iPhone UI tests, so the quick gate passed anyway. Fix: name the lets with explicit types (CGFloat), with no force unwrap. swiftc -parse at /opt/swift/usr/bin/swiftc checks syntax only.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L4607 agent","f1ed87bd:L4575 tool","f1ed87bd:L4583 agent"],"by":["claude-code"]} -->
+
+## F-build-1501 Swift 6 rejects one NSPredicate sent to two UI queries in the iPhone UI tests
+One `NSPredicate` passed to two XCUI queries (`app.staticTexts.matching(names)` and `app.buttons.matching(names)`) fails the Compile's test build on the Mac with a Swift 6 data-race error: `** TEST BUILD FAILED **`, exit 65 (Compile 47766809809, apple job). Fix: build a new NSPredicate for each query. Linux `swiftc -parse` does not catch this; only the macOS Compile does.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L7598 tool","f1ed87bd:L7601 agent","f1ed87bd:L7602 agent","f1ed87bd:L7613 agent"],"by":["claude-code"]} -->

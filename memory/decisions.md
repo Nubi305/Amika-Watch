@@ -3778,3 +3778,166 @@ Why: the lead's gap check: the IPA's size report never mentioned her mind, and Q
 Corrected 2026-12-12 by the self-check (L5516, L5696); it said: "Decision: the sizes in docs/QUICKSTART.md ('Room on the iPhone') are checked by .github/scripts/test_check_ipa.py against AmikaCore/Sources/AmikaCore/SetupStatus.swift (the 2.5 GB mind, the 3.5 GB free ask) and the .ipa size report. The me…"
 
 <!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L5257 agent","5e21f526:L5290 agent","5e21f526:L5299 agent","5e21f526:L5516 agent","5e21f526:L5696 agent"],"by":["claude-code"]} -->
+
+## D-1503 Easy setup: Health and Camera are asked at first use, not in first run
+Decision: first run asks only Notifications and Microphone before Home; Health and Camera leave first run and are asked at first use (Look asks for the camera when it is undetermined).
+Why: the lead's round asked for it, and the code already asks for both at first use (Look for the camera, the Health Context toggle in Settings).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L949 agent","f1ed87bd:L950 agent","f1ed87bd:L1097 agent"],"by":["claude-code"]} -->
+
+## D-1504 Add my Mac runs `--mac-brain-only` as a literal line
+Decision: MacSetupCommand.line is the exact literal line `bash <(curl -fsSL https://raw.githubusercontent.com/Nubi305/Amika-Watch/claude/epic-brown-wgr4lg/install-amika.sh) --mac-brain-only`, written out with no string interpolation, and the separate branch constant was removed.
+Why: phone-ship's test looks for the exact literal line in SetupStatus.swift; `--mac-brain` would reinstall everything on the iPhone first.
+Rejected: `--mac-brain` (reinstalls the iPhone part first).
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L1164 agent","f1ed87bd:L1172 agent","f1ed87bd:L1192 agent","f1ed87bd:L1205 agent"],"by":["claude-code"]} -->
+
+## D-1505 Demo Mode only via Skip; Later with no Mac finishes live as Lite
+Decision: Demo Mode (and its 'Connect Bridge' banner) is offered only by 'Skip Setup, Use Demo Mode'. Later with no Mac finishes live on Lite, with a Lite banner on the tabs. Old flows get her mind's step. Space is checked on Try again.
+Why: the Fable reviewer's findings R-001 and R-006 on d281946; the lead then decided the design questions and asked for a merge of 40cb9b5.
+Rejected: keeping Demo Mode after Later with no Mac.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L1840 agent","f1ed87bd:L1862 agent","f1ed87bd:L1891 agent","f1ed87bd:L1907 agent"],"by":["claude-code"]} -->
+
+## D-1506 Context guard exception is only the exact SetupWire.context call
+Decision: check_guards' wc_channels rule lets the updateApplicationContext setup stage through only for the exact SetupWire.context(previous:settings:nil,setup:) call; any other payload still fails, covered by six reverse tests.
+Why: not stated beyond the lead's note on d281946 (the narrowing the lead asked for).
+Rejected: allowing any setup payload on that line.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L1303 agent","f1ed87bd:L1467 agent"],"by":["claude-code"]} -->
+
+## D-1507 Easy setup audit: settle, then place the notice and card clear of both edges, then audit at rest
+Decision: before each audit the test waits until the screen stops moving, then scrolls the 'Her mind is ready' notice and the Setup card into the clear zone between the top safe area and the tab bar by the exact difference, and audits them at rest. Add my Mac is placed the same way before its tap. No audit rule is loosened.
+Why: probe 47615100315 (9697a95) failed the dark, light and largest-text light audits although every flagged text measured 4.5:1 or better when checked directly; content moved 25 pt or more between screenshot and audit. The lead suggested settle-and-place.
+Rejected: the earlier edge-band scroll (clearOfTop), which the lead's suggestion replaced.
+Why: in the light audit, one card line sat just above the tab bar, inside the bottom strip the audit samples against the bar, so that line was checked against the wrong background.
+Why: the Settings "Add my Mac" placement works. One test got through that step, the screen behind the button opened and passed its audit, and all 10 functional and onboarding tests passed.
+Why the commit is held unpushed: the rule is no push while a macOS run is in progress. Probe run 47615100315 has now ended, but the commit (8a2752a) is still unpushed because the full gate on the merged tree has not yet passed.
+Corrected 2026-12-12 by the self-check (L3177, L3285, L3289); it said: "Decision: before each audit the test waits until the screen stops moving, then scrolls the 'Her mind is ready' notice and the Setup card into the clear zon…
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L3097 agent","f1ed87bd:L3112 agent","f1ed87bd:L3285 agent","f1ed87bd:L3159 agent","f1ed87bd:L3289 agent","f1ed87bd:L3177 tool"],"by":["claude-code"]} -->
+
+## D-1508 Home's Setup card is short at accessibility text sizes; Show all opens the whole card
+Decision: at accessibility text sizes Home's Setup card shows one row (SetupStatus.firstUnfinished: a required row not done leads, else the row the user is on) plus a Show all button. Show all presents the whole card as SetupSheet case .all. Settings > Setup still shows every row.
+Why: the full card at the largest text size was about 2,117 pt against a 563 pt clear zone, so the audit could not place it (the lead asked for a short card).
+Rejected: not stated.
+Why the sheet-swap UI test taps her mind's Download inside Show all: SwiftUI's documented rule is that changing the sheet item while one is open closes it and opens the new one. Whether it actually swaps on the simulator only shows in the next probe.
+Why a required unfinished step always leads the short card: her mind's download must show ahead of any other row's button even when an install is near expiry. A Linux test covers that case.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L3493 agent","f1ed87bd:L3609 tool","f1ed87bd:L3611 agent","f1ed87bd:L3630 agent","f1ed87bd:L3738 agent","f1ed87bd:L3930 agent"],"by":["claude-code"]} -->
+
+## D-1509 Delete All stops her mind's download before forgetting consent; the Watch says finish on your iPhone while it runs
+Decision: Delete All stops the mind download first (ModelDownloads.wipe bumps wipes, pauses, clears failure, then forgets consent, whether or not the files are kept). A run begun before the wipe drops its outcome, so it cannot set ready. PhoneOnboarding.firstRunDone is false while a wipe runs, so the Watch gets 'finish on your iPhone' rather than 'Ready'. Delete All also brings the Setup card back on Home at once.
+Why: the lead's review S1-S4: Delete All during her mind's download, with the files kept, forgot the consent and returned before pause(); the download went on with no consent on record and ready came true later (L3722).
+Rejected: not stated.
+Why PhoneModel gets one added line: Delete All clears saved settings before first run is flagged to restart, so the Watch could still be briefly told "Ready" in that gap. PhoneOnboarding.firstRunDone is false while a wipe runs, so the Watch gets "finish on your iPhone" instead.
+Rejected: a change in SetupStatus alone for the Watch "Ready" problem, because it was not a one-line change. It needed one line in PhoneOnboarding and one added line in phone-turn's PhoneModel.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L3634 agent","f1ed87bd:L3646 agent","f1ed87bd:L3650 agent","f1ed87bd:L3657 agent","f1ed87bd:L3679 agent","f1ed87bd:L3722 agent","f1ed87bd:L3738 agent"],"by":["claude-code"]} -->
+
+## D-1510 Easy setup audit: contrast first on its own, then the other checks, with a print when the page moves
+Decision: the Easy setup audit runs the contrast audit on its own first, then every other check, as CrisisUITests does. It prints a line when Home moves during either part. No rule is widened, so text that fails contrast still fails the test by name.
+Why: one audit of every type moved Home 419 pt during the run (run 47629769364, dark-xxxl-home-setup-1, all texts dy=419 dh=0).
+Rejected: not stated.
+Why contrast is checked first on its own: the crisis test already handles the same problem this way. The page had been still for 6 seconds before the screenshot, so the 419 pt move happened during the audit. That means the Dark audit failures were not only a measuring problem.
+Rejected: the 24 pt slack in 77b6d1f as the fix, because it does not touch the 419 pt move during the audit.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L4111 agent","f1ed87bd:L4126 agent","f1ed87bd:L4129 agent"],"by":["claude-code"]} -->
+
+## D-1511 At the largest size the Easy setup test hides the composer so the audit does not scroll Home to it
+Decision: at the largest text size only, the Easy setup UI test launches with HomeBisect 'composer' hidden. Its only aim is to stop Apple's audit from scrolling Home to the message box. Not measured yet: probe 47639774196 decides it.
+Why: in runs 47629769364 and 47632254030 the audit always left Home at the same place, with 'Message Amika' at y 500, so the Setup card's later sections were measured off-screen.
+Rejected: not stated.
+Why hiding the composer at the largest size is the fix: phone-amika agreed to it as the right fix for Home.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L4182 agent","f1ed87bd:L4204 agent","f1ed87bd:L4236 agent","f1ed87bd:L4259 agent"],"by":["claude-code"]} -->
+
+## D-1512 Easy setup: at the largest size the notice's contrast is measured from pixels, not by Apple's contrast pass
+Decision: at accessibility XXXL, the 'Her mind is ready' notice (mindReadyNoticeHome) skips Apple's contrast pass. Its title and OK are measured by ContrastMeter from the screen (printed as AUDIT-MEASURED, required 4.5:1 or more). SetupReadyNoticeContrastTests checks the same colours from their tokens. Every other audit check still runs on the notice, and the contrast pass still runs at the default size.
+Why: Apple's contrast pass returned 'Audit failed to complete in time' (-56) on that notice at the largest size, 7 of 7 across three runs with 0 failures each time, and one retry did not help. The lead chose this fallback.
+Rejected: a retry alone (29f6cbd5 and 84cb5a30 retried twice; both still -56).
+Why: the -56 timeout hit in the notice's second audit pass on both Largest tests, and the Dark test hit -56 three times in a row at 22 s each, even after the screen had settled, so retrying did not clear it.
+Unsure (self-check): The note says 29f6cbd5 retried twice, but that commit added only one retry; the two-retry version came later in 84cb5a30 (L5145, L5165). The transcript: "one retry when Apple's audit runs out of time (-56); probe only the two largest-size tests" (L5053).
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L5024 tool","f1ed87bd:L5026 agent","f1ed87bd:L5296 agent","f1ed87bd:L5337 agent","f1ed87bd:L5346 agent","f1ed87bd:L5053 agent"],"by":["claude-code"]} -->
+
+## D-1513 At the largest size, a contrast pass that ends in -56 is replaced by a pixel measure of each text
+Decision: in AmikaPhoneUITests/EasySetupUITests.swift, at accessibilityXXXL, Apple's contrast pass runs first on Home's 'Her mind is ready' notice and on Home's Setup card. Only a pass that ends in -56 is replaced by a pixel measure of those elements (AUDIT-IGNORED with the reason, AUDIT-MEASURED with each ratio); a ratio under 4.5:1 fails. The other pass always runs.
+Why: probe 47693731443 and 47698889678: Apple's contrast pass ended in -56 (`AUDIT-EASYSETUP-RETRY [light-xxxl-home-notice-contrast] -56 after 25 s: measured instead`) on the notice and the card; the lead's terms were to measure only after that failure.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L5974 tool","f1ed87bd:L5988 agent","f1ed87bd:L6001 agent","f1ed87bd:L6403 tool"],"by":["claude-code"]} -->
+
+## D-1514 Easy setup's memory check warns before her mind's download and never blocks it
+Decision: in AmikaCore SetupStatus (MindMemory), the first run compares the app's available memory (os_proc_available_memory) with phone-mind's measured peak of 3,012,100,096 B RSS (macOS runner, run 47581414656). Below that it shows a plain warning with what she does without her mind; Download stays open. With no reading (0, off a device) it says 'not measured'.
+Why: the peak was measured on a Mac test runner, not on a phone, and the phone's own footprint is not measured (phone-mind's numbers, L5923).
+Rejected: blocking Download on the memory check (the bar is not measured on a phone).
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L6038 agent","f1ed87bd:L6047 agent","f1ed87bd:L6096 agent"],"by":["claude-code"]} -->
+
+## D-1515 Settings' Mac group reads 'Your Mac (optional)' when no Mac is paired
+Decision: With no Mac paired, Settings' root row and the Mac group's screen title read 'Your Mac (optional)' (SettingsMacGroup in AmikaCore/Sources/AmikaCore/SetupStatus.swift). With one paired they keep 'Bridge & Pairing'.
+Why: phone-ship's finding: a person with no Mac met 'Bridge & Pairing' on Settings' root; the lead asked for the change.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L6842 agent","f1ed87bd:L6854 agent"],"by":["claude-code"]} -->
+
+## D-1516 The Watch's 'Bridge offline' banner comes only from a saved-key Bridge status
+Decision: The iPhone sends a bridgeStatus message to the Watch only when an API key is saved. The rule is BridgeStatusReport.message(apiKey:bridgeUp:brainUp:) in AmikaCore/Sources/AmikaCore/TalkFlow.swift, and PhoneModel only sends what it returns.
+Why: the Watch's 'Bridge offline - Check Mac is on' banner comes only from that message, so a person who never set up a Mac must never see it (the lead's no-Mac walk).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L7430 agent","f1ed87bd:L7442 agent","f1ed87bd:L7446 agent"],"by":["claude-code"]} -->
+
+## D-1517 First run's helpline row opens unset
+Decision: The first-run helpline screen's row opens on the unset choice, labelled from the region ('<country> (from your region)' or 'Any country ...'). Continue untouched saves nothing; only a country the person picks is saved (D-441).
+Why: reviewer round 41 item 41-1 (MUST): Continue untouched saved the region as a chosen country (F-setup-06), so the card stopped following the region after a move.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L7027 agent","f1ed87bd:L7066 agent","f1ed87bd:L7071 agent"],"by":["claude-code"]} -->
+
+## D-1518 Largest-size probes run one at a time
+Decision: The two Largest-size audit tests (LargestDark and LargestLight) are probed one at a time, not together.
+Why: run 47727042386 ran LargestDark for 958 s, and LargestLight was still running at the 31-minute stop, so it saved no results. LargestLight alone then finished in 446 s (run 47737368071).
+Rejected: running both together in one probe.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L6779 agent","f1ed87bd:L6783 agent","f1ed87bd:L7235 agent"],"by":["claude-code"]} -->
+
+## D-1519 DynamicType Pair's straddle-before-top change reverted
+Decision: DynamicTypeUITests.swift is reverted to e14dfa07; the change that moved the list before the top audit is not kept.
+Why: probe 47717309080 showed nothing crossing the navigation bar at the audit, so the move had nothing to move and the test still reported text clipped at the top without naming it.
+Rejected: keeping the move.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L6600 agent","f1ed87bd:L6611 agent","f1ed87bd:L6614 agent"],"by":["claude-code"]} -->
+
+## D-1520 No-Mac walk: 'Mac' may appear in optional-Mac labels; 'Bridge' appears nowhere
+Decision: in the no-Mac walk, the word 'Mac' may appear only in labels that offer a Mac as optional (the Mac step, 'Add my Mac', the Setup card's 'Mac (optional)' row). 'Bridge' appears in no label of the walk.
+Why: the lead's literal wording would rule out the Setup card's 'Mac (optional)' row, which is there by design; the lead approved this call (L7630).
+Rejected: the stricter literal wording that bans 'Mac' everywhere (it would drop a row the design needs).
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L7592 agent","f1ed87bd:L7630 agent"],"by":["claude-code"]} -->
+
+## D-1521 Easy-setup fix pushed with [skip ci] and no Compile until the lead's sha is merged
+Decision: push the NSPredicate fix (68d200fd) with [skip ci] and start no Compile now; start ONE Compile for the three UI tests after the lead's new sha is merged into claude/v15-easy-setup, then send the lead the sha and run id.
+Why: the lead's instruction, quoted: "ONE Compile, send sha + run id" (L7674 cross-session message); R-011 limits dispatches while the macOS jam lasts.
+Rejected: starting a Compile on 68d200fd before the lead's sha arrives (the lead had asked for one Compile).
+Why: the fix's gate had already passed, so the fix was ready to push now.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L7674 tool","f1ed87bd:L7677 agent","f1ed87bd:L7678 agent","f1ed87bd:L7683 agent"],"by":["claude-code"]} -->
+
+## D-1522 Easy-setup's Compile waits for the lead's Compile to end, then runs once on the merged sha
+Decision: after merging the lead's e57f47fa and passing check_all, claude/v15-easy-setup pushes once, then starts one Compile on that sha whose last REQUEST.md line is the probe naming the EasySetupUITests tests. The Compile starts only after the lead's Compile 49014851251 has ended.
+Why: the lead's instruction: "ONE Compile on that sha whose probe line names your EasySetup UI tests (dispatch after the lead's Compile 49014851251 has ended)."
+Rejected: not stated.
+Why: no Mac runner run has yet covered the two memory-check UI tests or the no-Mac walk, so this Compile is their first run on the Mac runner.
+Rejected: pushing the merged branch before the full local check run finishes, because rule R-003 says local checks must pass before a push, and the 37 commits being pushed are the lead's branch that was just merged in.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L7711 tool","f1ed87bd:L7734 agent","f1ed87bd:L7745 agent"],"by":["claude-code"]} -->
+
+## D-1523 No-Mac walk: the demo notes Mac offers are allowed; a Core test pins the copied strings
+Decision: the UI no-Mac walk (AmikaPhoneUITests/EasySetupUITests.swift, `optionalMacLabels`) also allows DemoMode.digestNote and DemoMode.lookLine, the Digest and Camera demo notes that offer the Mac. A Core test, `theNoMacWalkAllowsTheDemosMacOffersWordForWord` in AmikaCore/Tests/AmikaCoreTests/EasySetupTests.swift, reads the UI file and fails if the copied strings differ from the Core constants.
+Why: Compile 49017790121 on 2ebd6137 failed the apple job's Probe on testLaterWithNoMacIsLiveOnLiteNotDemo (164.616 seconds) because the Digest demo note named the Mac. UI tests cannot import AmikaCore, so the copies could drift.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L7870 tool","f1ed87bd:L7873 agent","f1ed87bd:L7884 tool","f1ed87bd:L7888 tool","f1ed87bd:L7898 agent","f1ed87bd:L7925 agent","f1ed87bd:L7930 tool"],"by":["claude-code"]} -->

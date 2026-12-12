@@ -27,3 +27,24 @@ First run's helpline row opens on the unset value and Continue untouched leaves 
 Why: Reviewer fable-review-app round 45
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-setup-1500 A container accessibilityIdentifier hides its rows' identifiers
+Setting .accessibilityIdentifier("setupCard") on the Setup card's container overrode the ids of its rows, so setupLine-* and setupAction-* were never found by UI tests (5 tests failed on d281946, run 47592064825). Fix: the identifier was removed from SetupViews.swift.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L1550 agent","f1ed87bd:L1558 agent","f1ed87bd:L1613 agent"],"by":["claude-code"]} -->
+
+## F-setup-1501 Chat keeps turns across launches; a demo test needs a clean Chat
+OnboardingUITests' Say hi in another test's onboarding is now a real turn, and Chat keeps turns across launches. The demo test resets the Chat with the UI-test cache arguments so its Say hi reply is the one it checks.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L2200 agent","f1ed87bd:L2208 agent"],"by":["claude-code"]} -->
+
+## F-setup-1502 Home's Setup card and Settings > Setup share one setup sheet
+Both cards bound the same setup.sheet, so the card in the hidden tab presented the sheet too and Settings' Add my Mac opened nothing (probe 47610355484 on 9a41a0d: testNewScreensPassTheAudit Light, Dark, LargestLight and LargestDark failed at the setupSheetDone wait). Fix: the sheet is presented only from the selected tab's card (shownSheet in AmikaPhone/Views/SetupViews.swift), with a source check in EasySetupTests.swift.
+Unsure (self-check): The claim says all four audit tests failed at the setupSheetDone wait, but the transcript's own account of probe 47610355484 says Dark failed its contrast audit on the 'Her mind is ready' notice; only Light, LargestLight and LargestDark were the sheet-never-opened failures. The transcript: "**Dark:** the contrast audit failed on the "Her mind is ready" notice, which measured 17.62:1 and 7.97:1." (L3079).
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L2921 tool","f1ed87bd:L2991 agent","f1ed87bd:L3024 agent","f1ed87bd:L3070 agent","f1ed87bd:L3079 agent"],"by":["claude-code"]} -->
+
+## F-setup-1503 Easy setup taps: 8 to a first reply, 10 to Home (the D-1500 note says 10 and 12)
+AmikaCore EasySetupTests has tapsToFirstReply 8 and tapsToHome 10. They were changed in 23ee236 (Health and Camera moved out of first run, saving two taps). The D-1500 note still says 10 and 12, so it is stale; the lead should correct it.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L3463 tool","f1ed87bd:L3465 agent","f1ed87bd:L3466 tool","f1ed87bd:L3493 agent"],"by":["claude-code"]} -->
