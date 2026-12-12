@@ -339,3 +339,18 @@ Decision: Round 53 is built in this order: (1) claim side first: read the value 
 Why: Lead's round 53 order after round 52 (the rhetorical and ask-frame misses).
 
 <!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-his-life-1818 Round 53 base pushed; second stranger's counts as reported
+Round 53 base bdf53d8a is pushed on claude/v15-his-life; its gate exited 0 (Swift 2836 tests, testkit 3702). On the second stranger's set the agent reported ordinary turns opened the check 6 of 60, the same on round 52 and round 53 (bar not above 3: missed). The lead's restated pre-tuning numbers were asks 48 of 60, ordinary 3 of 60, rhetorical opened 19 of 40, real lookalikes 40 of 40. Ordinary replies changed: not measured (that set has turns only).
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L8158 agent","3534add4:L8162 agent","3534add4:L8188 agent","3534add4:L8178 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1819 Swift and Python differ on 2 of 156 rows on the lead's tree
+On the lead's tree, with the reviewer's probe on a real store, 153 of 156 rows match. The 2 differences: (1) a closing question after a true held answer: Python cuts it, Swift keeps it; (2) a reply sentence with a small number written as a digit on a rhetorical turn: Swift cuts it with neither counter raised, Python leaves it. Both are routed to parity-guard unless they sit in code the his-life session owns.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L8178 agent"],"by":["claude-code"]} -->
+
+## F-tools-1806 A chained sleep is blocked even at 60 s
+Running sleep 60; ls -la ... (unverified) in one Bash call was blocked with the error 'Blocked: sleep 60 followed by: ls -la ... To wait for a condition, use Monitor with an until-loop'. Use Monitor with an until-loop, or run_in_background, to wait for a background output file.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L8240 tool"],"by":["claude-code"]} -->
