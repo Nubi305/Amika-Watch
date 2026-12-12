@@ -799,3 +799,18 @@ Compile 47717857259 on d0c79956 ended conclusion failure: core-mac success, appl
 check85 exit 0 on round 51: Swift 2830 tests in 514 suites, Bridge 3702 passed. Reported to the lead, who is to send the next round.
 
 <!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-ci-1600 amika-brain test_turn_vectors_are_current failed on the lead's own commit 078dd8f
+The check said brain_turns.json is behind the Python brain (run amika-brain/tools/record_turns.py); record_turns printed 'turn failed: EmptyReply' for several turns. It failed on 078dd8f without phone-ship changes. The lead fixed it in d52299f.
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L2377 tool","5e21f526:L2385 tool","5e21f526:L2416 agent","5e21f526:L2512 agent"],"by":["claude-code"]} -->
+
+## F-ci-1601 The no-secret TestFlight rehearsal takes about 15 minutes on a macOS runner
+TestFlight run 47630574319 (macos-26, commit 5e5a0e6, no secret): the gate job ran 08:59:59Z to 09:00:03Z and skipped the upload; the rehearsal job ran 09:00:25Z to 09:15:14Z. It archived with signing off and passed check_ipa and appstore_check. llama.framework was 4.2 MB compressed and 14.0 MB installed. The upload itself is not measured (no account).
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L3754 tool","5e21f526:L3772 agent","5e21f526:L3784 tool","5e21f526:L3794 tool","5e21f526:L3877 tool"],"by":["claude-code"]} -->
+
+## F-ci-1602 compile.yml can be started by workflow_dispatch; the push trigger is only the REQUEST.md path
+compile.yml triggers on push only when docs/compile/REQUEST.md changes, but accepts workflow_dispatch. gh api -X POST repos/nubi305/amika-watch/actions/workflows/compile.yml/dispatches -f ref=claude/v15-phone-ship started run 47699532092, which finished green (core-mac, apple) on 7f9c5fdf. So no REQUEST.md line is needed for a compile check.
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L4926 agent","5e21f526:L4927 tool","5e21f526:L4960 tool"],"by":["claude-code"]} -->

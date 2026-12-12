@@ -355,6 +355,18 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   probe names it). The loader fails closed, so if the file were missing every lower-case name would be dropped without
   a sound. Not measured until that test has run green on macOS (round 20).
 
+## Sizes (measured in the build, not on a phone)
+
+From IPA run 49014852948 on e57f47fa (artifact 16633759840), the build the lead hands over:
+
+- **Download:** the .ipa is 183.4 MB (the limit this project sets is 200 MB).
+- **Unpacked from the .ipa:** the iPhone app is 212.0 MB, made up of her voice and VAD 95.9 MB, the crisis screen
+  77.3 MB, llama.framework 14.0 MB and the rest 24.8 MB. The Watch app is 34.7 MB.
+- **Her mind:** downloaded later, inside the app: 2.5 GB, and the iPhone asks for 3.5 GB free first. Under 3.0 GB of
+  memory for Amika, the setup warns before the download and does not block it.
+- **Not measured:** the size iOS shows in Settings > General > iPhone Storage, and on the Watch; her mind's memory
+  on an iPhone.
+
 ## Limits of a free Apple ID
 
 - **7 days.** The apps stop opening after 7 days. Run `resideload.sh` again; Settings warns a day before. A paid

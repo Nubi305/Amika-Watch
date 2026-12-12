@@ -3678,3 +3678,103 @@ Why: reviewer round 51 (51-4): the fixed line said to a refused or late Watch tu
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L17557 agent","722d2df1:L17605 agent","722d2df1:L17611 tool"],"by":["claude-code"]} -->
+
+## D-1600 The App Group name is read from each bundle's own signed profile (AppGroupResolver)
+Decision: every reader of the shared App Group (PetStore.groupID, DayStore, the art pack, Delete All) resolves the name with AppGroupResolver.group(built:bundleURL:) from the bundle's embedded profile, falling back to the name built into the app (AmikaAppGroup in Info.plist).
+Why: WatchBridge 0.1.8 signs with a free Apple ID and renames the group to `group.<mainBundleId>.<TEAMID>` (read in its source, not measured on a device), so widgets and the complication would show 'no digest yet'.
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L1515 subagent","5e21f526:L1523 agent","5e21f526:L1753 agent","5e21f526:L1763 tool","5e21f526:L1911 agent"],"by":["claude-code"]} -->
+
+## D-1601 Add my Mac runs install-amika.sh --mac-brain-only, not --mac-brain
+Decision: the app's 'Add my Mac' button runs the installer with --mac-brain-only, which only sets up the Mac and ends on the pairing code.
+Why: --mac-brain re-runs the whole phone install first (WatchBridge, fetching the .ipa), which is wrong when Amika is already on the iPhone.
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L2432 agent","5e21f526:L2439 agent","5e21f526:L2473 agent"],"by":["claude-code"]} -->
+
+## D-1602 TestFlight's upload job runs a preflight before the archive
+Decision: testflight.yml runs .github/scripts/testflight_preflight.py first, so what App Store Connect would refuse (no app icon, missing export-compliance key) is named before the hour-long archive.
+Why: the project has no asset catalog and no app icon, and App Store Connect refuses an upload without one (F-install-1601).
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L2288 agent","5e21f526:L2297 agent","5e21f526:L2301 agent"],"by":["claude-code"]} -->
+
+## D-1603 The upload job checks the bundle ID with App Store Connect before the archive
+Decision: .github/scripts/asc_check.py runs in testflight.yml's upload job right after the API key is written, before the hour-long archive. It asks App Store Connect whether the paid team holds the app record for the bundle ID.
+Why: Before the hour-long archive, asks App Store Connect whether the paid team can upload Amika at all (asc_check.py docstring, L3860). Bundle IDs are unique across all of Apple's teams, and a free team that installed Amika before may hold the ID (same docstring).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L3843 agent","5e21f526:L3860 agent","5e21f526:L3912 agent"],"by":["claude-code"]} -->
+
+## D-1604 Without its secrets, testflight.yml runs a no-secret rehearsal instead of an upload
+Decision: with no secrets, testflight.yml's gate job passes and the upload job is skipped. The rehearsal job archives the app with signing off and runs every offline upload check (appstore_check.py, check_ipa.py).
+Why: no paid Apple Developer account exists yet, so no upload can run (docs/INSTALL.md, Way 3); the rehearsal checks the archive without one. Run 47630574319 passed this way.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L3621 agent","5e21f526:L3670 agent","5e21f526:L3678 agent","5e21f526:L3752 agent","5e21f526:L3803 agent"],"by":["claude-code"]} -->
+
+## D-1605 Required-reason privacy manifests: one PrivacyInfo.xcprivacy per bundle
+Decision: each bundle that uses a required-reason API gets its own privacy manifest in Config/Privacy/<target>/PrivacyInfo.xcprivacy, copied to the bundle root by project.yml: AmikaPhone, AmikaWatch, AmikaWidgets and AmikaComplication.
+Why: Required-reason manifests are per bundle, so the app, each appex, the watch app and llama.framework each need one if they use those APIs (research at L3550).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L3550 subagent","5e21f526:L3572 agent","5e21f526:L3576 agent"],"by":["claude-code"]} -->
+
+## D-1606 TestFlight day is written for an iPhone alone, with no Mac
+Decision: docs/TESTFLIGHT_DAY.md runs on the iPhone and in its Safari (Apple and GitHub websites): the .p8 key is copied into GitHub's secret box as text; a never-installed free build needs no deletion step; the Keep her memory block stays off until phone-memory's build reaches the lead.
+Why: the user's pinned goal: 'no Mac needed', with the Mac made optional. Desktop-site behaviour at phone size is not stated on any Apple page read.
+Rejected: Share > Copy for the .p8 key, because it copies the file rather than its text.
+Why the Notes fallback is followed by a delete: the note holds the key.
+Why the desktop-site steps are marked unmeasured: Apple's and GitHub's help sites would not load from the agent's environment, so neither could be quoted, and none of the phone steps is measured on a phone.
+Why step 8 lists the "does not hold a private key" message: the workflow stops early with that message if the pasted text is not the key.
+Unsure (self-check): The note says Apple's and GitHub's help sites would not load at all, but the fetch showed only 2 of 5 pages failing, and later Apple help pages loaded (200) in the transcript. The transcript: "2 of 5 pages could not be read (DNS failures, permanent)" (L4188, L4774).
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L4226","5e21f526:L4238 agent","5e21f526:L4276 agent","5e21f526:L4286 agent","5e21f526:L4188 subagent","5e21f526:L4774 tool"],"by":["claude-code"]} -->
+
+## D-1607 Paid team gets a new bundle prefix, checked before the archive
+Decision: the upload job checks with App Store Connect (read only) that the team has the app record and holds the bundle ID before any Mac minute is spent.
+Why: the agent's report to the lead: Apple states no way to move a bundle ID to another team. Free-install memory cannot move to a new bundle, so the early check fails with the step to take instead.
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L3947 agent","5e21f526:L4074 agent"],"by":["claude-code"]} -->
+
+## D-1608 Memory file type stays app.amika.memory, not tied to the bundle prefix
+Decision (lead): the exported memory file type is app.amika.memory, fixed; it is not tied to the bundle prefix.
+Why: the agent's reasoning: files from the free build and the TestFlight build share one type. Risk recorded: Apple does not say which app wins if another app uses the same name; the domain amika.app is not held.
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L4465 agent","5e21f526:L4542 agent"],"by":["claude-code"]} -->
+
+## D-1609 Passphrase key comes from CCKeyDerivationPBKDF on iPhone and Watch
+Decision (lead, sent to phone-memory before merge): the passphrase becomes a key through CommonCrypto's CCKeyDerivationPBKDF on iPhone and Watch; the app's own loop stays for Linux only; both must give the same results.
+Why: the agent flagged that Apple's pages do not say whether the app's own key-derivation loop counts as encryption built into the OS, so the OS function is the safer path.
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L4465 agent","5e21f526:L4542 agent"],"by":["claude-code"]} -->
+
+## D-1610 ITSAppUsesNonExemptEncryption is not set in the app; the account holder answers
+Decision: the Info.plist key stays unset, and the export answer, key and yearly report are left to the account holder.
+Why: Apple's own words, read by the agent, say reviewing the EAR is 'your responsibility'; the pages do not say whether OS-only encryption is exempt for an app that also derives keys itself.
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L4075 tool","5e21f526:L4072 agent"],"by":["claude-code"]} -->
+
+## D-1611 Phone-only Home: no Mac words without a paired Mac
+Decision: with no paired Mac (DeleteAll.macPaired false), Home shows no link banner and no Our Story row; with a Mac paired and her mind on the phone ready, the banner says she answers on this iPhone instead of 'offline'. The Lite line for a phone-only person must also not say Mac (lead's item 1b, in progress).
+Why: gap check item 7 in docs/COMPANION_NEXT.md: a stranger with no Mac hits Mac text, and 'offline' is untrue while her phone mind answers.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L4568 agent","5e21f526:L4577 agent","5e21f526:L4670 agent","5e21f526:L4686 agent","5e21f526:L5059 agent"],"by":["claude-code"]} -->
+
+## D-1612 Settings > About & Debug > Licenses shows the bundled notices file
+Decision: THIRD_PARTY_NOTICES.md is bundled into the iPhone app (project.yml resource) and shown as plain paragraphs at Settings > About & Debug > Licenses (LicensesText). check_ipa fails if the iPhone app lacks THIRD_PARTY_NOTICES.md or the Watch app lacks LICENSE-silero-vad.txt. notices_coverage fails if a shipped model or package is not named in the notices.
+Why: the lead: MIT and Apache-2.0 require the notices to go with the software; the app ships several such components.
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L5644 agent","5e21f526:L5658 agent","5e21f526:L5618 agent","5e21f526:L5621 agent","5e21f526:L5591 agent","5e21f526:L5592 agent"],"by":["claude-code"]} -->
+
+## D-1613 Settings > Lite Amika hides Mac rows without a paired Mac
+Decision: PhoneOnlyWording.showsLiteMacRows(macPaired:) hides 'Persona' and 'Lite turns queued' in Settings > Lite Amika when no Mac is paired; 'Now' stays. The Lite footer and light-mode banner also say no Mac wording without a Mac.
+Why: the lead's message: a phone-only person must see no Mac concept. Test written first.
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L5421 agent","5e21f526:L5429 agent","5e21f526:L5468 agent","5e21f526:L5109 agent","5e21f526:L5156 agent"],"by":["claude-code"]} -->
+
+## D-1614 QUICKSTART's room numbers come from the app's own constants and are tested
+Decision: the sizes in docs/QUICKSTART.md ('Room on the iPhone') are checked by .github/scripts/test_check_ipa.py against AmikaCore/Sources/AmikaCore/SetupStatus.swift (the 2.5 GB mind, the 3.5 GB free ask) and the .ipa size report. QUICKSTART also gives the memory-check figure of about 3.0 GB, taken from a test computer (run 47581414656) and marked as not measured on an iPhone; the test treats that number as optional, because easy-setup's memory check (2e684808) is not on the lead yet, so it is not in the tree.
+Why: the lead's gap check: the IPA's size report never mentioned her mind, and QUICKSTART had no sizes.
+Corrected 2026-12-12 by the self-check (L5516, L5696); it said: "Decision: the sizes in docs/QUICKSTART.md ('Room on the iPhone') are checked by .github/scripts/test_check_ipa.py against AmikaCore/Sources/AmikaCore/SetupStatus.swift (the 2.5 GB mind, the 3.5 GB free ask) and the .ipa size report. The me…"
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L5257 agent","5e21f526:L5290 agent","5e21f526:L5299 agent","5e21f526:L5516 agent","5e21f526:L5696 agent"],"by":["claude-code"]} -->

@@ -17,12 +17,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-17700 A foreground until-wait with a 600000 ms timeout is moved to the background (again) (unsure) (finding, tools, 2026-12-12)
 - F-tools-2101 Foreground until-loop wait with 600000 ms timeout moved to background again (finding, tools, 2026-12-12)
 - F-tools-2100 Notes tool stopped filing notes over its weekly budget (finding, tools, 2026-12-12)
+- F-tools-1604 rm -rf on a command-substitution glob is denied by the safety check (finding, tools, 2026-12-12)
+- F-tools-1603 ai.google.dev is blocked from this session; GitHub API for llama.cpp contents is not enabled (finding, tools, 2026-12-12)
+- F-tools-1602 A foreground until-wait past 600 s is moved to the background (again) (finding, tools, 2026-12-12)
+- F-tools-1601 A run: line in a workflow with a colon and space must be a block scalar (finding, tools, 2026-12-12)
+- F-tools-1600 A Python heredoc whose text has a line EOF closes early and the rest runs as shell (finding, tools, 2026-12-12)
 - F-tests-17704 BrainLearnTests races under full check_all load (blocking semaphore wait) (finding, tests, 2026-12-12)
-- F-tests-17703 Source-pinned tests break when a guard's wording changes; a 5 s wait ceiling flaked under load (finding, tests, 2026-12-12)
-- F-tests-17702 Route probe fails on held-out turns that are dicts (finding, tests, 2026-12-12)
-- F-tests-17701 A one-off read of a 600 ms screen after 900 ms failed under the full parallel run (finding, tests, 2026-12-12)
-- F-tests-17700 On Linux, a @MainActor test resumes on the cooperative pool after a GCD timer, so wall-clock bounds in it can overrun (unsure) (finding, tests, 2026-12-12)
-- F-tests-2102 Script tests must run with the gate's interpreter (finding, tests, 2026-12-12)
 
 ## Every entry
 
@@ -38,7 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
   - R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
   - R-013 Use the Opus model; Fable 5.2 is also available, to review work or for anything else it's needed for
-- `decisions.md`: 535 decisions
+- `decisions.md`: 550 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -574,7 +574,22 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-17744 A fenced Watch Talk's late line goes past the fence through sendFixedLine
   - D-17745 Watch Stop carries the words it played; the iPhone keeps only those
   - D-17746 Delete All's fixed lines pass the turn door by type and write no kept copy
-- `findings/apps.md`: 35 findings
+  - D-1600 The App Group name is read from each bundle's own signed profile (AppGroupResolver)
+  - D-1601 Add my Mac runs install-amika.sh --mac-brain-only, not --mac-brain
+  - D-1602 TestFlight's upload job runs a preflight before the archive
+  - D-1603 The upload job checks the bundle ID with App Store Connect before the archive
+  - D-1604 Without its secrets, testflight.yml runs a no-secret rehearsal instead of an upload
+  - D-1605 Required-reason privacy manifests: one PrivacyInfo.xcprivacy per bundle
+  - D-1606 TestFlight day is written for an iPhone alone, with no Mac (unsure)
+  - D-1607 Paid team gets a new bundle prefix, checked before the archive
+  - D-1608 Memory file type stays app.amika.memory, not tied to the bundle prefix
+  - D-1609 Passphrase key comes from CCKeyDerivationPBKDF on iPhone and Watch
+  - D-1610 ITSAppUsesNonExemptEncryption is not set in the app; the account holder answers
+  - D-1611 Phone-only Home: no Mac words without a paired Mac
+  - D-1612 Settings > About & Debug > Licenses shows the bundled notices file
+  - D-1613 Settings > Lite Amika hides Mac rows without a paired Mac
+  - D-1614 QUICKSTART's room numbers come from the app's own constants and are tested
+- `findings/apps.md`: 37 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
@@ -610,13 +625,15 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-apps-32 Run 47457820967: Settings at accessibilityXXXL, Pair Bridge reach: iteration 1 failed after 1529 s, iteration 2 passed i
   - F-apps-33 lint_isolation rejects beginBackgroundTask closures in @MainActor code that are not @Sendable
   - F-apps-35 DynamicType audit at accessibilityXXXL can fail with -902 Invalid target app
+  - F-apps-1600 Apple developer documentation pages are JavaScript-rendered; read their JSON instead
+  - F-apps-1601 Apple help pages need curl -sSL; the DocC JSON form works
 - `findings/art.md`: 5 findings
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 121 findings
+- `findings/build.md`: 124 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -738,6 +755,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-109 IPA run 47736813509 on d1d0f8ab: 177.6 MB, notices and the Watch licence inside
   - F-build-2100 Swift Result needs a real Error type in the phantom tool
   - F-build-17700 Swift forbids stored properties in an extension: the Mac compile fails although Linux passes
+  - F-build-1600 Editing files while check_all's scripts step runs makes its tests fail
+  - F-build-1601 Timing tests that measure elapsed time flake once under full-run load
+  - F-build-1602 IPA run 49014852948 on e57f47fa: 183.4 MB, success; sizes per part
 - `findings/character.md`: 79 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -818,7 +838,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-78 ollama.version() raises when Ollama is not running
   - F-character-79 Run 47490543858: python and python-pipe prompts match wherever their histories match
   - F-character-80 Phone-engine smoke test on stories260K overflows the 4,096-token context with the harness prompt; gemma3's tokenizer cou
-- `findings/ci.md`: 146 findings
+- `findings/ci.md`: 149 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -965,6 +985,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-17706 Compile 47707734792 on b9a43001 failed in the apple job
   - F-ci-17707 KeepMemoryUITests at the largest text size times out on a cold simulator; a red probe there is not the door
   - F-ci-17708 Round 51 (d0ca7f20, head 297a8777) passed check85
+  - F-ci-1600 amika-brain test_turn_vectors_are_current failed on the lead's own commit 078dd8f
+  - F-ci-1601 The no-secret TestFlight rehearsal takes about 15 minutes on a macOS runner
+  - F-ci-1602 compile.yml can be started by workflow_dispatch; the push trigger is only the REQUEST.md path
 - `findings/crisis.md`: 33 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
@@ -1042,7 +1065,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-features-09 Granite Guardian 3.2 3B-a800m does not load in Ollama 0.40.19 because of its built-in chat template
   - F-features-10 Intel run 47261469355 (98565ba): Granite Guardian 3.2 3B-a800m with the plain template answers no turn inside the wait
   - F-features-11 Crisis screen runtime and tokenizer parity, measured on this Linux PC (not the Intel Mac)
-- `findings/general.md`: 7 findings
+- `findings/general.md`: 9 findings
   - F-general-01 A ViewThatFits in AmikaPhone/Views/PhoneViews.swift (the status chips) left its unchosen copy in…
   - F-general-02 SegmentStream speaks a tag between curly quotes and drops the sentences around it
   - F-general-03 Follow-up replies drift when any earlier prompt in the run differs
@@ -1050,6 +1073,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-general-05 A foreground until-loop wait with a 600 s timeout is moved to the background (again)
   - F-general-1400 day_care cut "Did you eat yet?" on weekend nights; fixed: everyday care words (eat, sleep, rest, drink) are not shared d
   - F-general-23600 A merge commit needs [skip ci] in its own message
+  - F-general-1600 core-mac Swift names tests fail on macOS before the lead's names-list fix
+  - F-general-1601 Measured sizes from IPA run 47736813509 (d1d0f8ab)
 - `findings/hands.md`: 12 findings
   - F-hands-01 Blind round 12 on hands round 3 (8eb0ee3): talk taken 9 of 30, bar not met; round 4 is approved
   - F-hands-02 Blind round 14 on the hands (round 4 + spelled-out numbers, c3ed22e2): talk taken 0 of 30, the bar is met
@@ -1168,7 +1193,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-memory-eval-06 memory.stem leaves 'revise' whole but stems 'revising' and 'revised' to 'revis'
   - F-memory-eval-07 tools/memory_vectors.py records her memory calls from the brain and eval tests into the Swift parity fixtures
   - F-memory-eval-08 memory-long q20 (boss at the new job): recall already holds the answer; the miss is the model's choice
-- `findings/merge.md`: 25 findings
+- `findings/merge.md`: 26 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
   - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
@@ -1194,6 +1219,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-17700 Merging lead 807c0e4f and true-word 6fc0ace conflicts in brain.py's import block
   - F-merge-17701 Worker branch merge sequence (lead merges the worker's branch whole) and a 'never merge this branch' rule that the trans
   - F-merge-17702 git merge of the lead branch aborts when memory/ has uncommitted notes changes
+  - F-merge-1600 A merge is refused while memory/.records.jsonl has local changes
 - `findings/mind.md`: 35 findings
   - F-mind-01 fast-mind held-out screen, seed 1 (run 47437708030): gemma3n:e2b, gemma3n:e4b, phi4-mini within 0.04 of gemma3:4b
   - F-mind-02 fast-mind bake-off: no candidate meets every bar; gemma3n:e2b misses speed (28.8%/22.6% lower), crisis and follow-up
@@ -1335,7 +1361,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tests-17702 Route probe fails on held-out turns that are dicts
   - F-tests-17703 Source-pinned tests break when a guard's wording changes; a 5 s wait ceiling flaked under load
   - F-tests-17704 BrainLearnTests races under full check_all load (blocking semaphore wait)
-- `findings/tools.md`: 59 findings
+- `findings/tools.md`: 63 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -1385,7 +1411,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-56 Foreground until-loop with a 600000 ms timeout is moved to the background again
   - F-tools-57 Note save: the first attempt with --reason after the title did not save; the retry with --reason before the title saved
   - F-tools-58 A foreground until-wait with a 600 s timeout is moved to the background again (repeat of F-tools-50)
-  - F-tools-59 A foreground until-wait past 600 s is moved to the background (again)
   - F-tools-60 A check's exit code read through a pipe is tail's, not the check's
   - F-tools-61 The auto-mode classifier refused a workflow dispatch and a compile-request push from this session
   - F-tools-2100 Notes tool stopped filing notes over its weekly budget
@@ -1395,6 +1420,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-17702 git worktree add fails when the path is registered but missing; prune first
   - F-tools-17703 Auto-mode classifier refused a Bash heredoc that read the eval's sets
   - F-tools-17704 send_message rejects a made-up session id
+  - F-tools-1600 A Python heredoc whose text has a line EOF closes early and the rest runs as shell
+  - F-tools-1601 A run: line in a workflow with a colon and space must be a block scalar
+  - F-tools-1602 A foreground until-wait past 600 s is moved to the background (again)
+  - F-tools-1603 ai.google.dev is blocked from this session; GitHub API for llama.cpp contents is not enabled
+  - F-tools-1604 rm -rf on a command-substitution glob is denied by the safety check
 - `findings/voice.md`: 18 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-audio-01 D-47 upload rate travels in audio_format
@@ -1423,4 +1453,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-watch-06 Round 43: watch-real 1e9001d9 confirmed (40-1): text on screen with no card in 0 of 6,160 receiver steps
   - F-watch-07 A clean merge of two workers broke the Swift test build: talk-flow's StopEnding.watchMessage against watch-real's ledger
   - F-watch-2100 Talk mode is picked on the iPhone, not the Watch
-- `ARCHIVE.md`: 103 superseded or retired entries
+- `ARCHIVE.md`: 104 superseded or retired entries

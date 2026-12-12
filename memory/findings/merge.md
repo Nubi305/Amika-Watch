@@ -139,3 +139,8 @@ As of 2026-12-07 the lead had picked the worker's three round-32 commits onto th
 A `git merge --no-edit FETCH_HEAD` on claude/v15-phone-turn failed with "error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl. Please commit your changes or stash them before you merge." Worked: commit the memory/ notes first (`git add memory && git commit`), then merge; the merge of 0803f6c3 then went through cleanly.
 
 <!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L17455 tool","722d2df1:L17458 agent","722d2df1:L17459 tool"],"by":["claude-code"]} -->
+
+## F-merge-1600 A merge is refused while memory/.records.jsonl has local changes
+Tried: git merge --no-edit FETCH_HEAD failed with: error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl. Please commit your changes or stash them before you merge. What worked: commit memory (git add memory; git commit -m 'Notes [skip ci]') first, then merge.
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L4570 tool","5e21f526:L4574 agent"],"by":["claude-code"]} -->

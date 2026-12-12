@@ -630,3 +630,18 @@ Run 47730393727 did not compile: `error: type 'String' does not conform to proto
 Compile 47707734792 on b9a43001 failed in the apple job: "PhoneModel.swift:1359 and 1368: extensions must not contain stored properties" (onScreened and door were declared in `extension PhoneModel`). Fixed in 2cc8e9b5 by moving them into PhoneModel's class body; a Linux test, TurnDoorTests phoneModelKeepsNoStoredPropertyInAnExtension, now fails on any stored property in an extension. Linux (swift test) cannot see this error because the iPhone app is not compiled there.
 
 <!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L14930 agent","722d2df1:L14941 tool","722d2df1:L14946 agent","722d2df1:L15292 agent"],"by":["claude-code"]} -->
+
+## F-build-1600 Editing files while check_all's scripts step runs makes its tests fail
+Tried: editing the icon and test files while check_all.sh's scripts pytest step ran. That run printed 2 failed, 381 passed, with FAILED in test_testflight_workflow.py. A separate run of the same files passed 396 tests. Worked: stop the run, commit, and rerun check_all on the committed tree. Do not edit files until check_all has written its rc line.
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L2700 tool","5e21f526:L2702 tool","5e21f526:L2704 agent","5e21f526:L2707 agent","5e21f526:L2771 tool"],"by":["claude-code"]} -->
+
+## F-build-1601 Timing tests that measure elapsed time flake once under full-run load
+In full check_all runs, these passed alone 5 of 5 times but failed once each in a full run: the amika-brain test test_recall_through_the_bridge_is_recall_in_her_brain (its settled() waits 5 s for memory counts, L2952), and the Bridge test test_a_late_or_broken_screen_costs_the_reply_nothing_more (0.78 s against a 0.45 s limit, L3174). The next full run passed both. Route to the lead; they are not in the files of this branch.
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L2952 tool","5e21f526:L2955 tool","5e21f526:L3174 tool","5e21f526:L3178 agent","5e21f526:L3197 tool"],"by":["claude-code"]} -->
+
+## F-build-1602 IPA run 49014852948 on e57f47fa: 183.4 MB, success; sizes per part
+Hand-over IPA run 49014852948 on e57f47fa: job ipa success, publish skipped. .ipa 183.4 MB (limit 200.0 MB). iPhone app without the Watch app: 167.8 MB compressed, 212.0 MB installed (her voice and VAD 81.5 / 95.9; crisis screen 70.9 / 77.3; llama.framework 4.2 / 14.0; the rest 11.2 / 24.8). Watch app: 15.5 MB compressed, 34.7 MB installed. Artifact Amika-unsigned-ipa id 16633759840, 183323654 bytes, kept to 2027-01-11. Nothing measured on a real device.
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L6126 tool","5e21f526:L6129 tool","5e21f526:L6133 tool"],"by":["claude-code"]} -->

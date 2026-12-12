@@ -923,3 +923,10 @@ sleep 400; tail -5 <task output file> (unverified) was refused: "Blocked: sleep 
 **Superseded 2026-12-12:** replaced by F-tools-17701 (from branch claude/v15-phone-turn)
 
 <!-- librarian {"since":"2026-12-04","updated":"2026-12-12","evidence":["f42112dc:L247 tool","f42112dc:L262 agent","f42112dc:L263 tool"],"missed":["2026-12-05 known_failure"]} -->
+
+## F-tools-59 A foreground until-wait past 600 s is moved to the background (again)
+A foreground until grep -q "check_all exit" ...; do sleep 15; done (unverified) with timeout 2400000 was moved to the background at 600 s: "Command did not complete within its 600s timeout and was moved to the background (ID: bblcmt9xj)." Use a background wait (run_in_background) and read its output file, as F-tools-47 says.
+
+**Superseded 2026-12-12:** replaced by F-tools-1602 (from branch claude/v15-phone-ship)
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-12","evidence":["fa7f166a:L3515 agent","fa7f166a:L3517 tool"],"by":["claude-code"]} -->
