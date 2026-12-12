@@ -358,14 +358,15 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   evening asks how it went today only when it gave no time or its time was at least 2 h before. A thing he has told
   (one of its words on or after its day, or an outcome like "it went great" first after it) or moved or called off is
   not asked, and a pending line about it goes when he says so. What can still make a line wrong: her memory's own fact
-  (a mis-dated day, a fact drawn from her reply), another person's event her rules read as his, a move he made in words
-  they do not catch, the phone's time zone changing between writing and ringing. The gate still checks every line as a
+  (a mis-dated day, a fact drawn from her reply), another person's event her rules read as his, a name he wrote in lower
+  case inside the thing (a known person's name is dropped in any case; an unknown one is not caught), a move he made in
+  words they do not catch, the phone's time zone changing between writing and ringing. The gate still checks every line as a
   backstop (every form passes it, by test). A line is in neither her history nor her memory until it has rung: it goes
   in when the app comes to the front after its time, when it rings with the app open, on its Reply, or before his next
   turn (whichever is first). An ask of his for space (a closed list: "leave me alone", "I need some space", "don't check
   on me", "I'll reach out when I'm ready", "give me some time"; not "leave it alone", "give me a minute" or "I'll reach
-  out to my boss when I'm ready"), in any turn, or a fact her memory holds that says it, holds every first word until
-  he starts a conversation of his own (a turn with words at least 1 h after the ask that is not an ask itself). The
+  out to my boss when I'm ready"), in any turn, or a fact her memory holds that says it, holds every first word (but the
+  care check-in below, D-452) until he starts a conversation of his own (a turn with words at least 1 h after the ask that is not an ask itself). The
   care hold is lifted only by a turn the full crisis screen read clear; a screen that never ends lifts nothing, and on
   a phone whose screen file is missing or bad ("phrases only") the hold never lifts (crisis-reach's call: her lines are
   optional, the screen is not). During the hold her one word is a fixed check-in ("Thinking of you. I'm here whenever
