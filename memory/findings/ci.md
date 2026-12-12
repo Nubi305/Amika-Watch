@@ -737,3 +737,25 @@ ways-in had merged phone-turn's branch (which carried the deed rule at 2d) and l
 Why: trial merge of ways-in a15d7fa0 into the lead 7bed3333
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-ci-127 The lead may not cancel another session's CI run: the permission check refused it
+Not retried and not routed through a worker. Cancelling a run the lead is about to replace with its own dispatch on the same ref worked before. An unintended worker run only costs free Mac runner time: tell the worker the fact (R-011) and wait.
+Why: Permission check 2026-12-07 on run 47740592010 (crisis-reach's merge commit without [skip ci])
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-ci-128 A test that dated its turns and used the real clock failed eight days later; hand-over build IPA 49014852948 on e57f47fa
+PhoneTurnOutboxTests dated its turns 2026-12-02 and called append and restore with the default clock; the outbox drops a turn older than seven days, so from 2026-12-10 every turn was dropped and the suite failed (one neighbour passed empty). Not a product fault and not from the merges. Fix: the suite reads its own clock (now = five minutes after the turns). Rule (F-ci-123 already says in-time decisions read an injected clock): a test never lets a fixed date meet Date(). Nine APIs in AmikaCore default to the real clock (AccessibilityText digest, ArtPack.discardStaging, PhoneTurnOutbox append/prune/restore, DeedTurn init, IntentDoor request/take, PhoneWiring.exportData): a lint that makes tests pass now: to them is asked of parity-guard. Swept with the clock moved 60 days ahead (faketime, monotonic left alone): 2783 of 2813 Swift tests passed, 1 failed on the tool's own file-time faking (ArtPack staging), about 29 did not finish under the tool (absolute wall deadlines): those are not measured. Lead pushed at e57f47fa (phone-turn 63db1f8b, watch-real c28ae11e, parity-guard a0a5daf0, talk-flow 85a5282c): Compile 49014851251 green (apple, core-mac, probe), IPA 49014852948 green: 183.4 MB of 200 (artifact 16633759840, kept to 2027-01-11), iPhone 212.0 MB installed, Watch 34.7 MB installed, notices and the Watch licence inside, App Store offline checks passed, an upload not measured. It grew 5.8 MB over the last build (177.6): phone-ship to say why.
+Why: Gate full59 on 2026-12-12 after a five-day stop; fixed in e57f47fa; gate full60 exit 0
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-ci-2100 Every macOS job that runs swift or xcodebuild must select Xcode 26 first
+Gate test test_macos_jobs_select_xcode26_before_swift failed for the new phantom-text.yml job until it had the step `XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)` followed by `sudo xcode-select -s "$XCODE"`. Copy that step from compile.yml.
+
+<!-- librarian {"since":"2026-12-12","evidence":["89d01067:L1499 tool","89d01067:L1510 agent"],"by":["claude-code"]} -->
+
+## F-ci-2101 Compile 47716673331 failed on a Keep Memory UI probe, not on talk-flow code
+On 7a350b4 the apple build succeeded (** BUILD SUCCEEDED **). The failed step was the Probe on KeepMemoryUITests testBothSheetsPassTheAuditAtTheDefaultSize (90.3 s, exit 65); the audit lines showed 0 failures.
+
+<!-- librarian {"since":"2026-12-12","evidence":["89d01067:L1352 tool","89d01067:L1361 agent"],"by":["claude-code"]} -->

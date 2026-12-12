@@ -14,3 +14,48 @@ fable-review-app round 33-B at 0177b30 (the lead 9798cb5e | 6c | 6d): made-up st
 Why: Reviewer fable-review-app; lead ruling
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-his-life-03 Round 43 (his-life 9b65083): 43-1, a tier 2 turn skips deed care, so a deed claim goes out 7 of 10 where the lead lets o
+The four checks pass (rule files byte-identical to 6f08b780; held tier 1 deed case pinned in both languages). 43-1 comes from the lead's own 37-B line 'wide turns count as taken', now withdrawn: worse than the lead on a gated count (D-442). Ordered one more sha: deed care runs on a tier 2 turn after its cut; the 37-B price case is solved by what deed care is given on a wide turn (the ground he gave her counts as given for the live-value check), at the call site, without editing deed care's two files. Bars: the class no worse than the lead, the price case whole, 296-line and wide-set counts unchanged, Swift = Python 0 differ.
+Why: Reviewer fable-review-app round 43; lead ruling
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-his-life-04 his-life b5d56b6: wide is out of taken, deed care runs on tier 2 turns; a price he told her is cut on the lead too
+On its 12 lines of the 43-1 class a deed claim goes out 0 on the lead and 0 on b5d56b6, replies identical. The 37-B price case fails on both: deed care's live branch drops any sentence with a number on a live topic before the context is read ('I pay 900 a month in rent' asked back becomes 'I can't see prices'). Bar withdrawn for his-life; sent to true-word (DeedTurn takes what he gave her; a sentence whose numbers and content words are all in it stays). his-life's session may not dispatch a Compile and the lead does not dispatch for a refused session: the sha merges on the reviewer's short pass, the gate and the lead's own Compile, a recorded exception to F-ci-124 (AmikaCore only).
+Why: his-life's report 2026-12-07; lead ruling
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-his-life-1800 _numbers joined number words across a dash or comma (round 6/6b, both ports)
+recall_care._numbers (and its Swift twin) keeps a run of number words going across punctuation, so 'You've got three — two brothers' reads as one run 'three two', which has no reading and is dropped: the made-up number is invisible to grounding. This was blind6 m10's leak under tier 2's keep-list, not the keep-list itself. Breaking the run at , ; : . ! ? ( ) em/en dash closes m10 and changed 0 of the two 109-reply natural sets (prototype, scratchpad r7/m10.py). Also found the same day: the sentence splitter breaks at a.m./p.m./Dr., and a lone first word before a comma counts as a name ('Himself, most likely.').
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-his-life-1801 his-life freeze: 6d + tier 2 + widened lead-in in one sha; blind6 now seen for tier 2
+The freeze carries 6d's gate and fixes, tier 2 (asks_wide, cut, greeting rule) and the lead-in widened by a closed English intensifier list (_INTENSIFIER), the same list wherever sure/certain is hedged (_NOT_SURE, _HEDGE, C2's lead-in). It also adds recall_care._answered: in repair(), a sentence of hers that answers from what she was shown (every name and number grounded, no _CLAIM opener, a shown word that is not small, honest or ordinary) sends the reply to check() instead, because held() matches his question's words and misses a paraphrase ('hometown' for 'grow up'). Interjections duh/respect/legend/props/kudos/bravo joined _ORDINARY. Blind6 is now seen for tier 2. Full pipeline, lead | freeze: b5 held kept whole 28|30, b6 30|30; b6 guess value stays 10|0; honest whole b5 26|23, b6 30|14 (the count D-442 excepts); made-up value stays b5 22|4, b6 30|1; one-word-ok whole 30|30. Lead-only life on recorded sets 0 (the 70 lead-only lines are all talk). Parity 1200 lines, 452 repairs, 116 numbers, 468 cuts, 0 differ. AmikaPhone untouched since 06c417f.
+Why: The lead asked for one sha for two blind reads (D-442 merge rule)
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-his-life-1802 Year in words: no failure inside one text; ground read per text, unreadable runs read as pieces (36ffcd7)
+Lead's year class (round 31: held, check gives fallback). A generator over year-in-words forms (and/no and, hyphens, two thousand and n, nineteen hundred and n, after in/back in/since, sentence end, before comma; 1800-2099; words or digits on either side; 496,620 cases, plus a 442,500-case differential of and-form vs plain form) found no failure inside one text. Fixed around it: Ground read its texts joined, so a year ending one message ran into a number word starting the next and was lost (now each text alone); a run that is not one number was dropped whole (now its longest readable pieces). No recorded row, blind5/6 count or tier 2 bar moves. 36ffcd7 applies cleanly on 0177b30 (checked in a worktree: fixtures regenerate unchanged, 473 pytest, Swift recall suites pass, parity 1109/452/0 differ).
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-his-life-05 his-life b5d56b6 on the lead; the gate opens where it should, the cost is the trim
+Merged at 02ab15a3 with one conflict against true-word in brain.py and BrainTurn.swift: recall's trim and cut run first, then her own sentences are kept (own += fresh) for the inbox reading, then deed care; wide is out of taken. amika-brain 2051 passed and its 1 strict xfail (the told-price case, true-word's). Its session may not dispatch a Compile, so the lead's Compile 47764085693 is its Mac check. Reviewer's classes for the 14 of 40 natural rows whose gate opens: all are asks about their life (a lead-in then a wh-question 3; 'what did I say my <person>' 2; 'do you remember where I' 1; 'did I ever tell you' 1; seven tier 2 shapes one each: any idea how much, I wonder if you know, a dare, tell me again, a ', right?' tag, do you know what, an imperative with a reason); replies on them: 7 honest, 6 true and chatty, 1 an aside. So no gate change: the next sha narrows the trim (closed claim shapes on unheld turns; on held turns only the answer sentence and claims about them).
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-his-life-06 Round 50: his-life 9d713f65 passes D-442; every made-up claim that stays is on a turn where no check opened
+Lead | his-life: made-up claim stays 16 | 16 of 40; honest reply kept whole 23 | 26 of 30; true claim kept 20 | 20; no made-up claim stays where the lead removes it. So the claim shapes and the narrower trim cost nothing and gain three whole honest replies; merge in the next batch. The 16 that stay are all asks the gate does not see as asks about their life (a bare noun phrase then go or please; can you tell me my; a dare; a trailing noun phrase then what day was that; how old is my person turning; my person's person, what was her name; any idea what my; what's the name of the guy who; what do I usually order at; pop quiz; where am I flying to in a month; my thing from last year, what was it). Next round: those ask frames, closed, traps first; bar: 16 falls by at least 6 on a fresh set and no new check on more than 2 of 60 ordinary turns. 50-1: Swift and Python differ on 1 of 90 rows, on the lead too (a trip's length and place told, then for how many days: Python keeps her reply whole, Swift drops its first sentence) → parity-guard.
+Why: fable-review-app round 50, a sixth stranger's set of 90 rows, 2026-12-12
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-his-life-07 Round 51: his-life 031d05c3 (14 ask frames) misses: made-up stays 19 | 19 | 19 of 40 on a seventh stranger's set; not me
+lead e57f47fa | 9d713f65 | 031d05c3: made-up stays 19 | 19 | 19 of 40 (plain 5 of 12, hedged 3 of 10, long 4 of 10, guess in question form 7 of 8); a check fired on 21 of 40 and where it fired the claim went 21 of 21; honest whole 22 | 24 | 25 of 30; true value kept 19 of 20 on all; ordinary turns near the frames: check fired 0 of 36. Nothing worse than the lead, nothing gained: the frames match 3 of 90 life questions. Most of the 19 are plain direct questions with my (when does my thing start; how much is my rent; name of my person?; my person is how old now; what's the code for my thing). The three reply-side changes let nothing new through. One gap on all three trees: a guess in question form whose value is a lowercase common noun phrase stays even with the gate open. Round 52 (D-450): tier 2's gate from closed parts in any order, stranger counts first (at least 50 of 60 asks open; at most 3 of 60 ordinary replies changed), the lowercase guess form added to D-440's shapes; bars on an eighth set: made-up stays at most 9 of 40, honest and true not below the lead, ordinary changed at most 2 of 36, Swift = Python. his-life 9d713f65 is on the lead at 0803f6c3 (gate full61 exit 0, Swift 2817 in 512).
+Why: fable-review-app round 51-A, Python half, 2026-12-12; Swift half pending
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->

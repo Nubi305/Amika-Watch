@@ -6,6 +6,7 @@ import asyncio
 import hashlib
 import json
 import os
+import re
 import threading
 from pathlib import Path
 
@@ -94,7 +95,16 @@ def test_the_sets_give_the_same_replies_through_the_channel(fake_ollama, tmp_pat
     assert piped["meta"]["brain"]["pieces"]["turn"] == "AmikaBrain (Python)"
     assert _strip(local) == _strip(piped)
     turns = [t for c in local["conversations"] for t in c["turns"]]
-    assert len(turns) >= 3 and all("Code " in t["spoken"] for t in turns)
+    # round 6 (D-436): only on a recall question (asks()) may a rule take the stand-in's made-up "Code <digest>." out,
+    # and then what she says is her raw reply less exactly that sentence, or a fallback line; anywhere else it fails
+    from amika_brain import recall_care
+    fallback = {line.text for line in recall_care.FALLBACK}
+
+    def cut_by_recall(t):
+        words = re.findall(r'"([^"]*)"', t["raw"])[0]
+        return recall_care.asks(t["user"]) and (t["spoken"] in fallback or t["spoken"] == words)
+    assert len(turns) >= 3 and all("Code " in t["spoken"] or cut_by_recall(t) for t in turns)
+    assert sum("Code " in t["spoken"] for t in turns) >= 2
     # the prompt is in the artifacts, beside context, recalled, raw and spoken
     assert all(t["prompt"] and t["prompt"][0]["role"] == "system" and t["prompt"][-1]["content"].endswith(t["user"])
                for t in turns)

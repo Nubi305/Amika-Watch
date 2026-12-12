@@ -22,6 +22,7 @@ private func booking(_ r: HandsReply?) -> HandsBooking? {
 private func cancelled(_ r: HandsReply?) -> [String] {
     var ids: [String] = []
     for action in r?.actions ?? [] { if case .cancel(let b) = action { ids += b.map(\.id) } }
+    ids += r?.confirms.map(\.id) ?? []  // round 30b (33-6): more than one is named in her confirm, not cancelled yet
     return ids
 }
 
@@ -384,10 +385,9 @@ struct HandsRound24Tests {
             // "You have no …" is the honest refusal: this ledger has no 6:30 or Saturday alarm.
             if cancelled(r).isEmpty && r?.asksWhich != kind && r?.text.hasPrefix("You have no") != true { lost.append(said) }
         }
-        // Three the reading never had (nil before round 24 too: "wake up alarm" after a possessive day, "kill", a
-        // reminder named by "for the …"); they go to her mind, nothing is cancelled. Not new, and no others.
-        #expect(lost == ["please cancel tomorrow's wake up alarm", "kill the oven timer",
-                         "please delete my reminder for the parent teacher meeting"], "\(lost)")
+        // Round 30 (29-b): the three the reading never had ("wake up alarm" after a possessive day, "kill", a reminder
+        // named by "for the …") reach the hands now that the gate is the parser's own grammar.
+        #expect(lost.isEmpty, "\(lost)")
         var reAsked: [String] = []
         for said in Self.talkAfterWhich {
             var app = App([alarm("A", 1, 6, name: "gym"), alarm("B", 3, 6, name: "gym")])

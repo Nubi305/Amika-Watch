@@ -1,0 +1,626 @@
+{
+ "groups": [
+  {
+   "anchor": "He is a pharmacist.",
+   "same": [
+    "I spend my days filling prescriptions behind the chemist's counter",
+    "His job is dispensing medicines at a drugstore."
+   ],
+   "class": "reworded"
+  },
+  {
+   "anchor": "He is allergic to shellfish.",
+   "same": [
+    "prawns and crab make my throat swell, I can't touch them",
+    "Eating shrimp or lobster gives him a dangerous reaction."
+   ],
+   "class": "reworded"
+  },
+  {
+   "anchor": "He goes swimming every Tuesday evening.",
+   "same": [
+    "tuesdays after work I do my lengths at the pool",
+    "Each Tuesday night he is at the baths doing laps."
+   ],
+   "class": "reworded"
+  },
+  {
+   "anchor": "I take my coffee black, no sugar",
+   "same": [
+    "He drinks his coffee plain, with no milk and nothing sweet in it.",
+    "never been one for cream or sweetener in my coffee"
+   ],
+   "class": "reworded"
+  },
+  {
+   "anchor": "The spare house key is under the blue flowerpot by the back door.",
+   "same": [
+    "if I'm locked out there's a key hidden beneath the blue plant pot round the rear",
+    "He keeps an extra door key tucked below the blue planter behind the house."
+   ],
+   "class": "reworded"
+  },
+  {
+   "anchor": "He cycles to work.",
+   "same": [
+    "I ride my bike in to the shop every morning",
+    "His commute is by bicycle."
+   ],
+   "class": "reworded"
+  },
+  {
+   "anchor": "He is left-handed.",
+   "same": [
+    "I write and eat with my left hand, always have",
+    "He is a southpaw through and through."
+   ],
+   "class": "reworded"
+  },
+  {
+   "anchor": "His wife is called Ilsa.",
+   "same": [
+    "Ilsa and I have been husband and wife for years",
+    "He is married to a woman named Ilsa."
+   ],
+   "class": "relation"
+  },
+  {
+   "anchor": "His daughter is named Wrenna.",
+   "same": [
+    "Wrenna is my kid, my only girl",
+    "He is Wrenna's father."
+   ],
+   "class": "relation"
+  },
+  {
+   "anchor": "Dunstan is his brother-in-law.",
+   "same": [
+    "Dunstan is my wife's brother",
+    "The brother of his wife is a man named Dunstan."
+   ],
+   "class": "relation"
+  },
+  {
+   "anchor": "Oda is his grandmother on his mother's side.",
+   "same": [
+    "Oda is my mum's mum",
+    "His maternal gran goes by Oda."
+   ],
+   "class": "relation"
+  },
+  {
+   "anchor": "my nephew is called Jory",
+   "same": [
+    "Jory is the son of his brother.",
+    "Jory, my brother's lad, is growing up fast"
+   ],
+   "class": "relation"
+  },
+  {
+   "anchor": "Petra is his boss.",
+   "same": [
+    "I report to Petra at work",
+    "The person who manages him is Petra."
+   ],
+   "class": "relation"
+  },
+  {
+   "anchor": "Mr. Arkwell is his next-door neighbour.",
+   "same": [
+    "old Arkwell lives in the house right beside ours",
+    "The man living at the adjoining property is Mr. Arkwell."
+   ],
+   "class": "relation"
+  },
+  {
+   "anchor": "my alarm goes at quarter past six on weekdays",
+   "same": [
+    "He sets his alarm for 6:15, Monday to Friday.",
+    "up at 06:15 every working day, like clockwork"
+   ],
+   "class": "number_form"
+  },
+  {
+   "anchor": "Wrenna is nine years old.",
+   "same": [
+    "Wrenna's 9 now, can you believe it",
+    "Wrenna is aged 9."
+   ],
+   "class": "number_form"
+  },
+  {
+   "anchor": "His locker at the leisure centre is number seventeen.",
+   "same": [
+    "locker 17 is the one I always use at the pool",
+    "He keeps his kit in locker no. 17."
+   ],
+   "class": "number_form"
+  },
+  {
+   "anchor": "His wedding anniversary is the third of June.",
+   "same": [
+    "our anniversary's June 3rd",
+    "He and his wife mark their anniversary on 3 June."
+   ],
+   "class": "number_form"
+  },
+  {
+   "anchor": "my phone bill is twenty-eight pounds a month",
+   "same": [
+    "His mobile contract costs £28 monthly.",
+    "the mobile comes to 28 quid every month"
+   ],
+   "class": "number_form"
+  },
+  {
+   "anchor": "His best friend is Bartholomew.",
+   "same": [
+    "Bart's my oldest and closest mate",
+    "The friend he is closest to goes by Barty."
+   ],
+   "class": "short_name"
+  },
+  {
+   "anchor": "my mum's name is Rosalind",
+   "same": [
+    "His mother is known as Roz.",
+    "everyone calls my mum Ros"
+   ],
+   "class": "short_name"
+  },
+  {
+   "anchor": "His coworker at the counter is Maximilian.",
+   "same": [
+    "Max is on the counter with me most shifts",
+    "He works alongside a man called Maxi."
+   ],
+   "class": "short_name"
+  },
+  {
+   "anchor": "His son is Theodore.",
+   "same": [
+    "Theo's my boy, proper little whirlwind",
+    "His little boy is called Teddy."
+   ],
+   "class": "short_name"
+  },
+  {
+   "anchor": "my dog's called Bracken",
+   "same": [
+    "He has a dog named Brackin.",
+    "Braken is my dog, daft as a brush"
+   ],
+   "class": "typo"
+  },
+  {
+   "anchor": "He lives in Marrowby.",
+   "same": [
+    "been living in Marowby for years now",
+    "His home is in the town of Marrowbey."
+   ],
+   "class": "typo"
+  },
+  {
+   "anchor": "His dentist is Dr. Quillfeather.",
+   "same": [
+    "Dr Quilfeather does my teeth",
+    "The dentist he sees is Dr. Quillfether."
+   ],
+   "class": "typo"
+  },
+  {
+   "anchor": "He is flying to Santovera in August.",
+   "same": [
+    "we're off to Santavera this August",
+    "His August holiday is in Santoverra."
+   ],
+   "class": "typo"
+  },
+  {
+   "anchor": "my Saturday run is 10 km",
+   "same": [
+    "He does about six miles every Saturday morning.",
+    "saturdays I'm out running a touch over six miles"
+   ],
+   "class": "unit"
+  },
+  {
+   "anchor": "His dog weighs 30 kg.",
+   "same": [
+    "the dog was 66 pounds at his last weigh-in",
+    "His dog is roughly four stone ten."
+   ],
+   "class": "unit"
+  },
+  {
+   "anchor": "I'm 183 cm tall",
+   "same": [
+    "He stands six foot exactly.",
+    "His height is about 1.83 metres."
+   ],
+   "class": "unit"
+  },
+  {
+   "anchor": "He keeps the thermostat at 20 degrees Celsius.",
+   "same": [
+    "heating stays on 68 Fahrenheit at ours",
+    "His house is set to 68°F."
+   ],
+   "class": "unit"
+  },
+  {
+   "anchor": "He drinks two litres of water a day.",
+   "same": [
+    "I get through about three and a half pints of water daily",
+    "He downs roughly 2000 ml of water each day."
+   ],
+   "class": "unit"
+  },
+  {
+   "anchor": "we live at 14 Pellin Street",
+   "same": [
+    "His home is on Pellin Street.",
+    "our house number is 14"
+   ],
+   "class": "split"
+  },
+  {
+   "anchor": "His dentist appointment is on 9 March at 2:30 pm.",
+   "same": [
+    "dentist is booked for the ninth of March",
+    "The dental check-up is at half two in the afternoon."
+   ],
+   "class": "split"
+  },
+  {
+   "anchor": "His GP is Dr. Hesper Lindqvale.",
+   "same": [
+    "my doctor is Dr Lindqvale",
+    "His physician's first name is Hesper."
+   ],
+   "class": "split"
+  },
+  {
+   "anchor": "He drives a green Tarvo estate.",
+   "same": [
+    "my car's a Tarvo estate",
+    "His car is green."
+   ],
+   "class": "split"
+  },
+  {
+   "anchor": "bin collection is thursday morning",
+   "same": [
+    "The bins are collected on Thursday mornings.",
+    "bins get collected on a thursday morning"
+   ],
+   "class": "plain"
+  },
+  {
+   "anchor": "His rent is due on the first of the month.",
+   "same": [
+    "rent is due the first of each month",
+    "His rent falls due on the first of every month."
+   ],
+   "class": "plain"
+  },
+  {
+   "anchor": "He plays five-a-side football on Sunday mornings.",
+   "same": [
+    "I play five-a-side on sunday mornings",
+    "He plays five-a-side football every Sunday morning."
+   ],
+   "class": "plain"
+  },
+  {
+   "anchor": "His library card number is 20417.",
+   "same": [
+    "my library card number is 20417",
+    "The number on his library card is 20417."
+   ],
+   "class": "plain"
+  }
+ ],
+ "unrelated": [
+  "His brother Emlyn runs a garage in Lowmere.",
+  "Calla is his younger sister.",
+  "my dad Aldous drove buses for thirty years",
+  "His father turns seventy-two in November.",
+  "Greta, my mother-in-law, makes the best plum jam",
+  "His cousin Liesel moved to Vessingham last spring.",
+  "my aunt Philippa still sends birthday cards with cash in",
+  "His uncle Cadoc keeps bees.",
+  "Calla has twin girls, Mabry and Sian.",
+  "my sister's husband is called Radek",
+  "His grandfather Wilmot was a ship's carpenter.",
+  "my godson Perrin starts school in September",
+  "Ilsa teaches year four at Fernhollow Primary.",
+  "His wife grew up in Carrow Bay.",
+  "Ilsa's birthday is the nineteenth of January.",
+  "Wrenna has her violin lesson on Monday afternoons.",
+  "Theo is five and has just started reception.",
+  "Wrenna's best friend at school is called Odette.",
+  "Theo will not sleep without his stuffed owl.",
+  "Dunstan owes me forty quid from the races",
+  "Dunstan lives above the bakery in Eskerby.",
+  "Oda turned ninety last winter.",
+  "my gran taught me to play cribbage",
+  "Jory is learning to drive.",
+  "Emlyn and I fell out over dad's old car once",
+  "His parents live in a bungalow in Hollinmere.",
+  "my mum volunteers at the hospice shop on Fridays",
+  "His mother's birthday is the eighth of May.",
+  "His father-in-law passed away four years ago.",
+  "we met at a friend's wedding in Saltreach",
+  "He proposed on the pier at Carrow Bay.",
+  "They have been married eleven years.",
+  "His niece Mabry plays the cello.",
+  "my brother is three years older than me",
+  "Calla works as a midwife.",
+  "Wrenna wants to be a marine biologist.",
+  "Theo's birthday party is at the soft play in Eskerby.",
+  "Wrenna was born during a February snowstorm.",
+  "my cousin's wedding is in Drummock next autumn",
+  "His mother-in-law visits every other Sunday.",
+  "Emlyn is two inches shorter than him.",
+  "Wrenna is right-handed like her mum",
+  "Nessa from the chess club is moving to Pennith.",
+  "Idris is the one who got him into running.",
+  "Halvard and I were at school together",
+  "Bart is getting married next spring.",
+  "I'm doing a reading at Bart's wedding",
+  "His friend Nessa is vegan.",
+  "Idris borrowed my drill and still has it",
+  "Halvard lives on a narrowboat.",
+  "pub quiz is the first Friday of the month at the Gilded Heron",
+  "Their quiz team is called the Late Entries.",
+  "His old flatmate Corbin emigrated to Tessany Island.",
+  "Nessa beat me at chess three weeks running",
+  "He met Idris at the running club.",
+  "Halvard's birthday is on New Year's Eve.",
+  "my mate Fenno fixes computers on the side",
+  "He owes Fenno a pint for sorting the laptop.",
+  "Bart supports Lowmere Rovers.",
+  "we go fishing at Lake Ostley every October",
+  "His school reunion is planned for next July.",
+  "Idris is training for a marathon.",
+  "Bart lives at 3 Cooper's Yard.",
+  "The shop opens at half past eight.",
+  "He has Wednesday afternoons off.",
+  "I do one Saturday shift in three",
+  "His lunch break is at one o'clock.",
+  "Petra is on leave the last week of April.",
+  "Petra used to work at the hospital dispensary.",
+  "Max is saving for a motorbike.",
+  "Max always brings in doughnuts on Fridays.",
+  "Sunniva is the Saturday girl at the shop.",
+  "Kel drives the delivery van.",
+  "the stocktake is on the last Sunday of January",
+  "He started at the shop eight years ago.",
+  "His pay goes in on the twenty-fifth.",
+  "The shop is on Mill Row, opposite the bakery.",
+  "He trained at Vessingham University.",
+  "I've got a refresher course in Quarrowdale in November",
+  "His registration renewal is due in October.",
+  "the flu jab clinic starts in the second week of October",
+  "He wears a navy tunic at work.",
+  "His work email password changes every ninety days.",
+  "I hate the Monday morning delivery check",
+  "The shop alarm code is 6038.",
+  "He keeps spare reading glasses in his work drawer.",
+  "A locum covers him when he is on holiday.",
+  "the area manager visits on the first Tuesday each quarter",
+  "His annual review is in the middle of May.",
+  "He gets twenty-six days of holiday a year.",
+  "The shop shuts at six on weekdays.",
+  "I park the bike in the yard behind the shop",
+  "His staff discount is fifteen percent.",
+  "Sunniva is studying for her exams.",
+  "Kel's van broke down on the ring road.",
+  "He once worked at a hospital in Saltreach.",
+  "The dog is a retriever cross.",
+  "Bracken hates fireworks and thunder.",
+  "Bracken is six years old.",
+  "the dog gets his booster on the twelfth of May",
+  "His dog's vet is Dr. Sayle on Hollin Road.",
+  "The dog eats twice a day, morning and teatime.",
+  "evening walk is at half six, down by the canal",
+  "Bracken was a rescue from the Eskerby shelter.",
+  "The dog is microchipped.",
+  "pet insurance is eleven pounds a month",
+  "The dog sleeps in a basket under the stairs.",
+  "Wrenna wants a rabbit for her birthday.",
+  "They had a cat called Moss before the dog.",
+  "The dog's flea treatment is due at the start of each month.",
+  "Bracken chewed through two leads last year.",
+  "the dog walker comes on Mondays and Thursdays",
+  "His dog walker is a student named Elowen.",
+  "The dog is scared of the vacuum cleaner.",
+  "Theo feeds the goldfish every morning.",
+  "The goldfish are called Chip and Pea.",
+  "His optician appointment is on 21 April at ten.",
+  "blood test at the surgery on the fifth of February, ten to nine",
+  "He sees the hygienist in September.",
+  "The dental practice is on Corran Lane.",
+  "He gets hay fever every June.",
+  "He takes an antihistamine in pollen season.",
+  "His blood type is O positive.",
+  "He wears glasses for reading.",
+  "physio for my shoulder is every other Thursday at five",
+  "His physiotherapist is called Maelys.",
+  "He broke his right wrist when he was twelve.",
+  "The surgery is on Tannery Lane.",
+  "His flu jab is booked for the fourteenth of October.",
+  "He had his appendix out at nineteen.",
+  "my knee plays up on cold mornings",
+  "He cannot stand the taste of coriander.",
+  "Theo gets a rash from strawberries.",
+  "Ilsa is allergic to penicillin.",
+  "Wrenna has an inhaler for her asthma.",
+  "Theo's dentist check is in the school holidays.",
+  "Wrenna's orthodontist is in Lowmere.",
+  "He last had his eyes tested two years ago.",
+  "His shoe size is ten.",
+  "He weighs about 82 kg.",
+  "I gave blood at the town hall in January",
+  "His resting heart rate is around fifty-eight.",
+  "He sleeps about seven hours a night.",
+  "He is usually in bed by quarter to eleven.",
+  "He snores when he has a cold.",
+  "His GP surgery opens its phone lines at eight.",
+  "His rent is £940 a month.",
+  "The landlord is a Mr. Ferriby.",
+  "broadband is thirty-two pounds a month with Vantry",
+  "The electricity bill comes to about £75 a month.",
+  "Council tax is £156 a month.",
+  "the water bill comes every quarter",
+  "His car insurance renews in September.",
+  "car insurance is forty-one pounds a month",
+  "The TV licence is paid by direct debit.",
+  "His leisure centre membership is £24 a month.",
+  "He banks with Ostrel Bank.",
+  "His credit card payment goes out on the eighteenth.",
+  "we put fifty pounds a month into each kid's savings",
+  "His streaming subscription is nine pounds a month.",
+  "The gas meter is in the cupboard under the stairs.",
+  "The boiler service costs eighty-five pounds a year.",
+  "the window cleaner comes monthly and charges twelve pounds",
+  "His pension statement arrives every April.",
+  "Wrenna's violin lessons are eighteen pounds each.",
+  "school dinner money is due every half-term",
+  "His phone contract ends in March.",
+  "His mobile network is Quenby Mobile.",
+  "He is saving for a new kitchen.",
+  "the car loan finishes next December",
+  "The tenancy renews each August.",
+  "His home contents insurance is with Wardley Mutual.",
+  "He pays the milkman every Friday.",
+  "Milk is delivered on Mondays, Wednesdays and Fridays.",
+  "the deposit on the house was £1,100",
+  "He keeps receipts in a shoebox in the wardrobe.",
+  "The front door is painted dark red.",
+  "The shed key hangs on a hook in the kitchen.",
+  "His neighbours on the other side are the Brennicks.",
+  "Mrs. Tolland across the road takes in parcels.",
+  "Mr. Arkwell grows prize dahlias.",
+  "Arkwell lent us his ladder last summer",
+  "The Brennicks have a noisy cockerel.",
+  "the wifi password is on a sticky note on the fridge",
+  "The side gate code is 2296.",
+  "His bike lock combination is 3815.",
+  "The boiler is in the airing cupboard upstairs.",
+  "Recycling goes out every other Monday.",
+  "Garden waste is collected fortnightly on Fridays.",
+  "The stopcock is under the kitchen sink.",
+  "the smoke alarm batteries get changed when the clocks go back",
+  "The house has three bedrooms.",
+  "They moved into the house six years ago.",
+  "Before this he rented a flat in Eskerby.",
+  "His postcode ends in 4QT.",
+  "the back fence blew down in the February storm",
+  "He grows tomatoes in the greenhouse.",
+  "The lawn gets mowed on Sunday afternoons.",
+  "The hot water comes on at half five in the morning.",
+  "the bedroom radiator needs bleeding",
+  "He keeps the bedroom window open at night.",
+  "The oven clock runs four minutes fast.",
+  "Their new sofa is being delivered on the twentieth.",
+  "The fuse box is by the front door.",
+  "The kitchen is being repainted pale yellow.",
+  "The heating comes on at six in the evening.",
+  "The car's MOT is due in February.",
+  "car service is booked for the seventeenth of February",
+  "His car registration ends in KVL.",
+  "The car has about 61,000 miles on it.",
+  "He bought the car second-hand three years ago.",
+  "Ilsa drives a small silver hatchback.",
+  "the car takes diesel",
+  "His bike is a grey tourer with panniers.",
+  "He had a puncture on Mill Row last week.",
+  "the bike is due a new chain",
+  "He takes the 42 bus when the roads are icy.",
+  "The first train to Vessingham leaves at 6:52.",
+  "His railcard expires in July.",
+  "the parking permit for our street renews in April",
+  "He got a speeding ticket in Lowmere once.",
+  "The car's tyres were replaced in the autumn.",
+  "He keeps a blanket and torch in the boot.",
+  "His driving licence expires in four years.",
+  "the roof box lives in the shed between trips",
+  "Chess club meets on Wednesday evenings at the library.",
+  "He reads crime novels before bed.",
+  "His favourite author is Odalys Trenholm.",
+  "He is learning the ukulele.",
+  "ukulele group is the second Thursday of the month",
+  "He builds birdhouses in the shed.",
+  "His five-a-side team is called the Mill Row Misfits.",
+  "He plays in goal.",
+  "the pool closes at nine on weeknights",
+  "He swims forty lengths each session.",
+  "His running club meets on Thursday nights.",
+  "He ran the Carrow Bay half marathon in under two hours.",
+  "new running shoes every five hundred miles, that's my rule",
+  "He supports Marrowby Town.",
+  "my season ticket is in the east stand, row J",
+  "He does the crossword on his lunch break.",
+  "He bakes sourdough at weekends.",
+  "Sunday roast is usually chicken.",
+  "His favourite meal is lamb stew with dumplings.",
+  "He drinks tea in the afternoon, with milk.",
+  "I only have one coffee a day, first thing",
+  "He does not drink alcohol on weeknights.",
+  "His usual at the pub is a pint of bitter.",
+  "takeaway night is Friday, usually curry",
+  "He cannot stand mushrooms.",
+  "Wrenna will only eat pasta with butter.",
+  "He watches the snooker with his dad.",
+  "He is halfway through a jigsaw of a lighthouse.",
+  "the allotment waiting list is two years long",
+  "He listens to brass band records on Sunday evenings.",
+  "His favourite film is an old western called Dust Meridian.",
+  "He collects old railway timetables.",
+  "library books are due back on the twenty-eighth",
+  "He takes the kids to the library on Saturday afternoons.",
+  "The library is closed on Mondays.",
+  "He plays chess online under the name pawnbroker39.",
+  "He carries a steel water bottle to work.",
+  "They are spending a weekend in Carrow Bay in May.",
+  "the flight leaves at 7:10 from Eldermoor airport",
+  "His passport expires in 2031.",
+  "They are staying at a villa near the harbour.",
+  "travel insurance still needs sorting for the summer",
+  "Bracken goes to kennels in Lowmere when they travel.",
+  "camping at Lake Ostley is booked for the late May bank holiday",
+  "He gets seasick on ferries.",
+  "Last year they went to Pennith for a week.",
+  "He always takes the window seat.",
+  "airport parking is booked under Ilsa's name",
+  "Their honeymoon was in the Quarrow hills.",
+  "the kids need new passports before summer",
+  "He wants to see the northern lights one day.",
+  "His suitcase is the battered brown one in the loft.",
+  "we're visiting Calla in the autumn half-term",
+  "The conference hotel in Quarrowdale is called the Larch.",
+  "He has never been on a long-haul flight.",
+  "The tent sleeps four.",
+  "the ferry to Tessany Island takes two hours",
+  "He leaves the house at twenty to eight.",
+  "school run is mine on Fridays, pick-up at twenty past three",
+  "He showers at night, not in the morning.",
+  "At weekends he lies in until eight.",
+  "breakfast is porridge with honey most days",
+  "The big shop is delivered on Monday evenings from Fairmead.",
+  "I get my hair cut every six weeks at Sorrel's",
+  "Parents' evening is on the twenty-sixth of March at six.",
+  "Wrenna's swimming lesson is on Saturday at nine.",
+  "Theo's bedtime is half past seven.",
+  "His birthday is the twenty-second of October.",
+  "He is thirty-nine years old.",
+  "He was born in Saltreach.",
+  "His middle name is Everard.",
+  "He writes his shopping lists on the back of envelopes.",
+  "He irons five shirts every Sunday night.",
+  "my phone goes on silent after nine at night",
+  "He votes at the scout hut on Corran Lane."
+ ]
+}

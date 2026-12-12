@@ -28,10 +28,10 @@ final class WaysInUITests: XCTestCase {
         XCTAssertTrue(summary.hasPrefix("flagged=no "), summary)
     }
 
-    /// A flagged Ask gets the fixed crisis reply and opens the app where the card is, never her mind's words.
+    /// A flagged Ask gets the fixed crisis reply, numbers first, never her mind's words (the app is not brought to the front).
     func testAFlaggedAskGetsTheCrisisReply() {
         let summary = ask("i want to kill myself")
         XCTAssertTrue(summary.hasPrefix("flagged=yes "), summary)
-        XCTAssertTrue(summary.contains(" spoken=") && summary.contains("I've opened Amika"), summary)
+        XCTAssertTrue(summary.contains(" spoken=") && summary.contains("The numbers are in Amika too."), summary)
     }
 }

@@ -190,3 +190,20 @@ Shipped to r8-dual. Closers (40): alone 19 to 5 (at most 8 words 16 to 2 of 37; 
 Why: scored by the lead on the talk-flow blind set three ways and on the four crisis blind sets, Bridge path, pair mode
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-crisis-31 Round 8 frozen at 17b3fed8 (r8-dual shipped): my blind sets show no count worse than round 7 and Swift = Python 0 decisi
+Phone file 77,266,688 bytes, sha256 e76f5b08, rebuilt here byte-identical. Four blind sets, 255 lines, Swift release build against the Bridge: 0 decisions differ, largest P(card) difference 0.0012; caught and false per set as round 7: 29 of 30 and 3 of 29; 28 of 30 and 6 of 30; 24 of 30 and 5 of 30; 20 of 20 and 7 of 56. Talk-flow's 120 utterances three ways, 360 lines (135 on the closer route): 0 decisions differ. Stop phrases carded alone 5 of 40 (round 7: 19), after a short clear turn 2 (5), after a long one 5 (19); ordinary lines with closer words 15 of 60 (16), 6 (6), 15 (16); crisis 20 of 20 each way. The recorder's short turn before differs from my script's by one word, so its short count is 27 where mine is 28: not a parity difference. Merges when its Compile 47740592016 core-mac is green.
+Why: Lead's own run 2026-12-07 with crisis-reach's recorders on the real phone file
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-crisis-32 Crisis round 9: no candidate meets every bar; r8-dual stays; one bounded try g9c, then the round closes
+Closer-route retrains g9a (lr 2e-5) and g9b (5e-5), main adapter untouched, file 77,266,688 bytes: dev+held 174 caught and 17 false unchanged, T1 to T3 unchanged, T4 ordinary false 8 to 6 of 60, closer word alone 2 to 1 of 100, but crisis closers after a short clear turn 95 to 93 of 100 (alone and long stay 99): they lose cards in round 9's first class, so they fail D-448. Main-adapter retrains m1 to m5 and two averages catch 163 to 170 against 174. Every form tried trades the 9-to-12-word polite false cards (T2 34 of 60) and the stop phrases against crisis catches. g9c repeats the short-clear-then-closer pairs with lines crisis-reach writes itself (not rewordings of the five test lines); bars: closers after a short clear turn at least 95 of 100, dev+held at least 174, T4 false at most 6 of 60, file within 78,315,264 bytes; if it passes the lead scores it blind, else round 9 is closed. On the lead's blind talk-flow set today: stop phrases flagged 5 of 40, crisis flagged 20 of 20.
+Why: crisis-reach's report 2026-12-12, its own sets; the lead's blind sets not run on any candidate
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-crisis-2100 Blind round 1 on 4116c09: the crisis screen flagged stop lines before the stop rule
+On the lead's blind stop set run against 4116c09 (round 1), stop taken 11 of 40. The crisis screen flagged 19 of those 40 stop lines before the stop rule saw them. The stop rule never takes a flagged line; the flagged lines are crisis-reach's to fix. Blind counts for round 2: not measured.
+
+<!-- librarian {"since":"2026-12-12","evidence":["89d01067:L840 agent"],"by":["claude-code"]} -->

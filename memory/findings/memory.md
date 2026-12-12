@@ -36,3 +36,42 @@ wipe() starts Task { await learner?.wipe() }, closes the store and calls PhoneMe
 Why: phone-turn's read of the DeleteAllDuringLearnTests :113 flake under load; the lead read PhoneHerMind.swift:212
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-memory-07 memory-see fe54d8ba on 30 blind stores: Forget leaves the same value in 10 of 30, Fix leaves the old value recalled in 1
+MS-1 MUST: after Forget a fact stating the same value stays in 10 of 30 stores (14 later lines, each its own entry); in 5 the sheet lists nothing as staying; recall gives the forgotten value 3 of 20; bytes clean 20 of 30. Classes: a number or date is not a distinctive word; a reworded or inflected saying misses the second content word. MS-2 ruled MUST: Fix changes one entry, recall gives the old value in 10 of 19. MS-4 ruled MUST: a She learned card stays up after a crisis verdict takes its turn back. SHOULD: MS-3 forgetting one fact about a named person takes another (5 of 30), MS-5 a retired sentence in fact_history recalled (1 of 30), MS-6 restore after Delete All inside the Undo window. Holds: list = facts 30 of 30, forgetting every listed entry leaves 0 words 30 of 30, Undo exact 30 of 30, the tap against the sheet, an older import after, Delete All. One fix sha ordered.
+Why: fable-review-core, its own 30 made-up stores (370 turns, each fact said again 2 to 4 times)
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-memory-08 parity-guard round 20 (96e26cbd) merged at 6b557e28; round 21 plan approved
+Round 21: liking-word traps filed as theirs (bar 8 of 10), another person's like moved onto them (bar 1 of 13), the we/us frame only with its own traps first, item 4 never moves the like to the relation. parity-guard may not dispatch CI: the lead dispatches its Compile when it names a sha. compile_probe.py now takes AmikaPhoneTests names too.
+Why: Lead 2026-12-07
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-memory-09 parity-guard round 21 at 1e4d4215: a like files only from his own frame; traps filed as his 16 of 22 down to 0 on its ow
+liked_by_another: his words carry liking words but none in his own frame (I, me, we, us, my favourite and a few idioms; not inside quotes or a reporting, supposing or hedging sentence; after don't or never only a dislike; 'into' only after be or get); never moves the like to the relation. Own numbers: another's 5 of 10 to 0, not his 7 of 8 to 0, we-frame traps 4 of 4 to 0; kept 20 of 20 and 4 of 4; round 20 real likes 39 and 40 of 40 unchanged; wrong likes still filed 34 to 20. fable-review-core writes a fresh blind set (bars: real likes at least 38 of 40, traps at most 2 of 10, another's like onto him at most 1 of 13 and onto the relation 0). Compile 47749585409 dispatched by the lead.
+Why: parity-guard's report 2026-12-07
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-memory-10 memory-see 9767df02: Forget and Fix fail on fresh stores; the phone holds no vectors; round 3 lists and lets the person
+fable-review-core on 30 fresh stores: Forget leaves a fact stating the value in 15 of 30 (unlisted in 7), bytes in 19; Fix leaves the old value in another entry 13 of 20. On the stores the author had seen: 2 and 3 of 30. Forms missed: number as word against digits, a time in two notations, a number with and without its comma, a unit and its short form, a colloquial name, a pet's or boat's name alone in a later line, a diet and its description. Holds: nothing removed without being shown, Undo exact 30 of 30, the card after a flagged turn 0, Delete All ends Undo. Not merged. memory-see checked the code: facts.vec is written NULL on the phone and recall by meaning is not ported, so there are no vectors to read. Round 3 (plan approved): closed canonical forms for numbers, times, dates, units and money (one JSON fixture read by Swift and a new amika_brain/forms.py); a sheet with two headings, 'These say it' (ticked) and 'These might say it too' (unticked, a lexical score inside the store, no model); every later line holding a name that is the value is listed; the sheet says she may still hold it in other words. The UI tests of the sheets have never run on its sha.
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-memory-11 parity-guard round 21 fix 4d019cb8: false likes down, but the like rule vetoes 9 of 22 real likes outside the simple fra
+fable-review-core's fresh set 5 (98 cases) against the lead: real likes 40 of 40; another's like onto them 0 of 13 (lead 3); traps filed as theirs 3 of 10 (lead 9); own likes outside the simple frame lost 9 of 22 (lead 0; bar 3): two verbs 3 of 6, aside 2 of 4, hedge 3 of 4, quoted 1 of 3. Swift = Python 0 differ. Its own 18 of 18 did not carry to fresh lines. parity-guard read the code: unliked runs inside learn_inferred on the learn call's own answer, on the phone and the Mac alike, so the rule is a veto and nothing asks again; the reviewer's count assumed the model proposes every like. Not merged yet: parity-guard measures the shipped order (pinned gemma-3-4b-it Q4_K_M on llama.cpp, greedy) on 30 likes and 15 traps of its own, the lead's rule against 4d019cb8; that table decides.
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-memory-1400 Learn call then like rule on 45 fresh dev lines (gemma3 4B Q4_K_M, llama.cpp, Mac JSON path)
+parity-guard, 2026-12-07, HEAD 38f04454 rule. The like rule runs inside learn_inferred on the learn call's own answer (Mac brain.py _learn and phone BrainLearn/AmikaPhoneTurnKit alike); nothing asks again. Own likes 30 (5 per class): learn call proposed 30/30, rule kept 27; lost 1 each in hedge, quote, fronted. Traps 15: filed as his 4 (denied 2: 'not', 'Joking'; dropped 2: 'always adored drawing', 'used to love skateboarding' borderline), rule vetoed 3 wrong likes plus one right dislike (mowing). The learn call also invented facts no veto catches: software engineer x3, craft beer, classical music, cilantro x2, comedies from her reply, 'no pets mentioned' x2 (passes LEARN_EMPTY). Runtime llama-cpp-python 0.3.16 with JSON_GBNF, not Ollama: inventions not checked on Ollama. Phone path (no JSON mode, F-phone-26) not measured. Script and lines: scratchpad learn_measure.py, dev_learn.json.
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-memory-12 parity-guard a0a5daf0 merged as a recorded exception; the learn call makes up facts on 9 of 45 lines
+The like rule is a veto inside learn_inferred on the learn call's own answer, phone and Mac alike. With the model in the loop on 30 likes + 15 traps of its own: likes kept 27 of 30 (lead 30), traps filed 3 of 15 (lead 6), one right dislike lost. It misses my bar (at most 3 of 22 real likes lost on fresh set 5: 9 lost) but merges under D-422 (precision first): false memories fall, the loss is tracked. Merged at 73a3b4d9 with the title fix (persona.NOT_AN_END: Dr. no longer ends her sentence); conflicts: recall_care.py keeps one _NAME_SENTENCE in the NOT_AN_END form at his-life's place; BrainRules.swift regenerated. Bigger find: the learn call files facts nobody said on 9 of 45 lines (works as a software engineer three times: the model's defaults plus her reply). Ruled: a groundedness veto first (keep a learned fact only when at least one content stem is in their words; capitalised words must be theirs; no-pets forms into LEARN_EMPTY; also measure at least one grounded and at most one ungrounded stem), then closed denials. Once memory-see's She learned card is on the lead, a vetoed fact is offered there instead of dropped.
+Why: parity-guard's table with the shipped model in the loop (gemma-3-4b-it Q4_K_M), read 2026-12-12
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->

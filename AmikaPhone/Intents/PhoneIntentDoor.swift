@@ -19,18 +19,31 @@ enum PhoneIntentDoor {
                                     card: { CrisisCard.forReply($0, settings: model.settings) })
     }
 
-    /// A flagged turn (or no line back) opens the app where the answer says. `foreground` is the intent's
-    /// continueInForeground; if the system does not allow it, the spoken answer still stands.
-    static func openIfNeeded(_ answer: IntentAnswer, foreground: () async throws -> Void) async throws {
-        guard let link = answer.open else { return }
-        AppNavigator.shared.open(link)  // the tab is chosen first, so the app comes up on it
-        do { try await foreground() } catch { AmikaLog.app.info("intent: app not brought to the front") }
+    /// Where the app shows the answer (AppNavigator: the tab, or the crisis card), then, only when the answer asks for
+    /// the front (`IntentAnswer.foreground`: never on a flagged turn, reviewer round 38-2), the intent's
+    /// continueInForeground. True when the app was brought to the front; false when the system did not allow it or it
+    /// was not asked, and the spoken answer then makes no claim that it opened (IntentDoor.afterOpening).
+    static func openIfNeeded(_ answer: IntentAnswer, foreground: () async throws -> Void) async -> Bool {
+        guard let link = answer.open else { return false }
+        AppNavigator.shared.open(link, care: answer.care)  // the tab (or this turn's card) first
+        guard answer.foreground else { return false }
+        do {
+            try await foreground()
+            return true
+        } catch {
+            AmikaLog.app.info("intent: app not brought to the front")
+            return false
+        }
     }
 
     /// A Talk asked from outside the app, taken once, when the app is in front: the Talk button's own path.
+    /// Not before first run is finished (the request waits, and goes stale after TalkRequestMailbox.freshFor). A Talk
+    /// asked while she is already listening keeps listening (reviewer round 38-7: the Talk button's tap would cancel).
     static func takeTalk() {
-        guard let model, let defaults = PetStore.shared, TalkRequestMailbox(defaults: defaults).take() else { return }
+        guard let model, PhoneOnboarding.shared.firstRunDone, let defaults = PetStore.shared,
+              TalkRequestMailbox(defaults: defaults).take() else { return }
         AppNavigator.shared.tab = .amika
+        guard !model.streaming.recording else { return }
         model.phoneTalkTapped()
     }
 }

@@ -49,9 +49,10 @@ import Testing
 
     /// Every line of the iPhone app that makes a talk_reply or look_reply to send goes through the manager's send.
     static let senders = [
-        "AmikaPhone/Models/PhoneModel.swift": 11,  // resend x2, Look answer, relay(), Bridge stream, her mind/Lite,
+        "AmikaPhone/Models/PhoneModel.swift": 13,  // resend x2, Look answer, relay(), Bridge stream, her mind/Lite,
                                                    // Look note, Look stream x2, Look answer, a stop phrase's end
-                                                   // (endTalkQuietly, talk-flow)
+                                                   // (endTalkQuietly, talk-flow), Delete All's fixed line
+                                                   // to a Talk/Text and to a Look (46-1)
         "AmikaPhone/Services/Notifications.swift": 2,
         // watch-real (ReplyParts.swift): the manager numbers a reply (send), resends kept parts (reply_resume) and
         // sends the whole text by transferUserInfo; each passes `replies.allows` first (checked below).
@@ -96,7 +97,7 @@ import Testing
 
     @Test func deleteAllEndsTheRunningStreamAndFencesFirst() throws {
         let model = try String(contentsOf: Self.root().appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
-        let start = try #require(model.range(of: "private func wipeThisPhone() async {"))
+        let start = try #require(model.range(of: "private func wipeThisPhone() async -> String? {"))
         let body = model[start.upperBound...]
         let firstAwait = try #require(body.range(of: "await "))
         let fenced = try #require(body.range(of: "connectivity.wipeReplies()"))
@@ -104,7 +105,7 @@ import Testing
         #expect(fenced.upperBound < firstAwait.lowerBound && stopped.upperBound < firstAwait.lowerBound, "before any await")
         #expect(model.contains("guard connectivity.isCurrent(id) else { return }"), "relay(): Chat, reminder, voice")
         #expect(model.contains("guard connectivity.isCurrent(relay.id) else { return }"), "finishStreamedTurn: Chat")
-        #expect(model.contains("connectivity.began(id)  // the iPhone's own turn"))
+        #expect(model.contains("connectivity.began(id)  // the turn begins before its first await"))  // phoneTurn (round 36-1)
         let relay = try String(contentsOf: Self.root().appendingPathComponent("AmikaPhone/Services/StreamingRelay.swift"), encoding: .utf8)
         let stop = try #require(relay.range(of: "func stopForDeleteAll() {"))
         let stopBody = relay[stop.upperBound...].prefix(400)

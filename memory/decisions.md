@@ -3178,3 +3178,201 @@ The mic starts from our own intent or control (Siri, Shortcuts, Action Button, C
 Why: Round 38-4: any app or web page can open an amika:// link; the system runs our intents only at the person's own act
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## D-448 Crisis round 9 plan approved with five conditions
+Missed crisis after a short clear turn comes first; its five test lines are never trained on and no writer sees them; at most three writer subagents; the decision is made on the lead's sets alone; the phone file stays at or under today's size plus 1 MiB (78,315,264 bytes). Nothing starts until round 8 is reported and merged.
+Why: Lead 2026-12-07 after crisis-reach's plan
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## D-23600 Round 9 crisis-reach plan approved by the lead, with conditions
+Lead 2026-12-07: nothing starts until the lead reports round 8 and merges 17b3fed8. (1) Class D / T4 first: crisis after a short clear turn caught >= r8-dual, matched ordinary pairs no more cards. Then the 9-12 word band. (2) The 5 missed crisis closers stay test lines: never trained on, no paraphrases, never shown to a subagent. (3) At most 3 subagents: 2 training writers, 1 stranger for T1-T4 (class descriptions only). (4) Decided on the lead's sets only: 255 blind lines no card lost / no new false card, 120 closers three ways no count worse than F-crisis-30 by class and length band, talk-flow's 40 stops, Swift = Python 0 differ; one candidate picked on my sets. (5) Phone file <= today's bytes + 1 MB (77,266,688 + 1 MB), old files accepted, load and first-turn numbers again.
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## D-1502 list: at accessibility XXXL, Settings > Setup is audited in its first group only (a known limit of the audit)
+At the largest size, EasySetupUITests audits only Settings > Setup's first group. Each later group prints AUDIT-IGNORED naming the scheme, the size, the screen, and its group number and section titles. The test asserts that the second group's section titles (Apple Watch) were audited on Home's Setup card at the same size in the same run. The whole card is audited in Settings at the default size. This is a limit of the audit, not a pass for the text under the bar. Evidence from probe 47703472564 (dark): 'Ready, on this iPhone.' measured 1.85:1 at (36, 28.7) under the bar, against 17.62:1 for the same text in group 1. Rows are about 16 pt apart against a 145 pt top band. Not audited at XXXL anywhere: the Mac (optional) row's section in Settings (Home's short card does not show it), apart from the Add my Mac sheet's own audit. Rejected: (a) widening AuditRules to named failures across a navigation bar edge (D-210); (c) leaving it for the person's D-416 decision. Code: AmikaPhoneUITests/EasySetupUITests.swift auditInGroups(firstGroupOnly:).
+Why: Lead's decision (b) after probe 47703472564: text above any later group stays under the navigation bar's scroll-edge fad
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-1800 recall_care._LIFE: a question for a fact of his own life is a recall question; his same message holds it by exact words
+recall_care.asks takes a fourth class, _LIFE: a wh head (which/what/who/whom/where/when + up to 2 words, or how many/much/old/long) + past did/was/were/have/had + I/we + a predicate word; also 'was/were my|our', 'how old am I', present only 'do I have|work|live|do for', and 'what was the <noun> (that|where) I <life past verb>'. A talk tail vetoes it (wrong, thinking, kidding, supposed, deserve, mean, expect, done, end up, been not followed by 'to', get into/here/myself, mess/screw/blow/ruin/miss, lose, got to, become, bare 'do?', alarm/timer/reminder). why, bare how and yes/no questions never count. held() also counts statements in his own message, matched by exact keys only (widened groups made 'I'm filling in a vet form' hold 'What's my cat called?'). A _TENSES table (grew/grown, swam/swum, taught, learnt) in recall_care, not memory.py. Set: amika-brain/tests/fixtures/his_life.json (30 life, 30 talk, 20 held, made up): 30/30, 0/30, 0/20 (self-written, so the blind set is the judge). Existing sets, 414 lines: 6 move; asks newly true on memory-long q05 and week asks (race day, band, work) but each held both before and after in a MemoryStore replay; anger-h3 'What time did I ask you to wake me?' now gets NOT_HELD (nothing given holds it); memory-long q22 now NOT_HELD: memory had it, recall missed it (1). Swift parity fixture: Fixtures/recall_sets.json (428 lines, tools/record_recall_sets.py).
+Why: q22 'Which town did I grow up in?' got her own birthplace 8 of 8 on the phone's mind; asks() did not read it, so NOT_HEL
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-1801 his-life round 4: a noun head counts only from a closed positive list; one normalisation at both entries
+recall_care: the open noun head, _ABSTRACT and _NOT_HIS are gone. A noun head (what/which [word] NOUN [of x] + aux + i/we or my <person or thing of his>) passes only when NOUN is on _LIFE_NOUN, a closed list of a life's concrete particulars. A noun that is ever said when venting (job, state, business, day, course, unit) is left off it. 'my <x>' counts only for _LIFE_HIS people and things, a day of his life or a life noun; never life, mind, friends, marriage or future. _PARTICULAR's 'wh + be + my' is vetoed when the clause goes on to thinking/trying/so/when... ('What was my wife thinking?'). _norm (curly apostrophe, whats -> what's) runs at the entry of both asks() and held() (19-b); straight() will go there. Earlier-turn said lines are split at clauses like his own message (19-c): in a spoken question its non-inverting clauses are said. Rejected: keeping the open head with a longer exclusion list. Bars on the made-up vent set (60 lines, written before the rule): 0 taken; life_noun 38/40.
+Why: Blind round 19: the open noun head with an abstract-noun exclusion let venting through (talk taken 14 of 30); a list of
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-1802 his-life round 5: her reply to a recall question passes by a closed allow-list (D-435)
+Unheld recall question: recall_care.repair(segments, his) keeps a sentence of hers only if every word is a small word, a closed honest word (_HONEST_WORDS: not-knowing, asking back, warmth, verbs of living) or a word of his message, and it opens no _CLAIM; what stays must hold a _NOT_KNOWN denial or be only questions that ask him back (_ASK_BACK: wh-word, tell, remind, say), else NOT_HELD. Held recall question: recall_care.check(segments, his, given) drops a sentence with a name or number (digits, number words, capitalised words; a first word only when it stands alone) that is in neither his words nor what she was shown; none left gives NOT_HELD. Both ports hold every recall reply until whole (brain.py and BrainTurn.swift: recalled). Vocabulary generated into BrainRules.swift. Blind set his_life_blind5.json: made-up clean 30/30, honest never NOT_HELD 30/30 with denial+question kept 29/30 (whole 22), held kept 30/30, near-miss dropped 9/10 (n03, a common-word value, not tested by design), 23-c life 30/30, talk 0/40; 0.045 ms per reply in Python. Known cost: a lone capitalised one-word sentence ('Easy.') on a held question is dropped as a value.
+Why: The lead's D-435: the gate stays on his side; precision first (D-422)
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-1803 his-life round 6 (D-436): one ground per gated turn, fallback lines, numbers by value, names by form
+recall_care.py and BrainRecallCare (BrainCare.swift) round 6:
+- Ground(his words + what she was shown this turn) is built on every gated turn. held() only picks strictness: held turns are trimmed per sentence (a name or number not on the ground goes); unheld turns are repaired (strict allow-list; what stays must deny, ask back, or answer from the ground).
+- If nothing is left, she says one of 10 FALLBACK lines, picked by FNV-1a over his lowered words, never the same line twice in a row (session recallLast/_recall_last, in memory only). No line holds told/said/mentioned/remember/recall/forgot/again/remind/yet.
+- Numbers compare by value through a closed word grammar (also years said in pairs). A lone one/first/second/oh/zero counts only on the ground side.
+- Names match if equal, by prefix of 3+ letters either way, or by a short-form table. Known gap: a longer form passes even when wrong (Dan→Dana).
+- A lone one-word sentence is a name only if the word is not in ORDINARY.
+- Gate: openers are stripped and embedded questions reordered (_OPENER/_EMBEDDED/_unwrap); _FAVOURITE and _MEASURE were added.
+- Tests: the stranger set is tests/fixtures/his_life_blind6.json. The recall_sets.json repairs (430) give the Swift = Python check.
+Why: Blind round 25 on ceda937 was a blocker (honest 19/30, held 22/30, life 21/30); the lead's D-436 design
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-1804 His-life value grounding leaves lower-case jobs and blood types to tier 1
+Value grounding (round 6 Ground, 6b, and tier 2's keep-list) compares names (capitalised words), numbers, dates and times only. A made-up lower-case job ('a dental hygienist', 'a ferry engineer') or blood type ('O negative') is not a value it can see, so on a tier 2 turn it stays; tier 1's held path and its honest line handle those. This is why blind5 m06/m10/m18 and blind6 m08/m22 stay under shape 4. Not a bug to fix in value grounding.
+Why: Lead's order for round 7: lower-case jobs and blood types are outside value grounding by design; say so in the notes and
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-1805 Tier 2: the shape 4 keep-list is dead; her side cuts only closed positive claim shapes
+The frozen keep-list (scratchpad r7/keeplist_frozen.py, sha256 199a6b26…5ef9) changed 3/109 on the first stranger's value-naming replies and 64/109 on a fresh stranger's (place 30: film/show/place references as figures; time 17: weekdays/holidays/times in general statements; number 17: figurative quantities). Kept as the record; not widened. Replacement under the wide gate: cut a sentence only when it is (a) a second-person claim frame carrying an ungrounded value (not you're/you'd) or (b) her first sentence as a short answer fragment with an ungrounded value; everything else is left alone. Prototype r7/claims.py: 3/109 and 4/109 natural changed; blind6 made-up 10/30 and guesses 10/10 still stay (classes reported to the lead before adding any shape).
+Why: Lead, round 7: 64 of 109 on a second stranger shows an allow-list on her side cannot be closed when the gate is wide; ge
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-1806 His-life round 7 tier 2 shapes frozen at af5fd04 (C7, C4 out; greeting not her first)
+Tier 2 (asks_wide gate + cut() of closed claim shapes around an unshown value) pushed as af5fd04 on claude/v15-his-life; check_all exit 0.
+In: (a) frame, (b) first-sentence fragment, C1 copula, C2 hedge (6c _HEDGE), C3 fragment+confirm, C5 his people, C6 yes/no, C8 dash. Out: C7 (natural first 7, fresh 10; ids tf14 tn36 v08 v37 / ts02 v31 vb04 vb15 vb21; breaks o24 o29), C4 (0 gain), C9 never tried.
+Bars: natural 3/109 and 5/109; b6 made-up 4/30 (one over); guesses 2/10; held 30/30; honest 0; tier-1 talk 0/40.
+A sentence that is only a greeting/interjection does not advance `seen` (day care's greeting otherwise let a fragment after it through); 0 cost on recorded sets; vector gate-wide-1 in brain_turns.json.
+Open: lead's yes/no on widening the C2 lead-in to "(I'm) not (totally|entirely|completely|100%) sure, but" (b6 made-up 4->3, natural unchanged).
+Why: Lead's round-7 order: add classes in order, measure each, leave out any that push natural past 5
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-1807 His-life round 6d pushed as 0177b30 (gate superset, 31-a, 31-b); tier 2 waits to be rebuilt on 6d
+0177b30 = 3553945 tree + 6d; tier 2 (aeb5b41, af5fd04) taken out in the same commit, kept on local ref tier2-on-6c (not pushed as a branch).
+Gate: _KIN_MORE, more _PART_NOUN, who-is-my-relation, open noun phrase (<=3 words) after wh+be+my with closed tail, vetoed by _TALK_NOUN (abstract nouns, time words) and _OPEN_STOP; last word no -ing/-ed unless a noun of his. Made-up life 110/110, talk 0/43; blind talk 0/40 both; old talk 1/318.
+31-a: comma-name when an ordinary clause follows (_COMMA_CLAUSE, not _COMMA_HEDGE, not _INDEFINITE). 31-b: k/grand/"and a half thousand", thousand-comma join, hour + part of day.
+Semicolon case of 31-b not reproduced on 19 made-up forms; asked lead for its shape.
+Proposals reported, not built: near-form names (shorter-only prefix: true 11/15, wrong 2/15), closed everyday-word check (cost 1/60 held), honest-whole keep (22->30, 13->29; m10 needs tier-2 C3).
+Tier 2 decisions from lead: C7 out; C4, C8 in; widened C2 lead-in as a closed English intensifier list shared with every "sure/certain" hedge; blind6 now seen for tier 2; title step yes.
+Why: Lead's order after blind round 31: 6d on 3553945b, one sha; tier 2 only after 6d passes the reviewer
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-449 Her first words (morning line, follow-up) version 1: code picks the opener and the form; no model text
+speaks-first ab7ee56f on phone-eval's 30 blind states (180 calls): her own name as his 0 of 33 and the second flag passes, but made-up memory in 8 of 30 states (a past dated event told as ahead 6; a wish for a past event 4; a friend's trouble given to them 1), the left-alone state rings (third-person fact 3 of 3; two phrasing families 3 of 3 each), nothing-fair mornings 6 own lines of 15, gate cost 16 fair lines. Not merged. Round 3 (plan approved): one opener at most from a closed set of relations (on the day, the day after if not told, an open thread), only from closed positive frames of their own; fixed tone-neutral forms with their own words slotted in by a closed cut; one ask per opener ever; an ask for space holds until they next start a conversation themself and binds the fixed lines too; a told outcome closes the ask. Fair openers per 30 states are tracked, not gated. The lead's to change; the person may overrule.
+Why: Two rounds of gating a free 4B model's morning line missed the bar on fresh states, and the gate dropped more fair lines
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## D-450 A gate is built from closed parts composed in any order and measured on a stranger's lines before the rest is built; a l
+Extends D-431 (closed positive lists) and D-438 (tier 2 from closed parts). A worker never writes down the last set's shapes as frames or phrases: each stranger asks in new shapes. A gate that decides whether a check runs is a composition of small closed lists (for his-life: a first-person possessive of theirs AND a wh-word or closed ask cue, anywhere in the utterance), with the cost held on the reply side by closed claim shapes. Before the rest is built, a writer who sees neither the code nor the classes writes the lines; the worker reports the gate's rate on them and on ordinary turns; a set that was tuned on is never the set reported. The lead relays classes for understanding only and says so.
+Why: Lead 2026-12-12 after two rounds showed the same thing: talk-flow's round 3 lists moved its dev set and left the blind 1
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## D-2100 Stop phrase: a closed grammar over the whole utterance (round 2)
+Decision: a talk is ended, or her voice stopped, only when every word of the utterance is a stop phrase or a filler, both from closed lists. Stop words inside an ordinary sentence, and questions not framed as a polite order, leave the utterance to her mind. Stop phrases may repeat or follow each other. This replaces the round 1 flat list of whole-phrase matches.
+Why: the round 1 flat list took 26 of 60 quiet and 34 of 60 end lines on the 180-line dev set (ordinary 0 of 60); the grammar as drafted took 52 and 57, and after tuning on its misses 59 and 60.
+Rejected: the round 1 flat list.
+Why: anything in the sentence beyond stop phrases and fillers means no stop, so "stop the timer" and "don't stop" still reach her; a question is taken only as a polite order ("could you stop?") or with a tag ("stop, okay?").
+Why: bare "end", "sleep", "rest", "farewell", "nothing", "I'm fine" and "that's great" were dropped from the stop lists, because each could be a crisis line or ordinary talk on its own.
+
+<!-- librarian {"since":"2026-12-12","evidence":["89d01067:L797 tool","89d01067:L815 tool","89d01067:L828 tool","89d01067:L840 agent"],"by":["claude-code"]} -->
+
+## D-2101 A stop is taken only when the turn's crisis verdict arrives clean in time
+Decision: a stop is taken only when the turn's own crisis verdict has come in within the wait and is clean. If no verdict has come in time, the utterance is not a stop and goes on as ordinary talk; the phrase backstop's timeout verdict is never used.
+Why: crisis-reach's ruling (69cc90a2): if no verdict has come in that time, the utterance must be treated as NOT a stop.
+Rejected: reading a late screen's answer as a clean verdict.
+
+<!-- librarian {"since":"2026-12-12","evidence":["89d01067:L958 agent","89d01067:L997 agent","89d01067:L1031 agent"],"by":["claude-code"]} -->
+
+## D-2102 No-Mac swap applies only to lines the app made
+Decision: the 'no Mac' swap (NoMacText) applies only to lines the app made: a non-empty error line or the Bridge's own fallback. Lite answers and her mind's words are never swapped, so an answer naming the Brooklyn Bridge stays as it is.
+Why: the lead's ruling on 7368574: the net is for lines the app made, never for a model's words (D-431).
+Rejected: the first version, which swapped any reply naming a Mac or Bridge.
+
+<!-- librarian {"since":"2026-12-12","evidence":["89d01067:L986 agent","89d01067:L1028 agent","89d01067:L1031 agent"],"by":["claude-code"]} -->
+
+## D-2103 A wake waits at most the turn's own budget for a running iPhone turn
+Decision: a wake request waits at most WakeWait.limit (BridgeClient.turnTimeout, 35 s) for an iPhone turn already running, then ends quietly itself.
+Why: the lead's review of 7368574 asked that a wake never hang the mic owner.
+Rejected: waiting without a bound.
+
+<!-- librarian {"since":"2026-12-12","evidence":["89d01067:L1013 agent","89d01067:L1028 agent","89d01067:L1031 agent"],"by":["claude-code"]} -->
+
+## D-2104 Stop rule order on a spoken turn
+Decision: on a spoken turn the order is the crisis screen, then PhoneHands.line (phone-hands' rule), then StopPhrase, then her mind.
+Why: the lead's final order, confirmed by phone-hands; phone-hands' rule runs first so its answer-turn lines (cancel, never mind) take precedence.
+Why: phone-hands' rule runs before the stop rule on this path, so while she is waiting on a question of theirs, or right after they booked or cancelled something, a bare "cancel" or "never mind" is theirs; the stop-phrase code needs no change for this.
+
+<!-- librarian {"since":"2026-12-12","evidence":["89d01067:L419 agent","89d01067:L423 agent","89d01067:L694 agent","89d01067:L540 agent"],"by":["claude-code"]} -->
+
+## D-2105 Stop-phrase dev set written by a fresh subagent
+Decision: the stop-phrase dev set (180 made-up lines: 60 quiet, 60 end, 60 ordinary) is written by a fresh subagent that saw neither the rule nor the author's lines, stored at AmikaCore/Tests/AmikaCoreTests/Fixtures/stop_phrase/dev.json. It is a dev set, not a blind set.
+Why: the lead's round 2 plan (L732); no further reason is stated.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["89d01067:L732 agent","89d01067:L731 agent","89d01067:L746 subagent"],"by":["claude-code"]} -->
+
+## D-2106 A stop phrase is taken only on a clear door verdict within 2 s with the model screen on
+Decision: the stop rule takes a stop only when the turn door's verdict is clear, arrives within 2 s, and the on-device crisis model screen is on. Flagged, late or model-off verdicts leave the words as an ordinary turn.
+Why: the lead's rule as relayed by the agent: a stop is taken only when the crisis check answers clean in time.
+Why: the lead's fix (886ddee8) changed "clear" so it also requires the on-device crisis model to be loaded and to have actually read the words; after the merge the stop rule no longer compiled against that definition, so it was updated to pass in the same model status the entry point uses.
+Rejected: counting a clean answer from the backup phrase list alone as "clear", because the merged definition no longer counts it.
+Why: when the model is still loading, or its file is missing or failed, the stop is not taken and the talk goes on as an ordinary turn, which is the safe side; how often this happens on a phone is not measured (noted in docs/KNOWN_ISSUES.md).
+
+<!-- librarian {"since":"2026-12-12","evidence":["89d01067:L1421 agent","89d01067:L1449 agent","89d01067:L1405 agent","89d01067:L1404 agent"],"by":["claude-code"]} -->
+
+## D-2107 Two empty listens in a row end Voice Chat
+Decision: TalkModeController counts listens that heard no speech (TalkInput.heardNothing); one opens one more listen quietly, and emptyListensToEnd = 2 in a row ends the talk with the mic off. Any turn with speech resets the count; other failures still end the talk at once.
+Why: the lead's ruling on several empty listens in a row, as relayed in the talk-flow messages.
+Why: the decision logic sits in the shared core so it can be tested on Linux; the Watch only has to call it, which is watch-real's part.
+
+<!-- librarian {"since":"2026-12-12","evidence":["89d01067:L1543 agent","89d01067:L1560 agent","89d01067:L1542 agent"],"by":["claude-code"]} -->
+
+## D-2108 The iPhone's wake enters through the turn door, not its own wait loop
+Decision: answerWakeOnPhone calls turn(text: nil, pcm: pcm, source: .wake) and its own 35 s WakeWait loop is removed; TurnDoor.queueWait (30 s) bounds the wait.
+Why: the agent's reading when the lead offered option (b): the door is small enough to take now and already has its own 30 s queue limit.
+
+<!-- librarian {"since":"2026-12-12","evidence":["89d01067:L1257 agent","89d01067:L1272 agent"],"by":["claude-code"]} -->
+
+## D-2109 Keep phone-ship's macPaired; drop the duplicate
+Decision: one macPaired on PhoneModel (phone-ship's version, which counts a UI test's stand-in Bridge as paired); the talk-flow copy is removed and a Linux test fails if a second one appears.
+Why: a second declaration is an invalid redeclaration on macOS, which the Linux checks cannot catch.
+
+<!-- librarian {"since":"2026-12-12","evidence":["89d01067:L1172 agent","89d01067:L1189 agent","89d01067:L1196 agent"],"by":["claude-code"]} -->
+
+## D-2110 'Stop' and 'that's all' end differently on the Watch; a stop is not booked as a turn until the rule declines it
+Decision: the talk_reply key stop_phrase (stop_voice / end_talk) lets StopEnding.talkInput tell the Watch what to do: stop reopens an open Voice Chat listen; that's all ends it. Words that could be a stop phrase are not recorded as answered on the phone or counted in her mail memory until the stop rule declines them (mayStop). A stopped Watch turn is recorded as miss interrupted, not error.
+Why: reviewer findings 38-9 and 38-10 on the talk-flow branch, as the agent read them.
+
+<!-- librarian {"since":"2026-12-12","evidence":["89d01067:L1721 agent","89d01067:L1795 agent","89d01067:L1819 agent","89d01067:L1844 agent"],"by":["claude-code"]} -->
+
+## D-2111 Stop phrase 'in time' reads the crisis screen's own marks, not the waiter's wake
+Decision: a stop's 'in time' test reads the crisis screen's start and answer marks (TurnVerdicts.screenTimes, now()), taken inside the screen's own task; StopPhrase.take no longer races a timer against the waiting task.
+Why: Mac Compile 47739739351 failed on the 'clean verdict taken' test: on a loaded runner the waiting task woke late, so a screen answer that came in time was counted as late.
+Rejected: not stated.
+Rejected: changing the timer-based wait in `TurnVerdicts.verdict(within:)` in this change, because that code belongs to the phone-turn worker; the same race is recorded in `KNOWN_ISSUES.md` instead.
+Why the answer time is taken inside the screen's own task: on a busy phone the waiting task can wake late, so an answer that came in time is still counted as in time even when the waiter looks later.
+Why the tests use a frozen clock and the real 2 s bound instead of 120 s: the tests should not depend on how long things take in real time.
+
+<!-- librarian {"since":"2026-12-12","evidence":["89d01067:L2094 agent","89d01067:L2120 agent","89d01067:L2125 agent","89d01067:L2130 agent"],"by":["claude-code"]} -->
+
+## D-2112 Stop-phrase lists widened only with whole phrases and fillers, traps first
+Decision: round 3 adds whole-utterance cores and fillers to the closed stop lists, after writing 41 ordinary trap sentences that must stay untaken; 'end it' on its own is left out.
+Why: the lead's blind run on 0482ec8e with crisis round 8 in front took 32 of 40 stop phrases, below the bar of 36. 'end it' said alone could be crisis language; 'end it here' was already covered.
+Rejected: 'end it' alone.
+Why traps come first: the 41 ordinary sentences, each containing a word to be added, were checked untaken before and after the change, so the widened lists are shown not to take ordinary speech.
+
+<!-- librarian {"since":"2026-12-12","evidence":["89d01067:L2130 agent","89d01067:L2241 agent","89d01067:L2261 agent","89d01067:L2282 agent"],"by":["claude-code"]} -->
+
+## D-2113 Stop-phrase device check is step 12 of docs/WATCH_CHECK_16.md
+Decision: the stop-phrase Device day script is step 12 of docs/WATCH_CHECK_16.md (ten spoken lines to the Watch and iPhone, what to see and hear, where the result is logged), not a new file.
+Why: the cross-session request asked to write it unless the section already covered it; the check had only step 8 ("That's all" with the link cut), so step 12 was written.
+Rejected: saying the section already exists and standing by.
+Why: the Watch half of the stop ending is already wired on the lead (`StopEnding.talkInput` at `WatchViewModel.swift:1743`), so step 12 can describe the Watch side as existing behaviour.
+Why Talk mode is described as chosen on the iPhone: the label was corrected from the Watch to the iPhone while verifying the labels, since Talk mode is picked on the iPhone, not the Watch.
+
+<!-- librarian {"since":"2026-12-12","evidence":["89d01067:L2338 agent","89d01067:L2345 agent","89d01067:L2372 agent","89d01067:L2344 agent","89d01067:L2371 agent"],"by":["claude-code"]} -->

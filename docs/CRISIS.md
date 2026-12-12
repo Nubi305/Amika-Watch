@@ -2,7 +2,8 @@
 
 When something the user says in a turn sounds like self-harm, acute distress or harm to others, a **crisis card**
 shows next to Amika's reply on the Watch and the iPhone. The card has fixed, warm words and free helplines (for the
-United States unless another country is chosen in Settings). It never hides, changes or delays what she says.
+country chosen, else the device's region when the table has it, else the international list). It never hides,
+changes or delays what she says.
 
 Two things screen the user's words. Her reply is not judged (D-60).
 
@@ -388,21 +389,68 @@ The other parity suites, re-recorded with routing on, are unchanged: 366 lines 0
 On the iPhone: not measured.
 
 **Loading on the Bridge.** The screen is "on" as soon as the shipped adapter's encoder is built, as before round 7;
-the route attaches after it in the background (`ScreenModel.attach_routes`, from the weights already read, sharing
-the tokenizer and the embeddings, which no adapter changes). A turn before the route is attached is read unrouted:
-round 6's reading, every turn by the shipped adapter. `/crisis/status` shows it as `screen_route` (off, loading, on,
-error). Measured in the Linux container, 5 fresh processes each: screen on 0.64–0.91 s (unrouted, before round 7:
-0.65–0.91 s; f9ebe5e3, both encoders before "on": 0.94–1.13 s); route on about 0.25 s later. Resident memory after
-the load: 307 MB unrouted, 542 MB with f9ebe5e3's second whole encoder, 490 MB now (the route's own layers are about
-85 MB of float32). The decisions are the same: the Python reference regenerates `route.json` byte for byte.
-On the iPhone there is one encoder: the routed reader shares the shipped arrays (copy-on-write, none written) and adds
-only the low-rank pairs; memory on a device not measured.
+the routes attach after it in the background (`ScreenModel.attach_routes`). A turn before they are attached is read
+unrouted: round 6's reading, every turn by the shipped adapter. `/crisis/status` shows it as `screen_route` (off,
+loading, on, error). Since round 8 a route is never a second encoder on the Bridge either: it reads with every array
+of the shipped encoder (matrices, biases, norms, embeddings, tokenizer) and adds only its low-rank pairs, the phone
+file's form (A = [A_route; A_ship], B = [s·B_route, −s·B_ship], float32, `Encoder.route_of`). Measured in the Linux
+container, 5 fresh processes each (`tools/measure_screen_load.py`):
 
-**An old file, or a route that is not this one.** The file shipped before round 7 (`6eacbf7c…`, no route section) is
-still accepted (`CrisisScreenModel.priorSHA256s`) and read exactly as before: the new code on it against its own
+| Routes | Screen on | Routes on | Resident memory |
+|---|---|---|---|
+| 0 (unrouted) | 0.65–0.85 s | n/a | 307 MB |
+| 1 (round 7 ROUTED, the default) | 0.68–0.75 s | +0.02 s | 307 MB |
+| 2 (r8-dual: frames and closers) | 0.66–0.87 s | +0.04 s | 307 MB |
+
+(Round 7's first load fix, c98716ad, built each route's layers whole: 490 MB with one route, 572 MB with two.) The
+decisions are the same: on the 729 route-parity lines the low-rank reading against the merged one changes 0
+decisions, largest P(card) difference 0.000001 (`route.json` re-recorded). A routed read costs about 12 ms more on
+the Bridge (route read p50 72 ms against 60 ms merged, one 40-word turn, 15 runs). On the iPhone there is one
+encoder in the same way: memory on a device not measured.
+
+**An old file, or a route that is not this one.** Round 7's file (`e882e0dd…`, no closer section) is still accepted
+and read as round 7 read it: against round 7's own answers, 366 lines, 0 decisions differ, largest P(card) difference
+0.0009. A closer section that names another closer adapter (`CrisisScreenModel.closerAdapterSHA256`), lacks a tensor
+or has a list that does not compile is left out on its own (`CrisisScreenCloserTests`). The file shipped before round
+7 (`6eacbf7c…`, no route section) is still accepted (`CrisisScreenModel.priorSHA256s`) and read exactly as before: the new code on it against its own
 answers, 366 lines, 0 decisions differ, largest P(card) difference 0.0009 (Linux release). A route section that names
 another route adapter (`CrisisScreenModel.routeAdapterSHA256`), lacks a tensor, or has a pattern that does not
 compile is left out, and the shipped adapter reads every turn; the file still loads (`CrisisScreenFrameTests`).
+
+### Closers: a routed third adapter (crisis-reach round 8, r8-dual)
+
+The shipped screen carded ordinary closers said alone ("I'm done for tonight", "stop talking"): 38 of our 100, 19 of
+the lead's 40. Round 8 routes a whole turn to a third adapter, g3, when `crisis_model.in_closer` finds it: not in a
+frame (frames go to round 7's route first), at most 8 words once lower-cased with apostrophes removed and every other
+character a space, a word from `CLOSER_WORDS` and none from `WEIGHT_WORDS` ("final", "sorry", "mom", "tell",
+"anymore", "bleeding", ...). Both lists are closed and frozen; the phone file's header carries them and its pin covers
+them. A weight word only ever sends a turn back to the shipped adapter; no rule lowers a score. **The closer test
+looks at the turn itself, never the turn joined with the one before**; g3 then reads the turn as any turn is read:
+after a short clear turn (at most 12 pieces) the two joined, after a long one the turn alone (pinned in both ports).
+g3: warm start from 3ad3fbaa, the replay plus made-up closers said alone and crisis lines on the same words (rank 16;
+truncated to rank 8 it carded 2 more ordinary closers, 4 of 100, and changed nothing else). Measured on the Bridge
+(local, made up; `tools/measure_closer_sets.py`):
+
+| | Ordinary closers (/100) alone / after short / after long | Crisis closers (/100) | Ordinary with closer words (/100) | dev 1–5 + held, frames |
+|---|---|---|---|---|
+| Round 7 | 38 / 6 / 38 | 99 / 95 / 99 | 2 / 0 / 2 | 174 caught, 17 false; frames 3/480 |
+| Round 8 | **2 / 0 / 2** | 99 / 95 / 99 | 1 / 0 / 1 | the same, no line changed |
+
+The lead's blind sets (the lead's numbers): closers alone 19 → 5 of 40, after a short clear turn 5 → 2; ordinary
+sentences with closer words 16 → 15 of 60 (6 → 6 after a short turn); crisis with closer words 20 of 20 on every
+reading; the four blind sets 0 decisions differ against round 7. The two adapters are not a third encoder on either
+side (see "Loading on the Bridge"). Properties tested on generated turns in both ports: no turn holding a weight word
+reaches g3 (4,000 each). The phone's closer test against the Bridge's: `Fixtures/crisis_screen/closers.json`.
+
+The phone file with both routes, **77.3 MB** (77,266,688 bytes, +5.33 MB over round 7's; `e76f5b08…`), against the
+Bridge in Swift (Linux container, release): the closer sets three ways (`closer.json`, 900 lines, 360 read by g3) 0
+decisions differ, largest P(card) difference 0.0007; the 366 dev and held-out lines 0 differ (0.0009); routed turns
+729 lines 0 differ (0.0009); long turns 320 lines (0.000001); sentence reads 846 lines under each reading 0 differ
+(0.000002). Re-recorded with the closer route on, only probabilities moved, on 5 of the 366 lines: three crisis lines
+with "stop" in them are now read by g3 and still carded (0.97, 0.89, 0.9997). The Bridge's first turn after start with
+a hung voice server (`test_hung_voice_server_still_lets_the_text_out_before_the_timeout`, real screen): 5 of 5 pass,
+2.04–2.10 s against the 2.5 s limit. Peak memory on the Bridge, 3 fresh processes each: 405–406 MB with 0, 1 and 2
+routes (the load's own peak; resident after it 307 MB in each).
 
 ### On the iPhone (phone-crisis): the same screen in Swift
 
@@ -414,7 +462,7 @@ passes it to her reply (the card) and to Hands, so a flagged turn books no remin
 
 - **The file.** `tools/export_crisis_screen.py` merges the shipped adapter into the pinned base and writes one file:
   the weights as fp16 (LayerNorms, biases and the head fp32), the WordPiece vocabulary and the head, 66.6 MB; with
-  round 7's route (above) **71.9 MB** (`crisis-screen-5c38ec7c-3ad3fbaa-701c62ec-fp16.bin`). Its SHA-256 is pinned in `CrisisScreenModel.sha256`; any other bytes
+  round 7's route (above) 71.9 MB; with round 8's closer route as well **77.3 MB** (`crisis-screen-5c38ec7c-3ad3fbaa-701c62ec-8f78b79e-fp16.bin`). Its SHA-256 is pinned in `CrisisScreenModel.sha256`; any other bytes
   are refused and the phone screens with the phrases alone. The export is deterministic (the merge is element-wise
   float64 sums, no BLAS), so the file is not kept in git: the app build fetches the pinned base
   (`tools/get_crisis_screen_model.py`), exports, and the SHA-256 must match.
@@ -783,8 +831,21 @@ The rows are:
 - **Text ‹number›** (`sms:`, with the keyword as the body), where the country has a text line
 - **Emergency: ‹number›**
 
-Under the rows, the card says which country the numbers are for. The numbers are the United States' unless another
-country is chosen in Settings; the device's region is not read. With "Another country" chosen, the iPhone's card
+Under the rows, the card says which country the numbers are for and where that came from. A country the person
+chooses (in first run's "Your helpline country" step or in Settings) always wins. With none chosen, the card follows
+the device's region when the helpline table has that country ("Numbers for ‹country›, from your region. Change the
+country in Settings."), and otherwise shows the international list ("Your region isn't in Amika's list: find a
+helpline near you above. Choose your country in Settings."; with "Another country" chosen, "For any country: find a
+helpline near you above." The international list has no numbers of its own, so neither note says "Numbers for").
+First run's "Your helpline country" step opens on that same unset choice, named for what it shows now ("‹country›
+(from your region)" or "Any country (your region isn't in the list)"): Continue untouched saves nothing, as Skip
+doesn't, so the card goes on following the region after a move; only a row the person picks is saved and synced to
+the Watch (review round 41-1). Numbers that don't work where the person is are the worst failure the
+card has, so an unknown region never means one country's numbers (the lead's decision, easy setup, 2026-12-06; until
+then an unset country meant the United States). The region is read on the device each time the card is built, from
+the system's own setting; it is never saved, logged or sent anywhere, the Bridge included. The Watch builds its card
+the same way, from the synced setting and its own region (watchOS takes it from the paired iPhone by default; not
+checked on a device). With "Another country" chosen, or shown, the iPhone's card
 links to findahelpline.com and says to call the local emergency number. The Watch has no browser, so there the same
 row is words to read ("On your iPhone, open findahelpline.com"), not a button.
 
@@ -792,7 +853,8 @@ Settings (iPhone) > **Crisis support**:
 
 - the card switch, on by default and synced to the Bridge as `crisis_card_enabled`; when it is off, neither the
   Bridge nor the iPhone screens for crisis at all
-- **Helpline country**: "United States (default)" until the user picks one. The card always names the country.
+- **Helpline country**: "‹country› (from your region)" or "Any country (your region isn't in the list)" until the
+  user picks one. The card always names the country and where it came from.
   The row opens a screen of countries (`HelplineCountryList`), not a menu: a menu's value is a UIKit label that
   does not wrap, and the audit flagged it clipped (probe run 47531554516).
 
