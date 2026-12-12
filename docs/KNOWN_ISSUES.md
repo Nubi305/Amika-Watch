@@ -358,7 +358,8 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   list ("How did your mum's operation go?"); names, grief and distress stay out. A thing is a noun phrase: a verb
   inside it ("the plumber comes to …") or an ordinal with no noun ("my first of …" with nothing after) gives no line.
   A dated thing within 7 days books its own mornings, its day and the morning after, days ahead (round 4); an event
-  today whose morning has passed gets only the evening. An undated thing (her memory's ongoing kind, like a court
+  today whose morning has passed gets only the evening. At most 8 of her lines are pending at any time, soonest first
+  (iOS keeps 64 pending notifications per app, shared with the person's own reminders). An undated thing (her memory's ongoing kind, like a court
   case) is asked how it is going 1–2 days after he said it; a one-off (an operation, an exam) never is.
   With nothing of his, nothing of hers rings that morning. Each thing is asked about once, ever; the
   evening asks how it went today only when it gave no time or its time was at least 2 h before. A thing he has told

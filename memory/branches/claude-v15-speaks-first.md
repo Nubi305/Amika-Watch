@@ -187,3 +187,30 @@ Rejected: not stated.
 After merging the lead base, sendTyped() in AmikaPhone/Models/PhoneModel.swift kept a stray `return true`. Compile 49018520806 on 22b6a048: core-mac success; apple failed at the AmikaPhone build-for-testing step with `error: unexpected non-void return value in void function` (line 1507). The Linux tests passed because they do not compile AmikaPhone. Fixed in 73a8035e by removing the line.
 
 <!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L4070 tool","e16b16d4:L4073 agent","e16b16d4:L4094 tool","e16b16d4:L4103 agent"],"by":["claude-code"]} -->
+
+## D-2214 Speaks-first: asking for space does not hold the crisis check-in (D-452)
+Decision: after a crisis-flagged turn she still sends her one fixed check-in line, even if he has asked for space; he can overrule it. No code change; the existing behaviour stays.
+Why: the lead's ruling after the agent raised the question.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L4175 agent","e16b16d4:L4227 agent","e16b16d4:L4261 agent"],"by":["claude-code"]} -->
+
+## D-2215 Speaks-first round 4: a dated thing of his within 7 days books its own mornings
+Decision: each dated thing of his within 7 days books its own mornings (its day and the morning after), days ahead, in HeartRelay.writeAhead through SpeaksFirstPlan.decide with eventDays. The daily cap, quiet hours, a request for space and the care hold still apply.
+Why: the lead's round 4 item 4 (book by event date within 7 days) after phone-eval's rerun of round 3.
+Rejected: not stated.
+Why: the one app line for event-date booking (in `HeartRelay.swift`, which touches AmikaPhone) needed the lead's go-ahead before any Compile run, because the lead said to ask first in that case; the agent asked and is holding until the lead answers.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["e16b16d4:L4276 agent","e16b16d4:L4453 agent","e16b16d4:L4596 agent","e16b16d4:L4452 agent"],"by":["claude-code"]} -->
+
+## F-speaks-first-2201 MemoryStore.dueThread returns one due thread, so the undated 'how's it going' ask never fired from it
+Tried: taking the undated open thread from MemoryStore.dueThread(today:) for the speaks-first open ask. It returns one optional thread and a dated one always comes first, so an undated ongoing thing never got its line.
+Worked: the writer scans the undated due threads itself (SpeaksFirst.swift), with the memory code unchanged. An ongoing thing in one of his phrasings gives 'Good morning. How's your court case going?'; one-off events (an operation, an exam) are never asked how it is going.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L4351 tool","e16b16d4:L4358 tool","e16b16d4:L4362 agent","e16b16d4:L4413 agent","e16b16d4:L4596 agent"],"by":["claude-code"]} -->
+
+## F-tests-2201 Swift #require over a throwing call inside a closure does not compile
+Tried: #require(try store.threads().first { ... }) (unverified) in SpeaksFirstRound4Tests. Error: macro expansion #require:1:189: error: call can throw, but it is executed in a non-throwing autoclosure.
+Worked: assign the throwing call to a let first (threads = try store.threads()), then #require over that let; swift test then built.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L4491 tool","e16b16d4:L4496 agent"],"by":["claude-code"]} -->

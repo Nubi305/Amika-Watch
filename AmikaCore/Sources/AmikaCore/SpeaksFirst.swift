@@ -393,6 +393,10 @@ public enum SpeaksFirstPlan {
     /// Round 4: a dated thing of his within this many days books its own mornings (calendar triggers can sit days
     /// ahead): the morning of its day and the morning after.
     public static let eventDays = 7
+    /// At most this many of her lines pending at any time, soonest first: iOS keeps 64 pending requests per app, and
+    /// the hands' reminders, the hourly lines and the bedtime notice share them; hers never push one of the person's
+    /// own out. (Worst case without it: 8 mornings and an evening within the 7 days, under the daily cap.)
+    public static let maxPending = 8
     public static let identifierPrefix = "amika-first-"
     /// The iPhone's phone-local switch for follow-ups (UserDefaults; default on).
     public static let followUpsKey = "amika.speaksFirst.followUps"
@@ -494,6 +498,11 @@ public enum SpeaksFirstPlan {
                 reasons.append("follow-up: quiet hours")
             }
         }
+        // Her pending lines never pass `maxPending`: the soonest are kept, the rest wait for a later write-ahead.
+        let pending = ledger.bookings.filter { $0.fireDate > now }.count
+        let room = max(0, maxPending - pending)
+        if slots.count > room { reasons.append("pending: \(maxPending) at most") }
+        slots = Array(slots.sorted { $0.fireDate < $1.fireDate }.prefix(room))
         return SpeaksFirstDecision(cancelPending: false, slots: slots, reason: reasons.joined(separator: "; "))
     }
 

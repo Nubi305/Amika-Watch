@@ -206,6 +206,28 @@ struct SpeaksFirstEventDayTests {
                                        macCounts: false, eventDays: ["2026-12-10"]).slots.isEmpty)
     }
 
+    /// The worst case: a dated thing on each of the next 7 days, and the evening's thread: at most 8 pending, the
+    /// soonest; what is already pending counts.
+    @Test func neverMoreThanEightOfHersPending() {
+        let now = at(2026, 12, 7, 20, 0)
+        let week = (8...14).map { String(format: "2026-12-%02d", $0) }
+        let all = SpeaksFirstPlan.decide(now: now, calendar: cal, settings: AmikaSettings(), ledger: SpeaksFirstLedger(),
+                                         thread: SpeaksFirstThread(key: "k", text: "I have an exam on Tuesday"), macCounts: false,
+                                         eventDays: week)
+        #expect(all.slots.count == SpeaksFirstPlan.maxPending && SpeaksFirstPlan.maxPending == 8)
+        #expect(all.slots.map(\.fireDate) == all.slots.map(\.fireDate).sorted())
+        #expect(HourlyMute.dayKey(all.slots.first!.fireDate, calendar: cal) == "2026-12-08")
+        #expect(all.reason.contains("pending: 8 at most"))
+        var ledger = SpeaksFirstLedger()
+        for i in 0..<6 {
+            let fire = at(2026, 12, 20 + i, 7, 10)
+            ledger.book(SpeaksFirstBooking(identifier: "p\(i)", kind: .morning, fireDate: fire, hers: true, text: "made-up"), now: now)
+        }
+        let more = SpeaksFirstPlan.decide(now: now, calendar: cal, settings: AmikaSettings(), ledger: ledger, thread: nil,
+                                          macCounts: false, eventDays: week)
+        #expect(more.slots.count == 2)
+    }
+
     @Test func herMemoryGivesTheDaysOfWhatSheCanOpen() async throws {
         let clock = SpeaksFirstWriterTests.Clock()
         clock.now = at(2026, 12, 7, 20, 0).timeIntervalSince1970
