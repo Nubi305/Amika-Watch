@@ -303,3 +303,8 @@ Memory-long (47625048130 A, 47625049541 B): q01-q20 within noise of control 4760
 Read: one fixed note line doesn't stop gemma-3-4b Q4 from inventing or saying "Got it" to bookings.
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-phone-17700 StreamingRelay has no stop(); Delete All must call stopForDeleteAll()
+Tried: wipeThisPhone called streaming.stop() in AmikaPhone/Models/PhoneModel.swift. StreamingRelay in AmikaPhone/Services/StreamingRelay.swift has no stop(); its func stop() at line 105 belongs to PhoneStreamVoice. Worked: streaming.stopForDeleteAll() ends the running stream, her voice and the queue (review 13-1, fixed in f51b292, not compiled on the iPhone here; only swiftc -parse ran).
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L10020 agent","722d2df1:L10023 tool","722d2df1:L10076 agent","722d2df1:L10080 agent"],"by":["claude-code"]} -->

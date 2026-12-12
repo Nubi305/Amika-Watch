@@ -281,12 +281,16 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   turn asked during a wipe is refused and answered with a fixed line ("I'm deleting everything right now. Ask me again
   in a moment."); typed words are read by the phrase backstop and a flag adds the crisis card. Spoken crisis words
   (the Talk button, a Watch Talk) get the fixed line and no card: nothing is transcribed mid-wipe (lead's ruling on
-  48-6). How long the window is: the idea relay waits at most 20 s, lite uploads at most 20 s, the Mac's delete up to
+  48-6). A line refused or dropped during Delete All is read by the phrase backstop only, not by the model screen
+  (reviewer 49-2). How long the window is: the idea relay waits at most 20 s, lite uploads at most 20 s, the Mac's delete up to
   its 130 s idle timeout when paired; the local wipes have no timer (their length is not measured). A launch that
   finishes a wipe the app was killed in refuses turns until it ends. A crisis card on the Watch's refusal reply lasts
   only until the Watch's own wipe lands (reviewer 48-4): the iPhone sends delete_all to the Watch at the end of its own
   wipe, after any refusal reply, and wipeThisWatch empties the reply text; the iPhone keeps its own card. Refusals
-  during the Mac part come after that and stay.
+  during the Mac part come after that and stay. The same holds for the late line to a Watch Talk whose last chunk came
+  before the wipe (49-3): it reaches the Watch just before delete_all, and the Watch's own wipe takes it off the screen
+  at once; a copy after that matches no turn and is not shown (by reading, round 51). No fixed line sent during a wipe
+  is written to the iPhone's kept-reply file (reviewer 51-4).
 - **Ways in: a bare amika://crisis link shows the self-harm card** (by reading). A link typed or tapped from outside
   carries no verdict, so the card it shows (AppNavigator.crisisCard) is the self-harm one with the person's country. A
   flagged Ask or Tell carries its own verdict in-process and shows its own card (harm to others has its own).
@@ -375,6 +379,18 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   Xcode copies it into Amika.app is shown only by `AmikaPhoneTests/GivenNamesShipTests` running on a Mac (a compile
   probe names it). The loader fails closed, so if the file were missing every lower-case name would be dropped without
   a sound. Not measured until that test has run green on macOS (round 20).
+
+## Sizes (measured in the build, not on a phone)
+
+From IPA run 49014852948 on e57f47fa (artifact 16633759840), the build the lead hands over:
+
+- **Download:** the .ipa is 183.4 MB (the limit this project sets is 200 MB).
+- **Unpacked from the .ipa:** the iPhone app is 212.0 MB, made up of her voice and VAD 95.9 MB, the crisis screen
+  77.3 MB, llama.framework 14.0 MB and the rest 24.8 MB. The Watch app is 34.7 MB.
+- **Her mind:** downloaded later, inside the app: 2.5 GB, and the iPhone asks for 3.5 GB free first. Under 3.0 GB of
+  memory for Amika, the setup warns before the download and does not block it.
+- **Not measured:** the size iOS shows in Settings > General > iPhone Storage, and on the Watch; her mind's memory
+  on an iPhone.
 
 ## Limits of a free Apple ID
 
