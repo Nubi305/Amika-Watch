@@ -3265,3 +3265,9 @@ speaks-first ab7ee56f on phone-eval's 30 blind states (180 calls): her own name 
 Why: Two rounds of gating a free 4B model's morning line missed the bar on fresh states, and the gate dropped more fair lines
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## D-450 A gate is built from closed parts composed in any order and measured on a stranger's lines before the rest is built; a l
+Extends D-431 (closed positive lists) and D-438 (tier 2 from closed parts). A worker never writes down the last set's shapes as frames or phrases: each stranger asks in new shapes. A gate that decides whether a check runs is a composition of small closed lists (for his-life: a first-person possessive of theirs AND a wh-word or closed ask cue, anywhere in the utterance), with the cost held on the reply side by closed claim shapes. Before the rest is built, a writer who sees neither the code nor the classes writes the lines; the worker reports the gate's rate on them and on ordinary turns; a set that was tuned on is never the set reported. The lead relays classes for understanding only and says so.
+Why: Lead 2026-12-12 after two rounds showed the same thing: talk-flow's round 3 lists moved its dev set and left the blind 1
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
