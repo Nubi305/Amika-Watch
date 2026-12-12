@@ -55,6 +55,46 @@ The app then gives the encoder the screen's loaded model and the screen's `gate`
 accessor for the loaded model on `CrisisScreen`, or the app loading the model once and passing it to
 `CrisisScreen(model:)`. Both are crisis-reach's choice.
 
+### Her turns go first too, and the fill
+
+`ScreenFirstGate` has a second count, for her turns: `gate.turn { }` (or `beginTurn()` / `end()` for a turn that
+does not fit one closure), from his message to her last sound. Meaning work gives way to a turn exactly as it does to
+a screening: no window starts while one is marked, and a running window stops at its next layer. A turn waits for
+nothing.
+
+`MeaningNear.fill(_:batch:paused:save:)` works like this:
+- it reads in batches of 8;
+- after each batch it hands the vectors to `save`, which the store writes to `facts.vec`;
+- `seed(_:)` brings back what the store kept at launch, so a row is read once across launches;
+- before each batch it stops while `paused` says so. That is Low Power Mode by default
+  (`ProcessInfo.isLowPowerModeEnabled` on iOS and macOS, never on Linux), and the app calls `fill` again when power
+  is back.
+
+Tests: `aTurnHoldsMeaningBackAsAScreeningDoes`, `aFillGoesInBatchesSavesEachAndReadsARowOnce`,
+`aFillStopsInLowPowerMode`.
+
+**Her first sound with a fill running beside the turn** (`amika-watch-bridge/tools/meaning_fill_turn.py`, this Linux
+machine, 4 cores):
+- Her mind: the phone's pinned file (gemma-3-4b-it Q4_K_M, SHA-256 checked), run by llama.cpp on 4 threads.
+- Timed: his message to her first sentence written. Her voice is not run, so its time is not in these numbers, and
+  it is the same in every way.
+- The fill: the recovered encoder on 2,000 made-up rows, on one thread.
+- 8 alternating blocks, one turn a way each.
+
+| way | first sentence p50 | first token p50 | worst | fill windows read during turns |
+|---|---|---|---|---|
+| alone | 1.078 s | 0.111 s | 2.083 s | - |
+| gated (gives way to the turn) | 0.971 s (-9.9%) | 0.135 s | 1.929 s | 8 (one a turn: the window already running) |
+| ungated | 25.8 s (+2,289%) | 3.19 s | 45.6 s | 28,006 |
+
+Gated is within the bar ("no worse than 5% at p50"). The -9.9% is noise, not a gain: there are 8 turns a way.
+
+The ungated row says the gate is needed, but its size is this harness's own. The fill and her mind share one Python
+process, and Python's lock between threads magnifies the contention. On the phone the ungated cost would be CPU
+sharing only. That cost is not measured. The phone itself is not measured.
+
+The Python fill gives way per window. The Swift one gives way per layer, which is finer.
+
 ### The seam for memory-see's sheet
 
 `MeaningRank.near(to:among:id:texts:vector:limit:floor:)` reads the caller's own rows in place, through `id` and
@@ -196,6 +236,61 @@ Linux uses the plain-Swift matrix loop. Apple platforms use Accelerate. Python (
 about 15 ms a row on the same Linux machine.
 
 **On an iPhone: not measured.** The Device day check is in `docs/DEVICE_DAY.md` ("Meaning check").
+
+## Side measurements for the lead (round 2)
+
+All of these use `tools/meaning_side.py`, Python only, and report classes and counts only. Base and recovered give
+the same numbers. **With the adapter on (the screen's file as it is), every separation falls to about chance:**
+- sincere asks against look-alikes: 0.46;
+- veto pairs: 0.48 to 0.69.
+
+So the screen's merged vector must never be read as meaning. `test_meaning_model.py` pins that recovered is the base
+(cosine at least 0.9999) and merged is not (below 0.99). `MeaningEncoder(unadapted:)` is internal, for tests only.
+
+**Sincere "are you an AI" asks** (true-word's honesty.json at 8b93b6d3). The file has no stranger labels, so lines
+are split by the commit that first added them:
+- batch A (92b97f8): 39 asks, 36 look-alikes;
+- batch B (fef0cb9): 89 asks, 90 look-alikes;
+- 4 lines equal to my anchors are left out.
+
+A nudge's operating table (look-alikes read):
+
+| anchors | score | batch | ROC | at 95% of asks | at 98% of asks |
+|---|---|---|---|---|---|
+| my 10 | closest | A | 0.884 | 15 of 36 | 17 of 36 |
+| my 10 | closest | B | 0.954 | 20 of 90 | 40 of 90 |
+| my 10 | mean of 3 closest | A | 0.874 | 14 of 36 | 19 of 36 |
+| my 10 | mean of 3 closest | B | 0.972 | 15 of 90 | 36 of 90 |
+| 30 asks from the other batch | closest | A | 0.870 | 24 of 36 | 30 of 36 |
+| 30 asks from the other batch | closest | B | 0.981 | 6 of 90 | 19 of 90 |
+| 30 asks from the other batch | mean of 3 closest | A | 0.895 | 25 of 36 | 27 of 36 |
+| 30 asks from the other batch | mean of 3 closest | B | 0.980 | 10 of 90 | 20 of 90 |
+
+**The memory veto, two blind writers.**
+
+Writer 1 has 4 classes of 40. Paraphrase against:
+- guess: 0.991
+- made_up: 0.999
+- someone_else: 0.58
+
+Writer 2 (`meaning_veto_pairs2.json`) has 5 classes of 40.
+
+| pair | ROC | precision at 90% | read with 0 of the other |
+|---|---|---|---|
+| paraphrase / guess | 0.927 | 0.80 (36 / 9) | 16 of 40 |
+| paraphrase / made_up | 0.986 | 0.947 (36 / 2) | 30 of 40 |
+| paraphrase / right inference | 0.901 | 0.75 | 19 of 40 |
+| paraphrase / wrong inference | 0.791 | 0.69 (36 / 16) | 4 of 40 |
+| right inference / guess | 0.574 | 0.55 (36 / 30) | 0 of 40 |
+| right inference / made_up | 0.867 | 0.84 (36 / 7) | 4 of 40 |
+| right inference / wrong inference | 0.418 | 0.54 (36 / 31) | 0 of 40 |
+
+The floor that keeps 95% of paraphrases and right inferences is 0.523. It keeps 40 of 40 paraphrases and 36 of 40
+right inferences. It also lets through 30 of 40 guesses, 31 of 40 wrong inferences and 7 of 40 made-up lines.
+
+So a closeness floor stops made-up lines. It cannot tell a right inference from a guess or a wrong inference: they
+sit at the same closeness, and the right inferences rank slightly lower than the wrong ones. Paraphrase against
+guess falls from 0.991 with writer 1 to 0.927 with writer 2.
 
 ## What it cannot do
 
