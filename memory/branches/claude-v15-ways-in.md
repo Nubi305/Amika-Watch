@@ -213,3 +213,10 @@ The steps block of compile.yml (checkout, then the Toolchain step) is the same i
 On origin/claude/epic-brown-wgr4lg the crisis card is a SwiftUI sheet: AmikaPhone/AmikaPhoneApp.swift:55-56 `Color.clear.sheet(item: Bindable(AppNavigator.shared).crisisCard)` shows CrisisLinkSheet. Read by code only (L2975-2981): the card can wait behind another open sheet (note 43-3). Not measured: a card over the keyboard, the app closing the sheet under it, whether typed text survives, and whether the lead can crash there.
 
 <!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2975 agent","8bf8fdb8:L2976 tool","8bf8fdb8:L2981 tool"],"by":["claude-code"]} -->
+
+## F-door-2400 XCUIApplication.open(URL) starts a new app process at every link; the crisis card's sheet 'losses' were the harness
+Replaces F-door-11.
+
+Compile 49037406572 on ways-in ac4aa3f5 printed the app's pid before and after each link. Every link opened with XCUIApplication.open(URL) gave a new pid: over a sheet already up, over the keyboard, the app closing the sheet under the card, a sheet coming in, one going, and from the background. There was no AmikaPhone crash report since the job's start, and no termination line in the simulator's log. The same link opened with XCUIDevice.shared.system.open, the app left running, kept the pid: the card over a sheet already up, then Done, the sheet still there, the keyboard back, a character typed, all passed. So round 51's and 54's 'Done takes the sheet' and 'the card goes when the app closes the sheet' were a fresh process with no sheet, not the card. F-door-11 read Compile 49023911059 (the presented card) the same way; that run had no pid check, so whether the presented card really took the sheet is NOT MEASURED. ways-in's WaysInUITests now open every link through the system (link(_:)). Other UI tests that use XCUIApplication.open over a state they built (KeepMemoryUITests' Open in Amika with the export sheet up) may be testing a relaunch too: not checked.
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->

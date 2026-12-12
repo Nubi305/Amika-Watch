@@ -306,10 +306,14 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   presentation is involved, so a sheet coming in, going or closed by the app cannot drop it or take it away; WaysInUITests measures a link while a sheet comes in, while one goes, and
   the sheet under the card closed by the app (MEASURE lines say whether each moment really happened). Not measured: a
   cold launch by amika://crisis with the crash prompt coming up (a UI test cannot launch the app by a link with its
-  test arguments). Round 54, measured in the simulator by WaysInUITests: nothing under the card is found or hittable
-  while it shows (the app's other windows are hidden from accessibility), the field under it takes the keyboard and a
-  character after Done, a link from the background, two links give one card, the card through the background and
-  back, the audit at the default and largest sizes. Not measured: VoiceOver's focus landing on the card and coming
+  test arguments). Round 54b: the UI tests' links had gone through XCUIApplication.open, which started a new app
+  process at every link (Compile 49037406572: a new pid each time, no crash report, no end in the simulator's log), so
+  rounds 51 and 54's results over a sheet were a fresh app with no sheet, not the card. Opened through the system with
+  the app left running, measured: the card over a sheet already up, the same process, and after Done the sheet still
+  there with its field taking the keyboard and a character. Every WaysInUITests link now goes through the system; the
+  other moments (over the keyboard with typed text kept, a sheet coming in and going, the app closing the sheet under
+  the card, the background and two links, nothing under the card reachable) are measured again that way in the round
+  54b Compile, whose lines say so. Apple's audit passed at the default and largest sizes. Not measured: VoiceOver's focus landing on the card and coming
   back where it was at Done (the app posts a screen change; a UI test cannot run VoiceOver), the app switcher's
   snapshot while the card is up (whatever iOS takes of the scene's windows), and a permission alert from iOS on screen
   (its level is the system's).

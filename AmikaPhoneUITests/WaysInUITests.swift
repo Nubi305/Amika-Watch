@@ -3,6 +3,9 @@
 // Ask's own route (PhoneIntentDoor.run, what AskAmikaIntent.perform runs) once through the one turn door and shows its
 // summary (AmikaCore IntentProbe). Siri and Shortcuts do not start it: a system run is NOT MEASURED here.
 // The words below are made up for the test. Round 43-3's test opens amika://crisis over a sheet already up.
+// Every link goes through the system with the app left running (link(_:)), as a tap on a link elsewhere does.
+// XCUIApplication.open started a new app process at every link (Compile 49037406572: a new pid each time, no crash
+// report, no end in the simulator's log), so the round 51 and 54 failures were the harness's, not the app's.
 import XCTest
 
 final class WaysInUITests: XCTestCase {
@@ -42,7 +45,7 @@ final class WaysInUITests: XCTestCase {
     func testTheCrisisLinkShowsItsCardOverASheetAlreadyUp() {
         let app = sheetUp()
         let started = pid(app)
-        app.open(URL(string: "amika://crisis")!)
+        link("amika://crisis")
         let done = cardShown(app, "ways-in-crisis-over-a-sheet")
         sameApp(app, started, "ways-in-crisis-over-a-sheet")
         let under = importField(app)
@@ -63,25 +66,13 @@ final class WaysInUITests: XCTestCase {
         if keyboardUp { importField(app).typeText("ab") }
         let typed = importField(app).value as? String
         let started = pid(app)
-        app.open(URL(string: "amika://crisis")!)
+        link("amika://crisis")
         let done = cardShown(app, "ways-in-crisis-over-the-keyboard")
         sameApp(app, started, "ways-in-crisis-over-the-keyboard")
         let keyHit = app.keyboards.firstMatch.exists && app.keyboards.firstMatch.isHittable
         print("MEASURE ways-in crisis-over-keyboard keyboard-before=\(keyboardUp) keyboard-hittable-under-card=\(keyHit) done-hittable=\(done.isHittable)")
         XCTAssertFalse(keyHit, "the keyboard is still over the card")
         doneLeavesTheSheet(app, done, "ways-in-crisis-keyboard-after-done", kept: typed)
-    }
-
-    /// Round 54 (the lead): the same link over a sheet already up, opened through the system with the app left running,
-    /// as a person's tap on a link elsewhere opens it, not through XCUIApplication.open. If this one keeps the process
-    /// and testTheCrisisLinkShowsItsCardOverASheetAlreadyUp does not, the harness started the app again, not a crash.
-    func testTheCrisisLinkFromTheSystemOverASheetAlreadyUp() {
-        let app = sheetUp()
-        let started = pid(app)
-        XCUIDevice.shared.system.open(URL(string: "amika://crisis")!)
-        let done = cardShown(app, "ways-in-crisis-system-over-a-sheet")
-        sameApp(app, started, "ways-in-crisis-system-over-a-sheet")
-        doneLeavesTheSheet(app, done, "ways-in-crisis-system-closed-sheet-under")
     }
 
     /// Round 49-5 and 54-6: Apple's accessibility audit on the card in its window, at the default size and at the
@@ -103,7 +94,7 @@ final class WaysInUITests: XCTestCase {
         app.launchArguments = ["-AmikaUITest", "-AmikaUITestMemoryLink"]
         app.launch()
         let started = pid(app)
-        app.open(URL(string: "amika://memory-file-then-crisis")!)
+        link("amika://memory-file-then-crisis")
         let done = cardShown(app, "ways-in-crisis-while-a-sheet-comes-in")
         sameApp(app, started, "ways-in-crisis-while-a-sheet-comes-in")
         settled(app, "ways-in-crisis-while-a-sheet-comes-in-end")
@@ -115,7 +106,7 @@ final class WaysInUITests: XCTestCase {
     func testTheCrisisLinkWhileASheetGoes() {
         let app = sheetUp()
         let started = pid(app)
-        app.open(URL(string: "amika://close-sheet-then-crisis")!)
+        link("amika://close-sheet-then-crisis")
         _ = cardShown(app, "ways-in-crisis-while-a-sheet-goes")
         sameApp(app, started, "ways-in-crisis-while-a-sheet-goes")
         settled(app, "ways-in-crisis-while-a-sheet-goes-end")
@@ -127,11 +118,11 @@ final class WaysInUITests: XCTestCase {
     func testTheCardStaysWhenTheAppClosesTheSheetUnderIt() {
         let app = sheetUp()
         let started = pid(app)
-        app.open(URL(string: "amika://crisis")!)
+        link("amika://crisis")
         let card = app.descendants(matching: .any)["crisisLinkSheet"].firstMatch
         _ = cardShown(app, "ways-in-crisis-before-the-sheet-goes")
         sameApp(app, started, "ways-in-crisis-before-the-sheet-goes")
-        app.open(URL(string: "amika://memory-file")!)
+        link("amika://memory-file")
         let left = card.waitForNonExistence(timeout: 3)
         print("MEASURE ways-in crisis-sheet-under-closed card-seen-gone=\(left)")
         sameApp(app, started, "ways-in-crisis-after-the-sheet-went")
@@ -149,11 +140,12 @@ final class WaysInUITests: XCTestCase {
         XCUIDevice.shared.press(.home)
         _ = app.wait(for: .runningBackgroundSuspended, timeout: 10)
         print("MEASURE ways-in crisis-from-background state-before=\(app.state.rawValue)")
-        app.open(URL(string: "amika://crisis")!)
+        link("amika://crisis")
         _ = cardShown(app, "ways-in-crisis-from-the-background")
         sameApp(app, started, "ways-in-crisis-from-the-background")
-        app.open(URL(string: "amika://crisis")!)
+        link("amika://crisis")
         sleep(2)
+        sameApp(app, started, "ways-in-crisis-second-link")
         let cards = app.descendants(matching: .any).matching(identifier: "crisisLinkSheet").count
         print("MEASURE ways-in crisis-two-links cards=\(cards)")
         XCTAssertEqual(cards, 1, "two links gave more than one card")
@@ -195,7 +187,7 @@ final class WaysInUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-AmikaUITest"] + arguments
         app.launch()
-        app.open(URL(string: "amika://crisis")!)
+        link("amika://crisis")
         _ = cardShown(app, prefix.lowercased())
         try AuditRules.steadyAudit(app, prefix: prefix, screen: "crisis-card", tabBar: .zero, in: self)
     }
@@ -216,7 +208,7 @@ final class WaysInUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-AmikaUITest", "-AmikaUITestMemoryLink"]
         app.launch()
-        app.open(URL(string: "amika://memory-file")!)
+        link("amika://memory-file")
         let up = importField(app).waitForExistence(timeout: 15)
         if !up { tree(app, "no-import-sheet") }
         XCTAssertTrue(up, "the import sheet did not open")
@@ -239,15 +231,19 @@ final class WaysInUITests: XCTestCase {
         return done
     }
 
-    /// The app's process id, from its description ("Application, 0x..., pid: 123, label: ..."). Round 54: three tests
-    /// ended on a fresh Home with no sheet and no card (Compile 49030318585), a state no link makes, as if the app had
-    /// been started again under the test; xcodebuild's log said nothing of a crash.
+    /// Opens an amika:// link through the system, the app left running (XCUIApplication.open starts a new process).
+    private func link(_ text: String) {
+        XCUIDevice.shared.system.open(URL(string: text)!)
+    }
+
+    /// The app's process id, from its description ("Application, 0x..., pid: 123, label: ..."). Round 54b: it showed that
+    /// XCUIApplication.open started a new process at each link (Compile 49037406572); the check stays at every link.
     private func pid(_ app: XCUIApplication) -> String {
         let line = app.debugDescription.components(separatedBy: "\n").first { $0.contains("pid: ") } ?? ""
         return line.components(separatedBy: "pid: ").dropFirst().first?.components(separatedBy: ",").first ?? "?"
     }
 
-    /// The same process as before the link: a new one means the app ended (crashed) and was started again.
+    /// The same process as before the link: a new one means the app ended (a crash, or the harness) and started again.
     private func sameApp(_ app: XCUIApplication, _ started: String, _ name: String) {
         let now = pid(app)
         print("MEASURE ways-in crisis-process \(name) before=\(started) now=\(now) same=\(now == started)")
