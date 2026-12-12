@@ -30,3 +30,11 @@ def test_the_pair_set_is_four_classes_of_40_and_anchors_are_not_fixture_lines():
     assert counts == {"paraphrase": 40, "guess": 40, "made_up": 40, "someone_else": 40}
     assert len({p["said"].lower() for p in pairs}) == 160
     assert 8 <= len(meaning_side.ANCHORS) <= 12
+
+
+def test_read_at_a_share_of_asks():
+    pos = np.arange(100) / 100.0
+    neg = np.array([0.03, 0.5, 0.99])
+    r = meaning_side.read_at(pos, neg, 0.95)
+    assert r["asks_read"] == 95 and r["threshold"] == 0.05 and r["look_alikes_read"] == 2
+    assert meaning_side.read_at(pos, neg, 0.98)["look_alikes_read"] == 3

@@ -54,7 +54,7 @@ Why: the gate is rewritten as an atomic counter with no lock so that a running w
 ## F-build-2501 tools/meaning_probe.py needs the Bridge venv; system python3 has no scipy
 Running `python3 tools/meaning_probe.py --help` in amika-watch-bridge/ fails with `ModuleNotFoundError: No module named 'scipy'`. Run it with .venv/bin/python from amika-watch-bridge/.
 
-<!-- librarian {"since":"2026-12-12","evidence":["119471bb:L719 agent","119471bb:L720 tool","119471bb:L728 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","evidence":["119471bb:L719 agent","119471bb:L720 tool","119471bb:L728 agent"],"missed":["2026-12-12 known_failure"],"by":["claude-code"]} -->
 
 ## F-build-2502 test_notices_coverage fails when a built-at-build-time file is not named in THIRD_PARTY_NOTICES.md
 scripts pytest `test_this_repos_notices_name_everything_that_ships` failed with `AssertionError: assert ['PhoneModels...ad3fbaa-fp16'] == []` after the meaning factors file (2,669,440 bytes, built by .github/scripts/build_meaning_factors.sh) was added to the bundle. Adding its entry to THIRD_PARTY_NOTICES.md (a fp16 factors file from tools/export_meaning_factors.py, built at build time, SHA-256 checked, not in the repo) made the test pass: 6 passed.
@@ -120,3 +120,21 @@ Why: the lead's round 2 ask 1.
 Pooled across the fixtures, base and recovered: asks ROC area 0.915; veto paraphrase against guess 0.991, against made_up 0.999, against someone_else 0.58. With the adapter on, the asks ROC area falls to about 0.46.
 
 <!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-2508 Meaning ranking stays meaning-only; value forms are at most a tie-break
+Decision: the phone's meaning ranking uses the meaning cosine alone. Value forms (memory-see's forms.py) are at most a tie-break among rows meaning already ranks near.
+Why: on set 3 (the no-shared-word groups, nearest 8 of 80) meaning gives 68, forms alone 21, and meaning or forms 61; on set 2 it is 75, 25 and 76. Adding forms lowers set 3 below meaning alone.
+Rejected: ranking by the better of meaning and forms (meaning or forms), which measured worse on set 3.
+Unsure (self-check): The note states as settled that value forms are at most a tie-break among rows meaning already ranks near, but L1277 says the tie-break was not measured and set 3 is not to be tuned on; only the meaning, forms and meaning-or-forms numbers were measured. The transcript: "A form match is worth something only as a tie-break among rows meaning already ranks near, or for an exact value the fact is about. That was not measured here" (L1277).
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["119471bb:L1113 tool","119471bb:L1277 agent"],"by":["claude-code"]} -->
+
+## F-phone-2503 Keep her memory export carries the facts vec column
+MemoryStore's export (exportMemory) seals the facts table, whose columns include vec, into the passphrase file. Left out of it: the take-back record and owed turns. So meaning vectors, once stored, would leave the phone inside that sealed file. The PRIVACY.md draft says they stay on the phone, which is not true for the export.
+
+<!-- librarian {"since":"2026-12-12","evidence":["119471bb:L1126 tool","119471bb:L1131 tool","119471bb:L1137 tool"],"by":["claude-code"]} -->
+
+## F-phone-2504 Pinned mind GGUF downloads from huggingface.co on this PC; ollama.com is blocked
+The pinned mind file gemma-3-4b-it-Q4_K_M.gguf (ggml-org/gemma-3-4b-it-GGUF at d0976223747697cb51e056d85c532013931fe52e, 2489757856 bytes) downloaded with curl from huggingface.co; its SHA-256 starts 882e8d2d, matching PhoneModels/phone_models.json. ollama.com/install.sh returned 000 and the agent proxy reported ollama.com:443 rejected with HTTP 403, so Ollama and llama-server are not on this PC. Linux harnesses use llama-cpp-python from pypi.org instead.
+
+<!-- librarian {"since":"2026-12-12","evidence":["119471bb:L1184 agent","119471bb:L1185 tool","119471bb:L1179 tool","119471bb:L1199 agent","119471bb:L1228 tool","119471bb:L1232 agent"],"by":["claude-code"]} -->
