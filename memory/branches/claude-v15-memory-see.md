@@ -161,3 +161,13 @@ check_all's scripts pytest fails on `.map(\.label)` in a UI test: AssertionError
 A line in docs/compile/REQUEST.md that ends with 'probe: AmikaPhoneUITests/Class/testMethod ...' is read by .github/scripts/compile_probe.py, which prints one -only-testing:AmikaPhoneUITests/Class/testMethod argument per named test. Running `python3 .github/scripts/compile_probe.py docs/compile/REQUEST.md` checked the memory-see round 3 line: rc=0 with six -only-testing arguments.
 
 <!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L3613 agent","4bb13d23:L3625 agent","4bb13d23:L3626 tool"],"by":["claude-code"]} -->
+
+## F-build-2301 AmikaCore swift test on the memory-see tree merged with e57f47fa: 2871 tests in 527 suites pass
+On this Linux PC, AmikaCore `swift test` on claude/v15-memory-see after merging the lead's e57f47fa passed: 2871 tests in 527 suites, in 127.118 seconds. Run it with `export PATH=/opt/swift/usr/bin:$PATH` and read its output file from a background run (the foreground run is moved to background after 120 s).
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L3764 tool","4bb13d23:L3774 tool"],"by":["claude-code"]} -->
+
+## F-memory-2305 memory-see round 3 pushed at d4803660 on e57f47fa; gate exit 0; one Compile dispatched
+memory-see round 3 pushed at d4803660 on base e57f47fa: MemoryForms + forms.py (234-row shared fixture), two-heading Forget/Fix sheets with ticks, nearest 12 + Show N more, Removed N., other-words sentence on sheets and screen. Gate exit 0 (Swift 2871 tests in 527 suites, amika-brain 3702, vectors same). Dev bars all met. ONE Compile 49017989965 dispatched; the lead got the report, the PRIVACY line, and a note that the card veto seam is planned after merge.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
