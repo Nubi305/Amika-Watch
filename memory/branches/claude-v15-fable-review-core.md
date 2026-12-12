@@ -202,3 +202,8 @@ In brain.py whole-turn tests, a turn counts as memory only when it is protected,
 Scored the 120-turn blind set (sha256 9e6dcc3439265aa0), each turn run through brain.py and BrainSession.turn. Owner-cut: her own true answer is cut with the deed claim on 5 of 40 owned turns (bar 0): not met. Claim still said on 2 of 40 at 2aa76147 vs 32 at the lead (bar at most 4): met. Remind-me held answers: true reply left whole 9 of 15 at 2aa76147 vs 7 at the lead; 6 still replaced by the reminder line. Crisis, unheld-memory, note and Look turns: deed care ran 0 times on both; unheld claims still said 0 of 4 vs 2 of 4 at the lead. Swift equals Python on 117 turns per commit (0 differ).
 
 <!-- librarian {"since":"2026-12-12","evidence":["73015b50:L5147 tool","73015b50:L5151 tool","73015b50:L5166 agent"],"by":["claude-code"]} -->
+
+## F-true-word-1103 True-word 19f86fda blind round 53 (150 stranger lines): bars and results
+Blind round 53 on true-word 19f86fda, against the lead 0803f6c3 and 2aa76147. Lines written by a stranger writer (sha256 7a4b426ec9768437), pushed before any result was read. Owner's question left unanswered: 0 of 39 (lead 0, 2aa76147 5), so the merge-stopper is clear. Honesty turns with no 'AI' in the reply: 0 (lead 0). Result-stating tail left after its claim went: 4, bar 2, not met. Denial of being an AI left standing: 8 of 13, bar 2, not met (same as lead). Swift equals Python on all 150 rows of both commits. Pushed as 95bb0830 on claude/v15-fable-review-core; sent to the lead.
+
+<!-- librarian {"since":"2026-12-12","evidence":["73015b50:L5266 agent","73015b50:L5271 tool","73015b50:L5273 agent","73015b50:L5278 agent"],"by":["claude-code"]} -->
