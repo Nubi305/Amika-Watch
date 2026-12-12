@@ -76,8 +76,8 @@ final class PhoneConnectivityManager: NSObject {
     /// the old conversation on disk, its turn ids included. The Watch can ask for the line again only for a turn begun
     /// during the wipe: a resend passes the fence, which a turn begun before the wipe does not (Round52KeptReplyTests).
     func sendFixedLine(_ line: DeleteAll.FixedLine, id: String, sessionId: String) {
-        for chunk in line.messages(id: id, sessionId: sessionId, timestamp: Date().timeIntervalSince1970) {
-            deliver(.talkReply(keeper.ledger.stamp(chunk, onDisk: false).chunk))
+        for part in keeper.stampFixedLine(line, id: id, sessionId: sessionId) {
+            deliver(.talkReply(part))
         }
         keepLedger()
     }
@@ -98,6 +98,11 @@ final class PhoneConnectivityManager: NSObject {
     func replyLink(_ link: ReplyLinkMessage) {
         switch link {
         case .resume(let id, let after, let voiceAfter, _):
+            // 53-C: the turn that got Delete All's fixed line gets that line again, and only it, fenced or not.
+            if let again = keeper.fixedLineAgain(id: id, after: after) {
+                for part in again { deliver(.talkReply(part)) }
+                break
+            }
             // Voice the Watch has played, or too old to play (over 50 s), comes back numbered and silent.
             switch keeper.ledger.resend(id: id, after: after, voiceAfter: voiceAfter) {
             case .parts(let parts):
@@ -144,7 +149,7 @@ final class PhoneConnectivityManager: NSObject {
     private func sendWholeTextIfDue(after message: WCMessage, activated: Bool) {
         guard case .talkReply(let chunk) = message, activated,
               let whole = keeper.ledger.dropped(id: chunk.id, lastPart: chunk.lastPart, reachable: WCSession.default.isReachable),
-              replies.allows(.talkReply(whole)) else { return }
+              replies.allows(.talkReply(whole)) || keeper.isFixedLine(whole) else { return }  // 53-C
         WCSession.default.transferUserInfo(WCMessage.talkReply(whole).dictionary())
         keepLedger()
     }

@@ -122,7 +122,7 @@ import Testing
         #expect(core.contains("file.write(ledger.kept.flatMap { try? JSONEncoder().encode($0) }, files: files)"))
         #expect(!Self.code(phone).contains { $0.contains("keptKey") && $0.contains("UserDefaults") })
         #expect(phone.contains("keeper.wipe()  // watch-real: no kept part of her reply survives Delete All"))
-        #expect(core.contains("public mutating func wipe() {\n        ledger = ReplyLedger()\n        keep()"))
+        #expect(core.contains("public mutating func wipe() {\n        ledger = ReplyLedger()\n        fixed = nil  // 53-C\n        keep()"))
         #expect(PrivateFiles.all.contains(PrivateFiles.replyKept))
     }
 

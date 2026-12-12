@@ -709,6 +709,38 @@ public struct ReplyKeeper {
     /// Delete All: no kept part of her reply survives it.
     public mutating func wipe() {
         ledger = ReplyLedger()
+        fixed = nil  // 53-C
         keep()
+    }
+
+    // MARK: - 53-C: Delete All's fixed line, again on request
+
+    /// The turn that got Delete All's fixed line, and which line: what a resend of that turn may carry.
+    private var fixed: (id: String, line: DeleteAll.FixedLine)?
+
+    /// The fixed line for turn `id`, numbered memory-only (51-4: nothing of it on disk), as the parts to deliver.
+    public mutating func stampFixedLine(_ line: DeleteAll.FixedLine, id: String, sessionId: String,
+                                        at now: TimeInterval = Date().timeIntervalSince1970) -> [TalkReplyChunk] {
+        let parts = line.messages(id: id, sessionId: sessionId, timestamp: now).map { ledger.stamp($0, at: now, onDisk: false).chunk }
+        fixed = (id, line)
+        return parts
+    }
+
+    /// True for a part (or the whole text) that is turn `fixed.id`'s fixed line and nothing else: its text is the
+    /// line's own, with no voice.
+    public func isFixedLine(_ chunk: TalkReplyChunk) -> Bool {
+        guard let fixed, chunk.id == fixed.id, ledger.turnId == fixed.id, ledger.memoryOnly,
+              chunk.audioChunk == nil else { return false }
+        return chunk.textChunk == fixed.line.reply.text
+    }
+
+    /// The Watch asked for turn `id` again (reply_resume): for the turn that got the fixed line, that line's parts
+    /// after `after` (a turn fenced by the wipe gets them too: they can be nothing else); nil for any other turn, which
+    /// goes the usual way, through the fence.
+    public mutating func fixedLineAgain(id: String, after: Int,
+                                        at now: TimeInterval = Date().timeIntervalSince1970) -> [TalkReplyChunk]? {
+        guard let fixed, fixed.id == id, ledger.turnId == id, ledger.memoryOnly else { return nil }
+        guard case .parts(let parts) = ledger.resend(id: id, after: after, at: now) else { return [] }
+        return parts.filter(isFixedLine)
     }
 }

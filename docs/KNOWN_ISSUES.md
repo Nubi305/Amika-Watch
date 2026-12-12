@@ -290,7 +290,8 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   during the Mac part come after that and stay. The same holds for the late line to a Watch Talk whose last chunk came
   before the wipe (49-3): it reaches the Watch just before delete_all, and the Watch's own wipe takes it off the screen
   at once; a copy after that matches no turn and is not shown (by reading, round 51). No fixed line sent during a wipe
-  is written to the iPhone's kept-reply file (reviewer 51-4).
+  is written to the iPhone's kept-reply file (reviewer 51-4). If its one send fails, the Watch's request for it, or
+  the whole text sent when the Watch is away, brings that line again, and only that line (reviewer 53-C).
 - **Ways in: a bare amika://crisis link shows the self-harm card** (by reading). A link typed or tapped from outside
   carries no verdict, so the card it shows (AppNavigator.crisisCard) is the self-harm one with the person's country. A
   flagged Ask or Tell carries its own verdict in-process and shows its own card (harm to others has its own).

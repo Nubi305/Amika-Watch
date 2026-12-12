@@ -21,7 +21,12 @@ import Testing
     struct Link {
         var keeper: ReplyKeeper
         var replies = WatchReplyFence()
+        /// What WatchConnectivity took (sendMessage), and what went by transferUserInfo (the whole text).
         var delivered: [TalkReplyChunk] = []
+        var transferred: [TalkReplyChunk] = []
+        /// The next this many deliveries fail (the Watch away); `reachable` is what the iPhone saw then.
+        var failing = 0
+        var reachable = true
 
         init(folder: URL, defaults: UserDefaults) {
             keeper = ReplyKeeper(file: PrivateFile(folder: folder, name: PrivateFiles.replyKept), files: PlainFolders(),
@@ -30,22 +35,34 @@ import Testing
 
         mutating func began(_ id: String) { replies.began(id) }
 
+        /// deliver: a failed send of a reply part may send her whole text instead (sendWholeTextIfDue).
+        mutating func deliver(_ chunk: TalkReplyChunk) {
+            guard failing > 0 else { delivered.append(chunk); return }
+            failing -= 1
+            guard let whole = keeper.ledger.dropped(id: chunk.id, lastPart: chunk.lastPart, reachable: reachable),
+                  replies.allows(.talkReply(whole)) || keeper.isFixedLine(whole) else { return }
+            transferred.append(whole)
+            keeper.keep()
+        }
+
         mutating func send(_ chunk: TalkReplyChunk) {
             guard replies.allows(.talkReply(chunk)) else { return }
-            delivered.append(keeper.ledger.stamp(chunk, at: 0).chunk)
+            deliver(keeper.ledger.stamp(chunk, at: 0).chunk)
             keeper.keep()
         }
 
         mutating func sendFixedLine(_ line: DeleteAll.FixedLine, id: String, sessionId: String) {
-            for chunk in line.messages(id: id, sessionId: sessionId, timestamp: 0) {
-                delivered.append(keeper.ledger.stamp(chunk, at: 0, onDisk: false).chunk)
+            for part in keeper.stampFixedLine(line, id: id, sessionId: sessionId, at: 0) {
+                deliver(part)
             }
             keeper.keep()
         }
 
         mutating func resume(_ id: String, after: Int) {
-            if case .parts(let parts) = keeper.ledger.resend(id: id, after: after, at: 0) {
-                for part in parts where replies.allows(.talkReply(part)) { delivered.append(part) }
+            if let again = keeper.fixedLineAgain(id: id, after: after, at: 0) {
+                for part in again { deliver(part) }
+            } else if case .parts(let parts) = keeper.ledger.resend(id: id, after: after, at: 0) {
+                for part in parts where replies.allows(.talkReply(part)) { deliver(part) }
             }
             keeper.keep()
         }
@@ -108,10 +125,10 @@ import Testing
         link.sendFixedLine(.late(care: nil), id: "turn-old", sessionId: "watch-s1")
         #expect(link.delivered.last?.textChunk == DeleteAll.Busy.lateLine)
 
-        // The Watch asks for it again: the fence holds a turn begun before the wipe, so nothing more goes.
-        let before = link.delivered.count
+        // The Watch asks for it again (53-C): the fixed line again, and nothing else of the old turn.
         link.resume("turn-old", after: -1)
-        #expect(link.delivered.count == before, "a resend does not pass the fence for a turn begun before the wipe")
+        #expect(link.delivered.filter { $0.id == "turn-old" }.map(\.textChunk)
+                == ["A made-up first part", DeleteAll.Busy.lateLine, DeleteAll.Busy.lateLine])
 
         // While the Mac part runs: a new Watch turn is refused with the fixed line and a card, and asked for again.
         link.began("turn-during")
@@ -161,8 +178,12 @@ import Testing
         #expect(send.contains("guard replies.allows(message) else {"))
         #expect(send.contains("deliver(.talkReply(keeper.ledger.stamp(chunk).chunk))\n        keepLedger()"))
         let fixed = try PhoneHandsTurnBeginsWiringTests.body(of: "sendFixedLine", in: manager)
-        #expect(fixed.contains("deliver(.talkReply(keeper.ledger.stamp(chunk, onDisk: false).chunk))\n        }\n        keepLedger()"))
+        #expect(fixed.contains("for part in keeper.stampFixedLine(line, id: id, sessionId: sessionId) {\n            deliver(.talkReply(part))\n        }\n        keepLedger()"))
+        let whole = try PhoneHandsTurnBeginsWiringTests.body(of: "sendWholeTextIfDue", in: manager)
+        #expect(whole.contains("let whole = keeper.ledger.dropped(id: chunk.id, lastPart: chunk.lastPart, reachable: WCSession.default.isReachable),"))
+        #expect(whole.contains("replies.allows(.talkReply(whole)) || keeper.isFixedLine(whole) else { return }"))
         let link = try PhoneHandsTurnBeginsWiringTests.body(of: "replyLink", in: manager)
+        #expect(link.contains("if let again = keeper.fixedLineAgain(id: id, after: after) {\n                for part in again { deliver(.talkReply(part)) }\n                break\n            }"))
         #expect(link.contains("switch keeper.ledger.resend(id: id, after: after, voiceAfter: voiceAfter) {"))
         #expect(link.contains("for part in parts where replies.allows(.talkReply(part)) {"))
         #expect(link.contains("keeper.ledger.confirm(id: id, through: through)"))

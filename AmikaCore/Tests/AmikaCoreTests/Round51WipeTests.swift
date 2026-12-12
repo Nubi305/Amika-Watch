@@ -61,7 +61,7 @@ import Testing
         #expect(refuse.contains("connectivity.sendFixedLine(line, id: id, sessionId: sessionId)"))
         #expect(!refuse.contains("connectivity.send("), "no refused line goes by the path that keeps a copy")
         let fixed = try PhoneHandsTurnBeginsWiringTests.body(of: "sendFixedLine", in: Self.manager())
-        #expect(fixed.contains("deliver(.talkReply(keeper.ledger.stamp(chunk, onDisk: false).chunk))"))
+        #expect(fixed.contains("for part in keeper.stampFixedLine(line, id: id, sessionId: sessionId) {"))  // 53-C: memory-only inside
         #expect(fixed.contains("keepLedger()"), "the file is rewritten from the ledger: removed, since kept is nil")
     }
 
