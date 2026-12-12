@@ -133,3 +133,16 @@ Rejected: CrisisCardWindow, a separate window above the app's.
 Running `python3 .github/scripts/screens_from_log.py` on the raw gh run view --log (unverified) output of run 47768291697 printed "0 screenshots". Each line carries the job prefix (apple, then UNKNOWN STEP, then a timestamp). Cutting the apple lines to their text (grep "^apple" then cut -f3- then sed to drop the timestamp) and running the script on that file printed "3 screenshots".
 
 <!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2047 tool","8bf8fdb8:L2081 agent","8bf8fdb8:L2082 tool"],"by":["claude-code"]} -->
+
+## D-2412 Crisis card stays owed until Done clears it; the cover brings it back when the app closes the sheet under it
+Decision: CrisisCardCover keeps the crisis card owed (AppNavigator.crisisCard) until Done clears it. It retries until the card is seen on screen, and shows it again if anything but Done removes it. crisisCard is private(set) and is set only through showCrisis, which tells the cover at once.
+Why: the lead's round 51 MUST: "the card is up over a sheet and the app closes that sheet by itself (its binding goes false): UIKit dismisses everything above it, the card too, with Done never tapped."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2296 agent","8bf8fdb8:L2297 agent","8bf8fdb8:L2351 agent","8bf8fdb8:L2360 agent"],"by":["claude-code"]} -->
+
+## F-ci-2402 Compile 49018503882 on claude/v15-ways-in at a6464aaf: core-mac success; apple completed failure…
+Compile 49018503882 on claude/v15-ways-in at a6464aaf: core-mac success; apple completed failure at the Probe step (the iPhone UI tests the request's last line names). Failed test visible in the log: AmikaPhoneUITests.WaysInUITests testTheCrisisCardShowsOverTheKeyboard (46.114 s). The lead's report also names OverASheetAlreadyUp as failing. Five probe tests passed: both Ask tests, the audit (0 failures over 21 labels), and the keyboard MEASURE.
+Why: the ways-in round 51 probe, sent to the lead at L2375.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2346 tool","8bf8fdb8:L2375 agent"],"by":["claude-code"]} -->
