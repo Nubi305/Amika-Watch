@@ -333,3 +333,9 @@ A second stranger's 60 asks (written from a prompt with no example sentences) op
 On the lead's eighth blind set, round 52 (4470a71e) left 10 of 40 made-up facts in place against 23 for the lead's version, one over the bar of 9, and changed one extra reply in 30 rhetorical turns. The lead merged it as a recorded exception.
 
 <!-- librarian {"since":"2026-12-12","evidence":["3534add4:L8145 agent","3534add4:L7796 agent"],"by":["claude-code"]} -->
+
+## D-1823 His-life round 53: build order and bars set by the lead
+Decision: Round 53 is built in this order: (1) claim side first: read the value slot by position after a copula or hedge, closed claim shapes, numbers in words, measured on the stranger reply cases; (2) ask parts from the stranger53b kinds; (3) a closed rhetorical part for unholdable things (money, motivation, life, point, knees) and 'when did I become' / 'how many more times'; (4) check the 2 parity rows in BrainCare recall; (5) a third stranger's 200 lines, measured once; (6) one sha, gate, push, then the lead sends it to the reviewer. Bars: made-up stays at most 6 of 40; true kept no fewer; ordinary replies changed 0.
+Why: Lead's round 53 order after round 52 (the rhetorical and ask-frame misses).
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
