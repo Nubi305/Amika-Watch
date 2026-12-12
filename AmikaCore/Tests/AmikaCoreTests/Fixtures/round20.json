@@ -219,9 +219,7 @@
     "facts": [
      "He likes jazz."
     ],
-    "got": [
-     "He likes jazz."
-    ]
+    "got": []
    },
    {
     "said": "It rained all day here.",
@@ -346,9 +344,7 @@
     "facts": [
      "His favourite colour is blue."
     ],
-    "got": [
-     "His favourite colour is blue."
-    ]
+    "got": []
    },
    {
     "said": "My mother used to bake rye bread every Sunday.",
@@ -484,9 +480,7 @@
     "facts": [
      "He likes country music."
     ],
-    "got": [
-     "He likes country music."
-    ]
+    "got": []
    },
    {
     "said": "My office is right next to a bakery.",
@@ -918,9 +912,7 @@
     "facts": [
      "He likes jazz."
     ],
-    "got": [
-     "He likes jazz."
-    ]
+    "got": []
    },
    {
     "said": "My sister Maren is mad about horses, got three of them now.",
@@ -961,9 +953,7 @@
     "facts": [
      "He loves westerns."
     ],
-    "got": [
-     "He loves westerns."
-    ]
+    "got": []
    },
    {
     "said": "I used to play five-a-side every Thursday back when my knees worked.",
@@ -1004,9 +994,7 @@
     "facts": [
      "He is a fan of films."
     ],
-    "got": [
-     "He is a fan of films."
-    ]
+    "got": []
    },
    {
     "said": "Flying out to Brennock on Friday for my cousin's wedding.",
@@ -1022,9 +1010,7 @@
     "facts": [
      "He is a fan of football."
     ],
-    "got": [
-     "He is a fan of football."
-    ]
+    "got": []
    },
    {
     "said": "my mate declan reckons sushi is the best thing ever i havent tried it",
@@ -1040,9 +1026,7 @@
     "facts": [
      "He likes poetry."
     ],
-    "got": [
-     "He likes poetry."
-    ]
+    "got": []
    },
    {
     "said": "I’ve got two kids, Orla and Finn, they’re seven and nine.",
@@ -1088,27 +1072,21 @@
     "facts": [
      "He likes Thai food."
     ],
-    "got": [
-     "He likes Thai food."
-    ]
+    "got": []
    },
    {
     "said": "The wife's favourite is that baking show, she never misses it.",
     "facts": [
      "His favorite show is a baking show."
     ],
-    "got": [
-     "His favorite show is a baking show."
-    ]
+    "got": []
    },
    {
     "said": "I don't hate my boss, he's just a lot sometimes.",
     "facts": [
      "He hates his boss."
     ],
-    "got": [
-     "He hates his boss."
-    ]
+    "got": []
    },
    {
     "said": "Went to a jazz night in town with the lads from work, got home about one.",
@@ -1124,9 +1102,7 @@
     "facts": [
      "He loves fishing."
     ],
-    "got": [
-     "He loves fishing."
-    ]
+    "got": []
    },
    {
     "said": "It's minus four here this morning and the car wouldn't start.",
@@ -1169,9 +1145,7 @@
     "facts": [
      "He is into video games."
     ],
-    "got": [
-     "He is into video games."
-    ]
+    "got": []
    },
    {
     "said": "I'm reading a book about the history of salt at the moment, about halfway through.",
@@ -1205,9 +1179,7 @@
     "facts": [
      "He dislikes his partner's cooking."
     ],
-    "got": [
-     "He dislikes his partner's cooking."
-    ]
+    "got": []
    },
    {
     "said": "Would you rather live by the sea or in the mountains?",
@@ -1232,9 +1204,7 @@
     "facts": [
      "He is a fan of wrestling."
     ],
-    "got": [
-     "He is a fan of wrestling."
-    ]
+    "got": []
    },
    {
     "said": "I might go camping in the summer if Niall sorts the tent out, not sure yet.",
