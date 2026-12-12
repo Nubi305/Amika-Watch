@@ -38,4 +38,7 @@ for s in $SHIFTS; do
     run amika_brain     "$s" bash -c "cd amika-brain && '$PY' -m pytest -q -p no:cacheprovider tests"
     run evals           "$s" "$PY" -m pytest -q -p no:cacheprovider testkit/evals/tests .github/scripts/test_character_workflow.py
     run tools           "$s" "$PY" -m pytest -q -p no:cacheprovider tools/test_device_day_report.py tools/test_memory_vectors.py
+    run scripts         "$s" "$PY" -m pytest -q -p no:cacheprovider .github/scripts
+    run art             "$s" "$PY" -m pytest -q -p no:cacheprovider art
+    run bridge          "$s" bash -c "cd amika-watch-bridge && .venv/bin/python -m pytest tests/ -q -p no:cacheprovider"
 done

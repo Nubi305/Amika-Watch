@@ -136,6 +136,7 @@ struct AccessibilityTextTests {
 
     @Test func theSpecsExamples() {
         #expect(AccessibilityText.label(.talk) == "Talk, double-tap to talk to Amika")
+        // clock-lint: no digest time is given, so the clock is not read
         #expect(AccessibilityText.label(.digest, AccessibilityContext(needsReply: 2)) == "Digest, 2 need reply")
         #expect(AccessibilityText.label(.look) == "Look, double-tap to let Amika see")
         #expect(AccessibilityText.label(.settings) == "Settings")

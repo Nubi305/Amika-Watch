@@ -293,7 +293,7 @@ struct ReplyPartsTests {
         var older = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
         for key in ["care", "mode", "fallback", "error"] { older[key] = nil }
         let oldKept = try JSONDecoder().decode(ReplyLedger.Kept.self, from: JSONSerialization.data(withJSONObject: older))
-        #expect(oldKept.care == nil && ReplyLedger(restoring: oldKept).kept?.entries.count == 7)
+        #expect(oldKept.care == nil && ReplyLedger(restoring: oldKept, at: 5).kept?.entries.count == 7)
     }
 
     /// 34-4: a reply ended by "gone", or by the unanswered ask, still knows its care.

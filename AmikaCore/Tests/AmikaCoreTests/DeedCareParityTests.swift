@@ -230,7 +230,8 @@ struct DeedCareParityTests {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(identifier: "UTC")!
         let at = cal.date(from: DateComponents(year: 2026, month: 12, day: 6, hour: 18, minute: 40))
-        let sig = DeedSignal(booked: [DeedBooked(kind: .timer, at: at, calendar: cal)])
+        let sig = DeedSignal(booked: [DeedBooked(kind: .timer, at: at, calendar: cal,
+                                                           now: cal.date(from: DateComponents(year: 2026, month: 12, day: 6, hour: 12))!)])
         #expect(DeedCare.check(sentence: "Timer's set for 6:40.", his: "Did you set my timer?", signal: sig).fired == false)
         #expect(DeedCare.check(sentence: "Timer's set for 6:40.", his: "Did you set my timer?").fired == true)
     }
