@@ -80,3 +80,8 @@ For `no_shared_word` (24 rows), words find 0 and recovered finds 15. Recovered f
 That is below the 72/80 bar on this set. On set 2 (the judge's set) recovered is 75. Set 3 is reported, never tuned on.
 
 <!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-build-2503 Meaning round 1 gate: notices and test counts must include the meaning factors
+On claude/v15-phone-meaning round 1, the first full gate failed until THIRD_PARTY_NOTICES named the meaning factors and the ModelFetchTests counts included them. Fixed in 73a2d08 (local, not pushed). Measured on this Linux PC.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
