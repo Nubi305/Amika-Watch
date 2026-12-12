@@ -876,3 +876,9 @@ Fix on the lead (3e287ca4): setup-mac.sh waits for the Bridge after each restart
 Why: Read from run 49025680088's log: the crisis screen step (added 2026-12-05) restarts the Bridge and What works now asked
 
 <!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-ci-131 setup-mac on Intel is green again: run 49034374314 on 9ca1e979 proves the Bridge wait (F-ci-130)
+Run 49034374314 (setup-mac on Intel, lead 9ca1e979, 2026-12-12): success. first.log has 'Bridge ok answers on this Mac, port 8000' after the restart, and so has the --check after the second run; the step 'setup-mac.sh --yes, then a second run that changes nothing, then --check' passed. So the red since 2026-12-05 was the status check running 1 s after the Bridge restart, and wait_for_bridge (3e287ca4) fixes it. Still not measured on that runner: her brain (no Ollama there: 'waiting'), and the gemma3:4b-on-the-processor experiment timed out at its 25 minutes (it never fails the run). Xcode on the runner is 16.4, reported as PROBLEM by the script, as intended. The next nightly should be green by itself; if it is red, read first.log's Bridge line before anything else.
+Why: The nightly had been red since 2026-12-05; the lead read the job log itself
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
