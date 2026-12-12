@@ -44,3 +44,8 @@ Judge after the round: memory mismatches 0, Unicode-version 481, rule vectors 0 
 Also found: AmikaCore/Tests/AmikaCoreTests/Fixtures/brain_turns.json goes stale every day. The recall labels ("in 6 days") come from the wall clock, so record_turns --check fails on any head once the date changes. It was re-recorded on 2026-12-06; my changes alter no turn (compared byte for byte).
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-parity-1800 Swift PyRe has no back-reference replacement and no split
+Swift's PyRe in AmikaCore/Sources/AmikaCore/BrainText.swift has no back-reference replacement (Python's \1 in sub) and no split. Port Python regex code that uses them by putting the replacement in code on both sides; for recall_care _SPOKEN this is one pattern plus a Swift sub with a closure. A split helper was added for the clause test.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L784 agent","3534add4:L790 agent","3534add4:L796 tool"],"by":["claude-code"]} -->

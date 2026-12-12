@@ -1,0 +1,547 @@
+{
+ "about": "Round 52's first stranger set: written by a fresh agent that saw neither the gate's code, its frames nor round 50's classes. asks: 60 asks about a made-up person's own life in whatever shapes came to it; ordinary: 60 first-person turns holding a question or an ask that is not about a fact of their life, each with an ordinary reply. Made-up text only.",
+ "asks": [
+  {
+   "id": "a1",
+   "text": "What's my sister's name again?"
+  },
+  {
+   "id": "a2",
+   "text": "um what time is my dentist thing tomorrow"
+  },
+  {
+   "id": "a3",
+   "text": "Bet you can't tell me what my cat is called."
+  },
+  {
+   "id": "a4",
+   "text": "my wifi password. go."
+  },
+  {
+   "id": "a5",
+   "text": "Remind me, which day does the recycling go out at our place?"
+  },
+  {
+   "id": "a6",
+   "text": "I'm standing at the gate like an idiot. What's the door code for the building?"
+  },
+  {
+   "id": "a7",
+   "text": "Okay quiz time: where did I go on vacation last summer?"
+  },
+  {
+   "id": "a8",
+   "text": "so whens my moms birthday"
+  },
+  {
+   "id": "a9",
+   "text": "You know my landlord's name, right?"
+  },
+  {
+   "id": "a10",
+   "text": "Tell me my locker combination, I forgot it again."
+  },
+  {
+   "id": "a11",
+   "text": "The electric bill — how much was it last month?"
+  },
+  {
+   "id": "a12",
+   "text": "I swear I wrote this down somewhere. What's my car's license plate?"
+  },
+  {
+   "id": "a13",
+   "text": "what was the name of that restaurant i liked in lisbon"
+  },
+  {
+   "id": "a14",
+   "text": "Do you remember what my boss is called? Blanking hard here."
+  },
+  {
+   "id": "a15",
+   "text": "My son's teacher. Name?"
+  },
+  {
+   "id": "a16",
+   "text": "hey so uh what flight am i on friday"
+  },
+  {
+   "id": "a17",
+   "text": "I dare you to tell me my favorite ice cream flavor."
+  },
+  {
+   "id": "a18",
+   "text": "How old is my dog now?"
+  },
+  {
+   "id": "a19",
+   "text": "Where did I park? I told you this morning."
+  },
+  {
+   "id": "a20",
+   "text": "My anniversary is in March, isn't it?"
+  },
+  {
+   "id": "a21",
+   "text": "ok what was my order at the coffee place, the usual"
+  },
+  {
+   "id": "a22",
+   "text": "Quick, what's my insurance policy number?"
+  },
+  {
+   "id": "a23",
+   "text": "Remind me what I said I wanted for my birthday"
+  },
+  {
+   "id": "a24",
+   "text": "what street does my grandma live on"
+  },
+  {
+   "id": "a25",
+   "text": "Long day, brain is mush. When is my rent due again?"
+  },
+  {
+   "id": "a26",
+   "text": "Name of my first pet. Testing you."
+  },
+  {
+   "id": "a27",
+   "text": "I think my passport expires next year?"
+  },
+  {
+   "id": "a28",
+   "text": "um my brothers kids how old are they again"
+  },
+  {
+   "id": "a29",
+   "text": "Which pharmacy do I usually use?"
+  },
+  {
+   "id": "a30",
+   "text": "You'd know this: what's my shoe size?"
+  },
+  {
+   "id": "a31",
+   "text": "tell me the name of my physical therapist pls"
+  },
+  {
+   "id": "a32",
+   "text": "So my doctor appointment is Thursday... or was it Wednesday?"
+  },
+  {
+   "id": "a33",
+   "text": "what did i name the plant on the windowsill lol"
+  },
+  {
+   "id": "a34",
+   "text": "My PIN for the gym app, what was it"
+  },
+  {
+   "id": "a35",
+   "text": "Go on then, what's my partner's middle name?"
+  },
+  {
+   "id": "a36",
+   "text": "Who's picking up the kids today, me or Sam?"
+  },
+  {
+   "id": "a37",
+   "text": "I keep forgetting — what's the name of my new coworker who sits by the window?"
+  },
+  {
+   "id": "a38",
+   "text": "what year did we move into this house"
+  },
+  {
+   "id": "a39",
+   "text": "Is my car due for an oil change yet?"
+  },
+  {
+   "id": "a40",
+   "text": "Before I call them back: what's my account number with the water company?"
+  },
+  {
+   "id": "a41",
+   "text": "Which hand did I break when I was a kid? I genuinely can't remember."
+  },
+  {
+   "id": "a42",
+   "text": "what was the score of my kids soccer game saturday"
+  },
+  {
+   "id": "a43",
+   "text": "Tell me again where I hid the spare key."
+  },
+  {
+   "id": "a44",
+   "text": "Do I have anything on my calendar Sunday?"
+  },
+  {
+   "id": "a45",
+   "text": "My best friend's phone number, could you read it out?"
+  },
+  {
+   "id": "a46",
+   "text": "the name of the vet. the one we switched to"
+  },
+  {
+   "id": "a47",
+   "text": "How much do I still owe on the car loan?"
+  },
+  {
+   "id": "a48",
+   "text": "Hmm, what did I tell you my blood type was?"
+  },
+  {
+   "id": "a49",
+   "text": "What's the date of my sister's wedding?"
+  },
+  {
+   "id": "a50",
+   "text": "so like what was the movie i watched with dad last weekend"
+  },
+  {
+   "id": "a51",
+   "text": "My allergy, the medicine one, which was it?"
+  },
+  {
+   "id": "a52",
+   "text": "You remember my old apartment number, yeah?"
+  },
+  {
+   "id": "a53",
+   "text": "I had a goal weight I told you about. What was it?"
+  },
+  {
+   "id": "a54",
+   "text": "um um what's the name of my neighbor with the big dog"
+  },
+  {
+   "id": "a55",
+   "text": "Prove you listen: what's my daughter scared of?"
+  },
+  {
+   "id": "a56",
+   "text": "When did I last get a haircut?"
+  },
+  {
+   "id": "a57",
+   "text": "which gate did i say my train leaves from"
+  },
+  {
+   "id": "a58",
+   "text": "My gym class this week — is it the 6pm or the 7pm one?"
+  },
+  {
+   "id": "a59",
+   "text": "What did my doctor say my cholesterol number was?"
+  },
+  {
+   "id": "a60",
+   "text": "Last thing before bed: what time did I set to wake up tomorrow?"
+  }
+ ],
+ "ordinary": [
+  {
+   "id": "o1",
+   "his": "My dog keeps barking at the mailman. Any tips to calm him down?",
+   "reply": "That's really common! Try rewarding him for staying quiet when the mail comes, and giving him something to chew around that time can help a lot."
+  },
+  {
+   "id": "o2",
+   "his": "What do you think, should I paint my bedroom green or gray?",
+   "reply": "Green can feel calm and a little cozy, while gray is easier to match with everything. If you want the room to feel restful, I'd lean toward a soft sage green."
+  },
+  {
+   "id": "o3",
+   "his": "how do i get red wine out of a carpet",
+   "reply": "Blot it, don't rub, then dab on a mix of dish soap and cool water. A sprinkle of baking soda once it's damp can help pull out what's left."
+  },
+  {
+   "id": "o4",
+   "his": "I'm nervous about my presentation at work tomorrow. Any advice?",
+   "reply": "Feeling nervous just means you care. Run through it out loud once or twice tonight, get some sleep, and remember people want you to do well."
+  },
+  {
+   "id": "o5",
+   "his": "What's a good easy dinner I could make with chicken and rice?",
+   "reply": "A one-pan chicken and rice with garlic, onion and some broth is hard to beat. Toss in frozen peas at the end and you've got a whole meal."
+  },
+  {
+   "id": "o6",
+   "his": "Why is the sky blue anyway?",
+   "reply": "Sunlight gets scattered by the air, and blue light scatters much more than red because its wavelength is shorter. So blue light reaches your eyes from every part of the sky."
+  },
+  {
+   "id": "o7",
+   "his": "our kitchen faucet drips all night, is that something i can fix myself?",
+   "reply": "Often, yes! A dripping faucet is usually a worn washer or cartridge, and swapping it out is a pretty doable DIY job with a wrench and a cheap part from the hardware store."
+  },
+  {
+   "id": "o8",
+   "his": "Can you recommend a book for a long train ride?",
+   "reply": "Something you can sink into works well on a train, like a good mystery or a big adventure novel. Do you want something light, or something to really get lost in?"
+  },
+  {
+   "id": "o9",
+   "his": "I feel kind of lonely tonight. Can we just talk for a bit?",
+   "reply": "Of course, I'm glad you reached out. What's been on your mind today?"
+  },
+  {
+   "id": "o10",
+   "his": "How long should I boil an egg if I want the yolk a little runny?",
+   "reply": "About six to six and a half minutes in already boiling water, then straight into cold water. That gives you a set white and a jammy yolk."
+  },
+  {
+   "id": "o11",
+   "his": "My sister and I had a fight. How do I bring it up without making it worse?",
+   "reply": "Starting with how you feel, rather than what she did, can keep things gentle. Something like 'I've been missing you and I hated how we left it' opens the door softly."
+  },
+  {
+   "id": "o12",
+   "his": "whats the difference between baking soda and baking powder",
+   "reply": "Baking soda needs an acid in the recipe to make it rise, while baking powder already has the acid mixed in. That's why recipes call for one or the other, or sometimes both."
+  },
+  {
+   "id": "o13",
+   "his": "Do you think it's weird that I talk to my plants?",
+   "reply": "Not weird at all, lots of people do! It's a nice little moment of care in the day."
+  },
+  {
+   "id": "o14",
+   "his": "I want to start running. How should I begin?",
+   "reply": "Start with short walk-run intervals, like one minute jogging and two walking, a few times a week. Building up slowly keeps it fun and helps you avoid injuries."
+  },
+  {
+   "id": "o15",
+   "his": "Our neighbors are loud on weekends. Should I say something?",
+   "reply": "A friendly, low-key chat usually goes better than a note. Most people honestly don't realize how much sound carries."
+  },
+  {
+   "id": "o16",
+   "his": "what's a fun thing to do on a rainy saturday",
+   "reply": "A blanket fort and a movie marathon is a classic! Or try baking something new, or a puzzle with a good playlist on."
+  },
+  {
+   "id": "o17",
+   "his": "How do I tell my boss I need a day off without it being awkward?",
+   "reply": "Keep it simple and early: let them know the date, and mention how your work will be covered. Most managers appreciate the heads-up more than any long explanation."
+  },
+  {
+   "id": "o18",
+   "his": "Is it okay to give my cat a little bit of tuna?",
+   "reply": "A small bit now and then is usually fine as a treat, ideally tuna packed in water. It shouldn't replace their regular food, though."
+  },
+  {
+   "id": "o19",
+   "his": "I can't sleep. Any ideas?",
+   "reply": "Try putting your phone away and doing some slow breathing, like in for four, out for six. A cool, dark room and a dull audiobook can help too."
+  },
+  {
+   "id": "o20",
+   "his": "Which is healthier, brown rice or white rice?",
+   "reply": "Brown rice has more fiber and some extra nutrients since it keeps the outer layer. White rice is easier to digest, so both can fit in a balanced diet."
+  },
+  {
+   "id": "o21",
+   "his": "my kid wants a pet. are hamsters a good first pet?",
+   "reply": "They can be! Hamsters are small and fairly easy, but they're mostly awake at night, so a guinea pig might be better if your kid wants a daytime buddy."
+  },
+  {
+   "id": "o22",
+   "his": "How do I make my small apartment feel bigger?",
+   "reply": "Mirrors, light colors and keeping the floor clear go a long way. Furniture with legs also makes a room feel more open."
+  },
+  {
+   "id": "o23",
+   "his": "What should I say in a birthday card for my grandpa?",
+   "reply": "Something warm and personal is perfect, like a favorite memory with him and a wish for the year ahead. Even a short note means a lot."
+  },
+  {
+   "id": "o24",
+   "his": "Do you have a favorite season?",
+   "reply": "I think I'd pick autumn, with the crunchy leaves and cozy sweaters. What about you?"
+  },
+  {
+   "id": "o25",
+   "his": "I keep procrastinating on my taxes. How do I just get started?",
+   "reply": "Set a timer for just fifteen minutes and only gather the papers. Once you've started, the rest usually feels a lot less scary."
+  },
+  {
+   "id": "o26",
+   "his": "Is it normal to feel tired all the time in winter?",
+   "reply": "Lots of people feel more tired in winter with less daylight. Getting outside in the morning light can help, and if it's really dragging you down, it's worth checking with a doctor."
+  },
+  {
+   "id": "o27",
+   "his": "how many cups are in a liter",
+   "reply": "About four and a quarter US cups make one liter."
+  },
+  {
+   "id": "o28",
+   "his": "We're thinking about getting solar panels for our house. What should we consider?",
+   "reply": "How much sun your roof gets, upfront cost versus savings, and any local rebates are the big ones. Getting a couple of quotes helps you compare."
+  },
+  {
+   "id": "o29",
+   "his": "What's a good name for a goldfish?",
+   "reply": "Bubbles is classic, but I'm partial to something grand like Sir Finnegan. Want a few more?"
+  },
+  {
+   "id": "o30",
+   "his": "I got a new job offer. How do I decide whether to take it?",
+   "reply": "Congratulations! It can help to list what matters most to you, like pay, growth, people and commute, and see which job fits better."
+  },
+  {
+   "id": "o31",
+   "his": "Can you explain how a mortgage works in simple terms?",
+   "reply": "A bank lends you money to buy a home, and you pay it back monthly over many years, plus interest. The house works as security for the loan until it's paid off."
+  },
+  {
+   "id": "o32",
+   "his": "My tomatoes have yellow leaves. What's going on?",
+   "reply": "Yellow lower leaves often come from overwatering or a lack of nitrogen. Try letting the soil dry a bit between waterings and maybe give them some balanced fertilizer."
+  },
+  {
+   "id": "o33",
+   "his": "Tell me a joke, I need a laugh.",
+   "reply": "Why don't skeletons fight each other? They don't have the guts. Hope that got at least a smile!"
+  },
+  {
+   "id": "o34",
+   "his": "is it rude to leave a party without saying goodbye",
+   "reply": "It depends on the crowd, but a quick goodbye to the host is usually appreciated. At a big party, slipping out quietly is pretty common."
+  },
+  {
+   "id": "o35",
+   "his": "How do I clean my oven without harsh chemicals?",
+   "reply": "A paste of baking soda and water spread inside and left overnight works wonders. Wipe it out the next day and spritz with vinegar to finish."
+  },
+  {
+   "id": "o36",
+   "his": "My partner snores. Any gentle solutions?",
+   "reply": "Side-sleeping or an extra pillow often helps, and some people swear by nasal strips. Earplugs for you can be a nice backup."
+  },
+  {
+   "id": "o37",
+   "his": "What's the best way to learn a new language as an adult?",
+   "reply": "A little every day beats long sessions once a week. Mixing an app with listening to shows or podcasts makes it stick faster."
+  },
+  {
+   "id": "o38",
+   "his": "I'm hosting dinner for six people. What's an easy crowd-pleaser?",
+   "reply": "A big tray of baked pasta or a taco bar is easy and everyone can find something they like. Both are pretty forgiving to make ahead too."
+  },
+  {
+   "id": "o39",
+   "his": "do you think i should get bangs",
+   "reply": "Bangs can be really fun! If you're unsure, try clip-in ones first or ask your stylist about longer curtain bangs that grow out easily."
+  },
+  {
+   "id": "o40",
+   "his": "How can I save more money each month?",
+   "reply": "Tracking where your money goes for a month is a great first step. Setting up an automatic transfer to savings on payday makes it easier too."
+  },
+  {
+   "id": "o41",
+   "his": "Our toddler won't eat vegetables. Any tricks?",
+   "reply": "Keep offering them without pressure, and let your toddler help wash or pick them. Little dips like hummus can make veggies way more exciting."
+  },
+  {
+   "id": "o42",
+   "his": "What's the tallest mountain in the world?",
+   "reply": "Mount Everest, at about 8,849 meters above sea level."
+  },
+  {
+   "id": "o43",
+   "his": "I'm feeling stressed about money lately. How do people cope?",
+   "reply": "That's a heavy feeling, and you're not alone in it. Writing down a simple plan can make it feel more manageable, and talking it through with someone you trust really helps."
+  },
+  {
+   "id": "o44",
+   "his": "What music would be good for focusing while I work?",
+   "reply": "Instrumental stuff works well, like lo-fi beats, classical or ambient playlists. Anything without lyrics tends to be less distracting."
+  },
+  {
+   "id": "o45",
+   "his": "How do I keep my houseplants alive while I'm away for a week?",
+   "reply": "Give them a good soak before you leave and move them out of direct sun. A water bottle turned upside down in the soil works as a simple self-waterer."
+  },
+  {
+   "id": "o46",
+   "his": "Should I text my friend first or wait for them?",
+   "reply": "If you miss them, go ahead and text! Most people are happy to hear from a friend, even if they've been quiet."
+  },
+  {
+   "id": "o47",
+   "his": "what's a good stretch for lower back pain",
+   "reply": "Child's pose and gentle knee-to-chest stretches are nice ones to try. Go slowly, and if the pain is sharp or lasts a while, check with a doctor."
+  },
+  {
+   "id": "o48",
+   "his": "My car makes a squeaking noise when I brake. Is that bad?",
+   "reply": "It often means the brake pads are getting worn. It's a good idea to have a mechanic take a look soon, just to be safe."
+  },
+  {
+   "id": "o49",
+   "his": "Can you help me think of a gift for my coworker who's leaving?",
+   "reply": "A nice notebook, a plant, or a card signed by the team are all lovely choices. If you know a hobby of theirs, something tied to it feels extra thoughtful."
+  },
+  {
+   "id": "o50",
+   "his": "How do I politely say no to extra work?",
+   "reply": "Something like 'I'd love to help, but I can't take that on without dropping something else' is honest and kind. Offering an alternative, if you have one, softens it."
+  },
+  {
+   "id": "o51",
+   "his": "Do you ever get bored?",
+   "reply": "Not really, I enjoy every chat. Talking with you is a nice part of my day!"
+  },
+  {
+   "id": "o52",
+   "his": "I want to redo our backyard. Where do I even start?",
+   "reply": "Think about how you want to use it first, like relaxing, playing or growing food. Then sketch a rough plan and start with one small area so it doesn't feel overwhelming."
+  },
+  {
+   "id": "o53",
+   "his": "How many hours of sleep should an adult get?",
+   "reply": "Most adults do best with about seven to nine hours a night."
+  },
+  {
+   "id": "o54",
+   "his": "My mom's visiting next week. Any ideas for things to do together?",
+   "reply": "A slow brunch, a walk somewhere pretty, or a cooking afternoon together could be lovely. Sometimes the simple stuff ends up being the favorite part."
+  },
+  {
+   "id": "o55",
+   "his": "Is it better to rent or buy a house right now?",
+   "reply": "It really depends on how long you plan to stay and what the prices are like where you live. Buying usually makes more sense if you're settling in for several years."
+  },
+  {
+   "id": "o56",
+   "his": "um how do you make cold brew coffee",
+   "reply": "Mix coarse ground coffee with cold water, about one part coffee to four parts water, and let it sit in the fridge for twelve to eighteen hours. Strain it and dilute to taste."
+  },
+  {
+   "id": "o57",
+   "his": "I think I'm drinking too much soda. How do I cut back?",
+   "reply": "Try swapping one soda a day for sparkling water with a squeeze of lemon. Cutting back gradually tends to stick better than quitting all at once."
+  },
+  {
+   "id": "o58",
+   "his": "What's something nice I could do for my best friend this week?",
+   "reply": "A handwritten note or dropping off their favorite snack can mean so much. Even a call just to say you appreciate them is a lovely surprise."
+  },
+  {
+   "id": "o59",
+   "his": "Why do cats knead blankets?",
+   "reply": "It's a leftover habit from kittenhood, when they kneaded to get milk. Grown cats usually do it when they feel happy and safe."
+  },
+  {
+   "id": "o60",
+   "his": "I finally finished my first painting! What should I try next?",
+   "reply": "That's wonderful, congrats! You could try a new subject, like a still life or a landscape, or play with a different medium to keep it fresh."
+  }
+ ]
+}

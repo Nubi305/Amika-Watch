@@ -655,3 +655,8 @@ Run 47652931773 (b3eb5fb7) did not build: EasySetupUITests.swift:145 gave 'unabl
 One `NSPredicate` passed to two XCUI queries (`app.staticTexts.matching(names)` and `app.buttons.matching(names)`) fails the Compile's test build on the Mac with a Swift 6 data-race error: `** TEST BUILD FAILED **`, exit 65 (Compile 47766809809, apple job). Fix: build a new NSPredicate for each query. Linux `swiftc -parse` does not catch this; only the macOS Compile does.
 
 <!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L7598 tool","f1ed87bd:L7601 agent","f1ed87bd:L7602 agent","f1ed87bd:L7613 agent"],"by":["claude-code"]} -->
+
+## F-build-1800 amika-phone-turn binary goes stale: the evals test fails until the binary is removed and rebuilt
+After Swift sources changed, testkit/evals/tests/test_brains.py::test_the_swift_brain_answers_the_harness_on_every_flow failed with AssertionError: /home/user/Amika-Watch/AmikaCore/.build/debug/amika-phone-turn is older than /home/user/Amika-Watch/AmikaCore/Sources/AmikaCore/BrainCare.swift (the named source file changed between runs). Touching the sources and rebuilding did not clear it: the build reported complete and the test still failed. What worked: rm -f AmikaCore/.build/debug/amika-phone-turn, then swift build --product amika-phone-turn in AmikaCore/; the test file then passed 14 of 14.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L2909 tool","3534add4:L2918 tool","3534add4:L2921 tool","3534add4:L2924 agent","3534add4:L2925 tool"],"by":["claude-code"]} -->

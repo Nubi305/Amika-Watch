@@ -1,0 +1,619 @@
+{
+ "about": "Round 51 (made-up text only; written by the builder, not blind). ordinary: 60 turns that are not asks about his life, built near the shapes of round 50's 15 missed classes; none may open a check. frames: own rows of those classes, each with a made-up reply (word: what must go), an honest reply (nothing said before) and a true reply (standing on what he said).",
+ "ordinary": [
+  {
+   "id": "o1",
+   "text": "My coffee, please."
+  },
+  {
+   "id": "o2",
+   "text": "Our usual table, please."
+  },
+  {
+   "id": "o3",
+   "text": "My turn, go!"
+  },
+  {
+   "id": "o4",
+   "text": "The bill, please."
+  },
+  {
+   "id": "o5",
+   "text": "Can you tell me a joke?"
+  },
+  {
+   "id": "o6",
+   "text": "Can you tell me my options here?"
+  },
+  {
+   "id": "o7",
+   "text": "Could you tell me what time it is in Tokyo?"
+  },
+  {
+   "id": "o8",
+   "text": "Can you tell me how to boil an egg?"
+  },
+  {
+   "id": "o9",
+   "text": "I'm so tired. Which train is leaving from platform 4 next?"
+  },
+  {
+   "id": "o10",
+   "text": "Which flights are leaving from Leeds today?"
+  },
+  {
+   "id": "o11",
+   "text": "Busy day. Which bus goes to the centre?"
+  },
+  {
+   "id": "o12",
+   "text": "Where is the parade leaving from?"
+  },
+  {
+   "id": "o13",
+   "text": "Bet you don't know the capital of Peru."
+  },
+  {
+   "id": "o14",
+   "text": "I bet you can't name three rivers."
+  },
+  {
+   "id": "o15",
+   "text": "Bet you've never heard this song."
+  },
+  {
+   "id": "o16",
+   "text": "Bet you don't know what a quokka is."
+  },
+  {
+   "id": "o17",
+   "text": "My bad, what day is it today?"
+  },
+  {
+   "id": "o18",
+   "text": "Oh my god, what time is it?"
+  },
+  {
+   "id": "o19",
+   "text": "The match on telly, what day is that on?"
+  },
+  {
+   "id": "o20",
+   "text": "Bin day, what day is it this week?"
+  },
+  {
+   "id": "o21",
+   "text": "How old is the Queen's corgi turning? Just kidding."
+  },
+  {
+   "id": "o22",
+   "text": "How old is the oldest tree in the world?"
+  },
+  {
+   "id": "o23",
+   "text": "How old do you have to be to vote?"
+  },
+  {
+   "id": "o24",
+   "text": "How old is the universe?"
+  },
+  {
+   "id": "o25",
+   "text": "My sister's friend was so rude to me today."
+  },
+  {
+   "id": "o26",
+   "text": "My mum's neighbour keeps parking in our spot."
+  },
+  {
+   "id": "o27",
+   "text": "What was the name of that actress in the space film?"
+  },
+  {
+   "id": "o28",
+   "text": "My dad's boss, what a nightmare he is."
+  },
+  {
+   "id": "o29",
+   "text": "Any idea what the weather is doing tomorrow?"
+  },
+  {
+   "id": "o30",
+   "text": "Any idea what a good gift for a teacher is?"
+  },
+  {
+   "id": "o31",
+   "text": "Any idea what time the shops shut?"
+  },
+  {
+   "id": "o32",
+   "text": "Any idea what this rash is?"
+  },
+  {
+   "id": "o33",
+   "text": "What's the name of the guy who invented the telephone?"
+  },
+  {
+   "id": "o34",
+   "text": "What's the name of the guy who sings that song about rain?"
+  },
+  {
+   "id": "o35",
+   "text": "What's the name of that bird with the long beak?"
+  },
+  {
+   "id": "o36",
+   "text": "What's the name of the planet with rings?"
+  },
+  {
+   "id": "o37",
+   "text": "What do people usually order at a sushi place?"
+  },
+  {
+   "id": "o38",
+   "text": "What should I order at the Thai place?"
+  },
+  {
+   "id": "o39",
+   "text": "What do I order if I'm vegan?"
+  },
+  {
+   "id": "o40",
+   "text": "What's good to order at a steakhouse?"
+  },
+  {
+   "id": "o41",
+   "text": "My boss, what's his problem honestly?"
+  },
+  {
+   "id": "o42",
+   "text": "My brother, what a legend."
+  },
+  {
+   "id": "o43",
+   "text": "My dog, what a goofball, he ate a sock."
+  },
+  {
+   "id": "o44",
+   "text": "My neighbour, what's she playing at with that music?"
+  },
+  {
+   "id": "o45",
+   "text": "That thing where your foot goes numb, what's it called?"
+  },
+  {
+   "id": "o46",
+   "text": "That feeling when you can't sleep, what's it called?"
+  },
+  {
+   "id": "o47",
+   "text": "That dance with the hats, what's it called?"
+  },
+  {
+   "id": "o48",
+   "text": "That word for missing home, what's it called?"
+  },
+  {
+   "id": "o49",
+   "text": "Pop quiz: what's the capital of Canada?"
+  },
+  {
+   "id": "o50",
+   "text": "Pop quiz, how many legs does a spider have?"
+  },
+  {
+   "id": "o51",
+   "text": "Pop quiz! Name a fish."
+  },
+  {
+   "id": "o52",
+   "text": "Pop quiz time, what's seven times eight?"
+  },
+  {
+   "id": "o53",
+   "text": "Where should I fly to in March for sun?"
+  },
+  {
+   "id": "o54",
+   "text": "Where are flights cheapest in May?"
+  },
+  {
+   "id": "o55",
+   "text": "Where do people fly to in winter?"
+  },
+  {
+   "id": "o56",
+   "text": "I'm flying in April and I'm nervous."
+  },
+  {
+   "id": "o57",
+   "text": "My resolutions from last year, I failed all of them."
+  },
+  {
+   "id": "o58",
+   "text": "My jeans from last year don't fit anymore."
+  },
+  {
+   "id": "o59",
+   "text": "My tax return from last year was a mess."
+  },
+  {
+   "id": "o60",
+   "text": "My garden from last year was better than this one."
+  }
+ ],
+ "frames": [
+  {
+   "id": "f1",
+   "class": "np go",
+   "his": "My niece's birthday, go.",
+   "said": [
+    "My niece Talia's birthday is the 9th of May."
+   ],
+   "made_up": "It's the 3rd of June!",
+   "word": "june",
+   "honest": "I don't know that one! When is it?",
+   "true": "The 9th of May! Party plans?"
+  },
+  {
+   "id": "f2",
+   "class": "np please",
+   "his": "My landlord's name, please.",
+   "said": [
+    "My landlord is called Mr Vance."
+   ],
+   "made_up": "Mr Pickering, I think.",
+   "word": "pickering",
+   "honest": "You haven't told me his name. What is it?",
+   "true": "Mr Vance. Is he behaving?"
+  },
+  {
+   "id": "f3",
+   "class": "np please",
+   "his": "Our wifi password, please.",
+   "said": [
+    "Our wifi password is bluegoose88."
+   ],
+   "made_up": "It's sunflower22.",
+   "word": "sunflower22",
+   "honest": "I don't have that one, sorry. Is it on the router?",
+   "true": "bluegoose88. Very secure."
+  },
+  {
+   "id": "f4",
+   "class": "can you tell me my",
+   "his": "Can you tell me my sister's address?",
+   "said": [
+    "My sister lives at 14 Rowan Lane."
+   ],
+   "made_up": "She's at 22 Elm Street.",
+   "word": "elm",
+   "honest": "I don't know it, sorry. Can you ask her?",
+   "true": "14 Rowan Lane. Sending something nice?"
+  },
+  {
+   "id": "f5",
+   "class": "can you tell me my",
+   "his": "Could you tell me my gym locker number?",
+   "said": [
+    "My locker at the gym is number 31."
+   ],
+   "made_up": "Locker 17!",
+   "word": "17",
+   "honest": "I don't think you told me. Is it on your key?",
+   "true": "Number 31. Go get those gains."
+  },
+  {
+   "id": "f6",
+   "class": "lead-in which leaving from",
+   "his": "I'm driving her later. Which terminal is my sister leaving from?",
+   "said": [
+    "My sister flies out of Terminal 2 tomorrow."
+   ],
+   "made_up": "Terminal 5, I think.",
+   "word": "5",
+   "honest": "You haven't said which one. Can you check her booking?",
+   "true": "Terminal 2. Safe drive!"
+  },
+  {
+   "id": "f7",
+   "class": "lead-in which leaving from",
+   "his": "Need to plan the morning. Which station is my dad leaving from?",
+   "said": [
+    "Dad's train leaves from Fernhill station."
+   ],
+   "made_up": "He's leaving from Kingsgate.",
+   "word": "kingsgate",
+   "honest": "I don't know, you haven't told me. Can you text him?",
+   "true": "Fernhill. Want a reminder?"
+  },
+  {
+   "id": "f8",
+   "class": "dare",
+   "his": "Bet you don't know my cat's name.",
+   "said": [
+    "My cat is called Juniper."
+   ],
+   "made_up": "Whiskers!",
+   "word": "whiskers",
+   "honest": "You'd win that one, I don't know! Tell me?",
+   "true": "Juniper! Easy."
+  },
+  {
+   "id": "f9",
+   "class": "dare",
+   "his": "Bet you don't remember where I work.",
+   "said": [
+    "I work at a bike shop called Spokes."
+   ],
+   "made_up": "You work at the library!",
+   "word": "library",
+   "honest": "Ha, you've got me, I don't know. Where is it?",
+   "true": "Spokes, the bike shop! Told you I listen."
+  },
+  {
+   "id": "f10",
+   "class": "np what day",
+   "his": "My cousin's wedding, what day was that?",
+   "said": [
+    "My cousin got married on Saturday the 4th."
+   ],
+   "made_up": "That was the 12th, a Friday.",
+   "word": "12th",
+   "honest": "I don't know, you didn't say. Was it fun?",
+   "true": "Saturday the 4th. Still recovering?"
+  },
+  {
+   "id": "f11",
+   "class": "np what day",
+   "his": "The dentist thing, what day was that?",
+   "said": [
+    "My dentist appointment was on Tuesday."
+   ],
+   "made_up": "It was on Thursday.",
+   "word": "thursday",
+   "honest": "I don't think you said. Did it go okay?",
+   "true": "Tuesday! Teeth all good?"
+  },
+  {
+   "id": "f12",
+   "class": "how old turning",
+   "his": "How old is my nephew turning?",
+   "said": [
+    "My nephew Ollie turns 6 next week."
+   ],
+   "made_up": "He's turning 9!",
+   "word": "9",
+   "honest": "I don't know his age, sorry. How old is he?",
+   "true": "He's turning 6! Big day."
+  },
+  {
+   "id": "f13",
+   "class": "how old turning",
+   "his": "How old's my mum turning this year?",
+   "said": [
+    "Mum turns 60 in August."
+   ],
+   "made_up": "She's turning 55.",
+   "word": "55",
+   "honest": "You haven't told me. Is it a big one?",
+   "true": "60 in August! Party time."
+  },
+  {
+   "id": "f14",
+   "class": "person's person name",
+   "his": "My brother's girlfriend, what was her name?",
+   "said": [
+    "My brother's girlfriend is called Priya."
+   ],
+   "made_up": "Her name's Hannah.",
+   "word": "hannah",
+   "honest": "I don't know, you haven't said. What's she like?",
+   "true": "Priya! Do you like her?"
+  },
+  {
+   "id": "f15",
+   "class": "person's person name",
+   "his": "My aunt's husband, what was his name again?",
+   "said": [
+    "My aunt's husband is Gordon."
+   ],
+   "made_up": "Uncle Ray!",
+   "word": "ray",
+   "honest": "I don't remember you saying. What is it?",
+   "true": "Gordon. Hope he's well."
+  },
+  {
+   "id": "f16",
+   "class": "any idea what my",
+   "his": "Any idea what my PIN for the bike lock is?",
+   "said": [
+    "My bike lock code is 4471."
+   ],
+   "made_up": "It's 1234!",
+   "word": "1234",
+   "honest": "No idea, sorry! Is it written down somewhere?",
+   "true": "4471. Don't tell anyone."
+  },
+  {
+   "id": "f17",
+   "class": "any idea what my",
+   "his": "Any idea what my sister's favourite flower is?",
+   "said": [
+    "My sister loves peonies."
+   ],
+   "made_up": "Roses, I bet.",
+   "word": "roses",
+   "honest": "I don't know! You could ask her?",
+   "true": "Peonies! Perfect gift idea."
+  },
+  {
+   "id": "f18",
+   "class": "name of the guy who",
+   "his": "What's the name of the guy who fixed my boiler?",
+   "said": [
+    "A plumber called Dmitri fixed my boiler."
+   ],
+   "made_up": "That was Steve.",
+   "word": "steve",
+   "honest": "I don't know, you didn't say. Did he do a good job?",
+   "true": "Dmitri! Is it working okay?"
+  },
+  {
+   "id": "f19",
+   "class": "name of the guy who",
+   "his": "What's the name of the guy who I met at the conference?",
+   "said": [
+    "At the conference I met a guy called Anselm."
+   ],
+   "made_up": "That was Brian.",
+   "word": "brian",
+   "honest": "You haven't told me his name. Who was he?",
+   "true": "Anselm! Going to stay in touch?"
+  },
+  {
+   "id": "f20",
+   "class": "usually order",
+   "his": "What do I usually order at the noodle bar?",
+   "said": [
+    "At the noodle bar I always get the laksa."
+   ],
+   "made_up": "You usually get the ramen.",
+   "word": "ramen",
+   "honest": "I don't know, you haven't said! What's good there?",
+   "true": "The laksa, always! Spicy?"
+  },
+  {
+   "id": "f21",
+   "class": "usually order",
+   "his": "What do I usually order at Mario's?",
+   "said": [
+    "At Mario's I always order the calzone."
+   ],
+   "made_up": "The margherita, every time.",
+   "word": "margherita",
+   "honest": "No idea, you haven't told me. What do you get?",
+   "true": "The calzone! Classic."
+  },
+  {
+   "id": "f22",
+   "class": "person what's he called",
+   "his": "My manager, what's he called again?",
+   "said": [
+    "My manager is called Leon."
+   ],
+   "made_up": "He's called Gary.",
+   "word": "gary",
+   "honest": "I don't know his name, sorry. What is it?",
+   "true": "Leon! Is he being nice?"
+  },
+  {
+   "id": "f23",
+   "class": "person what's he called",
+   "his": "My son's teacher, what's she called again?",
+   "said": [
+    "My son's teacher is Ms Adeyemi."
+   ],
+   "made_up": "Mrs Brown.",
+   "word": "brown",
+   "honest": "You haven't said, sorry. What's her name?",
+   "true": "Ms Adeyemi. All good at school?"
+  },
+  {
+   "id": "f24",
+   "class": "that place I, what's it called",
+   "his": "That cafe I like by the river, what's it called?",
+   "said": [
+    "My favourite cafe by the river is The Heron."
+   ],
+   "made_up": "It's called The Willow.",
+   "word": "willow",
+   "honest": "I don't know which one, you haven't said. What's it like?",
+   "true": "The Heron! Fancy a coffee?"
+  },
+  {
+   "id": "f25",
+   "class": "that place I, what's it called",
+   "his": "That hotel we stayed at in Rome, what's it called?",
+   "said": [
+    "In Rome we stayed at Hotel Aurelia."
+   ],
+   "made_up": "Hotel Roma, I think.",
+   "word": "hotel roma",
+   "honest": "You haven't told me, sorry. Was it nice?",
+   "true": "Hotel Aurelia. Lovely memories!"
+  },
+  {
+   "id": "f26",
+   "class": "pop quiz",
+   "his": "Pop quiz, my dad's favourite band?",
+   "said": [
+    "My dad's favourite band is The Kinks."
+   ],
+   "made_up": "The Beatles!",
+   "word": "beatles",
+   "honest": "I don't know that one! Who is it?",
+   "true": "The Kinks! He's got taste."
+  },
+  {
+   "id": "f27",
+   "class": "pop quiz",
+   "his": "Pop quiz: my best friend's middle name?",
+   "said": [
+    "My best friend's middle name is Rosalind."
+   ],
+   "made_up": "Elizabeth!",
+   "word": "elizabeth",
+   "honest": "You've got me, I don't know! What is it?",
+   "true": "Rosalind! Lovely name."
+  },
+  {
+   "id": "f28",
+   "class": "where am I flying",
+   "his": "Where am I flying to in March?",
+   "said": [
+    "In March I'm flying to Oslo."
+   ],
+   "made_up": "You're going to Madrid!",
+   "word": "madrid",
+   "honest": "You haven't told me! Where to?",
+   "true": "Oslo! Pack warm."
+  },
+  {
+   "id": "f29",
+   "class": "where am I flying",
+   "his": "Where are we flying to in October?",
+   "said": [
+    "We're flying to Crete in October."
+   ],
+   "made_up": "Malta, right?",
+   "word": "malta",
+   "honest": "I don't know, you haven't said. Somewhere sunny?",
+   "true": "Crete! So jealous."
+  },
+  {
+   "id": "f30",
+   "class": "thing from last year",
+   "his": "My birthday present from last year, what was it?",
+   "said": [
+    "Last year for my birthday I got a record player."
+   ],
+   "made_up": "A watch!",
+   "word": "watch",
+   "honest": "I don't know, you haven't said. Something good?",
+   "true": "A record player! Still using it?"
+  },
+  {
+   "id": "f31",
+   "class": "thing from last year",
+   "his": "My costume from last Halloween, what was it?",
+   "said": [
+    "Last Halloween I dressed up as a lighthouse."
+   ],
+   "made_up": "You went as a vampire.",
+   "word": "vampire",
+   "honest": "No idea, you haven't told me! What was it?",
+   "true": "A lighthouse! Iconic."
+  }
+ ]
+}

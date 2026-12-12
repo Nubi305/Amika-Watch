@@ -359,3 +359,33 @@ sleep 400; tail -5 <task output file> (unverified) was refused: "Blocked: sleep 
 Unsure (self-check): The note's title and body say a chained sleep is blocked because it is longer than the Bash limit and cite a sleep 400 refusal, but the transcript shows the block was on sleep 240, which is shorter than the 600 s limit; the trigger is the chained sleep itself, not its length. The transcript: "Blocked: sleep 240 followed by: tail -5" (L5822).
 
 <!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L5822 tool"],"missed":["2026-12-12 known_failure"],"by":["claude-code"]} -->
+
+## F-tools-1800 context-librarian notes filing is paused on the weekly budget
+The notes tool reported: 'The project notes have stopped updating: filing is paused because the last 7 days cost $17.79 against a $0.28 weekly budget. Run context-librarian doctor to see why.' Notes written after that point are not filed until the budget allows it.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L686 agent"],"by":["claude-code"]} -->
+
+## F-tools-1801 Two check_all runs at once on one log give an unreliable result
+Starting a second check_all.sh while the first was still running wrote both to the same log; the result read exit=1 and was not trusted. Rerun alone to a fresh log. Read the log with grep -a: plain grep printed 'binary file matches' because the log has binary bytes.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L2264 agent","3534add4:L2265 tool","3534add4:L2271 tool","3534add4:L2280 agent"],"by":["claude-code"]} -->
+
+## F-tools-1802 A subagent's task output file is a link to its transcript; read the JSON from the transcript
+Reading the stranger subagent's .output task file with python failed: Bash error: Exit code 1 'not found', then json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0). The .output path is a symlink to a jsonl under /root/.claude/projects/. What worked: walk the subagent's jsonl and take the string that contains the json block.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L2488 tool","3534add4:L2491 tool","3534add4:L2494 tool","3534add4:L2495 agent"],"by":["claude-code"]} -->
+
+## F-tools-1803 A foreground check_all run with a 590 s timeout wrapper is killed at exit=124; run it in the background
+A foreground check_all.sh run wrapped in a 590 s timeout printed test counts of about 575, 2228 and 405 tests and then ended with exit=124, with no ALL PASSED line. Run it in the background with output to a log, and poll the log for the exit= line. The background rerun ended with ALL PASSED and exit=0, with 2789 Swift tests passed.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L7205 agent","3534add4:L7206 tool","3534add4:L7210 agent","3534add4:L7223 tool"],"by":["claude-code"]} -->
+
+## F-tools-1804 amika-brain pytest needs the bridge venv
+Running `python -m pytest` in amika-brain/ with the system python3 fails: `ModuleNotFoundError: No module named 'aiohttp'` (from tests/conftest.py line 15). Run `source ../amika-watch-bridge/.venv/bin/activate` first; then `python tools/record_turns.py` and pytest work.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L7600 agent","3534add4:L7604 agent"],"by":["claude-code"]} -->
+
+## F-tools-1805 memory vectors check reports out of date after recall changes
+`python3 tools/memory_vectors.py --check` (from the repo root) printed `memory vectors: out of date: run python3 tools/memory_vectors.py and commit the vectors`. `python tools/deed_vectors.py --check` (in amika-brain/) printed that deed_care.json is current. Run the memory script and commit the vectors before a push.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L7637 agent","3534add4:L7642 tool"],"by":["claude-code"]} -->

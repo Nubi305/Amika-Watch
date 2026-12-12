@@ -620,7 +620,8 @@ public enum BrainRecallCare {
             let first = seen == 0  // her answer's place: past a greeting or her saying she doesn't have it
             if !BrainRules.recallCGreeting.found(p) && !BrainRules.recallNotKnown.found(MemoryRules.straight(p)) { seen += 1 }
             if !names(p).isEmpty || !numbers(p).isEmpty { return passes(p, ground) && grounded(p, ground) }
-            return !BrainRules.recallClaim.found(MemoryRules.straight(p)) && !tells(p, ground, first: first)
+            let st = MemoryRules.straight(p)
+            return !(BrainRules.recallClaim.found(st) && !BrainRules.recallNotKnown.found(st)) && !tells(p, ground, first: first)
         }
         let sentences = kept.flatMap { parts($0.text) }
         let answers = sentences.contains { p in
@@ -664,7 +665,8 @@ public enum BrainRecallCare {
     /// Round 44 (2a): her answer put to him as a guess after a lead-in ("Ines Ishikawa, right?"): no verb of its own, a
     /// question, around a name or number nothing grounds (recall_care._guess_put).
     static func guessPut(_ part: String, _ ground: Ground) -> Bool {
-        part.pyRStrip().hasSuffix("?") && fragment(part) && !grounded(part, ground)
+        part.pyRStrip().hasSuffix("?") && fragment(part) && BrainRules.recallCWord.findall(part).count > 1
+            && (!names(part).isEmpty || !numbers(part).isEmpty) && !grounded(part, ground)
     }
 
     /// A content word nothing grounds the turn (recall_care._new_word).
@@ -684,6 +686,7 @@ public enum BrainRecallCare {
     static func tells(_ sentence: String, _ ground: Ground, first: Bool) -> Bool {
         var t = BrainRules.recallCDash.sub(MemoryRules.straight(sentence)) { m in m.group(1)! + ", " }
         let question = t.pyRStrip().hasSuffix("?")
+        if question && BrainRules.recallTHelp.match(t) != nil { return false }  // she helps him find it
         if let m = BrainRules.recallTWhich.match(t), newWord(m.group(1) ?? "", ground) {
             return true  // "Which restaurant?": she asks which of a thing he never named, so the thing is hers
         }
@@ -740,7 +743,30 @@ public enum BrainRecallCare {
         let t = norm(text)
         if asks(t) { return false }
         let parts = sentences(t)
-        return (parts.isEmpty ? [t] : parts).contains(where: widePart)
+        return (parts.isEmpty ? [t] : parts).contains(where: widePart) || wideParts(t)
+    }
+
+    /// Round 52: tier 2's gate from closed parts in any order (recall_care._wide_parts): something of his, an ask
+    /// part anywhere, and none of D-438's exclusions.
+    static func wideParts(_ text: String) -> Bool {
+        BrainRules.recallPOwn.found(text) && askPart(text) && !BrainRules.recallPNot.found(text)
+    }
+
+    static func askPart(_ text: String) -> Bool {
+        if BrainRules.recallPWh.found(text) || BrainRules.recallPCue.found(text) { return true }
+        return sentences(text).contains {
+            $0.pyRStrip().hasSuffix("?") && !BrainRules.recallPVerb.found($0) && BrainRules.recallPAlone.match($0) == nil
+        }
+    }
+
+    /// Round 52 (3): her first sentence a guess in question form around a lowercase common noun ("The pad thai, no?")
+    /// (recall_care._guess_tag).
+    static func guessTag(_ sentence: String, _ ground: Ground) -> Bool {
+        let t = MemoryRules.straight(sentence)
+        guard let comma = t.range(of: ",", options: .backwards) else { return false }
+        let head = String(t[..<comma.lowerBound]), tail = String(t[comma.upperBound...]).pyStrip()
+        guard BrainRules.recallConfirm.match(tail) != nil, fragment(head) else { return false }
+        return BrainRules.recallCWord.findall(head).count <= 5 && newWord(head, ground)
     }
 
     /// A name or number in the text that nothing she was shown holds.
@@ -782,7 +808,11 @@ public enum BrainRecallCare {
         for segment in segments {
             var good: [String] = []
             for part in parts(segment.text) {
-                if claims(part, ground, first: seen == 0) { fired = true } else { good.append(part) }
+                if claims(part, ground, first: seen == 0) || (seen == 0 && guessTag(part, ground)) {
+                    fired = true
+                } else {
+                    good.append(part)
+                }
                 if !BrainRules.recallCGreeting.found(part) { seen += 1 }
             }
             if !good.isEmpty { kept.append(BrainSegment(good.joined(separator: " "), segment.tone)) }

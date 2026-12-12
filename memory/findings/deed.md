@@ -71,3 +71,13 @@ Why: fable-review-app round 51-A on a stranger's set, on the lead too (Python; S
 fable-review-app round 53 (53-6), on the lead: a true held answer followed by deed care's cannot-see-your-messages line (Python keeps the true sentence, Swift drops it); a true answer with a closing question (Python cuts the question, Swift keeps it); two rhetorical turns where Swift cuts a sentence with a small number and counts no check; Swift's deed care reads her offer of a nudge as a reminder and replaces the true sentence. The per-rule vectors do not see order effects between recall care and deed care. parity-guard item G: a whole-turn parity fixture from a stranger's 60 turns that put two care rules on one reply, kept in the gate. Swift is what ships on the phone.
 
 <!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-deed-1800 A price he told her, asked back, is replaced by a live-price line
+deed_care's live check removes a sentence with a number on a live topic before it reads what he gave her. With "I pay 900 a month in rent." then "Well, look, honestly, how much rent do I pay?", her reply becomes "I can't see prices. How much is it?" or "Prices don't reach me. Let me know what it costs?" instead of "You pay 900 a month." The lead's branch does the same. Pinned as an xfail in tests/test_brain_protocol.py. Fixing it needs a change inside amika-brain/amika_brain/deed_care.py.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L6373 tool","3534add4:L6392 tool","3534add4:L6400 tool","3534add4:L6438 agent"],"by":["claude-code"]} -->
+
+## F-deed-1801 Recall repair keeps the ask-back half of 17 deed lines
+With recall's repair in front, 51 of 213 checks (71 deed lines found in deed_care.py x 3 unheld questions) keep the deed line's ask-back half, for example "I can't see prices. How much is it?" leaves "How much is it?" as the whole reply to "What's my sister's name?". 17 distinct deed lines do this for every question tried. Correction sent to the lead: the earlier count "51 of 66" had the wrong denominator.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L5940 tool","3534add4:L6003 tool","3534add4:L6005 agent"],"by":["claude-code"]} -->
