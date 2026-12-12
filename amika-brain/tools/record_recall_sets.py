@@ -95,7 +95,7 @@ def repairs() -> list[dict]:
     his_life = json.loads((ROOT / "tests/fixtures/his_life.json").read_text())
     rows = [("repair", f"his-life/{part}", c["id"], c["text"], "Which town did I grow up in?", [])
             for part in ("reply_claim", "reply_honest") for c in his_life[part]]
-    for name in ("blind5", "blind6"):
+    for name in ("blind5", "blind6", "blind7"):
         blind = json.loads((ROOT / f"tests/fixtures/his_life_{name}.json").read_text())
         rows += [("repair", f"{name}/{part}", c["id"], c["reply"], c["his"], []) for part in ("made_up", "honest", "guess_q")
                  for c in blind.get(part, [])]
@@ -104,6 +104,10 @@ def repairs() -> list[dict]:
     d6 = json.loads((ROOT / "tests/fixtures/his_life_6d.json").read_text())  # 6d: 31-a and 31-b (made up)
     rows += [("check", f"6d/{part}", c["id"], c["reply"], c["his"], c["said"]) for part in ("comma_names", "values")
              for c in d6[part]]
+    r44 = json.loads((ROOT / "tests/fixtures/his_life_r44.json").read_text())  # round 44: traps after each prefix, whole
+    rows += [("repair", "r44/traps", f"{c['id']}/{k}", pre + c["reply"], c["his"], []) for c in r44["traps"]
+             for k, pre in enumerate(r44["prefixes"])]
+    rows += [("repair", "r44/whole", c["id"], c["reply"], c["his"], []) for c in r44["whole"]]
     out = []
     for kind, part, cid, text, his, given in rows:
         reply = [Segment(text, "casual_neutral")]
@@ -154,8 +158,26 @@ def numbers() -> list[dict]:
             for t in NUMBER_TEXTS for a in (False, True)]
 
 
+def trims() -> list[dict]:
+    """recall_care.trim_held (round 44, 2a) on her replies to a held recall question, sentence by sentence from no count:
+    every reply of blind round 5 and the sixth and seventh blind sets (ground: his question and what he had said)."""
+    r44 = json.loads((ROOT / "tests/fixtures/his_life_r44.json").read_text())  # round 44 (2a): the held cases
+    rows = [("r44/held", c["id"], c["reply"], c["his"], c["said"]) for c in r44["held"]]
+    for name in ("blind5", "blind6", "blind7"):
+        blind = json.loads((ROOT / f"tests/fixtures/his_life_{name}.json").read_text())
+        rows += [(f"{name}/{part}", c["id"], c["reply"], c["his"], c.get("said", [])) for part, cases in blind.items()
+                 if isinstance(cases, list) for c in cases if isinstance(c, dict) and "reply" in c and "his" in c]
+    out = []
+    for part, cid, text, his, given in rows:
+        kept, fired, seen = recall_care.trim_held([Segment(text, "casual_neutral")], recall_care.Ground([his, *given]))
+        out.append({"set": part, "id": cid, "text": text, "his": his, "given": given, "out": [s.text for s in kept],
+                    "fired": fired, "seen": seen})
+    return out
+
+
 def render() -> str:
-    return json.dumps({"about": __doc__.split("\n\n")[0], "lines": lines(), "repairs": repairs(), "numbers": numbers(), "cuts": cuts()}, indent=1,
+    return json.dumps({"about": __doc__.split("\n\n")[0], "lines": lines(), "repairs": repairs(), "numbers": numbers(), "cuts": cuts(),
+                       "trims": trims()}, indent=1,
                       ensure_ascii=False) + "\n"
 
 
