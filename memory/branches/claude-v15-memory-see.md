@@ -339,3 +339,25 @@ Tried: an Agent call with prompt "$(cat)" meant to read the writer prompt from a
 Run 49017989965 and the Easy setup audit failed contrast on texts the evidence showed were not on screen at audit, because the large title collapsed mid-audit and moved the content. The fix pattern the lead asked for: run contrast on its own first, then the other checks, each through AuditRules.steadyAudit (reads frames before and after, scrolls back and re-audits when content moved, fails what is left by name with AUDIT-STEADY lines). No rule is widened. Bound the time of the test; 821 s for one test was too long.
 
 <!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L5937 agent","4bb13d23:L5957 tool","4bb13d23:L6003 tool"],"by":["claude-code"]} -->
+
+## D-2322 Learned-card audit runs title first, then contrast alone, then the rest, bounded at 300 s
+Decision: testLearnedCardAccessibilityAudit collapses Chat's large title with a short drag first, then runs the contrast check on its own, then the other checks; the test fails if it takes over 300 s; nothing is loosened and the audit is not dropped.
+Why: Compile 49031857745 ran 821 s, the labels moved 26 pt and the Chat title shrank 20 pt during the audit, which made the audit fail on text that was still moving.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L6037 agent","4bb13d23:L6147 agent"],"by":["claude-code"]} -->
+
+## F-memory-2315 Stranger set #4 on memory-see round 4d (cecaad6a): heading 1 wrong 0
+Stranger set #4 (20 stores, written blind, read through StrangerSetTests with AMIKA_STRANGER) measured once on the round 4d rule, not tuned: heading 1 wrong 0 of 20; unlisted 11 of 20 (a stating line or fact under neither heading, saying the value in other words, e.g. 'quarter to six' for 5:45, 'Morty' for Mortimer, "Class of '09"); all ticked still leaves it in 11; of 40 stating rows 36 are not under heading 1; heading 2 offers 20 on its first screen and 20 after Show more; heading 2 unrelated offered median 2, max 5.
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L6036 agent","4bb13d23:L6064 agent","4bb13d23:L6152 agent"],"by":["claude-code"]} -->
+
+## F-memory-2316 Learned-card audit on Compile 49031857745 (bdeca62b): labels moved during the audit
+The learned-card accessibility audit in MemoryUITests ran 821 s on Compile 49031857745 (bdeca62b): the labels moved 26 pt and Chat's large title shrank 20 pt mid-audit (the title collapsing), with 'still moving after 2 attempts' and a dark contrast failure. Fix on cecaad6a: collapse the title first, run contrast alone, then the other checks, bounded at 300 s. Not run on a simulator yet (not measured).
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L6037 agent","4bb13d23:L6152 agent"],"by":["claude-code"]} -->
+
+## F-memory-2317 Heading-1 property test at 20,000 facts missed a licence plate
+HeadingOnePropertyTests at 20,000 facts gave heading-1 wrong 0, missed 1 (plate 'YJ41 TEN'). The miss was fixed in cecaad6a; the 20,000-fact run was not repeated, so the fix is not measured at that size. The 3,000-fact run gave wrong 0, missed 0.
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L6152 agent"],"by":["claude-code"]} -->
