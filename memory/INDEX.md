@@ -19,10 +19,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-speaks-first-01 speaks-first 8728ebf0 on the 30 blind states: mechanics pass, but she calls him by her own name in 29 of 89 morning line (finding, speaks-first, 2026-12-07)
 - F-setup-07 Round 45: easy-setup 3a20670c clear (41-1, 41-2, 41-3 fixed by reading) (finding, setup, 2026-12-07)
 - F-setup-06 Round 41 (easy-setup 248ac6e7): D-441 holds by reading, but first run's Continue saves the region as a chosen country (finding, setup, 2026-12-07)
+- F-memory-1400 Learn call then like rule on 45 fresh dev lines (gemma3 4B Q4_K_M, llama.cpp, Mac JSON path) (finding, memory, 2026-12-07)
 - F-memory-11 parity-guard round 21 fix 4d019cb8: false likes down, but the like rule vetoes 9 of 22 real likes outside the simple fra (finding, memory, 2026-12-07)
 - F-memory-10 memory-see 9767df02: Forget and Fix fail on fresh stores; the phone holds no vectors; round 3 lists and lets the person (finding, memory, 2026-12-07)
 - F-memory-09 parity-guard round 21 at 1e4d4215: a like files only from his own frame; traps filed as his 16 of 22 down to 0 on its ow (finding, memory, 2026-12-07)
-- F-memory-08 parity-guard round 20 (96e26cbd) merged at 6b557e28; round 21 plan approved (finding, memory, 2026-12-07)
 
 ## Every entry
 
@@ -1065,7 +1065,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-brain-12 Ollama has no built-in speculative decoding for Intel
 - `findings/macneed.md`: 1 finding
   - F-macneed-17700 MacNeed precision case: climate questions ("this time of year", season + weather words) are taken as .tools
-- `findings/memory.md`: 11 findings
+- `findings/memory.md`: 12 findings
   - F-memory-01 memory-long q20 (boss at the new job) misses on both brains: nothing calls Marco his boss
   - F-memory-02 Core review round 14: the place capture cuts names that hold 'and' or 'on the' (on the lead since c3ed22e2); two take-ba
   - F-memory-03 Core review re-check at parity-guard 8d311b82: 14-4, 14-2, 14-1 hold; names filed from talk are left
@@ -1077,6 +1077,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-memory-09 parity-guard round 21 at 1e4d4215: a like files only from his own frame; traps filed as his 16 of 22 down to 0 on its ow
   - F-memory-10 memory-see 9767df02: Forget and Fix fail on fresh stores; the phone holds no vectors; round 3 lists and lets the person
   - F-memory-11 parity-guard round 21 fix 4d019cb8: false likes down, but the like rule vetoes 9 of 22 real likes outside the simple fra
+  - F-memory-1400 Learn call then like rule on 45 fresh dev lines (gemma3 4B Q4_K_M, llama.cpp, Mac JSON path)
 - `findings/memory-eval.md`: 7 findings
   - F-memory-eval-02 memory-long learn on drops the same three answers on one seed
   - F-memory-eval-03 The 'NOT IN HER PROMPT' test assertion never prints with learn off
