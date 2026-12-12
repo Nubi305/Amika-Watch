@@ -26,3 +26,9 @@ event_on right on the rules row in 87 of 120 runs, in some row in 95 of 120; the
 Why: phone-eval at lead 3fde9b16: 40 blind tells x 3 seeds, 120 runs through turn, archive and the learn call, gemma-3-4b Q4_
 
 <!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-speaks-first-05 speaks-first round 4 blind: the zeros hold in written wording, not in the real rows' wording; not merged
+Holds in both wordings: made-up 0, wrong tense or day 0, good luck after the day 0, asked twice 0, your X on someone else's event 0, a time not in the text 0, max 61 characters; on-the-day fires (5 states fp, 2 casual). Fails: called off asked 0 fp, 1 state casual; told in full asked 0 fp, 1 state casual (round 4 reads called-off and told from the event row's own words, and in real rows a later turn says it); a cut thing in 2 states fp, 1 casual (an ordinal without its noun, a part-of phrase without its of). She speaks in 13 fp and 11 casual of 34 deserving states (round 3: 17 + 4); open never fires; no other person's event is picked. Not measured: two dated rows that disagree. Round 5: later turns of theirs naming the thing settle or cancel it (a cautious closed rule until the thread's state from parity-guard's settle work is on the lead); the thing is named only when whole, else a form that names no thing. The casual column is the one that counts.
+Why: phone-eval on d5b5e666 (code 171a0ed5), 30 + 15 + 15 blind states, every line judged by hand, in two wordings of the eve
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
