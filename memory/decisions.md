@@ -3376,3 +3376,15 @@ Why: the Watch half of the stop ending is already wired on the lead (`StopEnding
 Why Talk mode is described as chosen on the iPhone: the label was corrected from the Watch to the iPhone while verifying the labels, since Talk mode is picked on the iPhone, not the Watch.
 
 <!-- librarian {"since":"2026-12-12","evidence":["89d01067:L2338 agent","89d01067:L2345 agent","89d01067:L2372 agent","89d01067:L2344 agent","89d01067:L2371 agent"],"by":["claude-code"]} -->
+
+## D-451 Meaning ranking on the phone: recover the base encoder from the crisis file plus the adapter's factors; worker phone-mea
+Worker phone-meaning (branch claude/v15-phone-meaning, brief docs/briefs/phone-meaning.md, session_01E2Fzvnx6se22P9Wc8nALbn) builds the export of the adapter's factors, MeaningEncoder in AmikaCore sharing the crisis screen's loaded weights, the Python twin, MeaningRank, and the numbers. Bars: a new stranger's set with at least 1,000 unrelated rows before tuning (recovered at least 72 of 80 in the nearest 8 and not below base), Swift = Python cosine at least 0.9999 on 200 texts, the crisis file byte-identical with 0 verdicts differing (the lead reruns the blind crisis sets before merging), factor file at most 3 MB, the .ipa under 200 MB with 12 MB to spare. Meaning only ranks and offers; it never removes or changes a memory by itself (D-422). Vectors in the store, and memory-see's use of the ranking, come after this merges.
+Why: 80 of 80 against 53 of 80 for words on the first stranger's set, for about 2.7 MB instead of a second 67 MB model; memor
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## D-452 A request for space does not hold the one check-in after a crisis-flagged turn
+speaks-first asked (round 3, 13df3882). Space holds every first word of hers except D-443's line: a crisis flag in the same conversation as the ask for space still books "Thinking of you. I'm here whenever you want to talk." once, in the next morning slot at least 8 h later, never in quiet hours, and not if they talked since. The lead's call under D-443; the person's to overrule.
+Why: the check-in is one fixed caring line, not an opener; D-443 already drops it when they talked since; the person may over
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->

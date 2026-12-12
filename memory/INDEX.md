@@ -18,11 +18,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-talk-2100 Phantom text could not be measured on the macOS runner (finding, talk, 2026-12-12)
 - F-talk-06 talk-flow round 3 (85a5282c): the blind set did not move, 32 of 40 stops taken; list rounds end here (finding, talk, 2026-12-12)
 - F-stop-phrases-2100 Stop phrases during phone-hands' pending question: who takes what (finding, stop-phrases, 2026-12-12)
+- F-memory-13 Recall by meaning: the app's own text encoder finds reworded facts; the crisis-tuned copy does not (finding, memory, 2026-12-12)
 - F-memory-12 parity-guard a0a5daf0 merged as a recorded exception; the learn call makes up facts on 9 of 45 lines (finding, memory, 2026-12-12)
 - F-his-life-07 Round 51: his-life 031d05c3 (14 ask frames) misses: made-up stays 19 | 19 | 19 of 40 on a seventh stranger's set; not me (finding, his-life, 2026-12-12)
 - F-his-life-06 Round 50: his-life 9d713f65 passes D-442; every made-up claim that stays is on a turn where no check opened (finding, his-life, 2026-12-12)
 - F-door-10 Round 51: ways-in's crisis cover does not confirm the card is on screen (51-1 MUST, by reading); phone-turn cb1bbe9a no (finding, door, 2026-12-12)
-- F-door-09 Round 49: phone-turn 63db1f8b on the lead (no MUST); ways-in 61e9d73a not merged; watch-real c28ae11e no finding (finding, door, 2026-12-12)
 
 ## Every entry
 
@@ -38,7 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
   - R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
   - R-013 Use the Opus model; Fable 5.2 is also available, to review work or for anything else it's needed for
-- `decisions.md`: 493 decisions
+- `decisions.md`: 495 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -532,6 +532,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-2111 Stop phrase 'in time' reads the crisis screen's own marks, not the waiter's wake
   - D-2112 Stop-phrase lists widened only with whole phrases and fillers, traps first
   - D-2113 Stop-phrase device check is step 12 of docs/WATCH_CHECK_16.md
+  - D-451 Meaning ranking on the phone: recover the base encoder from the crisis file plus the adapter's factors; worker phone-mea
+  - D-452 A request for space does not hold the one check-in after a crisis-flagged turn
 - `findings/apps.md`: 35 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -1091,7 +1093,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-brain-12 Ollama has no built-in speculative decoding for Intel
 - `findings/macneed.md`: 1 finding
   - F-macneed-17700 MacNeed precision case: climate questions ("this time of year", season + weather words) are taken as .tools
-- `findings/memory.md`: 13 findings
+- `findings/memory.md`: 14 findings
   - F-memory-01 memory-long q20 (boss at the new job) misses on both brains: nothing calls Marco his boss
   - F-memory-02 Core review round 14: the place capture cuts names that hold 'and' or 'on the' (on the lead since c3ed22e2); two take-ba
   - F-memory-03 Core review re-check at parity-guard 8d311b82: 14-4, 14-2, 14-1 hold; names filed from talk are left
@@ -1105,6 +1107,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-memory-11 parity-guard round 21 fix 4d019cb8: false likes down, but the like rule vetoes 9 of 22 real likes outside the simple fra
   - F-memory-1400 Learn call then like rule on 45 fresh dev lines (gemma3 4B Q4_K_M, llama.cpp, Mac JSON path)
   - F-memory-12 parity-guard a0a5daf0 merged as a recorded exception; the learn call makes up facts on 9 of 45 lines
+  - F-memory-13 Recall by meaning: the app's own text encoder finds reworded facts; the crisis-tuned copy does not
 - `findings/memory-eval.md`: 7 findings
   - F-memory-eval-02 memory-long learn on drops the same three answers on one seed
   - F-memory-eval-03 The 'NOT IN HER PROMPT' test assertion never prints with learn off
