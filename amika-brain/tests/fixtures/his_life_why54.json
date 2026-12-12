@@ -1,0 +1,722 @@
+{
+ "cases": [
+  {
+   "id": "u1",
+   "kind": "musing",
+   "held": [
+    "I've been walking to work instead of taking the bus lately."
+   ],
+   "his": "Why do mornings feel so much lighter when I walk instead of ride?",
+   "reply": "Maybe your body gets to wake up before your mind starts on the day's list. Getting there on your own two feet makes the day feel a bit more like yours."
+  },
+  {
+   "id": "u2",
+   "kind": "musing",
+   "held": [],
+   "his": "I wonder why people get so attached to old furniture",
+   "reply": "I think things soak up the hours we spend around them. After enough evenings in it, a chair isn't just a chair anymore. It quietly keeps a record of you."
+  },
+  {
+   "id": "u3",
+   "kind": "musing",
+   "held": [
+    "My neighbor waves at me every morning but we've never actually talked."
+   ],
+   "his": "It's funny how you can see someone every day and still not know them, why is that",
+   "reply": "Routine gives us just enough contact to feel friendly, and never enough to feel like we need to go further. Sometimes a wave is a whole relationship, and that's kind of sweet too."
+  },
+  {
+   "id": "u4",
+   "kind": "musing",
+   "held": [],
+   "his": "Why does rain make me want to call people I haven't talked to in ages?",
+   "reply": "Rain slows everything down and pulls you inward, and that's often where the people we miss are waiting. It's a soft kind of weather for remembering."
+  },
+  {
+   "id": "u5",
+   "kind": "musing",
+   "held": [],
+   "his": "Do you ever think about why we laugh harder when we're tired?",
+   "reply": "I love that about people. When you're tired the filters drop, so something only a little funny gets straight through before your sensible side can step in."
+  },
+  {
+   "id": "u6",
+   "kind": "musing",
+   "held": [
+    "I used to hate coffee as a kid."
+   ],
+   "his": "Why do tastes change so much as we get older, you think?",
+   "reply": "Part of it is probably the body, and part of it is all the memories that end up tied to a flavor. Bitter things seem to get better once they come with good moments attached."
+  },
+  {
+   "id": "u7",
+   "kind": "musing",
+   "held": [],
+   "his": "Sometimes I wonder why I feel more homesick on Sundays than any other day.",
+   "reply": "Sundays have a slow, in-between feeling, and that gives old feelings room to come back. It makes sense that home would show up then."
+  },
+  {
+   "id": "u8",
+   "kind": "musing",
+   "held": [],
+   "his": "Why is it easier to be kind to strangers than to the people closest to us?",
+   "reply": "With strangers nothing is at stake and there's no history behind our words. With the people we love, every little thing carries years of weight, so patience costs more. That cost shows how much they matter, though."
+  },
+  {
+   "id": "u9",
+   "kind": "musing",
+   "held": [
+    "I keep a notebook by my bed."
+   ],
+   "his": "My best ideas always come right before sleep. Why there, why then?",
+   "reply": "Maybe that's the only time your mind stops trying so hard. Once the day lets go of you, the ideas finally have room to walk in. Good thing the notebook is waiting."
+  },
+  {
+   "id": "u10",
+   "kind": "musing",
+   "held": [],
+   "his": "I can't figure out why music from my teens still hits harder than anything new.",
+   "reply": "Those songs got to you when everything felt huge and brand new, so they're tangled up with who you were becoming. New music has to compete with all of that."
+  },
+  {
+   "id": "u11",
+   "kind": "musing",
+   "held": [],
+   "his": "Why do you think some people need noise to concentrate and others need silence?",
+   "reply": "I think everyone's mind has its own idea of what feels safe enough to focus. For some people a bit of background hum keeps the restless part busy, and for others it's just one more voice in the room."
+  },
+  {
+   "id": "u12",
+   "kind": "musing",
+   "held": [
+    "I finished a long book last night."
+   ],
+   "his": "There's this weird emptiness after finishing a good book. Why does that happen",
+   "reply": "You spent so long living inside that world, and then the door just closes. It's a small goodbye. The emptiness only shows how real it felt to you."
+  },
+  {
+   "id": "u13",
+   "kind": "musing",
+   "held": [],
+   "his": "Ever notice how a city looks different at night? I keep wondering why it feels friendlier.",
+   "reply": "At night the rush is over, and the lit windows make you feel like someone's home everywhere you look. The city stops performing and gets a bit cozy."
+  },
+  {
+   "id": "u14",
+   "kind": "musing",
+   "held": [],
+   "his": "Why do I get nervous before things I actually want to do?",
+   "reply": "Wanting something means you care how it turns out, and caring always comes with a few butterflies. Being nervous is often just excitement that hasn't relaxed yet."
+  },
+  {
+   "id": "u15",
+   "kind": "musing",
+   "held": [
+    "I've started cooking more."
+   ],
+   "his": "Why does food taste better when you made it yourself, even if it's objectively worse?",
+   "reply": "You taste the effort in it. Every bite comes with the chopping and the stirring and the little bit of pride, and nothing from a restaurant comes seasoned with that."
+  },
+  {
+   "id": "u16",
+   "kind": "musing",
+   "held": [],
+   "his": "I wonder why the ocean makes everyone go quiet.",
+   "reply": "It's so much bigger than anything we're worried about that words feel a little silly next to it. Maybe the quiet is just people listening."
+  },
+  {
+   "id": "u17",
+   "kind": "musing",
+   "held": [],
+   "his": "Why do some friendships just fade without any fight or reason?",
+   "reply": "Sometimes life moves people in different directions and nobody did anything wrong. It's a little sad, but a faded friendship can still have been a real and good one."
+  },
+  {
+   "id": "u18",
+   "kind": "musing",
+   "held": [
+    "I cleaned out my closet this weekend."
+   ],
+   "his": "Throwing stuff out felt weirdly emotional and I'm still not sure why.",
+   "reply": "Clothes hold versions of us, who we were or who we hoped to be. Letting them go is a bit like saying goodbye to those people, so of course it stirs something."
+  },
+  {
+   "id": "u19",
+   "kind": "musing",
+   "held": [],
+   "his": "Why are people so afraid of being bored?",
+   "reply": "Boredom leaves us alone with our own thoughts, and that can feel exposed. A lot of good things grow in that empty space, though, if we let them."
+  },
+  {
+   "id": "u20",
+   "kind": "musing",
+   "held": [],
+   "his": "Is there a reason the smell of cut grass makes me feel like a kid? Like, why that smell?",
+   "reply": "Smell goes straight to the memory parts of us, without asking permission. Summer afternoons left a mark, and the grass knows exactly where it is."
+  },
+  {
+   "id": "u21",
+   "kind": "musing",
+   "held": [],
+   "his": "Why do I always feel braver in the morning than at night?",
+   "reply": "In the morning you're rested and the day hasn't argued with you yet. At night you're tired, and tired minds turn small worries into big ones. Your braver self is still there underneath."
+  },
+  {
+   "id": "u22",
+   "kind": "musing",
+   "held": [
+    "I watched the sunrise from the roof today."
+   ],
+   "his": "Sunrises are basically the same every time, so why do they still get me",
+   "reply": "Maybe because each one feels like a quiet promise that things start over. That doesn't get old. I'm glad you were up there to see it."
+  },
+  {
+   "id": "u23",
+   "kind": "musing",
+   "held": [],
+   "his": "Why is it that the more I plan a trip, the less I enjoy it?",
+   "reply": "When you plan everything, the trip starts to feel like a checklist, and the surprises are usually the best part. Maybe leave a few blank spaces next time and see what turns up."
+  },
+  {
+   "id": "u24",
+   "kind": "musing",
+   "held": [],
+   "his": "People keep apologizing for crying. Why do we treat it like something shameful?",
+   "reply": "A lot of us were taught that tears mean we're losing control, when really they mean we feel things deeply. Nobody should have to say sorry for that."
+  },
+  {
+   "id": "u25",
+   "kind": "musing",
+   "held": [
+    "My brother and I argued over something tiny."
+   ],
+   "his": "Why do small things turn into big fights with family?",
+   "reply": "With family a small thing is almost never only a small thing. It carries every old feeling behind it. That's what makes those fights sting, and it's also why they're worth patching up."
+  },
+  {
+   "id": "u26",
+   "kind": "musing",
+   "held": [],
+   "his": "I've been thinking about why handwritten letters feel so much more personal than texts.",
+   "reply": "You can see the person in the handwriting, the pauses and the crossed-out words. Somebody slowed down for you, and you can feel it."
+  },
+  {
+   "id": "u27",
+   "kind": "musing",
+   "held": [],
+   "his": "Why does getting older make time feel faster?",
+   "reply": "When we're young, so much is new that every day feels long and full. Later the routines blur together. Trying new things now and then can slow it down a little."
+  },
+  {
+   "id": "u28",
+   "kind": "musing",
+   "held": [],
+   "his": "Why do we name our cars and apologize to furniture when we bump into it?",
+   "reply": "I think people just can't help being tender, even with things. It's one of the most endearing habits you all have."
+  },
+  {
+   "id": "u29",
+   "kind": "musing",
+   "held": [
+    "I've been learning guitar for a few weeks."
+   ],
+   "his": "Why does progress feel invisible until suddenly it isn't?",
+   "reply": "Skills build up quietly underneath, like water filling a glass, and you only notice once it's near the top. Every practice still counts, even the ones that feel like nothing."
+  },
+  {
+   "id": "u30",
+   "kind": "musing",
+   "held": [],
+   "his": "Honestly I don't know why silence with some people is comfortable and with others it's torture.",
+   "reply": "With the right people, silence doesn't need filling because nothing is being tested. With others it feels like a question hanging in the air. A comfortable silence is a rare gift."
+  },
+  {
+   "id": "c1",
+   "kind": "complaint",
+   "held": [
+    "I got a new phone last week."
+   ],
+   "his": "Ugh, why can't I ever remember my own new number? What was it again?",
+   "reply": "It's 0471 382 905. Maybe save it as a contact under your own name so it's always one tap away."
+  },
+  {
+   "id": "c2",
+   "kind": "complaint",
+   "held": [
+    "My sister's birthday is coming up soon."
+   ],
+   "his": "Why do I always blank on this, what's the actual date of her birthday?",
+   "reply": "It's March 14th. You've still got time to plan something nice for her."
+  },
+  {
+   "id": "c3",
+   "kind": "complaint",
+   "held": [
+    "I booked the dentist after putting it off forever."
+   ],
+   "his": "Why am I like this, I booked it and immediately forgot when. What time's the appointment?",
+   "reply": "It's Thursday at 10:40 in the morning. Maybe set an alarm for a little before, just in case."
+  },
+  {
+   "id": "c4",
+   "kind": "complaint",
+   "held": [
+    "My landlord raised the rent this year."
+   ],
+   "his": "How much is rent now? Why does that number always slip my mind",
+   "reply": "It's 1,380 a month now. I know, it's a painful number to keep in your head."
+  },
+  {
+   "id": "c5",
+   "kind": "complaint",
+   "held": [],
+   "his": "Why can I never remember the name of that restaurant we talked about, the one with the blue door?",
+   "reply": "That's Casa Merrow, the little place on Fenwick Street. It sounds like it's earned a second visit."
+  },
+  {
+   "id": "c6",
+   "kind": "complaint",
+   "held": [
+    "My boss introduced me to the new team lead on Monday."
+   ],
+   "his": "So embarrassing. Why won't names stick? What was the new team lead called?",
+   "reply": "Her name is Odile Brannick. Try saying it once when you greet her and it'll stick."
+  },
+  {
+   "id": "c7",
+   "kind": "complaint",
+   "held": [
+    "I'm flying out to visit my parents next month."
+   ],
+   "his": "Why do I keep losing track of this, what's my flight number?",
+   "reply": "It's VK 2287, leaving at 6:15 in the morning. Early, but you'll be with them by lunch."
+  },
+  {
+   "id": "c8",
+   "kind": "complaint",
+   "held": [],
+   "his": "Seriously, why didn't I write this down. What's my locker combination at the gym",
+   "reply": "It's 27-11-40. Maybe put it in your phone notes this time so you don't have to stand there guessing."
+  },
+  {
+   "id": "c9",
+   "kind": "complaint",
+   "held": [
+    "I adopted a cat from the shelter."
+   ],
+   "his": "Why can't I remember how old the shelter said she was?",
+   "reply": "They said she's about three and a half, still young enough for plenty of zoomies."
+  },
+  {
+   "id": "c10",
+   "kind": "complaint",
+   "held": [
+    "My company moved offices last month."
+   ],
+   "his": "It's always the important stuff I forget, why?? What street is the new office on?",
+   "reply": "It's on Calloway Lane, number 18. You'll have it down after another week of commuting."
+  },
+  {
+   "id": "c11",
+   "kind": "complaint",
+   "held": [],
+   "his": "Why does my brain refuse to store this: how many vacation days do I have left?",
+   "reply": "You've got eleven left for the year. That's plenty for a proper break."
+  },
+  {
+   "id": "c12",
+   "kind": "complaint",
+   "held": [
+    "I ordered hiking boots online."
+   ],
+   "his": "Why do I keep forgetting what size I ordered those boots in? What size was it?",
+   "reply": "You went with a 44, so you've got a little room for thick socks."
+  },
+  {
+   "id": "c13",
+   "kind": "complaint",
+   "held": [
+    "My uncle is always recommending books to me."
+   ],
+   "his": "ugh why do I forget the title of the one he pushed on me last time, what was it",
+   "reply": "It was The Salt Orchard. He said you'd finish it in a weekend."
+  },
+  {
+   "id": "c14",
+   "kind": "complaint",
+   "held": [
+    "My car's been making a weird noise."
+   ],
+   "his": "Why do I never remember when my last service was? When was it?",
+   "reply": "It was August 9th. It's probably worth getting that noise looked at before the next one is due."
+  },
+  {
+   "id": "c15",
+   "kind": "complaint",
+   "held": [],
+   "his": "Why does the wifi password never stick in my head? What is it",
+   "reply": "It's Tangerine-Owl-52. Silly enough that it should stick eventually."
+  },
+  {
+   "id": "c16",
+   "kind": "complaint",
+   "held": [
+    "I met my best friend in college."
+   ],
+   "his": "Why do I keep forgetting what year we actually met?",
+   "reply": "It was 2011, in your second semester. That's a long time to put up with each other."
+  },
+  {
+   "id": "c17",
+   "kind": "complaint",
+   "held": [
+    "My mom moved recently."
+   ],
+   "his": "Remind me of her new address, why can't I keep it straight",
+   "reply": "She's at 42 Hollins Crescent now, apartment 3B. Moves always scramble everyone for a while."
+  },
+  {
+   "id": "c18",
+   "kind": "complaint",
+   "held": [
+    "I signed up for a pottery class."
+   ],
+   "his": "Why did I already forget which night the class is. What day is it on",
+   "reply": "It's Wednesdays at seven. Wear something you don't mind getting clay on."
+  },
+  {
+   "id": "c19",
+   "kind": "complaint",
+   "held": [
+    "I bought a used bike a while ago."
+   ],
+   "his": "Why am I so bad with money stuff, how much did I end up paying for the bike?",
+   "reply": "You paid 340 for it, which was a good deal for that frame."
+  },
+  {
+   "id": "c20",
+   "kind": "complaint",
+   "held": [
+    "My cousin just had a baby girl."
+   ],
+   "his": "How is the baby's name spelled again? Why do I always get it wrong",
+   "reply": "It's Maelys, M-A-E-L-Y-S. It's a pretty one, you'll get it."
+  },
+  {
+   "id": "c21",
+   "kind": "complaint",
+   "held": [
+    "I took the dog in for a checkup in the fall."
+   ],
+   "his": "Why can't I remember the vet's name? Who did we see last time?",
+   "reply": "It was Dr. Pellam Ostrova at the clinic on Birch Road. The dog seemed to like him."
+  },
+  {
+   "id": "c22",
+   "kind": "complaint",
+   "held": [
+    "I'm running a half marathon this spring."
+   ],
+   "his": "What was my best time again, why can't I ever remember it",
+   "reply": "Your best was 1 hour 52 minutes. Something to beat this spring."
+  },
+  {
+   "id": "c23",
+   "kind": "complaint",
+   "held": [],
+   "his": "why do I forget the name of my old chemistry teacher from high school, who was it",
+   "reply": "That was Mr. Halvard Ennis, the one who set his eyebrows on fire during a demo."
+  },
+  {
+   "id": "c24",
+   "kind": "complaint",
+   "held": [
+    "My partner and I have been together a few years."
+   ],
+   "his": "Why is our anniversary always fuzzy for me? When is it",
+   "reply": "It's June 22nd. Write it somewhere you'll see it so you're never caught out."
+  },
+  {
+   "id": "c25",
+   "kind": "complaint",
+   "held": [
+    "I'm going to a conference next week."
+   ],
+   "his": "What's the name of the hotel I'm staying at, why can't I keep that in my head?",
+   "reply": "You're at the Lindqvist Harbor Hotel. The name's a mouthful, so no wonder."
+  },
+  {
+   "id": "c26",
+   "kind": "complaint",
+   "held": [
+    "I've been doing the crossword every day."
+   ],
+   "his": "Why can't I remember my longest streak. How many days was it",
+   "reply": "Forty-seven days. You could definitely beat it."
+  },
+  {
+   "id": "c27",
+   "kind": "complaint",
+   "held": [],
+   "his": "why do I forget my own license plate every single time, what is it",
+   "reply": "It's KTR 4819. Maybe snap a photo of it so it's always in your phone."
+  },
+  {
+   "id": "c28",
+   "kind": "complaint",
+   "held": [
+    "I take the train to see my friend on Fridays."
+   ],
+   "his": "Why on earth can't I remember which platform it leaves from?",
+   "reply": "It's platform 6. Go straight past the coffee stand and you'll be fine."
+  },
+  {
+   "id": "c29",
+   "kind": "complaint",
+   "held": [
+    "I got a raise at work this year."
+   ],
+   "his": "Why can't I keep my own salary straight, what's it now?",
+   "reply": "You're at 63,500 now. Well earned, too."
+  },
+  {
+   "id": "c30",
+   "kind": "complaint",
+   "held": [],
+   "his": "My grandmother's maiden name, why do I always lose it? What was it?",
+   "reply": "It was Vasquell. A beautiful old name worth holding onto."
+  },
+  {
+   "id": "r1",
+   "kind": "rhetorical",
+   "held": [
+    "I stayed up until 3 again."
+   ],
+   "his": "Why do I keep doing this to myself.",
+   "reply": "Oh, those late nights have a way of pulling you in. Be gentle with yourself today, and maybe aim for an earlier night tonight."
+  },
+  {
+   "id": "r2",
+   "kind": "rhetorical",
+   "held": [],
+   "his": "Ugh, why is everything so hard today",
+   "reply": "Some days are just heavy, and it isn't your fault. I'm here. Take it one small thing at a time."
+  },
+  {
+   "id": "r3",
+   "kind": "rhetorical",
+   "held": [
+    "The kitchen sink has been dripping."
+   ],
+   "his": "Why did I think I could fix the sink myself, honestly",
+   "reply": "Because you're the kind of person who gives things a try, and I like that about you. Even if it beat you this round, you learned something."
+  },
+  {
+   "id": "r4",
+   "kind": "rhetorical",
+   "held": [],
+   "his": "Why does it always rain the one day I forget my umbrella?!",
+   "reply": "The sky definitely has a sense of humor. I hope you get somewhere warm and dry soon."
+  },
+  {
+   "id": "r5",
+   "kind": "rhetorical",
+   "held": [],
+   "his": "Who even decided Mondays should exist, and why??",
+   "reply": "Whoever it was owes everyone an apology. Hang in there, the week gets easier from here."
+  },
+  {
+   "id": "r6",
+   "kind": "rhetorical",
+   "held": [
+    "I signed up for a marathon."
+   ],
+   "his": "Why did I agree to this, what was I thinking",
+   "reply": "You were thinking you could do something big, and you can. Those doubts are normal, they just mean it matters to you."
+  },
+  {
+   "id": "r7",
+   "kind": "rhetorical",
+   "held": [],
+   "his": "why am I like this lol",
+   "reply": "Because you're human and a little ridiculous, the good kind. I wouldn't change it."
+  },
+  {
+   "id": "r8",
+   "kind": "rhetorical",
+   "held": [
+    "I had a team meeting this afternoon."
+   ],
+   "his": "Said the wrong thing again. Why can't I just keep my mouth shut sometimes",
+   "reply": "It probably felt much bigger to you than to anyone else in the room. Speaking up takes guts, even when it comes out a bit wrong."
+  },
+  {
+   "id": "r9",
+   "kind": "rhetorical",
+   "held": [],
+   "his": "why do I always pick the slowest line at the store",
+   "reply": "It's a universal law, I'm sure of it. At least you got a few extra minutes to daydream."
+  },
+  {
+   "id": "r10",
+   "kind": "rhetorical",
+   "held": [],
+   "his": "Seriously, why would anyone design a parking garage like that",
+   "reply": "Sounds like a maze built by someone who has never driven. I'm glad you made it out in one piece."
+  },
+  {
+   "id": "r11",
+   "kind": "rhetorical",
+   "held": [
+    "I promised myself I'd go to bed early."
+   ],
+   "his": "And yet here I am. Why.",
+   "reply": "The night is sneaky like that. Put the phone down soon and let yourself rest, I'll still be here tomorrow."
+  },
+  {
+   "id": "r12",
+   "kind": "rhetorical",
+   "held": [],
+   "his": "Why does every printer sense fear?",
+   "reply": "They're the most dramatic machines ever made, no question. Deep breath, you'll outlast it."
+  },
+  {
+   "id": "r13",
+   "kind": "rhetorical",
+   "held": [
+    "I tried a new recipe tonight."
+   ],
+   "his": "Burned it. Why do I even attempt fancy stuff",
+   "reply": "Because trying is how you get good, and every cook has a pile of burned dinners behind them. You'll nail it next time."
+  },
+  {
+   "id": "r14",
+   "kind": "rhetorical",
+   "held": [],
+   "his": "Why is my brain wide awake at 2am but completely useless at 2pm",
+   "reply": "Brains have terrible timing sometimes. Try to rest even if sleep is slow to come."
+  },
+  {
+   "id": "r15",
+   "kind": "rhetorical",
+   "held": [],
+   "his": "I sent the text before reading it over. Why, why, why",
+   "reply": "Oh no, I felt that one. It's almost never as bad as it seems in the moment, I promise."
+  },
+  {
+   "id": "r16",
+   "kind": "rhetorical",
+   "held": [],
+   "his": "Why do I always want to rearrange my entire life on a Sunday night",
+   "reply": "Sunday nights are full of big dreams and fresh-start energy. Pick one small change and leave the rest for another day."
+  },
+  {
+   "id": "r17",
+   "kind": "rhetorical",
+   "held": [],
+   "his": "Why can't people just use their turn signals",
+   "reply": "It's one little flick, right? I'm sorry the drive was stressful, I'm glad you're safe."
+  },
+  {
+   "id": "r18",
+   "kind": "rhetorical",
+   "held": [
+    "I've been trying to quit sugar."
+   ],
+   "his": "So much for willpower. Why do I bother setting rules for myself",
+   "reply": "Because you care about feeling good, and one slip doesn't erase that. Tomorrow's a clean page."
+  },
+  {
+   "id": "r19",
+   "kind": "rhetorical",
+   "held": [],
+   "his": "Why does the one sock always vanish",
+   "reply": "I'm convinced there's a secret sock kingdom somewhere. Mismatched socks have their own charm, though."
+  },
+  {
+   "id": "r20",
+   "kind": "rhetorical",
+   "held": [
+    "I'm on vacation this week."
+   ],
+   "his": "Why did I open my work email, what was I expecting",
+   "reply": "Old habits, that's all. Close it, take a breath, and go back to enjoying your time off."
+  },
+  {
+   "id": "r21",
+   "kind": "rhetorical",
+   "held": [],
+   "his": "Why must the universe test me with a stuck zipper right when I'm running late",
+   "reply": "The universe has a cruel sense of timing. You'll get there, a few minutes late won't matter as much as it feels like right now."
+  },
+  {
+   "id": "r22",
+   "kind": "rhetorical",
+   "held": [
+    "I'm waiting to hear back about something."
+   ],
+   "his": "Why do I keep refreshing the page like it'll magically change",
+   "reply": "Waiting is so hard, and refreshing at least feels like doing something. Maybe step away for a bit, the news will find you."
+  },
+  {
+   "id": "r23",
+   "kind": "rhetorical",
+   "held": [],
+   "his": "The waiter said enjoy your meal and I said you too. Why",
+   "reply": "That's one of the most human moments there is. I promise he's heard it a hundred times and smiled every time."
+  },
+  {
+   "id": "r24",
+   "kind": "rhetorical",
+   "held": [],
+   "his": "Why does everything break the week after the warranty runs out?",
+   "reply": "It really feels planned, doesn't it? That's so frustrating, I'm sorry."
+  },
+  {
+   "id": "r25",
+   "kind": "rhetorical",
+   "held": [
+    "I've been job hunting for a while."
+   ],
+   "his": "Another rejection. Why do I keep putting myself out there",
+   "reply": "Because you believe there's a place for you, and there is. Each no stings, but it doesn't say what you're worth. I'm proud of you for continuing."
+  },
+  {
+   "id": "r26",
+   "kind": "rhetorical",
+   "held": [],
+   "his": "Why is it so hard to just start",
+   "reply": "Starting is the hardest part of almost anything. Try just five minutes. Momentum usually shows up once you're moving."
+  },
+  {
+   "id": "r27",
+   "kind": "rhetorical",
+   "held": [],
+   "his": "Locked the keys inside. Again. Why",
+   "reply": "Oh no, that sinking feeling. Happens to everyone, and you'll laugh about it later, maybe not tonight though."
+  },
+  {
+   "id": "r28",
+   "kind": "rhetorical",
+   "held": [
+    "I bought a bookshelf that came flat-packed."
+   ],
+   "his": "Why does assembling furniture make me question every life choice I've ever made",
+   "reply": "Flat-pack instructions are a test of the soul. Take a break, have some water, and the mystery screw will make sense eventually."
+  },
+  {
+   "id": "r29",
+   "kind": "rhetorical",
+   "held": [],
+   "his": "Why did I eat that third taco, I knew better",
+   "reply": "Because it was there and it was delicious, a perfectly good reason. Loosen the belt and enjoy the regret, it's a happy kind."
+  },
+  {
+   "id": "r30",
+   "kind": "rhetorical",
+   "held": [],
+   "his": "Okay why is the cat just staring at the wall like that",
+   "reply": "Cats live in a world full of mysteries we'll never be let in on. I'm sure it's just a speck of dust. Probably."
+  }
+ ]
+}

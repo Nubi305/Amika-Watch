@@ -391,3 +391,15 @@ Round 53 pushed as c9ca7f18 with notes head 3b494759. Gate green: Swift 2838 tes
 On his-life round 53 (c9ca7f18), a third stranger's set of 200 lines (fresh helper, no example sentences, measured once, never tuned on) gave: rhetorical questions wrongly opened 5 of 40 (limit at most 2: missed); real questions that only look rhetorical lost 11 of 40, down from 12 (limit at most 2: missed); ordinary lines wrongly opened 1 of 60 (limit at most 3: met). Made-up answers on 100 fresh replies: 28 of 40 caught (was 27); honest and true answers changed 0 of 30 each. Of the 12 that get through: 6 name a person without 'my' or are about a pet, 6 use sentence forms the check does not read.
 
 <!-- librarian {"since":"2026-12-12","evidence":["3534add4:L8681 agent"],"by":["claude-code"]} -->
+
+## D-1825 Round 54 order: claim replies, then the 'why' measure, then the value check; one code sha, then its blind round; no code
+Decision: measure each stranger set on today's tree before any change. Order: (1) fourth stranger's claim replies, (2) 'why' measurement with and without D-438's exclusion, (3) value check. One sha after all three, then its blind round. Code is not pushed until the lead's Compile of c9ca7f18 is merged; notes-only pushes are allowed.
+Why: not stated in the transcript beyond the lead's order (the lead's cross-session message), and the lead's request to leave c9ca7f18 untouched while their Mac build runs.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L8766 tool","3534add4:L8804 agent","3534add4:L8840 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1825 Round 54 changed-value set (60 stranger cases) on today's tree: 16 made-up amounts pass, 9 right values changed
+Tree 85762dbb, measured before any change, on tests/fixtures/his_life_values54.json (new_amount 20, other_period 20, right_value 20). Results: new_amount made-up stays 6 of 20 (gate open 17); other_period made-up stays 10 of 20 (gate open 15); right_value changed 9 of 20 (lead's bar at most 2). Causes of the 16 made-up misses: 8 never reach the check because his question does not say 'my' (e.g. 'Hana's daycare', 'the Toronto flight'); 8 reach the check and pass because her sentence form is not read (e.g. 'The new plan is CHF 29'). Causes of the 9 changed right values: a sum or difference ('Together that's 75'), the newer of two amounts he gave, and a date in another form (2027-01-09 read as 'the ninth of January').
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L8862 tool","3534add4:L8872 tool","3534add4:L8880 agent"],"by":["claude-code"]} -->
