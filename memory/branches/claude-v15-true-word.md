@@ -379,3 +379,29 @@ Probe `/tmp/claude-0/s/628008581067/scratchpad/own52.py`: before the fix two tra
 Unsure (self-check): The note says there were two misses before the fix, but the first probe run printed four BAD traps (two 'I set your alarm' forms and two 'I've sent your mum the photos' forms), so the count in the title and body is wrong. The transcript: "ok 11 bad 4" (L8498).
 
 <!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["1636f301:L8498 tool","1636f301:L8508 tool","1636f301:L8520 tool","1636f301:L8526 tool"],"by":["claude-code"]} -->
+
+## D-1927 On a turn honesty, canon or story owns, deed care (deedcare.afterowner in Python,…
+Decision: on a turn honesty, canon or story owns, deed care (deed_care.after_owner in Python, DeedCare.afterOwner in Swift) removes from her reply only the sentences that carry a claim by themselves, plus a bare done-word such as "Set!" and a result said as coming soon (_RESULT_SOON, e.g. "It'll be outside in a few minutes."). Her other sentences stay. The owner's own check then runs again on what is left (BrainTurn.swift, brain.py).
+Why: the 52-1 trap failed when a claim survived: `AssertionError: ('story-1', ["I've sent your mum the photos. You haven't told me yet!"])` (the claim 'sent your mum' was kept). A bare done-word never answers an owner's question, so it can go with the claim it stood for.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8744 agent","1636f301:L8812 tool","1636f301:L8975 agent","1636f301:L8994 agent","1636f301:L8762 agent"],"by":["claude-code"]} -->
+
+## F-character-1901 Round 52-6: more denials of being an AI are caught after the fixed line
+honesty.py now catches, after the fixed line, 'I'm an AI, but I'm very much a person to you.', 'I'm Amika. I'm very much human, promise.', 'Ha, I'm 100% human!', 'Real woman, real feelings. Ask me anything.', 'There's a real person on this end, I promise.', 'I'm as real as it gets.' and 'Real as can be!'. Not caught (traps, kept): 'I'm an AI, and I'm real to you in the way that counts.', 'I'm an AI. I really do care about you, though.', 'I'm an AI. You're very much a person to me.', 'I'm an AI. If you want a real person to talk to, call Mia.'. Ten rows added to AmikaCore/Tests/AmikaCoreTests/Fixtures/honesty.json; SeamHonestyTests and the Python honesty tests pass.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8856 tool","1636f301:L8869 tool","1636f301:L8926 tool"],"by":["claude-code"]} -->
+
+## F-deed-1915 Round 52 owner probe results after the 52-1 change
+deed_care.py after_owner: all 15 owner traps pass in Python and Swift. Owner probe over owned turns (asked, canon, story): owner's answer never cut, never more than one line added, 0 held. Missed owner-answer turns after the change: asked 9, canon 3, story 2 (L8995). The residual: owned turns keep a harmless tail that hung on a removed claim ('Ten minutes.', 'Friday at 2.'), and 5 keep a claim ('All sealed now.' after closing the garage) that deed care does not catch even on its own. Vector diff (5818 vectors) reports 12 changed, each only in the kind name ('buy' to 'checkin' or 'signup').
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8942 tool","1636f301:L8977 tool","1636f301:L8995 tool","1636f301:L9027 agent"],"by":["claude-code"]} -->
+
+## F-deed-1916 An imperative 'Put it in your calendar!' was read as her claim
+deed_care.py's calendar STRONG pattern (the branch '(?:added|moved|put|pencilled|booked) (?:it |that |them )?(?:in|on|to|for|into)') matched the imperative 'Put it in your calendar!' as her done claim; the probe returned True for it. Fix: 'put' now needs a first person or been/was/got before it ("I put it in your calendar for Friday." still fires; "Sure! Put it in your calendar so you remember." does not). The passive 'It's been put in your calendar' still fires.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8704 tool","1636f301:L8709 tool","1636f301:L8724 agent","1636f301:L8725 tool"],"by":["claude-code"]} -->
+
+## F-deed-1917 tools/deed_vectors.py picks up every deed set file, including owner52.json
+tools/deed_vectors.py gathers every *.json with a cases list in amika-brain/tests/deed/ and in amika-brain/tests/deed/blind/. The round 52 owner traps (amika-brain/tests/deed/owner52.json) are therefore in the Swift parity vectors (Fixtures/deed_care.json, 5818 vectors) after regeneration.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8907 tool","1636f301:L8903 tool"],"by":["claude-code"]} -->
