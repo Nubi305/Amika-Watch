@@ -1096,3 +1096,17 @@ Rejected: not stated.
 Merging origin/claude/epic-brown-wgr4lg (lead b3734078) into claude/v15-phone-turn gave `CONFLICT (add/add): Merge conflict in memory/REPORT.md`, with `Automatic merge failed`. Resolved with `git checkout --theirs memory/REPORT.md` (the lead's copy), then `git add` and git commit --no-edit (unverified); the merge is 7297fe9d.
 
 <!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L17881 tool","722d2df1:L17885 agent","722d2df1:L17887 tool"],"by":["claude-code"]} -->
+
+## D-17748 53-C: a fenced turn's fixed line comes again on the Watch's request, and only it
+Decision: the iPhone remembers which fixed line each fenced turn got (ReplyKeeper / ReplyParts.swift). When the Watch asks again (resume) or the Watch is away and the whole text is sent, that line is sent again. Nothing else of the old turn is delivered. Delete All clears the memory.
+Why: the reviewer's 53-C: the fixed line was one-shot; a resend request went through the fence, so a failed sendMessage left the Watch with silence. The test in Round53FixedLineAgainTests showed the gap.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L17959 agent","722d2df1:L17974 agent","722d2df1:L18007 agent","722d2df1:L18053 tool","722d2df1:L18059 agent"],"by":["claude-code"]} -->
+
+## D-17749 Watch turn door state moves into AmikaCore (WatchTurnDoor) with no change of behaviour
+Decision: refusesTurns, droppedTalks, finishedTalks, assemblers and the wipe marks move from AmikaPhone/Models/PhoneModel.swift into AmikaCore/Sources/AmikaCore/WatchTurnDoor.swift. PhoneModel keeps every call site and side effect. Done in two shas: sha 1 is the move alone; sha 2 adds scripted and seeded interleaving tests on Linux.
+Why: the lead's request after round 53 (cross-session message, L18084): Linux tests should drive every interleaving of Watch Talks, Texts, Stops and Delete Alls, since the iPhone app cannot compile on Linux.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L18084 tool","722d2df1:L18091 agent","722d2df1:L18127 agent","722d2df1:L18171 agent","722d2df1:L18186 agent"],"by":["claude-code"]} -->
