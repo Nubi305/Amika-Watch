@@ -54,7 +54,7 @@ Measured on made-up sets (not blind): invents dropped 19 of 20, honest replies c
 ## F-build-1900 Swift copy of deed care must be regenerated after each Python edit
 After editing amika-brain/amika_brain/deed_care.py, the Swift copy is stale until `../amika-watch-bridge/.venv/bin/python tools/gen_deed_swift.py` is run from amika-brain. Until then tests/test_deed_care.py fails with `AssertionError: BrainDeedRules.swift is behind: run python amika-brain/tools/gen_deed_swift.py` (test_the_swift_rules_and_the_vectors_are_current).
 
-<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L2129 tool","1636f301:L2138 tool","1636f301:L2206 agent"],"missed":["2026-12-12 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L2129 tool","1636f301:L2138 tool","1636f301:L2206 agent"],"missed":["2026-12-12 known_failure","2026-12-12 known_failure"],"by":["claude-code"]} -->
 
 ## F-process-1900 Blind test sets are written by subagents and the current rule is scored before any fix
 Seen on 2026-12-06 (L1566, stated by the assistant, not as a user instruction): subagents write blind test sets and see only a class description, never the patterns. The current rule is scored on those sets before anything is fixed. The same blind-round pattern recurs throughout the notes (for example the blind rounds on hands, his-life, talk-flow and crisis sets), so it is recorded as a seen way of working, not as a rule.
@@ -308,7 +308,7 @@ tools/parity-fuzz/rules/gen_vectors.py still calls recall_care.repair(s) with on
 ## F-tools-1905 git merge refuses while memory/ has uncommitted changes
 Merging the lead's branch with memory/ files modified failed: "Please commit your changes or stash them before you merge." with "Aborting" and "Merge with strategy ort failed." Committing memory/ first (notes commit) let the merge of e57f47fa go through cleanly.
 
-<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8053 tool","1636f301:L8056 agent"],"missed":["2026-12-12 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8053 tool","1636f301:L8056 agent"],"missed":["2026-12-12 known_failure","2026-12-12 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-1906 Full amika-brain pytest takes about 170 s
 Full amika-brain pytest run from amika-brain/ with /home/user/Amika-Watch/amika-watch-bridge/.venv/bin/python -m pytest -q tests/ -p no:cacheprovider: 2096 passed, 1 skipped, 1 xfailed, 1 warning in 168.20s. Run it in the background and read its output file.
