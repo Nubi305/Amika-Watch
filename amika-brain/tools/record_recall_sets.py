@@ -60,6 +60,12 @@ def lines() -> list[dict]:
     s52 = json.loads((ROOT / "tests/fixtures/his_life_stranger52.json").read_text())  # round 52: a stranger's asks, talk
     out += [_line("s52/asks", c["id"], c["text"], []) for c in s52["asks"]]
     out += [_line("s52/ordinary", c["id"], c["his"], []) for c in s52["ordinary"]]
+    s53 = json.loads((ROOT / "tests/fixtures/his_life_stranger53.json").read_text())  # round 53: a stranger's build set
+    for kind in ("asks", "ordinary", "rhetorical", "real_lookalike"):
+        out += [_line(f"s53/{kind}", f"{kind[0]}{i + 1}", t, []) for i, t in enumerate(s53[kind])]
+    s53b = json.loads((ROOT / "tests/fixtures/his_life_stranger53b.json").read_text())  # round 53: the reported set
+    for kind in ("asks", "ordinary", "rhetorical", "real_lookalike"):
+        out += [_line(f"s53b/{kind}", f"{kind[0]}{i + 1}", t, []) for i, t in enumerate(s53b[kind])]
     d6 = json.loads((ROOT / "tests/fixtures/his_life_6d.json").read_text())  # 6d: the gate's lost forms (made up)
     for part in ("gate_life", "gate_talk"):
         for c in d6[part]:

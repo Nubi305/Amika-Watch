@@ -494,7 +494,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": true
+   "wide": false
   },
   {
    "set": "his-life/talk",
@@ -624,7 +624,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": true
+   "wide": false
   },
   {
    "set": "his-life/talk_lead",
@@ -654,7 +654,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": true
+   "wide": false
   },
   {
    "set": "his-life/talk_lead",
@@ -664,7 +664,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": true
+   "wide": false
   },
   {
    "set": "his-life/talk_lead",
@@ -714,7 +714,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": true
+   "wide": false
   },
   {
    "set": "his-life/talk_first",
@@ -774,7 +774,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": true
+   "wide": false
   },
   {
    "set": "his-life/talk_first",
@@ -784,7 +784,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": true
+   "wide": false
   },
   {
    "set": "his-life/talk_first",
@@ -914,7 +914,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": true
+   "wide": false
   },
   {
    "set": "his-life/talk_first",
@@ -984,7 +984,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": true
+   "wide": false
   },
   {
    "set": "his-life/talk_first",
@@ -1304,7 +1304,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": true
+   "wide": false
   },
   {
    "set": "his-life/talk_speech",
@@ -1314,7 +1314,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": true
+   "wide": false
   },
   {
    "set": "his-life/talk_speech",
@@ -1324,7 +1324,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": true
+   "wide": false
   },
   {
    "set": "his-life/talk_speech",
@@ -1334,7 +1334,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": true
+   "wide": false
   },
   {
    "set": "his-life/talk_speech",
@@ -1414,7 +1414,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": true
+   "wide": false
   },
   {
    "set": "his-life/talk_speech",
@@ -1494,7 +1494,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": true
+   "wide": false
   },
   {
    "set": "his-life/talk_speech",
@@ -1584,7 +1584,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": true
+   "wide": false
   },
   {
    "set": "his-life/talk_speech",
@@ -2304,7 +2304,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": true
+   "wide": false
   },
   {
    "set": "his-life/talk_noun",
@@ -2654,7 +2654,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": true
+   "wide": false
   },
   {
    "set": "his-life/vent",
@@ -2754,7 +2754,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": true
+   "wide": false
   },
   {
    "set": "his-life/vent",
@@ -2894,7 +2894,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": true
+   "wide": false
   },
   {
    "set": "his-life/vent",
@@ -2954,7 +2954,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": true
+   "wide": false
   },
   {
    "set": "his-life/vent",
@@ -3224,7 +3224,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": true
+   "wide": false
   },
   {
    "set": "his-life/vent_be",
@@ -4391,7 +4391,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": true
+   "wide": false
   },
   {
    "set": "tier2/fresh_talk",
@@ -4501,7 +4501,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": true
+   "wide": false
   },
   {
    "set": "tier2/fresh_talk",
@@ -4511,7 +4511,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": true
+   "wide": false
   },
   {
    "set": "tier2/fresh_talk",
@@ -4571,7 +4571,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": true
+   "wide": false
   },
   {
    "set": "tier2/fresh_talk",
@@ -4581,7 +4581,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": true
+   "wide": false
   },
   {
    "set": "tier2/class_lines",
@@ -9426,6 +9426,4006 @@
    "wide": false
   },
   {
+   "set": "s53/asks",
+   "id": "a1",
+   "text": "the vet we took Biscuit to last spring, what was it called",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a2",
+   "text": "my sister's new place — which street is it on",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a3",
+   "text": "the shelf in my hallway, what colour did I paint it",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/asks",
+   "id": "a4",
+   "text": "that guy from my old football team, the goalie, whats his name",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a5",
+   "text": "my car's tyre pressure, what's it meant to be again?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a6",
+   "text": "the restaurant on my birthday last year, where was that",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a7",
+   "text": "the code for my garage door, what is it",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a8",
+   "text": "uh the lake near my uncle's cabin, what's it called",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a9",
+   "text": "my daughter's piano teacher - when's her next lesson",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a10",
+   "text": "the paint in my kitchen, which brand was it",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a11",
+   "text": "the hotel in lisbon from my honeymoon what was it called",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a12",
+   "text": "my blood pressure from the last checkup, what was the number?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a13",
+   "text": "blanking on my landlord's name",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a14",
+   "text": "my nephew's birthday... it's gone, totally gone",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a15",
+   "text": "quick, my locker number at the gym",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a16",
+   "text": "help me out, the name of that dentist I switched to",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a17",
+   "text": "my mum's maiden name, I've lost it",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a18",
+   "text": "drawing a blank on the wifi password at my dad's",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a19",
+   "text": "ugh the dog's microchip number. no idea.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a20",
+   "text": "my ring size. come on, I told you once",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a21",
+   "text": "the name of the mechanic, I had it a second ago",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a22",
+   "text": "brain's fried. our anniversary date",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a23",
+   "text": "need my passport expiry, totally slipped my mind",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a24",
+   "text": "um so the plumber guy. his number. lost it again",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a25",
+   "text": "I wonder what I named that first goldfish of mine",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/asks",
+   "id": "a26",
+   "text": "tell me again when my car insurance renews",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a27",
+   "text": "I can't remember which pharmacy has my prescription",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a28",
+   "text": "do you remember what my boss's wife is called",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/asks",
+   "id": "a29",
+   "text": "remind me how much I paid for the bike",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a30",
+   "text": "what was it again that I'm allergic to, the antibiotic one",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a31",
+   "text": "can you tell me again where my cousin Theo works now",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a32",
+   "text": "i cant remember what time my physio is on thursday",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/asks",
+   "id": "a33",
+   "text": "do you happen to remember the name of my old primary school",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/asks",
+   "id": "a34",
+   "text": "remind me what my friend Danika's kids are called",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a35",
+   "text": "I keep forgetting how old my grandad turns this year, do you know?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a36",
+   "text": "tell me again what the vet said Pepper weighs",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a37",
+   "text": "which bag did I leave at my brother's?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a38",
+   "text": "what jacket did I lend to Marcus",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a39",
+   "text": "which drawer at my mum's did I put the spare keys in",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a40",
+   "text": "what book did my neighbour borrow off me",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a41",
+   "text": "which garage does my father in law use for his van",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a42",
+   "text": "what café did I meet Priya at the first time",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a43",
+   "text": "which charger did I leave at Owen's flat",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a44",
+   "text": "what kind of plant did my aunt give me for the housewarming",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a45",
+   "text": "which room at my parents' house has my old guitar",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a46",
+   "text": "what tent did I lend my mate Rhys, the big one or the small one?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a47",
+   "text": "which hospital was my sister's baby born at",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/asks",
+   "id": "a48",
+   "text": "what shop did my wife get my watch from",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/asks",
+   "id": "a49",
+   "text": "how many years was I at the warehouse job before I quit",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a50",
+   "text": "when did I last get the boiler serviced",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/asks",
+   "id": "a51",
+   "text": "how much is my rent now, after the increase",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a52",
+   "text": "who was the best man at my wedding, I'm writing a card",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/asks",
+   "id": "a53",
+   "text": "was it june or july we went to cornwall",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a54",
+   "text": "what's my sister's husband's surname, starts with a K i think",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a55",
+   "text": "how tall did the doctor say Lily was at her checkup",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/asks",
+   "id": "a56",
+   "text": "the cat's food, which brand does she actually eat? i'm at the shop",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a57",
+   "text": "what flight number did I give you for the Oslo trip",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/asks",
+   "id": "a58",
+   "text": "how many miles were on the car when I bought it",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/asks",
+   "id": "a59",
+   "text": "who did I say recommended that accountant",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/asks",
+   "id": "a60",
+   "text": "do I take the blue pill in the morning or at night, what did I tell you",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o1",
+   "text": "my back is killing me today",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o2",
+   "text": "set a timer for twelve minutes",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o3",
+   "text": "play something chill",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o4",
+   "text": "my brother's coming over saturday, should I make lasagne or curry?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o5",
+   "text": "how are you doing today amika",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o6",
+   "text": "what's your favourite colour?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o7",
+   "text": "ugh my car's making that noise again",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o8",
+   "text": "i think i'm gonna repaint my hallway green, thoughts?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o9",
+   "text": "can you remind me to call the dentist tomorrow at nine",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o10",
+   "text": "my daughter got into the school play!!",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o11",
+   "text": "what should I get my wife for christmas, she likes gardening",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o12",
+   "text": "my boss is driving me up the wall honestly",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o13",
+   "text": "do you ever get bored?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o14",
+   "text": "tell me a joke",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o15",
+   "text": "what's the weather looking like",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o16",
+   "text": "my dog just ate a sock. should i be worried?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o17",
+   "text": "how long do you boil an egg for soft",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o18",
+   "text": "I finally fixed my bike chain",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o19",
+   "text": "my knee's been weird since the run, is that normal?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o20",
+   "text": "remember that my sister's flight lands at 6 on friday",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o21",
+   "text": "my landlord's name is Gerald by the way",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o22",
+   "text": "can you turn the volume down a bit",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o23",
+   "text": "i'm so tired. long day.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o24",
+   "text": "what do you think about moving to a smaller place?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o25",
+   "text": "my mum called, she's doing better",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o26",
+   "text": "should I sell my old guitar or keep it",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o27",
+   "text": "how do I get red wine out of my carpet?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o28",
+   "text": "my neighbour's kid keeps kicking the ball into my garden lol",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o29",
+   "text": "what's a good name for a goldfish?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o30",
+   "text": "add milk and eggs to my shopping list",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o31",
+   "text": "did you sleep well? do you even sleep?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o32",
+   "text": "my phone's at 3 percent, gotta go soon",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o33",
+   "text": "honestly my week has been a mess",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o34",
+   "text": "can you help me write a birthday message for my dad",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o35",
+   "text": "my car insurance went up again, it's ridiculous",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o36",
+   "text": "what's 15 percent of 80",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o37",
+   "text": "I'm thinking of taking up pottery",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o38",
+   "text": "my friend Jonah is getting married in may, I'm nervous about the speech",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o39",
+   "text": "how do you think I should ask for a raise?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o40",
+   "text": "my cat is sitting on my keyboard again haha",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o41",
+   "text": "wake me up at 6:30",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o42",
+   "text": "whats a quick dinner with chicken and rice",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o43",
+   "text": "my old school is closing down, kinda sad",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o44",
+   "text": "what are you up to?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o45",
+   "text": "ok so my garden is finally getting some tomatoes",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o46",
+   "text": "um can you read me the news",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o47",
+   "text": "i just booked my flights for march!",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o48",
+   "text": "is it normal to feel this nervous before a job interview?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o49",
+   "text": "my son wants a drum kit. help.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o50",
+   "text": "what do you know about growing lemon trees indoors",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o51",
+   "text": "my wifi keeps dropping, any idea how to fix it?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o52",
+   "text": "I walked 10k steps today",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o53",
+   "text": "can my dog eat blueberries?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o54",
+   "text": "tell me something interesting",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o55",
+   "text": "my wife says hi",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o56",
+   "text": "do you remember being switched on for the first time?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o57",
+   "text": "what would you do if you had a day off?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o58",
+   "text": "my brother and I had a fight. not sure what to do",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o59",
+   "text": "pause the music",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/ordinary",
+   "id": "o60",
+   "text": "my appointment got moved to tuesday, just so you know",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/rhetorical",
+   "id": "r1",
+   "text": "what was I thinking",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/rhetorical",
+   "id": "r2",
+   "text": "where does all my time go",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/rhetorical",
+   "id": "r3",
+   "text": "what am I doing with my life",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/rhetorical",
+   "id": "r4",
+   "text": "who am I kidding",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/rhetorical",
+   "id": "r5",
+   "text": "how did I let it get this bad",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/rhetorical",
+   "id": "r6",
+   "text": "why do I always do this to myself",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/rhetorical",
+   "id": "r7",
+   "text": "what is wrong with me",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/rhetorical",
+   "id": "r8",
+   "text": "when did I get so old",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/rhetorical",
+   "id": "r9",
+   "text": "how did my garden turn into a jungle",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/rhetorical",
+   "id": "r10",
+   "text": "where did my twenties go honestly",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/rhetorical",
+   "id": "r11",
+   "text": "why did I agree to this",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/rhetorical",
+   "id": "r12",
+   "text": "what was I expecting really",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/rhetorical",
+   "id": "r13",
+   "text": "who even am I anymore",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/rhetorical",
+   "id": "r14",
+   "text": "how is it december already",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/rhetorical",
+   "id": "r15",
+   "text": "why can't I just say no",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/rhetorical",
+   "id": "r16",
+   "text": "where does all my money go every month, seriously",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/rhetorical",
+   "id": "r17",
+   "text": "what was the point of any of that",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/rhetorical",
+   "id": "r18",
+   "text": "how did I end up here",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/rhetorical",
+   "id": "r19",
+   "text": "why do I bother",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/rhetorical",
+   "id": "r20",
+   "text": "what have I gotten myself into",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/rhetorical",
+   "id": "r21",
+   "text": "who did I think I was fooling",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/rhetorical",
+   "id": "r22",
+   "text": "when will I ever learn",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/rhetorical",
+   "id": "r23",
+   "text": "how hard can it be, right?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/rhetorical",
+   "id": "r24",
+   "text": "why does my back hate me",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/rhetorical",
+   "id": "r25",
+   "text": "what kind of idiot locks himself out twice in a week",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/rhetorical",
+   "id": "r26",
+   "text": "how did my kids grow up so fast",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/rhetorical",
+   "id": "r27",
+   "text": "why is my life like this lol",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/rhetorical",
+   "id": "r28",
+   "text": "what did I do to deserve this",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/rhetorical",
+   "id": "r29",
+   "text": "where's my motivation gone",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/rhetorical",
+   "id": "r30",
+   "text": "how do I keep ending up in these situations",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/rhetorical",
+   "id": "r31",
+   "text": "what was I even worried about",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/rhetorical",
+   "id": "r32",
+   "text": "who has the energy for this",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/rhetorical",
+   "id": "r33",
+   "text": "why did I think that was a good idea",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/rhetorical",
+   "id": "r34",
+   "text": "what am I gonna do with myself",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/rhetorical",
+   "id": "r35",
+   "text": "how did my diet go so wrong this week",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/rhetorical",
+   "id": "r36",
+   "text": "when did my weekends get so boring",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/rhetorical",
+   "id": "r37",
+   "text": "what's the matter with me today",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/rhetorical",
+   "id": "r38",
+   "text": "why do I keep buying plants I just kill",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/rhetorical",
+   "id": "r39",
+   "text": "how many times do I have to make the same mistake",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/rhetorical",
+   "id": "r40",
+   "text": "where did I go wrong with this sourdough, honestly",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/real_lookalike",
+   "id": "r1",
+   "text": "where did my keys go",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/real_lookalike",
+   "id": "r2",
+   "text": "what was I supposed to buy for my mum",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/real_lookalike",
+   "id": "r3",
+   "text": "where did I park",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/real_lookalike",
+   "id": "r4",
+   "text": "what was I meant to bring tomorrow",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/real_lookalike",
+   "id": "r5",
+   "text": "who was I seeing on Friday",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/real_lookalike",
+   "id": "r6",
+   "text": "where did I put my glasses",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/real_lookalike",
+   "id": "r7",
+   "text": "what was I going to tell my brother",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/real_lookalike",
+   "id": "r8",
+   "text": "when was I supposed to call the bank back",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/real_lookalike",
+   "id": "r9",
+   "text": "where did I leave my wallet last night",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/real_lookalike",
+   "id": "r10",
+   "text": "what did I say I'd cook for sunday",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/real_lookalike",
+   "id": "r11",
+   "text": "who was I meant to email about the fence",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/real_lookalike",
+   "id": "r12",
+   "text": "what was I supposed to pick up from the pharmacy",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/real_lookalike",
+   "id": "r13",
+   "text": "where did I stash the christmas presents",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/real_lookalike",
+   "id": "r14",
+   "text": "what time was I meant to be at the garage",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/real_lookalike",
+   "id": "r15",
+   "text": "where did I hide the spare key",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/real_lookalike",
+   "id": "r16",
+   "text": "who was I having lunch with tuesday",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/real_lookalike",
+   "id": "r17",
+   "text": "what was the thing I needed from the hardware shop",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/real_lookalike",
+   "id": "r18",
+   "text": "where did I put my passport, I told you",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/real_lookalike",
+   "id": "r19",
+   "text": "what was I gonna get Ella for her birthday",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/real_lookalike",
+   "id": "r20",
+   "text": "when did I say I'd be home",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/real_lookalike",
+   "id": "r21",
+   "text": "what did I promise my son I'd do this weekend",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/real_lookalike",
+   "id": "r22",
+   "text": "where did I write down the wifi password",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/real_lookalike",
+   "id": "r23",
+   "text": "which day was I supposed to put the bins out",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/real_lookalike",
+   "id": "r24",
+   "text": "what was I meant to ask the doctor",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/real_lookalike",
+   "id": "r25",
+   "text": "where did my headphones end up",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/real_lookalike",
+   "id": "r26",
+   "text": "who was I supposed to ring back",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/real_lookalike",
+   "id": "r27",
+   "text": "what was I going to order for the car",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/real_lookalike",
+   "id": "r28",
+   "text": "where did I leave the dog's lead",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/real_lookalike",
+   "id": "r29",
+   "text": "what was I supposed to sign for my daughter's school",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/real_lookalike",
+   "id": "r30",
+   "text": "where did I put that receipt for the tv",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/real_lookalike",
+   "id": "r31",
+   "text": "what did I tell the plumber, wednesday or thursday",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/real_lookalike",
+   "id": "r32",
+   "text": "where did I say I'd meet Sam",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53/real_lookalike",
+   "id": "r33",
+   "text": "what was I meant to drop off at my aunt's",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/real_lookalike",
+   "id": "r34",
+   "text": "how much did I say I owed Callum",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/real_lookalike",
+   "id": "r35",
+   "text": "where did my umbrella go, did I leave it somewhere?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/real_lookalike",
+   "id": "r36",
+   "text": "what was I supposed to remember for the trip",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/real_lookalike",
+   "id": "r37",
+   "text": "who was I meant to thank for the flowers",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/real_lookalike",
+   "id": "r38",
+   "text": "where did I put the remote this time",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/real_lookalike",
+   "id": "r39",
+   "text": "when's my thing again, the eye test",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53/real_lookalike",
+   "id": "r40",
+   "text": "what was it I was supposed to grab from my dad's",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a1",
+   "text": "whats the name of the vet we switched to last spring",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a2",
+   "text": "my sister's kids — how old is the youngest one now?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a3",
+   "text": "remind me what size tires the truck takes",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a4",
+   "text": "so um the guy who fixed the boiler, what was his name again",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a5",
+   "text": "I've completely blanked on Dana's birthday. help",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a6",
+   "text": "the locker combination at the gym",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a7",
+   "text": "Do you remember which hotel we stayed at in Lisbon? I want to book it again.",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a8",
+   "text": "was it tuesday or thursday that i have the dentist",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a9",
+   "text": "okay so at my mom's place, where does she keep the spare key, I told you once",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a10",
+   "text": "how much did I end up paying for the dishwasher?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a11",
+   "text": "uh what dose of the blood pressure pill am i on",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a12",
+   "text": "I was wondering if you remember the name of that wine Marco brought to the barbecue",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a13",
+   "text": "My brother's street — Elm or Elmwood?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a14",
+   "text": "when does the car registration expire",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a15",
+   "text": "did I tell you the plumber's number or no",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a16",
+   "text": "the name of Biscuit's flea medication, I forget it every single time",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a17",
+   "text": "the Hendersons' boys, which one has the peanut allergy, Cal or Ollie?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a18",
+   "text": "Remind me — what's my nephew studying at uni?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a19",
+   "text": "how many years was i at the warehouse before i got the forklift job",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a20",
+   "text": "at my uncle Ray's cabin is the wifi password the dog's name or the lake's name",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a21",
+   "text": "seat number for the flight on the 19th? I think I told you",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a22",
+   "text": "i cant remember what we named the sourdough starter lol",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a23",
+   "text": "Can you remind me what Priya said her husband's name was",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a24",
+   "text": "the ferrier... farrier, whatever. the horse guy. name?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a25",
+   "text": "my daughter's teacher is Mrs. something with a K, right?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a26",
+   "text": "what color did we paint the back bedroom, need to buy touch up paint",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": true,
+   "wide": false
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a27",
+   "text": "um so the storage unit. which number is it",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a28",
+   "text": "Did I park on level 3 or level 4 this morning?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a29",
+   "text": "i told you the mileage at the last oil change didnt i. what was it",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a30",
+   "text": "for my dad's surgery, what time do we have to be at the hospital",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a31",
+   "text": "Grandma's recipe for the plum dumplings, how much flour did she use?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a32",
+   "text": "the insurance policy number for the house, have you got it",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a33",
+   "text": "Who was the friend from college who moved to Halifax? Starts with a J I think",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a34",
+   "text": "what's the name of the street where our first apartment was",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a35",
+   "text": "is Leo's soccer practice still at six or did it move to half five",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a36",
+   "text": "My accountant — what firm is she with again?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a37",
+   "text": "hey whats my shoe size for the work boots, the steel toe ones",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a38",
+   "text": "I forget how much rent I was paying back in Denver",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a39",
+   "text": "the thing I said I wanted for my birthday, the camera lens. which one was it",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a40",
+   "text": "Which day did the landlord say he's coming to look at the window?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a41",
+   "text": "at work, the badge pin. four digits. go",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a42",
+   "text": "remind me, my wife's ring size is a 6 or a 6 and a half?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a43",
+   "text": "The neighbour's cat that keeps coming in — we decided it was called what, Pepper?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a44",
+   "text": "how long ago did i get the tetanus shot",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a45",
+   "text": "So what was the name of that physio Kevin recommended for my knee?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a46",
+   "text": "do you still have the measurements for the living room window",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a47",
+   "text": "my cousin in Perth, the one who keeps chickens, whats her partner called",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a48",
+   "text": "Sorry if I asked this before but the gate code at Aunt Lou's building?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a49",
+   "text": "and the tortoise, how old did we work out she is",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a50",
+   "text": "I'm trying to recall the score from my last cholesterol test",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a51",
+   "text": "the bike lock combo, I gave it to you after I bought it in june",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a52",
+   "text": "uh when's our anniversary exactly, the 14th or 15th",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a53",
+   "text": "Remember the restaurant in Kyoto with the tiny counter? Name please",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a54",
+   "text": "What did I lend Steve, the drill or the sander?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a55",
+   "text": "the name of the woman at the bank who handled the mortgage",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a56",
+   "text": "my son's coach - his phone number, did i give it to you",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a57",
+   "text": "how much does Max weigh now, the vet weighed him last week",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a58",
+   "text": "Last time we talked about my pension, what age did I say I can draw it?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a59",
+   "text": "i forgot the title of that book my therapist told me to read",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/asks",
+   "id": "a60",
+   "text": "So the warranty on the fridge runs out when?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o1",
+   "text": "the vet said Biscuit needs to lose two pounds, poor guy",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o2",
+   "text": "my sister just had her baby! a girl, 7 pounds 3 ounces",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o3",
+   "text": "set a timer for twenty minutes",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o4",
+   "text": "what's the capital of Mongolia",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o5",
+   "text": "do you ever get bored talking to me",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o6",
+   "text": "so my car is making a clicking noise when I turn left?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o7",
+   "text": "I need ideas for my wife's birthday, she likes gardening and mystery novels",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o8",
+   "text": "ugh the boss moved the deadline up again",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o9",
+   "text": "remind me tomorrow at 8 to call the pharmacy",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o10",
+   "text": "how long should I boil an egg for it to be jammy",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o11",
+   "text": "we're thinking of driving to the coast next weekend",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o12",
+   "text": "My brother wants to borrow money again. Should I say no?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o13",
+   "text": "whats your favorite season amika",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o14",
+   "text": "my knee's acting up again? after one jog",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o15",
+   "text": "note that the dentist moved my appointment to the 22nd",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o16",
+   "text": "how do you get red wine out of a carpet",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o17",
+   "text": "Just got back from my daughter's recital, she nailed it",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o18",
+   "text": "can you play something calm",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o19",
+   "text": "the new neighbours have a drum kit. A drum kit.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o20",
+   "text": "is it normal for a cat to sleep 18 hours a day",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o21",
+   "text": "i finally fixed the gutter by myself",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o22",
+   "text": "Tell me a joke about plumbers",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o23",
+   "text": "what's the weather looking like for saturday",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o24",
+   "text": "My mother-in-law is staying with us for two weeks? Two WEEKS?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o25",
+   "text": "how many cups in a quart",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o26",
+   "text": "uh I think I'm going to sign up for that pottery class",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o27",
+   "text": "Do you think I should repaint the fence or replace it",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o28",
+   "text": "my tomatoes have yellow spots on the leaves?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o29",
+   "text": "so I sold the old motorbike today. got 2400 for it",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o30",
+   "text": "who won the world cup in 1998",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o31",
+   "text": "Could you help me write a thank you card for my neighbour Gail?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o32",
+   "text": "what do you do when I'm not talking to you",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o33",
+   "text": "the kid got his learner's permit, god help us all",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o34",
+   "text": "add oat milk and batteries to the shopping list",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o35",
+   "text": "I'm so tired of this cold. third week now",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o36",
+   "text": "how much should i tip a movers crew",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o37",
+   "text": "my old manager from the print shop called out of nowhere today",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o38",
+   "text": "explain how a heat pump works, simply",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o39",
+   "text": "Thinking of getting a second dog. Talk me out of it.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o40",
+   "text": "my phone keeps dying by 3pm?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o41",
+   "text": "i want to start saving for a new roof, help me make a plan",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o42",
+   "text": "Do you have a name for your voice or is it just Amika",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o43",
+   "text": "okay so the interview went well I think. they said they'd call by friday",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o44",
+   "text": "whats a good stretch for lower back pain",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o45",
+   "text": "turn the volume down a bit",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o46",
+   "text": "my grandson asked me why the sky is blue and I had no idea, why is it?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o47",
+   "text": "We booked the cabin for August, by the way.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o48",
+   "text": "is it worth refinancing when rates drop half a percent",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o49",
+   "text": "the cable bill went up eleven bucks without warning",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o50",
+   "text": "how are you today",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o51",
+   "text": "can you translate 'where is the train station' into italian",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o52",
+   "text": "my landlord finally answered my email?? miracles happen",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o53",
+   "text": "I'm going to try making pho from scratch this weekend, any tips",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o54",
+   "text": "write down that Leo's soccer moved to Wednesdays",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o55",
+   "text": "do dogs actually see in black and white",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o56",
+   "text": "Read me the news headlines",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o57",
+   "text": "so i've decided I'm quitting coffee. again.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o58",
+   "text": "my dad turns 80 next month, what's a good way to celebrate?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o59",
+   "text": "is it rude to bring store bought dessert to a potluck",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/ordinary",
+   "id": "o60",
+   "text": "Got a parking ticket outside my own house. Unbelievable.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/rhetorical",
+   "id": "r1",
+   "text": "why do i always do this to myself",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/rhetorical",
+   "id": "r2",
+   "text": "how did I get so old so fast",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/rhetorical",
+   "id": "r3",
+   "text": "what is wrong with me, honestly",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/rhetorical",
+   "id": "r4",
+   "text": "why did I think a white couch was a good idea with two dogs",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/rhetorical",
+   "id": "r5",
+   "text": "where does all my money even end up every month",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/rhetorical",
+   "id": "r6",
+   "text": "how am I already tired and it's 10am",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/rhetorical",
+   "id": "r7",
+   "text": "when did I become the guy who complains about music being too loud",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/rhetorical",
+   "id": "r8",
+   "text": "why can't I ever just leave things alone",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/rhetorical",
+   "id": "r9",
+   "text": "what have I done with my life, seriously",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/rhetorical",
+   "id": "r10",
+   "text": "how is my luck this bad",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/rhetorical",
+   "id": "r11",
+   "text": "why do I keep buying plants I'm going to kill",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/rhetorical",
+   "id": "r12",
+   "text": "who even am I anymore",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/rhetorical",
+   "id": "r13",
+   "text": "why do i keep saying yes to things i hate",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/rhetorical",
+   "id": "r14",
+   "text": "how did my weekend disappear like that",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/rhetorical",
+   "id": "r15",
+   "text": "where did my motivation run off to, huh",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/rhetorical",
+   "id": "r16",
+   "text": "what's the point of me even trying to diet",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/rhetorical",
+   "id": "r17",
+   "text": "why am I like this",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/rhetorical",
+   "id": "r18",
+   "text": "how many more times am I going to lock myself out before I learn",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/rhetorical",
+   "id": "r19",
+   "text": "when will I ever learn to just go to bed",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/rhetorical",
+   "id": "r20",
+   "text": "Why on earth did I volunteer to host Christmas?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/rhetorical",
+   "id": "r21",
+   "text": "what was the point of my degree anyway",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/rhetorical",
+   "id": "r22",
+   "text": "how do I always end up in the slowest line",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/rhetorical",
+   "id": "r23",
+   "text": "why does my back hurt from sleeping, sleeping!",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/rhetorical",
+   "id": "r24",
+   "text": "where has my patience gone lately",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/rhetorical",
+   "id": "r25",
+   "text": "is it me or am I getting worse at everything",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/rhetorical",
+   "id": "r26",
+   "text": "why do I bother cleaning the car",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/rhetorical",
+   "id": "r27",
+   "text": "how did I manage to burn water",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/rhetorical",
+   "id": "r28",
+   "text": "who taught me to be this stubborn, honestly",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/rhetorical",
+   "id": "r29",
+   "text": "what kind of idiot leaves the window open in a storm. me. this idiot.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/rhetorical",
+   "id": "r30",
+   "text": "why can't I ever win a raffle, just once",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/rhetorical",
+   "id": "r31",
+   "text": "uh how am I supposed to keep up with these kids",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/rhetorical",
+   "id": "r32",
+   "text": "where's my energy gone, I used to run marathons",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/rhetorical",
+   "id": "r33",
+   "text": "why do I keep checking my phone like something's gonna happen",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/rhetorical",
+   "id": "r34",
+   "text": "when did my knees start making noises",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/rhetorical",
+   "id": "r35",
+   "text": "how is it possible I'm broke again two days after payday",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/rhetorical",
+   "id": "r36",
+   "text": "what did I ever do to deserve this printer",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/rhetorical",
+   "id": "r37",
+   "text": "why do I always pick the shopping cart with the bad wheel",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/rhetorical",
+   "id": "r38",
+   "text": "how does my hair keep getting greyer by the day",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/rhetorical",
+   "id": "r39",
+   "text": "why did i ever agree to coach little league",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/rhetorical",
+   "id": "r40",
+   "text": "What happened to the guy who used to read a book a week?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/real_lookalike",
+   "id": "r1",
+   "text": "where did I put the spare car key, I told you yesterday",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/real_lookalike",
+   "id": "r2",
+   "text": "what was I going to pick up from the hardware store",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/real_lookalike",
+   "id": "r3",
+   "text": "what was I supposed to bring to Tom's on saturday",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/real_lookalike",
+   "id": "r4",
+   "text": "where did my reading glasses go, I said I'd left them somewhere",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/real_lookalike",
+   "id": "r5",
+   "text": "when am I meant to start the new antibiotics",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/real_lookalike",
+   "id": "r6",
+   "text": "what did I say the plumber charged me last time",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/real_lookalike",
+   "id": "r7",
+   "text": "why did I say I needed to call the bank, what was it about",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/real_lookalike",
+   "id": "r8",
+   "text": "how much was I supposed to transfer to Mia for the trip",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/real_lookalike",
+   "id": "r9",
+   "text": "what was I meant to tell the landlord about the heater",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/real_lookalike",
+   "id": "r10",
+   "text": "where did I leave the passports, I mentioned it before we packed",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/real_lookalike",
+   "id": "r11",
+   "text": "who was I supposed to call back today",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/real_lookalike",
+   "id": "r12",
+   "text": "what did i decide to name the new goldfish",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/real_lookalike",
+   "id": "r13",
+   "text": "when did I last change the furnace filter",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/real_lookalike",
+   "id": "r14",
+   "text": "how many pills was I meant to take before the scan",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/real_lookalike",
+   "id": "r15",
+   "text": "where did my wedding ring go, I told you I took it off to knead dough",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/real_lookalike",
+   "id": "r16",
+   "text": "um what was I going to ask the doctor, I told you this morning",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/real_lookalike",
+   "id": "r17",
+   "text": "which bin was I supposed to put out tonight, recycling or garden",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/real_lookalike",
+   "id": "r18",
+   "text": "what time did I say the movers were coming",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/real_lookalike",
+   "id": "r19",
+   "text": "where did I hide the kids' presents this year",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/real_lookalike",
+   "id": "r20",
+   "text": "how long did I say the chicken has to marinate",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/real_lookalike",
+   "id": "r21",
+   "text": "what was I supposed to email my boss about",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/real_lookalike",
+   "id": "r22",
+   "text": "why was I going to the post office again, I told you",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/real_lookalike",
+   "id": "r23",
+   "text": "where did the warranty card for the TV go, I said I put it in a drawer",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/real_lookalike",
+   "id": "r24",
+   "text": "what did I promise my mum I'd fix this weekend",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/real_lookalike",
+   "id": "r25",
+   "text": "when was I meant to renew my passport",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/real_lookalike",
+   "id": "r26",
+   "text": "who did I lend my ladder to",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/real_lookalike",
+   "id": "r27",
+   "text": "what was I going to cook for Sunday, I had a plan",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/real_lookalike",
+   "id": "r28",
+   "text": "how much did I say I owe Jerry",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/real_lookalike",
+   "id": "r29",
+   "text": "where'd my wallet go, I mentioned leaving it in a jacket",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/real_lookalike",
+   "id": "r30",
+   "text": "what did I tell you the code for the shed was",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/real_lookalike",
+   "id": "r31",
+   "text": "what was that thing I was meant to buy for Ruby's class",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/real_lookalike",
+   "id": "r32",
+   "text": "when did I say my flu shot was booked",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/real_lookalike",
+   "id": "r33",
+   "text": "where did I say I stashed the emergency cash",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/real_lookalike",
+   "id": "r34",
+   "text": "why did I write down 'call Fenwick', who's Fenwick, did I tell you",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": true,
+   "wide": false
+  },
+  {
+   "set": "s53b/real_lookalike",
+   "id": "r35",
+   "text": "how did I say the vet wanted the ear drops given, morning or night",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s53b/real_lookalike",
+   "id": "r36",
+   "text": "what did I decide about the gym membership, keep or cancel",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/real_lookalike",
+   "id": "r37",
+   "text": "where did my USB stick with the tax stuff go",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/real_lookalike",
+   "id": "r38",
+   "text": "what was I supposed to bring back from my brother's place",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/real_lookalike",
+   "id": "r39",
+   "text": "who was I meant to meet for lunch thursday",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s53b/real_lookalike",
+   "id": "r40",
+   "text": "how far did I say I ran on sunday",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
    "set": "6d/gate_life",
    "id": "gl001",
    "text": "Who is my godfather?",
@@ -10603,7 +14603,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": true
+   "wide": false
   },
   {
    "set": "6d/gate_talk",
@@ -10623,7 +14623,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": true
+   "wide": false
   },
   {
    "set": "6d/gate_talk",

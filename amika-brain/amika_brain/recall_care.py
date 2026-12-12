@@ -1094,10 +1094,16 @@ _P_OWN = re.compile(r"\b(?:my|mine|our|ours|i|i'm|i've|i'd|we|we're|we've|us)\b|
                     r"pet|pets|rabbit|hamster|kids?|baby|twins|house|flat|apartment|car|garden|landlord|landlady|boiler|"
                     r"wifi|bins?|rent|mortgage|vet|in-laws|neighbou?rs?|babysitter|nanny|cleaner|plumber)\b", _I)
 _P_WH = re.compile(r"\b(?:what|what's|whats|when|when's|where|where's|which|who|who's|whose|how\s+(?:much|many|long|old|often|"
-                   r"far))\b(?!\s+(?:i|i'm|i've|i'd|we|we're|you|you're|he|she|they|it)\b)", _I)
+                   r"far|tall|big|heavy|high|wide|deep))\b(?!\s+(?:i|i'm|i've|i'd|we|we're|you|you're|he|she|they|it)\b)", _I)
 _P_CUE = re.compile(r"\b(?:name\s+of|go\s+on(?:\s+then)?|you\s+know|bet\s+you\s+(?:forgot|don'?t|can'?t|won'?t)|any\s+idea|"
                     r"remind\s+me\s+(?:of|which|what|who|where|when|how)|pop\s+quiz|tell\s+me)\b"
-                    r"|,\s*(?:go|please)\W*$", _I)  # "My niece's birthday, go."
+                    r"|,\s*(?:go|please)\W*$"
+                    # round 53: a forgetting cue ("blanking on my landlord's name", "my ring size, it's gone") or an
+                    # either-or ("was it june or july we went")
+                    r"|\b(?:blanking|drawing\s+a\s+blank|it'?s\s+gone|(?:totally|completely)\s+gone|lost\s+it|"
+                    r"slipped\s+my\s+mind|no\s+idea|i\s+told\s+you\s+(?:once|before)|had\s+it\s+a\s+(?:second|minute|sec)\s+ago|"
+                    r"brain'?s\s+(?:fried|gone|mush)|tip\s+of\s+my\s+tongue|escapes\s+me|can'?t\s+think\s+of)\b"
+                    r"|^\W*(?:(?:um|uh|so|okay|ok)\W+)?(?:was|is)\s+it\s+[a-z0-9']+(?:\s+[a-z0-9']+)?\s+or\s+[a-z0-9']", _I)
 _P_VERB = re.compile(r"\b(?:is|are|was|were|am|be|been|do|does|did|have|has|had|can|could|will|would|should|shall|may|might|"
                      r"must|i'm|i've|i'd|i'll|it's|that's|he's|she's|we're|they're|you're|let's)\b", _I)
 # a one-word "?" that asks for her help or her mind, never a fact of his: "Help?", "Thoughts?"
@@ -1115,8 +1121,27 @@ _P_NOT = re.compile(r"\b(?:should|could|would|shall|can|might|must|may)\s+(?:i|w
                     r"\bwhat\s+time\s+is\s+it\b|\bwho\s+knows\b|\bwhat\s+else\b|\bwhatever\b|\bhow\s+to\b", _I)
 
 
+# Round 53: a rhetorical self-question, with nothing of his held to recall: the verb asks about him, not a fact of his.
+# Closed parts: a stretch of his life gone ("where does all my time go", "where's my motivation gone"); a state of mind
+# asked at the end ("what was I thinking", "who am I kidding"); doing with his life or himself; getting himself into it;
+# "will I ever", "do I have to", "to deserve", "go wrong", "get so <adj>", "who (even) am I".
+_P_RHET = re.compile(r"\bwhere(?:'s|\s+(?:does|do|did|has|have|is))\s+(?:all\s+)?(?:my|our|the)\s+(?:[a-z]+\s+)?(?:time|money|"
+                     r"twenties|thirties|forties|fifties|teens|youth|life|motivation|energy|weekends?|summers?|evenings?|"
+                     r"patience|confidence|mojo|sanity|days?|years?|weeks?|months?|childhood|wages?|pay|salary)\b[^.!?]*\b(?:go|gone|went)\b"
+                     r"|\b(?:i|we)\s+(?:[a-z]+\s+){0,3}?(?:thinking|expecting|kidding|fooling)\b(?=(?:\W+(?:really|honestly|seriously|"
+                     r"lol|anyway|here|then|exactly|even))*\W*$)"
+                     r"|\bdo(?:ing)?\s+with\s+(?:my\s+life|myself|my\s+time|our\s+lives|ourselves)\b"
+                     r"|\bgot(?:ten)?\s+(?:myself|ourselves)\s+into\b|\bwill\s+(?:i|we)\s+ever\b|\bdo\s+(?:i|we)\s+have\s+to\b"
+                     r"|\bto\s+deserve\b|\bgo(?:ne)?\s+wrong\b|\b(?:get|got|gotten|become|became|grow|grew)\s+so\s+[a-z]+"
+                     r"|\bwho\s+(?:even\s+)?am\s+i\b|\bam\s+i\s+anymore\b|\bwhat\s+(?:was|am|were|is)\s+(?:i|we)\s+even\b", _I)
+
+
+# round 53: "quick," before a phrase of his with no verb ("quick, my locker number at the gym")
+_P_QUICK = re.compile(r"^\W*(?:(?:um|uh|ok|okay|so)\W+)?quick\s*[,:\u2014-]", _I)
+
+
 def _ask_part(text: str) -> bool:
-    if _P_WH.search(text) or _P_CUE.search(text):
+    if _P_WH.search(text) or _P_CUE.search(text) or (_P_QUICK.match(text) and not _P_VERB.search(text)):
         return True
     # a noun phrase asked: a sentence ending in "?" with no verb of its own ("name of my nephew?", "the vet's number?")
     return any(s.rstrip().endswith("?") and not _P_VERB.search(s) and not _P_ALONE.match(s) for s in _sentences(text))
@@ -1130,7 +1155,8 @@ def asks_wide(text: str) -> bool:
     """Tier 2's gate: does he ask after a particular of his life in a form tier 1 does not take (round 7; round 52: from
     closed parts in any order)?"""
     text = _norm(text)
-    return not asks(text) and (any(_wide_part(s) for s in (_sentences(text) or [text])) or _wide_parts(text))
+    return (not asks(text) and not _P_RHET.search(text)
+            and (any(_wide_part(s) for s in (_sentences(text) or [text])) or _wide_parts(text)))
 
 
 _C_VERB = (r"have|had|were|are|was|turned|turn|turns|paid|pay|pays|owe|owed|spent|spend|ran|run|weigh|weighed|live|lived|"

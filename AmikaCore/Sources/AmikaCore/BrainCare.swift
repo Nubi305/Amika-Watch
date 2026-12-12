@@ -741,7 +741,7 @@ public enum BrainRecallCare {
     /// Tier 2's gate: does he ask after a particular of his life in a form tier 1 does not take?
     public static func asksWide(_ text: String) -> Bool {
         let t = norm(text)
-        if asks(t) { return false }
+        if asks(t) || BrainRules.recallPRhet.found(t) { return false }  // round 53: a rhetorical self-question
         let parts = sentences(t)
         return (parts.isEmpty ? [t] : parts).contains(where: widePart) || wideParts(t)
     }
@@ -754,6 +754,7 @@ public enum BrainRecallCare {
 
     static func askPart(_ text: String) -> Bool {
         if BrainRules.recallPWh.found(text) || BrainRules.recallPCue.found(text) { return true }
+        if BrainRules.recallPQuick.match(text) != nil && !BrainRules.recallPVerb.found(text) { return true }
         return sentences(text).contains {
             $0.pyRStrip().hasSuffix("?") && !BrainRules.recallPVerb.found($0) && BrainRules.recallPAlone.match($0) == nil
         }
