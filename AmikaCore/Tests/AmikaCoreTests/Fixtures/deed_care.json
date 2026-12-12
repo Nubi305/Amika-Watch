@@ -9813,12 +9813,10 @@
    "topic": null,
    "live": null,
    "strong": [
-    null,
     null
    ],
    "claims": [],
    "held": [
-    false,
     false
    ],
    "fired": false,
@@ -9843,12 +9841,10 @@
    "topic": null,
    "live": null,
    "strong": [
-    null,
     null
    ],
    "claims": [],
    "held": [
-    false,
     false
    ],
    "fired": false,
@@ -27001,14 +26997,10 @@
    "topic": null,
    "live": null,
    "strong": [
-    null,
-    null,
     null
    ],
    "claims": [],
    "held": [
-    false,
-    false,
     false
    ],
    "fired": false,
@@ -27033,14 +27025,10 @@
    "topic": null,
    "live": null,
    "strong": [
-    null,
-    null,
     null
    ],
    "claims": [],
    "held": [
-    false,
-    false,
     false
    ],
    "fired": false,
@@ -142931,18 +142919,12 @@
    "topic": null,
    "live": null,
    "strong": [
-    null,
-    null,
     null
    ],
    "claims": [
-    false,
-    false,
     false
    ],
    "held": [
-    false,
-    false,
     false
    ],
    "fired": true,

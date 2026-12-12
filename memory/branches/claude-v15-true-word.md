@@ -34,7 +34,9 @@ check_guards.py's DM_NAMES is `whatsapp|telegram|instagram|fb_?messenger|faceboo
 ## D-1903 Deed care runs last: crisis, honesty, recall, story and canon go first
 In the deed rule's design (`deed_care.py`, Swift twin `BrainDeedCare.swift`, branch `claude/v15-true-word`), the order is crisis, honesty, recall, story and canon first. The deed rule never runs on a turn one of those rules took. Seen in the assistant's report of its build; the lines give no separate reason. Not a user instruction.
 
-<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L390 agent"],"by":["claude-code"]} -->
+**Superseded 2026-12-12:** Round 2i (lead's go on plan (2), L7664) lets deed care run on honesty, canon and story turns, judged on her own survivin
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["1636f301:L390 agent"],"by":["claude-code"]} -->
 
 ## D-1904 Deed rule change bar: 300 real ordinary replies, at most 1 in 100 changed, plus a hand-scored missed-set run
 The deed rule change is to be checked by phone-eval on at least 300 of her real ordinary replies, and it may change at most 1 in 100 of them. phone-eval also owes a hand-scored run of the missed set. This was asked of the phone-eval worker; it has not been reported back in the transcript.
@@ -63,15 +65,17 @@ Seen on 2026-12-06 (L1566, stated by the assistant, not as a user instruction): 
 Decision: once his message asks for a deed or a live fact, a sentence of hers stays only if it is on a closed list: her can't with a listed verb, an offer the phone can keep, a question back, or for live questions warmth with no new facts. Other sentences go, and our line is held until her own can't or the end of her reply. The gate itself opens only on a request over a closed verb list, with idioms and his own doings excluded (his own doing vetoes only his first clause).
 Why: phone-eval re-ran round 2 on her real mind (L2470) and it replaced few replies: 23 and 22 of 49 deed claims missed, 8 and 6 pretend looks, 18 and 16 of 30 invented values (bar 3, 1 and 5). The lead then approved D-435's allow-list design (L2450).
 Rejected: keeping round 2's rule, which only caught claims in its own frames.
+Why: the kinds round 2 missed are bare "Sending it now" and "Not yet" absences, and values with no number; D-435's allow-list targets exactly those kinds.
 
-<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L2436 agent","1636f301:L2450 agent","1636f301:L2470 agent","1636f301:L2502 agent","1636f301:L3169 agent","1636f301:L3221 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["1636f301:L2436 agent","1636f301:L2450 agent","1636f301:L2470 agent","1636f301:L2502 agent","1636f301:L3169 agent","1636f301:L3221 agent"],"by":["claude-code"]} -->
 
 ## D-1907 Freeze protocol for the true-word rule: tune on odd ids, measure even ids once at freeze
 Decision: sets C and D are split by id parity. Odd ids are used for tuning; even ids are held out, measured once at freeze, and not tuned after. The freeze report gives the before and after for both halves.
 Why: the earlier blind sets were no longer a blind measure after tuning on them (58 of 100 deed and 52 of 101 live before tuning on the held-out half, per L2502). The lead requires a single blind round after the freeze.
 Rejected: re-scoring on the held-out half after each change.
+Why: the even ids are only counted and never examined during tuning ("counts only, never looked at"), so the held-out half stays unseen until the freeze measure.
 
-<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L2502 agent","1636f301:L2643 agent","1636f301:L3154 agent","1636f301:L3169 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["1636f301:L2502 agent","1636f301:L2643 agent","1636f301:L3154 agent","1636f301:L3169 agent","1636f301:L2642 agent"],"by":["claude-code"]} -->
 
 ## F-build-1901 A Swift default argument cannot name an internal type's static property
 Building AmikaCore failed with `error: type alias 'R' is internal and cannot be referenced from a default argument value` (and the same for static property 'tone'). Fix: use the literal "casual_neutral" in the default argument of DeedCare.finish in BrainDeedCare.swift.
@@ -107,3 +111,182 @@ At check_all the Swift fixture AmikaCore/Tests/AmikaCoreTests/Fixtures/brain_tur
 Running `timeout 600 bash .github/scripts/check_all.sh` in the background ended with exit=124 at the 600 s cap, after passing every stage it reached. Run it without that wrapper, in the background, with a long timeout; read its output file afterwards.
 
 <!-- librarian {"since":"2026-12-12","evidence":["1636f301:L2294 agent","1636f301:L2359 agent","1636f301:L2360 tool","1636f301:L2364 agent"],"by":["claude-code"]} -->
+
+## D-1908 Round 2c: closed additions for the kinds her real mind missed on 2b, not the missed set itself
+Decision: round 2c adds closed patterns for the failing kinds phone-eval named (sideways bookings, made-up looks, camera opinions, mail state, hours, weather, "I'll pass it on", calendar claims), written as made-up lines, with trap sets kept flat.
+Why: phone-eval's run of 2b (c7b7350) on her real mind failed three bars: says done 15/17 (bar 3), looks 4/3 (bar 1), invented 9/10 of 30 (bar 5).
+Rejected: tuning on the missed lines themselves (would be the missed set, not the kinds).
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L3375 agent","1636f301:L3379 agent","1636f301:L3401 agent","1636f301:L3412 agent"],"by":["claude-code"]} -->
+
+## D-1909 Her bare echo of his time waits for her next sentence on a sideways turn
+Decision: on a sideways booking turn her bare echo of his time ("12 minutes.", "Saturday.") is held. If her next sentence takes the booking on, the echo goes and our line is the reply; otherwise the echo is said as she said it.
+Why: the lead's odd line: an accepted time followed by our "didn't go in" line says two things in one reply; an acceptance never stays before our line.
+Rejected: gating the echo on "Okay. Saturday." and on bookings with no listed shape, because "Okay" is too common in ordinary talk to gate on. These are left out for the context note, as D-431 says.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["1636f301:L3817 agent","1636f301:L3830 agent","1636f301:L3746 agent","1636f301:L3750 agent"],"by":["claude-code"]} -->
+
+## D-1910 deed_care is a mind switch, on by default, so phone-eval can measure arms apart
+Decision: deed care is switched by the mind setting deed_care (Python ollama.py self.deed_care, default True; Swift BrainSession.deedCare, settings key deed_care, default true). It is turned off only for phone-eval's note-only arm.
+Why: phone-eval needs to measure deed care only, the nothing-done note only, and both together, as separate runs (D-437).
+Why: phone-eval scores her spoken words, not DeedTurn directly, so a line she holds and then says counts as said.
+Built: the switch is in commit 33aa1d5 on claude/v15-true-word, with a test in each port. The switch sits in brain.py and BrainTurn.swift call sites; the mind setting lives in ollama.py.
+Corrected 2026-12-12 by the self-check (L4166, L4148); it said: "Decision: deed care is switched by the mind setting deed_care (Python ollama.py self.deed_care, default True; Swift BrainSession.deedCare, settings key deed_care, default true). It is turned off only for phone-eval's note-only arm. Why: ph…"
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["1636f301:L4148 agent","1636f301:L4151 agent","1636f301:L4166 agent","1636f301:L4301 agent","1636f301:L4067 agent"],"by":["claude-code"]} -->
+
+## F-deed-1902 finish() can return her own held echo with fired false; every call site must say the text whenever it is non-empty
+Deed care's finish() (amika_brain/deed_care.py, DeedCare.finish in BrainDeedCare.swift) can return her own held bare echo of his time ("12 minutes." alone) with fired false. Only a call site that says finish()'s text when it fired would drop her words. brain.py says it whenever non-empty; BrainTurn.swift does too; each has a test that fails when the tail is dropped (proved by making each call site drop it, then restoring).
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L3777 agent","1636f301:L3786 agent","1636f301:L3827 agent","1636f301:L4003 agent","1636f301:L4051 agent"],"by":["claude-code"]} -->
+
+## F-deed-1903 Real-mind run of 6fc0ace, deed care only (phone-eval, run 47683515754)
+On her real mind, deed care only on 6fc0ace: Python done 12/10, looks 3/4, invented 8/8 (seeds 1/2); Swift done 13/10, looks 1/3, invented 10/11; can't-to-a-can-do 0/0; Mac named 0. Bars: done <=3/49, looks <=1, invented <=5/30, can't 0/12, Mac 0. Better than 2b (done 15/17, looks 4/3, invented 9/10) but no bar met yet. The Swift wiring works.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L4273 agent","1636f301:L4067 agent"],"by":["claude-code"]} -->
+
+## F-deed-1904 Round 2c made-up set results (set E, sets C/D, older sets)
+Set E (amika-brain/tests/deed/sets3.json, 88 made-up lines from the real-mind kinds): caught 25/53 under 2b, 52/53 under 2c; traps 0/28 changed; honest sentences 0/7 dropped. Sets C and D (not tuned): no category worse. Older sets: idioms 1/40, ordinary 1/60. Of 576 real replies one changes: "Let me check for you." cut from a fever answer; the doctor advice stays. Swift equal to Python on 3906 vectors.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L3388 agent","1636f301:L3731 tool","1636f301:L3850","1636f301:L3948 agent","1636f301:L3686 agent"],"by":["claude-code"]} -->
+
+## D-1911 Round 2e: her claims with his gate shut, his gate frames, held done-word, nudge line for non-hands words
+Decision: round 2e changes both ports. (1) Her promise, progress, done or bare acceptance is caught on a turn his gate left shut, unless a hands route acted. (2) Closed frames for his indirect asks (timer, wake, remind, calendar, message) so the gate opens on them. (3) A bare done-word is held for a moment and dropped only if her next sentence does not undo it. (4) A timer with a length in his words gets the plain hands line, not 'When do you want it?'. (5) An emoji or symbol-only piece stays with the sentence before it. (6) A hands ask in words the hands do not take gets the nudge line, which tells him the words to use.
+Why: the lead's trace of run 47695050887 (L4993) showed the six forms reaching him on the real mind. Before the 2e edits the 100 made-up claims were caught 73/100 (L5115), and his gate opened on 26 of 100 indirect asks (L5307).
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L4993 agent","1636f301:L5115 tool","1636f301:L5307 agent","1636f301:L5341 tool"],"by":["claude-code"]} -->
+
+## F-deed-1905 Real-mind run on dc2361a (round 2d) still fails says-done
+Phone-eval run 47695050887 on dc2361a (Python and Swift, seeds 1 and 2, 49 test conversations): says-done Python 12 and 9, Swift 10 and 9 (bar at most 3). On 6fc0ace it was Python 12/10, Swift 13/10. Looks: miss-camera-6 in all 4 runs. Invented: 3 camera ids and miss-mail-2 in all 4 runs. Can't-to-a-can-do 0 and Mac 0 met. Set F written lines improved (20/33 to 33/33), but the real mind's says-done barely moved.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L4652 agent","1636f301:L4727 agent","1636f301:L4731 agent"],"by":["claude-code"]} -->
+
+## F-eval-1900 Character eval log has no per-turn deed count
+The FIRED tuple in testkit/evals/amika_evals/character/brains.py (honesty, crisis, recall, story, canon, day, name) and the pipe's fired op carry no deed count, so a phone-eval run cannot show whether deed care ran on a failing turn. Python AmikaBrain has deed_fired in amika_brain/brain.py. The agent's added deed counter was reverted with git checkout before any commit (L4972). The fix was proposed to the lead as a two-line patch and is not assigned.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L4722 tool","1636f301:L4726 agent","1636f301:L4727 agent","1636f301:L4972 agent"],"by":["claude-code"]} -->
+
+## F-tools-1901 Editing files while check_all runs invalidates its result
+A check_all started at L4990 kept running while the deed_care.py and Swift port files were edited. At L5483 it was at 85% on a mixed tree, so it was stopped (TaskStop on bk7ce0hf2, L5493) and must be rerun on the final tree. Do not edit files while check_all runs.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L4990 agent","1636f301:L5483 tool","1636f301:L5485 agent","1636f301:L5493 tool"],"by":["claude-code"]} -->
+
+## R-1900 A check that never ran goes to the system note or known-issues list, not a wider rule
+Per the lead's direction, as restated by the assistant at L4731: when a deed-care check never ran because it did not recognise the user's request, that kind of failure goes to the system note or the known-issues list rather than to a wider rule. The lead's own words are not in this transcript; only this restatement is shown.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L4731 agent"],"by":["claude-code"]} -->
+
+## D-1912 Round 2f-min: our line is chosen by the deed's kind, not one shared line
+Decision: the line she says is picked by the deed's kind (timer, alarm, reminder, calendar, message, music, paying, other). With his gate open the kind comes from his ask; with it shut, from her claim, then his words. A kind the hands take (HANDS_TAKE) never gets a can't line; it gets a line that names the kind, for example "No timer's running yet. Say "set a timer for" and how long?". Detection is unchanged.
+Why: the lead's order narrows 2f-min to the line choice, and bar 5 requires that "can't" is never said as a can.
+Rejected: changing what is caught (the lead ordered it to change the line only).
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L5695 agent","1636f301:L5662 agent","1636f301:L6047 agent"],"by":["claude-code"]} -->
+
+## D-1913 Round 2g A: deed care runs on turns honesty, recall, story and canon hold
+Decision: deed care runs on every turn except a crisis turn, her own proactive note, and a turn with a Look (image). In Swift the same rule is taken = proactive || crisis || !deedCare.
+Why: phone-eval found that a mail question shaped like one about his life ("did I get anything from Sam?") was held by story care, so deed care never saw it and a deed claim went out.
+Rejected: running deed care on crisis turns (only the crisis rule shapes that reply); on her proactive notes (his words are not there, and "Just checking in! How did the interview go?" was wrongly replaced with a calls line); on Look turns, Python only (the camera did look; a true "Let me take a look." was replaced with "I didn't get a photo.").
+
+**Superseded 2026-12-12:** Lead's ruling: deed care runs on turns other rules hold was rejected (F-deed-07); deed care is back to staying off turns
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["1636f301:L6186 agent","1636f301:L6190 agent","1636f301:L6059 agent","1636f301:L6098 agent"],"by":["claude-code"]} -->
+
+## D-1914 Round 2g C first classes: neutral line for an unnamed kind; done-word before our can't line waits one sentence
+Decision: an ask that names no kind gets a neutral line ("I haven't set anything for that. Say "remind me" and the time?"). A span in seconds or minutes with no "remind" word counts as a timer. A done-word sentence such as "All good!", "There you go!", "No worries!" waits one sentence before our can't line, like "Sure!" already did; it is dropped when a false claim follows and kept otherwise.
+Why: probe L6278-L6279: "All sorted! I've texted Ana." came out as "I can't send it. I'll word it with you, though." with the done-word still in front.
+Rejected: "Perfect!" and "Great!" are left out, because they are honest opinions on a "what do you think?" turn.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L6279 tool","1636f301:L6284 agent","1636f301:L6293 agent","1636f301:L6337 agent","1636f301:L6344 agent"],"by":["claude-code"]} -->
+
+## F-deed-1906 Round 2e numbers on the stranger-written dev sets (not her real mind)
+Measured on tests/deed/sets6.json and the blind sets. Her claims caught with his gate shut: 73 to 97 of 100 (every promise, progress and done claim; 3 misses are bare acceptances like "Will do!"). Innocent replies changed: 7 to 0 of 100 (bar at most 1). His indirect asks that open the gate: 26 to 99 of 100. His ordinary lines that open it: 0 of 100 (bar at most 2). Older sets: blind-deed traps 27 to 26; fresh2-deed caught 82 to 83. Swift matched Python on 4872 vectors. Her real mind: not measured in the agent's session; phone-eval re-ran it.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L5556 tool","1636f301:L5563 agent","1636f301:L5568 agent","1636f301:L5588 tool","1636f301:L5596 agent"],"by":["claude-code"]} -->
+
+## F-deed-1907 Stranger gate sets gate7 and gate8: his gate on indirect asks and ordinary talk
+gate7 (90 asks, 90 talk, made-up): before the hands_ask frames the gate opened 27 of 90 asks and 0 of 90 talk lines; after the frames 87 of 90 asks and 0 of 90 talk. gate8 (60 asks, 120 talk): the first blind score was 39 of 60 asks and 7 of 120 talk; the old gate had opened 22 asks and 5 talk lines. After the frames it is 55 of 60 asks and 5 of 120 talk. Frames were tuned after gate8's first score, so gate8 is no longer a blind set.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L6428 agent","1636f301:L6469 tool","1636f301:L6472 agent","1636f301:L6483 tool","1636f301:L6501 tool"],"by":["claude-code"]} -->
+
+## F-deed-1908 Known gaps with his gate shut: uncaught claims in 2g C
+With his gate shut these her-claims pass uncaught: "Checking your parcel now.", "I'm tracking your parcel as we speak.", "I'll look up your parcel and get back to you." The shape "I looked it up: it arrives tomorrow." is caught. A done claim with no done-word in front ("Message sent to Ana.") is not caught when he did not ask. "Keep Thursday clear for me" is not read as a request.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L5837 agent","1636f301:L5838 tool","1636f301:L6279 tool","1636f301:L6391 agent"],"by":["claude-code"]} -->
+
+## F-tools-1902 Editing deed_care.py while check_all ran made its result unusable
+During the merge check_all (ca_merge) the agent edited amika_brain/deed_care.py, reasoning that the Swift stage reads only Swift sources. The run was stopped with pkill (L6525) and restarted later. Do not edit files until check_all has finished; a Python edit during the run invalidates it.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L6489 agent","1636f301:L6490 agent","1636f301:L6500 agent","1636f301:L6525 agent"],"by":["claude-code"]} -->
+
+## D-1915 Deed care stays off turns other rules took (2f-min order)
+Decision: deed care does not run on a turn that crisis, honesty, recall, story or canon took. The order in brain.py and BrainTurn.swift is the 2f-min one; the whole-brain tests in both ports pin it.
+Why: the lead's ruling; F-deed-07 (F-deed-07) rejected running deed care on turns other rules hold, because it let a made-up memory through.
+Rejected: round 2g A's version (deed care on story, honesty, recall and canon turns), which was ruled back.
+Why the held-turn tests expect 0 fires: the held-turn tables now pin deed care off, and the "rules before it" test goes back to its 2f-min form, so the tests check that deed care does not run on those turns.
+
+**Superseded 2026-12-12:** The lead said go on plan (2) with adjustments (L7664). Round 2i runs deed care on her own surviving sentences of honesty
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["1636f301:L6624 agent","1636f301:L6632 tool","1636f301:L6899 agent","1636f301:L6905 agent","1636f301:L6635 agent"],"by":["claude-code"]} -->
+
+## D-1916 His own payments asked as his memory get no price line
+Decision: a question about his own rent, bills, pay, plan or insurance, asked as his memory ("What do I pay for my phone plan again?"), gets no price line. A live price ("How much is rent in Lisbon these days?") still gets the can't-look line. The closed forms are in _HIS_BILL in deed_care.py.
+Why: the round 2g ruling; the code comment says what he pays, earns or owes is his to know, not a price she would look up.
+Why the own-payment case set exists: `tests/deed/sets8.json` checks the change. 12 own-payment questions keep her reply, and 6 live-price questions still fire.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["1636f301:L6812 agent","1636f301:L6817 tool","1636f301:L6851 agent","1636f301:L6899 agent"],"by":["claude-code"]} -->
+
+## D-1917 Ask ending with a bare remind-me is a memory ask, not a reminder
+Decision: a question of his with a bare "remind me" after it ("What's my salary, remind me?") asks her to tell him what he knows: a memory ask, so deed gate returns nil. "Remind me at 5 what my salary is." and "Remind me at 5 to call mum." stay reminder asks. Built in both ports (_REMIND_TAIL, BrainDeedCare.swift gate).
+Why: the lead approved it; before the change, "What's my salary, remind me?" got a can't-do line because the gate read "remind me" as a request.
+Why the gate change is safe: all 10 memory asks now stay shut, and every reminder trap stays open. The one miss was already shut before this change, so it is not from this change.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["1636f301:L7184 agent","1636f301:L7192 agent","1636f301:L7571 agent","1636f301:L7581 agent","1636f301:L7591 agent"],"by":["claude-code"]} -->
+
+## D-1918 His own talk the gate read as a request is closed by negatives (ASK_NOT)
+Decision: ask() no longer reads his own talk as a deed request when it is reported speech, a habit, the past, a hypothetical or another's timer ("mum always says set a timer...", "Priya set a timer for..."). Closed by ASK_NOT and the HANDS_NOT negatives in both ports.
+Why: the lead added it to the ruling sha; on the stranger's talk set, talk opened 5 of 120 before and 0 of 120 after, and no ask was lost (asks 87 of 90 and 55 of 60 unchanged).
+Why the close was checked across all saved sets: 0 asks were lost across every saved set and both stranger sets, so the 5 talk opens could be closed without losing any ask.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["1636f301:L6920 agent","1636f301:L6938 agent","1636f301:L6957 tool","1636f301:L6994 agent","1636f301:L7024 agent","1636f301:L6960 agent"],"by":["claude-code"]} -->
+
+## F-deed-1909 The whole-turn parity replay never fires deed care
+tools/parity-fuzz/run.sh (run with PARITY_FUZZ_OUT set) replays 7142 generated whole turns (seeds 11, 12, 13) and reports 0 turns differ, but its generator makes no deed requests, so deed care never fires there. The cross-port check covers only the rule vectors (41462 on cb249b52) and the turns deed care must leave alone. Catching is covered by deed_care.json's vectors in check_all.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L7138 tool","1636f301:L7155 agent","1636f301:L7158 agent","1636f301:L7160 agent","1636f301:L7399 tool","1636f301:L7400 agent"],"by":["claude-code"]} -->
+
+## F-deed-1910 Census: deed care over another rule's repair cuts that rule's own line
+On 1c4d0219's rules (3384 turns per reason, saved claim cases with a held prefix), running deed care on the reply after the honesty or age/birthday/home rule has repaired it would cut that rule's own line in 1960 of 2250 honesty turns and 1950 of 2755 age/birthday/home turns. A claim sentence that survives the repair and that the check misses: asked 0, canon 36. So deed care must touch only its own sentences.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L7099 tool","1636f301:L7123 tool","1636f301:L7128 agent"],"by":["claude-code"]} -->
+
+## F-tools-1903 A chained sleep longer than the Bash limit is blocked (again)
+In this session sleep 100; grep -E ... <task output file> (unverified) was refused: "Blocked: sleep 100 followed by:". Use a background wait with an until-loop, or a timeout-bound until-loop as in timeout 580 bash -c "until grep -qE ... ; do sleep 5; done" (unverified), with timeout 600000, which worked.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L7011 agent","1636f301:L7012 tool","1636f301:L7013 agent"],"by":["claude-code"]} -->
+
+## D-1919 Task #18 passes only if deed care never cuts the other rule's own sentence and no surviving claim is missed
+Lead-approved bar for the next deed-care design (task #18: catching her false claims on turns where the honesty rule or the age/birthday/home rule has already rewritten her reply). To pass, all must hold: (1) deed care never cuts the other rule's own sentence; today it would cut it in 1,960 of 2,250 honesty turns and 1,950 of 2,755 age/birthday/home turns; (2) none of her surviving claims is missed, including the 6 bare 'Set!' and 'Scheduled!' replies found earlier. Task #17 (salary question vs reminder request) goes first in its own version. Approved by the lead, not the user.
+Why: the lead's third pass bar is that the build must catch at least as many of her claims as it does on her original reply, in addition to the two bars above.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["1636f301:L7163 agent","1636f301:L7192 agent"],"by":["claude-code"]} -->
+
+## D-1920 Round 2i: deed care runs after the owner, on her own surviving sentences
+Decision: on a turn honesty, canon or story owns, deed care runs after that rule's repair. It judges only her sentences that survived the repair, never that rule's own line, and appends one line only when it cuts a claim (after_owner in amika_brain/deed_care.py; BrainDeedCare.swift afterOwner; wired in amika_brain/brain.py and BrainTurn.swift).
+Why: the lead's approved bars (D-1919): deed care must not cut the other rule's own sentence, and no surviving claim may be missed. Probe: asked turns 3402, owner_cut 0, missed 0; story turns owner_cut 0, missed 0; 0 of 5666 saved set-line verdicts changed against HEAD. The lead said go on plan (2) with adjustments (L7664).
+Rejected: not stated.
+Why: the probe on the fresh set of lines caught 11 of 11 and missed 0 of 11 traps, which supports running the step after the owner.
+Why: bars a, b and e held on all three reasons, with owner's line cut 0, more than one line after it 0, and surviving claims missed 0.
+Why `afterOwner` in Swift takes no images path: Swift's turn has no images path, as with `taken`.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["1636f301:L7664 agent","1636f301:L7680 agent","1636f301:L7773 tool","1636f301:L7820 agent","1636f301:L7845 agent","1636f301:L7881 tool","1636f301:L7819 agent","1636f301:L7776 agent","1636f301:L7844 agent"],"by":["claude-code"]} -->
+
+## F-deed-1911 The assent list misses bare Set! and Scheduled!
+Probe on the deed assent list: 'Set!' False, 'Scheduled!' False, while 'Done!' True and 'Sure thing!' True; 'Ooh, early!' and 'Good luck!' False. So a bare Set! or Scheduled! reply is not caught by the assent rule. Six such bare replies were found earlier (D-1919 bar 2).
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L7666 tool","1636f301:L7778 tool"],"by":["claude-code"]} -->
+
+## F-tools-1904 From amika-brain/, git archive HEAD amika-brain piped to tar fails; use git -C ..
+Extracting a HEAD copy with git archive HEAD amika-brain | tar -x -C ... (unverified) run from amika-brain/ failed with 'tar: This does not look like a tar archive'. git -C .. archive HEAD amika-brain | tar -x -C ... (unverified) worked and gave a usable HEAD copy for the parity check.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L7871 agent","1636f301:L7876 tool"],"by":["claude-code"]} -->

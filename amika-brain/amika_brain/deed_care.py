@@ -106,7 +106,7 @@ import re
 from dataclasses import dataclass
 from typing import Optional
 
-from .persona import Segment
+from .persona import NOT_AN_END, Segment
 
 TONE = "casual_neutral"
 _I = re.IGNORECASE
@@ -628,7 +628,7 @@ CANT = r"\b(?:can'?t|cannot|can not|couldn'?t|won'?t be able to|am not able to|i
 BUT = r"[,;]?\s*\b(?:but|though|although|anyway|however|still|yet|so)\b"
 # A hope, a wish or luck is no value ("Hope they won!").
 HOPE = r"^\W*(?:i (?:really )?hope|hope|here'?s hoping|fingers crossed|good luck|i bet you|wish)\b"
-SENTENCE = r"[^.!?…]+[.!?…]*\s*"
+SENTENCE = rf"(?:{NOT_AN_END}|[^.!?…])+[.!?…]*\s*"  # "Dr. Lee" does not end her sentence (persona.NOT_AN_END)
 CLOCK = r"\b(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?(?![\d:])(?!\s*(?:min|mins|minutes?|hours?|hrs?|secs?|seconds?|" \
         r"%|percent|th|st|nd|rd|days?|weeks?)\b)"
 
