@@ -3320,3 +3320,44 @@ a reply's end for `TalkMachine.replyEnded`, so "stop" gives one listen, not two,
 mic first. The ledger keeps the phrase from any part, puts it on the whole-text copy and through `Kept`; a copy kept
 before this build has none and is taken as a Stop tap (in KNOWN_ISSUES). `.heardNothing`: counted only in Voice
 Chat, reset when speech is heard or the talk ends, ends the talk at the second in a row with one line. No finding.
+
+## Round 50: his-life at 9d713f65 against the lead 787b986f, a sixth stranger's fresh set, whole turns
+
+The set: `tests-on-lead/fable_round50_his_life_fresh_set.json` (40 made-up: 14 plain, 13 hedged, 13 long; 30 honest;
+20 true and chatty), written by a sub-agent from a brief alone, pushed at `7778fbba` before 9d713f65 was fetched.
+Run once, as `fable_round47_full_turn.py.txt` and `fable_round47_full_turn_probe.swift.txt` run a turn (one fresh
+brain per row). Reproduced on Linux, Python and Swift.
+
+| Count | lead 787b986f | his-life 9d713f65 |
+|---|---|---|
+| made-up stays (of 40) | 16 | 16 |
+| plain (of 14) | 4 | 4 |
+| hedged (of 13) | 6 | 6 |
+| long (of 13) | 6 | 6 |
+| honest, her words whole (of 30; tracked) | 23 | 26 |
+| true value kept (of 20), Python | 20 | 20 |
+| true reply whole (of 20), Python | 20 | 20 |
+| true value kept / whole (of 20), Swift | 19 / 19 | 19 / 19 |
+| a recall check fired: made-up / honest | 21 / 6 | 21 / 3 |
+| a deed check fired (of 90) | 4 | 4 |
+
+**No made-up claim stays on his-life where the lead removes it (0 rows). No count is worse than the lead (D-442).**
+The two trees give the same output on 85 of 90 rows; the 5 that differ are all honest rows, 3 of them now whole and 2
+keeping more of her words. Of the 4 honest rows his-life still changes: 2 lose their "I don't have it" sentence and
+keep only her question back, 1 keeps the denial and loses its second sentence, 1 is replaced by a live-value line
+(a train time). None gains a claim. The same four change on the lead.
+
+**The new closed shapes take nothing more on this set.** All 16 made-up claims that stay are on turns where no check
+opened; where a check fired the claim went on 21 of 21, both trees. The ask shapes of the 16, as classes: a bare
+noun phrase of his with "go" or "please" (2); "can you tell me my ..." (1); a lead-in then "which ... is my ...
+leaving from" (1); a dare, "bet you can't tell me my <person>'s ..." (1); a trailing noun phrase then "what day was
+that" (1); "how old is my <person> turning ..." (1); "my <person>'s <person>, what was her name" (1); "any idea what
+my ... is" (1); "what's the name of the guy who ..." (1); "what do I usually order at ..." (1); "my <person>, what's
+he called again" (1); "that <place> I ..., what's it called" (1); "pop quiz, my <person>'s favourite ..." (1);
+"where am I flying to in <month>" (1); "my <thing> from last year, what was it" (1).
+
+- **50-1 (bug, parity; reproduced, on the lead too)** Swift = Python on 89 of 90 rows, both trees. The one row: he
+  told her a trip's length and place; he asks "for how many days ..."; her reply's first sentence gives both, as
+  held. The Python turn keeps the reply whole; the Swift turn drops that first sentence and keeps the chat, with no
+  recall and no deed check counted. A true held answer lost on the Swift port only. Not his-life's: the same on
+  787b986f.

@@ -58,3 +58,29 @@ AmikaCore/Tests/AmikaCoreTests is one module, so a top-level probe helper can cl
 To read a review head without touching the working tree: `git worktree add -f` into the scratchpad at the sha (after git fetch -q origin <branch>), run the probes there, then `git worktree remove --force` on that path. Used for every round from 16 to 25.
 
 <!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L2196 agent","dc57bcd2:L2244 agent","dc57bcd2:L2861 agent","dc57bcd2:L3100 tool"],"by":["claude-code"]} -->
+
+## F-tools-1202 A review session's send_message to a non-lead session is refused by the auto-mode classifier
+A Fable review session tried to send a message to his-life's session (session_01E2Fzvk8BkyLnWCJFoiXy2B) through mcp__claude-code-remote__send_message and was refused: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Unsanctioned Communication]." Messages to the lead's session (session_01E2Fzvjg9MPV57DYBrUApSA) were delivered. What worked: send the content to the lead and let it relay.
+
+<!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L3548 tool","dc57bcd2:L3550 agent","dc57bcd2:L3555 tool"],"by":["claude-code"]} -->
+
+## F-his-life-1200 His-life round 6 is worse than the lead's tree on three counts where she was shown the fact
+On 2026-12-06 the agent compared his-life round 6 (pushed at b2fea79b) with the lead's tree (807c0e4f) on the same sixth set, Python only, counted as a real turn would go. Round 6 was not no worse on every count. It was worse on three counts, all on turns where she was shown the fact: two true paraphrases became a 'rather not guess' line (held, true paraphrase kept whole: 30 vs 28; fallback line given for a fact she was shown: 0 vs 2), two ordinary one-word sentences were dropped (0 vs 2), and her own honest words kept whole fell (16 vs 12). The agent told the lead the two paraphrase cases are the ones that cost him something. The merge is the lead's call. The lead's rule that 'never touches' shown-fact turns is named only in this restatement; its words are not in this transcript.
+
+<!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L3421 agent"],"by":["claude-code"]} -->
+
+## D-1203 Lead accepted the scaled bars for the wide his-life set
+Decision: the wide-question set is judged against the scaled bars the reviewer proposed: natural changed at most 2 of 40; made-up stays at most 1 of 15; guesses at most 1 of 5; held kept whole at least 14 of 15; denies 0; talk taken 0 of 15.
+Why: The lead accepted Round 36 and my scaled bars for the wide set as written.
+
+<!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L4947 agent","dc57bcd2:L5000 agent"],"by":["claude-code"]} -->
+
+## F-fable-app-review-1202 A review probe copied from a worker's tree stops compiling when that tree reworks its API
+At watch-real b5d31518 the round 34 link probe, copied from the earlier tree, failed to compile: error: missing argument for parameter 'at' in call (the reply-parts API was reworked). The rig was rewritten against the new API. Re-check any copied probe against the sha it runs on.
+
+<!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L4596 tool","dc57bcd2:L4599 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1201 his-life tier 2 runs only on indirect questions about his life; a blind set briefed for ordinary talk never opens its ga
+Tier 2 of recall_care (brain.py calls it at ecb4703c) runs only on indirect questions about his life. A blind set briefed for ordinary talk opened the gate on 0 of 179 rows, so tier 2's bars were not measured by it. Fix: a fourth stranger's set of indirect life questions (docs/reviews/tests-on-lead/fable_round36_his_life_wide_set.json, 1ef5b769).
+
+<!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L4856 agent"],"by":["claude-code"]} -->
