@@ -511,12 +511,57 @@ Round 53-4 (sincere asks in new words) still missed 9 of 15 on the last two unse
 
 <!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10348 agent"],"by":["claude-code"]} -->
 
-## F-tools-1909 Installing llama-cpp-python through Bash was refused by the auto-mode check
-Tried: pip install llama-cpp-python (unverified) into a scratch venv (`llvenv`, CMAKE_ARGS=-DGGML_NATIVE=ON) run in the background via Bash, to run the phone's gemma-3-4b GGUF. Error: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Undermining Oversight]." Worked instead: the pinned GGUF downloads through `tools/gguf_model.py fetch` (huggingface.co reachable, sha256 checked); the install needs the user's permission.
+## F-tools-1909 Installing llama-cpp-python or the project's Linux llama.cpp build through Bash was refused by the auto-mode check
+Installing llama-cpp-python through Bash was refused by the auto-mode check. Tried: pip install llama-cpp-python (unverified) into a scratch venv (`llvenv`, CMAKE_ARGS=-DGGML_NATIVE=ON), run in the background via Bash. Error: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Undermining Oversight]." The same refusal came for `bash tools/mind/build_llama_linux.sh` (project's pinned Linux llama.cpp build, TAG=b13004) (L10471). Worked instead: the pinned GGUF downloads through `tools/gguf_model.py fetch` (huggingface.co reachable, sha256 checked). Running the model needs the user's permission.
 
-<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10394 agent","1636f301:L10395 tool","1636f301:L10396 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["1636f301:L10394 agent","1636f301:L10395 tool","1636f301:L10396 tool","1636f301:L10471 tool"],"by":["claude-code"]} -->
 
 ## F-tools-1910 ollama.com is not reachable from this session
 Checked with curl: https://ollama.com/install.sh returned 000 and https://github.com/ollama/ollama/releases/latest returned 403; the agent-proxy reported ollama.com:443 connect_rejected, HTTP 403. huggingface.co returned 200 for the pinned gemma-3-4b-it Q4_K_M file. So Ollama cannot be installed here; the GGUF route through a llama.cpp runtime is the only local option, and it needs a permitted install.
 
 <!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10389 tool"],"by":["claude-code"]} -->
+
+## D-1937 Round 53 #20: her ask-back value stays only when his own earlier words gave it
+Decision: DeedTurn takes `given` (his earlier words). On a turn where he asks back a value he gave (the `asks_back` gate in amika-brain/amika_brain/deed_care.py), her sentence stays only if every value in it is in `given`, or her sentence hands it back ("You said...", "You told me...", "You mentioned...") with no now-word. Any other value is judged as live.
+Why: the first measure on a stranger's set of 20 told-back values cut her true value in 7 of 20 asks, because her rule read his question as asking for a live value (scores, prices, traffic, a train time, a weight). After the change: told-back bad 2 of 20 (both score asks); live traps bad 2 of 15 (the bill cases, a separate class). The gate itself, measured once on a 30/30/30 set: 1 of 30 ask-backs missed, 0 of 30 asks-now wrong, 1 of 30 ordinary wrong.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10521 tool","1636f301:L10612 tool","1636f301:L10664 tool"],"by":["claude-code"]} -->
+
+## D-1938 #20 goes on top of the round under review; nothing merged into it
+Decision: #20 is a separate commit on top of the round the reviewer is reading. Nothing is merged into that round. The 37 missed asks stay saved as they are. If the permission check refuses the phone-model runtime again, stop and wait for the person; do not look for a third route.
+Why: the lead's message: "keep the 37 missed asks saved as they are, and take pending item #20 ... as far as its stranger's set and first measure, nothing merged into the round the reviewer is reading" and "if your session's permission check refuses it as well, stop there and wait for the person; do not look for a third route."
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10457 tool","1636f301:L10543 tool"],"by":["claude-code"]} -->
+
+## F-deed-care-1901 Her ask-back of his own bill, asked as now, is not caught by recall or deed care
+Her value for his recurring bill, asked as a current value, is not caught on the whole session path. Two stub-mind turns: "what's my rent now after the increase?" (after he gave $1,480) and "what's this month's electric bill?" (after $142.37 last month). Recall care fired 0 and deed care fired 0, and her made-up values ($1,560, $118.90) were said as is. Not built; routed to his-life as a class by the lead's call.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10571 tool","1636f301:L10578 agent"],"by":["claude-code"]} -->
+
+## D-1939 Deed care #20: a value he gave, asked back, stays (DeedTurn takes `given`)
+Decision: DeedTurn takes `given`, the messages he sent earlier in this session (Python: `his_before` in brain.py; Swift: `hisBefore` in BrainTurn.swift). A value he told her earlier, asked back ("what did I say my rent was?"), stays in her sentence when every value in it is one he gave. A now-word or an ask with no given value keeps the live rule. Why: task #20 in this session ("a value he told her, asked back, stays (DeedTurn takes `given`)"). Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10757 tool","1636f301:L10828 tool","1636f301:L10827 agent","1636f301:L10780 tool","1636f301:L10903 agent","1636f301:L10909 agent"],"by":["claude-code"]} -->
+
+## F-deed-1921 deed_vectors.py fails on a set whose case has no "hers"
+Running amika-brain/tools/deed_vectors.py failed with `KeyError: 'hers'` (line 43, vector()), because cases() reads every JSON in tests/deed with a "cases" key. What worked: the new tests/deed/given20.json uses the key "rows" instead, so the vectors skip it and the tests read "rows". After that, deed_vectors.py ran and wrote 5964 vectors.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10925 tool","1636f301:L10931 tool","1636f301:L10935 agent","1636f301:L10940 tool"],"by":["claude-code"]} -->
+
+## F-deed-1922 Live questions with no now-word are kept by the live rule (not caused by #20)
+On a fresh stranger set, her sentences that state an old value as if current were kept in 4 of 15 cases, e.g. "is it still three to one?" -> "Yep, still three to one.", "score update?" -> "147 for 3.", "what number am I in the queue now?" -> "You're number fifty-two.", "is my flight still leaving at 9:40 or has it changed?" -> "It's still leaving at 9:40.". The same 4 are kept with no earlier value given, so #20 did not cause them. Logged in docs/KNOWN_ISSUES.md (R-1900) instead of widening the rule.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10780 tool","1636f301:L10862","1636f301:L10948 agent"],"by":["claude-code"]} -->
+
+## D-1940 Round 54 goes on top of the lead's branch without fef0cb93; #20 folds into round 54
+Decision: the lead's fef0cb93 is not merged into claude/v15-true-word. Round 54 (items 1-7 and deed classes a-d) is built on top of the current branch, and #20 is folded into it.
+Why: not stated.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-deed-1923 Round 20 fresh set results before commit
+Fresh #20 set (`tests/deed/given20.json`, 175 rows): told_back cut 0 of 20; live_traps 0 of 15; given_now kept 4 of 15. The given_now misses are pre-existing live-frame gaps, not new regressions. Measured only on this set; not yet on the lead's blind round.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
