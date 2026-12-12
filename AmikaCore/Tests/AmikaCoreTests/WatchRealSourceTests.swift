@@ -143,6 +143,16 @@ import Testing
         #expect(phone.contains("guard case .talkReply(let chunk) = message else { return deliver(message) }\n        deliver(.talkReply(ledger.stamp(chunk).chunk))"))
     }
 
+    /// 38-9: the stopped turn's end hands its phrase to Voice Chat, inside the branch that runs once per turn
+    /// (`!replyTextFinal`), after the confirm for this turn has gone.
+    @Test func theStopPhraseIsHandedToVoiceChatOnce() throws {
+        let model = try Self.source("AmikaWatch/ViewModels/WatchViewModel.swift")
+        #expect(model.contains("if let r, r.error == \"interrupted\", r.textIsFinal, !replyTextFinal {"))
+        #expect(model.contains("            event(.replyCancelled)\n            sendReplyLink(step)"))
+        #expect(model.contains("            if let next = StopEnding.talkInput(after: r) { talkInput(next) }\n            return\n        }"))
+        #expect(model.components(separatedBy: "StopEnding.talkInput(").count == 2)
+    }
+
     /// Round 37-2: the mic pipeline asks the watchdog at every one of its checkpoints after the engine's start.
     @Test func theMicIsCheckedAtEveryWatchdogCheckpoint() throws {
         let manager = try Self.source("AmikaWatch/Services/AudioManager.swift")
