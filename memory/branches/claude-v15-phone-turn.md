@@ -641,10 +641,9 @@ Rejected: not stated.
 <!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L4054 agent","722d2df1:L4111 agent"],"by":["claude-code"]} -->
 
 ## F-phone-turn-17701 A stop during the learn call's prompt read took 2.18 s before the cut
-Learn-cost run 47537903977 (stop latency, Linux runner proxy, gemma-3-4b Q4_K_M, 4 threads): a barge-in landed while the learn call was reading its 179-token prompt (about 4,493 ms to read). Trial 9: control first token 4,314 ms; with the learn call stopping only by the per-token check, 6,400 ms. The per-token stop is checked only after each generated token, so the prompt read cannot be cut. After BrainLearner.cut() called governor.stop() through the engine's abort, the stop cost went to +24 ms.
-Unsure (self-check): The note states the post-cut stop cost of +24 ms as a measured result, but the transcript only shows the pre-change run (6,400 vs 4,314 ms, i.e. 2,086 ms) and only unit tests after the cut() change. The transcript: "stoplat trial 9 control_ms=4314 today_ms=6400" (L3310, L3372).
+Learn-cost run 47537903977 (stop latency, Linux runner proxy, gemma-3-4b Q4_K_M, 4 threads): a barge-in landed while the learn call was reading its 179-token prompt (about 4,493 ms to read). Trial 9: control first token 4,314 ms; with the learn call stopping only by the per-token check, 6,400 ms. The per-token stop is checked only after each generated token, so the prompt read cannot be cut. The abort-callback case (governor.stop()) has not been read from the run's stoplat lines; the run was queued on 846cd6f and its results are pending (round 6 code f5de045). The earlier +24 ms figure is not confirmed.
 
-<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["722d2df1:L3310 tool","722d2df1:L3372 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["722d2df1:L3310 tool","722d2df1:L3372 agent","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
 
 ## F-phone-turn-17702 Stale abort flag in MindLlamaEngine can end the next reply at once
 After a stop, engine.reply's defer clears abortFlag, but before leaveEngine sets inEngine to nil the flag stays set. The next reply then ends at once with 0 tokens: the stop-latency runs logged 'model failed: EmptyReply'. The same applies to every Stop and barge-in, not only learn. Reported to the lead with a proposed fix (a per-reply ticket, or clearing the flag in leaveEngine). Not fixed: the lead decides, since MindGovernor and MindLlamaEngine are phone-mind's files.
@@ -1050,3 +1049,26 @@ Decision: after the stop-phrase check (`StopPhrase.take`) returns, the turn chec
 Why: the turn's other waits already end on Delete All, and the stop-phrase wait was the one that could end quietly or go on to her mind.
 
 <!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L17186 agent","722d2df1:L17215 tool"],"by":["claude-code"]} -->
+
+## F-tests-17704 BrainLearnTests races under full check_all load (blocking semaphore wait)
+Two BrainLearnTests tests failed in the first round 5 check_all run on claude/v15-phone-turn under load. Cause: they used a blocking semaphore wait. Fixed in the test file; check_all was rerun. Use non-blocking waits or generous bounds in learner tests so they do not race under the full run.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-17744 A fenced Watch Talk's late line goes past the fence through sendFixedLine
+Decision: PhoneConnectivityManager.sendFixedLine stamps and sends the Delete All fixed line for a Watch Talk whose id is already fenced; only refuseDuringWipe calls it. Its pin in WatchReplyFenceTests went from 5 to 6 PhoneServices senders.
+Why: the other session's round 49-3 review: a Talk fully arrived before the wipe must get the late line once, and the fence otherwise drops it. Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L17309 agent","722d2df1:L17315 tool","722d2df1:L17319 agent","722d2df1:L17323 agent","722d2df1:L17419 agent"],"by":["claude-code"]} -->
+
+## F-merge-17702 git merge of the lead branch aborts when memory/ has uncommitted notes changes
+A `git merge --no-edit FETCH_HEAD` on claude/v15-phone-turn failed with "error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl. Please commit your changes or stash them before you merge." Worked: commit the memory/ notes first (`git add memory && git commit`), then merge; the merge of 0803f6c3 then went through cleanly.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L17455 tool","722d2df1:L17458 agent","722d2df1:L17459 tool"],"by":["claude-code"]} -->
+
+## D-17745 Watch Stop carries the words it played; the iPhone keeps only those
+Decision: when the user stops a Watch reply, the Watch sends the words it actually played with the Stop, and the iPhone cuts her memory by heardKept, so only what he heard is kept.
+Why: lead's round 10 ask, because old builds send no words and the iPhone then keeps only the first sentence.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
