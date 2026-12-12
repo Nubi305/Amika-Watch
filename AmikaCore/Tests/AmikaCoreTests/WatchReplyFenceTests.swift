@@ -62,9 +62,9 @@ import Testing
 
     /// The manager's own reply lines (watch-real), each behind the gate.
     static let managerLines = [
-        "deliver(.talkReply(ledger.stamp(chunk).chunk))",
+        "deliver(.talkReply(keeper.ledger.stamp(chunk).chunk))",
         // 51-3: the fence's one exception, Delete All's fixed line (fixedLinesAloneGoPastTheFence below).
-        "deliver(.talkReply(ledger.stamp(chunk, onDisk: false).chunk))",
+        "deliver(.talkReply(keeper.ledger.stamp(chunk, onDisk: false).chunk))",
         "for part in parts where replies.allows(.talkReply(part)) {",
         "deliver(.talkReply(part))",
         "replies.allows(.talkReply(whole)) else { return }",
@@ -115,7 +115,7 @@ import Testing
         let manager = try String(contentsOf: Self.root().appendingPathComponent("AmikaPhone/Services/PhoneServices.swift"), encoding: .utf8)
         #expect(manager.contains("    func send(_ message: WCMessage) {\n        guard replies.allows(message) else {"))
         // watch-real: the numbered send is behind send's gate; the whole text and the resends check it themselves.
-        #expect(manager.contains("        guard case .talkReply(let chunk) = message else { return deliver(message) }\n        deliver(.talkReply(ledger.stamp(chunk).chunk))"))
+        #expect(manager.contains("        guard case .talkReply(let chunk) = message else { return deliver(message) }\n        deliver(.talkReply(keeper.ledger.stamp(chunk).chunk))"))
         #expect(manager.contains("case .parts(let parts):\n                for part in parts where replies.allows(.talkReply(part)) {\n                    deliver(.talkReply(part))"))
         #expect(manager.contains("    func sendOrQueue(_ message: WCMessage) {\n        guard replies.allows(message) else { return }"))
         #expect(manager.contains("        replies.heard(message)  // a Talk, Text or Look from the Watch begins its turn\n        onMessage?(message)"))

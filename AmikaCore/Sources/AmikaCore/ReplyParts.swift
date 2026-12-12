@@ -678,3 +678,37 @@ public struct ReplyReceiver: Sendable, Equatable {
         return .confirm(id: turnId, through: last, timestamp: now)
     }
 }
+
+/// watch-real, moved here from PhoneConnectivityManager (lead after round 51, no change of behaviour): the reply
+/// ledger and its one file, the kept-reply file (PrivateFiles.replyKept), so a Linux test runs the manager's own
+/// reads and writes of it against a folder of its own. The manager changes `ledger` and calls `keep()` after, as it
+/// called keepLedger(): the file holds `ledger.kept`, and nothing (the file removed) when that is nil.
+public struct ReplyKeeper {
+    public var ledger: ReplyLedger
+    public let file: PrivateFile
+    private let files: any ProtectedFolders
+
+    /// The ledger as it was kept before a relaunch, after moving what an older build left in `defaults` under `key`
+    /// (once); an empty ledger when nothing (or nothing readable) was kept.
+    public init(file: PrivateFile, files: any ProtectedFolders, migrating defaults: UserDefaults, key: String) {
+        self.file = file
+        self.files = files
+        if let data = file.migrate(from: defaults, key: key, files: files),
+           let kept = try? JSONDecoder().decode(ReplyLedger.Kept.self, from: data) {
+            ledger = ReplyLedger(restoring: kept)
+        } else {
+            ledger = ReplyLedger()
+        }
+    }
+
+    /// The ledger's text, saved after every change (nothing once the turn is let go, or for a memory-only turn).
+    public func keep() {
+        file.write(ledger.kept.flatMap { try? JSONEncoder().encode($0) }, files: files)
+    }
+
+    /// Delete All: no kept part of her reply survives it.
+    public mutating func wipe() {
+        ledger = ReplyLedger()
+        keep()
+    }
+}

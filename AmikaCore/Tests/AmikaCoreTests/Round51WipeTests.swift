@@ -61,15 +61,17 @@ import Testing
         #expect(refuse.contains("connectivity.sendFixedLine(line, id: id, sessionId: sessionId)"))
         #expect(!refuse.contains("connectivity.send("), "no refused line goes by the path that keeps a copy")
         let fixed = try PhoneHandsTurnBeginsWiringTests.body(of: "sendFixedLine", in: Self.manager())
-        #expect(fixed.contains("deliver(.talkReply(ledger.stamp(chunk, onDisk: false).chunk))"))
+        #expect(fixed.contains("deliver(.talkReply(keeper.ledger.stamp(chunk, onDisk: false).chunk))"))
         #expect(fixed.contains("keepLedger()"), "the file is rewritten from the ledger: removed, since kept is nil")
     }
 
-    /// The kept-reply file has one writer, and it writes what the ledger keeps (nil removes the file, PrivateFile.write).
+    /// The kept-reply file has one reader and one writer: the manager names it once, for its ReplyKeeper (round 52),
+    /// and the keeper writes what the ledger keeps (nil removes the file, PrivateFile.write).
     @Test func theKeptReplyFileHasOneWriter() throws {
         let manager = try Self.manager()
-        #expect(manager.components(separatedBy: "PrivateFiles.replyKept").count == 3, "read once, written once")
-        #expect(manager.contains("PhonePrivateFiles.write(PrivateFiles.replyKept, ledger.kept.flatMap { try? JSONEncoder().encode($0) })"))
+        #expect(manager.components(separatedBy: "PrivateFiles.replyKept").count == 2, "named once, for the keeper")
+        #expect(manager.contains("ReplyKeeper(file: PhonePrivateFiles.file(PrivateFiles.replyKept), files: PhoneProtectedFolders(),"))
+        #expect(!manager.contains("PhonePrivateFiles.write("), "every write goes by the keeper")
         for (path, text) in try WatchReplyFenceTests.swiftFiles("AmikaPhone") where path != "AmikaPhone/Services/PhoneServices.swift" {
             #expect(!text.contains("replyKept"), "\(path) touches the kept-reply file")
         }
