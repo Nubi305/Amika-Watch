@@ -434,3 +434,15 @@ Warm starts from 3ad3fbaa (lr 5e-5 or 2e-5, 1 or 2 epochs, replay plus round 9 l
 Pushed 387f0dc1 on crisis-reach: the closer and frame routes are low-rank pairs on the Bridge (307 MB across the 0/1/2 route files). Rank 16 is kept; rank 8 wrongly cards 2 more ordinary closers (4 of 100 against 2 of 100). Lead ruled round 8 ships as one sha: Swift port, phone file with closer section, weight-word test in both ports, Swift equal to Python on 255 lines and 120 closer utterances, peak memory on the 0/1/2 routes over 3 runs, hung-voice under 2.5 s, KNOWN_ISSUES. Not measured yet: phone file bytes after the Swift port, peak memory, Swift parity.
 
 <!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-crisis-23615 Crisis screen round 9: no candidate keeps every catch; r8-dual stays
+Measured on my round 9 sets (training near-copies removed). Baseline r8-dual: dev+held 174 caught / 17 false; T4 crisis-after-short-clear 59/60; T4 matched ordinary 8/60 false; T2 polite 9–12 words 34/60 false; closer crisis lines alone/short/long 99/95/99.
+- Main-adapter retrains m1–m5 (`train9.py`: warm start from 3ad3fbaa, lr 2e-5..5e-5, crisis ×2–3) fix T2 (1–18/60) and T4 crisis (60/60). But dev+held catches fall to 163–168.
+- Weight average of the shipped adapter with m1 / m4 (`tools/merge_crisis_adapters.py`, as in D-302): 166 / 170 caught.
+- g3-only retrains g9a (lr 2e-5, sha a06b514e…) and g9b (lr 5e-5, sha e04c8613…) (`train9g.py`: warm start from the closer adapter 8f78b79e on the replay + r8_items + the 147 round 9 lines that `in_closer` routes). dev+held is unchanged and T4 ordinary falls to 6/60. But closer crisis lines after a short clear turn are caught 93/100 (from 95).
+- All candidates lose catches, so round 9 does not ship under D-448. Reported to the lead on 2026-12-12.
+- Where T4's errors sit: the one missed crisis goes to the main adapter; 6 of the 8 false ordinary cards go to g3.
+- Fine-tuning the averaged main adapter keeps losing catches (as in F-crisis-23601).
+- Scratch files: `/tmp/claude-0/s/578307323653/scratchpad/r9`.
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
