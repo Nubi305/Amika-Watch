@@ -116,11 +116,12 @@ Rejected: using the memory's own stored vectors for the "near" score, because th
 <!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["4bb13d23:L2946 agent","4bb13d23:L2930 tool","4bb13d23:L3032 agent"],"by":["claude-code"]} -->
 
 ## D-2310 One form for written values, shared by the Swift and Python code
-Decision: numbers, clock times, dates, units and money are normalised to one form before Forget or Fix compares a fact with other lines. The Swift version is AmikaCore/Sources/AmikaCore/MemoryForms.swift; the Python version is amika-brain/amika_brain/forms.py. Both must give the same output on Fixtures/forms/forms.json (234 rows). amika_brain/forms.py is a new file, written by memory-see, because memory.py cannot be edited from this session.
+One form for written values, shared by the Swift and Python code
+Decision: numbers, clock times, dates, units and money are normalised to one form before Forget or Fix compares a fact with other lines. The Swift version is AmikaCore/Sources/AmikaCore/MemoryForms.swift; the Python version is amika-brain/amika_brain/forms.py. Both must give the same output on AmikaCore/Tests/AmikaCoreTests/Fixtures/forms/forms.json (275 rows; Swift and Python agree on every row). Round 4 added: digits said one by one ('3 8 1 7'), phone-style groups, 'half a million' and 'two and a half million', 'half a dozen', money in parts ('5 dollars 50', '3 euros and 75 cents'), cents and pence ('50p'). amika_brain/forms.py is a new file, written by memory-see, because memory.py cannot be edited from this session.
 Why: the reviewer's rerun showed values written in other forms still survived Forget (L2967). The lead chose memory-see to write forms.py (L3032).
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L2946 agent","4bb13d23:L3032 agent","4bb13d23:L3049 agent","4bb13d23:L3070 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["4bb13d23:L2946 agent","4bb13d23:L3032 agent","4bb13d23:L3049 agent","4bb13d23:L3070 agent","4bb13d23:L4699 agent","4bb13d23:L4700 tool","4bb13d23:L4715 tool","4bb13d23:L4669 tool"],"by":["claude-code"]} -->
 
 ## F-ci-2302 A green ci.yml run can have its Apple jobs skipped
 Run 47755550927 on 9767df0 finished success, but its apple and apple-watch jobs were skipped; only the Linux jobs and phone-memory ran. The UI tests (the Fix sheet, the Forget sheet, the She learned card and their audits) were therefore not run on 9767df0. Check the job list, not only the run's conclusion.
@@ -248,3 +249,35 @@ Rejected: not stated.
 A probe shell line (sleep 1860, then pkill -INT -x xcodebuild) stopped xcodebuild at 31 minutes with SIGINT on Compile 49017989965. The probe log then printed 'named but never started' for AmikaPhoneUITests/MemoryUITests/testMemoryAccessibilityAudit, and a test that had started (testLearnedCardShowsBothAndForgetLeavesOne) got no passed or failed line. Read the apple job log with gh api jobs logs and grep for 'Test Case' lines.
 
 <!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L4102 agent","4bb13d23:L4107 tool"],"by":["claude-code"]} -->
+
+## D-2317 Closed word lists: UK/US spellings and one-meaning abbreviations are one term; two-meaning abbreviations only reach the
+Decision: in Forget and Fix (Swift only), a UK and US spelling of one word (grey/gray, colour/color, tue/tuesday, thur/thursday, govt/govern-style pairs in the closed table) is one term, and a one-meaning abbreviation is that word. A two-meaning abbreviation ('Dr', 'St') is never a term of its own: its meanings are readings used only under the second heading, which is never ticked by default. Tables: MemoryForms.spellings and MemoryForms.twoMeanings in AmikaCore/Sources/AmikaCore/MemoryForms.swift, read at word level in computeTerms; tests in AmikaCore/Tests/AmikaCoreTests/WordFormsTests.swift.
+Why: not stated.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L4735 tool","4bb13d23:L4745 agent","4bb13d23:L4819 tool"],"by":["claude-code"]} -->
+
+## F-build-2302 A static let that calls a function reading the same static let deadlocks the test run
+Tried: static let twoMeaningReadings: [String: [String]] = MemoryForms.twoMeanings.mapValues { meanings in meanings.compactMap { computeTerms($0).first?.term } } in AmikaCore/Sources/AmikaCore/MemoryStoreForget.swift. computeTerms reads twoMeaningReadings, so the first use never returns. swift test --filter WordForms did not finish within the 120 s limit and was moved to the background (ID b3rcfjwgr) with no output; the process had to be killed. Worked: the initializer reads MemoryForms.twoMeanings directly through a helper that does not call computeTerms; the WordForms tests then pass (3 tests in 1 suite).
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L4746 tool","4bb13d23:L4749 agent","4bb13d23:L4750 agent","4bb13d23:L4764 agent","4bb13d23:L4819 tool"],"by":["claude-code"]} -->
+
+## F-memory-2309 Stranger set #2 on memory-see round 4 (bdeca62b): 12 of 20 unlisted; one wrong row
+Blind set written after the build, run once and not tuned on: 20 stores, 300 unrelated rows. Unlisted 12; heading 1 wrong 1; all ticked leaves the value 12; heading 2 unrelated offered median 1, max 6. The wrong row: 'Teodor Street is where the old library used to be.' was taken as saying 'her brother is Teodor', because the first word of a sentence is ignored when checking for a longer name. Unlisted rows mostly share no word with the fact ('Pi Day' for 14 March, 'FW, oat', 'PCN', 'forty-eight seventeen' for 4817).
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L4950 tool","4bb13d23:L4956 agent","4bb13d23:L4892 agent","4bb13d23:L4893 tool"],"by":["claude-code"]} -->
+
+## F-memory-2310 Forget timing on Linux at 200, 2,000 and 10,000 rows (not the phone)
+AMIKA_FORGET_TIMING=1 swift test --skip-build --filter ForgetTiming: 200 rows (220 turns and facts) sheet 216 ms, tap 113 ms; 2,000 rows (2,200) sheet 2,145 ms, tap 1,612 ms; 10,000 rows (5,998) sheet 4,081 ms, tap 3,554 ms. The second heading is 0 in these runs. The phone is not measured. The round 3 figure at 2,002 rows was 1.2 s plus 1.4 s, so the plan is slower on Linux after the added forms.
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L4835 tool"],"by":["claude-code"]} -->
+
+## F-memory-2311 MemoryRules.turnEpoch is a TaskLocal: it does not reach Task.detached, so a plan run off the main actor must set it
+The stem caches keep nothing from a turn asked in an old epoch, via MemoryRules.turnEpoch (a @TaskLocal). A Task.detached, as used by MemoryPlanLoad, does not inherit it. DeleteAllDuringLearnTests 'No stem of his words is made off her turn's task' then failed, listing MemoryStoreNear.swift as a new place that leaves the task, and the suite 'Delete All while her learn call runs' failed after 142 s. Test 'Delete All while a plan is worked out off the main actor: no stem of his words is kept after it' failed with cacheHolds("quillowmarsh") true. Worked: MemoryPlanLoad runs its work with MemoryRules.$turnEpoch.withValue(asked), where asked is MemoryRules.forgets at start, and calls forgetCachedText again if the epoch moved. The new test passes; 4 tests in 3 suites pass.
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L4910 tool","4bb13d23:L4929 tool","4bb13d23:L4934 agent","4bb13d23:L4939 agent","4bb13d23:L4944 tool"],"by":["claude-code"]} -->
+
+## F-tools-2303 A Bash call that chains sleep 60 with other commands is refused
+Refused: 'Blocked: sleep 60 followed by: cat ... ps aux ...'. Use a background until-loop (run_in_background: true) or Read the output file, as F-tools-42 says.
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L4775 tool"],"by":["claude-code"]} -->
