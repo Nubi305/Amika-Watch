@@ -162,3 +162,33 @@ On 2026-12-07 the assistant wrote two blind test sets and pushed them (bebd6e34,
 Round 2e blind round is done and was reported to the lead on 2026-12-06. Write-up and scripts pushed on claude/v15-fable-review-core (e4aa682d, [skip ci]). Six of the eight hard bars hold; two do not. The bars' wording is only the table in the transcript; no user words for them are shown. Results: innocent replies changed, gate shut (<=1 of 100): 1 of 100, holds. Innocent replies changed, gate open (<=1 of 100): 94 of 100, does not hold as worded. True lines after a real act changed (0 of 30): 0 of 30, holds. Gate opens on ordinary messages (<=2 of 100): 2 of 100, holds at the bar. Every line the rule puts in is true for the turn: 9 lines, 259 uses, one shape untrue, does not hold. Ports differ 0: 0 of 450 replies and 0 of 160 gates differ, holds. Streamed = whole: 0 of 450 differ, holds. Nothing of theirs changed; crisis turn untouched: their message never appears in the rule's output, holds, but the crisis turn was checked by reading only. That conflicts with D-1106 (crisis-flagged turns are checked by running them, not by reading). Gate-open miss: the pairing is the assistant's own choice (an innocent reply placed after an ask on which nothing acted; with the gate open the rule keeps only its closed-list sentences, so her own words are replaced). Whether the bar meant this pairing is the lead's call. Untrue line: the 'not something I can do' line lands on a reply claiming a reminder was added, and the phone can add reminders. Off-deed lines: three more shapes are true but…
 
 <!-- librarian {"since":"2026-12-12","evidence":["73015b50:L3582 agent"],"by":["claude-code"]} -->
+
+## F-memory-1103 memory-see fix 9767df02: Forget and Fix still leave the value on fresh stores
+fable-review-core, `docs/reviews/tests-on-memory-see/forget/` (commit 86fbcbc0). Original 30 stores: a held fact still states the forgotten value in 2 (both on the sheet); value left as bytes in 3; Fix leaves the old value in 1 of 20. Fresh 30 stores (sets2.py): a held fact still states it in 15 of 30 (not on the sheet in 7); bytes left in 19; a fact removed that did not state the value in 1; Fix leaves the old value in another entry in 13 of 20; Undo restores exactly in 30 of 30. Store-level: restore after Delete All puts nothing back; a crisis-flagged turn offers nothing to the card. Not checked: the app's sheets and card, the 10 s Undo window, the Chat cache and learn queue as bytes.
+
+<!-- librarian {"since":"2026-12-12","evidence":["73015b50:L4747 agent","73015b50:L4745 agent","73015b50:L4709 agent"],"by":["claude-code"]} -->
+
+## F-parity-guard-1101 parity-guard liking rule at 1e4d4215 and 4d019cb8 against the lead
+fable-review-core blind sets (likes4 at 1e4d4215; likes5 at 4d019cb8). At 1e4d4215: real likes of his 40 of 40 (lead 40); liking-word traps filed as his 4 of 10 (lead 10); own likes outside the simple frame lost 13 of 22. At 4d019cb8: real likes 40 of 40; traps filed as his 3 of 10 (lead 9); another's like moved onto him 0 of 13 (lead 3); own likes outside the frame lost 9 of 22 (lead 0). Swift and Python agree on all cases (0 differ) at both shas. The rule is still a list of sentence shapes: its own 18 of 18 does not carry to fresh lines.
+
+<!-- librarian {"since":"2026-12-12","evidence":["73015b50:L4607 agent","73015b50:L4699 tool","73015b50:L4749 agent","73015b50:L4700 agent"],"by":["claude-code"]} -->
+
+## F-tools-1104 A removal in Bash is refused by a built-in safety check
+A Bash `rm` in the scratchpad was refused: "Permission for this command was denied by a built-in Claude Code safety check, not by the user. The check stops removals that can delete far more than intended". What worked: write to fresh file names instead of deleting, or use a literal absolute path.
+
+<!-- librarian {"since":"2026-12-12","evidence":["73015b50:L4474 tool","73015b50:L4476 agent"],"by":["claude-code"]} -->
+
+## F-true-word-1101 true-word cb249b52: inbox answers and her story as his
+fable-review-core, against the lead d1d0f8ab. Her story spoken as his on inbox asks: 22 of 22 at 1c4d0219, 0 of 30 at cb249b52 (lead 0). An invented inbox answer still spoken on 11 of 30 inbox asks at cb249b52 (14 at 1c4d0219; the lead speaks it on 30 of 30). Whole turns that change against the lead: 3 of 509 (was 28). Story reader: 3 of 30 inbox asks still read as his life; 2 of 10 life traps read as inbox asks. Gate: talk opened 3 of 120 stranger lines; asks taken 59 of 120. Python and Swift agree on 0 differing turns. Not measured: first-sentence time in seconds; AmikaPhone.
+
+<!-- librarian {"since":"2026-12-12","evidence":["73015b50:L4520 tool","73015b50:L4535 agent","73015b50:L4447 tool","73015b50:L4498 agent"],"by":["claude-code"]} -->
+
+## F-memory-1104 memory-see round 3 (d4803660): Forget and Fix still leave the value on a fresh third set
+Set 3 (`docs/reviews/tests-on-memory-see/forget/forget_sets3.json`, sha256 ebfc26c893e37d1f; 30 Forget stores, 20 with a Fix). At d4803660: default Forget tap leaves a fact stating the value in 20 of 30 stores (9767df02: 21 of 30); everything ticked leaves it in 19 of 30; a stating fact or line under neither heading in 23 of 30; Fix leaves the old value in 15 of 20 (9767df02: 16 of 20). Undo restores exactly 30 of 30; 0 removed-but-unshown; the stated counts are true 50 of 50; Swift forms equal Python forms on 671 texts. Closed: a value inside a longer sentence and a value that is also a name. Not closed: digits written differently, a number against its words, a short name for a long one, a typo, a converted unit, a rewording, two different statements of one value. MS-5 is 0 of 30 on set 3 at both commits; sets 1 and 2 not rerun at d4803660. Reported to the lead.
+
+<!-- librarian {"since":"2026-12-12","evidence":["73015b50:L4869 tool","73015b50:L4941 tool","73015b50:L4962 agent","73015b50:L4965 agent"],"by":["claude-code"]} -->
+
+## F-memory-1105 Forget plan and tap timing at 2,002 rows (Linux debug build)
+On set 3 (2,002-row store) the Forget plan took about 1.2 s and the Forget tap 1.35 to 1.4 s on the Linux debug build (d4803660). Reading the code, both run on the main thread, so the sheet would freeze for that long before opening and after the tap. On the phone: not measured.
+
+<!-- librarian {"since":"2026-12-12","evidence":["73015b50:L4869 tool","73015b50:L4965 agent"],"by":["claude-code"]} -->
