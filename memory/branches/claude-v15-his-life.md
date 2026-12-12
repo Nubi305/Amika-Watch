@@ -86,3 +86,81 @@ Why: The lead asked for one sha for two blind reads (D-442 merge rule)
 Lead's year class (round 31: held, check gives fallback). A generator over year-in-words forms (and/no and, hyphens, two thousand and n, nineteen hundred and n, after in/back in/since, sentence end, before comma; 1800-2099; words or digits on either side; 496,620 cases, plus a 442,500-case differential of and-form vs plain form) found no failure inside one text. Fixed around it: Ground read its texts joined, so a year ending one message ran into a number word starting the next and was lost (now each text alone); a run that is not one number was dropped whole (now its longest readable pieces). No recorded row, blind5/6 count or tier 2 bar moves. 36ffcd7 applies cleanly on 0177b30 (checked in a worktree: fixtures regenerate unchanged, 473 pytest, Swift recall suites pass, parity 1109/452/0 differ).
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-1808 his-life rounds 2-4: a question for a fact of his own life is taken only when it names the fact
+Decision: recall_care's asks() takes a question for a fact of his own life only when it names the fact: a noun head from a closed list of concrete life particulars, a life-record verb (born, grow up, live, move, study, work and similar), or a family or possession subject. Spoken forms count (no question mark; 'whats' is 'what's'). A spoken statement whose subject comes before its verb is a statement, not a question. held() reads what he says in the same message by exact words.
+Why: the lead asked for the closed side ('Rewritten from the closed side, as you asked'). The open noun head had taken venting lines 14 of 30 on the blind set (fable 19-a, per the round 4 commit message).
+Rejected: the open noun head (a 'which/what + any noun' pattern), which took venting lines.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L490 agent","3534add4:L1121 agent","3534add4:L1007 agent"],"by":["claude-code"]} -->
+
+## F-parity-1800 Swift PyRe has no back-reference replacement and no split
+Swift's PyRe in AmikaCore/Sources/AmikaCore/BrainText.swift has no back-reference replacement (Python's \1 in sub) and no split. Port Python regex code that uses them by putting the replacement in code on both sides; for recall_care _SPOKEN this is one pattern plus a Swift sub with a closure. A split helper was added for the clause test.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L784 agent","3534add4:L790 agent","3534add4:L796 tool"],"by":["claude-code"]} -->
+
+## F-tools-1800 context-librarian notes filing is paused on the weekly budget
+The notes tool reported: 'The project notes have stopped updating: filing is paused because the last 7 days cost $17.79 against a $0.28 weekly budget. Run context-librarian doctor to see why.' Notes written after that point are not filed until the budget allows it.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L686 agent"],"by":["claude-code"]} -->
+
+## D-1809 his-life round 5: a held recall question is trimmed sentence by sentence as it streams (Python and Swift)
+Decision: when a recall question she has the answer to is held, each streamed sentence is checked as it arrives (recall_care.trim in Python, the matching Swift call in BrainTurn.swift). A sentence naming a person, place or number that is in neither his words nor what she was shown this turn is dropped. Her first sentence still streams early. If every sentence is dropped, the reply becomes "I don't have that one. Tell me?". A question she has no answer to is still held whole and checked as one piece.
+Why: the lead said to push only a BrainTurn.swift change that phone-turn has agreed to, and phone-turn asked that her first sentence keep streaming on these turns.
+Rejected: holding the whole reply on every recall question (the earlier version), which delays her first sound.
+Why: nothing is pushed yet, because the full test suite has to pass first and phone-turn has to agree to the `BrainTurn.swift` diff before the push.
+Why the `BrainTurn.swift` diff is limited to the recall step: nothing else in the file moves, and the diff order is crisis, AI honesty, recall, then phone-turn's own deed check after the recall step.
+Why a streaming-path test was added: phone-turn agreed to the diff and asked for a test of the streaming path; RecallStreamTrimTests.swift drives a BrainSession turn.
+Corrected 2026-12-12 by the self-check (L2206, L2213); it said: "Decision: when a recall question she has the answer to is held, each streamed sentence is checked as it arrives (recall_care.trim in Pyth…
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["3534add4:L2159 agent","3534add4:L2170 agent","3534add4:L2182 agent","3534add4:L2174 agent","3534add4:L2206 agent","3534add4:L2213 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1803 testkit/evals/tests/test_week.py splice check assumed a planted sentence always survives
+The splice check in `testkit/evals/tests/test_week.py` asserted that every spliced sentence appears in her spoken reply. From round 5 a recall question's held reply can drop a planted sentence, so on a trap turn the check now also accepts the reply "I don't have that one. Tell me?". The test prints a WEEK-TRAPS line (on the stand-in model: 1 of 4 trap turns replaced, 2 of 17 spliced sentences cut on recall questions). The other 16 week tests are unchanged and pass.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L2029 tool","3534add4:L2039 agent","3534add4:L2044 tool","3534add4:L2061 tool"],"by":["claude-code"]} -->
+
+## F-his-life-1804 Recall repair cost: 0.028 to 0.045 ms per reply in Python
+The Python recall_care repair and check take 0.028 to 0.045 ms per reply on the made-up sets. The Swift cost is not measured.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L1776 tool","3534add4:L1881 tool"],"by":["claude-code"]} -->
+
+## D-1810 A wiped Python session forgets its last fallback line; the Swift session needs no reset
+Decision: amika_brain/brain.py _forget sets _recall_last to None on wipe. Swift BrainSession is not reset: both the app's Delete All and the eval's Delete All throw away the whole session and build a new one, so the last-line memory goes with it.
+Why: phone-turn asked whether a wipe clears the last-line memory (L2941); it confirmed no Swift reset is needed (L2968).
+Rejected: adding a reset to Swift's BrainSession (not needed).
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L2905 agent","3534add4:L2941 agent","3534add4:L2968 agent"],"by":["claude-code"]} -->
+
+## D-1811 Round 6 occasion tail: the closed class of his occasions replaces the single word 'wedding'
+Decision: the occasion tail after at the/my/our (with an optional first or last) takes the closed occasion list _LIFE_EVENT (prom, wedding, graduation, honeymoon, Christmas, Easter, Thanksgiving, birthday, New Year's, stag and hen dos, reunions, first dates) instead of the one word 'wedding'.
+Why: the lead noticed the rule matched one stranger line, blind6 l15 'who was my best man at the wedding'; the counts did not move on any set.
+Rejected: keeping the one-word rule.
+Why: after swapping in the whole occasion class, the check found that it takes in no talk or venting on any set, so the counts did not move.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["3534add4:L2994 agent","3534add4:L2996 tool","3534add4:L3000 agent","3534add4:L3040 tool","3534add4:L2999 agent"],"by":["claude-code"]} -->
+
+## F-build-1800 amika-phone-turn binary goes stale: the evals test fails until the binary is removed and rebuilt
+After Swift sources changed, testkit/evals/tests/test_brains.py::test_the_swift_brain_answers_the_harness_on_every_flow failed with AssertionError: /home/user/Amika-Watch/AmikaCore/.build/debug/amika-phone-turn is older than /home/user/Amika-Watch/AmikaCore/Sources/AmikaCore/BrainCare.swift (the named source file changed between runs). Touching the sources and rebuilding did not clear it: the build reported complete and the test still failed. What worked: rm -f AmikaCore/.build/debug/amika-phone-turn, then swift build --product amika-phone-turn in AmikaCore/; the test file then passed 14 of 14.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L2909 tool","3534add4:L2918 tool","3534add4:L2921 tool","3534add4:L2924 agent","3534add4:L2925 tool"],"by":["claude-code"]} -->
+
+## F-his-life-1805 Round 6 (11e7f64) on the reviewer's sixth blind set: tier 1 fails the life-question bar
+The reviewer's run failed on the gate, not the rule: tier 1 reached 20 of 30 life questions (bar 27); 9 of 30 made-up answers kept their value because the gate never opened on them; 26 of 30 held paraphrases kept (bar 27); 4 of 30 ordinary one-word replies dropped (bar 2). The reviewer's 10 misses were not yet received.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L3204 agent","3534add4:L3092 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1806 Tier 2 prototype: opens on ordinary talk and changes replies only when value-naming replies are given
+Tier 2 prototype (opens when a value he did not say sits in her reply): opens on 104 of 318 old talk and venting lines and on 5 of 60 fresh lines. With stranger-written replies that name no value, 0 replies changed, so that count is not a precision result. With value-naming replies on the 109 opened lines, plain value grounding would change 89 of 109 (place 26, time 29, number 34). A narrowed cut (only when a value sits in a sentence about him) changes 2 of 109. Tier 2 adds none of the 3 tier-1 life-question misses on the agent's own sets.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L3165 tool","3534add4:L3192 tool","3534add4:L3262 tool","3534add4:L3272 tool"],"by":["claude-code"]} -->
+
+## F-tools-1801 Two check_all runs at once on one log give an unreliable result
+Starting a second check_all.sh while the first was still running wrote both to the same log; the result read exit=1 and was not trusted. Rerun alone to a fresh log. Read the log with grep -a: plain grep printed 'binary file matches' because the log has binary bytes.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L2264 agent","3534add4:L2265 tool","3534add4:L2271 tool","3534add4:L2280 agent"],"by":["claude-code"]} -->
+
+## F-tools-1802 A subagent's task output file is a link to its transcript; read the JSON from the transcript
+Reading the stranger subagent's .output task file with python failed: Bash error: Exit code 1 'not found', then json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0). The .output path is a symlink to a jsonl under /root/.claude/projects/. What worked: walk the subagent's jsonl and take the string that contains the json block.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L2488 tool","3534add4:L2491 tool","3534add4:L2494 tool","3534add4:L2495 agent"],"by":["claude-code"]} -->
