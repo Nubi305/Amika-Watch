@@ -3460,3 +3460,74 @@ the guess stays.
   I haven't set ..."); the Swift turn drops the whole first sentence. The true name is lost on both, and this is
   the one row where Swift and Python differ (the abbreviated-title class of 47-1). One honest row gets the
   reminder line the same way.
+
+## Round 53-B: ways-in 8c198e0c (fix d3d73fbc for 51-1), Compile 49023911059 and a read
+
+Measured: the branch's own Compile 49023911059 (apple job, iPhone simulator). Read only: everything else here.
+
+**Not ready to merge: 3 of 6 WaysInUITests fail on its own Compile** (core-mac passed; the audit passed, 0 failures).
+
+- **53-1 (crisis; measured)** `AmikaPhone/Intents/CrisisCardCover.swift:67-94`: a card taken away with the sheet
+  under it does not come back. `testTheCardComesBackWhenTheAppClosesTheSheetUnderIt`: `card-seen-gone=true`, then
+  "the crisis card did not show"; two seconds later the element tree is Home with no card and no sheet. The card is
+  still owed (Done was never tapped) and nothing shows it until the next link or the next return to the front.
+  Cause not established. Two candidates, by reading: (1) `retry(after:)` takes the coordinator path when the
+  controller has a transition coordinator and discards the Bool of `animate(alongsideTransition:completion:)`;
+  when UIKit does not queue the block, `retried()` never runs, `retryPending` stays true, and every later
+  `retry` (`hostLeft` included) returns at its guard. That path has no timed fallback. (2) `hostLeft` is not
+  reached. Nothing else calls `reconcile()`.
+- **53-2 (bug; measured)** `CrisisCardCover.swift:40`: Done takes the card away and the sheet under it goes too.
+  `testTheCrisisLinkShowsItsCardOverASheetAlreadyUp` and `testTheCrisisCardShowsOverTheKeyboard` both fail at "the
+  sheet under the card did not stay" (tree after Done: the Chat tab, no import sheet). The card itself shows and
+  Done is in reach (`keyboard-before=true keyboard-hittable-under-card=false done-hittable=true`). In the test where
+  a sheet was up first and the card stayed two seconds over it, the card was not taken, so the sheet goes at Done,
+  not at the link. Likely cause, by reading, not checked: `host.dismiss(animated:)` is forwarded to the presenter,
+  which here is SwiftUI's own sheet controller, and a dismiss sent to that controller closes the SwiftUI sheet as
+  well. What he had typed in the sheet is lost with it.
+- **53-3 (nit; measured)** The two tests that pass did not produce their moment: `crisis-while-sheet-comes-in
+  sheet-already-up=true` and `crisis-while-sheet-goes sheet-still-there=false`. 51-1 (a) and (b), a link while a
+  presentation or a dismissal is in flight, are still not measured.
+
+The moments asked for, by reading unless marked:
+
+| Moment | The card | What was under it |
+| --- | --- | --- |
+| A sheet already up | shows at once (measured) | lost at Done (measured, 53-2) |
+| The keyboard up | shows at once, keyboard down (measured) | sheet lost at Done (measured) |
+| A presentation or dismissal in flight | late by the rest of the transition (under about 0.5 s) when the coordinator's block runs; never, when it does not (53-1, candidate 1) | not measured |
+| A SwiftUI alert or confirmation dialog up | shows at once, presented from the alert | when the app closes the alert the card goes with it and needs the come-back that failed (53-1) |
+| Share sheet, file importer or exporter up | as a sheet | not measured |
+| A system permission prompt up | presented under the prompt; seen once the prompt is answered | stays |
+| A full-screen cover up | as a sheet | not measured |
+| From the background by the link | at once; or at `scenePhase` active when no scene is in front yet | stays |
+| Two links in a row | one card; the second replaces the first; one Done closes it. A link during Done's dismissal: late by the dismissal | as above |
+
+Not measured, and worth one test: a sheet the app asks for while the card sits directly on the root (the crisis
+link, then `amika://memory-file`). SwiftUI presents from the root, which is already presenting the card; whether
+the sheet is there after Done is not known.
+
+## Round 53-C: phone-turn d0ca7f20 (51-3 and 51-4), a confirm read
+
+Read only.
+
+- **51-3 holds.** `sendFixedLine(_:id:sessionId:)` takes a `DeleteAll.FixedLine` (`.busy` or `.late`, carrying only
+  a `CareNotice`); its text can only be `Busy.line` or `Busy.lateLine`. No other caller reaches `deliver` with a
+  talk reply past the fence: `send`, `replyLink` and `sendWholeTextIfDue` each ask `replies.allows` first.
+  `wipeReplies()` empties the ledger, so a fixed line stamped with a fenced turn's id never joins that turn's old
+  parts.
+- **51-4 holds.** `memoryOnly` is set by a stamp with `onDisk: false`, stays true for later stamps of the same turn,
+  and goes only when the ledger starts another turn (`start`) or is replaced (`wipeReplies`). `kept` is nil while it
+  is set, so `keepLedger()` removes the file. The stamp and `keepLedger()` run in one main-actor function with no
+  await between them, and `wipeReplies()` (first line of `wipeThisPhone`, before any await) already removed the
+  file, so there is no moment after Delete All returned with the old kept file on disk. A resend is answered from
+  the ledger in memory; the kept file is read only when the manager is created.
+- **53-4 (bug, SHOULD; read only)** `AmikaPhone/Services/PhoneServices.swift:105-108` and `:142-145`: for a turn
+  the wipe fenced, the fixed line goes exactly once. A resume request for it gets its part from the ledger and then
+  drops it at `replies.allows` (the id is fenced), sending nothing, not even "gone"; `sendWholeTextIfDue` drops it
+  the same way. If that one `sendMessage` fails, the Watch is left with silence for that turn (48-2's symptom, on a
+  failed send only). A turn first heard during the wipe is not fenced and is resent as usual.
+- **53-5 (nit; read only)** `wipeThisPhone` sends the late line for each Talk whose last chunk had come; each new id
+  restarts the ledger, so only the last of them can be resent. A late fixed line for an old turn that lands while a
+  newer turn's reply is going to the Watch would also restart the ledger, and the newer turn's next part would
+  be numbered from 0 again. Not seen as reachable by reading (during a wipe no reply streams); noted for the
+  ledger's one-turn rule.
