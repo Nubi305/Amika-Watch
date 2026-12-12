@@ -95,3 +95,83 @@ Corrected 2026-12-12 by the self-check (L2207, L2195, L2179); it said: "Seen at 
 Rule as the assistant stated it at L1783 and L1951, crediting crisis-reach's rule and the lead's rule: after a flagged turn, Amika may say one fixed check-in, never written by her model. The exact line is `Thinking of you. I'm here whenever you want to talk.` It comes once per flagged stretch (from the first flag until a turn the full crisis screen reads as clear), at her morning slot after quiet hours and at least 8 hours after the flag; if that morning is too soon it waits for the next morning. It is not sent if the person talks to her after the flag (a booked one is cancelled with its notification), if her Morning line is off, or while a Mac is handling her moments. It counts toward her two lines a day. A second flag during the hold starts no second line. Delete All clears the hold. The lead's and crisis-reach's own words are not in this transcript; only the assistant's restatements are shown. Related decision: D-2204.
 
 <!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L1783 agent","e16b16d4:L1951 agent"],"by":["claude-code"]} -->
+
+## D-2208 Speaks-first round 3: the code decides her opener and form; no model text in a morning or follow-up line
+Decision: her morning and follow-up first words are chosen by code: one thing of his from her memory, read through his own closed positive frames, its relation to the ring day from a closed set (on the day, the day after, or an open thread he left), and a fixed tone-neutral form in her voice with his own words slotted in. In version 1 no model text reaches the line and her mind is not asked; the gate stays as a backstop, and a test checks every form against every fixture. With nothing of his, nothing rings that morning.
+Why: the lead ruled that gating her model's morning line had not reached the bar in two rounds; the rerun on ab7ee56f failed made-up memory (8 of 30) and nothing-fair mornings (6 of 15).
+Rejected: more gating of model text, since the gate dropped more fair lines (16) than it let through.
+Why: no model text reaches the line, so made-up memory should be 0 by construction (the failing rerun had 8 of 30 made-up states).
+Why the event is never another person's: the plan names another person's event read as his as a risk that could still break the fixed line, and adds a guard for it, along with a guard for an event he moved or cancelled and a wrongly dated fact.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["e16b16d4:L3348 agent","e16b16d4:L3354 agent","e16b16d4:L3375 agent"],"by":["claude-code"]} -->
+
+## D-2209 Speaks-first: her first words hold after an ask for space until his next conversation
+Decision: after he asks for space (a closed list read from his turns, or a stored fact that says it), no first word of hers rings, the fixed check-in included, until he starts a conversation of his own again (at least 1 hour after the ask if there is no boundary). The closed list is widened to 'checked on', 'I'll reach out when I'm ready' and 'give me some time', with near-misses tested first.
+Why: the rerun showed 'rather not be checked on' and 'I'll reach out when I'm ready, give me some time' rang, and an ask kept only as a fact rang 3 of 3.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L3348 agent","e16b16d4:L3354 agent","e16b16d4:L3380 agent"],"by":["claude-code"]} -->
+
+## D-2210 Speaks-first treats a told outcome as told on its own side; the memory store's rule is not changed here
+Decision: speaks-first does not ask again about an outcome he already told her, even where the memory store keeps the thread open (it closes only when two topic words come back). The store's rule goes to its owner as a finding.
+Why: the agent may not edit the memory store from this branch; a telling such as 'It went great, I got it!' left the thread open and her morning would ask again.
+Rejected: editing the memory store from this branch.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L3348 agent"],"by":["claude-code"]} -->
+
+## F-ci-2202 testHerFirstEvening skips in a Compile run: it needs the first-evening job's pairing link
+In Compile 47741648011 (ab7ee56f) the probe -only-testing:AmikaPhoneUITests/FirstEveningUITests/testHerFirstEvening started and skipped after about 2 seconds. The test throws `throw XCTSkip("no pairing link at \(Self.linkFile): only the first-evening job runs this")` (FirstEveningUITests.swift:116). So a Compile run cannot exercise her first evening; the first-evening job must run it. Her first evening stays not measured.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L3247 tool","e16b16d4:L3250 agent"],"by":["claude-code"]} -->
+
+## F-ci-2203 Compile 47728964385 on 8728ebf0: apple red on two largest-size audits; testHerFirstEvening never started
+Compile 47728964385 (8728ebf0): core-mac success, apple builds succeeded, probe red. EasySetupUITests: 4 passed, 2 failed (testNewScreensPassTheAuditLargestDark and testNewScreensPassTheAuditLargestLight), both on contrast lines for text measured at 6.18:1, 19.51:1 and 21:1 while the screen moved under the audit. The light audit was cut off when the UI test step hit its 31-minute stop, so testHerFirstEvening did not run. The same audit failure appears on 453d68d (probe 47629769364) before the Morning card existed. Whether the Morning card adds movement at the largest size is not measured.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L2716 agent","e16b16d4:L2717 tool","e16b16d4:L2752 agent","e16b16d4:L2754 agent"],"by":["claude-code"]} -->
+
+## F-memory-2200 Memory store closes a thread on a told outcome only when two topic words return
+Throwaway probe on the real MemoryStore (UTC, since deleted): a thread about a job interview is closed by a telling only when two of the thread's topic words come back in it. 'The interview went really well, they offered me the job!' closed it; 'It went great, I got it!' and 'The interview was fine' leave it open, so her morning asks again. The store's rule belongs to its owner; the agent may not edit the memory store from the speaks-first branch.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L3332 agent","e16b16d4:L3336 agent","e16b16d4:L3340 agent","e16b16d4:L3348 agent"],"by":["claude-code"]} -->
+
+## F-speaks-first-2200 Phone-eval rerun on ab7ee56f: three bars failed
+Phone-eval reran the 30 blind states on ab7ee56f: her own name as his 0 (was 29 of 89); wrong time-of-day word 0; second flag moves the check-in: every episode got exactly one, at least 8 h after the newest flag. Failed: made-up memory 8 of 30 states (bar at most 1); left alone rang on 'rather not be checked on' and 'I'll reach out when I'm ready, give me some time' and an ask kept only as a fact rang 3 of 3; nothing-fair mornings 6 of 15 (bar 0 own lines). The gate dropped 16 fair lines more than it let through.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L3354 agent"],"by":["claude-code"]} -->
+
+## F-tools-2202 A foreground until-wait past 600 s is moved to the background (again)
+A foreground until grep -q "^rc=" ...; do sleep 10; done (unverified) with timeout 600000 was moved to the background: "Command did not complete within its 600s timeout and was moved to the background". Use run_in_background for the wait and read its output file, as F-tools-50 says.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L2661 agent","e16b16d4:L2662 tool"],"by":["claude-code"]} -->
+
+## D-2211 Speaks-first: every screen verdict reports to her care hold, including the lead's error-path one
+Decision: the lead's new error-path verdict call in AmikaPhone/Models/PhoneModel.swift (the turnVerdict line, 38-3b) is wrapped in held(...), as every other verdict call is, so a flag there reaches her care hold.
+Why: the pin test eachEntryEndsWhereTheHoldIsTold recorded an issue once the lead's base was merged; the pin found one new screen call that did not report its flag to her care hold.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L3733 tool","e16b16d4:L3738 agent","e16b16d4:L3745 agent","e16b16d4:L3750 agent","e16b16d4:L3751 agent"],"by":["claude-code"]} -->
+
+## F-tests-2200 Swift pin tests match exact source text of PhoneModel.swift calls; wrapping a call breaks them
+Some AmikaCore tests read AmikaPhone/Models/PhoneModel.swift as text and check exact call text. After the lead base was merged and the error-path call was wrapped in held(...), the full swift test run failed: everyAwaitOfATurnIsFollowedByTheWipeCheck() recorded an issue at TurnDoorTests.swift:433:26 (2879 tests in 524 suites, 2 issues). Fixed by changing the two expected lines in TurnDoorTests.swift to the wrapped form (465a5fcf); the full swift test then passed with 2879 tests in 524 suites.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L3773 tool","e16b16d4:L3823 agent","e16b16d4:L3827 agent","e16b16d4:L3828 tool"],"by":["claude-code"]} -->
+
+## D-2212 Speaks-first late-screen tests use one fixed made-up instant, not the real clock
+Decision: the late-screen tests in Tests/AmikaCoreTests/SpeaksFirstDeliveryTests.swift take their time from one fixed made-up instant instead of Date().
+Why: the lead's finding that a test dated by the real clock began failing eight days later; every in-time decision in code and tests reads an injected clock (F-ci-123).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L3888 tool","e16b16d4:L3901 tool"],"by":["claude-code"]} -->
+
+## F-build-2201 Swift 6 test: a static let Date in a @MainActor test suite is main-actor isolated
+Tried: `static let at = Date(timeIntervalSince1970: 1_796_000_000)` in SpeaksFirstLateScreenTests (AmikaCore Tests, @MainActor suite), used from a non-isolated closure. Error: "main actor-isolated static property 'at' cannot be accessed from outside of the actor". Worked: marking the constant nonisolated (`nonisolated static let`), then swift test built and passed 2907 tests in 532 suites.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L3916 tool","e16b16d4:L3919 agent"],"by":["claude-code"]} -->
+
+## F-build-2202 AmikaCore full swift test on this Linux PC
+Replaces F-build-03.
+
+Full AmikaCore `swift test` on this Linux PC (Swift 6.2.4) passed at the latest run: 2907 tests in 532 suites, in about 120 seconds (L3920; an earlier run had 1234 tests in 191 suites in 65.006 seconds). Run it from AmikaCore/ with the scratchpad's Swift toolchain on PATH. A foreground run under `timeout 115` is killed (`Exit code 143`, `Terminated`, no result, e.g. `/opt/swift/usr/bin/swift test --package-path AmikaCore`); run it with run_in_background and read its output file. Do not edit a test file while the run builds: it ends with `error: input file '/home/user/Amika-Watch/AmikaCore/Tests/AmikaCoreTests/OwnVoiceLabelTests.swift' was modified during the build`; wait for the run to end, then run it again. A filter with an alternation (`Head turn cap|AliveManifest`) ran only the AliveManifest suite; use the type name instead (`HeadTurnCapTests` ran its 6 tests and passed). The iPhone and Watch app code cannot be compiled here; only swiftc -parse runs on it, so macOS CI is the compile check.
+Corrected 2026-12-12 by the self-check (L3920); it said: "Full AmikaCore `swift test` on this Linux PC (Swift 6.2.4) passed: 1234 tests in 191 suites, in 65.006 seconds (L576). Run it from AmikaCore/ with the scratchpad's Swift toolchain on PATH. A foreground run under `timeout 115` is killed (`E…"
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L3920 tool"],"by":["claude-code"]} -->
