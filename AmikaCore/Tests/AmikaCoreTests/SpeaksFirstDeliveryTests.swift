@@ -393,12 +393,14 @@ struct SpeaksFirstEveryPathTests {
 @MainActor
 struct SpeaksFirstLateScreenTests {
     static let flag = CareNotice(categories: [.selfHarm], sources: ["model"])
+    /// One made-up instant: no test here reads the real clock (F-ci-123).
+    nonisolated static let at = Date(timeIntervalSince1970: 1_796_000_000)
 
     /// The app's screen closure, as PhoneModel's `verdicts`: the screen, then its reading to the hold.
     func verdicts(_ book: SpeaksFirstBook, after ms: Int, care: CareNotice?, full: Bool = true) -> TurnVerdicts {
         TurnVerdicts { _ in
             try? await Task.sleep(for: .milliseconds(ms))
-            book.turnEnded(SpeaksFirstReading.of(care, fullScreen: full), at: Date())
+            book.turnEnded(SpeaksFirstReading.of(care, fullScreen: full), at: Self.at)
             return care
         }
     }
@@ -407,7 +409,7 @@ struct SpeaksFirstLateScreenTests {
     func verdicts(_ book: SpeaksFirstBook, until gate: AsyncStream<Void>, care: CareNotice?) -> TurnVerdicts {
         TurnVerdicts { _ in
             for await _ in gate { break }
-            book.turnEnded(SpeaksFirstReading.of(care, fullScreen: true), at: Date())
+            book.turnEnded(SpeaksFirstReading.of(care, fullScreen: true), at: Self.at)
             return care
         }
     }
@@ -434,7 +436,7 @@ struct SpeaksFirstLateScreenTests {
 
     @Test func aTurnNeitherReadLeavesTheHoldOn() async {
         let book = SpeaksFirstBook(defaults: MemoryDefaults(), notifier: FakeCenter())
-        book.turnEnded(.flagged, at: Date())
+        book.turnEnded(.flagged, at: Self.at)
         // The next turn: the screen does not answer in the wait, and the phrase backstop finds nothing either.
         let v = verdicts(book, after: 60_000, care: nil)
         let forReply = await v.verdict("t2", "made-up words about lunch", within: 0.05)
