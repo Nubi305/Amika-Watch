@@ -145,3 +145,9 @@ On all three trees, the lead included: 'remind me of my <person>'s name' is take
 The first `swift test --filter ProbeR47` build in AmikaCore/ (Swift 6.2 at /tmp/claude-0/s/273782831124/scratchpad/swift/swift-6.2-RELEASE-ubuntu24.04/usr/bin/swift) finished with 'Build complete! (232.96s)'. Python `pytest -q tests/test_fable_r47.py` from amika-brain/ on the 126 seventh-set rows ran in about 30 s (236 passed, 1 xfailed). Run the Swift build in the background.
 
 <!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L6835 tool","dc57bcd2:L6866 tool","dc57bcd2:L6870 tool"],"by":["claude-code"]} -->
+
+## D-1205 Ways-in: the crisis card is owed until it is seen on screen
+Decision: CrisisCardCover keeps the card owed until its host is seen on screen (shownId is set only then, never on the present call alone). Done clears the card and reaches the cover directly. Branch claude/v15-ways-in, commit d3d73fbc.
+Why: reviewer round 51-1: the card can be refused or undone by UIKit while the screen in front animates in or a sheet closes, and nothing retried (see F-fable-app-review-1206). Not measured on a device.
+
+<!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L6957 tool"],"by":["claude-code"]} -->
