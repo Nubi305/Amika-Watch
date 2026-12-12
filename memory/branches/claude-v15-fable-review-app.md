@@ -84,3 +84,34 @@ At watch-real b5d31518 the round 34 link probe, copied from the earlier tree, fa
 Tier 2 of recall_care (brain.py calls it at ecb4703c) runs only on indirect questions about his life. A blind set briefed for ordinary talk opened the gate on 0 of 179 rows, so tier 2's bars were not measured by it. Fix: a fourth stranger's set of indirect life questions (docs/reviews/tests-on-lead/fable_round36_his_life_wide_set.json, 1ef5b769).
 
 <!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L4856 agent"],"by":["claude-code"]} -->
+
+## D-1204 Lead ruling: a link never starts the microphone (D-447)
+Decision: an amika://talk link from outside the app does not start the microphone or a turn; this is the lead's D-447 answer to review finding 38-4.
+Why: the review round 38-A found that any amika://talk link from outside the app starts the microphone and a turn on the iPhone; the lead ruled it a decision.
+
+<!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L5462 agent"],"by":["claude-code"]} -->
+
+## F-fable-app-review-1203 Full-turn review harness must build a fresh brain per row
+Running all 323 held rows as full turns through one shared brain gave his-life and the lead different results: the Swift port and Python disagreed on 9 of 323 rows, because rows shared memory. After giving each row its own fresh brain (harness: docs/reviews/tests-on-lead/fable_round47_full_turn.py.txt), Python on both trees gave deed claims 3 of 14 and 0 of 12 fresh lines, and Swift matched Python on 322 of 323 rows. Why this matters: a shared-brain run makes a sha look worse than it is.
+
+<!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L6201 agent","dc57bcd2:L6240 agent","dc57bcd2:L6241 tool","dc57bcd2:L6253 agent","dc57bcd2:L6254 agent","dc57bcd2:L6259 tool"],"by":["claude-code"]} -->
+
+## F-phone-1200 ways-in 61e9d73a and phone-turn 63db1f8b conflict on busyNotice (will not compile together)
+ways-in 61e9d73a reads `busyNotice?.care?.showsCard` at AmikaPhone/Models/PhoneModel.swift:80. phone-turn 63db1f8b makes `busyNotice` a non-optional DeleteAll.Notice, so with both merged on the lead Swift refuses that line. Whichever merges second needs `busyNotice.care?.showsCard`. Found by reading only; not compiled (Linux PC).
+
+<!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L6534 tool","dc57bcd2:L6545 agent","dc57bcd2:L6548 agent"],"by":["claude-code"]} -->
+
+## F-fable-app-review-1204 Round 50 whole-turn probes: how they are run
+The whole-turn probes are docs/reviews/tests-on-lead/fable_round47_full_turn.py.txt (copied to amika-brain/tests/test_fable_r47.py to run Python) and docs/reviews/tests-on-lead/fable_round47_full_turn_probe.swift.txt (copied to AmikaCore/Tests/AmikaCoreTests/ProbeR47.swift to run Swift). Both read the input named by the env variable `R47IN` and write the output named by `R47OUT`. Run the Python one with pytest -q tests/test_fable_r47.py from amika-brain/, and the Swift one with swift test --filter ProbeR47 from AmikaCore/. Each probe builds a fresh brain per row. Round 50 ran all 90 rows on both trees.
+
+<!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L6585 agent","dc57bcd2:L6600 agent","dc57bcd2:L6642 agent","dc57bcd2:L6643 tool","dc57bcd2:L6696 agent"],"by":["claude-code"]} -->
+
+## F-fable-app-review-1205 Held-set lines must stay out of committed notes
+The held sets /root/held-sets/talk_flow_set.json and /root/held-sets/speaks_first_set.json are not committed anywhere. Before each notes commit in round 50, a check of memory/.field.jsonl, memory/.records.jsonl and memory/REPORT.md for their strings found 0 held lines, and the commit went ahead only after that check.
+
+<!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L6624 agent","dc57bcd2:L6625 tool","dc57bcd2:L6684 agent","dc57bcd2:L6685 tool"],"by":["claude-code"]} -->
+
+## F-phone-1201 Swift turn drops a held answer that Python keeps (round 50, on the lead too)
+On round 50's fresh set, row 86 of 90 (said: "we're going to Madeira for ten days in October"; ask: "For how many days are we away in October?"), the Swift turn replied "That's a proper break, and you've earned it." and dropped the first sentence "You're away for ten days, in Madeira.". Python keeps the whole reply. Recall was 0 on both. Swift and Python agree on the other 89 rows. The bug is the same on lead 787b986f, not his-life's. Not measured on the phone.
+
+<!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L6697 tool","dc57bcd2:L6705 tool","dc57bcd2:L6711 agent"],"by":["claude-code"]} -->
