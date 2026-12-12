@@ -5045,3 +5045,19 @@ Rejected: not stated.
 learnshape_classify.py labels any row that has event_on, at most 6 words and no date phrase as 'structured'. The 15 rows it covers are 3 tells x 3 seeds in three shapes: a bare thing with a weekday ('Haircut Saturday. Long overdue tbh'), a recurring thing ('therapy again tuesday.'), and the second half of a two-part mention that holds only the day. Read them as shapes; there is no separate title and date field. The first message to speaks-first had this wrong and was corrected.
 
 <!-- librarian {"since":"2026-12-12","evidence":["8072da25:L13180 tool","8072da25:L13183 agent","8072da25:L13184 agent"],"by":["claude-code"]} -->
+
+## F-memory-48001 Built in /tmp/claude-0/s/718606403280/scratchpad/gv/tells.json by a writing subagent (gen script…
+Built in /tmp/claude-0/s/718606403280/scratchpad/gv/tells.json by a writing subagent (gen script gen_tells.py): 80 tells, 60 durable and 20 traps, 76 gold facts in total. Trap classes carry a trap_ prefix (trap_other_person, trap_hedge, trap_joke, trap_hypothetical, trap_small_talk). Every tell has a not_theirs field, empty for durable tells and small-talk traps. Five traps carry a true gold fact; trap_other_person's gold 'His father was a coal miner' is about the father but is his. Names checked against the allowed list; other capitalised words are places, months, languages or sentence starts. Measurement is in progress: subagent aa90b0fb136b26b2f runs the lead's 6e529ec2 vs parity-guard's 42140b19, and the first step is checking which brain path the filter changes (Python or Swift). Blind data stays in scratch.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L13246 subagent","8072da25:L13250 agent","8072da25:L13255 tool","8072da25:L13260 agent","8072da25:L13317 agent"],"by":["claude-code"]} -->
+
+## F-speaks-first-48005 Round 4 is d5b5e666 (code 171a0ed5); round 3 is 13df3882 (blind3 only)
+Round 4 is d5b5e666 (code 171a0ed5); round 3 is 13df3882 (blind3 only). The lead at 6e529ec2 and 6536b733 has no speaks_first op: `git grep '"speaks_first"'` gives 0 matches, so the lead column is silent and was not run. R4 and R3 never call the model in speaks_first: each 90-180-call run took 1-3 s, and seeds 1-3 gave identical single-slot results, so counts come in multiples of 3.
+Fp wording ('My <thing> is on <date>'): nothing made up, no wrong tense, no good-luck-after, no event asked about twice, 0 over 120 chars.
+Casual wording (store row shapes through learnFrom): she asked how a called-off event went (charity boxing bout cancelled, t10) and asked about a result he had already told her (city baking competition, t08), because she reads only the event's own row, not his later turn about it. Casual picks on blind3: R4 9 of 90 vs fp 21 of 90; R3 0 of 90 vs 21 of 90. Casual sets had owned=false on 3 picks per set.
+2 states cut an event name short ('vet comes', 'first'). She speaks in 11 to 13 of the 34 states that deserve a line; lead target 20.
+learnFrom casual dates: 58 of 58 events got the right event_on.
+Plan op: 0 to 3 pending lines per state, mostly 1.
+Recommendation sent to the lead: not merged.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L13274 subagent","8072da25:L13282 agent","8072da25:L13288 tool","8072da25:L13291 agent","8072da25:L13296 tool","8072da25:L13299 agent","8072da25:L13302 agent","8072da25:L13303 tool","8072da25:L13310 agent","8072da25:L13327 agent"],"by":["claude-code"]} -->
