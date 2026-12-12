@@ -178,9 +178,10 @@ for _ in range(N * 2):
     add("recall_asks", [t], recall_care.asks(t))
     q, said, ctx = text_of(RECALL, (1, 2)), [text_of(RECALL, (1, 3)) for _ in range(rng.randint(0, 3))], text_of(RECALL, (0, 2))
     add("recall_held", [q, said, ctx], recall_care.held(q, said, ctx))
-    s = segments_of(RECALL, (1, 3))
-    got, fired = recall_care.repair(s)
-    add("recall_repair", [J(s)], [J(got), fired])
+    s, ground_texts = segments_of(RECALL, (1, 3)), [q, *said, ctx]  # what grounds the turn: his words, what she was shown
+    line = Segment("Remind me?", "casual_smile")
+    got, fired = recall_care.repair(s, recall_care.Ground(ground_texts), line)
+    add("recall_repair", [J(s), ground_texts], [J(got), fired])
     texts = [text_of(RECALL, (1, 3)) for _ in range(rng.randint(1, 3))]
     add("recall_people", [texts], sorted(recall_care.people(texts)))
     add("recall_names", [texts], sorted(recall_care.known_names(texts)))

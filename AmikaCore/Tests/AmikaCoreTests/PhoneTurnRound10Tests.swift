@@ -300,10 +300,11 @@ struct HerTurnWatchCutRound10Tests {
     func learnedIsTakenBack() async throws {
         let store = try BrainMemoryStoreTests.store()
         let mind = BrainLearnTests.FakeLearnMind { prompt in
-            prompt.contains("figs") ? #"{"facts": ["He likes ripe figs."]}"# : #"{"facts": []}"#
+            prompt.contains("I found ripe figs") ? #"{"facts": ["He likes ripe figs."]}"# : #"{"facts": []}"#
         }
         let learner = BrainLearnTests.learner(mind, store, idle: .milliseconds(20))
-        let whole = BrainKeptTurn(turnId: "w1", text: "How was the market?", reply: "The market was busy today. I found ripe figs.",
+        // the fact is in his words (round 22); the call gives it only on her words he did not hear
+        let whole = BrainKeptTurn(turnId: "w1", text: "Did you get any ripe figs at the market?", reply: "The market was busy today. I found ripe figs.",
                                   raw: "")
         await BrainLearnTests.talk(whole, store, learner)
         // Polled for the event, bounded at 600 s (F-ci-113), not one read after 200 ms.
@@ -318,7 +319,7 @@ struct HerTurnWatchCutRound10Tests {
         while mind.prompts.count == asked, Date() < end { try await Task.sleep(for: .milliseconds(10)) }
         await learner.settled()
         #expect(try !store.facts().contains { $0.text.contains("figs") }, "nothing from words he never heard")
-        #expect(mind.prompts.last?.contains("figs") == false, "asked again with what he heard")
+        #expect(mind.prompts.last?.contains("I found ripe figs") == false, "asked again with what he heard")
         #expect(await learner.counts.takenBack >= 1)
     }
 }
@@ -486,7 +487,7 @@ struct BackgroundLearnRound10Tests {
                 let end = Date().addingTimeInterval(600)
                 while keepGoing(), Date() < end { usleep(2000) }
             }
-            return BrainLearnReply(text: #"{"facts": ["He keeps bees."]}"#, seconds: seconds)
+            return BrainLearnReply(text: #"{"facts": ["He fixed the gate."]}"#, seconds: seconds)
         }
     }
 
@@ -498,7 +499,7 @@ struct BackgroundLearnRound10Tests {
 
     static func queue(_ n: Int, _ store: MemoryStore, _ learner: BrainLearner) async {
         for i in 0..<n {
-            await BrainLearnTests.talk(BrainKeptTurn(turnId: "b\(i)", text: "I keep bees and fixed the gate today, number \(i).", reply: "Nice!", raw: ""),
+            await BrainLearnTests.talk(BrainKeptTurn(turnId: "b\(i)", text: "I fixed the gate today, number \(i).", reply: "Nice!", raw: ""),
                                        store, learner)
         }
     }
@@ -542,7 +543,7 @@ struct BackgroundLearnRound10Tests {
         await learner.backgroundEnded()
         await run.value
         await learner.settled()
-        #expect(try !store.facts().contains { $0.text.contains("bees") }, "nothing of the call stored")
+        #expect(try !store.facts().contains { $0.text == "He fixed the gate." }, "nothing of the call stored")
         #expect(await learner.queuedExchanges().map(\.cuts) == [0])
     }
 

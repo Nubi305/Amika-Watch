@@ -59,7 +59,10 @@ private func show(_ any: Any?) -> String {
             case "guard": got = BrainContextGuard.guarded(s0)
             case "recall_asks": got = BrainRecallCare.asks(s0)
             case "recall_held": got = BrainRecallCare.held(s0, said: a[1] as? [String] ?? [], context: a[2] as? String ?? "")
-            case "recall_repair": let r = BrainRecallCare.repair(S(a[0])); got = [J(r.0), r.1] as [Any]
+            case "recall_repair":
+                let r = BrainRecallCare.repair(S(a[0]), ground: BrainRecallCare.Ground(a[1] as? [String] ?? []),
+                                               line: BrainSegment("Remind me?", "casual_smile"))
+                got = [J(r.0), r.1] as [Any]
             case "recall_people": got = BrainRecallCare.people(a[0] as? [String] ?? []).sorted { Array($0.unicodeScalars).lexicographicallyPrecedes(Array($1.unicodeScalars)) }
             case "recall_names": got = BrainRecallCare.knownNames(a[0] as? [String] ?? []).sorted { Array($0.unicodeScalars).lexicographicallyPrecedes(Array($1.unicodeScalars)) }
             case "recall_trim":

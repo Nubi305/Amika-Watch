@@ -87,7 +87,7 @@ struct PhoneTurnCrisisTakeBackTests {
         await learner.turnStarted()
         await BrainLearnTests.talk(BrainKeptTurn(turnId: "now", text: this, reply: "I'm here.", raw: "I'm here."), store, learner, verdict: verdict)
         await learner.settled()
-        #expect(try store.facts().contains { $0.text.contains("notebook") })
+        #expect(try store.facts().contains { $0.text == "He keeps a notebook by his bed." })
         #expect(await learner.counts.takenBack == 0)
     }
 
