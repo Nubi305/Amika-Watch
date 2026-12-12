@@ -701,9 +701,14 @@ extension MemoryStore {
                 out.append(Term(term: digits, surface: surface, content: true, marked: digits.count >= 2))
             } else if w.contains(where: \.isNumber) {
                 out.append(Term(term: w, surface: surface, content: true, marked: w.count >= 3))
+            } else if let readings = twoMeaningReadings[w] {
+                out.append(Term(term: w, surface: surface, content: true, marked: false, readings: readings))
             } else {
-                let marked = w.count >= 5 && !commonWords.contains(w)
-                out.append(Term(term: MemoryRules.stem(w), surface: surface, content: !functionWords.contains(w), marked: marked))
+                let full = MemoryForms.abbreviations[w] ?? w
+                let marked = full.count >= 5 && !commonWords.contains(full)
+                let stem = MemoryRules.stem(full)
+                out.append(Term(term: wordForm[full] ?? wordForm[stem] ?? stem, surface: surface,
+                                content: !functionWords.contains(w), marked: marked))
             }
         }
         for f in found {
@@ -719,6 +724,21 @@ extension MemoryStore {
             }
         }
         return out
+    }
+
+    /// A UK spelling (and its stem) as the US one's stem (MemoryForms.spellings).
+    static let wordForm: [String: String] = {
+        var out: [String: String] = [:]
+        for (uk, us) in MemoryForms.spellings {
+            out[uk] = MemoryRules.stem(us)
+            out[MemoryRules.stem(uk)] = MemoryRules.stem(us)
+        }
+        return out
+    }()
+    /// What a two-meaning abbreviation may mean, as terms ("dr": doctor's and drive's).
+    /// Read without computeTerms (which looks here): a table phrase's token ("x:doctor"), or the word's stem.
+    static let twoMeaningReadings: [String: [String]] = MemoryForms.twoMeanings.mapValues { meanings in
+        meanings.map { MemoryForms.forms($0).first ?? MemoryRules.stem($0) }
     }
 
     /// "13th" is 13; nil for any other word.

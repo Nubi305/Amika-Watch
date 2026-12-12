@@ -1693,6 +1693,320 @@
    "forms": [
     "n:4"
    ]
+  },
+  {
+   "text": "The gate code is 3 8 1 7.",
+   "normalize": "The gate code is 3817.",
+   "forms": [
+    "n:3817"
+   ]
+  },
+  {
+   "text": "Her locker code is three eight one seven.",
+   "normalize": "Her locker code is 3817.",
+   "forms": [
+    "n:3817"
+   ]
+  },
+  {
+   "text": "The code is 3-8-1-7 now.",
+   "normalize": "The code is 3817 now.",
+   "forms": [
+    "n:3817"
+   ]
+  },
+  {
+   "text": "His number is 0770 900 123.",
+   "normalize": "His number is 0770900123.",
+   "forms": [
+    "n:770900123"
+   ]
+  },
+  {
+   "text": "We moved in 1990 2000 and 2010.",
+   "normalize": "We moved in 1990 2000 and 2010.",
+   "forms": [
+    "n:1990",
+    "n:2000",
+    "n:2010"
+   ]
+  },
+  {
+   "text": "Ages 1990 2000 2010 were good years.",
+   "normalize": "Ages 1990 2000 2010 were good years.",
+   "forms": [
+    "n:1990",
+    "n:2000",
+    "n:2010"
+   ]
+  },
+  {
+   "text": "The flat cost two and a half million.",
+   "normalize": "The flat cost 2500000.",
+   "forms": [
+    "n:2500000",
+    "x:flat"
+   ]
+  },
+  {
+   "text": "They raised half a million for the roof.",
+   "normalize": "They raised 500000 for the roof.",
+   "forms": [
+    "n:500000"
+   ]
+  },
+  {
+   "text": "A quarter of a million people came.",
+   "normalize": "250000 people came.",
+   "forms": [
+    "n:250000"
+   ]
+  },
+  {
+   "text": "She bought half a dozen eggs.",
+   "normalize": "She bought 6 eggs.",
+   "forms": [
+    "n:6"
+   ]
+  },
+  {
+   "text": "The baby weighs 2½ kilos.",
+   "normalize": "The baby weighs 2.5 kilos.",
+   "forms": [
+    "n:2.5",
+    "u:kg"
+   ]
+  },
+  {
+   "text": "It took one and a half hours.",
+   "normalize": "It took 1.5 hours.",
+   "forms": [
+    "n:1.5",
+    "u:h"
+   ]
+  },
+  {
+   "text": "The walk is three and a quarter miles.",
+   "normalize": "The walk is 3.25 miles.",
+   "forms": [
+    "n:3.25",
+    "u:mi"
+   ]
+  },
+  {
+   "text": "He ran two and three quarters miles.",
+   "normalize": "He ran 2.75 miles.",
+   "forms": [
+    "n:2.75",
+    "u:mi"
+   ]
+  },
+  {
+   "text": "The stamp was 50 cents.",
+   "normalize": "The stamp was 0.5 dollars.",
+   "forms": [
+    "n:0.5",
+    "u:usd"
+   ]
+  },
+  {
+   "text": "A bun costs 50p at the stall.",
+   "normalize": "A bun costs 0.5 quid at the stall.",
+   "forms": [
+    "n:0.5",
+    "u:gbp"
+   ]
+  },
+  {
+   "text": "Lunch was 5 dollars 50.",
+   "normalize": "Lunch was 5.50 dollars.",
+   "forms": [
+    "n:5.5",
+    "u:usd"
+   ]
+  },
+  {
+   "text": "Tea was 5 dollars and 50 cents for two.",
+   "normalize": "Tea was 5.50 dollars for 2.",
+   "forms": [
+    "n:2",
+    "n:5.5",
+    "u:usd"
+   ]
+  },
+  {
+   "text": "We meet at 7 30 pm.",
+   "normalize": "We meet at 7 30 pm.",
+   "forms": [
+    "t:19:30"
+   ]
+  },
+  {
+   "text": "Booked for 2024-05-12.",
+   "normalize": "Booked for 2024-05-12.",
+   "forms": [
+    "d:5-12",
+    "n:2024"
+   ]
+  },
+  {
+   "text": "The bus goes at 5p.m.",
+   "normalize": "The bus goes at 5 p.m.",
+   "forms": [
+    "t:17:00"
+   ]
+  },
+  {
+   "text": "The ticket was $5.50.",
+   "normalize": "The ticket was $5.50.",
+   "forms": [
+    "n:5.5",
+    "u:usd"
+   ]
+  },
+  {
+   "text": "It was five bucks.",
+   "normalize": "It was 5 bucks.",
+   "forms": [
+    "n:5",
+    "u:usd"
+   ]
+  },
+  {
+   "text": "Her birthday is the 21st.",
+   "normalize": "Her birthday is the 21st.",
+   "forms": [
+    "n:21"
+   ]
+  },
+  {
+   "text": "It is the twenty-first today.",
+   "normalize": "It is the 21th today.",
+   "forms": [
+    "n:21"
+   ]
+  },
+  {
+   "text": "He is 5 6 tall, roughly.",
+   "normalize": "He is 5 6 tall, roughly.",
+   "forms": [
+    "n:5",
+    "n:6"
+   ]
+  },
+  {
+   "text": "A coffee is 105 cents there.",
+   "normalize": "A coffee is 1.05 dollars there.",
+   "forms": [
+    "n:1.05",
+    "u:usd"
+   ]
+  },
+  {
+   "text": "The paper was 8 pence.",
+   "normalize": "The paper was 0.08 quid.",
+   "forms": [
+    "n:0.08",
+    "u:gbp"
+   ]
+  },
+  {
+   "text": "The room is 007.",
+   "normalize": "The room is 007.",
+   "forms": [
+    "n:7"
+   ]
+  },
+  {
+   "text": "Locker 0 4 2.",
+   "normalize": "Locker 042.",
+   "forms": [
+    "n:42"
+   ]
+  },
+  {
+   "text": "Call 020 7946 0123 after nine.",
+   "normalize": "Call 02079460123 after 9.",
+   "forms": [
+    "n:2079460123",
+    "n:9"
+   ]
+  },
+  {
+   "text": "The score was 3-1.",
+   "normalize": "The score was 3-1.",
+   "forms": [
+    "n:1",
+    "n:3"
+   ]
+  },
+  {
+   "text": "Half the class came.",
+   "normalize": "Half the class came.",
+   "forms": []
+  },
+  {
+   "text": "A quarter of the cake is left.",
+   "normalize": "A quarter of the cake is left.",
+   "forms": []
+  },
+  {
+   "text": "Pick 1 2 or 3.",
+   "normalize": "Pick 1 2 or 3.",
+   "forms": [
+    "n:1",
+    "n:2",
+    "n:3"
+   ]
+  },
+  {
+   "text": "Her pin is 4 4 0 9.",
+   "normalize": "Her pin is 4409.",
+   "forms": [
+    "n:4409"
+   ]
+  },
+  {
+   "text": "Two euros 20 for the bus.",
+   "normalize": "2 euros 20 for the bus.",
+   "forms": [
+    "n:2",
+    "n:20",
+    "u:eur"
+   ]
+  },
+  {
+   "text": "They sold it for 3 euros and 75 cents.",
+   "normalize": "They sold it for 3.75 euros.",
+   "forms": [
+    "n:3.75",
+    "u:eur"
+   ]
+  },
+  {
+   "text": "About ½ of them stayed.",
+   "normalize": "About 0.5 of them stayed.",
+   "forms": [
+    "n:0.5"
+   ]
+  },
+  {
+   "text": "She walked 10¾ miles.",
+   "normalize": "She walked 10.75 miles.",
+   "forms": [
+    "n:10.75",
+    "u:mi"
+   ]
+  },
+  {
+   "text": "5 dollars 50 minutes later.",
+   "normalize": "5 dollars 50 minutes later.",
+   "forms": [
+    "n:5",
+    "n:50",
+    "u:min",
+    "u:usd"
+   ]
   }
  ]
 }

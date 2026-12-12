@@ -99,6 +99,33 @@ public enum MemoryForms {
         ("physio", ["physio", "physiotherapist", "physical therapist"]),
         ("inhaler", ["inhaler", "puffer"]),
     ]
+    /// UK and US spellings of one word (closed, small; a pair whose other spelling is another word, as "tyre" and
+    /// "tire" or "cheque" and "check", is left out). Read at the word level (MemoryStore.computeTerms), Swift only.
+    public static let spellings: [(String, String)] = [
+        ("grey", "gray"), ("colour", "color"), ("favourite", "favorite"), ("flavour", "flavor"), ("honour", "honor"),
+        ("humour", "humor"), ("harbour", "harbor"), ("labour", "labor"), ("behaviour", "behavior"), ("centre", "center"),
+        ("theatre", "theater"), ("fibre", "fiber"), ("jewellery", "jewelry"), ("pyjamas", "pajamas"),
+        ("aluminium", "aluminum"), ("cosy", "cozy"), ("organise", "organize"), ("realise", "realize"),
+        ("apologise", "apologize"), ("recognise", "recognize"), ("analyse", "analyze"), ("travelling", "traveling"),
+        ("travelled", "traveled"), ("cancelled", "canceled"), ("programme", "program"), ("catalogue", "catalog"),
+        ("dialogue", "dialog"), ("defence", "defense"), ("licence", "license"), ("offence", "offense"),
+        ("practise", "practice"), ("plough", "plow"), ("moustache", "mustache"), ("sceptical", "skeptical"),
+        ("paediatrician", "pediatrician"), ("anaemia", "anemia"), ("manoeuvre", "maneuver"), ("enrol", "enroll"),
+        ("doughnut", "donut"), ("yoghurt", "yogurt"), ("ageing", "aging"), ("judgement", "judgment"), ("mum", "mom"),
+    ]
+    /// Abbreviations with one meaning (closed, small), read as that word.
+    public static let abbreviations: [String: String] = [
+        "appt": "appointment", "appts": "appointments", "bday": "birthday", "dept": "department", "govt": "government",
+        "approx": "approximately", "mgr": "manager", "tues": "tuesday", "tue": "tuesday", "thurs": "thursday",
+        "thu": "thursday", "weds": "wednesday", "fri": "friday", "wk": "week", "wks": "weeks", "yr": "year",
+        "yrs": "years", "hosp": "hospital", "ave": "avenue", "info": "information", "anniv": "anniversary",
+    ]
+    /// Abbreviations with two meanings: each meaning is only a reading, so a line that has it reaches the second
+    /// heading at most, never ticked (the lead, round 4).
+    public static let twoMeanings: [String: [String]] = [
+        "dr": ["doctor", "drive"], "st": ["street", "saint"], "wed": ["wednesday", "wedding"],
+        "temp": ["temperature", "temporary"],
+    ]
     static let phrases: [(String, NSRegularExpression, String)] = (dietTable + colloquialTable).flatMap { key, phrases in
         phrases.map { p in
             (p, try! NSRegularExpression(pattern: "(?<![A-Za-z])" + NSRegularExpression.escapedPattern(for: p) + "(?![A-Za-z])",
@@ -240,6 +267,72 @@ public enum MemoryForms {
         return out
     }
 
+    static let year = rx(#"^(?:19|20)\d\d$"#)
+    static let singles = rx(#"(?<!\d)(?<!\d[.,:/-])\d(?:[ -]\d){2,}(?!\d|[.,:/-]\d)"#)
+    static let groups = rx(#"(?<!\d)(?<!\d[.,:/-])\d{2,5}(?: \d{2,5}){2,}(?!\d|[.,:/-]\d)"#)
+    static let partsWithCents = rx(#"\b(\d+) (dollars?|bucks?|euros?) (?:and )?(\d{2}) cents?\b"#, true)
+    static let partsBare = rx(#"\b(\d+) (dollars?|bucks?|euros?) (?:and )?(\d{2})\b(?! ?(?:[A-Za-z%]|\d))"#, true)
+    static let centsAfter = rx(#"\b(\d+)(?: cents?\b|\u00a2)"#, true)
+    static let penceAfter = rx(#"\b(\d+)(?:p| pence)\b(?!\.?m\b)"#, true)
+    static let halfDozen = rx(#"\bhalf a dozen\b"#, true)
+    static let halfScale = rx(#"\bhalf an? (million|thousand|grand)\b"#, true)
+    static let quarterScale = rx(#"\ba quarter of an? (million|thousand)\b"#, true)
+    static let andHalf = rx(#"\b(\d+) and an? half\b"#, true)
+    static let andQuarter = rx(#"\b(\d+) and a quarter\b"#, true)
+    static let andThreeQuarters = rx(#"\b(\d+) and 3 quarters\b"#, true)
+
+    /// A count of cents or pence as the whole unit ("50": "0.5", "105": "1.05"), on the digits as text.
+    static func cents(_ n: String) -> String {
+        let padded = String(repeating: "0", count: max(0, 3 - n.count)) + n
+        return canonNumber(String(padded.dropLast(2)) + "." + String(padded.suffix(2)))
+    }
+
+    /// Digits said one at a time ("3 8 1 7", "3-8-1-7") as one number; a phone-style run of groups ("0770 900 123",
+    /// seven digits or more, not all years) as one number too.
+    static func codes(_ t: String) -> String {
+        let joined = sub(singles, t) { ($0[0] ?? "").filter { $0 != " " && $0 != "-" } }
+        return sub(groups, joined) { g in
+            let whole = g[0] ?? "", parts = whole.split(separator: " ").map(String.init)
+            let years = parts.allSatisfy { $0.count == 4 && year.firstMatch(in: $0, range: NSRange(location: 0, length: ($0 as NSString).length)) != nil }
+            if parts.reduce(0, { $0 + $1.count }) < 7 || years { return whole }
+            return parts.joined()
+        }
+    }
+
+    /// Money written in parts ("5 dollars 50", "5 dollars and 50 cents") as one amount; cents and pence as the whole
+    /// unit ("50 cents": 0.5 dollars, "50p": 0.5 quid). Pounds with pence stay as written: "pounds" is a weight too.
+    static func money(_ t: String) -> String {
+        let low = t.lowercased()
+        guard ["dollar", "buck", "euro", "cent", "\u{00A2}", "p"].contains(where: { low.contains($0) }) else { return t }
+        var t = sub(partsWithCents, t) { "\($0[1] ?? "").\($0[3] ?? "") \($0[2] ?? "")" }
+        t = sub(partsBare, t) { "\($0[1] ?? "").\($0[3] ?? "") \($0[2] ?? "")" }
+        t = sub(centsAfter, t) { cents($0[1] ?? "0") + " dollars" }
+        return sub(penceAfter, t) { cents($0[1] ?? "0") + " quid" }
+    }
+
+    /// Before number words are read: fraction signs, and half or a quarter of a scale ("half a million": 0.5 million).
+    static func halves(_ text: String) -> String {
+        var t = text
+        let low = t.lowercased()
+        guard low.contains("half") || low.contains("quarter") || t.contains(where: { "\u{00BD}\u{00BC}\u{00BE}".contains($0) })
+        else { return t }
+        for (sign, frac) in [("\u{00BD}", "5"), ("\u{00BC}", "25"), ("\u{00BE}", "75")] where t.contains(sign) {
+            t = sub(rx("(\\d)" + sign), t) { ($0[1] ?? "") + "." + frac }
+            t = t.replacingOccurrences(of: sign, with: "0." + frac)
+        }
+        t = sub(halfDozen, t) { _ in "6" }
+        t = sub(halfScale, t) { "0.5 " + ($0[1] ?? "") }
+        return sub(quarterScale, t) { "0.25 " + ($0[1] ?? "") }
+    }
+
+    /// After number words are read: "2 and a half" 2.5, "2 and a quarter" 2.25, "2 and 3 quarters" 2.75.
+    static func andAHalf(_ text: String) -> String {
+        guard text.range(of: " and ", options: .caseInsensitive) != nil else { return text }
+        var t = sub(andHalf, text) { ($0[1] ?? "") + ".5" }
+        t = sub(andQuarter, t) { ($0[1] ?? "") + ".25" }
+        return sub(andThreeQuarters, t) { ($0[1] ?? "") + ".75" }
+    }
+
     static let commas = rx(#"(?<![\d,])(\d{1,3})((?:,\d{3})+)(?![\d,])"#)
     static let scaled = rx(#"\b(\d+(?:\.\d+)?) ?(k|grand|thousand|million)\b"#, true)
     static let glued = rx(#"(\d)(?!(?:st|nd|rd|th)\b)([A-Za-z])"#)
@@ -247,11 +340,12 @@ public enum MemoryForms {
     /// The text with every number written as digits (case and the other words as they were).
     public static func normalize(_ text: String) -> String {
         func uncomma(_ t: String) -> String { sub(commas, t) { ($0[1] ?? "") + ($0[2] ?? "").replacingOccurrences(of: ",", with: "") } }
-        var t = straight(text)
+        var t = halves(straight(text))
         if t.contains(where: \.isNumber) { t = uncomma(t) }
         t = wordsToDigits(t)
         guard t.contains(where: \.isNumber) else { return t }
         t = uncomma(t)
+        t = money(codes(andAHalf(t)))
         t = sub(scaled, t) { g in
             let zeros = ["k": 3, "grand": 3, "thousand": 3, "million": 6][(g[2] ?? "").lowercased()] ?? 0
             return canonNumber(g[1] ?? "0", zeros)

@@ -232,12 +232,68 @@ def _words_to_digits(text: str) -> str:
     return "".join(out)
 
 
+_YEAR = re.compile(r"(?:19|20)\d\d")
+
+
+def _cents(n: str) -> str:
+    """A count of cents or pence as the whole unit ("50": "0.5", "105": "1.05"), on the digits as text."""
+    padded = n.zfill(3)
+    return canon_number(padded[:-2] + "." + padded[-2:])
+
+
+def _codes(t: str) -> str:
+    """Digits said one at a time ("3 8 1 7", "3-8-1-7") as one number; a phone-style run of groups ("0770 900 123",
+    seven digits or more, not all years) as one number too."""
+    t = re.sub(r"(?<!\d)(?<!\d[.,:/-])\d(?:[ -]\d){2,}(?!\d|[.,:/-]\d)",
+               lambda m: re.sub(r"[ -]", "", m.group(0)), t)
+
+    def grouped(m: re.Match) -> str:
+        groups = m.group(0).split(" ")
+        if sum(len(g) for g in groups) < 7 or all(len(g) == 4 and _YEAR.fullmatch(g) for g in groups):
+            return m.group(0)
+        return "".join(groups)
+
+    return re.sub(r"(?<!\d)(?<!\d[.,:/-])\d{2,5}(?: \d{2,5}){2,}(?!\d|[.,:/-]\d)", grouped, t)
+
+
+def _money(t: str) -> str:
+    """Money written in parts ("5 dollars 50", "5 dollars and 50 cents") as one amount; cents and pence as the whole
+    unit ("50 cents": 0.5 dollars, "50p": 0.5 quid). Pounds with pence stay as written: "pounds" is a weight too."""
+    t = re.sub(r"\b(\d+) (dollars?|bucks?|euros?) (?:and )?(\d{2}) cents?\b", r"\1.\3 \2", t, flags=re.IGNORECASE)
+    t = re.sub(r"\b(\d+) (dollars?|bucks?|euros?) (?:and )?(\d{2})\b(?! ?(?:[A-Za-z%]|\d))", r"\1.\3 \2", t,
+               flags=re.IGNORECASE)
+    t = re.sub(r"\b(\d+)(?: cents?\b|¢)", lambda m: _cents(m.group(1)) + " dollars", t, flags=re.IGNORECASE)
+    t = re.sub(r"\b(\d+)(?:p| pence)\b(?!\.?m\b)", lambda m: _cents(m.group(1)) + " quid", t, flags=re.IGNORECASE)
+    return t
+
+
+def _halves(t: str) -> str:
+    """Before number words are read: fraction signs, and half or a quarter of a scale ("half a million": 0.5 million)."""
+    for sign, frac in (("½", "5"), ("¼", "25"), ("¾", "75")):
+        t = re.sub(r"(\d)" + sign, r"\1." + frac, t)
+        t = t.replace(sign, "0." + frac)
+    t = re.sub(r"\bhalf a dozen\b", "6", t, flags=re.IGNORECASE)
+    t = re.sub(r"\bhalf an? (million|thousand|grand)\b", r"0.5 \1", t, flags=re.IGNORECASE)
+    t = re.sub(r"\ba quarter of an? (million|thousand)\b", r"0.25 \1", t, flags=re.IGNORECASE)
+    return t
+
+
+def _and_a_half(t: str) -> str:
+    """After number words are read: "2 and a half" 2.5, "2 and a quarter" 2.25, "2 and 3 quarters" 2.75."""
+    t = re.sub(r"\b(\d+) and an? half\b", r"\1.5", t, flags=re.IGNORECASE)
+    t = re.sub(r"\b(\d+) and a quarter\b", r"\1.25", t, flags=re.IGNORECASE)
+    return re.sub(r"\b(\d+) and 3 quarters\b", r"\1.75", t, flags=re.IGNORECASE)
+
+
 def normalize(text: str) -> str:
     """The text with every number written as digits (case and the other words as they were)."""
-    t = straight(text)
+    t = _halves(straight(text))
     t = re.sub(r"(?<![\d,])(\d{1,3})((?:,\d{3})+)(?![\d,])", lambda m: m.group(1) + m.group(2).replace(",", ""), t)
     t = _words_to_digits(t)
     t = re.sub(r"(?<![\d,])(\d{1,3})((?:,\d{3})+)(?![\d,])", lambda m: m.group(1) + m.group(2).replace(",", ""), t)
+    t = _and_a_half(t)
+    t = _codes(t)
+    t = _money(t)
 
     def scaled(m: re.Match) -> str:
         zeros = {"k": 3, "grand": 3, "thousand": 3, "million": 6}[m.group(2).lower()]
