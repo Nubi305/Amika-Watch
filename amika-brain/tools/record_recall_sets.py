@@ -66,6 +66,9 @@ def lines() -> list[dict]:
     s53b = json.loads((ROOT / "tests/fixtures/his_life_stranger53b.json").read_text())  # round 53: the reported set
     for kind in ("asks", "ordinary", "rhetorical", "real_lookalike"):
         out += [_line(f"s53b/{kind}", f"{kind[0]}{i + 1}", t, []) for i, t in enumerate(s53b[kind])]
+    s53c = json.loads((ROOT / "tests/fixtures/his_life_stranger53c.json").read_text())  # round 53: the reported set
+    for kind in ("asks", "ordinary", "rhetorical", "real_lookalike"):
+        out += [_line(f"s53c/{kind}", f"{kind[0]}{i + 1}", t, []) for i, t in enumerate(s53c[kind])]
     d6 = json.loads((ROOT / "tests/fixtures/his_life_6d.json").read_text())  # 6d: the gate's lost forms (made up)
     for part in ("gate_life", "gate_talk"):
         for c in d6[part]:
@@ -144,6 +147,10 @@ def cuts() -> list[dict]:
                  if isinstance(cases, list) for c in cases if isinstance(c, dict) and "reply" in c and "his" in c]
     s52 = json.loads((ROOT / "tests/fixtures/his_life_stranger52.json").read_text())  # round 52: ordinary replies
     rows += [("s52/ordinary", c["id"], c["reply"], c["his"], []) for c in s52["ordinary"]]
+    r53 = json.loads((ROOT / "tests/fixtures/his_life_replies53.json").read_text())  # round 53: a stranger's replies
+    rows += [(f"r53/{c['kind']}", c["id"], c["reply"], c["his"], c["held"]) for c in r53["cases"]]
+    r53c = json.loads((ROOT / "tests/fixtures/his_life_replies53c.json").read_text())  # round 53: the reported replies
+    rows += [(f"r53c/{c['kind']}", c["id"], c["reply"], c["his"], c["held"]) for c in r53c["cases"]]
     r52 = json.loads((ROOT / "tests/fixtures/his_life_r52.json").read_text())  # round 52 (3): the lowercase guess
     rows += [("r52/guess", c["id"], c["reply"], c["his"], c["given"]) for c in r52["guess"]]
     out = []

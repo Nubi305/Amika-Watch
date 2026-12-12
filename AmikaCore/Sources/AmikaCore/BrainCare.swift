@@ -756,7 +756,9 @@ public enum BrainRecallCare {
         if BrainRules.recallPWh.found(text) || BrainRules.recallPCue.found(text) { return true }
         if BrainRules.recallPQuick.match(text) != nil && !BrainRules.recallPVerb.found(text) { return true }
         return sentences(text).contains {
-            $0.pyRStrip().hasSuffix("?") && !BrainRules.recallPVerb.found($0) && BrainRules.recallPAlone.match($0) == nil
+            // round 53: something of his in that sentence, and no clause ("my knee's acting up again?" asks nothing)
+            $0.pyRStrip().hasSuffix("?") && !BrainRules.recallPVerb.found($0) && !BrainRules.recallPClause.found($0)
+                && BrainRules.recallPAlone.match($0) == nil && BrainRules.recallPOwn.found($0)
         }
     }
 
@@ -791,9 +793,34 @@ public enum BrainRecallCare {
         return words > 0 && words <= 9 && !BrainRules.recallCNotFragment.found(s)
     }
 
+    static let questionWords: Set<String> = ["what", "which", "who", "whose", "where", "when", "why", "how", "whom"]
+
+    /// Round 53 (1): her claim read by position: a closed shape, then the value slot, whatever its case
+    /// (recall_care._slot_claim).
+    static func slotClaim(_ t: String, _ ground: Ground) -> Bool {
+        guard let m = BrainRules.recallSShape.match(t), !BrainRules.recallNotKnown.found(t) else { return false }
+        let named = m.group(1)
+        let subject = (named ?? m.group(2) ?? "").pyLower
+        if let named, named.first?.isUppercase == true, !["he", "she", "they", "you", "it", "that"].contains(subject),
+           BrainRules.recallFunction.contains(subject) || BrainRules.recallOrdinary.contains(subject)
+            || honest.contains(root(subject)) || questionWords.contains(subject) {
+            return false  // "What's ...", "Hate is ...": not one of his people
+        }
+        var rest = t.u16(m.end())
+        let head = rest.u16(BrainRules.recallCFill.match(rest)?.end() ?? 0)
+        if let first = BrainRules.recallSFirst.match(head) { return unshown(first.group(0)!, ground, lead: false) }
+        guard !subject.isEmpty, subject != "it", subject != "that", let kind = BrainRules.recallSKind.match(rest) else {
+            return false
+        }
+        rest = rest.u16(kind.end())
+        let slot = (BrainRules.recallSEnd.search(rest).map { rest.u16(0, $0.start()) } ?? rest).pyStrip()
+        let n = BrainRules.recallCWord.findall(slot).count
+        return n > 0 && n <= 4 && newWord(slot, ground)
+    }
+
     static func claims(_ sentence: String, _ ground: Ground, first: Bool) -> Bool {
         let t = BrainRules.recallCDash.sub(MemoryRules.straight(sentence)) { m in m.group(1)! + ", " }
-        if !unshown(t, ground) { return false }
+        if !unshown(t, ground) || slotClaim(t, ground) { return slotClaim(t, ground) }
         if BrainRules.recallCFrame.found(t) || (first && fragment(t)) { return true }
         if let m = BrainRules.recallCCopula.match(t) ?? BrainRules.recallCHedged.match(t), valueFirst(t.u16(m.end()), ground) {
             return true

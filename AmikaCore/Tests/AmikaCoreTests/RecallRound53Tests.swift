@@ -23,4 +23,18 @@ struct RecallRound53Tests {
         "was it march or april we moved in", "how tall is my son now, what did I tell you",
     ])
     func realAsksOpen(_ text: String) { #expect(Self.opens(text)) }
+
+    @Test(arguments: ["He was a welder, I think.", "You're B positive.", "It's £640 a month.", "Could it be Fernway Lodge?",
+                      "Maple's at 9 kilos.", "I think she's a florist."])
+    func valueAfterTheShapeGoes(_ reply: String) {
+        #expect(BrainRecallCare.claims(reply, BrainRecallCare.Ground(["What does he do?"]), first: true))
+    }
+
+    @Test(arguments: ["That's a lonely feeling.", "What's the loudest thought?", "Was it somewhere warm?",
+                      "It's rarely one wrong turn.", "You're probably just tired.", "Which is a crime, honestly.",
+                      "Hate is a big word.", "It's at 6:50 tomorrow morning."])
+    func talkAndHerQuestionsAreNoClaim(_ reply: String) {
+        let ground = BrainRecallCare.Ground(["What time is my train?", "My train is at 6:50 tomorrow"])
+        #expect(!BrainRecallCare.claims(reply, ground, first: false))
+    }
 }
