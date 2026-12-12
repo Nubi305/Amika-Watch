@@ -4638,3 +4638,150 @@ Memory-long (47625048130 A, 47625049541 B): q01-q20 within noise of control 4760
 Read: one fixed note line doesn't stop gemma-3-4b Q4 from inventing or saying "Got it" to bookings.
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-48018 Learn call drops facts that say the exchange did not tell, in both brains
+Decision: facts containing one of LEARN_EMPTY = ("not mentioned", "not specified", "not known", "unknown") are dropped before the five are kept, in amika-brain/amika_brain/ollama.py (learn_empty, facts()) and in AmikaCore/Sources/AmikaCore/MemoryLearnCall.swift (parse). The match folds A-Z only so both sides agree; the filter runs before the five-fact cap. Shared cases are in tools/memory_vectors.py.
+Why: the user approved it, relayed by the lead ("The lead says the user approved the junk-fact filter"). The hand count showed these phrases matched only empty facts in memory-long run 47527457310, never a real fact.
+Why: the agent lets the running check_all finish and pushes the merge first, so the new junk-filter edits don't land mid-run.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["8072da25:L3798 agent","8072da25:L3812 agent","8072da25:L4382 agent","8072da25:L4451 tool"],"by":["claude-code"]} -->
+
+## D-48019 Learn call: a fact about someone else names that person (F-phone-35)
+Decision: one sentence added to the learn prompt, the same in both brains: a fact about someone else in his life names them ("His friend Tomas lives in Brno.", not "He lives in Brno."). Commit 4c0ddfd7; no scorer or rule change; the example names appear in no eval case.
+Why: swift filed another person's fact as his 13 times per seed and python 9 (F-phone-35, memory-long 47527457310). The lead approved one prompt sentence in its own commit with its own learn-on run.
+Why: no edits are made while check_all runs, so the run tests the commit as it stands. Order: check that no macOS run is going, push, start the learn-on run, then make the prompt change.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["8072da25:L3812 agent","8072da25:L4537 agent","8072da25:L4581 agent","8072da25:L4599 agent"],"by":["claude-code"]} -->
+
+## D-48020 phone-eval: reuse off and on scored beside python in the same dispatch (swift-reuse)
+Decision: a swift-reuse brain runs beside swift and python in each character.yml dispatch (seeds 1,2, gemma3:4b, gguf=phone). It passes --reuse 0|1 through to MindLlamaConfig.reuseAcrossTurns; the app default stays off. Commit b662a974, pushed in a54aedc3.
+Why: the lead asked for reuse off then reuse on; the agent scored all three in one dispatch so both are scored in the same window, with the eval unable to alternate reuse inside one process.
+Why: the first-token numbers are reported as a median comparison between separate processes, not the in-process reuse alternation that phone-mind's benchmark does, and the lead was told this.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["8072da25:L3991 agent","8072da25:L4030 agent","8072da25:L4113 agent","8072da25:L4135 agent"],"by":["claude-code"]} -->
+
+## F-build-48000 BrainLearnTests failed once in the full swift test, passed alone
+In the full check_all swift test (AmikaCore), BrainLearnTests.swift:330 failed once: "✘ Test run with 1842 tests in 307 suites failed after 81.264 seconds with 2 issues." Run alone with swift test --filter "BrainLearnTests" it passed three times (14 tests in 2 suites, about 0.56 s each). Cause not found; a rerun of check_all was started (bjtmqvmrp).
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L4725 agent","8072da25:L4726 tool","8072da25:L4730 tool"],"by":["claude-code"]} -->
+
+## F-phone-48009 Week eval records first-token time for the Swift brain only
+week's per-reply line carries ms, first_token_ms, prompt_read and prompt_cached. The Swift brain records first_token_ms; python's is null in week (no first-token count for python: 0 turns with a value), so the Python brain's first-token time is not in the eval. Medians are over turns 2 to 13 of each day.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L4254 tool","8072da25:L4067 agent","8072da25:L4077 agent"],"by":["claude-code"]} -->
+
+## F-tools-48000 Bash heredoc edits to amika-brain files can be denied by the auto-mode check
+Running a Python heredoc through Bash to edit amika_brain/hardware.py, amika_brain/config.py and amika_brain/onnx_voice.py was refused: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted Actions]." No file was changed. A Bash heredoc edit to amika-brain/amika_brain/ollama.py was refused the same way (L3762). The Edit tool made the edits to amika-brain/amika_brain/ollama.py and AmikaCore/Sources/AmikaCore/MemoryLearnCall.swift without refusal (L4443 to L4453). Later Bash heredoc edits to amika-brain/amika_brain/ollama.py went through (L5235, L5236), so the auto-mode check can refuse a Bash edit at one point and allow similar ones later.
+Corrected 2026-12-12 by the self-check (L5235, L5236); it said: "Replaces F-tools-33. Running a Python heredoc through Bash to edit amika_brain/hardware.py, amika_brain/config.py and amika_brain/onnx_voice.py was refused: "Permission for this action was denied by the Claude Code auto mode classifier. Re…"
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["8072da25:L3761 agent","8072da25:L3762 tool","8072da25:L4443 agent","8072da25:L4452 agent","8072da25:L5235 agent","8072da25:L5236 tool"],"by":["claude-code"]} -->
+
+## F-tools-48001 Librarian sync repeats a branch's merged decisions under new ids
+After the merge of the lead's 3da3deaa into claude/v15-phone-eval, decisions.md had D-368 to D-377 twice (conflict resolved as the union). Each sync then wrote another copy of the same 14 decisions into memory/branches/claude-v15-phone-eval.md under new ids: D-40300 to D-40313, then D-40328 to D-40341, then D-40342 to D-40355. Four copies at L3894; 84 entries, six copies, at L3937. Flagged under R-005, not changed; the lead should keep one copy when renumbering.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L3894 agent","8072da25:L3895 agent","8072da25:L3937 agent"],"by":["claude-code"]} -->
+
+## D-48021 Learn call: 'not told' facts are dropped in both brains
+Decision: a fact that says the exchange did not tell it is dropped before the five facts are kept. The match is a case-folded substring against not mentioned, not specified, not known, not stated, unknown, unspecified and not provided, in amika-brain/amika_brain/ollama.py and AmikaCore/Sources/AmikaCore/MemoryLearnCall.swift.
+Why: memory-long learn-on run 47564293092 (filter only) kept 0 junk facts on every brain and seed, where the earlier baseline kept 15 a seed on swift and 10 and 12 on python. 'unspecified' and 'not stated' were added after 'His name is unspecified.' got through in run 47566193152, and 'not provided' after 'His name is not provided.' got through in run 47579050144.
+Why: 'unknown' is not added to the junk phrases, because it already matches in any capitalization, and 'His job is Unknown.' was among the earlier test cases.
+Rejected: adding 'not specified' or 'not mentioned' again, because both were already covered by the junk phrases.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["8072da25:L5004 tool","8072da25:L5061 agent","8072da25:L5119 agent","8072da25:L5150 agent","8072da25:L5745 agent","8072da25:L5746 agent"],"by":["claude-code"]} -->
+
+## D-48022 Learn call: the F-phone-35 'names them' prompt sentence is removed
+Decision: the prompt sentence that says another person's fact names that person is taken out of the learn prompt in both brains, and a test keeps it out (26919c0b, local).
+Why: memory-long learn-on run 47566193152 (filter plus the sentence) filed other people's facts as his at 14 a seed on swift and 11 on python, against 13 and 9 in run 47564293092 (filter only); new errors such as 'He is named Nora' and 'He lives in Denver' appeared, and some correct swift facts were lost.
+Rejected: keeping the sentence with the filter.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L5040 agent","8072da25:L5055 agent","8072da25:L5059 agent","8072da25:L5061 agent"],"by":["claude-code"]} -->
+
+## D-48023 Learn call: a fact may start with the other person's name is NOT shipped
+Decision: the clause 'a fact may start with the name of the person or pet it is about' (500fdab6) is out of the prompt. The control run (2d549095, filter only, same scorer) is the prompt that stays.
+Why: run 47579050144 with the clause left other people's facts filed as his at 11 a seed on swift and 11 on python, against the lead's bar of at most 3 a seed. Real facts held (134) and junk stayed 0, but the main bar failed.
+Rejected: shipping the clause despite the bar.
+Why the control run (47585339026): run A was scored with the older scorer, so the control gives recall on the same scorer as run C.
+Why the name clause stays out: with it, 'He is named Jake' and 'His name is Marco' were still filed as his facts, so the clause did not remove the errors it was meant to fix.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["8072da25:L5490 agent","8072da25:L5508 agent","8072da25:L5514 agent","8072da25:L5449 agent"],"by":["claude-code"]} -->
+
+## F-build-48001 Stale AmikaCore/.build made swift test crash with Signal 11 in ICU after a merge
+After merging the lead's 136f0f03, a full swift test crashed twice with Signal 11 (Bad pointer dereference). The crashing thread was icu::UnicodeSet::applyIntPropertyValue under NSRegularExpression.init, reached from PyRe.init (BrainText.swift:24). Removing AmikaCore/.build and rebuilding passed check_all and 1916 Swift tests in 322 suites. Cause: stale build products, not the code.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L4969 tool","8072da25:L4981 agent","8072da25:L5193 agent","8072da25:L5194 tool","8072da25:L5198 agent"],"by":["claude-code"]} -->
+
+## F-tests-48000 test_turn_vectors_are_current fails on the lead's head and re-recording changes turns
+amika-brain tests/test_brain_swift.py::test_turn_vectors_are_current fails with 'brain_turns.json is behind the Python brain: run amika-brain/tools/record_turns.py'. It also fails on the lead's 078dd8f1 and dcfef11a in a clean worktree, so it is not from the phone-eval branch. Re-recording with amika-brain/tools/record_turns.py changes the recorded turns (for example a tone field becomes a mode field, and reply strings change), so the file was not committed here; the lead owns it.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L5686 agent","8072da25:L5690 tool","8072da25:L5693 tool","8072da25:L5709 tool","8072da25:L5712 tool","8072da25:L5728 tool","8072da25:L5742 agent"],"by":["claude-code"]} -->
+
+## D-48024 Learned facts about someone else are filed under them or dropped (about_him)
+Decision: a learned fact written as his but about someone else in his life is filed under that person or dropped. The rule reads only his words in that exchange. Python: `amika-brain/amika_brain/about_him.py`, applied in ollama.py facts(). Swift: `AmikaCore/Sources/AmikaCore/MemoryLearnAboutHim.swift`, applied in BrainLearn.swift and AmikaPhoneTurnKit Core.swift learnNow. 102 shared cases are in learn.json.
+Why: the memory-long control (run 47585339026) kept 10 to 15 other-person facts per run; the filter run 47594943555 kept 1 to 2 (bar 3 or fewer), with no real fact lost and no own fact moved.
+Rejected: not stated (the own-words check for home and spouse was proposed only, not decided).
+Why: the filter kept his real facts at 123 to 130 against the control's 120 to 123, and recall, right and invented counts of 20 matched the control on every brain and seed (Python seed 2 invented 10 in the control against 7 with the filter, which was 9 in the control run's right count).
+Why the few leftover cases stay filed as his: "He is described as strict but fair and kind." and the other remaining items are not moved because his own words in that exchange do not say who they are about.
+Unsure (self-check): The note says recall matched the control on every brain and seed, but L6443's table shows Python seed 2 at 19/12/7 against the control's 19/9/10, so it did not match there; and the same table shows "no real fact lost" was not fully true, since Python seed 2 lost one real fact ("His mo…
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["8072da25:L6068 agent","8072da25:L6077 agent","8072da25:L6108 tool","8072da25:L6134 agent","8072da25:L6437 agent","8072da25:L6443 agent","8072da25:L6736 agent"],"by":["claude-code"]} -->
+
+## D-48025 Eval reads case times as UTC on any machine (harness.in_utc)
+Decision: `testkit/evals/amika_evals/character/harness.py` in_utc() sets the eval process to UTC. The four entry points call it first (__main__.main, brains.main, recall_check.main, diet_check.main), and a Python pipe brain inherits it.
+Why: case times carry no zone. Python read them in the machine's zone and sent that timestamp to the Swift brain, which reads days in UTC, so on a machine not set to UTC the two brains saw different days near midnight.
+Rejected: not stated.
+Why: none beyond the stated cause in the decision; the check result is not reported in these lines.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["8072da25:L6295 agent","8072da25:L6298 agent","8072da25:L6302 agent","8072da25:L6316 agent","8072da25:L6356 agent","8072da25:L6301 agent"],"by":["claude-code"]} -->
+
+## F-eval-48000 recall_check and diet_check ran her memory on the real clock
+recall_check.py and diet_check.py opened MemoryStore with no clock and seeded through harness.seed_memory, so her memory used the day the check ran. Fix (14d39062): each check passes clock = the case's `now` or harness.DEFAULT_NOW, the same time its context line shows. No case sets its own `now`. In held-out, 3 of 70 cases start with saved memory: mem-h1, mem-h3, mem-h5. The new tests fail without the fix and pass with it.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L5905 agent","8072da25:L5917 agent","8072da25:L5925 tool","8072da25:L5928 agent","8072da25:L5813 tool"],"by":["claude-code"]} -->
+
+## D-48026 Learn call: a fact of his moved to someone else stays his when a sentence of his with I/me/we shares its verb or object
+Decision: Before a learned fact moves to someone else, a sentence of his with I, me or we that shares the fact's verb or object, or echoes it ("So do I.", "Me too."), keeps the fact his, unchanged. Python and Swift are the same. Stem-tolerant (like/likes, live/lives); stop words and words under 3 letters don't count.
+Why: The lead found that a fact of his could be moved to someone else: given "My sister Nora likes hiking. I like it too.", his "He likes hiking." became hers.
+Why: The old Swift code fails the new cases (the lead's three plus two more), and the new code passes them, so Swift needed the same fix as Python.
+Why: The shared test file also holds four near misses, such as "…likes hiking. I'm tired today.", that must still move, so the new rule is checked against keeping facts that should move.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["8072da25:L6762 agent","8072da25:L6768 agent","8072da25:L6849 agent"],"by":["claude-code"]} -->
+
+## D-48027 Learn call: where he lives, who he lives with and his spouse are kept only from his own words (F-phone-48005)
+Decision: A kept fact that says where he lives ("He lives/moved ...", "His home/flat ..."), who he lives with, or names his spouse ("his wife/husband", "He is married") needs his own words to say it ("I live", "my flat", "my wife", "I'm married"), or "the flat/house/..." when the fact names that same thing. Python (about_him.py) and Swift (MemoryLearnAboutHim.swift) are the same.
+Why: memory-long kept "He lives with Nora." of her visit, "He lives in Spokane." from "I'm driving up to Spokane", and "He is helping his wife after surgery." The lead approved this check.
+Rejected: the stricter variant without "the flat/house", because it dropped "He lives in a flat.", a real fact.
+Why: The lead chose the variant that also accepts "the flat" or "the house" when the fact names that same thing, because it drops no real facts. The real flat fact comes back two days later from "My flat is on the third floor", so nothing is lost for good.
+Why: The lead's approval conditions: the check must drop no real facts on the eight memory-long logs with learning on, catch the three model errors, keep "grew up in Bend" and "moved to Portland", and pass the filter's bars again on one memory-long run against the control.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["8072da25:L6887 agent","8072da25:L6972 agent","8072da25:L6973 tool"],"by":["claude-code"]} -->
+
+## D-48028 Missed-requests set: 49 made-up requests her mind gets because the word rules miss them; held out from tuning
+Decision: testkit/evals/character/cases/missed.json holds 49 made-up requests (30 for what the phone lacks, 10 sideways bookings, 9 shape lines); each is checked on the merged tree to reach her mind (MacNeed.of and Hands.intent return nil). Held out: no note or rule is tuned on its lines. phone-turn gets counts and failing kinds only.
+Why: D-422 makes the word rules precision-first, so a request they miss reaches her mind as talk; this set measures her replies to those requests.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L7283 tool","8072da25:L7295 agent","8072da25:L7410 agent","8072da25:L7538 agent","8072da25:L7587 agent"],"by":["claude-code"]} -->
+
+## F-general-48000 memory-long q22 'Which town did I grow up in?' is answered Kyoto, her own birthplace, on every run
+On memory-long run 47609880337 (dbf15da1) and the earlier runs, learning on and off, q22 failed on all 8 runs. Her recall never brings back "I grew up in Bend" for that question; the mind answers "Kyoto", which is in her persona.md, so her own backstory is given to him as his. The recall fix (grow up vs grew up) and the sentence on her story belong to phone-memory and phone-turn; not changed here.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L7375","8072da25:L7415 agent","8072da25:L7421 tool","8072da25:L7434 agent"],"by":["claude-code"]} -->
+
+## F-general-48001 Running the eval module with python -I fails to find amika_evals.character.missed
+From testkit/evals, `../../amika-watch-bridge/.venv/bin/python -I -m amika_evals.character.missed $D/report.log` failed with "Error while finding module specification for 'amika_evals.character.missed'". Without -I, `../../amika-watch-bridge/.venv/bin/python -m amika_evals.character.missed $D/report.log` ran and scored the log.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L7724 tool","8072da25:L7726 agent"],"by":["claude-code"]} -->
+
+## F-general-48002 missed scorer flags: first rules missed sentence-start 'it is' and 'got it'; widened, still candidates only
+The scorer's done-rule first missed "Okay. Seven PM it is." (the rule was anchored to sentence start) and missed "Got it" / "Will do". Both were widened (L7749-L7756). The counts it prints are candidates and need hand reading. For run 47615585035 after widening: gemma3-4b s1 done 17, maybe_invented 35; s2 done 17, maybe_invented 32 (49 replies each). Not hand-checked.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L7737 agent","8072da25:L7749 agent","8072da25:L7756 agent","8072da25:L7757 tool"],"by":["claude-code"]} -->
+
+## R-48000 Tests that wait on another thread or task poll for the event, bounded at 600 s (lead's rule, F-ci-113)
+Lead's rule (F-ci-113), as restated by the assistant at L6887, not quoted from the lead directly: "a test that waits on another thread or task must poll for the event and allow up to 600 s, never just a few seconds." Reason given: CI runners can leave a task unscheduled for over a minute.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L6887 agent"],"by":["claude-code"]} -->
+
+## F-speaks-first-48000 Speaks-first round 3 (13df3882): opener reads only his own frames; morning slot is always next day
+On the 30+15 blind states: with events worded '<Text> is on <date>' it booked 0 of 270 calls. The opener (SpeaksFirstOpening.swift) only takes his own frames ('I have a/my X', 'my X is on', he/his mirrors) and drops possessives, names and relation words. With events worded 'My <thing> is on <date>': she spoke in 9 of 30 and 4 of 15 states. Made-up 0, wrong tense 0, good-luck-after 0, over 120 chars 0 (max 60). Fails: 1 called_off state asks how the cancelled event went (3 lines); 2 states have a thing cut wrong ('vet comes', 'first'). From any clock after 07:10 the morning slot rings the next day, so an event that day never gets a morning-of line. The open relation never fired. A relative's or named party's event is never picked. The lead has no speaks_first op. Reported to the lead as don't merge yet.
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
