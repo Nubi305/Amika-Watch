@@ -1110,3 +1110,8 @@ Why: the lead's request after round 53 (cross-session message, L18084): Linux te
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L18084 tool","722d2df1:L18091 agent","722d2df1:L18127 agent","722d2df1:L18171 agent","722d2df1:L18186 agent"],"by":["claude-code"]} -->
+
+## F-tests-17705 Moving code out of PhoneModel breaks source-reading tests; repoint them to the new home
+Moving the Watch turn door state from PhoneModel.swift into AmikaCore's WatchTurnDoor made 18 source-reading tests fail (full AmikaCore run: 2837 tests in 516 suites, 18 issues). They read PhoneModel's text (for example `refusesTurns` and `assemblers = [:]`). Fixed by pointing each check at the door's new code and at the PhoneModel call, and by pinning both in WatchTurnDoorMoveTests.door().
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L18241 tool","722d2df1:L18264 agent","722d2df1:L18277 agent"],"by":["claude-code"]} -->
