@@ -115,3 +115,13 @@ The held sets /root/held-sets/talk_flow_set.json and /root/held-sets/speaks_firs
 On round 50's fresh set, row 86 of 90 (said: "we're going to Madeira for ten days in October"; ask: "For how many days are we away in October?"), the Swift turn replied "That's a proper break, and you've earned it." and dropped the first sentence "You're away for ten days, in Madeira.". Python keeps the whole reply. Recall was 0 on both. Swift and Python agree on the other 89 rows. The bug is the same on lead 787b986f, not his-life's. Not measured on the phone.
 
 <!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L6697 tool","dc57bcd2:L6705 tool","dc57bcd2:L6711 agent"],"by":["claude-code"]} -->
+
+## F-fable-app-review-1206 Round 51-B: ways-in's crisis card presentation is read from source, not measured
+ways-in fec81f20 (head a6464aaf) presents the crisis card full screen from the screen in front through `CrisisCardCover`. Read only: the card can be refused or undone by UIKit while the screen in front is animating in, while a sheet or alert is closing, or when the app closes the sheet under it. Nothing retries. The UI tests cover a sheet at rest and the keyboard, not these moments. Logged as 51-1 MUST candidate.
+
+<!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L6799 agent","dc57bcd2:L6811 agent"],"by":["claude-code"]} -->
+
+## F-tools-1203 git cat-file -t takes one object per call
+`git cat-file -t fec81f20 a6464aaf cb1bbe9a 583b72f4 e57f47fa` failed with `fatal: too many arguments` and printed the usage text. Run `git cat-file -t` once per object (or use --batch-check).
+
+<!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L6750 tool"],"by":["claude-code"]} -->
