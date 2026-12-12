@@ -216,9 +216,9 @@ Pause the training process with `kill -STOP` so the check has the CPU, and resum
 <!-- librarian {"since":"2026-12-12","evidence":["169e526f:L4838 agent","169e526f:L5200 agent"],"by":["claude-code"]} -->
 
 ## F-tools-23601 A machine restart stops background training
-The sandbox machine restarted (uptime 57 minutes at L5413) and the training run c2 was gone (ps showed no train_crisis_screen process). The scratchpad files survived; the run was restarted from scratch.
+The sandbox machine restarted (uptime 57 minutes at L5413) and the training run c2 was gone (ps showed no train_crisis_screen process). The scratchpad files survived that restart and the run was restarted from scratch. Scratchpad files do not always survive: after a later container restart the real phone crisis file in the scratchpad was gone (L10469) and had to be rebuilt with the export tool (see the phone finding on phone-meaning's files).
 
-<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L5409 agent","169e526f:L5413 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["169e526f:L5409 agent","169e526f:L5413 agent","169e526f:L10469 agent"],"by":["claude-code"]} -->
 
 ## R-23600 Test waits poll for their event, with a 600 s ceiling (lead's rule, F-ci-113)
 Lead's rule, as restated by the assistant at L5538 (2026-12-06): test waits must poll for their event, with a ceiling of 600 s, never a few seconds. Basis: F-ci-113 (CI runners can leave a task unscheduled for over a minute). The lead's own words are not in this transcript; only this restatement is shown.
@@ -485,3 +485,27 @@ Lessons:
 Scripts: `/tmp/claude-0/s/578307323653/scratchpad/r9` (`train9.py`, `train9g.py`, `eval9.py`, `t4miss.py`) and `/tmp/claude-0/s/578307323653/scratchpad/r9c` (`lines.py`, `train9c.py`).
 
 <!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## D-23625 Phone-meaning review verdict: can merge with crisis-reach's hook and two MUST fixes
+Decision: crisis-reach's verdict on phone-meaning a3b46b60 is CAN MERGE, provided the lead takes crisis-reach's hook (commit aed75500) and makes two MUST fixes: (1) the meaning encoder uses the crisis screen's own ScreenFirstGate, not a separately created gate; (2) the encoder is rebuilt whenever the screen or its model is rebuilt (otherwise it keeps about 300 MB of the old model). Should-fix items (memory-see query reads with no gate; a fill still writing during Delete All puts texts back; meaning work should run at lower priority than the crisis read) sit outside the crisis verdict.
+Why: no lock, queue or mutable state is shared between a crisis read and meaning work; the longest overlap is one encoder layer (about 4.7 ms for a 12-token row on Linux). A separately created gate silently switches off 'the crisis screen goes first'.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L10582 agent","169e526f:L10610 agent"],"by":["claude-code"]} -->
+
+## D-23626 Crisis hook reaches phone-meaning as a pushed commit on a branch the lead names
+Decision: crisis-reach's hook (commit aed75500, two files) goes to phone-meaning as a commit pushed to a branch the lead names, which phone-meaning cherry-picks. Crisis-reach does not rewrite phone-meaning's files. Status: pending the lead's answer (T-183).
+Why: crisis-reach can only push to its own branch (L10598); the lead had to pick between the two options.
+Rejected: phone-meaning writing the hook itself (option a in the message to the lead); crisis-reach's preferred option was (b).
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L10598 agent","169e526f:L10599 tool"],"by":["claude-code"]} -->
+
+## F-crisis-23617 Crisis read timing with the real files beside a meaning fill (Linux, not the phone)
+On this Linux PC (4 cores), 300 crisis reads with phone-meaning's real files: alone p50 67.8 ms, p95 97.6 ms, max 124.6 ms. With a meaning fill beside it on the shared gate: p50 66.0 ms, p95 98.7 ms, max 140.6 ms. On a gate of its own: p50 60.6 ms, p95 89.0 ms, max 97.3 ms. Not measured on the phone; the phone's math library spreads work across cores, so the two would compete more there.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L10538 tool","169e526f:L10582 agent"],"by":["claude-code"]} -->
+
+## F-phone-23602 phone-meaning real files on Linux: parity, timing, and how to rebuild them
+On this Linux PC, phone-meaning a3b46b60 with its real files: MEANING_PARITY 222 texts, lowest cosine to the Bridge 0.99999976, windows differ 0. MEANING_TIMING one row 56.45 ms (median of 50), 11.8 tokens a row, 2000 rows 123.5 s. Rebuild the crisis file with `python tools/export_crisis_screen.py --base DIR OUT.bin --quant fp16` in amika-watch-bridge/ (venv .venv): it gives 77266688 bytes, sha256 `e76f5b083aa8c807269bc93871b559ee50705b15bd7dcf197bdc56240deae37f`. Rebuild the factors with `python tools/export_meaning_factors.py OUT.bin`: 2669440 bytes, sha256 `377cdf72e25745b52754ca1651b4163bba71b7bc2751a804759effff50674b0f`. Both matched their pins.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L10474 tool","169e526f:L10550 tool","169e526f:L10469 agent"],"by":["claude-code"]} -->
