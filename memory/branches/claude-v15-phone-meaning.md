@@ -42,3 +42,41 @@ Rejected: leaving the adapter on the shared encoder (the shared-state risk the l
 On the phone-meaning round 1 tree (d5ccca2), the Swift crisis screen read from the pinned file matched Python on every set: CRISIS_SCREEN_PARITY 366 lines, 0 differ, largest P(card) difference 0.0009; CRISIS_SCREEN_ROUTE_PARITY 729 lines (routed 729), 0 differ; CRISIS_SCREEN_CLOSER_PARITY 900 lines (closer route 360), 0 differ, largest 0.0007; CRISIS_SCREEN_SENTENCES_PARITY off, last1 and pair 846 lines each, 0 differ, largest 0.000002. CRISIS_SCREEN_LONG 320 lines, turn before clear: card 39 of 40, false cards 4 of 40. Measured on this Linux PC, not the phone.
 
 <!-- librarian {"since":"2026-12-12","evidence":["119471bb:L532 tool"],"by":["claude-code"]} -->
+
+## D-2503 Meaning's screen gate is one atomic count and the vector cache is a Mutex; no NSLock in async code
+Decision: ScreenFirstGate in MeaningEncoder.swift is one atomic count (Synchronization). screen { } adds 1, runs on the caller's thread and subtracts 1; meaning work starts a window only while the count is 0. MeaningNear's vector cache (MeaningRank.swift) is a Mutex, and MeaningNear is Sendable.
+Why: the compile error `instance method 'lock' is unavailable from asynchronous contexts; Use async-safe scoped locking instead` at AmikaCore/Sources/AmikaCore/MeaningRank.swift:101 and :103 when NSLock was used in an async function.
+Rejected: NSLock inside the async functions (the error above).
+Why: the gate is rewritten as an atomic counter with no lock so that a running window stops within one layer when a screening starts.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["119471bb:L678 agent","119471bb:L740 tool","119471bb:L747 agent","119471bb:L677 agent"],"by":["claude-code"]} -->
+
+## F-build-2501 tools/meaning_probe.py needs the Bridge venv; system python3 has no scipy
+Running `python3 tools/meaning_probe.py --help` in amika-watch-bridge/ fails with `ModuleNotFoundError: No module named 'scipy'`. Run it with .venv/bin/python from amika-watch-bridge/.
+
+<!-- librarian {"since":"2026-12-12","evidence":["119471bb:L719 agent","119471bb:L720 tool","119471bb:L728 agent"],"by":["claude-code"]} -->
+
+## F-build-2502 test_notices_coverage fails when a built-at-build-time file is not named in THIRD_PARTY_NOTICES.md
+scripts pytest `test_this_repos_notices_name_everything_that_ships` failed with `AssertionError: assert ['PhoneModels...ad3fbaa-fp16'] == []` after the meaning factors file (2,669,440 bytes, built by .github/scripts/build_meaning_factors.sh) was added to the bundle. Adding its entry to THIRD_PARTY_NOTICES.md (a fp16 factors file from tools/export_meaning_factors.py, built at build time, SHA-256 checked, not in the repo) made the test pass: 6 passed.
+
+<!-- librarian {"since":"2026-12-12","evidence":["119471bb:L613 tool","119471bb:L626 tool","119471bb:L636 agent","119471bb:L637 tool"],"by":["claude-code"]} -->
+
+## F-phone-2500 Meaning set 3 (blind, no shared words in 24 rows): recovered matches base in the nearest 8
+Set 3 (amika-watch-bridge/tests/data/meaning_set3.json: 40 groups, 1,050 unrelated rows, 1,170 in all), scored with .venv/bin/python tools/meaning_probe.py --set tests/data/meaning_set3.json: recovered 68 of 80 in the nearest 8 and 72 of 80 in the nearest 12, the same as base (68 and 72). Words (IDF stems) 39 of 80. On the no_shared_word groups: words 0 of 24, base 15 of 24, recovered 15 of 24 in the nearest 8 (17 of 24 in the nearest 12). Not measured on a phone.
+
+<!-- librarian {"since":"2026-12-12","evidence":["119471bb:L725 tool","119471bb:L790 tool","119471bb:L803 agent"],"by":["claude-code"]} -->
+
+## F-tools-2501 Meaning set 3 (stranger's, no-shared-word class): recovered 68/80 in the nearest 8, the same as base
+`amika-watch-bridge/tests/data/meaning_set3.json` was written blind by a subagent on 2026-12-12. It has 40 groups: 12 `no_shared_word` and 4 for each other class, plus 1,050 unrelated rows, 759 of them diary lines built from templates. Nothing was tuned on it.
+
+`tools/meaning_probe.py --set tests/data/meaning_set3.json --classes-12 --floors` gives, in the nearest 8 / nearest 12:
+- words: 39 / 41
+- base: 68 / 72
+- merged: 45 / 48
+- recovered: 68 / 72
+
+For `no_shared_word` (24 rows), words find 0 and recovered finds 15. Recovered finds 53 of the 56 rows in the other classes.
+
+That is below the 72/80 bar on this set. On set 2 (the judge's set) recovered is 75. Set 3 is reported, never tuned on.
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
