@@ -127,7 +127,9 @@ Decision: amika://crisis and a dropped flagged turn show the crisis card through
 Why: Compile 47768291697 failed WaysInUITests.testTheCrisisLinkShowsItsCardOverASheetAlreadyUp with "XCTAssertTrue failed - the sheet under the card did not stay". The own-window card showed, but the sheet under it did not survive it.
 Rejected: CrisisCardWindow, a separate window above the app's.
 
-<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2042 tool","8bf8fdb8:L2086 tool","8bf8fdb8:L2139 agent","8bf8fdb8:L2147 agent","8bf8fdb8:L2156 agent"],"by":["claude-code"]} -->
+**Superseded 2026-12-12:** Compile 49023911059 on 8c198e0c: the card presented full screen from the screen in front was lost when the app replaced
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["8bf8fdb8:L2042 tool","8bf8fdb8:L2086 tool","8bf8fdb8:L2139 agent","8bf8fdb8:L2147 agent","8bf8fdb8:L2156 agent"],"by":["claude-code"]} -->
 
 ## F-tools-2401 screens_from_log.py finds no screenshots in a raw gh run log; cut the job's lines first
 Running `python3 .github/scripts/screens_from_log.py` on the raw gh run view --log (unverified) output of run 47768291697 printed "0 screenshots". Each line carries the job prefix (apple, then UNKNOWN STEP, then a timestamp). Cutting the apple lines to their text (grep "^apple" then cut -f3- then sed to drop the timestamp) and running the script on that file printed "3 screenshots".
@@ -146,3 +148,27 @@ Compile 49018503882 on claude/v15-ways-in at a6464aaf: core-mac success; apple c
 Why: the ways-in round 51 probe, sent to the lead at L2375.
 
 <!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2346 tool","8bf8fdb8:L2375 agent"],"by":["claude-code"]} -->
+
+## D-2413 Ways-in crisis card is in a window of its own above the app's, and the app's other windows are hidden from VoiceOver whi
+Decision: The ways-in crisis card is presented in a window of its own above the app's, whose root is the card itself. While it shows, the app's other windows are hidden from VoiceOver; they are given back at Done, with a screen change posted (round 54-1).
+Why: Compile 49023911059 on 8c198e0c: "Done took the card away, but a card presented over the import sheet took that sheet with it", and when the app replaced the sheet "the card went and never came back".
+Rejected: presenting the card full screen from the screen in front (CrisisCardCover, the earlier D-2411), which that compile showed to fail.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2455 agent","8bf8fdb8:L2436 agent","8bf8fdb8:L2531 agent"],"by":["claude-code"]} -->
+
+## F-ci-2403 Compile 49023911059 on claude/v15-ways-in at 8c198e0c: three crisis-card UI tests failed; the apple Probe step failed
+Compile 49023911059 on claude/v15-ways-in at 8c198e0c: BUILD SUCCEEDED; apple Probe step failed. Failed: testTheCardComesBackWhenTheAppClosesTheSheetUnderIt (63.143 s), testTheCrisisCardShowsOverTheKeyboard (40.649 s), testTheCrisisLinkShowsItsCardOverASheetAlreadyUp (34.521 s). Passed: testTheCrisisCardPassesTheAccessibilityAudit, testTheCrisisLinkWhileASheetComesIn, testTheCrisisLinkWhileASheetGoes. MEASURE ways-in crisis-over-keyboard keyboard-before=true keyboard-hittable-under-card=false done-hittable=true.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2417 tool","8bf8fdb8:L2421 agent","8bf8fdb8:L2427 tool"],"by":["claude-code"]} -->
+
+## F-tools-2402 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript shows chained sleeps running norm…
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2397 agent","8bf8fdb8:L2531 agent"],"by":["claude-code"]} -->
