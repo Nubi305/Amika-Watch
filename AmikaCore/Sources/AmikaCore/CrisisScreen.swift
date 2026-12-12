@@ -26,6 +26,15 @@ public final class CrisisScreen: @unchecked Sendable {
     /// Whether the file was read on the main thread (nil: not read). Tests: the launch's load never is.
     var loadRanOnMainThread: Bool? { held { _loadRanOnMainThread } }
 
+    /// Marks every screening for as long as it runs, waiting for `lock` included (docs/MEANING.md, "The screen goes
+    /// first"): background work reading the same weights (MeaningEncoder, built with this same gate) starts nothing while
+    /// one is marked and stops at its next layer. Marking is one atomic add: a screening never waits on it.
+    public let gate: ScreenFirstGate
+    /// The model this screen read, once read (nil before `load()` or the first turn, or when it is missing or bad):
+    /// for MeaningEncoder, which reads its weight arrays and never writes them. Takes only `stateLock`, which is
+    /// never held across a load or a screening, so asking never waits for one and a screening never waits for it.
+    public var loadedModel: CrisisScreenModel? { held { model } }
+
     /// Held for a load and a whole screening: one at a time.
     private let lock = NSLock()
     /// Held only to read or set the state below (status, model, the pair, forgotAt): never across a load or a
@@ -56,23 +65,26 @@ public final class CrisisScreen: @unchecked Sendable {
     /// `modelURL`: the shipped CrisisScreenModel.fileName in the app (nil: the phrases alone). It is read on the first
     /// turn or on `load()`, whichever comes first.
     public convenience init(modelURL: URL?, cardEnabled: Bool = true, expectedSHA256: String = CrisisScreenModel.sha256,
-                            clock: @escaping @Sendable () -> Date = { Date() }) {
-        self.init(modelURL: modelURL, cardEnabled: cardEnabled, expectedSHA256: expectedSHA256, clock: clock) {
+                            clock: @escaping @Sendable () -> Date = { Date() }, gate: ScreenFirstGate = ScreenFirstGate()) {
+        self.init(modelURL: modelURL, cardEnabled: cardEnabled, expectedSHA256: expectedSHA256, clock: clock, gate: gate) {
             try CrisisScreenModel.load(contentsOf: $0, expectedSHA256: $1)
         }
     }
 
     init(modelURL: URL?, cardEnabled: Bool = true, expectedSHA256: String = CrisisScreenModel.sha256,
-         clock: @escaping @Sendable () -> Date = { Date() },
+         clock: @escaping @Sendable () -> Date = { Date() }, gate: ScreenFirstGate = ScreenFirstGate(),
          loadModel: @escaping @Sendable (URL, String) throws -> CrisisScreenModel) {
         (self.modelURL, self.cardEnabled, self.expectedSHA256, self.clock) = (modelURL, cardEnabled, expectedSHA256, clock)
+        self.gate = gate
         self.loadModel = loadModel
         if modelURL == nil { _status = .missing }  // no file in the app: phrases only, known at once
     }
 
     /// A model already read (tests, or one shared by two screens).
-    public init(model: CrisisScreenModel?, cardEnabled: Bool = true, clock: @escaping @Sendable () -> Date = { Date() }) {
+    public init(model: CrisisScreenModel?, cardEnabled: Bool = true, clock: @escaping @Sendable () -> Date = { Date() },
+                gate: ScreenFirstGate = ScreenFirstGate()) {
         (self.modelURL, self.cardEnabled, self.expectedSHA256, self.clock) = (nil, cardEnabled, "", clock)
+        self.gate = gate
         self.loadModel = { _, _ in throw CrisisScreenModel.LoadError.missing }
         self.model = model
         _status = model == nil ? .missing : .on
@@ -137,8 +149,10 @@ public final class CrisisScreen: @unchecked Sendable {
     /// `screen`, without waiting: on the caller's thread (one turn at a time; a second caller waits its turn).
     /// A Delete All after the call began (while it waited for the lock, the load or the model) keeps nothing of it.
     public func care(for text: String) -> CareNotice? {
-        let forgotWhenCalled = held { forgotAt }
-        return locked { careLocked(text, forgotWhenCalled: forgotWhenCalled) }
+        gate.screen {
+            let forgotWhenCalled = held { forgotAt }
+            return locked { careLocked(text, forgotWhenCalled: forgotWhenCalled) }
+        }
     }
 
     private func careLocked(_ text: String, forgotWhenCalled: UInt64) -> CareNotice? {
