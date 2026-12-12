@@ -1465,6 +1465,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-recall-03 Blind round 25 on his-life ceda9371 (round 5, D-435): BLOCKER; the core holds, honest wordings, held paraphrase and the
   - F-recall-04 Round 6 beside the lead on the sixth set: better on the turn, worse on held turns
   - F-recall-05 Blind round 31 on his-life 6c 3553945b: made-up stays 20 to 7 of 30 but worse than the lead on three counts, two of them
+- `findings/rules.md`: 1 finding
+  - F-rules-01 Word parts built on one stranger stopped carrying in five rules on one day; the next instrument is measured meaning, not
 - `findings/safety.md`: 5 findings
   - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
   - F-safety-02 Crisis held-out set: phrase backstop scores 6 of 23 before the rule change, 13 of 23 after
