@@ -148,7 +148,7 @@ import Testing
         let wipe = try Self.body("deleteAllMyData")
         #expect(wipe.contains("if wipeRuns.begin() { wipeStartedAt = Date() }"), "only the first run sets the start")
         let refuse = try Self.body("refuseDuringWipe")
-        #expect(refuse.contains("DeleteAll.Busy.reply(typed: typed, cardEnabled: settings.crisisCard, wiping: wiping)"))
+        #expect(refuse.contains("DeleteAll.Busy.fixed(typed: typed, cardEnabled: settings.crisisCard, wiping: wiping)"))
     }
 
     // MARK: - 48-5
