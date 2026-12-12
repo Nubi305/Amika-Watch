@@ -77,6 +77,9 @@ public struct ForgetNeedles: Sendable, Equatable {
         var readings: [String: [String]] = [:]
         /// The terms after its "is" / "named" / "called": what it says its subject is (round 4, heading 1 exact).
         var value: Set<String> = []
+        /// How many value terms heading 1 asks for: two of a value of two or more after "is" ("plum crumble"), one
+        /// of a value read after the verb and its object (round 4c).
+        var valueNeeds = 1
     }
     /// How surely a line says the fact: it says it (the sheet's first list, ticked), it may (the second, unticked).
     public enum Strength: Int, Sendable, Comparable {
@@ -102,7 +105,7 @@ public struct ForgetNeedles: Sendable, Equatable {
         // a name that is the value, unless it is a person's (people keep the name-and-role rule)
         // whole tokens only, never inside another name ("Ines" in "Ines Varga" is someone else's name: the second list)
         if valueNames.contains(where: { !naming.contains(MemoryRules.stem($0.lowercased())) && MemoryStore.holds(text, [$0.lowercased()])
-            && !Self.insideName($0, text) }) {
+            && !Self.insideName($0, text) && !Self.shopName($0, text) }) {
             return .says
         }
         var best = Strength.none
@@ -136,7 +139,7 @@ public struct ForgetNeedles: Sendable, Equatable {
         let held = Set(hits)
         for w in group.words where isValue(w) && !held.contains(w) { return false }
         // the same attribute with another value ("his wife's blood type is A positive"): it holds none of the value
-        if !group.value.isEmpty, held.isDisjoint(with: group.value) { return false }
+        if !group.value.isEmpty, held.intersection(group.value).count < group.valueNeeds { return false }
         return !names.isEmpty ? !otherName(names, text) : true
     }
 
@@ -166,6 +169,18 @@ public struct ForgetNeedles: Sendable, Equatable {
             if words.count >= 2, words.contains(where: known), !words.allSatisfy(known) { return true }
         }
         return false
+    }
+
+    /// Whether `name` stands in `text` as a shop's or a place's name: "Leopold's is the noodle bar", "dinner at
+    /// Leopold's." (round 4c): the second heading, as a name in another role.
+    static func shopName(_ name: String, _ text: String) -> Bool {
+        let n = NSRegularExpression.escapedPattern(for: name)
+        let t = MemoryRules.straight(text), r = NSRange(location: 0, length: (t as NSString).length)
+        let patterns = [#"\b\#(n)'s\s+(?:is|was|has|had|does|did|opened|closed|shut|serves|sells|makes|do|does)\b"#,
+                        #"\b(?:at|to|from|in|into|outside)\s+\#(n)'s(?=\s*(?:$|[.,!?;:)]|\s(?:on|for|in|at|tonight|today|again|later|after|before|with)\b))"#]
+        return patterns.contains { p in
+            (try? NSRegularExpression(pattern: p, options: [.caseInsensitive]))?.firstMatch(in: t, range: r) != nil
+        }
     }
 
     /// Whether `name` stands next to another capitalised word in `text` (it is part of a longer name there).
@@ -644,7 +659,10 @@ extension MemoryStore {
         let t = MemoryRules.straight(text) as NSString
         if let m = valueAfter.firstMatch(in: t as String, range: NSRange(location: 0, length: t.length)) {
             let after = Set(terms(t.substring(from: m.range.location + m.range.length)).filter(\.content).map(\.term))
-            if !after.isEmpty, after.count < content.count { g.value = after }
+            if !after.isEmpty, after.count < content.count { g.value = after; g.valueNeeds = after.count == 2 ? 2 : 1 }
+        } else if content.count >= 4 {
+            // no "is": what it says comes after its verb and that verb's object ("drinks his cocoa | thick, no cream")
+            g.value = Set(content.dropFirst(2))
         }
         return g
     }
@@ -703,13 +721,18 @@ extension MemoryStore {
         let ns = norm as NSString
         let covered = found.filter { $0.token.hasPrefix("u:") || $0.token.hasPrefix("x:") }.map(\.range)
         var out: [Term] = []
-        for m in wordPattern.matches(in: norm, range: NSRange(location: 0, length: ns.length)) {
+        let all = wordPattern.matches(in: norm, range: NSRange(location: 0, length: ns.length))
+        for (i, m) in all.enumerated() {
             if covered.contains(where: { NSIntersectionRange($0, m.range).length > 0 }) { continue }
             let surface = ns.substring(with: m.range), w = surface.lowercased()
+            let next = i + 1 < all.count ? ns.substring(with: all[i + 1].range).lowercased() : ""
             if w.allSatisfy(\.isNumber) {
                 out.append(Term(term: w, surface: surface, content: true, marked: w.count >= 2))
             } else if let digits = ordinal(w) {
-                out.append(Term(term: digits, surface: surface, content: true, marked: digits.count >= 2))
+                // an ordinal is its own term ("14th"), never the number ("flat 14" is not "the 14th floor")
+                // except a count said as one ("her 32nd birthday" is 32)
+                let count = ["birthday", "birthdays", "anniversary", "anniversaries", "bday"].contains(next)
+                out.append(Term(term: count ? digits : digits + "th", surface: surface, content: true, marked: digits.count >= 2))
             } else if w.contains(where: \.isNumber) {
                 out.append(Term(term: w, surface: surface, content: true, marked: w.count >= 3))
             } else if let readings = twoMeaningReadings[w] {
@@ -752,7 +775,7 @@ extension MemoryStore {
         meanings.map { MemoryForms.forms($0).first ?? MemoryRules.stem($0) }
     }
 
-    /// "13th" is 13; nil for any other word.
+    /// "13th" is 13 (as the term "13th"); nil for any other word.
     static func ordinal(_ w: String) -> String? {
         for suffix in ["st", "nd", "rd", "th"] where w.hasSuffix(suffix) {
             let digits = String(w.dropLast(2))

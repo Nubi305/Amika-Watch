@@ -139,7 +139,12 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   stands until phone-meaning merges). Next (the lead, round 4, not this round): each row's forms are worked out per
   plan; they should be worked out once per row and kept by the store's fingerprint. After a tap the sheets say only
   what is true: "Removed N." and "She may still know it from other things you said. Search what she remembers to
-  check."; after a Fix, "Changed. The old words may still stand in other things you said." Reached, with the test
+  check."; after a Fix, "Changed. The old words may still stand in other things you said." Round 4c, after a
+  stranger's third set got heading 1 wrong 6 times (reported as measured): an ordinal is its own term ("the 14th
+  floor" is not "flat 14"), except before birthday or anniversary; a value of two terms after "is" needs both
+  ("plum crumble", not "plum picking"); a fact with no "is" and four or more terms reads its value after its verb
+  and object ("drinks his cocoa | thick, no cream"); a value name used as a shop's ("Leopold's is the noodle bar")
+  reaches the second heading only (`HeadingOneTests`). Reached, with the test
   that shows it:
   - Her memory's db, -wal and -shm: `MemoryStoreForgetTests.forgetIsReal` (bytes absent, -wal 0 bytes),
     `MemoryForgetReviewTests` (her later question, a second fact from the same turn, facts from before sources).
