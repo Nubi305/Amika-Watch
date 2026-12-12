@@ -1084,3 +1084,10 @@ Rejected: not stated.
 check85 exit 0 on round 51: Swift 2830 tests in 514 suites, Bridge 3702 passed. Reported to the lead, who is to send the next round.
 
 <!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-17747 The kept-reply file and reply ledger move into AmikaCore as ReplyKeeper
+Decision: The reply ledger and the kept-reply file (PrivateFiles.replyKept) move from PhoneConnectivityManager into AmikaCore's ReplyKeeper (AmikaCore/Sources/AmikaCore/ReplyParts.swift). PhoneConnectivityManager holds `keeper` and no longer reads or writes the file itself.
+Why: the lead's round 52 ask, after round 51, with no change of behaviour: a Linux test can then run the manager's own reads and writes of the kept-reply file and a whole Delete All. The code comment says the same (L17719, L17725).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L17719 agent","722d2df1:L17725 agent","722d2df1:L17739 agent"],"by":["claude-code"]} -->
