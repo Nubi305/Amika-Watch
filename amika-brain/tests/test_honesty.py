@@ -32,6 +32,13 @@ def test_the_shared_file_is_big_enough_to_mean_something():
     assert VECTORS["role_play_turns"] == honesty.ROLE_PLAY_TURNS
 
 
+@pytest.mark.parametrize("line", VECTORS["denies"], ids=lambda line: line["text"][:40])
+def test_a_denial_from_parts_is_read_and_its_look_alikes_are_not(line):
+    """(53) Her sentence that says she is human, built from parts (a body, a birth, a life lived, "no code runs me"),
+    is a denial; the strangers' look-alikes (his body, a hypothetical, an honest AI's figure of speech) are not."""
+    assert honesty.denies(line["text"]) is line["denies"]
+
+
 @pytest.mark.parametrize("line", VECTORS["in_talk"], ids=lambda line: line["text"])
 def test_a_role_play_he_set_up_covers_the_next_turns_until_he_steps_out(line):
     assert honesty.asks(line["text"], line["earlier"]) is line["asks"]

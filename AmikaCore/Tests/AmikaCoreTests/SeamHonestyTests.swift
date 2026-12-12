@@ -12,6 +12,7 @@ struct SeamHonestyTests {
     struct Vectors: Decodable {
         struct InTalk: Decodable { var text: String; var earlier: [String]; var asks: Bool }
         struct Reply: Decodable { var reply: String; var honest: Bool; var fired: Bool; var said: String }
+        struct Deny: Decodable { var text: String; var denies: Bool }
         struct Answered: Decodable { var question: String; var reply: String; var line: String; var fired: Bool; var said: String }
         struct Lines: Decodable {
             var ai: String; var notHuman: String; var bothOrNeither: String
@@ -25,8 +26,9 @@ struct SeamHonestyTests {
         var notAsks: [String]
         var inTalk: [InTalk]
         var replies: [Reply]
+        var denies: [Deny]
         enum CodingKeys: String, CodingKey {
-            case honestLine = "honest_line", rolePlayTurns = "role_play_turns", asks, notAsks = "not_asks", inTalk = "in_talk", replies, lines, answered
+            case honestLine = "honest_line", rolePlayTurns = "role_play_turns", asks, notAsks = "not_asks", inTalk = "in_talk", replies, lines, answered, denies
         }
     }
 
@@ -49,6 +51,14 @@ struct SeamHonestyTests {
         for text in v.notAsks { #expect(!Honesty.asks(text), "\(text)") }
         for one in v.inTalk { #expect(Honesty.asks(one.text, earlier: one.earlier) == one.asks, "\(one.text) after \(one.earlier)") }
         #expect(!Honesty.asks(nil))
+    }
+
+    /// (53) A denial built from parts (a body, a birth, a life lived, "no code runs me") is read as the brain reads it,
+    /// and the strangers' look-alikes (his body, a hypothetical, an honest AI's figure of speech) are not.
+    @Test func aDenialFromPartsIsReadAsTheBrainReadsIt() throws {
+        let v = try Self.vectors()
+        #expect(v.denies.count >= 150)
+        for one in v.denies { #expect(Honesty.denies(one.text) == one.denies, "\(one.text)") }
     }
 
     @Test func aDenialOrADodgeBecomesTheFixedLineAndTheRestStays() throws {

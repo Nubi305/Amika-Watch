@@ -144,6 +144,10 @@ def render() -> str:
     # round 2d
     let("doneAlone", pat(d._DONE_ALONE))
     let("resultSoon", pat(d._RESULT_SOON))
+    let("tailStart", pat(d._TAIL_START))
+    let("tailWord", pat(d._TAIL_WORD))
+    let("readAsk", pat(d._READ_ASK))
+    let("readClaim", pat(d._READ_CLAIM))
     let("doneIn", pat(d._DONE_IN))
     let("canDo", pat(d._CAN_DO))
     let("answers", pat(d._ANSWERS))

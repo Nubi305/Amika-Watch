@@ -301,4 +301,51 @@ struct DeedTurnWiringTests {
             ?? "my dentist is on friday"
         #expect(DeedCare.check(his, hers: [BrainSegment(hers, "casual_neutral")]).1 == claim, "\(hers)")
     }
+
+    /// Round 53 (amika-brain/tests/deed/owner53.json, a stranger's made-up lines first): a state tail right after a
+    /// claim that went goes with it on a turn honesty or canon owns (53-1); "did you read my text?" — her sentence
+    /// saying she read it goes alone and a true recalled answer beside it stays (item 4); odd claim forms (53-5).
+    struct Owner53: Decodable {
+        var id: String; var set: String; var his: String; var hers: String
+        var tail: String?; var gone: String?; var kept: String?; var goneAll: [String]?
+        enum CodingKeys: String, CodingKey { case id, set, his, hers, tail, gone, kept, goneAll = "gone_all" }
+    }
+    static let owner53: [Owner53] = {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("amika-brain/tests/deed/owner53.json")
+        struct File: Decodable { var cases: [Owner53] }
+        return (try? JSONDecoder().decode(File.self, from: Data(contentsOf: url)).cases) ?? []
+    }()
+
+    @Test func roundFiftyThreeTheSetIsThere() { #expect(Self.owner53.count == 73) }
+
+    @Test(arguments: owner53.filter { $0.set == "tail" }.map(\.id))
+    func roundFiftyThreeOneAStateTailGoesWithTheClaimBeforeIt(_ id: String) async throws {
+        let c = Self.owner53.first { $0.id == id }!
+        let (s, _) = try session("[casual_happy]\"\(c.hers)\"")
+        let r = await s.turn(c.his, context: "")
+        let words = r.segments.map(\.text).joined(separator: " ")
+        #expect(!words.contains(c.tail!) && !words.isEmpty, "\(id): \(words)")
+        #expect(r.fired.deed == 1, "\(id): \(words)")
+        if Honesty.asks(c.his) { #expect(words.contains("AI") && !Honesty.denies(words), "\(words)") }
+    }
+
+    @Test func roundFiftyThreeOneTheTailShapeIsClosed() {
+        for c in Self.owner53 where c.set == "tail" || c.set == "harmless" {
+            #expect(DeedCare.resultTail(c.tail!) == (c.set == "tail"), "\(c.tail!)")
+        }
+    }
+
+    @Test func roundFiftyThreeReadMyTextOddFormsAndASecondClaim() {
+        for c in Self.owner53 where !["tail", "harmless"].contains(c.set) {
+            let (out, did) = DeedCare.check(c.his, hers: [BrainSegment(c.hers, "casual_neutral")])
+            let joined = out.map(\.text).joined(separator: " ")
+            for gone in (c.gone.map { [$0] } ?? c.goneAll ?? []) { #expect(!joined.contains(gone), "\(c.id): \(joined)") }
+            if let kept = c.kept { #expect(joined.contains(kept), "\(c.id): \(joined)") }
+            #expect(did == (c.set != "remember"), "\(c.id): \(joined)")
+        }
+        for his in ["Did you read what I wrote here?", "Did you see the message I sent you just now?"] {
+            #expect(!DeedTurn(his: his).readAsk, "\(his)")
+        }
+    }
 }

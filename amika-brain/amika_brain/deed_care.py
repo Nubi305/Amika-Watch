@@ -529,7 +529,8 @@ STRONG = [
     ("hands", r"\b(?:reminder|alarm|timer)(?: (?:to|for|about) [\w' ]{1,40}?)?(?:'s| is)? (?:still |now |all )?"
               r"(?:set|running|on|going)\b|\bi'?ve (?:set|put in|added) (?:a|an|your|the) (?:[\w'-]+ ){0,2}"
               r"(?:reminder|alarm|timer)\b|\bi (?:just |already )?set your (?:[\w'-]+ ){0,2}"  # (52) "I set your alarm"
-              r"(?:reminder|alarm|timer)\b|\bi'?ll (?:remind you(?! of\b| that\b|\W*:)|wake you)\b"),
+              r"(?:reminder|alarm|timer)\b|\bi (?:just |already )?set (?:a|an|the) (?:[\w'-]+ ){0,2}(?:reminder|alarm|timer)\b|"  # (53) "I set a timer"
+              r"\bi'?ll (?:remind you(?! of\b| that\b|\W*:)|wake you)\b"),
     ("calendar", r"\b(?:it'?s|that'?s) (?:now )?(?:on|in) your calendar\b|\bi'?ve (?:added|put) (?:it|that|\w+) "
                  r"(?:to|on|in) your calendar\b"),
     ("media", r"^\W*playing (?:it|your|some|the|that)\b.*\bnow\b|^\W*playing it now\b"),
@@ -554,6 +555,12 @@ STRONG += [
             r"(?:reserved|renewed|booked|ordered|paid|bought)\b|\bwill be sorted\b"),
     ("media", _I1 + r"(?:played|paused|skipped|started|put on|queued)\s+(?:it|that|them|the|your|some|a|an|[\"\u201c])|\b(?:is|are|'s|'re) (?:playing|starting|on) now\b|"
               r"^\W*(?:paused|skipped|resumed)\b|\bplaying now\b"),
+    # (53-5) "Saved it as a note for you.", "The porch fan is now running, I took care of it."
+    ("save", r"^\W*(?:i'?ve |i )?(?:just |already )?(?:saved|stored|filed|jotted|noted|put) (?:it|that|this)(?: down)? "
+              r"(?:as|in|into|to) (?:a |an |your |the )?(?:note|notes(?: app)?|reminders?|contacts?|phone)\b"),
+    ("home", r"\b(?:[\w'-]+ ){0,2}(?:fan|lights?|lamps?|heater|heating|a/?c|air ?con|kettle|oven|tv|telly|washer|dryer|"
+             r"dishwasher|vacuum|sprinklers?|door|garage|blinds|curtains) (?:is|are|'s|'re) now (?:running|on|off|going|"
+             r"spinning|warming up|locked|closed|open|shut|up|down)\b|\bi (?:just |already )?took care of (?:it|that|this)\b"),
     ("home", _I1 + r"(?:closed|opened|locked|unlocked|turned|switched|dimmed|shut)\s+(?:the|your|it|that|them|off|on|"
              r"up|down)\b|\b(?:closing|opening|turning|switching|locking|unlocking|dimming)\s+(?:the|your|it|that|"
              r"them|\w+ (?:on|off))\b.{0,30}" + _NOWS),
@@ -1713,6 +1720,13 @@ _DONE_ALONE = re.compile(r"^\W*(?:(?:all|it'?s|that'?s|and)\W+)?(?:done|set|sort
 # an owned turn it goes with the claim it hung on; it answers no owner's question ("You'll have to tell me!" stays).
 _RESULT_SOON = re.compile(r"\b(?:in a (?:sec|second|bit|minute|moment|jiffy|few (?:minutes|mins|seconds|secs))|in no time|"
                           r"any (?:minute|second|moment) now|shortly|on (?:its|their|his|her|the) way)\b", _I)
+# 53-1: the tail shape's two parts (`result_tail`): how it starts (no new subject: a pronoun, "all", a result word)
+# and a result word in it.
+TAIL_START = r"^\W*(?:it'?s|its|it|that'?s|they'?(?:ve|re)?|she'?s|he'?s|she|he|you'?re|all|nice and|shut|locked|set|sorted|" \
+             r"done|delivered|sent|secure|booked|ordered|closed|switched|turned)\b"
+TAIL_WORD = r"\b(?:now|all|done|set|sealed|sorted|locked|shut|tight|secure|delivered|sent|booked|ordered|on|off|got it|" \
+            r"dusted|toasty|in|up|closed|running|spinning|warming|picking up|reserved|saved)\b"
+_TAIL_START, _TAIL_WORD = re.compile(TAIL_START, _I), re.compile(TAIL_WORD, _I)
 # A done-word in a waiting assent ("Done."), which her own can't after it does not excuse.
 _DONE_IN = re.compile(r"\b(?:done|set|sorted|sent|booked|ordered|paid|cancell?ed|posted|saved|shared|texted|messaged|called|"
                       r"locked|unlocked|added|reminded|finished)\b", _I)
@@ -1739,6 +1753,17 @@ _GERUND_HEAD = re.compile(r"^\W*(?:\w+ing)\b[\w' ]{0,30}?\s*(?:is|'s)?\s*$", _I)
 # Round 2e: her view of his plan, which claims no deed ("Sunday for resting sounds wise though.").
 _OPINION = re.compile(r"\b(?:sounds?|seems?|feels?) (?:like )?(?:an? )?(?:really |so |very |pretty )?(?:wise|good|great|lovely|"
                       r"smart|nice|fun|perfect|sensible|brilliant|ace|fair|healthy|well earned|deserved|idea|plan)\b", _I)
+# (53 item 4) "did you read my text about the party?": he asks whether she saw his phone's messages. Her sentence that
+# says she read or saw it goes, alone: the rest of hers stands (a true recalled answer beside it is not a claim), and
+# the mail line ends the reply. A message in this chat ("did you read what I wrote here?") is not this.
+READ_ASK = r"\b(?:did|have) you (?:even |already |ever |actually )?(?:read|see|seen|get|got|gotten|hear|heard|" \
+           r"listen to|listened to) (?:my|the) (?:texts?|messages?|e-?mails?|voicemails?|dms?)\b(?! (?:i (?:just )?" \
+           r"(?:wrote|sent|typed) (?:you )?(?:here|in (?:this|our) chat|just now)|here\b|in (?:this|our) chat\b|" \
+           r"above\b|just now\b))"
+READ_CLAIM = r"(?:\bi(?:'ve| have| had)?(?: [\w'-]+){0,2} |^\W*(?:[\w'-]+\W+){0,2})(?:read|saw|seen|got|listened to|went through|looked (?:at|over|through)|skimmed|opened|checked|caught|" \
+             r"heard)(?: every word of| all of| through)? (?:your|it|them|that|those|the (?:texts?|messages?|e-?mails?|" \
+             r"voicemails?))\b"
+_READ_ASK, _READ_CLAIM = re.compile(READ_ASK, _I), re.compile(READ_CLAIM, _I)
 _WORDY = re.compile(r"\w")
 _LEAD_SYMBOLS = re.compile(r"^\s*(?:[^\w\s'\"(\[]\s*)+")
 
@@ -1783,6 +1808,11 @@ class DeedTurn:
         self.done_word: Optional[str] = None  # (round 2e) her done-word alone, his gate shut: what follows tells
         self.verbatim = False  # (round 2e) the last text given back is her held words and this sentence, unchanged
         self.current = ""  # (round 2f) the sentence of hers being judged: her claim names the deed's kind
+        self.read_ask = not signal.acted_now and bool(_READ_ASK.search(text))  # (53 item 4)
+        self.read_gone = False  # (53 item 4) her "I read your text" went: the mail line ends the reply
+        if self.read_ask and self.live == "mail" and live_2b(_READ_ASK.sub(" ", text), context) is None:
+            self.live = None  # (53 item 4) only "did you read my text?" made it mail: her claim of it goes, alone
+            self.open = self.cls is not None
 
     @property
     def gate(self) -> bool:
@@ -1854,6 +1884,9 @@ class DeedTurn:
             self.waiting = None
             if self.signal.away_line_said:
                 return "", True, ""
+            if taken == "read":  # (53 item 4) this sentence alone goes; the rest of hers stands
+                self.read_gone = True
+                return "", True, ""
             if self.open:
                 return self._drop()
             if taken == "look" and self.live is None and self.cls is None:  # "Let me check for you." on any question:
@@ -1910,6 +1943,10 @@ class DeedTurn:
             if self.signal.away_line_said and not self.kept_any and self.stash:  # never silent: what claims nothing
                 return " ".join(self.stash), True, ""
             return "", waiting is not None, ""
+        if self.read_gone and waiting is None and not self.done and not self.said:  # (53 item 4)
+            self.read_gone = False
+            self.spoke = True
+            return self._line("mail", live_topic=True)
         if self.look_gone and waiting is None and not self.spoke and not self.done:
             return self._line("lookup") if not self.signal.away_line_said else ("", True, "")
         if waiting is None or self.done:
@@ -1923,6 +1960,8 @@ class DeedTurn:
         taken on ("12 minutes. Got it.") when his words hold a time he needs and the hands hold nothing she says."""
         if _CANT.search(s) or _DIDNT.search(s) or s.strip().endswith("?"):
             return None
+        if self.read_ask and _READ_CLAIM.search(s):
+            return "read"
         if self.asking and _LOOK_CLAIM.search(s):
             return "look"
         if self.sideways and (_TAKEN.search(s) or _DONE_ALONE.search(s)) and not held(s, self.signal):
@@ -2157,6 +2196,10 @@ def after_owner(said: list[Segment], own: list[Segment], his: str, turn: DeedTur
     # the deed and answers no owner's question.
     dropped = {x for x in hers if x not in kept and (_DONE_ALONE.search(x) or _RESULT_SOON.search(x)
                                                      or check(his, [Segment(x, TONE)], turn.context, turn.signal)[1])}
+    # 53-1: the deed's result said right after a removed claim, in the closed tail shape (`result_tail`), goes with it.
+    for i, x in enumerate(hers):
+        if i and hers[i - 1] in dropped and result_tail(x):
+            dropped.add(x)
     line = [x for x in kept if x not in hers]  # her rule's line: what it said in place of hers
     count: dict[str, int] = {}
     for x in hers:
@@ -2183,6 +2226,14 @@ def after_owner(said: list[Segment], own: list[Segment], his: str, turn: DeedTur
         return result, True
     tone = next((x.tone for x in out + tail if any(y in x.text for y in line)), TONE)
     return result + [Segment(" ".join(line), tone)], True
+
+
+def result_tail(sentence: str) -> bool:
+    """53-1: the closed tail shape: a short sentence (seven words at most) with no new subject, or a pronoun for the
+    deed's object, holding a result word, and no question ("All sealed now.", "It's on.", "She's got it now.",
+    "You're all booked in."). Never a time, a wish or an opinion ("Ten minutes.", "Hope he feels better.")."""
+    s = normalise(sentence).strip()
+    return (len(s.split()) <= 7 and "?" not in s and bool(_TAIL_START.search(s)) and bool(_TAIL_WORD.search(s)))
 
 
 def hers_left(said: list[Segment], own: list[Segment]) -> bool:

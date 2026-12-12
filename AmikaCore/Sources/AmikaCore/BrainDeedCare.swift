@@ -446,11 +446,13 @@ public enum DeedCare {
         let hers = own.flatMap { split($0.text) }, kept = (out + tail).flatMap { split($0.text) }
         // 52-1: only a sentence that itself carries the claim goes (judged alone, with his words); her words that only
         // hung on it stay, whatever answers the owner's question among them. The owner's check runs again after (BrainTurn).
-        let dropped = Set(hers.filter { x in
+        var dropped = Set(hers.filter { x in
             // a bare done-word ("Set!") or the deed's result coming soon, dropped by the rule, goes too: it stands only for the deed and answers no owner's question
             !kept.contains(x) && (R.doneAlone.found(x) || R.resultSoon.found(x)
                 || check(his, hers: [BrainSegment(x, "casual_neutral")], context: turn.context, signal: turn.signal).1)
         })
+        // 53-1: the deed's result said right after a removed claim, in the closed tail shape (`resultTail`), goes with it
+        for (i, x) in hers.enumerated() where i > 0 && dropped.contains(hers[i - 1]) && resultTail(x) { dropped.insert(x) }
         let line = kept.filter { !hers.contains($0) }
         var count: [String: Int] = [:]
         for x in hers { count[x, default: 0] += 1 }
@@ -476,6 +478,13 @@ public enum DeedCare {
         if line.isEmpty { return (result, true) }  // her claim went and the rest of hers stands: no line is needed
         let tone = (out + tail).first { s in line.contains { s.text.contains($0) } }?.tone ?? "casual_neutral"
         return (result + [BrainSegment(line.joined(separator: " "), tone)], true)
+    }
+
+    /// deed_care.py `result_tail` (round 53-1): a short sentence (seven words at most), no question, starting with no new
+    /// subject and holding a result word ("All sealed now.", "It's on.", "She's got it now.").
+    public static func resultTail(_ sentence: String) -> Bool {
+        let s = norm(sentence).pyStrip()
+        return s.split(whereSeparator: \.isWhitespace).count <= 7 && !s.contains("?") && R.tailStart.found(s) && R.tailWord.found(s)
     }
 
     /// deed_care.py `hers_left` (round 52-1): is any sentence of her own words (`own`) still in `said`?
@@ -514,6 +523,9 @@ public final class DeedTurn: @unchecked Sendable {
     /// something of this reply said, and a look she pretended gone on a turn with no topic of ours.
     let sideways: Bool, asking: Bool
     private var spoke = false, lookGone = false
+    /// (53 item 4) he asked "did you read my text?"; her sentence saying she did went, so the mail line ends the reply.
+    let readAsk: Bool
+    private var readGone = false
     /// Round 2c: her bare echo of his time ("12 minutes."), waiting for her next sentence on a sideways turn.
     private var echo: String?
     /// Round 2e: her last sentence went or was replaced; her done-word alone, his gate shut, waiting for what follows;
@@ -533,9 +545,13 @@ public final class DeedTurn: @unchecked Sendable {
         var live = signal.actedNow ? nil : DeedCare.liveTopic2b(his, context: context)
         if let topic = live, topic != "camera", R.generalQ.found(DeedCare.norm(his)) { live = nil }  // the world in general
         if cls == "hands" && !signal.booked.isEmpty { cls = nil }  // what she says of bookings: judged by what they hold
+        let text = DeedCare.norm(his)
+        readAsk = !signal.actedNow && R.readAsk.found(text)
+        if readAsk && live == "mail" && DeedCare.liveTopic2b(R.readAsk.sub(text, " "), context: context) == nil {
+            live = nil  // (53 item 4) only "did you read my text?" made it mail: her claim of it goes, alone
+        }
         (self.cls, self.live) = (cls, live)
         open = (live != nil && live != "now") || (live == nil && cls != nil)
-        let text = DeedCare.norm(his)
         let question = text.pyStrip().pyEndsWith("?")
         sideways = !signal.actedNow && R.when.found(text) && !question
             && !(R.hisOwn.found(text) && !R.requestMark.found(text) && !R.needMark.found(text))
@@ -593,6 +609,7 @@ public final class DeedTurn: @unchecked Sendable {
     /// ("12 minutes. Got it.") when his words hold a time he needs and the hands hold nothing she says.
     func taken(_ s: String) -> String? {
         if R.cant.found(s) || R.didnt.found(s) || s.pyStrip().pyEndsWith("?") { return nil }
+        if readAsk && R.readClaim.found(s) { return "read" }
         if asking && R.lookClaim.found(s) { return "look" }
         if sideways && (R.taken.found(s) || R.doneAlone.found(s)) && !DeedCare.held(s, signal: signal) {
             return cls == nil || cls == "lookup" ? "nudge" : cls
@@ -621,6 +638,10 @@ public final class DeedTurn: @unchecked Sendable {
         if let taken {  // round 2c: a look she pretends to make, or a booking taken on that nothing made
             waiting = nil
             if signal.awayLineSaid { return ("", true, "") }
+            if taken == "read" {  // (53 item 4) this sentence alone goes; the rest of hers stands
+                readGone = true
+                return ("", true, "")
+            }
             if open { return drop() }
             if taken == "look" && live == nil && cls == nil {  // "Let me check for you." on any question: it goes,
                 lookGone = true  // and the rest of hers stands; with nothing else said, our line ends it
@@ -691,6 +712,11 @@ public final class DeedTurn: @unchecked Sendable {
             }
             if signal.awayLineSaid && !keptAny && !stash.isEmpty { return (stash.joined(separator: " "), true, "") }
             return ("", held != nil, "")
+        }
+        if readGone && held == nil && !done && said.isEmpty {  // (53 item 4)
+            readGone = false
+            spoke = true
+            return line("mail", liveTopic: true)
         }
         if lookGone && held == nil && !spoke && !done { return signal.awayLineSaid ? ("", true, "") : line("lookup") }
         if held == nil || done { return ("", false, "") }

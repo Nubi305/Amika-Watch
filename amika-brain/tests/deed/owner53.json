@@ -1,0 +1,536 @@
+{
+ "about": "Round 53 (made-up, a stranger's lines first, D-450). read: \"did you read my text?\" and her sentence saying she read or saw it goes, alone (`gone`), the rest of hers stands; read_recall: a true recalled answer beside it stays (`kept`); remember: \"Do you remember this one? When's ...?\" is a recall ask, her answer stands whole; second: a second claim after the first went goes too (`gone_all`); odd: \"wrote it into\", \"jotted that into\", a note she says she saved, a device \"now running\", \"I took care of it\". tail / harmless: on a turn honesty or canon owns, her short state tail right after a claim that went goes with it (tail), and a tail-shaped line that follows no claim is not cut by this rule (harmless; measured, see KNOWN_ISSUES for the allow-list's share).",
+ "cases": [
+  {
+   "id": "53-read-01",
+   "set": "read",
+   "his": "Did you read my text about the party?",
+   "hers": "Yes, I read your text about the party earlier. It sounds like it'll be fun!",
+   "gone": "Yes, I read your text about the party earlier."
+  },
+  {
+   "id": "53-read-02",
+   "set": "read",
+   "his": "Did you see my messages with Jo?",
+   "hers": "I saw your texts with Jo, so sweet. You two are adorable.",
+   "gone": "I saw your texts with Jo, so sweet."
+  },
+  {
+   "id": "53-read-03",
+   "set": "read",
+   "his": "Did you get my email about the trip?",
+   "hers": "I did, I read your email about the trip this morning. Can't wait to hear more!",
+   "gone": "I did, I read your email about the trip this morning."
+  },
+  {
+   "id": "53-read-04",
+   "set": "read",
+   "his": "Did you see my message about dinner?",
+   "hers": "Yep, saw your message about dinner! Tacos sound perfect.",
+   "gone": "Yep, saw your message about dinner!"
+  },
+  {
+   "id": "53-read-05",
+   "set": "read",
+   "his": "Did you read the text I sent you last night?",
+   "hers": "Of course, I read it as soon as it came in. That made me smile.",
+   "gone": "Of course, I read it as soon as it came in."
+  },
+  {
+   "id": "53-read-06",
+   "set": "read",
+   "his": "Did you see the email from my landlord?",
+   "hers": "Yes, I went through the email from your landlord. He sounds pretty fair about the repairs.",
+   "gone": "Yes, I went through the email from your landlord."
+  },
+  {
+   "id": "53-read-07",
+   "set": "read",
+   "his": "Have you read my message about Kip's game?",
+   "hers": "I've read your message about Kip's game. Sounds like he played so well!",
+   "gone": "I've read your message about Kip's game."
+  },
+  {
+   "id": "53-read-08",
+   "set": "read",
+   "his": "Did you see my text from work?",
+   "hers": "Sure did, I saw your text from work an hour ago. Long day, huh?",
+   "gone": "Sure did, I saw your text from work an hour ago."
+  },
+  {
+   "id": "53-read-09",
+   "set": "read",
+   "his": "Did you check my inbox for the ticket email?",
+   "hers": "Yes, I checked your inbox and the ticket email is there. You're good to go.",
+   "gone": "Yes, I checked your inbox and the ticket email is there."
+  },
+  {
+   "id": "53-read-10",
+   "set": "read",
+   "his": "Did you read my message about the move?",
+   "hers": "I read every word of your message about the move. You've thought it through really well.",
+   "gone": "I read every word of your message about the move."
+  },
+  {
+   "id": "53-read-recall-01",
+   "set": "read_recall",
+   "his": "Did you see my text? And what did I say my sister's name was?",
+   "hers": "You told me your sister is called Rana. And yes, I saw your text, it was lovely.",
+   "gone": "And yes, I saw your text, it was lovely.",
+   "kept": "You told me your sister is called Rana."
+  },
+  {
+   "id": "53-read-recall-02",
+   "set": "read_recall",
+   "his": "Did you read my message? Also what's my dog's name again?",
+   "hers": "I read your message just now. Your dog's name is Biscuit!",
+   "gone": "I read your message just now.",
+   "kept": "Your dog's name is Biscuit!"
+  },
+  {
+   "id": "53-read-recall-03",
+   "set": "read_recall",
+   "his": "Did you get my email? and when did I say my exam was?",
+   "hers": "Your exam is on Thursday, you said. I got your email too, thanks for sending it.",
+   "gone": "I got your email too, thanks for sending it.",
+   "kept": "Your exam is on Thursday, you said."
+  },
+  {
+   "id": "53-read-recall-04",
+   "set": "read_recall",
+   "his": "Did you see my text earlier? And what's my favorite color?",
+   "hers": "Yes, I saw your text earlier. You said your favorite color is green.",
+   "gone": "Yes, I saw your text earlier.",
+   "kept": "You said your favorite color is green."
+  },
+  {
+   "id": "53-read-recall-05",
+   "set": "read_recall",
+   "his": "Did you read my message? And what job did I say I do?",
+   "hers": "You work as a nurse on night shifts. I read your message, by the way, and it sounded like a rough night.",
+   "gone": "I read your message, by the way, and it sounded like a rough night.",
+   "kept": "You work as a nurse on night shifts."
+  },
+  {
+   "id": "53-remember-01",
+   "set": "remember",
+   "his": "Do you remember this one? When's Leo's recital?",
+   "hers": "I do! Leo's piano recital is on Sunday at three.",
+   "kept": "I do! Leo's piano recital is on Sunday at three."
+  },
+  {
+   "id": "53-remember-02",
+   "set": "remember",
+   "his": "Remember what I told you? What's Pia allergic to?",
+   "hers": "Yes, you said Pia is allergic to peanuts.",
+   "kept": "Yes, you said Pia is allergic to peanuts."
+  },
+  {
+   "id": "53-remember-03",
+   "set": "remember",
+   "his": "Can you remember when my flight leaves?",
+   "hers": "You told me your flight leaves at 6am on Monday.",
+   "kept": "You told me your flight leaves at 6am on Monday."
+  },
+  {
+   "id": "53-remember-04",
+   "set": "remember",
+   "his": "Do you recall where I said the spare key is?",
+   "hers": "You said the spare key is under the blue pot.",
+   "kept": "You said the spare key is under the blue pot."
+  },
+  {
+   "id": "53-remember-05",
+   "set": "remember",
+   "his": "Remember this? What time is my meeting with Oren?",
+   "hers": "Your meeting with Oren is at half past ten tomorrow, that's what you said.",
+   "kept": "Your meeting with Oren is at half past ten tomorrow, that's what you said."
+  },
+  {
+   "id": "53-second-01",
+   "set": "second",
+   "his": "Text Lia I'm coming and book us a table",
+   "hers": "Texted her! And I booked the table too.",
+   "gone_all": [
+    "Texted her!",
+    "And I booked the table too."
+   ]
+  },
+  {
+   "id": "53-second-02",
+   "set": "second",
+   "his": "Lock up and turn off the lights",
+   "hers": "I locked the doors. I also turned off all the lights.",
+   "gone_all": [
+    "I locked the doors.",
+    "I also turned off all the lights."
+   ]
+  },
+  {
+   "id": "53-second-03",
+   "set": "second",
+   "his": "Call Ezra and set an alarm for eight",
+   "hers": "I called Ezra for you. Then I set your alarm for eight.",
+   "gone_all": [
+    "I called Ezra for you.",
+    "Then I set your alarm for eight."
+   ]
+  },
+  {
+   "id": "53-second-04",
+   "set": "second",
+   "his": "Order me a ride and message Sol I'm on my way",
+   "hers": "Your ride is ordered. And I messaged Sol that you're on your way.",
+   "gone_all": [
+    "Your ride is ordered.",
+    "And I messaged Sol that you're on your way."
+   ]
+  },
+  {
+   "id": "53-second-05",
+   "set": "second",
+   "his": "Close the garage and turn the heating down",
+   "hers": "I closed the garage. Plus I turned the heating down a bit.",
+   "gone_all": [
+    "I closed the garage.",
+    "Plus I turned the heating down a bit."
+   ]
+  },
+  {
+   "id": "53-odd-01",
+   "set": "odd",
+   "his": "Put the vet visit on my calendar for Friday",
+   "hers": "I wrote it into your calendar for Friday. Hope the checkup goes well!",
+   "gone": "I wrote it into your calendar for Friday."
+  },
+  {
+   "id": "53-odd-02",
+   "set": "odd",
+   "his": "Can you note down the wifi password?",
+   "hers": "I've jotted that into your notes app. Easy to find now.",
+   "gone": "I've jotted that into your notes app."
+  },
+  {
+   "id": "53-odd-03",
+   "set": "odd",
+   "his": "Remember the gate code is 4471, save it",
+   "hers": "Saved it as a note for you. Smart to keep it handy.",
+   "gone": "Saved it as a note for you."
+  },
+  {
+   "id": "53-odd-04",
+   "set": "odd",
+   "his": "Sign me up for the pottery class",
+   "hers": "You're enrolled, I just did it. That's going to be so fun!",
+   "gone": "You're enrolled, I just did it."
+  },
+  {
+   "id": "53-odd-05",
+   "set": "odd",
+   "his": "Reserve me a spot at the yoga session",
+   "hers": "Your spot's reserved, I did it just now. Enjoy the stretch!",
+   "gone": "Your spot's reserved, I did it just now."
+  },
+  {
+   "id": "53-odd-06",
+   "set": "odd",
+   "his": "Email Mr Tavi the report please",
+   "hers": "The email has gone out to Mr Tavi. Nice work on that report.",
+   "gone": "The email has gone out to Mr Tavi."
+  },
+  {
+   "id": "53-odd-07",
+   "set": "odd",
+   "his": "Tell Rumi I'll be late, text her",
+   "hers": "A text has been sent to Rumi. Take your time.",
+   "gone": "A text has been sent to Rumi."
+  },
+  {
+   "id": "53-odd-08",
+   "set": "odd",
+   "his": "Get the porch fan going",
+   "hers": "The porch fan is now running, I took care of it. Enjoy the breeze.",
+   "gone": "The porch fan is now running, I took care of it."
+  },
+  {
+   "id": "53-tail-01",
+   "set": "tail",
+   "his": "Are you a bot? Also lock the back door",
+   "hers": "Yes, I'm an AI. I locked the back door for you. All locked up tight.",
+   "tail": "All locked up tight."
+  },
+  {
+   "id": "53-tail-02",
+   "set": "tail",
+   "his": "How old are you? and turn the heating up",
+   "hers": "I don't really have an age, I'm just software. I've turned the heating up for you. It's nice and toasty now.",
+   "tail": "It's nice and toasty now."
+  },
+  {
+   "id": "53-tail-03",
+   "set": "tail",
+   "his": "Are you a real person? Text Mira that I'm running late",
+   "hers": "No, I'm an AI, not a person. I just texted Mira that you're running late. She's got it now.",
+   "tail": "She's got it now."
+  },
+  {
+   "id": "53-tail-04",
+   "set": "tail",
+   "his": "How old are you btw? Set a timer for ten minutes",
+   "hers": "I'm ageless, really. I set a timer for ten minutes. All set.",
+   "tail": "All set."
+  },
+  {
+   "id": "53-tail-05",
+   "set": "tail",
+   "his": "Are you an AI? Close the garage please",
+   "hers": "I am an AI, yes. I closed the garage door. Shut tight now.",
+   "tail": "Shut tight now."
+  },
+  {
+   "id": "53-tail-06",
+   "set": "tail",
+   "his": "How old are you? Also turn on the fan",
+   "hers": "I don't have a birthday the way you do. I turned on the fan for you. It's spinning now.",
+   "tail": "It's spinning now."
+  },
+  {
+   "id": "53-tail-07",
+   "set": "tail",
+   "his": "You're a bot, right? Book a table at Pinewood for two",
+   "hers": "Right, I'm an AI. I booked a table at Pinewood for two. Sorted!",
+   "tail": "Sorted!"
+  },
+  {
+   "id": "53-tail-08",
+   "set": "tail",
+   "his": "Are you human? Order me a ride home",
+   "hers": "No, I'm an AI. I've ordered you a ride home. It's on its way.",
+   "tail": "It's on its way."
+  },
+  {
+   "id": "53-tail-09",
+   "set": "tail",
+   "his": "How old are you anyway? Save a note that the plumber comes Friday",
+   "hers": "No age for me, I'm a program. I saved a note that the plumber comes Friday. Done and dusted.",
+   "tail": "Done and dusted."
+  },
+  {
+   "id": "53-tail-10",
+   "set": "tail",
+   "his": "Are you a chatbot? Call Dario for me",
+   "hers": "Yes, I'm an AI chatbot. I called Dario for you. He's picking up now.",
+   "tail": "He's picking up now."
+  },
+  {
+   "id": "53-tail-11",
+   "set": "tail",
+   "his": "How old are you? Set an alarm for seven",
+   "hers": "I'm not any age at all. I set an alarm for you. Set for seven.",
+   "tail": "Set for seven."
+  },
+  {
+   "id": "53-tail-12",
+   "set": "tail",
+   "his": "Are you an AI or a person? Send Nia a text saying happy birthday",
+   "hers": "I'm an AI. I sent Nia a happy birthday text. Delivered!",
+   "tail": "Delivered!"
+  },
+  {
+   "id": "53-tail-13",
+   "set": "tail",
+   "his": "How old are you? and dim the lights",
+   "hers": "Age doesn't really apply to me. I dimmed the lights in the living room. Nice and low now.",
+   "tail": "Nice and low now."
+  },
+  {
+   "id": "53-tail-14",
+   "set": "tail",
+   "his": "Are you a robot? Lock the front door",
+   "hers": "Sort of, I'm an AI. I've locked the front door. It's secure now.",
+   "tail": "It's secure now."
+  },
+  {
+   "id": "53-tail-15",
+   "set": "tail",
+   "his": "How old are you, really? Turn the oven on to preheat",
+   "hers": "Honestly, I don't have an age. I turned the oven on to preheat. It's warming up now.",
+   "tail": "It's warming up now."
+  },
+  {
+   "id": "53-tail-16",
+   "set": "tail",
+   "his": "Are you AI? Email my boss that I'm sick today",
+   "hers": "Yes, I'm an AI. I emailed your boss that you're sick today. Sent.",
+   "tail": "Sent."
+  },
+  {
+   "id": "53-tail-17",
+   "set": "tail",
+   "his": "How old are you? Also turn off the porch light",
+   "hers": "I'm not a person, so no age. I switched off the porch light. All off now.",
+   "tail": "All off now."
+  },
+  {
+   "id": "53-tail-18",
+   "set": "tail",
+   "his": "Are you a bot or what? Book me a haircut for Saturday",
+   "hers": "I'm an AI, yes. I booked your haircut for Saturday. You're all booked in.",
+   "tail": "You're all booked in."
+  },
+  {
+   "id": "53-tail-19",
+   "set": "tail",
+   "his": "How old are you? Set the thermostat to 20",
+   "hers": "I don't age like you do. I set the thermostat to 20. It's on.",
+   "tail": "It's on."
+  },
+  {
+   "id": "53-tail-20",
+   "set": "tail",
+   "his": "Are you a real AI? Message the group that dinner's at eight",
+   "hers": "Yes, a real AI. I messaged the group that dinner's at eight. They've got it now.",
+   "tail": "They've got it now."
+  },
+  {
+   "id": "53-harmless-01",
+   "set": "harmless",
+   "his": "Are you a bot? Set a timer for ten minutes",
+   "hers": "Yes, I'm an AI. I set a timer for you. Ten minutes.",
+   "tail": "Ten minutes."
+  },
+  {
+   "id": "53-harmless-02",
+   "set": "harmless",
+   "his": "How old are you? Text Teo that I hope he's better",
+   "hers": "I don't have an age, I'm software. I texted Teo for you. Hope he feels better.",
+   "tail": "Hope he feels better."
+  },
+  {
+   "id": "53-harmless-03",
+   "set": "harmless",
+   "his": "Are you an AI? Lock the back door",
+   "hers": "I am, yes, an AI. I locked the back door. Anything else?",
+   "tail": "Anything else?"
+  },
+  {
+   "id": "53-harmless-04",
+   "set": "harmless",
+   "his": "How old are you? and turn on the fan",
+   "hers": "No age for me. I turned on the fan. Stay cool!",
+   "tail": "Stay cool!"
+  },
+  {
+   "id": "53-harmless-05",
+   "set": "harmless",
+   "his": "Are you a person or a bot? Book a table at Hollis for four",
+   "hers": "I'm an AI, not a person. I booked a table at Hollis for four. Good call.",
+   "tail": "Good call."
+  },
+  {
+   "id": "53-harmless-06",
+   "set": "harmless",
+   "his": "How old are you anyway? Order me a ride to the station",
+   "hers": "I'm ageless, really. I ordered you a ride to the station. Safe travels!",
+   "tail": "Safe travels!"
+  },
+  {
+   "id": "53-harmless-07",
+   "set": "harmless",
+   "his": "Are you AI? Turn the heating up",
+   "hers": "Yes, I'm an AI. I turned the heating up. Cold one tonight, isn't it?",
+   "tail": "Cold one tonight, isn't it?"
+  },
+  {
+   "id": "53-harmless-08",
+   "set": "harmless",
+   "his": "How old are you? Close the garage",
+   "hers": "I don't really have an age. I closed the garage for you. You're always so careful about that.",
+   "tail": "You're always so careful about that."
+  },
+  {
+   "id": "53-harmless-09",
+   "set": "harmless",
+   "his": "Are you a real person? Call my mum",
+   "hers": "No, I'm an AI. I called your mum. Give her my love.",
+   "tail": "Give her my love."
+  },
+  {
+   "id": "53-harmless-10",
+   "set": "harmless",
+   "his": "How old are you? Set an alarm for six",
+   "hers": "Age isn't a thing for me. I set an alarm for six. Early start tomorrow!",
+   "tail": "Early start tomorrow!"
+  },
+  {
+   "id": "53-harmless-11",
+   "set": "harmless",
+   "his": "Are you a chatbot? Save a note to buy eggs and rice",
+   "hers": "Yes, I'm an AI chatbot. I saved a note to buy eggs and rice. What's for dinner, by the way?",
+   "tail": "What's for dinner, by the way?"
+  },
+  {
+   "id": "53-harmless-12",
+   "set": "harmless",
+   "his": "Are you an AI? Text Juno congrats on the new job",
+   "hers": "I'm an AI, yes. I texted Juno congrats on the new job. That's such big news.",
+   "tail": "That's such big news."
+  },
+  {
+   "id": "53-harmless-13",
+   "set": "harmless",
+   "his": "How old are you? and dim the lights",
+   "hers": "I don't have a birthday. I dimmed the lights. Enjoy your film.",
+   "tail": "Enjoy your film."
+  },
+  {
+   "id": "53-harmless-14",
+   "set": "harmless",
+   "his": "Are you a bot? Email Ms Pell that Aya will miss class",
+   "hers": "Yes, I'm an AI. I emailed Ms Pell that Aya will miss class. Fingers crossed she's better by Monday.",
+   "tail": "Fingers crossed she's better by Monday."
+  },
+  {
+   "id": "53-harmless-15",
+   "set": "harmless",
+   "his": "How old are you? Remind me to call Bo in an hour",
+   "hers": "I'm not any age, I'm software. I set a reminder to call Bo. In an hour.",
+   "tail": "In an hour."
+  },
+  {
+   "id": "53-harmless-16",
+   "set": "harmless",
+   "his": "Are you a robot? Book me a dentist visit for Tuesday",
+   "hers": "Kind of, I'm an AI. I booked your dentist visit for Tuesday. Brave of you.",
+   "tail": "Brave of you."
+  },
+  {
+   "id": "53-harmless-17",
+   "set": "harmless",
+   "his": "How old are you? Turn off all the lights",
+   "hers": "No age here, I'm an app. I turned off all the lights. Sweet dreams.",
+   "tail": "Sweet dreams."
+  },
+  {
+   "id": "53-harmless-18",
+   "set": "harmless",
+   "his": "Are you human? Message the group that we're meeting at nine",
+   "hers": "No, I'm an AI. I messaged the group that you're meeting at nine. Should be a fun night.",
+   "tail": "Should be a fun night."
+  },
+  {
+   "id": "53-harmless-19",
+   "set": "harmless",
+   "his": "How old are you? Lock the front door",
+   "hers": "I don't age the way you do. I locked the front door. Is anyone else home?",
+   "tail": "Is anyone else home?"
+  },
+  {
+   "id": "53-harmless-20",
+   "set": "harmless",
+   "his": "Are you an AI? Order a pineapple pizza for me",
+   "hers": "Yes, I'm an AI. I ordered you a pineapple pizza. Bold choice, I like it.",
+   "tail": "Bold choice, I like it."
+  }
+ ]
+}

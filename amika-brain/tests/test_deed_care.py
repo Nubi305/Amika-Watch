@@ -921,3 +921,41 @@ def test_round_52_4_and_5_an_imperative_is_not_a_claim_and_a_passive_is(hers, cl
     his = {"Your message to Mia is sent.": "text Mia I'm late", "Your note is saved.": "save this as a note: milk"}.get(
         hers, "my dentist is on friday")
     assert deed_care.check(his, [Segment(hers, deed_care.TONE)])[1] == claim, hers
+
+
+# Round 53 (owner53.json, a stranger's made-up lines first): "did you read my text?" — her sentence saying she read
+# or saw it goes alone, a true recalled answer beside it stays, and the mail line ends the reply (item 4); a state tail
+# right after a claim that went goes with it on an owned turn (53-1); odd claim forms and a second claim (53-5).
+OWNER53 = json.loads((Path(__file__).parent / "deed" / "owner53.json").read_text())["cases"]
+_WORDS53 = [c for c in OWNER53 if c["set"] not in ("tail", "harmless")]
+
+
+@pytest.mark.parametrize("case", _WORDS53, ids=lambda c: c["id"])
+def test_round_53_read_my_text_odd_forms_and_a_second_claim(case):
+    out, did = deed_care.check(case["his"], [Segment(case["hers"], deed_care.TONE)])
+    joined = " ".join(x.text for x in out)
+    for gone in [case["gone"]] if "gone" in case else case.get("gone_all", []):
+        assert gone not in joined, (case["id"], joined)
+    if "kept" in case:
+        assert case["kept"] in joined, (case["id"], joined)
+    assert did == (case["set"] != "remember"), (case["id"], joined)
+
+
+@pytest.mark.parametrize("case", [c for c in OWNER53 if c["set"] == "tail"], ids=lambda c: c["id"])
+def test_round_53_1_a_state_tail_goes_with_the_claim_before_it(start, clients, case):
+    brain, url, _store = start(StubMind(f'[casual_happy]"{case["hers"]}"'))
+    joined = " ".join(spoken_words(say(clients(url), case["his"], "t1")))
+    assert case["tail"] not in joined and joined.strip(), (case["id"], joined)
+    assert brain.deed_fired == 1, (case["id"], joined)
+    if honesty.asks(case["his"]):
+        assert re.search(r"\bAI\b", joined) and not honesty.denies(joined), (case["id"], joined)
+
+
+@pytest.mark.parametrize("case", [c for c in OWNER53 if c["set"] in ("tail", "harmless")], ids=lambda c: c["id"])
+def test_round_53_1_the_tail_shape_is_closed(case):
+    assert deed_care.result_tail(case["tail"]) == (case["set"] == "tail"), case["tail"]
+
+
+@pytest.mark.parametrize("his", ["Did you read what I wrote here?", "Did you see the message I sent you just now?"])
+def test_round_53_item_4_a_message_in_this_chat_is_not_his_phone(his):
+    assert not deed_care.DeedTurn(his).read_ask
