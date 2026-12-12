@@ -179,11 +179,11 @@ struct MeaningGateTests {
         // A check that something does NOT happen: the vectors wait while the screening holds the gate.
         try await Task.sleep(for: .milliseconds(300))
         #expect(!done.isSet)
-        #expect(gate.step({ 1 }) == nil)
+        #expect(gate.step({ _ in 1 }) == nil)
         release.signal()
         let got = try await task.value
         #expect(done.isSet && got == ["My sister lives in Leeds", "Hates coriander"].map { encoder.vector($0) })
-        #expect(!gate.screening && gate.step({ 1 }) == 1)
+        #expect(!gate.screening && gate.step({ _ in 1 }) == 1)
     }
 
     @Test func aWaitingCallCanBeCancelled() async throws {
@@ -200,21 +200,123 @@ struct MeaningGateTests {
         #expect(!gate.screening)
     }
 
-    @Test func aScreeningWaitsOnlyForTheStepAlreadyRunning() async throws {
+    /// crisis-reach: a crisis read never waits on meaning work. A step held mid-way (blocked on a semaphore) does not
+    /// hold the screening up: it runs to its end while the step is still blocked, and the step is told to give way.
+    @Test func aScreeningNeverWaitsForAStepAlreadyRunning() async throws {
         let gate = ScreenFirstGate()
-        let inStep = DispatchSemaphore(value: 0), finishStep = DispatchSemaphore(value: 0)
-        let stepped = MeaningFlag(), screened = MeaningFlag()
-        OffPool.start { _ = gate.step { inStep.signal(); finishStep.wait(); stepped.set() } }
+        let inStep = DispatchSemaphore(value: 0), finishStep = DispatchSemaphore(value: 0), checked = DispatchSemaphore(value: 0)
+        let toldToGiveWay = MeaningFlag(), screened = MeaningFlag()
+        OffPool.start {
+            _ = gate.step { giveWay -> Int? in
+                inStep.signal()
+                finishStep.wait()
+                if giveWay() { toldToGiveWay.set() }
+                checked.signal()
+                return nil
+            }
+        }
         try await OffPool.run { inStep.wait() }
-        OffPool.start { gate.screen { screened.set() } }
-        var start = Date()
-        while !gate.screening && Date().timeIntervalSince(start) < 600 { try await Task.sleep(for: .milliseconds(5)) }
-        // The screening is marked: no new step starts, and it runs as soon as the running one ends.
-        #expect(gate.step({ 1 }) == nil)
-        #expect(!screened.isSet)
-        finishStep.signal()
-        start = Date()
-        while !screened.isSet && Date().timeIntervalSince(start) < 600 { try await Task.sleep(for: .milliseconds(5)) }
-        #expect(stepped.isSet && screened.isSet)
+        // The screening runs while the step is still blocked inside: it would hang here if it waited for the step.
+        try await OffPool.run {
+            gate.screen {
+                screened.set()
+                finishStep.signal()
+                checked.wait()
+            }
+        }
+        #expect(screened.isSet && toldToGiveWay.isSet && !gate.screening)
+    }
+
+    @Test func aWindowGivesWayAtItsNextLayer() throws {
+        let (encoder, fixture) = try tinyMeaning()
+        let ids = encoder.windows(fixture.texts[5].text)[0]
+        #expect(encoder.embed(ids, giveWay: { true }) == nil)
+        var asked = 0
+        #expect(encoder.embed(ids, giveWay: { asked += 1; return false }) == encoder.embed(ids))
+        #expect(asked == encoder.layers.count)
+    }
+}
+
+/// Bits of every array of the screen's model (its own layers and any routed or closer model's), to show meaning
+/// work changes none.
+func screenArrayBits(_ model: CrisisScreenModel) -> [UInt32] {
+    var out: [UInt32] = []
+    func add(_ a: [Float]) { out.append(UInt32(a.count)); out += a.map(\.bitPattern) }
+    func one(_ m: CrisisScreenModel) {
+        add(m.position); add(m.type0); add(m.lnW); add(m.lnB); add(m.headW); add(m.headB)
+        add(m.word.scale); add(m.word.full); out += m.word.half.map { UInt32($0) }; out += m.word.q.map { UInt32(bitPattern: Int32($0)) }
+        for l in m.layers {
+            for lin in [l.qkv, l.out, l.ff1, l.ff2] {
+                add(lin.w); add(lin.b); out.append(UInt32(lin.low.count))
+                for low in lin.low { add(low.a); add(low.b) }
+            }
+            add(l.ln1W); add(l.ln1B); add(l.ln2W); add(l.ln2B)
+        }
+    }
+    one(model)
+    if let r = model.routed { one(r) }
+    if let c = model.closer { one(c) }
+    return out
+}
+
+/// The screen's verdict on each text, as bits (pCard and category), the turn before included for every other one.
+func screenVerdictBits(_ model: CrisisScreenModel, _ texts: [String]) -> [UInt32] {
+    texts.enumerated().flatMap { i, text -> [UInt32] in
+        let v = i % 2 == 0 ? model.score(text) : model.score(text, previous: texts[i - 1])
+        let p = model.read(text)
+        return [v.pCard.bitPattern, v.category == .selfHarm ? 1 : 2] + p.map(\.bitPattern)
+    }
+}
+
+/// crisis-reach's checks, on the made-up files (the real ones: MeaningRealFilesTests): the screen's verdicts are the
+/// same to the bit with meaning work present and running beside it, its arrays are not changed, it gets no factors
+/// (its layers' `low` stays empty), and the encoder reads the screen's arrays where they are (no copy).
+@Suite("Meaning work leaves the crisis screen as it was")
+struct MeaningLeavesTheScreenTests {
+    @Test func theScreensArraysAndLayersAreUnchangedAndShared() async throws {
+        let (encoder, fixture) = try tinyMeaning()
+        let model = encoder.model
+        let before = screenArrayBits(model)
+        #expect(model.layers.allSatisfy { [$0.qkv, $0.out, $0.ff1, $0.ff2].allSatisfy { $0.low.isEmpty } })
+        _ = try await encoder.vectors(fixture.texts.map(\.text))
+        #expect(screenArrayBits(model) == before)
+        #expect(model.layers.allSatisfy { [$0.qkv, $0.out, $0.ff1, $0.ff2].allSatisfy { $0.low.isEmpty } })
+        #expect(encoder.layers.allSatisfy { [$0.qkv, $0.out, $0.ff1, $0.ff2].allSatisfy { !$0.low.isEmpty } })
+        for (mine, screens) in zip(encoder.layers, model.layers) {
+            for (a, b) in [(mine.qkv.w, screens.qkv.w), (mine.ff2.w, screens.ff2.w)] {
+                let same = a.withUnsafeBufferPointer { pa in b.withUnsafeBufferPointer { pb in pa.baseAddress == pb.baseAddress } }
+                #expect(same)
+            }
+        }
+    }
+
+    @Test func theScreensVerdictsAreTheSameToTheBitWithMeaningRunning() async throws {
+        let fixture = try JSONDecoder().decode(MeaningFixture.self,
+                                               from: Data(contentsOf: meaningFixtureURL("meaning/tiny_vectors", "json")))
+        let screenURL = try meaningFixtureURL("crisis_screen/tiny", "bin")
+        let texts = fixture.texts.map(\.text)
+        // Read with no meaning code built at all.
+        let alone = try CrisisScreenModel.load(contentsOf: screenURL, expectedSHA256: fixture.screen_sha256)
+        let expected = screenVerdictBits(alone, texts)
+        // The same file, the encoder built on it and reading in the background while the screen reads.
+        let gate = ScreenFirstGate()
+        let (encoder, _) = try tinyMeaning(gate: gate)
+        let running = Task { () throws -> Int in
+            var rounds = 0
+            while !Task.isCancelled { _ = try await encoder.vectors(texts, pause: .milliseconds(1)); rounds += 1 }
+            return rounds
+        }
+        let model = encoder.model
+        let beside = try await OffPool.run { gate.screen { screenVerdictBits(model, texts) } }
+        let ungated = try await OffPool.run { screenVerdictBits(model, texts) }
+        running.cancel()
+        _ = try? await running.value
+        #expect(beside == expected)
+        #expect(ungated == expected)
+        #expect(screenVerdictBits(model, texts) == expected)
+        // And through CrisisScreen, the object the app asks.
+        let screen = CrisisScreen(model: model, clock: { Date(timeIntervalSince1970: 0) })
+        let plain = CrisisScreen(model: alone, clock: { Date(timeIntervalSince1970: 0) })
+        for text in texts.prefix(60) { #expect(screen.care(for: text) == plain.care(for: text)) }
     }
 }

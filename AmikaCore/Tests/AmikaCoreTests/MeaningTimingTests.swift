@@ -95,6 +95,33 @@ struct MeaningRealFilesTests {
         #expect(worst.0 >= 0.9999)
     }
 
+    /// crisis-reach's checks on the real screen file: its verdicts on the 222 parity texts (and each with the one before
+    /// as its turn before) the same to the bit with the encoder built on its arrays and reading beside it, gated and
+    /// not, and its arrays unchanged after.
+    @Test func theScreensVerdictsAreTheSameToTheBit() async throws {
+        let texts = try await OffPool.run { () throws -> [String] in
+            let url = try meaningEnvironment["MEANING_VECTORS"].map { URL(fileURLWithPath: $0) }
+                ?? meaningFixtureURL("meaning/real_vectors", "json")
+            return try JSONDecoder().decode(MeaningFixture.self, from: Data(contentsOf: url)).texts.map(\.text)
+        }
+        let screen = URL(fileURLWithPath: try #require(meaningEnvironment["CRISIS_SCREEN_FILE"]))
+        let expected = try await OffPool.run { screenVerdictBits(try CrisisScreenModel.load(contentsOf: screen), texts) }
+        let encoder = try await OffPool.run { try Self.encoder() }
+        let model = encoder.model
+        let arrays = screenArrayBits(model)
+        let running = Task { () throws -> Void in
+            while !Task.isCancelled { _ = try await encoder.vectors(texts) }
+        }
+        let beside = try await OffPool.run { encoder.gate.screen { screenVerdictBits(model, texts) } }
+        let ungated = try await OffPool.run { screenVerdictBits(model, texts) }
+        running.cancel()
+        _ = try? await running.value
+        let differ = zip(expected, beside).filter { $0 != $1 }.count + zip(expected, ungated).filter { $0 != $1 }.count
+        print("MEANING_SCREEN_BITS real file: \(texts.count) texts, values differ \(differ)")
+        #expect(beside == expected && ungated == expected)
+        #expect(screenArrayBits(model) == arrays)
+    }
+
     @Test func timeAndMemory() async throws {
         let line = try await OffPool.run { () throws -> String in
             let screen = URL(fileURLWithPath: try #require(meaningEnvironment["CRISIS_SCREEN_FILE"]))

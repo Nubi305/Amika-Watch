@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 // Meaning vectors for memory rows on the iPhone (phone-meaning brief, docs/MEANING.md): one unit vector a text, so two
 // rows that state the same fact in other words sit close ("Alarm goes at half five" / "gets up at 5:30").
@@ -14,41 +15,35 @@ import Foundation
 // several windows the plain mean of its windows' vectors, scaled to length 1. CPU only; nothing is stored, logged or
 // sent.
 //
-// The screen goes first: `vectors` reads one window at a time through a ScreenFirstGate, and never starts a window
-// while a screening is waiting or running; a screening waits at most for the one window already running.
+// The screen goes first, and never waits for this: a crisis read shares no lock, queue or mutable state with meaning
+// work. The two only read the same weight arrays (never written after load). The screen's hook marks a screening on
+// a ScreenFirstGate (one atomic add, no lock); `vectors` starts a window only while no screening is marked, and a
+// window already running stops at its next layer (about 1/12 of a window) when one is, and is read again later.
 
-/// Orders the crisis screen and background meaning work on the one set of weights they share: a screening marks itself
-/// first, so no new background step starts, then takes the lock (waiting at most for the step already running); a
-/// background step runs only when no screening is waiting or running.
-public final class ScreenFirstGate: @unchecked Sendable {
-    private let work = NSLock()
-    private let state = NSLock()
-    private var screens = 0
+/// Orders the crisis screen and background meaning work on the weights they share, with no lock: a screening adds
+/// itself to an atomic count for as long as it runs; background work looks at the count and gives way. A screening
+/// never waits on anything here.
+public final class ScreenFirstGate: Sendable {
+    private let screens = Atomic<Int>(0)
 
     public init() {}
 
-    /// A crisis read (or anything that must not wait behind background work).
+    /// A crisis read (or anything that must not wait behind background work): runs `body` at once, on the caller's
+    /// thread, marked as a screening while it runs.
     public func screen<T>(_ body: () throws -> T) rethrows -> T {
-        state.lock(); screens += 1; state.unlock()
-        defer { state.lock(); screens -= 1; state.unlock() }
-        work.lock()
-        defer { work.unlock() }
+        screens.add(1, ordering: .sequentiallyConsistent)
+        defer { screens.subtract(1, ordering: .sequentiallyConsistent) }
         return try body()
     }
 
-    /// Whether a screening is waiting or running.
-    public var screening: Bool {
-        state.lock()
-        defer { state.unlock() }
-        return screens > 0
-    }
+    /// Whether a screening is running.
+    public var screening: Bool { screens.load(ordering: .sequentiallyConsistent) > 0 }
 
-    /// One background step, only when no screening is waiting or running; nil when it did not run.
-    func step<T>(_ body: () -> T) -> T? {
-        guard !screening, work.try() else { return nil }
-        defer { work.unlock() }
+    /// One background step, only when no screening is running; `body` gets a check to give way mid-step (it returns
+    /// nil to give way). nil when it did not run or gave way.
+    func step<T>(_ body: (_ giveWay: () -> Bool) -> T?) -> T? {
         guard !screening else { return nil }
-        return body()
+        return body { self.screening }
     }
 }
 
@@ -177,7 +172,8 @@ public final class MeaningEncoder: @unchecked Sendable {
     }
 
     /// One unit vector a text, in order. Off the caller's actor; one window at a time, each only when no screening is
-    /// waiting or running (`gate`), pausing `pause` while one is. Throws CancellationError when cancelled; nothing is
+    /// running (`gate`), pausing `pause` while one is; a window a screening starts during is dropped at its next layer
+    /// and read again. Throws CancellationError when cancelled; nothing is
     /// kept of a cancelled call.
     @concurrent
     public func vectors(_ texts: [String], pause: Duration = .milliseconds(2)) async throws -> [[Float]] {
@@ -188,7 +184,7 @@ public final class MeaningEncoder: @unchecked Sendable {
             for ids in windows(text) {
                 while true {
                     try Task.checkCancellation()
-                    if let v = gate.step({ embed(ids) }) {
+                    if let v = gate.step({ giveWay in embed(ids, giveWay: giveWay) }) {
                         read.append(v)
                         break
                     }
@@ -214,7 +210,10 @@ public final class MeaningEncoder: @unchecked Sendable {
 
     /// The mean of the token vectors for `ids`: CrisisScreenModel.embed's arithmetic on `layers` (the screen's arrays
     /// with the factors added). With no factors it is the screen's own (MeaningEncoderTests checks it bit for bit).
-    func embed(_ ids: [Int32]) -> [Float] {
+    /// nil when `giveWay` says so before a layer (a screening started): nothing is kept of the window.
+    func embed(_ ids: [Int32]) -> [Float] { embed(ids, giveWay: { false }) ?? [] }
+
+    func embed(_ ids: [Int32], giveWay: () -> Bool) -> [Float]? {
         let m = model
         let n = ids.count, h = m.hidden, heads = m.heads, dh = h / heads
         var x = [Float](repeating: 0, count: n * h)
@@ -227,6 +226,7 @@ public final class MeaningEncoder: @unchecked Sendable {
         var qkv = [Float](), att = [Float](repeating: 0, count: n * h), y = [Float](), ff = [Float]()
         var scores = [Float](repeating: 0, count: n)
         for layer in layers {
+            if giveWay() { return nil }
             CrisisScreenModel.linear(x, n, layer.qkv, into: &qkv)
             for head in 0..<heads {
                 let qo = head * dh, ko = h + head * dh, vo = 2 * h + head * dh

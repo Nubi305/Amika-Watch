@@ -30,22 +30,40 @@ it measured, what it cannot do, and the plan for putting it into the store (phon
 - **Off the main actor, cancellable.** `vectors(_:)` is `@concurrent`. It checks for cancellation before every window.
   CPU only. Nothing is stored, logged or sent.
 
-### The screen goes first
+### The screen goes first, and never waits for this
 
-The encoder and the crisis screen share one set of weights. `vectors(_:)` reads **one window at a time** through a
-`ScreenFirstGate`, and it never starts a window while a screening is waiting or running. A screening marks itself
-first, then takes the lock. So it waits at most for the one window already running: one row's time, about 11.8
-pieces on the made-up rows below.
+crisis-reach's four checks, and how each is met and tested:
 
-**The gate holds only once the screen uses it.** That needs a hook in `CrisisScreen.swift`, which is crisis-reach's
-file and was not edited here. The exact change:
+| Check | How it is met | Test |
+|---|---|---|
+| Shared base arrays changed in place | The encoder keeps its own `layers` array: copies of the screen's `Layer` values with `low` filled in. A Swift array is copied only when it is written. Nothing writes the shared weight arrays, so they stay the screen's buffers, read-only. | `theScreensArraysAndLayersAreUnchangedAndShared` (made-up file): every array of the model, its routed and closer models included, is the same to the bit after 222 texts are read. The encoder's `qkv.w` and `ff2.w` have the screen's own buffer addresses, so nothing was copied. On the real file, `theScreensVerdictsAreTheSameToTheBit` checks the arrays too. |
+| Adapter state left on the shared encoder | The factors live only in the encoder's `layers[*].low`. The screen's `layers[*].low` stays empty. The init refuses a model that already has `low`. | The same test: the screen's `low` is empty before and after, and the encoder's is filled. |
+| A lock or queue a crisis read would share with a ranking | There is none. `ScreenFirstGate` is one `Atomic<Int>` (Synchronization). `screen { }` adds 1, runs on the caller's thread and subtracts 1, so it takes no lock and waits for nothing. Meaning work starts a window only while the count is 0. A window already running checks the count before each of its 12 layers and drops out when a screening starts; it is read again later. `MeaningNear`'s vector cache has its own `Mutex`, which the screen never touches. | `aScreeningNeverWaitsForAStepAlreadyRunning`: a step is blocked mid-way on a semaphore, and the screening still runs to its end. The step is told to give way. `aWindowGivesWayAtItsNextLayer`, `noRowStartsWhileAScreeningRuns`, `aWaitingCallCanBeCancelled`. |
+| Load order on the phone file | The screen loads first, exactly as now: `CrisisScreen.prepare()`, the whole SHA-checked file. The encoder is built afterwards from that already-loaded model. It reads only the screen file's header (to pair the adapter's SHA) and the 2.7 MB factors file. If the screen's model is not there, there is no encoder and the sheet keeps word ranking (`nearRanker` nil). | The refusal tests (another adapter, a cut file, the wrong SHA). The bits test builds the encoder on a loaded model. |
+| Verdict the same to the bit | It follows from the rows above: same arrays, same arithmetic, no shared mutable state. | `theScreensVerdictsAreTheSameToTheBitWithMeaningRunning` (made-up file) and `MeaningRealFilesTests.theScreensVerdictsAreTheSameToTheBit` (real file): `score` (alone, and with a turn before) and `read` bits on every text, measured with no meaning code built and again while `vectors` runs in a loop beside them, with the gate and without. They must be equal. A `CrisisScreen(model:)` on the shared model gives the same `care` as one on its own. The crisis parity suites (route, closer, parity, sentences) were also run with this code in the tree: 0 decisions differ. |
+
+**The gate makes meaning give way only once the screen marks itself.** That needs a hook in `CrisisScreen.swift`,
+which is crisis-reach's file and was not edited here. Without the hook, a screening still waits for nothing: the
+two only compete for CPU. The exact change:
 
 - add `public let gate: ScreenFirstGate`, set in each `init` with a default `ScreenFirstGate()` parameter;
 - in `care(for:)`, change `return locked { careLocked(text, forgotWhenCalled: forgotWhenCalled) }` to
-  `return gate.screen { locked { careLocked(text, forgotWhenCalled: forgotWhenCalled) } }`.
+  `return gate.screen { locked { careLocked(text, forgotWhenCalled: forgotWhenCalled) } }`. `gate.screen` takes no
+  lock, so this adds no wait to a crisis read.
 
-The app then builds one `CrisisScreenModel`. It hands that model to `CrisisScreen(model:)` and to `MeaningEncoder`,
-with the screen's `gate`. Until then the gate only orders meaning work against other meaning work.
+The app then gives the encoder the screen's loaded model and the screen's `gate`. That needs either a read-only
+accessor for the loaded model on `CrisisScreen`, or the app loading the model once and passing it to
+`CrisisScreen(model:)`. Both are crisis-reach's choice.
+
+### The seam for memory-see's sheet
+
+`MeaningRank.near(to:among:id:texts:vector:limit:floor:)` reads the caller's own rows in place, through `id` and
+`texts`, and makes no copy of them. A row's closeness is its nearest text's cosine, clamped to 0...1. Rows whose
+texts have no vector yet are left out. Ties go by id. `MeaningNear` holds the encoder and the vectors read so far
+(in memory only). `fill(_:)` reads texts in the background with the screen going first. `near` reads only the query
+now (about 50 ms) and ranks. Once memory-see's `MemoryNearRanking` is on the lead, the conformance is three lines
+(in the comment on `MeaningNear`), with no adapter that copies rows. Its default floor is 0.65, from set 2's floor
+table below; that floor is the lead's to pick.
 
 ## The numbers
 
@@ -79,6 +97,37 @@ By class, out of 10 each (nearest 8, then nearest 12):
 | unit | 3, 3 | 10, 10 | 10, 10 |
 
 The bar was "recovered at least 72 of 80 in the nearest 8, and not below base". It is met: 75, the same as base.
+
+**Set 3: a second stranger's set, with rows that share no word.** It was written blind after memory-see's finding
+(`amika-watch-bridge/tests/data/meaning_set3.json`: 1,050 unrelated rows, 1,170 in all). The writer was given the
+kinds and no lines: a named day for a date, initials for a name, a team's nickname, feet against cm, stone against
+kg, a number in words or pairs, a code with its space moved, "half six pm" against 18:30. There are 12 such groups;
+the 7 other classes have 4 groups each. Nothing was tuned on it, and nothing changed after it was read. Of the
+unrelated rows, 759 are diary lines built from templates (the writer's note), so they may be easier to set apart
+than handwritten rows.
+
+| rows ranked by | in the nearest 8 | in the nearest 12 | groups whole in 8 |
+|---|---|---|---|
+| words | 39 of 80 | 41 of 80 | 16 of 40 |
+| base | 68 of 80 | 72 of 80 | 31 of 40 |
+| the screen's file as it is | 45 of 80 | 48 of 80 | 17 of 40 |
+| **recovered** | **68 of 80** | **72 of 80** | 31 of 40 |
+
+| class (rows) | words, 8 / 12 | recovered, 8 / 12 |
+|---|---|---|
+| no_shared_word (24) | 0 / 2 | 15 / 17 |
+| number_form (8) | 4 / 4 | 7 / 7 |
+| plain (8) | 8 / 8 | 8 / 8 |
+| relation (8) | 7 / 7 | 8 / 8 |
+| reworded (8) | 1 / 1 | 7 / 8 |
+| split (8) | 7 / 7 | 8 / 8 |
+| typo (8) | 5 / 5 | 7 / 8 |
+| unit (8) | 7 / 7 | 8 / 8 |
+
+On set 3, recovered is **below the 72-of-80 bar in the nearest 8: 68.** It equals base, so the factors lose nothing.
+The loss is in the new class. Meaning finds 15 of the 24 rows that share no word (words find 0), and 53 of the other
+56. Floors on set 3 (recovered): 0.60 gives 68 and +5.95 other rows an anchor; 0.65 gives 66 and +4.6; 0.70 gives 57
+and +2.42.
 
 **Set 1: the lead's first set,** now a tuning set (`meaning_set1.json`, 300 unrelated rows). Words 53 of 80, base 80,
 merged 50, recovered 80 in the nearest 8.

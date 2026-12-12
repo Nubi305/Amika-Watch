@@ -45,4 +45,36 @@ struct MeaningRankTests {
         #expect(hits.first?.key == "r3")
         #expect(abs((hits.first?.closeness ?? 0) - 1) < 1e-5)
     }
+
+    /// memory-see's seam: the caller's own rows read in place; a row's closeness is its nearest text's.
+    struct SheetRow { let id: String; let texts: [String] }
+
+    @Test func nearReadsTheCallersRowsInPlace() {
+        let vectors: [String: [Float]] = ["up at 5:30": [1, 0], "alarm half five": [0.8, 0.6], "likes tea": [0, 1],
+                                          "tea, no sugar": [0.3, 0.95]]
+        let rows = [SheetRow(id: "fact:b", texts: ["likes tea", "alarm half five"]), SheetRow(id: "fact:a", texts: ["up at 5:30"]),
+                    SheetRow(id: "turn:1", texts: ["tea, no sugar"]), SheetRow(id: "turn:2", texts: ["not read yet"])]
+        let hits = MeaningRank.near(to: [1, 0], among: rows, id: \.id, texts: \.texts, vector: { vectors[$0] },
+                                    limit: 8, floor: 0.25)
+        #expect(hits.map(\.id) == ["fact:a", "fact:b", "turn:1"])
+        #expect(hits.map(\.closeness).map { ($0 * 1000).rounded() / 1000 } == [1, 0.8, 0.3])
+        #expect(MeaningRank.near(to: [1, 0], among: rows, id: \.id, texts: \.texts, vector: { vectors[$0] },
+                                 limit: 1, floor: 0.25).map(\.id) == ["fact:a"])
+        #expect(MeaningRank.near(to: [-1, 0], among: rows, id: \.id, texts: \.texts, vector: { vectors[$0] },
+                                 limit: 8, floor: -1).map(\.closeness).allSatisfy { $0 >= 0 && $0 <= 1 })
+    }
+
+    @Test func meaningNearFillsInTheBackgroundAndRanks() async throws {
+        let (encoder, fixture) = try tinyMeaning()
+        let near = MeaningNear(encoder: encoder, floor: -1)
+        let texts = Array(fixture.texts.prefix(12).map(\.text))
+        let rows = texts.enumerated().map { SheetRow(id: "fact:\($0.offset)", texts: [$0.element]) }
+        #expect(near.near(texts[3], among: rows, id: \.id, texts: \.texts, limit: 8).isEmpty)  // nothing read yet
+        try await near.fill(texts)
+        #expect(texts.allSatisfy { near.vector($0) == encoder.vector($0) })
+        let hits = near.near(texts[3], among: rows, id: \.id, texts: \.texts, limit: 5)
+        #expect(hits.count == 5 && hits[0].id == "fact:3")
+        near.forgetAll()
+        #expect(near.vector(texts[3]) == nil)
+    }
 }

@@ -48,8 +48,8 @@ The meaning vectors (docs/MEANING.md) are not in the app's memory yet. Once they
 1. With the app open, in **Lab** > **On this phone**, run **Meaning: 200 rows**. It reads 200 made-up memory rows into
    meaning vectors in the background and reports `meaning_200_rows` (seconds in all, and ms a row, p50 and p95).
 2. While it runs, do one Talk from the Watch. The report's `meaning_screen_wait` line gives that Talk's safety check
-   time, and how long it waited for meaning work (the bar: no more than one row's time, and the check's p95 within
-   its usual 50 ms plus that).
+   time, measured with meaning work running and without. The safety check never waits on meaning work; it only shares
+   the CPU, for at most one layer of one row. The bar: the check's p95 within its usual 50 ms plus 10 ms.
 
 Until then, both lines say "not measured".
 
