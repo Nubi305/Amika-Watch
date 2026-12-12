@@ -151,3 +151,18 @@ Decision: CrisisCardCover keeps the card owed until its host is seen on screen (
 Why: reviewer round 51-1: the card can be refused or undone by UIKit while the screen in front animates in or a sheet closes, and nothing retried (see F-fable-app-review-1206). Not measured on a device.
 
 <!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L6957 tool"],"by":["claude-code"]} -->
+
+## F-fable-app-review-1207 R47OUT must be an existing folder for the Python probe
+tests/test_fable_r47.py writes one json per row into R47OUT, which must already exist. The first Python probe pass failed every row with FileNotFoundError (e.g. '.../r53/ld53.py/0046.json'). Fix: mkdir -p the output folder first; then each column ran 156 rows: 266 passed, 1 xfailed in about 24 to 30 s.
+
+<!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L7114 agent","dc57bcd2:L7115 tool","dc57bcd2:L7118 agent","dc57bcd2:L7119 tool"],"by":["claude-code"]} -->
+
+## F-his-life-1205 Round 53 eighth stranger set: Python counts on three columns
+Eighth stranger set (156 rows: 40 made-up, 30 honest, 20 true, 36 ordinary, 30 rhetorical). Python columns: old lead e57f47fa, lead 98bb1498, his-life a960feab. Made-up stays: 23 of 40, 23 of 40, 10 of 40 (bar 9: his-life missed by 1). Honest whole: 19, 21, 24 of 30. True value kept 20 of 20 on all; true whole 18, 18, 18 of 20. Ordinary changed 0 of 36 on all. Rhetorical changed 3, 3, 4 of 30 (bar 2: missed). The lead's Swift column differs from its Python on rows 71, 76, 82, 144, 153.
+
+<!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L7129 tool","dc57bcd2:L7134 tool","dc57bcd2:L7189 agent","dc57bcd2:L7214 tool"],"by":["claude-code"]} -->
+
+## F-phone-1202 Ways-in 8c198e0c: 3 of 6 WaysInUITests fail on the iPhone simulator (Compile 49023911059)
+Ways-in 8c198e0c (fix d3d73fbc for round 51-1): Compile run 49023911059, apple job, failed at step Probe. 3 of 6 WaysInUITests fail: testTheCardComesBackWhenTheAppClosesTheSheetUnderIt (XCTAssertTrue failed - the crisis card did not show; measured card-seen-gone=true, then 2 s later the tree is Home with no card or sheet), testTheCrisisCardShowsOverTheKeyboard and testTheCrisisLinkShowsItsCardOverASheetAlreadyUp (the sheet under the card did not stay). core-mac passed. Not measured on a real iPhone.
+
+<!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L7157 tool","dc57bcd2:L7162 tool","dc57bcd2:L7171 tool","dc57bcd2:L7175 tool"],"by":["claude-code"]} -->
