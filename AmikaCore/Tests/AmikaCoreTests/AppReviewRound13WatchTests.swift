@@ -55,7 +55,7 @@ import Testing
 
     @Test func aTalkHalfArrivedAtTheWipeNeverStartsAgain() throws {
         let wipe = try Self.body(of: "wipeThisPhone", in: Self.phoneModel())
-        let marked = try #require(wipe.range(of: "assemblers.keys.forEach { droppedTalks.insert($0) }"))  // round 48-2
+        let marked = try #require(wipe.range(of: "droppedTalks.insert(id)"))  // round 48-2 (49-3: or answered, if it had ended)
         let cleared = try #require(wipe.range(of: "assemblers = [:]"))
         #expect(marked.lowerBound < cleared.lowerBound)
         // A chunk of a finished Talk is not assembled (review B1), and a dropped request's later chunks are not either

@@ -23,3 +23,65 @@ Adding a reply to the Watch in PhoneModel.swift fails WatchReplyFenceTests: ever
 Plain `python3 -m pytest` on .github/scripts fails with `ERROR .github/scripts/test_watch_reply.py` and `Interrupted: 1 error during collection`. Run with amika-watch-bridge/.venv/bin/python (PY in check_all.sh): 562 passed, 1 skipped.
 
 <!-- librarian {"since":"2026-12-12","evidence":["89d01067:L1497 tool","89d01067:L1499 tool","89d01067:L1511 tool"],"by":["claude-code"]} -->
+
+## F-tests-17700 On Linux, a @MainActor test resumes on the cooperative pool after a GCD timer, so wall-clock bounds in it can overrun
+Measured with an instrumented test (ZZDebugDeadline, deleted): with the pool's threads held for 2 s, a main-actor resume after a 0.05 s GCD timer took 3.95 s. The isolated Deadline returned at 0.2 s. check_all on 5c4cb63 failed: PhoneTurnRound8Tests.boundedScreen measured 13 s against a 0.2 s bound. Fix in 17133f9: the value case of aDeadlineReturnsTheValueOrNilWhenLate gets a 600 s bound; the round 8 test checks the bound, not the clock. The iPhone's main-thread behaviour is not measured.
+Unsure (self-check): The claim credits the fix to 17133f9, but 17133f9 only gave the value case of aDeadlineReturnsTheValueOrNilWhenLate a 600 s bound; the GCD-timer change to Deadline and the round 8 test change were in 5c9ea0b, per its commit message. The transcript: "round 8's bounded-screen test checks the bound, not the clock" (L5043, L5233).
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L5002","722d2df1:L5008 tool","722d2df1:L5010 agent","722d2df1:L5015 tool","722d2df1:L5023 tool","722d2df1:L5032 tool","722d2df1:L5043 agent","722d2df1:L4968 tool","722d2df1:L5232 agent","722d2df1:L5233 tool"],"by":["claude-code"]} -->
+
+## F-tests-17701 A one-off read of a 600 ms screen after 900 ms failed under the full parallel run
+FableAppReviewRound6Tests' late-verdict test read the verdict once after 900 ms. Under check_all's full parallel run it failed with `Expectation failed: (late?.showsCard → nil) == true`, while run alone it passed 5 of 5 times. Fix: poll for the verdict up to 600 s and return as soon as it arrives (28bf3c3). Covered by the wait rule in F-ci-113.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L8779 tool","722d2df1:L8789 tool","722d2df1:L8792 agent"],"by":["claude-code"]} -->
+
+## F-tests-17702 Route probe fails on held-out turns that are dicts
+Running a throwaway route probe over the held-out set failed with: "Could not cast value of type 'Swift.Dictionary<Swift.String, Any>' (0x7f87a81be680) to 'Swift.String'" (ZZRouteProbe.swift:18). Held-out turns are sometimes dicts with kind note or context. Fix: keep only the turns whose text is a string before the probe runs.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L12039 tool","722d2df1:L12044 tool","722d2df1:L12047 agent"],"by":["claude-code"]} -->
+
+## F-tests-17703 Source-pinned tests break when a guard's wording changes; a 5 s wait ceiling flaked under load
+Tests that read the app's source pin exact text: WatchReplyFenceTests (connectivity.began comment), BridgePairingTests.chatFence ("guard brain.current(id) else { return true }") and DeleteAllDuringLearnTests failed on the round 36 wording change, and each was updated to the new text. FableReviewRound2ChainTests waited a fixed 5 s and was raised to 600 s, still polling every 10 ms; lint_test_waits.py passes. A DeleteAllDuringLearn test that deletes her memory folder once without checking for errors was flagged to the lead as a possible cause of a folder left behind.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L15870 tool","722d2df1:L15876 agent","722d2df1:L15930 agent","722d2df1:L15949 agent","722d2df1:L15953 tool"],"by":["claude-code"]} -->
+
+## F-tests-17704 BrainLearnTests races under full check_all load (blocking semaphore wait)
+Two BrainLearnTests tests failed in the first round 5 check_all run on claude/v15-phone-turn under load. Cause: they used a blocking semaphore wait. Fixed in the test file; check_all was rerun. Use non-blocking waits or generous bounds in learner tests so they do not race under the full run.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-tests-1500 Easy setup at XXXL: Apple's audit moved Home by a fixed offset (dy 419, then 839)
+In the largest-text Easy setup audits, every text on Home shifted by the same offset during the audit: dy=419 dh=0 in run 47629769364 (dark) and dy=839 in run 47632254030 (light). Apple's audit ended with Home at the same place every time: 'Message Amika' at y 500, Talk at y 74, Setup at y 1477.6. Contrast samples therefore read a different page from the screenshot.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L4082 tool","f1ed87bd:L4126 agent","f1ed87bd:L4142 agent","f1ed87bd:L4236 agent","f1ed87bd:L4210 agent"],"by":["claude-code"]} -->
+
+## F-tests-1501 setupAction-mind is on Home's short card and inside Show all; firstMatch picks Home's copy behind the sheet
+The same identifier `setupAction-mind` is on Home's short Setup card and in the Show all sheet. In run 47632254030 XCUI's firstMatch found Home's copy behind the sheet, and the test failed with 'Failed to not hittable: setupAction-mind Download (36,274.7)' at EasySetupUITests.swift:440; the frame stayed at 274.7 through about 10 sheet drags. Fix: tap whichever copy is hittable, with a bounded wait and no tap by coordinate (58c5b6f).
+Unsure (self-check): The note states as fact that firstMatch found Home's copy behind the sheet, but the transcript shows that as the assistant's unproven read, with no screenshot or hierarchy to confirm it. The transcript: "My read is that the test tapped Home's copy, not a sheet button a person can't tap. Not proved: the run printed no screenshot of that moment, and the UI hierarchy file was exported but not uploaded." (L4235, L4239).
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L4210 agent","f1ed87bd:L4239 agent","f1ed87bd:L4235 agent"],"by":["claude-code"]} -->
+
+## F-tests-1502 At the largest size her mind's Download is below a lazy Form's fold in the Setup sheet
+In run 47635913604 the mind card's Download sat below a lazy Form's fold at the largest text size. The test now waits for her mind card's first row (mindDownloadStatus / mindDownloadStart are in ModelDownloadViews.swift) instead of the Download button (09379da).
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L4312 agent","f1ed87bd:L4342 agent"],"by":["claude-code"]} -->
+
+## F-tests-1503 A drag under about 10 pt does not move a scroll view
+In the easy-setup audit, drags of 4.7 pt and 10 pt moved the page by nothing, and a 107.3 pt drag moved 97.3 pt. The first ~10 pt of a drag go to the scroll view's touch slop. drag() in EasySetupUITests now adds 10 pt.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L4904 agent","f1ed87bd:L4887 agent"],"by":["claude-code"]} -->
+
+## F-tests-1504 Text under the navigation bar fails Apple's contrast audit at accessibilityXXXL; placement cannot clear it
+At accessibilityXXXL, Settings > Setup's later groups scroll under the navigation bar. Their texts ('Her mind', 'Ready, on this iPhone.') measured 1.85:1 in Dark, because iOS draws a scroll-edge fade about 145 pt tall there; the same texts measure 17.62:1 in the first group. Rows are about 16 pt apart, so some text always sits in the fade. Not fixed by placement; AuditRules is not widened (D-210).
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L6392 agent","f1ed87bd:L6393 agent","f1ed87bd:L6410 agent","f1ed87bd:L6420 tool"],"by":["claude-code"]} -->
+
+## F-tests-1505 First-run screens have no tab bar; reading a missing element's frame fails the test
+Probe 47693731443 failed the dark test on the mind step's -56 retry: the wait-still check read app.tabBars.firstMatch on a first-run screen, which has no tab bar. Fixed by watching the tab bar only when it exists (`let bar = app.tabBars.firstMatch` with `bar.exists`).
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L5785 agent","f1ed87bd:L5805 agent"],"by":["claude-code"]} -->
+
+## F-tests-1506 A whole-tree UI query times out at the largest text size
+In probe 47719847806 (LargestLight), a check that searched the whole screen for leftovers after OK timed out at EasySetupUITests.swift:812 with 'Failed to resolve query: Timed out while evaluating UI query', and the probe ran past its limit. Fix: read only the notice's text and button, one firstMatch each (7b07e994, run 47727042386 then ran it).
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L6685 agent","f1ed87bd:L6733 agent"],"by":["claude-code"]} -->

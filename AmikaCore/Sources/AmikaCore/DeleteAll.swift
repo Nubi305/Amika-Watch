@@ -40,9 +40,44 @@ public enum DeleteAll {
 
         /// `wiping`: a Delete All still runs (`line`); otherwise the last one has returned (`lateLine`).
         public static func reply(typed: String?, cardEnabled: Bool, wiping: Bool = true) -> TalkResponse {
-            var reply = TalkResponse(text: wiping ? line : lateLine, avatarState: "idle", fallback: true)
-            reply.care = typed.flatMap { ChatQueue.screen($0, cardEnabled: cardEnabled) }
+            fixed(typed: typed, cardEnabled: cardEnabled, wiping: wiping).reply
+        }
+
+        /// The fixed line for a turn refused during Delete All, with the card its typed words call for.
+        public static func fixed(typed: String?, cardEnabled: Bool, wiping: Bool = true) -> FixedLine {
+            let care = typed.flatMap { ChatQueue.screen($0, cardEnabled: cardEnabled) }
+            return wiping ? .busy(care: care) : .late(care: care)
+        }
+    }
+
+    /// Reviewer 51-3: the only replies that may go to the Watch past the reply fence (PhoneConnectivityManager
+    /// .sendFixedLine). A case carries no text of its own, only the care the refused turn's words called for, so
+    /// nothing but `Busy.line` or `Busy.lateLine` (and a card) can be sent that way.
+    public enum FixedLine: Sendable, Equatable {
+        /// A Delete All runs: `Busy.line`.
+        case busy(care: CareNotice?)
+        /// The turn came in before a Delete All that has ended: `Busy.lateLine`.
+        case late(care: CareNotice?)
+
+        public var care: CareNotice? {
+            switch self {
+            case .busy(let care), .late(let care): care
+            }
+        }
+
+        public var reply: TalkResponse {
+            var reply: TalkResponse
+            switch self {
+            case .busy: reply = TalkResponse(text: Busy.line, avatarState: "idle", fallback: true)
+            case .late: reply = TalkResponse(text: Busy.lateLine, avatarState: "idle", fallback: true)
+            }
+            reply.care = care
             return reply
+        }
+
+        /// The Watch messages of this line for turn `id`: text only, no voice.
+        public func messages(id: String, sessionId: String, timestamp: TimeInterval) -> [TalkReplyChunk] {
+            ReplyRelay(reply: reply, id: id, sessionId: sessionId, timestamp: timestamp).messages
         }
     }
 

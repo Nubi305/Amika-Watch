@@ -31,11 +31,11 @@ import Testing
 
     @Test func theRefusalKeepsNothingOfTheTurn() throws {
         let refuse = try Self.body("refuseDuringWipe")
-        #expect(refuse.contains("DeleteAll.Busy.reply(typed: typed, cardEnabled: settings.crisisCard, wiping: wiping)"))
+        #expect(refuse.contains("DeleteAll.Busy.fixed(typed: typed, cardEnabled: settings.crisisCard, wiping: wiping)"))
         for kept in ["relay(", "chat.append", "verdicts.", "PhoneHerMind", "bookReminder", "history"] {
             #expect(!refuse.contains(kept), "the refusal must not reach \(kept)")
         }
-        #expect(refuse.contains("connectivity.send(.talkReply(message))"), "the Watch gets the line")
+        #expect(refuse.contains("connectivity.sendFixedLine(line, id: id, sessionId: sessionId)"), "the Watch gets the line (51-3)")
         #expect(refuse.contains("busyNotice.refused(reply, wiping: wiping)"), "the iPhone shows it")
     }
 
