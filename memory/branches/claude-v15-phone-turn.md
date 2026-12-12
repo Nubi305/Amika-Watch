@@ -1105,11 +1105,12 @@ Rejected: not stated.
 <!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L17959 agent","722d2df1:L17974 agent","722d2df1:L18007 agent","722d2df1:L18053 tool","722d2df1:L18059 agent"],"by":["claude-code"]} -->
 
 ## D-17749 Watch turn door state moves into AmikaCore (WatchTurnDoor) with no change of behaviour
-Decision: refusesTurns, droppedTalks, finishedTalks, assemblers and the wipe marks move from AmikaPhone/Models/PhoneModel.swift into AmikaCore/Sources/AmikaCore/WatchTurnDoor.swift. PhoneModel keeps every call site and side effect. Done in two shas: sha 1 is the move alone; sha 2 adds scripted and seeded interleaving tests on Linux.
+Decision: Watch turn door state moves into AmikaCore (WatchTurnDoor) with no change of behaviour
+Decision: refusesTurns, droppedTalks, finishedTalks, assemblers and the wipe marks move from AmikaPhone/Models/PhoneModel.swift into AmikaCore/Sources/AmikaCore/WatchTurnDoor.swift. PhoneModel keeps every call site and side effect. Done in two shas: sha 1 is the move alone (pushed at 58ae4209, after gate check90 exit 0); sha 2 adds scripted and seeded interleaving tests on Linux (draft in scratchpad, not committed, waiting on the lead's ruling on the two finds in F-door-17700). The door property is named `watchDoor`.
 Why: the lead's request after round 53 (cross-session message, L18084): Linux tests should drive every interleaving of Watch Talks, Texts, Stops and Delete Alls, since the iPhone app cannot compile on Linux.
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L18084 tool","722d2df1:L18091 agent","722d2df1:L18127 agent","722d2df1:L18171 agent","722d2df1:L18186 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["722d2df1:L18084 tool","722d2df1:L18091 agent","722d2df1:L18127 agent","722d2df1:L18171 agent","722d2df1:L18186 agent","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
 
 ## F-tests-17705 Moving code out of PhoneModel breaks source-reading tests; repoint them to the new home
 Moving the Watch turn door state from PhoneModel.swift into AmikaCore's WatchTurnDoor made 18 source-reading tests fail (full AmikaCore run: 2837 tests in 516 suites, 18 issues). They read PhoneModel's text (for example `refusesTurns` and `assemblers = [:]`). Fixed by pointing each check at the door's new code and at the PhoneModel call, and by pinning both in WatchTurnDoorMoveTests.door().
@@ -1124,3 +1125,13 @@ Model rules learned: the Watch sends Talk, Text and Stop by `sendMessage` (no qu
 Why: Finds of the lead-approved interleaving test, reported to the lead before any fix
 
 <!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-ci-17709 Compile 49033008384 on b5bc7485 failed in DeleteAllUITests.testTheWrongWordDeletesNothing
+The Compile run failed on a footer `.exists` check with no wait in DeleteAllUITests.testTheWrongWordDeletesNothing. Rounds 49-53 changed no view, so the view was not the cause. The result was reported to the lead and nothing was re-dispatched.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-door-17701 The Watch's Talk, Text and Stop messages are sent with sendMessage and never queued, so they cannot survive an iPhone re
+WatchConnectivityManager.send(_:onError:) calls session.sendMessage with an errorHandler and no queue. Only sendOrQueue queues (sendToPhone, approvals, health samples). The Watch's talkRequest, talkStart, talkInterrupted (Stop) and textRequest go through send. A Linux interleaving test must not let such a Watch message survive an iPhone relaunch.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L18888 tool","722d2df1:L18896 tool","722d2df1:L18900 agent","722d2df1:L18915 agent"],"by":["claude-code"]} -->
