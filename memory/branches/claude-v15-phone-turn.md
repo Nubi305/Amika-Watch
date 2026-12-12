@@ -608,6 +608,8 @@ Why: learn-cost run 47537903977 showed the stop cost +2,180 ms during the prompt
 Rejected: the per-token stop alone (the prompt read cannot be cut by it).
 Unsure (self-check): The decision's reason states a measured +24 ms result with governor.stop() and a +2,180 ms baseline, but the transcript only shows the per-token run (2,086 ms difference) and no measurement after the cut() change. The transcript: "learn-cost 47537903977: +2,180 ms -> +24 ms" (L3372, L3310).
 
+**Superseded 2026-12-12:** The learn call is no longer cut through the untargeted governor.stop(); it is cut by governor.stop(ticket) on its own ti
+
 <!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["722d2df1:L3310 tool","722d2df1:L3372 agent"],"by":["claude-code"]} -->
 
 ## D-17704 No Bridge request unless a Mac was paired
@@ -648,3 +650,38 @@ Unsure (self-check): The note states the post-cut stop cost of +24 ms as a measu
 After a stop, engine.reply's defer clears abortFlag, but before leaveEngine sets inEngine to nil the flag stays set. The next reply then ends at once with 0 tokens: the stop-latency runs logged 'model failed: EmptyReply'. The same applies to every Stop and barge-in, not only learn. Reported to the lead with a proposed fix (a per-reply ticket, or clearing the flag in leaveEngine). Not fixed: the lead decides, since MindGovernor and MindLlamaEngine are phone-mind's files.
 
 <!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L3306 tool","722d2df1:L3472 agent"],"by":["claude-code"]} -->
+
+## D-17708 Her learn call's cut stops only the learn call's own reply: governor.stop(ticket)
+Decision: BrainLearner.cut() calls MindGovernorLearnMind.cut(), which calls governor.stop(ticket) with the learn call's own ticket from phone-mind's MindGovernor.ticket() (phone-mind 24466ba, merged 129951b, switched in bcb3dcc).
+Why: the untargeted governor.stop() also cut her Talk: the test cutWhileWaitingLeavesHerTalk failed with (engine.requests.count → 2) == 1 when the untargeted stop was put back.
+Rejected: governor.stop() with no ticket.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L4935 agent","722d2df1:L4936 agent","722d2df1:L4937 tool","722d2df1:L4950 tool"],"by":["claude-code"]} -->
+
+## D-17709 A crisis verdict takes back what the turn before taught her (review round 3, C-2)
+Decision: when the crisis screen flags a turn, the learner takes back the facts and threads written by the turn before (MemoryStore.takeBack(writtenAt:), finding them by write time); a re-read pairs with the turn before (CrisisScreen beforeLast).
+Why: the screen pairs turns up to 600 s apart and the learn call runs after 20 s of quiet, so the first half of a flagged pair could already be learned from (review round 3, C-2).
+Rejected: not stated.
+Why: `takeBack(writtenAt:)` goes in MemoryStore's file (phone-memory), not elsewhere, because it needs the store's private helpers.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["722d2df1:L4740 agent","722d2df1:L4741 agent","722d2df1:L4765 agent","722d2df1:L4776 agent","722d2df1:L4896 agent"],"by":["claude-code"]} -->
+
+## F-ci-17701 After a merge that changes MindGovernor, an incremental AmikaCore build crashed swift test with signal 11; a clean .buil
+On claude/v15-phone-turn at 23a5b37 (merge of phone-mind's MindGovernor ticket API), every full AmikaCore swift test on the incremental .build crashed: check12 and four more runs (5 of 5). Backtraces read Bad pointer dereference in MindGovernor.reply, and Thread crashed frames pointed at MindGovernor.swift:135 and :183 (a test hook read without a lock). After rm -rf .build, two clean full runs passed (1846 tests in 309 suites, 68 to 70 s). Cause not proven: the clean result suggests a stale incremental build. Rule taken: after a merge that changes a public type's members in AmikaCore, clear AmikaCore/.build before check_all.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L5170 agent","722d2df1:L5182 tool","722d2df1:L5243 agent","722d2df1:L5244 agent","722d2df1:L5252 agent","722d2df1:L5262 agent","722d2df1:L5278 tool","722d2df1:L5289 tool"],"by":["claude-code"]} -->
+
+## F-ci-17702 a test's blocking fake held a pool thread, and five full runs then passed
+cutWhileReading's blocking fake held a shared async pool thread until the test resumed on another pool thread; with a full pool every suite stalled about 40 s. The fake now runs on a Thread; BrainLearner runs mind.learn and mind.cut on threads of its own (95d8770). Full swift test passed 5 of 5 on bc0875e (1814 tests each, 65 to 80 s, 4-core Linux). A test that counted on the same stall passed on this 4-core PC even without the fix, so it was dropped (L4243); the source check stays.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L4243 agent","722d2df1:L4259 agent","722d2df1:L4374 tool","722d2df1:L4429 tool","722d2df1:L4438 agent"],"by":["claude-code"]} -->
+
+## F-tests-17700 On Linux, a @MainActor test resumes on the cooperative pool after a GCD timer, so wall-clock bounds in it can overrun
+Measured with an instrumented test (ZZDebugDeadline, deleted): with the pool's threads held for 2 s, a main-actor resume after a 0.05 s GCD timer took 3.95 s. The isolated Deadline returned at 0.2 s. check_all on 5c4cb63 failed: PhoneTurnRound8Tests.boundedScreen measured 13 s against a 0.2 s bound. Fix in 17133f9: the value case of aDeadlineReturnsTheValueOrNilWhenLate gets a 600 s bound; the round 8 test checks the bound, not the clock. The iPhone's main-thread behaviour is not measured.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L5002","722d2df1:L5008 tool","722d2df1:L5010 agent","722d2df1:L5015 tool","722d2df1:L5023 tool","722d2df1:L5032 tool","722d2df1:L5043 agent","722d2df1:L4968 tool","722d2df1:L5232 agent"],"by":["claude-code"]} -->
+
+## F-tools-17700 A foreground until-wait with a 600000 ms timeout is moved to the background (again)
+Bash until grep -q "^done" ...; do sleep 5; done with timeout 600000 returned: Command did not complete within its 600s timeout and was moved to the background. The same wait ran again at L4537. Use a background wait and read its output file.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L4485 agent","722d2df1:L4486 tool","722d2df1:L4537 agent","722d2df1:L4538 tool"],"by":["claude-code"]} -->
