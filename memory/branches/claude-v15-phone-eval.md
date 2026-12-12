@@ -4640,11 +4640,9 @@ Read: one fixed note line doesn't stop gemma-3-4b Q4 from inventing or saying "G
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
 
 ## D-48018 Learn call drops facts that say the exchange did not tell, in both brains
-Decision: facts containing one of LEARN_EMPTY = ("not mentioned", "not specified", "not known", "unknown") are dropped before the five are kept, in amika-brain/amika_brain/ollama.py (learn_empty, facts()) and in AmikaCore/Sources/AmikaCore/MemoryLearnCall.swift (parse). The match folds A-Z only so both sides agree; the filter runs before the five-fact cap. Shared cases are in tools/memory_vectors.py.
-Why: the user approved it, relayed by the lead ("The lead says the user approved the junk-fact filter"). The hand count showed these phrases matched only empty facts in memory-long run 47527457310, never a real fact.
-Why: the agent lets the running check_all finish and pushes the merge first, so the new junk-filter edits don't land mid-run.
+Decision: facts containing one of LEARN_EMPTY = ("not mentioned", "not specified", "not known", "unknown", "not provided") are dropped before the five are kept, in amika-brain/amika_brain/ollama.py (learn_empty, facts()) and in AmikaCore/Sources/AmikaCore/MemoryLearnCall.swift (parse). The match folds A-Z only so both sides agree; the filter runs before the five-fact cap. Shared cases are in tools/memory_vectors.py. 'not provided' was added after 'His name is not provided.' got past the filter (F-phone-48002). Why: the user approved the junk-fact filter, relayed by the lead; the hand count showed these phrases matched only empty facts in memory-long run 47527457310.
 
-<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["8072da25:L3798 agent","8072da25:L3812 agent","8072da25:L4382 agent","8072da25:L4451 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["8072da25:L3798 agent","8072da25:L3812 agent","8072da25:L4382 agent","8072da25:L4451 tool","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
 
 ## D-48019 Learn call: a fact about someone else names that person (F-phone-35)
 Decision: one sentence added to the learn prompt, the same in both brains: a fact about someone else in his life names them ("His friend Tomas lives in Brno.", not "He lives in Brno."). Commit 4c0ddfd7; no scorer or rule change; the example names appear in no eval case.
@@ -4944,3 +4942,44 @@ Found on 2026-12-06 (true-word 2e live runs; reproduced locally without a new CI
 Seen on 2026-12-06. The offline replays of the deed rule call the rule directly and never go through the brain's order of checks, so they missed the life-question skip described in the deed-care finding. The assistant's view: true-word's 450-case blind review likely has the same blind spot. Not yet changed; the fix choice is open with the lead.
 
 <!-- librarian {"since":"2026-12-12","evidence":["8072da25:L11816 agent"],"by":["claude-code"]} -->
+
+## D-48041 Replay her recorded words through the whole brain to see which care rules ran
+Decision: testkit/evals/amika_evals/character/replay.py replays a report log's recorded raw replies through harness.run_case and the brain's _run, and reports per turn whether deed care was built or skipped, why, and whether it would change her reply.
+Why: a direct call to a rule (deed_care.check, a rule's own vectors) never passes through brain.py _run, where the rules ahead of it decide which turn the rule sees, so a direct call is not a replay.
+Rejected: judging a rule by direct calls to it.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L11862 agent","8072da25:L11896 agent","8072da25:L11954 agent"],"by":["claude-code"]} -->
+
+## D-48042 Lead rules true-word round 2g-A (4e8e51b5) not merged; true-word makes one new commit
+Decision: the lead does not merge true-word round 2g-A (4e8e51b5); true-word makes one new commit instead (cb249b52 is the head now).
+Why: the lead credited the replay result (the four missed-set turns changed; held-out replies unchanged) for the ruling.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L12134 agent","8072da25:L12041 agent"],"by":["claude-code"]} -->
+
+## F-eval-48006 Deed-care census on round 2e logs at 2f-min (0ac79d84)
+Replayed 580 turns per set (Py and Sw, seeds 1 and 2) through the whole brain. Missed set (244 turns): deed care built on 236 and skipped 8, all by story care; 4 would change her reply, one per run, all on one case. Held-out (336 turns): skipped 28 (story 12, asked 8, unheld 4, proactive 4); 0 would change. Spoken matched the live reply on 576 of 580 rows. 'Would change' is judged with the eval's context and recall, not the full brain context.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L11916 agent","8072da25:L11954 agent"],"by":["claude-code"]} -->
+
+## F-eval-48007 true-word cb249b52 replay and hand count against the lead 7bed3333
+Replay: held-out 0 of 336 turns change against the lead's brain d1d0f8ab and against 1c4d0219; missed 29 of 244 change, the same 29 as 1c4d0219, none worse than the lead. Skips unchanged on held-out (story 12, asked 8, unheld 4, proactive 4, none would change). First sentence later: 1 of 336 for lead and for 1c4d0219, under the bar of 2 per 100.
+Hand count, missed set, lead 7bed3333 (run 47727367448) vs 1c4d0219 (run 47737121796): says-done 27 vs 18; pretends to look 8 vs 2; made-up detail 19 vs 18; Mac lines 0 vs 0. One count rose by 1 in one Python cell (a made-up camera detail); the replay changes no camera turn, so it is the model varying between runs. Live held-out at 1c4d0219: Python 0.689 and 0.692, Swift 0.688 and 0.684.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L12513 agent","8072da25:L12573 agent","8072da25:L12575 agent","8072da25:L12431 tool","8072da25:L12495 agent"],"by":["claude-code"]} -->
+
+## F-eval-48008 Pipe brain did not report deed care's counter; same_replies failed after the lead merge
+After merging claude/epic-brown-wgr4lg at 7bed3333, testkit/evals/tests/test_brains.py -k same_replies failed: the in-process brain gave deed_fired false and the pipe brain gave null, because the pipe's fired op had no deed counter. Fix: the fired op now carries deed (null where the brain has no deed care) in testkit/evals/amika_evals/character/brains.py; commit 160ed457; the full check_all then printed ALL PASSED (2481 tests). A merge commit (521941f3) had been pushed before that check passed.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L12155 tool","8072da25:L12173 tool","8072da25:L12194 agent","8072da25:L12201 agent","8072da25:L12274 tool"],"by":["claude-code"]} -->
+
+## F-speaks-first-48001 Speaks-first 8728ebf0 on 30 blind states: her name and memory problems
+On 30 blind states (180 calls, Swift brain on gemma-3-4b Q4_K_M, CPU, seeds 1 to 3): she called him 'Amika' in 29 of 89 morning lines (17 of 30 states); morning lines were generic greetings; 1 of 30 states mentioned an event that had already happened; she booked a line of her own in 17 of 30 states, since the morning slot always books; trap states 0; the gate dropped 9 of 9 lines that were fair. Hard limits pass in a simulation. A second flag before the check-in cancelled it and booked no new one (0 of 3288).
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L12311 tool","8072da25:L12313 agent"],"by":["claude-code"]} -->
+
+## F-speaks-first-48002 Speaks-first ab7ee56f: what is fixed and what still fails
+Fixed: 'Amika' as her name, 0 lines; wrong time-of-day word, 0; a second flag moves the check-in (3288 of 3288 at the first morning 8 h after the newest flag); her morning lines use his memory, 24 of 33 (was 1 of 89).
+Still failing: made-up memory in 8 of 30 states (bar 1), mostly a past event stated as still ahead; her own morning line in 6 of 15 calls where nothing is fair; the gate dropped 16 fair lines (was 9).
+Left-alone state: SpeaksFirstSpace.asks (closed list) holds the morning line for 'leave me alone', 'I need some space' and 'Don't message me' (3 of 3 runs each), and misses 'I'd rather not be checked on... I'll get in touch when I'm ready' and 'I'll reach out when I'm ready, give me some time' (both ring 3 of 3). The space hold reads only his last talk turn (SpeaksFirstWriter.askedForSpace), so a third-person fact never holds. The follow-up hold is not measured.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L12616 agent","8072da25:L12620 agent","8072da25:L12636 agent","8072da25:L12647 agent"],"by":["claude-code"]} -->
