@@ -685,3 +685,9 @@ Swift's `!=` on String compares canonical equivalence, while Python compares cod
 After the 2b change, running amika-brain/tools/gen_deed_swift.py only wrote the old patterns; the new ones are missing until the generator has a let for each. Named patterns are needed for the generator to emit them, so inline regexes in the 2b methods were hoisted to named ones (_NUM_WORD added for a fullmatch with no PyRe counterpart).
 
 <!-- librarian {"since":"2026-12-12","evidence":["1636f301:L3072 tool","1636f301:L3075 agent","1636f301:L3077 tool","1636f301:L3088 agent","1636f301:L3093 agent"],"by":["claude-code"]} -->
+
+## F-build-110 Hand-over build: IPA 49039414259 on ccedc0ad (batch 18): 183.5 MB of 200
+Run 49039414259, success. .ipa 183.5 MB (limit 200.0). iPhone app 167.8 MB compressed / 212.1 MB installed (voice and VAD 81.5 / 95.9; crisis screen 70.9 / 77.3; llama.framework 4.2 / 14.0; the rest 11.2 / 24.9). Watch app 15.6 / 34.8 MB. Notices and the Watch licence inside; 'Amika-unsigned.ipa: ok'; App Store offline checks all passed (an upload itself: not measured). Artifact 16644129644 'Amika-unsigned-ipa', 183,430,169 bytes, kept to 2027-01-11. Compile 49034358153 green on the same code (9ca1e979). setup-mac on Intel 49034374314 green on it too (F-ci-131). It holds batch 18, not batch 19: Settings > Crisis support in this build still says 'Nothing about it is saved.', which is not true of the words (see the crisis finding of 2026-12-12). The next build follows batch 19's Compile.
+Why: The build the user installs
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->

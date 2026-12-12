@@ -109,3 +109,9 @@ phone-meaning a3b46b60 on claude/v15-phone-meaning, not merged, no caller. Same 
 Why: phone-meaning round 1 (a3b46b60, not merged); numbers reported by the worker, the blind sets were its strangers'
 
 <!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-memory-18 Meaning on the phone, side measurements (phone-meaning 711ba73a): not a gate for AI asks; separates a paraphrase from a
+Sincere 'are you an AI' asks vs look-alikes on the base encoder: ROC 0.915, precision 0.811 at 90% recall; with the crisis adapter on 0.459 (worse than chance), so the adapter must be off for meaning. Too weak for a gate; the lead's idea is a nudge line in the turn's context when meaning reads an ask (operating table at 95% / 98% asked for). Veto pairs (a proposed memory vs what was said): paraphrase vs guess 0.991, vs made-up 0.999, vs someone else's 0.58. So closeness can tell a right paraphrase from a guess or an invention, and cannot tell whose it is (owner stays with D-455's parts). Next: a second blind writer with five classes (paraphrase, guess, made-up, right inference, wrong inference); if it holds, MeaningRank.closeness(a, b) in the seam and a decision next to D-451; parity-guard uses it for learn-call proposals only; phone-eval judges end to end. crisis-reach read the round-1 code (a3b46b60) on 2026-12-12: can merge with its hook (the screen owns the gate; every care(for:) is marked) and these MUSTs: one gate shared by screen and encoder with a test, rebuild the encoder when the screen is rebuilt, a Delete All during a fill writes nothing back (generation check), cap or measure long texts. Linux release, 300 crisis reads: p95 97.6 ms alone, 98.7 ms beside a fill; on the phone: not measured.
+Why: Decides where meaning may be used beyond recall ranking
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
