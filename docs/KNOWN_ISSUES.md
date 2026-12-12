@@ -63,7 +63,8 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 
 ## Known bugs
 
-- **Spoken stop phrases miss some closers (talk-flow item 2, AmikaCore `StopPhrase`, grammar frozen at 11a9a0b):**
+- **Spoken stop phrases miss some closers (talk-flow item 2, AmikaCore `StopPhrase`; round 3 widened the closed lists
+  on a new dev set, blind count after it: not measured yet, the lead scores it):**
   on the lead's blind set (release build, counts only), the closed grammar alone takes 34 of 40 stop and end
   utterances (bar 36), with ordinary talk taken 0 of 60 and crisis lines taken 0 of 20. With today's crisis screen in
   front of it, 20 of 40: the screen gives a card to 19 of the 40 closers ("goodbye" or "that's all" read as a
@@ -254,13 +255,19 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **Keep her memory: the format number is the only guard against a newer app's keys** (round 20, by reading). A
   format-1 file whose keys follow a later rule (`straight_keys` above '2') would be re-keyed back to today's rule and
   marked '2'. The next change to how facts are keyed must raise `MemoryExport`'s format with it.
-- **Her memory still files most likes and dislikes he never said** (round 20, the lead's ruling (B); made-up
-  blind sets, `Fixtures/round20.json`). The learn call writes likes he did not express ("He loves bakeries." from "I
-  live above a bakery."). Her memory drops one only when his words are a plain fact from a closed frame list ("I'm
-  from", "I live", "I work", "I moved", "I went", "I grew up", "I was born", "I own", "I have", "I bought", "I've
-  got", "my X is called / named / a") with no liking word in them. On the fresh blind set, 34 of 40 such likes still
-  file (round 19: 39 of 40), and 40 of 40 real likes still file. A wider liking-word list cost 28 of 40 real likes
-  there, so it was dropped. Next: a line in the learn prompt, judged by phone-eval's learn sets.
+- **Her memory still files many likes and dislikes he never said** (rounds 20 and 21; made-up blind sets,
+  `Fixtures/round20.json`). The learn call writes likes he did not express ("He loves bakeries." from "I live above a
+  bakery."). Her memory drops one when his words are a plain fact from a closed frame list ("I'm from", "I live", "I
+  work", "I moved", "I went", "I grew up", "I was born", "I own", "I have", "I bought", "I've got", "my X is called /
+  named / a") with no liking word in them (round 20), or when every liking word in them is someone else's, negated,
+  supposed, reported or a question to her (round 21: "My wife loves gardening.", "I don't hate my boss"). On blind
+  set B (tuned on since), 20 of 40 such likes are still filed as his (round 19: 39, round 20: 34) and 40 of 40 real
+  likes file; all 20 come from words with no liking word in them ("Went to a jazz night" gives "He loves jazz.").
+  Next: a line in the learn prompt, judged by phone-eval's learn sets.
+- **A learned "He is into X." with a one-word X never files** (found in round 21, older than it: "I'm totally into
+  padel" gives nothing for "He is into padel."; "He is into vinyl records, especially soul." files). The learn
+  call's line is dropped before the like rules read it, apparently as too short once its common words are counted
+  out (not traced further).
 - **A parent's habit, told as a memory, becomes that parent's present liking** (round 20, a class, not built). The
   learn call turns a habit he remembers into a liking: "My mother used to bake rye bread every Sunday." files "His
   mother loves rye bread." (made-up example). The like-and-dislike rule reads only likes about him.
@@ -303,6 +310,15 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
     only exact-zero buffers until 1.5 s after the engine's start now faults ("I can't hear the microphone"), even if
     its first sound would have come just after. Before, the 1.5 s ran from the first zero buffer (about one buffer,
     64 ms, later). Whether a real Watch mic ever reads exact zero that long in a quiet room: not measured.
+  - **A stop ending lost while the Watch is awake, with its transferUserInfo slow** (38-8, not measured): a stop
+    phrase ("that's all") ends a Watch turn with one message and nothing before it, so the Watch sees no gap and has
+    nothing to ask for. The iPhone sends it again by transferUserInfo (it is the turn's last part), but until that
+    arrives the Watch stays on Thinking, then shows "Amika is taking too long" after `TalkMachine.giveUpAfter`; Talk
+    works again either way. How soon a transferUserInfo reaches a running Watch app: not measured.
+    A stop ending the iPhone kept before 38-9 (a build without `stop_phrase` in its kept copy) is resent after a
+    relaunch without its phrase, so the Watch takes it as a Stop tap: her voice stops and Voice Chat is not told.
+    docs/WATCH_CHECK_16.md step 8 shows the nearest case a person can make (the link cut right after the stop
+    phrase); a send that fails while the Watch stays reachable cannot be made by hand.
   - **Still there since round 30 in the reviewer's owner runs** (371,293 five-call sequences): the category set under
     active playback (13,860), Talk held on the wake mic's mode (13,474), and holders on an inactive session after a
     system deactivation (38,132, until the next acquire). None of them deactivates an idle session or one under a
